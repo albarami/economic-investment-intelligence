@@ -208,7 +208,10 @@ function partition(layer: DrawnLayer): {
   }));
 }
 
-function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
+export function deckLayers(
+  layers: readonly DrawnLayer[],
+  beforeId: string | null,
+) {
   return layers.flatMap((layer) => [
     ...(layer.notRanked.length
       ? [

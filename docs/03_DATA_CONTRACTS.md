@@ -1548,7 +1548,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
                       "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
-                      "radiance_nw_cm2_sr", "qar_per_ft2", "years"]},
+                      "radiance_nw_cm2_sr", "qar_per_ft2", "years", "announced_jobs", "decimal_degree"]},
     "period": {"type": "string", "minLength": 4},
     "geography": {
       "type": "object", "additionalProperties": false, "required": ["kind"],
@@ -1595,7 +1595,8 @@ Every number on screen is rendered from one fact. The schema below is binding an
                                                 "qar_per_kg", "qar_per_m2", "usd_million", "kwh",
                                                 "riders", "ratio", "percent", "index", "relative_index", "metres",
                                                 "minutes", "covers_per_day", "people_per_km2",
-                                                "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years"]}},
+                                                "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years",
+                                                "announced_jobs", "decimal_degree"]}},
             "required": ["unit"]},
      "then": {"properties": {"value": {"type": ["number", "null"]}}}},
     {"if": {"properties": {"unit": {"const": "rank"}}, "required": ["unit"]},
@@ -3189,7 +3190,7 @@ route wiring for decision 0061, not completion of S3-T10's screen integration.
 The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
-`layer_landmarks`, `layer_fdi_projects`, `layer_property_prices`,
+`layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
 `layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
 `layer_zone_geometry`. Their adjacent contracts bind the section **7.3 Columns**
 projections. The property-price read uses `pub_property_sale`, matching the
@@ -3250,6 +3251,10 @@ Every ring is closed, exterior rings are counterclockwise and holes clockwise;
 zero signed area is refused. `eii_core.calc.source_geometry` checks these
 bounds and orientation before emission. No source island or hole is dropped,
 no ring is reordered, and no vertex is rounded, simplified or repaired.
+The browser checks orientation exactly for the supplied binary numbers too:
+integer arithmetic at a common binary scale decides acceptance only, never a
+displayed figure. The shared `source-orientation.json` fixture covers thin
+exteriors, reversed rings, corresponding holes, subnormal and zero-area rings.
 Invalid geometry refuses the complete response as sanitized INTERNAL.
 
 The existing simple `position`, `path` and exterior `ring` members retain their
@@ -3274,3 +3279,42 @@ FDI `announced` references retain the stored year, month or day precision;
 the reader never supplies a missing month or day (DAT-155). The gatherer credit
 copies the registered source `attribution` text, which preserves its original
 data credit, rather than substituting the publishing organisation.
+
+S3-T12 fix5 completes the S3-T22 producer/renderer binding for announcements
+with a source year (FE-116, FE-139); OI-265 records the undated-year decision.
+Every ordinary feature carries its verified record `source_id`. A
+`pub_place_fsq.source_release` is copied as a `calendar_date` reference in that
+source's `sourceRelease` metadata; a missing/invalid date or conflicting dates
+for one source refuses the response. Source metadata survives subsequent facts.
+
+The FDI reader copies every section **7.3 Columns** field already projected by
+`layer_fdi_projects`. The closed `field_segments` map holds the text and
+identifier fields, including all additional page columns of DAT-142; null
+fields remain unstated. Digit-bearing fields reference verified `fdi_field`
+facts in `published_text`; no browser splitting or numeral extraction occurs.
+Dates keep their source precision. Capex, jobs and the two source coordinates
+have separate `capex_fact_id`, `jobs_fact_id`, `lon_fact_id` and `lat_fact_id`
+bindings: metrics `fdi_capex`, `fdi_jobs` and `fdi_location`, with the existing
+`usd_million` unit and the added numeric units `announced_jobs` (fractional
+published jobs, never an integer `count`) and `decimal_degree` (the source's
+longitude or latitude, without conversion). These units require Public,
+Observed, `not_applicable` metadata; capex and jobs require `fdi_estimates`.
+The `field` identity qualifier keeps longitude, latitude and individual text
+fields distinct. These are transport units for existing columns, not new source
+attributes. Digit-only reference strings retain their string type through JSON
+validation. The four filters carry source category keys and typed label
+segments; every reference resolves through the Fact registry before display.
+
+The fixed `layer_fdi_gazetteer` read binds the published `place_key` to the
+released gazetteer point. Its successful keys enter `gazetteer_points`, never
+keys inferred from location text. Source coordinates are preserved when given;
+a reviewed gazetteer binding supplies geometry otherwise. A direct source point
+is eligible without a gazetteer key only when its coordinates equal the two
+verified `fdi_location` facts. This is an acceptance check, not a displayed
+calculation. A project without supported placement remains listed. No address
+or coordinate is invented.
+
+The nullable `announced` and `project_year` columns leave a year-policy gap with
+FE-116. An undated record keeps its absent year and the browser's existing
+`fdi_year_missing` refusal; no year is inferred from retrieval metadata.
+OI-265 asks for the minimal contract decision before those records can display.

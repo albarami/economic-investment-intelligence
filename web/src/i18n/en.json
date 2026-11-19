@@ -169,6 +169,9 @@
     "layers.hero.name": "Zone electricity growth",
     "unit.qar_per_ft2": "QAR per square foot",
     "unit.square_metre": "Square metres",
-    "unit.qar_per_m2": "QAR per square metre"
+    "unit.qar_per_m2": "QAR per square metre",
+    "unit.usd_million": "Million US dollars",
+    "unit.announced_jobs": "Announced jobs",
+    "unit.decimal_degree": "Degrees"
   }
 }

@@ -24,6 +24,7 @@ const FDI = [
   'fdi_period',
   'fdi_location',
   'fdi_company',
+  'fdi_field',
   'fdi_sub_sector',
   'fdi_function',
   'fdi_project_type',

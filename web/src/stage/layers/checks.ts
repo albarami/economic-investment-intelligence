@@ -289,6 +289,26 @@ export function creditsReady(credits: InvestmentCredits | undefined): boolean {
 export type BindingCode =
   'incomplete_source_chain' | 'measure_on_named_feature' | 'not_public';
 
+export function fdiReferenceProblem(
+  segments: readonly TextSegment[],
+  registry: FactRegistry,
+): BindingCode | null {
+  for (const segment of segments) {
+    if (segment.kind !== 'reference') continue;
+    const resolved = registry.resolve(segment.recordId);
+    if (resolved.status !== 'ready') return 'incomplete_source_chain';
+    if (resolved.binding.fact.provenance !== 'public') return 'not_public';
+    if (
+      resolved.table.tableName !== 'fdi_projects' ||
+      resolved.binding.metricKey !== 'fdi_field' ||
+      resolved.binding.fact.unit !== segment.referenceKind ||
+      resolved.binding.fact.value !== segment.value
+    )
+      return 'measure_on_named_feature';
+  }
+  return null;
+}
+
 export function unimplementedReason(
   key: string,
 ): 'layers.refused.class' | 'layers.refused.writer' | 'layers.refused.pending' {
@@ -308,11 +328,43 @@ export function geometryDeckType(kind: LayerFeature['geometry_kind']): string {
   return 'GeoJsonLayer';
 }
 
+/** Acceptance only: a published point must equal its two verified source facts. */
+export function publishedFdiPoint(
+  feature: LayerFeature,
+  registry: FactRegistry | undefined,
+): boolean {
+  const position =
+    feature.position ??
+    (feature.geometry?.type === 'Point'
+      ? feature.geometry.coordinates
+      : undefined);
+  if (!registry || !position || !feature.lon_fact_id || !feature.lat_fact_id)
+    return false;
+  const lon = registry.resolve(feature.lon_fact_id);
+  const lat = registry.resolve(feature.lat_fact_id);
+  if (lon.status !== 'ready' || lat.status !== 'ready') return false;
+  return (
+    [lon, lat].every(
+      (resolved) =>
+        resolved.binding.metricKey === 'fdi_location' &&
+        resolved.binding.fact.provenance === 'public' &&
+        resolved.table.tableName === 'fdi_projects' &&
+        resolved.binding.fact.unit === 'decimal_degree',
+    ) &&
+    lon.binding.fact.value === position[0] &&
+    lat.binding.fact.value === position[1]
+  );
+}
+
 export function bindingProblem(
   entry: LayerEntry,
   feature: LayerFeature,
   registry: FactRegistry,
 ): BindingCode | null {
+  for (const segments of Object.values(feature.field_segments ?? {})) {
+    const problem = fdiReferenceProblem(segments, registry);
+    if (problem) return problem;
+  }
   const slots: { id: string; metric: string }[] = [];
   if (feature.fact_id)
     slots.push({ id: feature.fact_id, metric: feature.metric_key });

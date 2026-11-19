@@ -16,6 +16,21 @@ ISLAND = [[4, 0], [5, 0], [5, 1], [4, 1], [4, 0]]
 
 
 @pytest.mark.parametrize(
+    "case",
+    json.loads(Path("web/tests/fixtures/source-orientation.json").read_text()),
+    ids=lambda case: case["name"],
+)
+def test_shared_binary_orientation(case):
+    geometry = deepcopy(case["geometry"])
+    if case["accepted"]:
+        assert validate_source_geometry(geometry) is geometry
+    else:
+        with pytest.raises(ValueError, match="source_geometry_invalid"):
+            validate_source_geometry(geometry)
+    assert geometry == case["geometry"]
+
+
+@pytest.mark.parametrize(
     "geometry",
     [
         {"type": "Point", "coordinates": [1, 2]},

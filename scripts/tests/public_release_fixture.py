@@ -1018,7 +1018,18 @@ def _cards_tables() -> tuple[TableWrite, ...]:
                 )
             ]
         elif table.name in {"pub_poi_comm", "pub_address_point", "pub_place_fsq"}:
-            rows = [row(cell=cells[0], lon=Decimal("1.0"), lat=Decimal("1.0"))]
+            rows = [
+                row(
+                    cell=cells[0],
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    **(
+                        {"source_release": "2025-01-10"}
+                        if table.name == "pub_place_fsq"
+                        else {}
+                    ),
+                )
+            ]
         elif table.name == "fdi_projects":
             rows = [
                 row(

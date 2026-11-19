@@ -1,5 +1,8 @@
 """Source rings/parts survive the mounted route with no rounding or reordering."""
 
+import json
+from pathlib import Path
+
 import pytest
 from product.tests.test_tools_http import service as service
 from shapely.geometry import MultiPolygon, Polygon
@@ -56,3 +59,27 @@ def test_bad_source_orientation_refuses_without_repair(service):
     ]
     response = client.get("/api/layers/land_prices")
     assert response.status_code == 500 and set(response.json()) == {"error"}
+
+
+@pytest.mark.parametrize(
+    "case",
+    json.loads(Path("web/tests/fixtures/source-orientation.json").read_text()),
+    ids=lambda case: case["name"],
+)
+def test_shared_binary_rings_survive_the_route_or_refuse_whole(service, case):
+    client, _ledger, store, _calls = service
+    rings = case["geometry"]["coordinates"]
+    geometry = Polygon(rings[0], rings[1:]).wkb
+    store.tables["district"] = [
+        {**row, "geometry": geometry} for row in store.tables["district"]
+    ]
+    response = client.get("/api/layers/land_prices")
+    if not case["accepted"]:
+        assert response.status_code == 500 and set(response.json()) == {"error"}
+        return
+    assert response.status_code == 200
+    for feature in response.json()["payload"]["layers"][0]["features"]:
+        transported = feature.get(
+            "geometry", {"type": "Polygon", "coordinates": [feature.get("ring")]}
+        )
+        assert transported == case["geometry"]

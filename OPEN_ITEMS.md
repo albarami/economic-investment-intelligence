@@ -8774,3 +8774,12 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - Authority: `.overnight/BRIEF.md`, fix round 5, and `.overnight/IN/CONF3-RETURN.md`, finding D. The two S cases reproduce stale mounted geometry when registry or payload turns null at base `0fe64298bc854ad8650dea6b31294eac055976ee`; both pass after the exact proposed Stage fix. PROGRESS.md records commands, exits, counts and evidence. Existing F4 and never-drawn missing-input cases remain unchanged.
 - Independent maker confirmation and the lead's whole-project verification remain required. Existing P6 timing and fix2 integration notes retain their status. CONF3's carried non-blocking N-1/N-2 observations remain outside this brief; no disposition follows from these checks. No new product choice or assumption was needed.
 - Append-only update to fix3/fix4 delivery records: Git history now contains rounds 3 and 4 at `69bf84db07247a98c0e6e08f5901ad095841af0f` and `0fe64298bc854ad8650dea6b31294eac055976ee`, respectively. CONF3 found round 4's C fix proven and rejected the joined head for round 3's newly introduced D regression; this fix remains subject to confirmation rather than treating a green run as approval.
+
+
+### OI-265 — A source year for undated FDI announcements
+
+- ID: OI-265
+- Status: OPEN; CONSULT from S3-T12 fix5, within S3-T22's producer/renderer contract.
+- Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
+- Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
+- Minimal decision requested: authorize an explicit unknown-year catalogue treatment for a published announcement whose source supplies no year, or require a source-published year as a release precondition. Until that decision, this nullable case remains undisplayable; all dated cases and unplaced dated projects retain the tested full-field transport.

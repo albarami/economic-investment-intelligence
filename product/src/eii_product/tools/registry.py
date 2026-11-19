@@ -309,6 +309,7 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
     def descriptor_for(key: str) -> ToolDescriptor:
         extras = {
             "public_places": ("layer_public_places_fsq",),
+            "fdi_projects": ("layer_fdi_gazetteer",),
             "land_prices": ("layer_district_geometry",),
             "property_prices": ("layer_district_geometry",),
             "night_lights": ("layer_night_lights_months",),

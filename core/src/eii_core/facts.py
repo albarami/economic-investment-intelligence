@@ -38,6 +38,10 @@ UNITS = frozenset(
         "square_metre",
         "qar_per_ft2",
         "qar_per_m2",
+        "calendar_year",
+        "usd_million",
+        "announced_jobs",
+        "decimal_degree",
     }
 )
 METRIC_KEYS = frozenset(
@@ -55,6 +59,10 @@ METRIC_KEYS = frozenset(
         "parcel_area",
         "landmark_name",
         "fdi_company",
+        "fdi_capex",
+        "fdi_jobs",
+        "fdi_location",
+        "fdi_field",
         "district_sale",
         "radiance_class",
         "electricity_growth_class",
@@ -145,6 +153,7 @@ QUALIFIER_KEYS = frozenset(
         "sex",
         "day_of_week",
         "hour",
+        "field",
     }
 )
 KEY = re.compile(r"[a-z][a-z0-9_]*")
@@ -157,7 +166,9 @@ class Fact(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
     fact_id: str
-    value: Decimal | int | float | str | None
+    # JSON Decimal parsing accepts digit-only strings; prefer the declared text
+    # branch so published references retain their exact type and spelling.
+    value: str | Decimal | int | float | None
     unit: str
     period: str
     geography: dict[str, str]
@@ -238,6 +249,19 @@ class Fact(BaseModel):
             raise ValueError("published_status_invalid")
         if self.unit not in UNITS:
             raise ValueError("unit_unknown")
+        if self.unit in {"usd_million", "announced_jobs", "decimal_degree"}:
+            if (
+                self.provenance,
+                self.input_classes,
+                self.evidence_status,
+                self.reliability,
+            ) != ("public", ["public"], "observed", "not_applicable"):
+                raise ValueError("published_status_invalid")
+            if (
+                self.unit in {"usd_million", "announced_jobs"}
+                and "fdi_estimates" not in self.caveat_keys
+            ):
+                raise ValueError("announced_estimate_unlabelled")
         if not self.input_classes or len(set(self.input_classes)) != len(
             self.input_classes
         ):
@@ -265,10 +289,16 @@ class Fact(BaseModel):
                 self.reliability,
             ) != ("public", ["public"], "observed", "not_applicable"):
                 raise ValueError("published_status_invalid")
-        elif self.unit == "calendar_month":
+        elif self.unit in {"calendar_month", "calendar_year"}:
             if (
                 type(self.value) is not str
-                or re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", self.value) is None
+                or re.fullmatch(
+                    r"[1-9][0-9]{3}-(0[1-9]|1[0-2])"
+                    if self.unit == "calendar_month"
+                    else r"[1-9][0-9]{3}",
+                    self.value,
+                )
+                is None
             ):
                 raise ValueError("calendar_month_invalid")
             if (

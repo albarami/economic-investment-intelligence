@@ -169,7 +169,10 @@
     "layers.hero.name": "نمو كهرباء المناطق",
     "unit.qar_per_ft2": "ريال قطري لكل قدم مربع",
     "unit.square_metre": "متر مربع",
-    "unit.qar_per_m2": "ريال قطري لكل متر مربع"
+    "unit.qar_per_m2": "ريال قطري لكل متر مربع",
+    "unit.usd_million": "مليون دولار أمريكي",
+    "unit.announced_jobs": "وظائف معلنة",
+    "unit.decimal_degree": "درجات"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -341,6 +344,9 @@
     "layers.hero.name": "pending-native-review",
     "unit.qar_per_ft2": "pending-native-review",
     "unit.square_metre": "pending-native-review",
-    "unit.qar_per_m2": "pending-native-review"
+    "unit.qar_per_m2": "pending-native-review",
+    "unit.usd_million": "pending-native-review",
+    "unit.announced_jobs": "pending-native-review",
+    "unit.decimal_degree": "pending-native-review"
   }
 }
