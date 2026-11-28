@@ -182,7 +182,8 @@ def reissue(cache: Path, entries: Sequence[Entry], output: Path) -> int:
 
 
 def _admitted(entries: Sequence[Entry]) -> set[str]:
-    """The selection keys the assembly admits (Production.reviewed_selections)."""
+    """Mirror fetch/build.py build()'s company_web filter before assembly admission."""
+    entries = tuple(e for e in entries if e.kind != "company_web")
     keys = {entry.key for entry in entries}
     return keys | {
         e.key + "/evidence" for e in entries if e.source_id in EVIDENCE_SOURCES

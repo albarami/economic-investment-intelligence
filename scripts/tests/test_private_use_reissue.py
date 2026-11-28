@@ -954,6 +954,25 @@ def test_b2j_reissue_unverified_in_process(
         ("SYN-best", "SYN-best", "besttime", "", "selected", "", ""),
         ("company_web", "company_web", "company_web", "", "missing", "", ""),
         (
+            "company_web",
+            "company_web",
+            "company_web",
+            "",
+            "selected",
+            "snapshot_selection_invalid",
+            "unknown_key",
+        ),
+        # fetch/registry.py _entry refuses this mixed declaration before the command.
+        (
+            "company_web",
+            "fdi_projects",
+            "company_web",
+            "",
+            "evidence",
+            "snapshot_selection_invalid",
+            "unknown_key",
+        ),
+        (
             "SYN-unknown",
             "SYN-unknown",
             "https_file",
@@ -1072,3 +1091,98 @@ def test_b2j_real_assembly_admission_parity(
         assert expected + "\n" in output
     else:
         assert "unreadable=0" in output
+
+
+@pytest.mark.parametrize(
+    ("key", "source", "change", "evidence", "reason"),
+    [
+        ("places_ovt", "places_ovt", "missing", False, "selection_missing"),
+        ("places_fsq/copy", "places_fsq", "missing", False, "selection_missing"),
+        ("bldg_ovt", "bldg_ovt", "missing", False, "selection_missing"),
+        ("SYN-native", "cepii_baci", "missing", False, "selection_missing"),
+        ("SYN-fdi", "fdi_projects", "selected", True, "selection_missing"),
+        ("SYN-pages", "investqa_pages", "selected", True, "selection_missing"),
+        ("places_ovt", "fdi_projects", "selected", True, "selection_missing"),
+        ("tenders_pub", "tenders_pub", "kind", False, "snapshot_selection_invalid"),
+        ("tenders_pub", "tenders_pub", "skip", False, "snapshot_selection_invalid"),
+        (OUTSIDE, "fdi_projects", "control", True, ""),
+        (OUTSIDE, "investqa_pages", "control", True, ""),
+        ("company_web", "company_web", "company", False, "unknown_key"),
+        ("company_web", "company_web", "company-stray-evidence", True, "unknown_key"),
+        ("company_web", "fdi_projects", "mixed", False, "registry_invalid"),
+    ],
+)
+def test_b2k_check_command_boundary(
+    world: tuple[Path, Path, dict[str, Entry]],
+    key: str,
+    source: str,
+    change: str,
+    evidence: bool,
+    reason: str,
+) -> None:
+    """Keep admission refusal status and messages intact through main's --check."""
+    from copy import deepcopy
+    from typing import cast
+
+    from eii_custodian.publicdata.fetch.registry import read_yaml, registry_path
+
+    cache, registry, _ = world
+    document = cast(dict[str, list[dict[str, object]]], read_yaml(registry_path()))
+    committed = {row["source_id"]: row for row in document["sources"]}
+    target = deepcopy(committed[source])
+    target["key"] = key
+    target["skip_reason"] = ""
+    if change == "kind":
+        target["kind"] = "https_file"
+    if change == "skip":
+        target.update(kind="paged_cards", skip_reason="invented")
+    if change == "mixed":
+        target["kind"] = "company_web"
+    disk_rows = [target] if change == "control" else [_registry_row(OUTSIDE), target]
+    registry.write_text(yaml.safe_dump({"sources": disk_rows}))
+    if change != "mixed":
+        for entry in load_registry(registry):
+            if entry.key == OUTSIDE or change not in {
+                "missing",
+                "company-stray-evidence",
+            }:
+                if change == "company" and entry.key == key:
+                    body = b'{"invented": "company"}'
+                    side = _original(
+                        entry,
+                        body,
+                        licence_id=entry.licence_id,
+                        fetch_url="https://example.org/invented",
+                    )
+                    _hold(cache, key, side, body)
+                else:
+                    _valid_hold(cache, entry)
+        if evidence and change in {"control", "company-stray-evidence"}:
+            pins = json.loads((cache / "snapshot_pins.json").read_text())
+            pins[key + "/evidence"] = "e" * 64
+            (cache / "snapshot_pins.json").write_text(json.dumps(pins))
+    result = _run(cache, "--check", "--registry", registry)
+    if change == "mixed":
+        assert result.stdout == "refused=registry_invalid\n"
+        assert result.returncode == 2
+        assert result.stderr == ""
+        return
+    assert "refused=registry_invalid" not in result.stdout
+    assert result.returncode == (0 if change == "control" else 2)
+    assert result.stderr == ""
+    if reason:
+        failed_key = key + "/evidence" if evidence else key
+        assert f"key={failed_key} unreadable={reason}\n" in result.stdout
+    else:
+        assert not any(
+            " unreadable=" in line for line in result.stdout.splitlines()[:-1]
+        )
+    if change == "control":
+        counts = "checked=1 passed=1 refused=0 unreadable=0 skipped=1 missing=0"
+    elif change in {"company", "company-stray-evidence"}:
+        counts = "checked=1 passed=1 refused=0 unreadable=1 skipped=0 missing=0"
+    else:
+        counts = "checked=1 passed=1 refused=0 unreadable=1 skipped=0 " + (
+            "missing=0" if source == "tenders_pub" else "missing=1"
+        )
+    assert result.stdout.splitlines()[-1] == counts
