@@ -652,7 +652,7 @@ def test_selection_parser_matches_reviewed_selection_oracle(
         reviewed_selections,
     )
 
-    with TemporaryDirectory(dir=ROOT / ".overnight" / "tmp") as folder:
+    with TemporaryDirectory() as folder:
         cache = Path(folder)
         registry = cache / "registry.yaml"
         registry.write_text(
