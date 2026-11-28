@@ -56104,3 +56104,119 @@ Base `3c890c1` on branch `s2/s2-privuse-2` (b1 moved by the lead onto main `fd6b
 - `python3 scripts/check_docs.py`, exit 1. Every failure is under `.overnight` (job files), and none is outside it. Log `.overnight/OUT/b2/check_docs.log`.
 
 The lead runs the reissue and `--check` on the real cache only after a different maker approves this build.
+
+
+### b2a — same-round admission completion, built as S2-PRIVUSE.b2e
+
+Senior Python provenance data engineer; strict-reviewer self-check. Base
+`95e681b13ecca175609f4ff0f7cf01b0dd91ff9c`, branch `s2/s2-privuse-2`.
+L-2629 item 5, L-2630 item 2, L-2631 item 2 and L-2633 items 2 and 3.
+Invented caches only; no world seed or provider invocation. Test interpreter
+Python 3.14.6, uv 0.11.31; offline runners and workspace temporary folders.
+Environment receipt: `.overnight/OUT/b2a/environment.txt`.
+
+- Starting `git diff --binary` saved as `b2e-start.diff`; `cmp` against the
+  preserved b2d patch exits 0; its digest is
+  `0afb9b5f5e812211a29af18debfe0cfc2350b205514c734d11668f25445dbc38`.
+  Input `sha256sum -c MANIFEST.sha256` exits 0 for every supplied input.
+- Reused the preserved b2c/b2d implementation and its initial red-first
+  receipt. The original u1 to u6 behaviour red remains in `red-base.log`;
+  the receipt predates production edits. Final-file reconciliation is in
+  `test-changes-b2a.txt` and `red-base-final-oracle-b2e.log`: full replay on
+  exact base production in an isolated workspace copy exits 1, with seven
+  assertion failures and thirty-five passes. Six failures are u1 to u6;
+  the seventh is the authorised digest-output assertion. All ten u7 field
+  cases and the new parser-equivalence generator pass on that base.
+- No base refusal assertion was removed. L-2630 fixture completion narrows
+  both t3 registries to their selected keys; their checked/passed assertion
+  stays unchanged. L-2631 changes only the authorised stdout assertion.
+  L-2633 restores the fdi_projects parent and marks it with the existing
+  skip reason, keeping its evidence-key pin and every assertion.
+- The admission check refuses absent, empty, incomplete and unintended
+  selections, fingerprints the exact parsed bytes, and verifies snapshots
+  without materialising payloads. The frame helper is the original field
+  validator moved intact: `unchanged-reader-proof.txt` proves the base
+  read_cached AST after inlining it, including every message and ordering.
+- Required q1 to q7: each planted exit 1 at its named assertion, restoration
+  `cmp` 0 and restored exit 0; logs `plant-q1.log` through `plant-q7.log`.
+  Remaining individual frame-field deletions and parser/option branches
+  likewise give planted 1, cmp 0, restored 0 in `guard-*.log`. Plants on
+  supplemental branches run only in the isolated candidate copy.
+- Initial task pair: 38 passed, exit 0 (`b2e-initial.log`). Final task pair
+  with generated parser coverage: 42 passed, exit 0
+  (`final-two-oracle.log`); final matched-seed replay follows in
+  `final-after-base.log`. The seed is recorded in that command and the
+  final base replay. The earlier quiet runs used bootstrap clock seeds;
+  their exact seeds were not captured. No world generation occurred.
+- Initial mypy exits 1 with seventeen typing findings in the inherited
+  additions; annotations/import aliases and a loop-variable name fix them.
+  Final `uv run --locked mypy` exits 0, 534 source files
+  (`mypy-final-oracle.log`). Required whole-tree ruff and format commands
+  each exit 1 solely in unchanged `.overnight/lc/test_lc_privuse_red.py`;
+  `cmp` proves it equals the supplied lead probe. No rule or exclude changed.
+  Scoped checks on all four changed Python files exit 0. The lead owns the
+  unchanged probe; `.overnight/ALERT.md` records it.
+- Initial `python3 scripts/check_docs.py` exits 1, with all failures under
+  `.overnight` and zero outside it (`check_docs.log`). Final records check
+  and full regression evidence follow below. `cmp CLAUDE.md AGENTS.md` and
+  `git diff --check` each exit 0.
+- Harness corrections, not red evidence: the first plant driver stopped
+  before q3 because formatter whitespace changed its lookup; q1 and q2
+  were not repeated. A later base-copy setup refused an existing temporary
+  directory before pytest. Both are recorded in
+  `plant-harness-correction.txt`; corrected commands completed.
+
+Skills applied: project-orientation reused existing readers and assembly
+rules; task-standards applied the provenance engineer and strict self-review
+personas; test-driven-development and verification-before-completion brief
+rules retained the original red-first receipt and recorded real exits;
+sanad-provenance bound the output digest to consumed bytes and report claims
+to logs; sharp-edges checked absent, empty, malformed and unintended input;
+property-based-testing compared generated valid/invalid maps with the shared
+reader; differential-review checked moved guards and callers; github-flow
+kept the assigned branch and offline handoff; receiving/requesting-review
+equivalent brief rules verified ruled fixes and leave independent review
+with the lead; spec-to-code equivalent brief rules matched rule 44 to the
+implementation; muhasabah-gate checks the final report against these receipts.
+
+
+b2a final regression receipt: the conservative 157-file command in
+`.overnight/OUT/b2a/focused.log` exits 0, 11087 passed in 1791.50 seconds.
+The final task pair, including supplemental coverage and valid controls,
+exits 0 with 42 passed (`completion-pair.log`), matched to the last exact-base
+replay at seed 1795882492 (`red-base-final-controls-b2e.log`: seven expected
+assertion failures, thirty-five passes). The additional failures in the
+intermediate whole-tree ruff/format checks were intentionally invalid Python
+fixtures of the still-running broad suite: 494 ruff findings and 163 files
+needing formatting, all under `.overnight`. Those own-run disposable folders
+were removed after the suite completed; logs remain and no exclusion changed
+(`cleanup.txt`). The closing checks run after that cleanup. Required q1 to q7
+were each applied once; the final generated parser oracle also goes red when
+hash-value validation is deleted, then restores cmp 0 and green. A final
+option-context deletion exercises the same assertions now retained in u5.
+
+
+b2a closing checks after cleanup: `uv run --locked ruff check .` exits 1
+(one unchanged lead-probe import); `uv run --locked ruff format --check .`
+exits 1 (that unchanged probe only); `uv run --locked mypy` exits 0 (534
+source files); `python3 scripts/check_docs.py` exits 1 (7945 observed
+failures, zero outside `.overnight`); `cmp CLAUDE.md AGENTS.md` and
+`git diff HEAD --check` exit 0. Lint and format checks of all four changed
+Python files exit 0. Exact commands and exits are in the `final-*.log`
+files and `completion-checks.json`; a final records-only docs pass follows
+this append. Git staging succeeded; no metadata fallback or network push.
+The full candidate commit identity is recorded in the return (the commit's
+own hash cannot be stored within itself). Different-maker review remains
+with the lead. No unresolved random test failure was observed.
+
+
+b2a metadata correction: initial git staging succeeded, but the final
+`git add` refused `.git/index.lock` with read-only-filesystem status. The
+later shell's final diff-check succeeded; it does not clear that staging
+failure. No commit or push was attempted after the refusal. Under the brief's
+L-2077/L-2381 fallback, the complete tracked working diff against the stated
+base is delivered as `.overnight/OUT/S2-PRIVUSE.b2e.patch`, with its SHA-256
+receipt beside it. This includes both staged and unstaged changes; no new
+source file needs intent-to-add. The lead commits it with the supplied
+commit message. The final report records this filesystem refusal explicitly.
+Final source checks and task/consumer tests remain as logged above.

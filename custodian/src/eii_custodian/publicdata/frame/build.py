@@ -37,19 +37,8 @@ class FrameResult:
     )
 
 
-def read_cached(
-    cache: Path,
-    entry: Entry,
-    *,
-    digest: str,
-    decode: Callable[[bytes], Any] | None = None,
-) -> tuple[Any, dict[str, Any]]:
-    """Read a reviewed hash and verify its dated receipt and bytes."""
-    try:
-        selected = read_snapshot(cache / entry.key, digest)
-    except SnapshotError as exc:
-        raise FrameError(f"{entry.source_id}: {exc}") from None
-    receipt = selected.sidecar
+def check_receipt_fields(entry: Entry, receipt: Mapping[str, Any]) -> None:
+    """Validate frame receipt fields without materialising snapshot payloads."""
     for key, expected in (
         ("source_id", entry.source_id),
         ("key", entry.key),
@@ -66,6 +55,22 @@ def read_cached(
             raise FrameError(f"{entry.source_id}: missing receipt {field}")
     if receipt.get("switched_off") is not False:
         raise FrameError(f"{entry.source_id}: source switched off")
+
+
+def read_cached(
+    cache: Path,
+    entry: Entry,
+    *,
+    digest: str,
+    decode: Callable[[bytes], Any] | None = None,
+) -> tuple[Any, dict[str, Any]]:
+    """Read a reviewed hash and verify its dated receipt and bytes."""
+    try:
+        selected = read_snapshot(cache / entry.key, digest)
+    except SnapshotError as exc:
+        raise FrameError(f"{entry.source_id}: {exc}") from None
+    receipt = selected.sidecar
+    check_receipt_fields(entry, receipt)
     body = selected.body
     receipt["method"] = "frame.v1"
     if entry.extension == "zip":

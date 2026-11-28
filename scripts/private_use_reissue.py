@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -38,7 +39,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     read_snapshot,
     reviewed_selections,
 )
-from eii_custodian.publicdata.frame.build import read_cached
+from eii_custodian.publicdata.frame.build import check_receipt_fields
 from eii_custodian.publicdata.frame.checks import FrameError
 
 # The assembly reads these selections through their own dedicated readers
@@ -59,12 +60,12 @@ def _reader_reason(cache: Path, entry: Entry, identity: str) -> str:
     """read_cached's own validation of one selection; its closed reason or ''."""
     source_cache = _source_cache(cache, entry)
     try:
-        read_snapshot(source_cache / entry.key, identity)
+        selected = read_snapshot(source_cache / entry.key, identity)
     except (SnapshotError, OSError) as error:
         reason = str(error) if isinstance(error, SnapshotError) else "snapshot_missing"
         raise Unreadable(reason) from None
     try:
-        read_cached(source_cache, entry, digest=identity, decode=lambda body: None)
+        check_receipt_fields(entry, selected.sidecar)
     except FrameError as error:
         return str(error).removeprefix(entry.source_id + ": ")
     return ""
@@ -175,29 +176,78 @@ def _admitted(entries: Sequence[Entry]) -> set[str]:
     }
 
 
-def check(cache: Path, entries: Sequence[Entry]) -> int:
+def _check_selections(cache: Path, expected: str | None) -> tuple[dict[str, str], str]:
+    """Validate and fingerprint the same single read of the pins bytes."""
+    path = cache / "snapshot_pins.json"
+    if not path.exists():
+        raise Unreadable("selection_absent")
+    try:
+        body = path.read_bytes()
+        row = json.loads(body)
+    except (OSError, ValueError):
+        raise Unreadable("snapshot_index_invalid") from None
+    if not isinstance(row, dict):
+        raise Unreadable("snapshot_index_invalid")
+    if any(
+        not isinstance(v, str) or re.fullmatch(r"[a-f0-9]{64}", v) is None
+        for v in row.values()
+    ):
+        raise Unreadable("snapshot_selection_invalid")
+    if not row:
+        raise Unreadable("selection_empty")
+    digest = hashlib.sha256(body).hexdigest()
+    if expected is not None and digest != expected:
+        raise Unreadable("selection_not_intended")
+    return row, digest
+
+
+def _skipped(entry: Entry) -> bool:
+    """The command's existing dedicated-reader and unused-entry skip class."""
+    return bool(
+        entry.key in DEDICATED_KEYS
+        or entry.source_id in NATIVE_SOURCES
+        or entry.skip_reason
+        or entry.kind in {"besttime", "citation_only"}
+    )
+
+
+def _pin_exempt(entry: Entry) -> bool:
+    """Only own-run pending tenders and excluded company-web need no main pin.
+
+    assembly_adapters.Production.reviewed_selections permits own_run_pending;
+    fetch.build excludes company_web, assembly_reports accounts for its absence.
+    Selected entries still receive every existing check.
+    """
+    return is_own_run_entry(entry) or entry.kind == "company_web"
+
+
+def check(cache: Path, entries: Sequence[Entry], expected: str | None = None) -> int:
     """Admit only when every current selection passes read_cached's validation."""
     rows = {entry.key: entry for entry in entries}
     try:
-        selections = reviewed_selections(cache)
-    except SnapshotError as error:
+        selections, digest = _check_selections(cache, expected)
+    except Unreadable as error:
         print(f"selections unreadable={error}")
         return 2
+    print(f"selection_sha256={digest}")
     admitted = _admitted(entries)
-    counts = dict(checked=0, passed=0, refused=0, unreadable=0, skipped=0)
+    counts = dict(checked=0, passed=0, refused=0, unreadable=0, skipped=0, missing=0)
+    for required in entries:
+        if (
+            required.key not in selections
+            and not _skipped(required)
+            and not _pin_exempt(required)
+        ):
+            print(f"key={required.key} unreadable=selection_missing")
+            counts["unreadable"] += 1
+            counts["missing"] += 1
     for key in sorted(selections):
         entry = rows.get(key)
         if key not in admitted:
             print(f"key={key} unreadable=unknown_key")
             counts["unreadable"] += 1
             continue
-        if (
-            entry is None
-            or key in DEDICATED_KEYS
-            or entry.source_id in NATIVE_SOURCES
-            or entry.skip_reason
-            or entry.kind in {"besttime", "citation_only"}
-        ):
+        if entry is None or _skipped(entry):
             counts["skipped"] += 1
             continue
         counts["checked"] += 1
@@ -224,17 +274,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("cache", type=Path)
     parser.add_argument("output", type=Path, nargs="?")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--expect-selection-sha256", default=None)
     parser.add_argument("--registry", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.check == (args.output is not None):
         parser.error("give exactly one of OUTPUT or --check")
+    if args.expect_selection_sha256 is not None and not args.check:
+        parser.error("--expect-selection-sha256 requires --check")
     try:
         entries = load_registry(args.registry)
     except RegistryError:
         print("refused=registry_invalid")
         return 2
     if args.check:
-        return check(args.cache, entries)
+        return check(args.cache, entries, args.expect_selection_sha256)
     return reissue(args.cache, entries, args.output)
 
 

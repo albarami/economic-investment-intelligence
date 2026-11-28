@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata import completeness as c
 from eii_custodian.publicdata.fetch.receipts import sha256_hex, sidecar_for
@@ -225,6 +227,7 @@ def test_t3_check_reads_only_the_current_selection(
     out = tmp_path / "proposal.json"
     assert _run(cache, out, "--registry", registry).returncode == 0
     pins.write_text(json.dumps(json.loads(out.read_text())["pins"]))
+    registry.write_text(yaml.safe_dump({"sources": [_registry_row("gis_parcels")]}))
     control = _run(cache, "--check", "--registry", registry)
     assert (control.returncode, control.stderr) == (0, "")
     assert "checked=1 passed=1 refused=0 unreadable=0" in control.stdout
@@ -251,6 +254,7 @@ def test_t3_check_refuses_the_marker_on_a_twelfth_key(
         entries[TWELFTH], body, licence_id=MARKER, registry_licence_id="not_stated"
     )
     _hold(cache, TWELFTH, side, body)
+    registry.write_text(yaml.safe_dump({"sources": [_registry_row(TWELFTH)]}))
     result = _run(cache, "--check", "--registry", registry)
     assert result.returncode == 1
     assert f"key={TWELFTH} refused=receipt licence_id mismatch" in result.stdout
@@ -408,6 +412,7 @@ def test_check_skips_selections_the_assembly_reads_elsewhere(
         replace(template, key=key, source_id=key)
         for key in ("places_ovt", "cepii_baci", "fdi_projects")
     ]
+    rows[-1] = replace(rows[-1], skip_reason="invented")
     rows.append(replace(template, key="invented_skipped", skip_reason="invented"))
     rows.append(replace(template, key="invented_citation", kind="citation_only"))
     pins = {row.key: "d" * 64 for row in rows if row.key != "fdi_projects"}
@@ -415,7 +420,9 @@ def test_check_skips_selections_the_assembly_reads_elsewhere(
     (cache / "snapshot_pins.json").write_text(json.dumps(pins))
     assert command.check(cache, rows) == 0
     assert capsys.readouterr().out.strip() == (
-        "checked=0 passed=0 refused=0 unreadable=0 skipped=5"
+        "selection_sha256="
+        + hashlib.sha256((cache / "snapshot_pins.json").read_bytes()).hexdigest()
+        + "\nchecked=0 passed=0 refused=0 unreadable=0 skipped=5 missing=0"
     )
 
 
@@ -431,3 +438,244 @@ def test_registry_refusal_exits_2_without_a_traceback(
         "refused=registry_invalid",
         "",
     )
+
+
+# u1-u4: lead probes, with specific refusal reasons.
+def test_u1_absent_pins_refuses(world: tuple[Path, Path, dict[str, Entry]]) -> None:
+    cache, registry, _ = world
+    result = _run(cache, "--check", "--registry", registry)
+    assert (result.returncode, result.stdout.strip()) == (
+        2,
+        "selections unreadable=selection_absent",
+    )
+
+
+def test_u2_empty_pins_refuses(world: tuple[Path, Path, dict[str, Entry]]) -> None:
+    cache, registry, _ = world
+    (cache / "snapshot_pins.json").write_text("{}")
+    result = _run(cache, "--check", "--registry", registry)
+    assert (result.returncode, result.stdout.strip()) == (
+        2,
+        "selections unreadable=selection_empty",
+    )
+
+
+def _valid_hold(cache: Path, entry: Entry) -> str:
+    body = b'{"invented": "parcels"}'
+    return _hold(
+        cache, entry.key, _original(entry, body, licence_id=entry.licence_id), body
+    )
+
+
+def test_u3_missing_mandatory_pin_refuses(
+    world: tuple[Path, Path, dict[str, Entry]],
+) -> None:
+    cache, registry, entries = world
+    _valid_hold(cache, entries["gis_parcels"])
+    result = _run(cache, "--check", "--registry", registry)
+    assert result.returncode == 2
+    for key in entries.keys() - {"gis_parcels"}:
+        assert f"key={key} unreadable=selection_missing" in result.stdout
+    assert "missing=12" in result.stdout
+
+
+def test_u4_check_streams_each_body_once(
+    world: tuple[Path, Path, dict[str, Entry]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import private_use_reissue as command
+    from eii_custodian.publicdata.fetch import snapshots
+    from eii_custodian.publicdata.fetch.bounded import file_hash
+
+    cache, _, entries = world
+    entry = entries["gis_parcels"]
+    digest = _valid_hold(cache, entry)
+    payloads = {
+        p.resolve()
+        for p in (cache / entry.key).rglob(digest + ".json")
+        if "index" not in p.parts and "checks" not in p.parts
+    }
+    assert len(payloads) == 1
+    hashed: list[Path] = []
+    read: list[Path] = []
+    real_hash, real_read = file_hash, Path.read_bytes
+
+    def tracked_hash(path: Path) -> str:
+        hashed.append(path.resolve())
+        return real_hash(path)
+
+    def tracked_read(path: Path) -> bytes:
+        read.append(path.resolve())
+        return real_read(path)
+
+    monkeypatch.setattr(snapshots, "file_hash", tracked_hash)
+    monkeypatch.setattr(Path, "read_bytes", tracked_read)
+    command.check(cache, [entry])
+    assert [p for p in read if p in payloads] == []
+    assert len([p for p in hashed if p in payloads]) == 1
+    assert read.count((cache / "snapshot_pins.json").resolve()) == 1
+
+
+def test_u5_expected_selection_hash(
+    world: tuple[Path, Path, dict[str, Entry]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import private_use_reissue as command
+
+    cache, registry, entries = world
+    entry = entries["gis_parcels"]
+    _valid_hold(cache, entry)
+    registry.write_text(yaml.safe_dump({"sources": [_registry_row(entry.key)]}))
+    digest = hashlib.sha256((cache / "snapshot_pins.json").read_bytes()).hexdigest()
+    control = _run(
+        cache, "--check", "--registry", registry, "--expect-selection-sha256", digest
+    )
+    assert (control.returncode, control.stderr) == (0, "")
+    assert f"selection_sha256={digest}" in control.stdout
+    from eii_custodian.publicdata.fetch.snapshots import Snapshot, read_snapshot
+
+    calls: list[tuple[Path, str]] = []
+
+    def tracked(directory: Path, identity: str) -> Snapshot:
+        calls.append((directory, identity))
+        return read_snapshot(directory, identity)
+
+    monkeypatch.setattr(command, "read_snapshot", tracked)
+    assert (
+        command.main(
+            [
+                str(cache),
+                "--check",
+                "--registry",
+                str(registry),
+                "--expect-selection-sha256",
+                "f" * 64,
+            ]
+        )
+        == 2
+    )
+    assert capsys.readouterr().out == "selections unreadable=selection_not_intended\n"
+    assert calls == []
+    misuse = _run(
+        cache,
+        cache.parent / "proposal.json",
+        "--registry",
+        registry,
+        "--expect-selection-sha256",
+        "f" * 64,
+    )
+    assert misuse.returncode == 2
+    assert "--expect-selection-sha256 requires --check" in misuse.stderr
+    assert misuse.stdout == ""
+
+
+def test_u6_only_named_missing_selection_exemptions(
+    world: tuple[Path, Path, dict[str, Entry]], capsys: pytest.CaptureFixture[str]
+) -> None:
+    from dataclasses import replace
+
+    import private_use_reissue as command
+
+    cache, _, entries = world
+    entry = entries["gis_parcels"]
+    _valid_hold(cache, entry)
+    tender = replace(
+        entry, key="tenders_pub", source_id="tenders_pub", kind="paged_cards"
+    )
+    company = replace(
+        entry, key="company_web", source_id="company_web", kind="company_web"
+    )
+    ordinary = entries[OUTSIDE]
+    assert command.check(cache, [entry, tender, company]) == 0
+    assert "selection_missing" not in capsys.readouterr().out
+    assert command.check(cache, [entry, tender, company, ordinary]) == 2
+    out = capsys.readouterr().out
+    assert f"key={OUTSIDE} unreadable=selection_missing" in out
+    assert "missing=1" in out
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        (b"{", "snapshot_index_invalid"),
+        (b"[]", "snapshot_index_invalid"),
+        (b'{"SYN-selection": null}', "snapshot_selection_invalid"),
+    ],
+)
+def test_check_rejects_malformed_selection_before_snapshots(
+    world: tuple[Path, Path, dict[str, Entry]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    body: bytes,
+    reason: str,
+) -> None:
+    import private_use_reissue as command
+
+    cache, _, entries = world
+    for entry in entries.values():
+        _valid_hold(cache, entry)
+    assert command.check(cache, tuple(entries.values())) == 0
+    capsys.readouterr()
+    (cache / "snapshot_pins.json").write_bytes(body)
+
+    def unexpected_snapshot(directory: Path, identity: str) -> None:
+        pytest.fail("invalid selection reached snapshot reader")
+
+    monkeypatch.setattr(command, "read_snapshot", unexpected_snapshot)
+    assert command.check(cache, tuple(entries.values())) == 2
+    assert capsys.readouterr().out == f"selections unreadable={reason}\n"
+
+
+@given(
+    st.dictionaries(
+        st.sampled_from(("SYN-selection-a", "SYN-selection-b", "SYN-selection-c")),
+        st.one_of(
+            st.binary(min_size=32, max_size=32).map(bytes.hex),
+            st.none(),
+            st.integers(),
+            st.text(max_size=70),
+        ),
+        min_size=1,
+    )
+)
+def test_selection_parser_matches_reviewed_selection_oracle(
+    pins: dict[str, object],
+) -> None:
+    from contextlib import redirect_stdout
+    from dataclasses import replace
+    from io import StringIO
+    from tempfile import TemporaryDirectory
+
+    import private_use_reissue as command
+    from eii_custodian.publicdata.fetch.snapshots import (
+        SnapshotError,
+        reviewed_selections,
+    )
+
+    with TemporaryDirectory(dir=ROOT / ".overnight" / "tmp") as folder:
+        cache = Path(folder)
+        registry = cache / "registry.yaml"
+        registry.write_text(
+            yaml.safe_dump({"sources": [_registry_row(k) for k in pins]})
+        )
+        rows = [replace(e, skip_reason="invented") for e in load_registry(registry)]
+        (cache / "snapshot_pins.json").write_bytes(json.dumps(pins, indent=2).encode())
+        try:
+            selected = reviewed_selections(cache)
+        except SnapshotError as error:
+            expected_reason = str(error)
+        else:
+            expected_reason = ""
+            assert selected == pins
+        output = StringIO()
+        with redirect_stdout(output):
+            status = command.check(cache, rows)
+        if expected_reason:
+            assert status == 2
+            assert output.getvalue() == f"selections unreadable={expected_reason}\n"
+        else:
+            assert status == 0
+            assert output.getvalue().splitlines()[-1] == (
+                f"checked=0 passed=0 refused=0 unreadable=0 skipped={len(pins)}"
+                + (" missing=0" if "missing=" in output.getvalue() else "")
+            )

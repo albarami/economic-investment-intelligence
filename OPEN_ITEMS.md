@@ -7460,3 +7460,42 @@ Every receipt-licence reader now calls the one rule of decision 0135 item 3 (`re
 - ASSUMPTION: `--check` reads the selections that the assembly reads through `read_cached`. It skips, and counts, the selections the assembly reads through dedicated readers (`places_fsq/copy`, `places_ovt`, `bldg_ovt`, the native sources) and the rows it does not read (skipped, `besttime`, `citation_only`). It admits the `/evidence` selection keys of `fdi_projects` and `investqa_pages`, as `Production.reviewed_selections` does. Whether those dedicated readers also need a selected-receipt admission check is open. Owner: the lead.
 - ASSUMPTION: `gis/snapshot_receipt.py` and `gis/snapshot_runner.py` write receipts for the key `gis_imagery_history` only, which is not one of the eleven, so they are unchanged (L-2621 item 4 names them as writers of the eleven keys). Every writer of the eleven keys goes through `sidecar_for`, which b1 already routes through `apply_private_use_licence`. Owner: the lead.
 - The frame phase record of the assembly (`assembly/frame.json`, key `sources`) holds whole receipts as read, so after the reissue it carries the marker and `registry_licence_id` for the listed keys. That record is an assembly phase record, not a release row; its `source_chain` licence goes through the accessor. Owner: the lead.
+
+
+S2-PRIVUSE.b2 b2a completion note (builder round b2e): admission now rejects
+absent, empty, incomplete and unintended selections, hashes the exact pins
+bytes consumed and reuses the moved frame field validator without loading
+payloads. Invented-fixture evidence is in `.overnight/OUT/b2a/` and the b2a
+part of PROGRESS. No real-cache replay, release change or real-scale resource
+claim is made. The lead owns real-cache replay and the Kimi different-maker
+review of the joined change before audit admission.
+
+ASSUMPTION (brief Then item 1): the supplied b2 focused log has no file
+manifest. A conservative reconstruction includes all tests importing b1/b2
+changed modules, text references and the b1 receipt controls: 157 files,
+listed in `.overnight/OUT/b2a/focused-files.txt`. It broadens the requested
+102-file run without omitting any identified consumer or weakening a check.
+The final task pair runs separately after annotation and coverage additions.
+
+ASSUMPTION (Build item 5 read with L-2631 item 2): pins-first means before
+reading selections; the existing registry parse remains first, as required
+for registry-invalid output. No snapshot is read on pins-level refusal.
+
+The lead-owned unchanged probe in `.overnight/lc/` makes whole-tree ruff and
+format checks exit 1; it equals the supplied input probe by cmp. Scoped
+candidate checks pass. The lead owns this tooling-artifact issue; no probe,
+exclude or lint rule was changed. Initial quiet pytest seeds were not
+captured; matched final base/candidate pair records an explicit seed.
+
+
+b2a final observation: the conservative consumer run passed all 11087 cases;
+the final task pair passed all 42 cases with seed 1795882492. Own disposable
+fixture cleanup follows their completed runs; intentionally invalid generated
+Python is not retained as a lint input. The unchanged lead-probe issue and
+the lead's independent review/real-cache replay remain with the lead.
+
+
+b2a handoff correction: final staging was refused by read-only git metadata,
+after initial staging succeeded. The brief's patch fallback applies; the lead
+owns committing the complete base-relative patch, then the independent review
+and real-cache replay. This is not a task blocker under L-2077/L-2381.
