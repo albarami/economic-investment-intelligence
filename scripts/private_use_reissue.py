@@ -24,6 +24,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from eii_custodian.publicdata.assembly_native import NATIVE_SOURCES
+from eii_custodian.publicdata.confirm_s2_t13 import (
+    Confirmation,
+    load_confirmation,
+    own_run_pending,
+)
 from eii_custodian.publicdata.fetch.own_run import is_own_run_entry, own_run_cache
 from eii_custodian.publicdata.fetch.private_use import (
     PRIVATE_USE_KEYS,
@@ -46,6 +51,10 @@ from eii_custodian.publicdata.frame.checks import FrameError
 # (assembly_adapters.Production.reviewed_selections), not through read_cached.
 DEDICATED_KEYS = frozenset({"places_fsq/copy", "places_ovt", "bldg_ovt"})
 EVIDENCE_SOURCES = frozenset({"fdi_projects", "investqa_pages"})
+CONFIRMATION_FILE = (
+    Path(__file__).resolve().parents[1]
+    / "custodian/publicdata/review/s2_t13_confirmation.yaml"
+)
 
 
 class Unreadable(Exception):
@@ -211,23 +220,41 @@ def _skipped(entry: Entry) -> bool:
     )
 
 
-def _pin_exempt(entry: Entry) -> bool:
-    """Only own-run pending tenders and excluded company-web need no main pin.
+def _pin_exempt(entry: Entry, confirmation: Confirmation | None) -> bool:
+    """Only own_run_pending or excluded company-web needs no main pin.
 
     assembly_adapters.Production.reviewed_selections permits own_run_pending;
     fetch.build excludes company_web, assembly_reports accounts for its absence.
     Selected entries still receive every existing check.
     """
-    return is_own_run_entry(entry) or entry.kind == "company_web"
+    return entry.kind == "company_web" or (
+        confirmation is not None and own_run_pending(confirmation, entry, None)
+    )
 
 
-def check(cache: Path, entries: Sequence[Entry], expected: str | None = None) -> int:
+def check(
+    cache: Path,
+    entries: Sequence[Entry],
+    expected: str | None = None,
+    *,
+    confirmation_file: Path = CONFIRMATION_FILE,
+) -> int:
     """Admit only when every current selection passes read_cached's validation."""
     rows = {entry.key: entry for entry in entries}
     try:
         selections, digest = _check_selections(cache, expected)
     except Unreadable as error:
         print(f"selections unreadable={error}")
+        return 2
+    try:
+        confirmation = (
+            load_confirmation(confirmation_file)
+            if any(is_own_run_entry(entry) for entry in entries)
+            else None
+        )
+        exempt = {entry.key for entry in entries if _pin_exempt(entry, confirmation)}
+    except Exception:
+        print("selections unreadable=confirmation_invalid")
         return 2
     print(f"selection_sha256={digest}")
     admitted = _admitted(entries)
@@ -236,7 +263,7 @@ def check(cache: Path, entries: Sequence[Entry], expected: str | None = None) ->
         if (
             required.key not in selections
             and not _skipped(required)
-            and not _pin_exempt(required)
+            and required.key not in exempt
         ):
             print(f"key={required.key} unreadable=selection_missing")
             counts["unreadable"] += 1

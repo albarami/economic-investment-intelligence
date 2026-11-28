@@ -7499,3 +7499,5 @@ b2a handoff correction: final staging was refused by read-only git metadata,
 after initial staging succeeded. The brief's patch fallback applies; the lead
 owns committing the complete base-relative patch, then the independent review
 and real-cache replay. This is not a task blocker under L-2077/L-2381.
+
+Correction, S2-PRIVUSE.b2g (L-2648 item 3), to the b2a completion note on incomplete selections: an own-run entry without a pin is admitted only when `own_run_pending(confirmation, entry, None)` holds; unreadable or invalid confirmation refuses before any selected snapshot is read. The separate company-web exemption stays.

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from custodian.tests.singles_entries import tender_entry
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -579,9 +580,7 @@ def test_u6_only_named_missing_selection_exemptions(
     cache, _, entries = world
     entry = entries["gis_parcels"]
     _valid_hold(cache, entry)
-    tender = replace(
-        entry, key="tenders_pub", source_id="tenders_pub", kind="paged_cards"
-    )
+    tender = tender_entry()
     company = replace(
         entry, key="company_web", source_id="company_web", kind="company_web"
     )
@@ -679,3 +678,89 @@ def test_selection_parser_matches_reviewed_selection_oracle(
                 f"checked=0 passed=0 refused=0 unreadable=0 skipped={len(pins)}"
                 + (" missing=0" if "missing=" in output.getvalue() else "")
             )
+
+
+def test_u8_own_run_missing_pin_needs_pending_confirmation(
+    world: tuple[Path, Path, dict[str, Entry]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cache, registry, entries = world
+    _valid_hold(cache, entries["gis_parcels"])
+    committed = yaml.safe_load(
+        (ROOT / "custodian/publicdata/sources.yaml").read_text()
+    )["sources"]
+    tender = next(row for row in committed if row["key"] == "tenders_pub")
+    rows = [_registry_row("gis_parcels"), dict(tender, terms_read_on="2026-11-01")]
+    registry.write_text(yaml.safe_dump({"sources": rows}))
+    # Observe subprocess opens, including failed opens, for the missing entry.
+    probe = tmp_path / "probe"
+    probe.mkdir()
+    reads = tmp_path / "tender-reads"
+    (probe / "sitecustomize.py").write_text(
+        "import sys\n"
+        "def audit(event, args):\n"
+        "    if event == 'open' and 'tenders_pub' in str(args[0]):\n"
+        f"        with open({str(reads)!r}, 'a') as stream: stream.write('read\\n')\n"
+        "sys.addaudithook(audit)\n"
+    )
+    import os
+
+    monkeypatch.setenv(
+        "PYTHONPATH", str(probe) + os.pathsep + os.environ.get("PYTHONPATH", "")
+    )
+    result = _run(cache, "--check", "--registry", registry)
+    assert result.returncode == 2
+    assert "key=tenders_pub unreadable=selection_missing" in result.stdout
+    assert "missing=1" in result.stdout
+    assert not reads.exists()
+    rows[-1] = tender
+    registry.write_text(yaml.safe_dump({"sources": rows}))
+    control = _run(cache, "--check", "--registry", registry)
+    assert (control.returncode, control.stderr) == (0, "")
+    assert "selection_missing" not in control.stdout
+    assert not reads.exists()
+
+
+def test_u9_invalid_confirmation_refuses_before_snapshots(
+    world: tuple[Path, Path, dict[str, Entry]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import private_use_reissue as command
+    from eii_custodian.publicdata.fetch import snapshots
+    from eii_custodian.publicdata.fetch.bounded import file_hash
+
+    cache, _, entries = world
+    entry = entries["gis_parcels"]
+    _valid_hold(cache, entry)
+    invalid = tmp_path / "invalid-confirmation.yaml"
+    invalid.write_text("{}")
+    hashed: list[Path] = []
+    real_hash = file_hash
+
+    def tracked_hash(path: Path) -> str:
+        hashed.append(path)
+        return real_hash(path)
+
+    monkeypatch.setattr(snapshots, "file_hash", tracked_hash)
+    assert command.check(cache, [entry, tender_entry()], confirmation_file=invalid) == 2
+    assert "selections unreadable=confirmation_invalid\n" in capsys.readouterr().out
+    assert hashed == []
+    # Pins-first: confirmation must not mask a bad intended-selection hash.
+    assert (
+        command.check(
+            cache, [entry, tender_entry()], "f" * 64, confirmation_file=invalid
+        )
+        == 2
+    )
+    assert capsys.readouterr().out == "selections unreadable=selection_not_intended\n"
+    assert hashed == []
+
+    def unexpected_confirmation(path: Path) -> None:
+        pytest.fail("registry without own-run entry loaded confirmation")
+
+    monkeypatch.setattr(command, "load_confirmation", unexpected_confirmation)
+    assert command.check(cache, [entry], confirmation_file=invalid) == 0
+    assert len(hashed) == 2  # The receipt and payload are each hashed once.
