@@ -26,6 +26,7 @@ from eii_custodian.publicdata.additions.property_venues import (
     load_venue_crosswalk,
 )
 from eii_custodian.publicdata.additions.storage import publish
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import SnapshotError, read_snapshot
 
@@ -435,7 +436,9 @@ def _cached_export(
     if selected.path.suffix != "." + entry.extension:
         raise AdditionError("export_unreadable")
     if any(
-        receipt.get(field) != expected
+        receipt_licence_disagreement(entry, receipt)
+        if field == "licence_id"
+        else receipt.get(field) != expected
         for field, expected in (
             ("source_id", entry.source_id),
             ("key", entry.key),

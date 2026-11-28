@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import (
     SnapshotError,
@@ -55,7 +56,10 @@ def read_cached(
         ("licence_id", entry.licence_id),
         ("licence_basis", entry.licence_basis),
     ):
-        if receipt.get(key) != expected:
+        if key == "licence_id":
+            if reason := receipt_licence_disagreement(entry, receipt):
+                raise FrameError(f"{entry.source_id}: receipt {reason} mismatch")
+        elif receipt.get(key) != expected:
             raise FrameError(f"{entry.source_id}: receipt {key} mismatch")
     for field in ("publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"):
         if not receipt.get(field):

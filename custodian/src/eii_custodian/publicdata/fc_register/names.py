@@ -8,6 +8,7 @@ from ..completeness import receipt_valid
 from ..fetch.page_identity import RequestIdentity, digest
 from ..fetch.page_records import PageError, selected_page
 from ..fetch.page_schema import json_body
+from ..fetch.private_use import released_licence_id
 from ..fetch.registry import Entry
 from ..fetch.snapshots import read_snapshot
 from ..name_inventory import Contribution
@@ -89,7 +90,7 @@ def contribution(cache: Path, entry: Entry) -> Contribution:
             "method": payload["method"],
             "inputs": payload["inputs"],
             "publisher": selected.sidecar["publisher"],
-            "licence_id": selected.sidecar["licence_id"],
+            "licence_id": released_licence_id(selected.sidecar),
             "licence_basis": selected.sidecar["licence_basis"],
             "page": URL,
         },

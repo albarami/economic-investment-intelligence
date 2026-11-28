@@ -1,0 +1,242 @@
+"""Lead-shell, offline decision 0135 reissue proposal and selected-receipt check.
+
+`CACHE OUTPUT` reissues each of the eleven listed keys' currently selected
+original-format receipt in the private format, for the same held bytes, and
+writes a pin proposal with a migration record to a new file outside CACHE. It
+never installs or changes a pin, an old receipt, an index row or a body.
+
+`CACHE --check` reads every current selection through read_cached's
+validation and exits 0 when all pass, 1 on a disagreement and 2 on an
+unreadable selection or a key the assembly does not admit.
+
+Output holds keys, field names, closed reasons and counts, never a value.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from collections.abc import Sequence
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+
+from eii_custodian.publicdata.assembly_native import NATIVE_SOURCES
+from eii_custodian.publicdata.fetch.own_run import is_own_run_entry, own_run_cache
+from eii_custodian.publicdata.fetch.private_use import (
+    PRIVATE_USE_KEYS,
+    PRIVATE_USE_MARKER,
+    REGISTRY_FIELD,
+    apply_private_use_licence,
+)
+from eii_custodian.publicdata.fetch.registry import Entry, RegistryError, load_registry
+from eii_custodian.publicdata.fetch.snapshots import (
+    Snapshot,
+    SnapshotError,
+    publish_snapshot,
+    read_snapshot,
+    reviewed_selections,
+)
+from eii_custodian.publicdata.frame.build import read_cached
+from eii_custodian.publicdata.frame.checks import FrameError
+
+# The assembly reads these selections through their own dedicated readers
+# (assembly_adapters.Production.reviewed_selections), not through read_cached.
+DEDICATED_KEYS = frozenset({"places_fsq/copy", "places_ovt", "bldg_ovt"})
+EVIDENCE_SOURCES = frozenset({"fdi_projects", "investqa_pages"})
+
+
+class Unreadable(Exception):
+    """A selection that cannot be read or names a key the assembly refuses."""
+
+
+def _source_cache(cache: Path, entry: Entry) -> Path:
+    return own_run_cache(cache) if is_own_run_entry(entry) else cache
+
+
+def _reader_reason(cache: Path, entry: Entry, identity: str) -> str:
+    """read_cached's own validation of one selection; its closed reason or ''."""
+    source_cache = _source_cache(cache, entry)
+    try:
+        read_snapshot(source_cache / entry.key, identity)
+    except (SnapshotError, OSError) as error:
+        reason = str(error) if isinstance(error, SnapshotError) else "snapshot_missing"
+        raise Unreadable(reason) from None
+    try:
+        read_cached(source_cache, entry, digest=identity, decode=lambda body: None)
+    except FrameError as error:
+        return str(error).removeprefix(entry.source_id + ": ")
+    return ""
+
+
+def _is_private(side: dict[str, object]) -> bool:
+    return side.get("licence_id") == PRIVATE_USE_MARKER or REGISTRY_FIELD in side
+
+
+def _reissue_receipt(entry: Entry, held: Snapshot) -> tuple[dict[str, object], str]:
+    side = apply_private_use_licence(entry, dict(held.sidecar))
+    receipt = (json.dumps(side, sort_keys=True, ensure_ascii=True) + "\n").encode()
+    return side, hashlib.sha256(receipt).hexdigest()
+
+
+def _classify(
+    cache: Path, entry: Entry, selections: dict[str, str]
+) -> tuple[str, Snapshot | None]:
+    identity = selections.get(entry.key)
+    if identity is None:
+        return "not_selected", None
+    try:
+        held = read_snapshot(cache / entry.key, identity)
+    except (SnapshotError, OSError) as error:
+        reason = str(error) if isinstance(error, SnapshotError) else "snapshot_missing"
+        raise Unreadable(reason) from None
+    if _is_private(held.sidecar):
+        reason = _reader_reason(cache, entry, identity)
+        return ("already", None) if not reason else ("refused:" + reason, None)
+    # The original format: every field but the licence agrees as read_cached
+    # requires; the licence is the one field the reissue replaces.
+    held_licence = held.sidecar.get("licence_id")
+    if not isinstance(held_licence, str):
+        return "refused:receipt licence_id mismatch", None
+    reason = _reader_reason(cache, replace(entry, licence_id=held_licence), identity)
+    return ("reissue", held) if not reason else ("refused:" + reason, None)
+
+
+def reissue(cache: Path, entries: Sequence[Entry], output: Path) -> int:
+    """Publish private-format receipts for the eleven keys and propose pins."""
+    if output.resolve().is_relative_to(cache.resolve()):
+        print("refused=output_in_cache")
+        return 2
+    if output.exists():
+        print("refused=output_exists")
+        return 2
+    rows = {entry.key: entry for entry in entries}
+    try:
+        selections = reviewed_selections(cache)
+    except SnapshotError as error:
+        print(f"selections unreadable={error}")
+        return 2
+    outcomes: dict[str, tuple[str, Snapshot | None]] = {}
+    for key in sorted(PRIVATE_USE_KEYS):
+        if key not in rows:
+            print(f"key={key} result=unregistered")
+            return 2
+        try:
+            outcomes[key] = _classify(cache, rows[key], selections)
+        except Unreadable as error:
+            print(f"key={key} result=unreadable:{error}")
+            return 2
+    for key, (result, _) in outcomes.items():
+        print(f"key={key} result={'reissued' if result == 'reissue' else result}")
+    if any(result.startswith("refused:") for result, _ in outcomes.values()):
+        print("published=0")
+        return 1
+    proposal = dict(selections)
+    migration = []
+    for key, (result, held) in outcomes.items():
+        if result != "reissue" or held is None:
+            continue
+        side, identity = _reissue_receipt(rows[key], held)
+        extension = held.path.name.split(".", 1)[1]
+        issued = publish_snapshot(
+            cache / key, extension, held.body, side, identity=identity
+        )
+        if (
+            issued.sha256 != held.sha256
+            or hashlib.sha256(issued.receipt_path.read_bytes()).hexdigest() != identity
+            or _reader_reason(cache, rows[key], identity)
+        ):
+            print(f"key={key} result=refused:reissue_unverified")
+            return 1
+        proposal[key] = identity
+        migration.append(
+            {
+                "key": key,
+                "old_identity": selections[key],
+                "new_identity": identity,
+                "utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+        )
+    body = json.dumps(
+        {"pins": proposal, "migration": migration}, indent=2, sort_keys=True
+    )
+    with output.open("x", encoding="utf-8") as stream:
+        stream.write(body + "\n")
+    print(f"published={len(migration)}")
+    return 0
+
+
+def _admitted(entries: Sequence[Entry]) -> set[str]:
+    """The selection keys the assembly admits (Production.reviewed_selections)."""
+    keys = {entry.key for entry in entries}
+    return keys | {
+        e.key + "/evidence" for e in entries if e.source_id in EVIDENCE_SOURCES
+    }
+
+
+def check(cache: Path, entries: Sequence[Entry]) -> int:
+    """Admit only when every current selection passes read_cached's validation."""
+    rows = {entry.key: entry for entry in entries}
+    try:
+        selections = reviewed_selections(cache)
+    except SnapshotError as error:
+        print(f"selections unreadable={error}")
+        return 2
+    admitted = _admitted(entries)
+    counts = dict(checked=0, passed=0, refused=0, unreadable=0, skipped=0)
+    for key in sorted(selections):
+        entry = rows.get(key)
+        if key not in admitted:
+            print(f"key={key} unreadable=unknown_key")
+            counts["unreadable"] += 1
+            continue
+        if (
+            entry is None
+            or key in DEDICATED_KEYS
+            or entry.source_id in NATIVE_SOURCES
+            or entry.skip_reason
+            or entry.kind in {"besttime", "citation_only"}
+        ):
+            counts["skipped"] += 1
+            continue
+        counts["checked"] += 1
+        try:
+            reason = _reader_reason(cache, entry, selections[key])
+        except Unreadable as error:
+            print(f"key={key} unreadable={error}")
+            counts["unreadable"] += 1
+            continue
+        if reason:
+            print(f"key={key} refused={reason}")
+            counts["refused"] += 1
+        else:
+            counts["passed"] += 1
+    print(" ".join(f"{name}={value}" for name, value in counts.items()))
+    if counts["unreadable"]:
+        return 2
+    return 1 if counts["refused"] else 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Explicit cache and either an output path or --check."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("output", type=Path, nargs="?")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--registry", type=Path, default=None)
+    args = parser.parse_args(argv)
+    if args.check == (args.output is not None):
+        parser.error("give exactly one of OUTPUT or --check")
+    try:
+        entries = load_registry(args.registry)
+    except RegistryError:
+        print("refused=registry_invalid")
+        return 2
+    if args.check:
+        return check(args.cache, entries)
+    return reissue(args.cache, entries, args.output)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

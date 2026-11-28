@@ -56088,3 +56088,19 @@ Base 66c0ea750d7df8b54b20e8688a8768d52e21c0b1. Senior Python data engineer for p
 The real eleven receipts are not replayed in this build. A different maker reviews it before the lead reissues them.
 
 Evidence correction, S2-PRIVUSE.b1: `python3 scripts/check_docs.py` after these records were appended also exited 1 (2764 text files, 180 Markdown files, 269 failures). That log names neither PROGRESS.md nor OPEN_ITEMS.md. Log `.overnight/OUT/b1/check_docs_after_records.log`.
+
+## S2-PRIVUSE.b2
+
+Base `3c890c1` on branch `s2/s2-privuse-2` (b1 moved by the lead onto main `fd6bc1e3`). Builder Claude B (claude-opus-5-5). Senior Python data engineer for provenance receipts; strict-reviewer self-check. Invented registries and caches only. No world seed. Provider unset. Nothing fetched, no snapshot mode run.
+
+- MANIFEST: `sha256sum -c MANIFEST.sha256` from `.overnight/IN`, exit 0 (`d0135.md` and `rulings.txt`).
+- `uv sync --managed-python --all-packages --locked --group engine`, exit 0. Log `.overnight/OUT/b2/uvsync.log`.
+- Sweep: `grep -rn '"licence_id"\|licence_id' custodian/src --include=*.py` on the base, 110 hits: reader 7, release_copy 10, writer 7, other 86. Table `.overnight/OUT/b2/sweep.tsv`.
+- Red first, before production edits: `uv run --locked python -m pytest custodian/tests/test_private_use_readers.py scripts/tests/test_private_use_reissue.py -q -p no:cacheprovider --tb=line`, exit 1, 32 failed, 14 passed. Log `.overnight/OUT/b2/red-base.log`; receipt `.overnight/OUT/b2/red-first-b2.txt`. Later test changes and the rerun of the final test files on the base (41 failed, 14 passed, exit 1) are in `.overnight/OUT/b2/test-changes-b2.txt` and `red-base-final.log`.
+- Green after: the same two files with `custodian/tests/test_private_use_receipt.py`, exit 0.
+- Plants p1 to p7, each once, `PYTHONDONTWRITEBYTECODE=1`, red at the named test, restored with `cmp` exit 0, then green exit 0. Logs `.overnight/OUT/b2/plant-p1.log` to `plant-p7.log`. Guard deletions, one per refusal branch of the new code (25), each red, restored with `cmp` exit 0, then green: `.overnight/OUT/b2/guard-*.log`.
+- Focused: `uv run --locked python -m pytest <102 files> -q -p no:cacheprovider`, exit 0, 5559 passed in 1045.72s. The files are every test file under `custodian/tests/` and `scripts/tests/` that imports a changed module, plus b1's four receipt files and the new tests. Log `.overnight/OUT/b2/focused.log`.
+- `uv run --locked ruff check .`, exit 0. `uv run --locked ruff format --check .`, exit 0, 1051 files. `uv run --locked mypy`, exit 0, 534 source files. `cmp CLAUDE.md AGENTS.md`, exit 0.
+- `python3 scripts/check_docs.py`, exit 1. Every failure is under `.overnight` (job files), and none is outside it. Log `.overnight/OUT/b2/check_docs.log`.
+
+The lead runs the reissue and `--check` on the real cache only after a different maker approves this build.

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 
@@ -34,7 +35,12 @@ def selected_body(
         "release_tables": list(entry.release_tables),
         "switched_off": False,
     }
-    if any(receipt.get(key) != value for key, value in expected.items()):
+    if any(
+        receipt_licence_disagreement(entry, receipt)
+        if key == "licence_id"
+        else receipt.get(key) != value
+        for key, value in expected.items()
+    ):
         raise ValueError("selected receipt mismatch")
     for key in ("publisher", "retrieved_utc", "licence_id", "fetch_url"):
         value = receipt.get(key)

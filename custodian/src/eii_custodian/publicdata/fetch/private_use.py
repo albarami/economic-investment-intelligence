@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from eii_custodian.publicdata.fetch.registry import Entry
 
 PRIVATE_USE_MARKER = "private_personal_use_not_assessed"
+REGISTRY_FIELD = "registry_licence_id"
+_REQUIRED = object()
 PRIVATE_USE_KEYS = frozenset(
     {
         "gis_address",
@@ -53,6 +55,61 @@ def apply_private_use_licence(
     return written
 
 
+def receipt_licence_disagreement(entry: Entry, receipt: Mapping[str, object]) -> str:
+    """The one receipt-licence rule every reader applies (decision 0135 item 3).
+
+    Args:
+        entry: Registry row the receipt is read against.
+        receipt: Observed receipt.
+
+    Returns:
+        An empty string for a listed key's private format or any key's original
+        format. Otherwise ``registry_licence_id`` (a listed key's marker with a
+        missing or different identifier, or that field on an unlisted key) or
+        ``licence_id`` (every other licence disagreement, including the marker
+        on an unlisted key).
+    """
+    carries_marker = receipt.get("licence_id") == PRIVATE_USE_MARKER
+    carries_field = REGISTRY_FIELD in receipt
+    if entry.key not in PRIVATE_USE_KEYS:
+        if carries_marker:
+            return "licence_id"
+        if carries_field:
+            return REGISTRY_FIELD
+    elif carries_marker:
+        if not carries_field or receipt[REGISTRY_FIELD] != entry.licence_id:
+            return REGISTRY_FIELD
+        return ""
+    elif carries_field:
+        return "licence_id"
+    return "" if receipt.get("licence_id") == entry.licence_id else "licence_id"
+
+
+def released_licence_id(
+    receipt: Mapping[str, object], default: object = _REQUIRED
+) -> object:
+    """The licence a release copies: unchanged from the registry row's value.
+
+    Args:
+        receipt: A receipt its reader has already validated.
+        default: The caller's value for an absent licence_id; without it an
+            absent licence_id raises KeyError, as an item read does.
+
+    Returns:
+        A listed key's private-format receipt releases its registry_licence_id;
+        every other receipt releases its licence_id.
+    """
+    if (
+        receipt.get("key") in PRIVATE_USE_KEYS
+        and receipt.get("licence_id") == PRIVATE_USE_MARKER
+        and REGISTRY_FIELD in receipt
+    ):
+        return receipt[REGISTRY_FIELD]
+    if default is _REQUIRED:
+        return receipt["licence_id"]
+    return receipt.get("licence_id", default)
+
+
 def align_private_use_expected(
     row: Entry,
     receipt: Mapping[str, object],
@@ -68,23 +125,18 @@ def align_private_use_expected(
 
     Returns:
         A closed refusal reason, or an empty string when the format may continue
-        through the ordinary field comparison.
+        through the ordinary field comparison. A receipt without the marker or
+        the field leaves its licence to that comparison.
     """
-    carries_marker = receipt.get("licence_id") == PRIVATE_USE_MARKER
-    carries_field = "registry_licence_id" in receipt
-    if row.key not in PRIVATE_USE_KEYS:
-        if carries_marker:
-            return "licence_id"
-        if carries_field:
-            return "registry_licence_id"
+    if (
+        receipt.get("licence_id") != PRIVATE_USE_MARKER
+        and REGISTRY_FIELD not in receipt
+    ):
+        expected.pop(REGISTRY_FIELD, None)
+        expected["licence_id"] = row.licence_id
         return ""
-    if carries_marker or carries_field:
-        observed: object = receipt["registry_licence_id"] if carries_field else None
-        if observed != row.licence_id:
-            return "registry_licence_id"
-        expected["licence_id"] = PRIVATE_USE_MARKER
-        expected["registry_licence_id"] = observed
-        return ""
-    expected.pop("registry_licence_id", None)
-    expected["licence_id"] = row.licence_id
+    if reason := receipt_licence_disagreement(row, receipt):
+        return reason
+    expected["licence_id"] = PRIVATE_USE_MARKER
+    expected[REGISTRY_FIELD] = receipt[REGISTRY_FIELD]
     return ""

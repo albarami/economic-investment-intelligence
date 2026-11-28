@@ -19,6 +19,7 @@ from .assembly_intake import write_intake_evidence
 from .assembly_inventory import INVENTORY, InventoryItem, validate_inventory
 from .assembly_io import HeldRecord, bound_files, local, read_object, write_record
 from .fetch.bounded import file_hash
+from .fetch.private_use import released_licence_id
 from .fetch.registry import Entry, RegistryError, parse_yaml, read_yaml
 from .fetch.snapshots import Snapshot, read_snapshot, reviewed_selections
 from .fetch.transport import Transport
@@ -187,7 +188,12 @@ class Production:
             "fetch_url",
         )
         chain = {
-            key: {field: receipt.get(field, "") for field in fields}
+            key: {
+                field: released_licence_id(receipt, "")
+                if field == "licence_id"
+                else receipt.get(field, "")
+                for field in fields
+            }
             for key, receipt in self.receipts.items()
         }
         name = "assembly/" + phase + ".json"
