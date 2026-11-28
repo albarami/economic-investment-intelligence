@@ -8,7 +8,7 @@ this module still collects where the contract module is absent.
 from __future__ import annotations
 
 import importlib.util
-import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -43,7 +43,8 @@ OUTSIDE_KEYS = (
     "invented_outside_three",
 )
 _BASE = "66c0ea75"
-_ROOT = Path(__file__).resolve().parents[2]
+# SHA-256 of custodian/src/eii_custodian/publicdata/fetch/receipts.py at 66c0ea75 (5,340 bytes).
+_BASE_SHA256 = "577b3710773af344a036b5c44c32d955167ad89ea5dd650b4b6618a1561fd7db"
 
 
 def _row(key: str):
@@ -174,14 +175,11 @@ def test_t5_snapshot_reader_refuses_listed_key_byte_mismatch(tmp_path: Path) -> 
 
 
 def _base_sidecar(tmp_path: Path):
-    raw = subprocess.check_output(
-        [
-            "git",
-            "show",
-            f"{_BASE}:custodian/src/eii_custodian/publicdata/fetch/receipts.py",
-        ],
-        cwd=_ROOT,
-    )
+    """Load the verbatim base writer of 66c0ea75 from its committed pinned copy."""
+    pinned = Path(__file__).with_name("pinned_base") / "fetch" / "receipts.py"
+    assert pinned.is_file(), "pinned_base/fetch/receipts.py"
+    raw = pinned.read_bytes()
+    assert sha256(raw).hexdigest() == _BASE_SHA256, "pinned_base/fetch/receipts.py"
     path = tmp_path / "receipts_base.py"
     path.write_bytes(raw)
     spec = importlib.util.spec_from_file_location("receipts_base_66c0ea75", path)
