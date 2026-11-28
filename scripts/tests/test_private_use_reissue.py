@@ -765,3 +765,310 @@ def test_u9_invalid_confirmation_refuses_before_snapshots(
     monkeypatch.setattr(command, "load_confirmation", unexpected_confirmation)
     assert command.check(cache, [entry], confirmation_file=invalid) == 0
     assert len(hashed) == 2  # The receipt and payload are each hashed once.
+
+
+@pytest.mark.parametrize(
+    ("key", "source", "change", "evidence", "reason"),
+    [
+        ("places_ovt", "places_ovt", "missing", False, "selection_missing"),
+        ("places_fsq/copy", "places_fsq", "missing", False, "selection_missing"),
+        ("bldg_ovt", "bldg_ovt", "missing", False, "selection_missing"),
+        ("SYN-native", "cepii_baci", "missing", False, "selection_missing"),
+        ("SYN-fdi", "fdi_projects", "selected", True, "selection_missing"),
+        ("SYN-pages", "investqa_pages", "selected", True, "selection_missing"),
+        ("places_ovt", "fdi_projects", "selected", True, "selection_missing"),
+        ("tenders_pub", "tenders_pub", "kind", False, "snapshot_selection_invalid"),
+        ("tenders_pub", "tenders_pub", "skip", False, "snapshot_selection_invalid"),
+    ],
+)
+def test_b2j_admission_before_snapshot(
+    world: tuple[Path, Path, dict[str, Entry]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    key: str,
+    source: str,
+    change: str,
+    evidence: bool,
+    reason: str,
+) -> None:
+    """Each refusal changes one admission input; every other selected receipt is valid."""
+    from dataclasses import replace
+
+    import private_use_reissue as command
+
+    cache, _, entries = world
+    ordinary = entries[OUTSIDE]
+    _valid_hold(cache, ordinary)
+    target = replace(ordinary, key=key, source_id=source)
+    if change == "skip":
+        target = replace(target, kind="paged_cards", skip_reason="invented")
+    if change != "missing":
+        _valid_hold(cache, target)
+    from eii_custodian.publicdata.fetch.snapshots import Snapshot
+
+    real_read = read_snapshot
+    reads: list[Path] = []
+
+    def tracked(directory: Path, identity: str) -> Snapshot:
+        assert directory.name == ordinary.key, "refused entry reached snapshot reader"
+        reads.append(directory)
+        return real_read(directory, identity)
+
+    monkeypatch.setattr(command, "read_snapshot", tracked)
+    assert command.check(cache, [ordinary, target]) == 2
+    output = capsys.readouterr().out
+    failed_key = key + "/evidence" if evidence else key
+    assert f"key={failed_key} unreadable={reason}\n" in output
+    assert output.splitlines()[-1] == (
+        "checked=1 passed=1 refused=0 unreadable=1 skipped=0 "
+        + ("missing=0" if source == "tenders_pub" else "missing=1")
+    )
+    assert reads == [cache / ordinary.key]
+
+
+@pytest.mark.parametrize("source", ["fdi_projects", "investqa_pages"])
+def test_b2j_investment_evidence_control(
+    world: tuple[Path, Path, dict[str, Entry]],
+    capsys: pytest.CaptureFixture[str],
+    source: str,
+) -> None:
+    from dataclasses import replace
+
+    import private_use_reissue as command
+
+    cache, _, entries = world
+    entry = replace(entries[OUTSIDE], source_id=source)
+    identity = _valid_hold(cache, entry)
+    pins = {entry.key: identity, entry.key + "/evidence": "e" * 64}
+    (cache / "snapshot_pins.json").write_text(json.dumps(pins))
+    assert command.check(cache, [entry]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == (
+        "checked=1 passed=1 refused=0 unreadable=0 skipped=1 missing=0"
+    )
+
+
+def test_b2j_reissue_unverified_in_process(
+    world: tuple[Path, Path, dict[str, Entry]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A differing publication hash alone refuses before OUTPUT is created."""
+    from dataclasses import replace
+
+    import private_use_reissue as command
+
+    cache, _, entries = world
+    _held_case(world)
+    from eii_custodian.publicdata.fetch.snapshots import Snapshot
+
+    def changed(
+        directory: Path,
+        extension: str,
+        body: bytes,
+        sidecar: dict[str, object],
+        *,
+        identity: str | None = None,
+    ) -> Snapshot:
+        return replace(
+            publish_snapshot(directory, extension, body, sidecar, identity=identity),
+            sha256="f" * 64,
+        )
+
+    monkeypatch.setattr(command, "publish_snapshot", changed)
+    output = cache.parent / "proposal.json"
+    assert command.reissue(cache, list(entries.values()), output) == 1
+    assert (
+        "key=gis_parcels result=refused:reissue_unverified\n" in capsys.readouterr().out
+    )
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    ("key", "source", "kind", "skip", "mode", "assembly_reason", "cli_reason"),
+    [
+        (
+            key,
+            source,
+            "https_file",
+            "",
+            mode,
+            "snapshot_selection_invalid" if mode == "missing" else "",
+            "selection_missing" if mode == "missing" else "",
+        )
+        for key, source in (
+            ("places_ovt", "places_ovt"),
+            ("places_fsq/copy", "places_fsq"),
+            ("bldg_ovt", "bldg_ovt"),
+            ("SYN-native", "cepii_baci"),
+            ("SYN-ordinary", "SYN-ordinary"),
+        )
+        for mode in ("missing", "selected")
+    ]
+    + [
+        (
+            "SYN-invest",
+            source,
+            "https_file",
+            "",
+            mode,
+            "assembly_investment_review_missing" if mode == "selected" else "",
+            "selection_missing" if mode == "selected" else "",
+        )
+        for source in ("fdi_projects", "investqa_pages")
+        for mode in ("selected", "evidence")
+    ]
+    + [
+        (
+            "places_ovt",
+            "fdi_projects",
+            "https_file",
+            "",
+            "selected",
+            "assembly_investment_review_missing",
+            "selection_missing",
+        ),
+        ("places_ovt", "fdi_projects", "https_file", "", "evidence", "", ""),
+    ]
+    + [
+        (
+            "tenders_pub",
+            "tenders_pub",
+            "https_file",
+            "",
+            "selected",
+            "snapshot_selection_invalid",
+            "snapshot_selection_invalid",
+        ),
+        (
+            "tenders_pub",
+            "tenders_pub",
+            "paged_cards",
+            "invented",
+            "selected",
+            "snapshot_selection_invalid",
+            "snapshot_selection_invalid",
+        ),
+        ("SYN-skip", "SYN-skip", "https_file", "invented", "missing", "", ""),
+        ("SYN-skip", "SYN-skip", "https_file", "invented", "selected", "", ""),
+        ("SYN-best", "SYN-best", "besttime", "", "missing", "", ""),
+        ("SYN-best", "SYN-best", "besttime", "", "selected", "", ""),
+        ("company_web", "company_web", "company_web", "", "missing", "", ""),
+        (
+            "SYN-unknown",
+            "SYN-unknown",
+            "https_file",
+            "",
+            "unknown",
+            "snapshot_selection_invalid",
+            "unknown_key",
+        ),
+        (
+            "SYN-empty",
+            "SYN-empty",
+            "https_file",
+            "",
+            "empty",
+            "snapshot_selection_invalid",
+            "selection_empty",
+        ),
+    ],
+)
+def test_b2j_real_assembly_admission_parity(
+    world: tuple[Path, Path, dict[str, Entry]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    key: str,
+    source: str,
+    kind: str,
+    skip: str,
+    mode: str,
+    assembly_reason: str,
+    cli_reason: str,
+) -> None:
+    """Bind the real predicate using fetch/build.py:757's company_web filter (b2i).
+    Stubs past admission: read_native, read_snapshot, _fsq_manifest, read_investment,
+    check_receipt_fields, completion_evidence; Production.record runs after admission.
+    Retained u6/u8/u9 bind the separate own-run confirmation reader.
+    Invented snapshots carry valid key/source lineage, preventing unrelated refusals.
+    """
+    from dataclasses import replace
+
+    import private_use_reissue as command
+    from eii_custodian.publicdata import assembly_adapters as adapters
+    from eii_custodian.publicdata import assembly_native as native
+    from eii_custodian.publicdata import confirm_s2_t13 as confirmation
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.fetch.snapshots import Snapshot
+
+    cache, _, entries = world
+    ordinary = entries[OUTSIDE]
+    target = replace(ordinary, key=key, source_id=source, kind=kind, skip_reason=skip)
+    rows = [ordinary, target]
+    pins = {ordinary.key: "d" * 64}
+    if mode in {"selected", "evidence", "unknown"}:
+        pins[key] = "d" * 64
+    if mode == "evidence":
+        pins[key + "/evidence"] = "e" * 64
+    if mode == "unknown":
+        rows = [ordinary]
+    if mode == "empty":
+        pins = {}
+    (cache / "snapshot_pins.json").write_text(json.dumps(pins))
+
+    def snapshot(directory: Path, identity: str) -> Snapshot:
+        stored = directory.relative_to(cache).as_posix()
+        row = next(e for e in rows if stored in {e.key, e.key + "/listing"})
+        return Snapshot(
+            directory / "receipt",
+            directory / "body",
+            "d" * 64,
+            {"key": stored, "source_id": row.source_id},
+        )
+
+    monkeypatch.setattr(command, "read_snapshot", snapshot)
+    monkeypatch.setattr(command, "check_receipt_fields", lambda *args: None)
+    monkeypatch.setattr(adapters, "read_snapshot", snapshot)
+    monkeypatch.setattr(
+        adapters,
+        "_fsq_manifest",
+        lambda root, k, identity: (snapshot(root / k, identity), None),
+    )
+    monkeypatch.setattr(native, "read_native", lambda *args: None)
+    monkeypatch.setattr(native, "read_investment", lambda *args: None)
+    monkeypatch.setattr(confirmation, "completion_evidence", lambda *args: None)
+    monkeypatch.setattr(adapters.Production, "record", lambda self, phase, value: value)
+    production = object.__new__(adapters.Production)
+    production.entries = tuple(e for e in rows if e.kind != "company_web")
+    production.cache = cache
+    production.review = cache.parent
+    production.receipts = {}
+    production.tables = {}
+    if assembly_reason:
+        with pytest.raises(AssemblyError, match="^" + assembly_reason + "$") as refusal:
+            production.reviewed_selections()
+        # The traceback pins the exact failing key/branch of the real predicate.
+        frame = next(
+            t.frame for t in refusal.traceback if t.name == "reviewed_selections"
+        )
+        if assembly_reason == "assembly_investment_review_missing" or mode == "missing":
+            assert frame.f_locals["entry"].key == key
+    else:
+        production.reviewed_selections()
+        assert production.selected == pins
+    status = command.check(cache, rows)
+    output = capsys.readouterr().out
+    assert status == (2 if assembly_reason else 0)
+    if cli_reason:
+        failed_key = (
+            key + "/evidence"
+            if assembly_reason == "assembly_investment_review_missing"
+            else key
+        )
+        expected = (
+            "selections unreadable=selection_empty"
+            if mode == "empty"
+            else f"key={failed_key} unreadable={cli_reason}"
+        )
+        assert expected + "\n" in output
+    else:
+        assert "unreadable=0" in output

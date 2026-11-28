@@ -5,9 +5,9 @@ original-format receipt in the private format, for the same held bytes, and
 writes a pin proposal with a migration record to a new file outside CACHE. It
 never installs or changes a pin, an old receipt, an index row or a body.
 
-`CACHE --check` reads every current selection through read_cached's
-validation and exits 0 when all pass, 1 on a disagreement and 2 on an
-unreadable selection or a key the assembly does not admit.
+`CACHE --check` mirrors the assembly's registry/selection admission predicate
+after the company-web filter, then applies read_cached validation to its owned
+selections: exit 0 when all pass, 1 on disagreement and 2 on unreadable input.
 
 Output holds keys, field names, closed reasons and counts, never a value.
 """
@@ -29,7 +29,11 @@ from eii_custodian.publicdata.confirm_s2_t13 import (
     load_confirmation,
     own_run_pending,
 )
-from eii_custodian.publicdata.fetch.own_run import is_own_run_entry, own_run_cache
+from eii_custodian.publicdata.fetch.own_run import (
+    is_own_run_entry,
+    is_tender_entry,
+    own_run_cache,
+)
 from eii_custodian.publicdata.fetch.private_use import (
     PRIVATE_USE_KEYS,
     PRIVATE_USE_MARKER,
@@ -239,7 +243,7 @@ def check(
     *,
     confirmation_file: Path = CONFIRMATION_FILE,
 ) -> int:
-    """Admit only when every current selection passes read_cached's validation."""
+    """Mirror assembly registry/selection admission after its company-web filter, then validate owned receipts."""
     rows = {entry.key: entry for entry in entries}
     try:
         selections, digest = _check_selections(cache, expected)
@@ -259,16 +263,34 @@ def check(
     print(f"selection_sha256={digest}")
     admitted = _admitted(entries)
     counts = dict(checked=0, passed=0, refused=0, unreadable=0, skipped=0, missing=0)
+    blocked: set[str] = set()
     for required in entries:
-        if (
-            required.key not in selections
-            and not _skipped(required)
-            and required.key not in exempt
+        missing_key = None
+        if is_tender_entry(required) and not is_own_run_entry(required):
+            print(f"key={required.key} unreadable=snapshot_selection_invalid")
+            counts["unreadable"] += 1
+            blocked.add(required.key)
+            continue
+        active = not (
+            required.skip_reason or required.kind in {"besttime", "citation_only"}
+        )
+        if required.key not in selections and active and required.key not in exempt:
+            missing_key = required.key
+        elif (
+            required.key in selections
+            and active
+            and required.source_id in EVIDENCE_SOURCES
+            and required.key + "/evidence" not in selections
         ):
-            print(f"key={required.key} unreadable=selection_missing")
+            missing_key = required.key + "/evidence"
+        if missing_key is not None:
+            print(f"key={missing_key} unreadable=selection_missing")
             counts["unreadable"] += 1
             counts["missing"] += 1
+            blocked.add(required.key)
     for key in sorted(selections):
+        if key in blocked:
+            continue
         entry = rows.get(key)
         if key not in admitted:
             print(f"key={key} unreadable=unknown_key")

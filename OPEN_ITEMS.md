@@ -7501,3 +7501,5 @@ owns committing the complete base-relative patch, then the independent review
 and real-cache replay. This is not a task blocker under L-2077/L-2381.
 
 Correction, S2-PRIVUSE.b2g (L-2648 item 3), to the b2a completion note on incomplete selections: an own-run entry without a pin is admitted only when `own_run_pending(confirmation, entry, None)` holds; unreadable or invalid confirmation refuses before any selected snapshot is read. The separate company-web exemption stays.
+
+S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-table.md` records the citation existence/body/lineage branches as not covered by the payload-free selection admission check; these remain assembly-owned, not a new CLI admission rule. Dedicated/native payload validation and confirmation-completion validation remain in their existing assembly readers. No real-cache proof or gate closure is claimed.
