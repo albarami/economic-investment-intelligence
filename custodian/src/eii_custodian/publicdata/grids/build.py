@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from shapely.geometry.base import BaseGeometry
 
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.receipts import (
     cache_directory,
     file_metadata,
@@ -95,7 +96,10 @@ def cached_bytes(cache: Path, entry: Entry) -> tuple[bytes, dict[str, Any]]:
         ("licence_basis", entry.licence_basis),
         ("file", file_metadata(entry) or None),
     ):
-        if loaded.get(name) != expected:
+        if name == "licence_id":
+            if reason := receipt_licence_disagreement(entry, loaded):
+                raise GridError(f"{entry.source_id}: receipt {reason} mismatch")
+        elif loaded.get(name) != expected:
             raise GridError(f"{entry.source_id}: receipt {name} mismatch")
     for name in ("publisher", "fetch_url", "retrieved_utc", "sha256"):
         if not loaded.get(name):

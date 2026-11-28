@@ -11,6 +11,7 @@ from eii_core.calc.facts import CalculationFact, Measure, NoData, SourceChain
 from eii_core.calc.public_methods import TradeRow, supplier_metrics
 
 from .assembly import AssemblyError
+from .fetch.private_use import released_licence_id
 from .method_card_validation import _mapping
 from .method_pin_rows import source_lineage, table_keys
 from .series.baskets import ACTIVITIES, reviewed_inputs, tariff_digits
@@ -49,7 +50,7 @@ def _source_chain(build: Production, key: str) -> SourceChain:
         str(receipt["publisher"]),
         entry.slug,
         str(receipt["fetch_url"]),
-        str(receipt["licence_id"]),
+        str(released_licence_id(receipt)),
         str(receipt["retrieved_utc"])[:10],
         str(receipt["sha256"]),
     )

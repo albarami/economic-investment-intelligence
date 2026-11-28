@@ -73,3 +73,49 @@ def test_unknown_establishment_source_is_not_selected(tmp_path, name):
     assert result.report == [
         "frame: required geometry unavailable; dependent tables not built"
     ]
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "source_id",
+        "key",
+        "licence_id",
+        "licence_basis",
+        "publisher",
+        "title_en",
+        "fetch_url",
+        "retrieved_utc",
+        "sha256",
+        "switched_off",
+    ],
+)
+def test_u7_read_cached_receipt_messages(tmp_path, monkeypatch, field):
+    from types import SimpleNamespace
+
+    from eii_custodian.publicdata.frame import build
+
+    source = entry("util_elec")
+    cache_fixture(tmp_path, source, [])
+    digest = reviewed_selections(tmp_path)[source.key]
+    _, receipt = read_cached(tmp_path, source, digest=digest)
+    receipt[field] = (
+        ""
+        if field in {"publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"}
+        else "SYN-wrong"
+    )
+    # Isolate the frame guard from the snapshot envelope's earlier guards.
+    monkeypatch.setattr(
+        build,
+        "read_snapshot",
+        lambda *args: SimpleNamespace(sidecar=receipt, body=b"[]"),
+    )
+    if field == "switched_off":
+        reason = "source switched off"
+    elif field in {"publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"}:
+        reason = f"missing receipt {field}"
+    else:
+        reason = f"receipt {field} mismatch"
+    with pytest.raises(FrameError) as caught:
+        read_cached(tmp_path, source, digest=digest)
+    assert str(caught.value) == f"{source.source_id}: {reason}"

@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import (
     SnapshotError,
@@ -36,6 +37,26 @@ class FrameResult:
     )
 
 
+def check_receipt_fields(entry: Entry, receipt: Mapping[str, Any]) -> None:
+    """Validate frame receipt fields without materialising snapshot payloads."""
+    for key, expected in (
+        ("source_id", entry.source_id),
+        ("key", entry.key),
+        ("licence_id", entry.licence_id),
+        ("licence_basis", entry.licence_basis),
+    ):
+        if key == "licence_id":
+            if reason := receipt_licence_disagreement(entry, receipt):
+                raise FrameError(f"{entry.source_id}: receipt {reason} mismatch")
+        elif receipt.get(key) != expected:
+            raise FrameError(f"{entry.source_id}: receipt {key} mismatch")
+    for field in ("publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"):
+        if not receipt.get(field):
+            raise FrameError(f"{entry.source_id}: missing receipt {field}")
+    if receipt.get("switched_off") is not False:
+        raise FrameError(f"{entry.source_id}: source switched off")
+
+
 def read_cached(
     cache: Path,
     entry: Entry,
@@ -49,19 +70,7 @@ def read_cached(
     except SnapshotError as exc:
         raise FrameError(f"{entry.source_id}: {exc}") from None
     receipt = selected.sidecar
-    for key, expected in (
-        ("source_id", entry.source_id),
-        ("key", entry.key),
-        ("licence_id", entry.licence_id),
-        ("licence_basis", entry.licence_basis),
-    ):
-        if receipt.get(key) != expected:
-            raise FrameError(f"{entry.source_id}: receipt {key} mismatch")
-    for field in ("publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"):
-        if not receipt.get(field):
-            raise FrameError(f"{entry.source_id}: missing receipt {field}")
-    if receipt.get("switched_off") is not False:
-        raise FrameError(f"{entry.source_id}: source switched off")
+    check_receipt_fields(entry, receipt)
     body = selected.body
     receipt["method"] = "frame.v1"
     if entry.extension == "zip":

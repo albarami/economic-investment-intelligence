@@ -16,6 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from .fetch.bounded import file_hash
+from .fetch.private_use import receipt_licence_disagreement, released_licence_id
 from .fetch.receipts import sha256_hex
 from .fetch.registry import Entry
 from .fetch.snapshots import Snapshot, SnapshotError, read_snapshot
@@ -177,7 +178,10 @@ def pinned(
     except (SnapshotError, OSError):
         raise BuildingError("building_part_unreceipted", key) from None
     for field in ("key", "source_id", "publisher", "licence_id", "licence_basis"):
-        if snapshot.sidecar.get(field) != getattr(entry, field):
+        if field == "licence_id":
+            if receipt_licence_disagreement(entry, snapshot.sidecar):
+                raise BuildingError("building_part_receipt_mismatch", key)
+        elif snapshot.sidecar.get(field) != getattr(entry, field):
             raise BuildingError("building_part_receipt_mismatch", key)
     if not entry.publisher or snapshot.sidecar.get("switched_off") is not False:
         raise BuildingError("building_part_receipt_mismatch", key)
@@ -203,7 +207,12 @@ def fingerprint(snapshot: Snapshot, identity: str) -> dict[str, object]:
         "terms_read_on",
     )
     return {
-        **{field: snapshot.sidecar.get(field) for field in fields},
+        **{
+            field: released_licence_id(snapshot.sidecar, None)
+            if field == "licence_id"
+            else snapshot.sidecar.get(field)
+            for field in fields
+        },
         "identity": identity,
         "sha256": snapshot.sha256,
         "receipt_sha256": file_hash(snapshot.receipt_path),

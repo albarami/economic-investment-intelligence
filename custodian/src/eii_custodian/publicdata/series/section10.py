@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from eii_core.calc.facts import SourceChain
 from eii_core.calc.public_methods import (
@@ -24,6 +24,7 @@ from eii_core.calc.public_methods import (
     places_in_country,
     private_employer_share,
 )
+from eii_custodian.publicdata.fetch.private_use import released_licence_id
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.frame.crosswalk import (
     municipality_key,
@@ -83,7 +84,13 @@ Input = tuple[Entry, Any, Mapping[str, Any]]
 def _chain(entry: Entry, receipt: Mapping[str, Any]) -> dict[str, str]:
     """Receipt fields; a layer source without a registry slug names its key."""
     return {
-        **{key: receipt[key] for key in CHAIN_FIELDS if key != "slug"},
+        **{
+            key: cast(str, released_licence_id(receipt))
+            if key == "licence_id"
+            else receipt[key]
+            for key in CHAIN_FIELDS
+            if key != "slug"
+        },
         "slug": entry.slug or entry.key,
     }
 
@@ -97,7 +104,7 @@ def _source(entry: Entry, receipt: Mapping[str, Any]) -> SourceChain:
         str(receipt["publisher"]),
         str(receipt["title_en"]),
         str(receipt["fetch_url"]),
-        str(receipt["licence_id"]),
+        str(released_licence_id(receipt)),
         str(receipt["retrieved_utc"])[:10],
         str(receipt["sha256"]),
     )

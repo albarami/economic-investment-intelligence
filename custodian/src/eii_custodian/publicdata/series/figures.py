@@ -29,6 +29,7 @@ from eii_core.calc.public_series import (
     unit_value,
 )
 from eii_core.calc.sector_economics import Component, sector_norms
+from eii_custodian.publicdata.fetch.private_use import released_licence_id
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.frame.crosswalk import (
     load_municipality_names,
@@ -132,7 +133,15 @@ def _write(path: Path, payload: object) -> None:
 def _envelope(
     sources: Sequence[str], receipts: Mapping[str, dict[str, object]]
 ) -> dict[str, object]:
-    chain = [{key: receipts[source][key] for key in CHAIN_FIELDS} for source in sources]
+    chain = [
+        {
+            key: released_licence_id(receipts[source])
+            if key == "licence_id"
+            else receipts[source][key]
+            for key in CHAIN_FIELDS
+        }
+        for source in sources
+    ]
     return {
         "method": METHOD,
         "method_version": C2_METHOD_VERSION if "lic_cancelled" in sources else VERSION,
@@ -368,7 +377,7 @@ def _pub64_checks(
             publisher=str(receipt["publisher"]),
             dataset=str(receipt["slug"]),
             url=str(receipt["fetch_url"]),
-            licence=str(receipt["licence_id"]),
+            licence=str(released_licence_id(receipt)),
             retrieved=datetime.fromisoformat(str(receipt["retrieved_utc"]))
             .date()
             .isoformat(),

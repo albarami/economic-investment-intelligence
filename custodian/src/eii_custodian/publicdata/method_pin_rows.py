@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 from .assembly import AssemblyError
+from .fetch.private_use import released_licence_id
 from .frame.crosswalk import (
     DISTRICT_CROSSWALK_HEADER,
     check_district_crosswalk,
@@ -45,7 +46,9 @@ def source_lineage(
         rows.append(
             {
                 **{
-                    name: receipt[name]
+                    name: released_licence_id(receipt)
+                    if name == "licence_id"
+                    else receipt[name]
                     for name in (
                         "source_id",
                         "sha256",

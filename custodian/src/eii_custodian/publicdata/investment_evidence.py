@@ -8,6 +8,10 @@ from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
+from eii_custodian.publicdata.fetch.private_use import (
+    receipt_licence_disagreement,
+    released_licence_id,
+)
 from eii_custodian.publicdata.fetch.snapshots import (
     Snapshot,
     SnapshotError,
@@ -205,15 +209,15 @@ def _snapshot_envelope(snapshot: Snapshot, method: str, version: str) -> SourceE
     """Build parser lineage from the verified receipt, never a supplied row."""
     side = snapshot.sidecar
 
-    def text(name: str, alias: str = "") -> str:
-        value = side.get(alias or name)
+    def text(name: str, alias: str = "", *, released: bool = False) -> str:
+        value = released_licence_id(side, None) if released else side.get(alias or name)
         return value if isinstance(value, str) else ""
 
     base = SourceEnvelope(
         source_id=text("source_id"),
         publisher=text("publisher"),
         page_url=text("fetch_url"),
-        licence_id=text("licence_id"),
+        licence_id=text("licence_id", released=True),
         licence_basis=text("licence_basis"),
         decision_record=text("decision_record"),
         terms_sha256=text("terms_sha256"),
@@ -1128,7 +1132,7 @@ def _receipt_lineage(
     values = {
         "publisher": side.get("publisher"),
         "page_url": side.get("fetch_url"),
-        "licence_id": side.get("licence_id"),
+        "licence_id": released_licence_id(side, None),
         "licence_basis": side.get("licence_basis"),
         "decision_record": side.get("decision_record"),
         "terms_sha256": side.get("terms_sha256"),
@@ -1158,7 +1162,9 @@ def _registry_terms_url(sidecar: Mapping[str, object]) -> str:
         return ""
     entry = entries[0]
     if any(
-        sidecar.get(name) != value
+        receipt_licence_disagreement(entry, sidecar)
+        if name == "licence_id"
+        else sidecar.get(name) != value
         for name, value in (
             ("publisher", entry.publisher),
             ("fetch_url", entry.url),

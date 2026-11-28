@@ -37,6 +37,7 @@ from eii_core.calc.building_heights import (
     sum_gba_read_counts,
 )
 from eii_core.calc.public_series import finite
+from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.receipts import cache_directory
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import (
@@ -187,7 +188,10 @@ def _verified_body(cache: Path, entry: Entry) -> tuple[Path, dict[str, object]] 
         ("licence_id", entry.licence_id),
         ("licence_basis", entry.licence_basis),
     ):
-        if receipt.get(field) != expected:
+        if field == "licence_id":
+            if receipt_licence_disagreement(entry, receipt):
+                raise HeightError("cache_receipt_mismatch")
+        elif receipt.get(field) != expected:
             raise HeightError("cache_receipt_mismatch")
     for field in ("publisher", "title_en", "fetch_url", "retrieved_utc", "sha256"):
         if not receipt.get(field):

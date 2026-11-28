@@ -7309,6 +7309,7 @@ Five classifications stay `unsure`: `16d3af9f` (missing per-batch ownership opti
 
 - S2-OUTFIX.b1 / S2-T08: D1 empty-additions attribution repaired locally, pending different-maker review and the real full audit. Of the admitted 87 output-table rows, B 7 and C 2 remain outside scope; D2 2 is BLOCKED because `places.integrate._place_from_registry` excludes the root listing key from row inputs. Both places declarations and the verification producer remain unchanged; the lead must reconcile the root listing versus component lineage before declaring both edges. The separate 65 receipt rows are untouched.
 - S2-OUTFIX2.b1 / S2-T08 update to the preceding D2 item (2026-11-27): the root listing's release-membership/size/ETag evidence and the component's row-input role are reconciled for both places tables. Both declarations now include `pub_place_verification`; the producer and exact-set check are unchanged. Invented consumer evidence is red before the change and green after; a third undeclared table still fails. Local D2 repair is ready for different-maker review; live audit closure remains pending. Next resume must refetch `places_ovt` and `places_ovt/part-00014`; unrelated entries retain their fingerprints. See PROGRESS.md, **S2-OUTFIX2.b1 — places verification declarations (2026-11-27)**. Earlier evidence is retained; B/C, D1 and the separate receipt findings are not reclassified.
+  Correction — S2-OUTFIX.r1 (L-2660 item 3): refetching identical bytes cannot refresh these receipts; the registry_tables_reissue.py reissue closes the two release_tables rows after approval and installation at the pins chain of L-2660 item 6; owner lead.
 
 ## Proposed open item — S2-REGSHORT.b2
 
@@ -7446,3 +7447,62 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 - OPEN S2-FRAMEMEM rv5b F2 (recorded 2026-11-28 14:09 Doha under the amended owner rule 63, not in a blocking class): in `write_record`, if `os.fdopen` raises after `os.open` created the temporary, the raw descriptor is not closed before the exception propagates; no data is written, nothing is replaced and no result is returned on that path. Maker: Cursor (grok-4.7-high), round S2-FRAMEMEM.b7 (close on constructor failure, a behaviour test red on the base and a plant). Owner: the lead. Due: 2026-11-29 12:00 Doha. Next verification: as for rv5b F1.
 - UPDATE S2-FRAMEMEM.b6: the temporary is created as a dot, the destination name, a dot, a random hex token and the suffix `.partial`. That is the form the b5 row above recorded as not built. Owner: the lead.
 - base-reference tests now read pinned files with hashes, so they no longer depend on clone history. Owner: the lead.
+
+## S2-PRIVUSE.b1 — scoped receipt marker
+
+The writer and the validator are built on invented fixtures. The real eleven receipts are reissued and replayed by the lead after a different maker's review approves this build. The owner accepted record 0135 on 2026-11-28. The real replay selects its keys from the eleven of the S2-ROWXWALK replay (L-2588 item 2).
+
+## S2-PRIVUSE.b2 — readers, release copies, reissue and admission check
+
+Every receipt-licence reader now calls the one rule of decision 0135 item 3 (`receipt_licence_disagreement` in `fetch/private_use.py`), every release copy of a receipt licence goes through `released_licence_id`, and the lead-shell command `scripts/private_use_reissue.py` has its write form and its `--check` form. All of it is built and tested on invented registries and caches only.
+
+- The lead runs `scripts/private_use_reissue.py CACHE OUTPUT` on the real cache only after a different maker approves this build (with b1's commit, in the joined change), reviews OUTPUT, installs its pins mapping into `snapshot_pins.json` by hand, and runs `scripts/private_use_reissue.py CACHE --check` as the first admission check before the next audit. The old receipts, index rows, bodies and the earlier pins stay as they are. Owner: the lead.
+- ASSUMPTION (project rule 46; L-2621 item 3; decision 0135 item 2): a release keeps the licence it released before. For a listed key's private-format receipt every release copy takes `registry_licence_id`, so each released licence value equals the registry row's value as at the base revision. If decision 0135 is later read as wanting the marker in released rows, that needs a new decision record. Owner: the lead.
+- ASSUMPTION: `--check` reads the selections that the assembly reads through `read_cached`. It skips, and counts, the selections the assembly reads through dedicated readers (`places_fsq/copy`, `places_ovt`, `bldg_ovt`, the native sources) and the rows it does not read (skipped, `besttime`, `citation_only`). It admits the `/evidence` selection keys of `fdi_projects` and `investqa_pages`, as `Production.reviewed_selections` does. Whether those dedicated readers also need a selected-receipt admission check is open. Owner: the lead.
+- ASSUMPTION: `gis/snapshot_receipt.py` and `gis/snapshot_runner.py` write receipts for the key `gis_imagery_history` only, which is not one of the eleven, so they are unchanged (L-2621 item 4 names them as writers of the eleven keys). Every writer of the eleven keys goes through `sidecar_for`, which b1 already routes through `apply_private_use_licence`. Owner: the lead.
+- The frame phase record of the assembly (`assembly/frame.json`, key `sources`) holds whole receipts as read, so after the reissue it carries the marker and `registry_licence_id` for the listed keys. That record is an assembly phase record, not a release row; its `source_chain` licence goes through the accessor. Owner: the lead.
+
+
+S2-PRIVUSE.b2 b2a completion note (builder round b2e): admission now rejects
+absent, empty, incomplete and unintended selections, hashes the exact pins
+bytes consumed and reuses the moved frame field validator without loading
+payloads. Invented-fixture evidence is in `.overnight/OUT/b2a/` and the b2a
+part of PROGRESS. No real-cache replay, release change or real-scale resource
+claim is made. The lead owns real-cache replay and the Kimi different-maker
+review of the joined change before audit admission.
+
+ASSUMPTION (brief Then item 1): the supplied b2 focused log has no file
+manifest. A conservative reconstruction includes all tests importing b1/b2
+changed modules, text references and the b1 receipt controls: 157 files,
+listed in `.overnight/OUT/b2a/focused-files.txt`. It broadens the requested
+102-file run without omitting any identified consumer or weakening a check.
+The final task pair runs separately after annotation and coverage additions.
+
+ASSUMPTION (Build item 5 read with L-2631 item 2): pins-first means before
+reading selections; the existing registry parse remains first, as required
+for registry-invalid output. No snapshot is read on pins-level refusal.
+
+The lead-owned unchanged probe in `.overnight/lc/` makes whole-tree ruff and
+format checks exit 1; it equals the supplied input probe by cmp. Scoped
+candidate checks pass. The lead owns this tooling-artifact issue; no probe,
+exclude or lint rule was changed. Initial quiet pytest seeds were not
+captured; matched final base/candidate pair records an explicit seed.
+
+
+b2a final observation: the conservative consumer run passed all 11087 cases;
+the final task pair passed all 42 cases with seed 1795882492. Own disposable
+fixture cleanup follows their completed runs; intentionally invalid generated
+Python is not retained as a lint input. The unchanged lead-probe issue and
+the lead's independent review/real-cache replay remain with the lead.
+
+
+b2a handoff correction: final staging was refused by read-only git metadata,
+after initial staging succeeded. The brief's patch fallback applies; the lead
+owns committing the complete base-relative patch, then the independent review
+and real-cache replay. This is not a task blocker under L-2077/L-2381.
+
+Correction, S2-PRIVUSE.b2g (L-2648 item 3), to the b2a completion note on incomplete selections: an own-run entry without a pin is admitted only when `own_run_pending(confirmation, entry, None)` holds; unreadable or invalid confirmation refuses before any selected snapshot is read. The separate company-web exemption stays.
+
+S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-table.md` records the citation existence/body/lineage branches as not covered by the payload-free selection admission check; these remain assembly-owned, not a new CLI admission rule. Dedicated/native payload validation and confirmation-completion validation remain in their existing assembly readers. No real-cache proof or gate closure is claimed.
+
+- S2-PRIVUSE rv3 finding 2: `test_b2j_real_assembly_admission_parity` measured at 99 body lines by one reader and over 100 with its parametrize data by the other; no change made; revisit if the table grows. Owner: lead; by 29 Nov 12:00.
