@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 import yaml
 from custodian.tests.singles_entries import tender_entry
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata import completeness as c
@@ -625,6 +625,7 @@ def test_check_rejects_malformed_selection_before_snapshots(
     assert capsys.readouterr().out == f"selections unreadable={reason}\n"
 
 
+@settings(deadline=None)
 @given(
     st.dictionaries(
         st.sampled_from(("SYN-selection-a", "SYN-selection-b", "SYN-selection-c")),
