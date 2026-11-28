@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+from eii_custodian.publicdata.fetch.private_use import align_private_use_expected
 from eii_custodian.publicdata.fetch.receipts import sidecar_for
 from eii_custodian.publicdata.fetch.registry import (
     _SKIP_LICENCE,
@@ -226,6 +227,8 @@ def receipt_disagreement(
         observed_periods=periods,
         coverage_note=note,
     )
+    if private_reason := align_private_use_expected(stored_row, receipt, expected):
+        return private_reason
     if not expected.keys() <= receipt.keys():
         return "absent:" + sorted(expected.keys() - receipt.keys())[0]
     if not _publisher_agrees(receipt.get("publisher"), expected["publisher"]):

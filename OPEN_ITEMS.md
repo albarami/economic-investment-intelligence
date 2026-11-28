@@ -7446,3 +7446,7 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 - OPEN S2-FRAMEMEM rv5b F2 (recorded 2026-11-28 14:09 Doha under the amended owner rule 63, not in a blocking class): in `write_record`, if `os.fdopen` raises after `os.open` created the temporary, the raw descriptor is not closed before the exception propagates; no data is written, nothing is replaced and no result is returned on that path. Maker: Cursor (grok-4.7-high), round S2-FRAMEMEM.b7 (close on constructor failure, a behaviour test red on the base and a plant). Owner: the lead. Due: 2026-11-29 12:00 Doha. Next verification: as for rv5b F1.
 - UPDATE S2-FRAMEMEM.b6: the temporary is created as a dot, the destination name, a dot, a random hex token and the suffix `.partial`. That is the form the b5 row above recorded as not built. Owner: the lead.
 - base-reference tests now read pinned files with hashes, so they no longer depend on clone history. Owner: the lead.
+
+## S2-PRIVUSE.b1 — scoped receipt marker
+
+The writer and the validator are built on invented fixtures. The real eleven receipts are reissued and replayed by the lead after a different maker's review approves this build. The owner accepted record 0135 on 2026-11-28. The real replay selects its keys from the eleven of the S2-ROWXWALK replay (L-2588 item 2).

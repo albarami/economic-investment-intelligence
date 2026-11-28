@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 
+from eii_custodian.publicdata.fetch.private_use import apply_private_use_licence
 from eii_custodian.publicdata.fetch.registry import Entry
 
 FILE_METADATA = {
@@ -92,49 +93,52 @@ def sidecar_for(
         period_first, period_last = entry.period_first, entry.period_last
     else:
         period_first, period_last = observed_periods
-    return {
-        "source_id": entry.source_id,
-        "key": entry.key,
-        "slug": entry.slug,
-        "kind": entry.kind,
-        "fetch_mode": (
-            "file_input"
-            if entry.kind == "register_file"
-            else "citation_only"
-            if entry.kind == "citation_only"
-            else "fetch"
-        ),
-        "title_en": entry.title_en,
-        "publisher": publisher,
-        "fetch_host": fetch_host,
-        "fetch_url": fetch_url,
-        "landing_url": entry.landing_url or None,
-        "licence_id": entry.licence_id,
-        "licence_basis": entry.licence_basis,
-        "licence_url": entry.licence_url or None,
-        "portal_licence": portal_licence or None,
-        "portal_licence_url": portal_licence_url or None,
-        "terms_sha256": terms_sha256 or None,
-        "terms_words": entry.terms_words,
-        "terms_read_on": entry.terms_read_on,
-        "decision_record": entry.decision_record or None,
-        "public_splits": list(entry.public_splits),
-        "commit_allowed": entry.commit_allowed,
-        "retrieved_utc": retrieved_utc,
-        "sha256": digest,
-        "bytes": nbytes,
-        "source_modified": source_modified or None,
-        "period_first": period_first or None,
-        "period_last": period_last or None,
-        "file": file_metadata(entry) or None,
-        "row_count": row_count,
-        "coverage_note": coverage_note or None,
-        "columns": [{"name": name, "type": kind} for name, kind in entry.columns],
-        "reconciliation": entry.reconciliation,
-        "release_tables": list(entry.release_tables),
-        "caveat_keys": list(entry.caveat_keys),
-        "switched_off": False,
-    }
+    return apply_private_use_licence(
+        entry,
+        {
+            "source_id": entry.source_id,
+            "key": entry.key,
+            "slug": entry.slug,
+            "kind": entry.kind,
+            "fetch_mode": (
+                "file_input"
+                if entry.kind == "register_file"
+                else "citation_only"
+                if entry.kind == "citation_only"
+                else "fetch"
+            ),
+            "title_en": entry.title_en,
+            "publisher": publisher,
+            "fetch_host": fetch_host,
+            "fetch_url": fetch_url,
+            "landing_url": entry.landing_url or None,
+            "licence_id": entry.licence_id,
+            "licence_basis": entry.licence_basis,
+            "licence_url": entry.licence_url or None,
+            "portal_licence": portal_licence or None,
+            "portal_licence_url": portal_licence_url or None,
+            "terms_sha256": terms_sha256 or None,
+            "terms_words": entry.terms_words,
+            "terms_read_on": entry.terms_read_on,
+            "decision_record": entry.decision_record or None,
+            "public_splits": list(entry.public_splits),
+            "commit_allowed": entry.commit_allowed,
+            "retrieved_utc": retrieved_utc,
+            "sha256": digest,
+            "bytes": nbytes,
+            "source_modified": source_modified or None,
+            "period_first": period_first or None,
+            "period_last": period_last or None,
+            "file": file_metadata(entry) or None,
+            "row_count": row_count,
+            "coverage_note": coverage_note or None,
+            "columns": [{"name": name, "type": kind} for name, kind in entry.columns],
+            "reconciliation": entry.reconciliation,
+            "release_tables": list(entry.release_tables),
+            "caveat_keys": list(entry.caveat_keys),
+            "switched_off": False,
+        },
+    )
 
 
 def cache_directory(cache: Path, key: str) -> Path:

@@ -56063,3 +56063,28 @@ Different-maker review, lead real-data matched-scale comparison and one full aud
 - `uv run --locked ruff check .`: exit 0. `uv run --locked ruff format --check .`: exit 0, 1304 files. `uv run --locked mypy`: exit 0, 531 source files. `python3 scripts/check_tree.py`: exit 0, 8 rules.
 - Depth-1 proof in `.overnight/OUT/b1/depth1.log`, then the temporary clones were removed. A scratch commit of this change was cloned with `git clone --depth 1 --no-local`. That clone has 1 commit; `git show` of the base object exits 128. Original tests from 77e44475: grid 6 failed and 5 passed, exit 1; population 1 failed and 9 passed, exit 1; places read parity 219 failed and 1 passed, exit 1; places read memory 2 failed, exit 1; callers 6 failed, exit 1; points 19 failed and 2 passed, exit 1. The failure is `git show` exit 128. Fixed tests in the same clone: grid 11 passed, population 10 passed, places read parity 220 passed, places read memory 2 passed, callers 6 passed, points 21 passed, all exit 0. `places_scale_bench.py` collected no tests (pytest exit 5, "no tests ran") on both; importing it exited 0. No test module imports that bench.
 - `python3 scripts/check_docs.py` before the local exclude: exit 1, 819 failures, all under untracked `.overnight` (`.overnight/OUT/b1/check-docs.log`). No scoped file is among them. After this section, with `.overnight/` on the uncommitted exclude list, the same command exits 0: 1417 text files and 178 Markdown files (`.overnight/OUT/b1/check-docs-after.log`). No bare eight-digit or eleven-digit run was added in the scoped diff. Different-maker review remains open. Owner: the lead.
+
+## S2-PRIVUSE.b1
+
+Base 66c0ea750d7df8b54b20e8688a8768d52e21c0b1. Senior Python data engineer for provenance receipts; strict-reviewer self-check. Invented fixtures only. No world seed. Provider unset. Python 3.14.6 under uv.
+
+- MANIFEST: `sha256sum -c MANIFEST.sha256` from `.overnight/IN`, exit 0 (`d0135.md` and `rulings.txt`).
+- `uv sync --managed-python --all-packages --locked --group engine`, exit 0. Log `.overnight/OUT/b1/uvsync.log`.
+- Red first, before production edits: `uv run --locked python -m pytest custodian/tests/test_private_use_receipt.py -vv -p no:cacheprovider --tb=short`, exit 1, 16 failed, 8 passed, 0 errors. Log `.overnight/OUT/b1/red-base.log`. Receipt `.overnight/OUT/b1/red-first-b1.txt`. Test sha256 `a62fd6510888af5606ed14222ec1bbe6f4a39374b1abcd28572d211e10d32279`, same bytes at the green run.
+- Behaviour red on that base: t1 at `custodian/tests/test_private_use_receipt.py:65` (registry licence, not the marker); t3 at line 103 (base reason `licence_id`); missing `registry_licence_id` at line 111 (base reason `licence_id`); an outside key carrying `registry_licence_id` at line 90 (base reason empty).
+- Coverage green on that base: t2, t4, t5 (period, tables, snapshot byte check) and t6. A listed receipt with the marker and no `registry_licence_id` is not accepted there; a probe returned `licence_id`.
+- Green after the change: `uv run --locked python -m pytest custodian/tests/test_private_use_receipt.py -q -p no:cacheprovider`, exit 0, 24 passed. Log `.overnight/OUT/b1/green-new.log`.
+- Plants, each once, `PYTHONDONTWRITEBYTECODE=1`, restore `cmp` exit 0, then green exit 0. Logs `.overnight/OUT/b1/plant-p1.log` through `plant-p4.log`.
+  - p1, list check removed: t2 exit 1, marker accepted (`''` against `licence_id`).
+  - p2, registry comparison removed: t3 exit 1 (`''` against `registry_licence_id`).
+  - p3, key `invented_twelfth_source` added to the list: t2 red and t6 passed, so the red test is t2.
+  - p4, original-format branch removed: t4 exit 1 (`''` against `absent:registry_licence_id`).
+- Focused: `uv run --locked python -m pytest custodian/tests/test_receipt_identity.py custodian/tests/test_source_completeness_survivors_receipts.py custodian/tests/test_production_adapters.py custodian/tests/test_build_resume.py custodian/tests/test_private_use_receipt.py -q -p no:cacheprovider`, exit 0, 257 passed in 48.46s. Log `.overnight/OUT/b1/focused.log`.
+- `uv run --locked ruff check .`, exit 0.
+- `uv run --locked ruff format --check .`, exit 0, 1037 files already formatted.
+- `uv run --locked mypy`, exit 0, 532 source files.
+- `python3 scripts/check_docs.py`, exit 1, 117 failures, every path under `.overnight` (job logs, pytest temporary files, and the job brief). No failure outside `.overnight`. Log `.overnight/OUT/b1/check_docs.log`.
+
+The real eleven receipts are not replayed in this build. A different maker reviews it before the lead reissues them.
+
+Evidence correction, S2-PRIVUSE.b1: `python3 scripts/check_docs.py` after these records were appended also exited 1 (2764 text files, 180 Markdown files, 269 failures). That log names neither PROGRESS.md nor OPEN_ITEMS.md. Log `.overnight/OUT/b1/check_docs_after_records.log`.
