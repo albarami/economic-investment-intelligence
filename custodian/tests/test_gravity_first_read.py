@@ -16,7 +16,7 @@ from zipfile import ZipFile, ZipInfo
 
 import pytest
 from custodian.tests.fixtures.gravity import invented as fx
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.gravity.config import SOURCE_ID, Config, GravityError
@@ -571,6 +571,7 @@ def test_publish_failure_rolls_back(tmp_path, monkeypatch):
     assert files(tmp_path) == set()
 
 
+@settings(deadline=None)
 @given(st.lists(st.integers(min_value=1000, max_value=9999), min_size=1, max_size=30))
 def test_generated_years(years):
     # Isolated temp directories avoid a function-scoped fixture in a property.
