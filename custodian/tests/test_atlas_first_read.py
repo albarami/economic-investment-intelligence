@@ -669,3 +669,70 @@ def test_first_read_list_is_closed():
     raw["first_read_files"] = "not-a-list"
     with pytest.raises(AtlasError, match=r"^configuration_type$"):
         Config.from_mapping(raw)
+
+
+@pytest.mark.parametrize(
+    "case", ["control", "k2", "k4", "k5", "k9", "k10", "k11", "k16a", "k16b", "k26"]
+)
+def test_identity_direct(case):
+    from eii_custodian.publicdata.atlas.config import SOURCE_ID, FirstReadFile
+
+    # Use Entry and Config, as first_read_atlas does at first_read.py:340 (L-2798).
+    source = entry()
+    _, pending = fixture()
+    cfg = replace(
+        Config.from_mapping(configuration()),
+        first_read_files=tuple(
+            FirstReadFile(**vars(f)) for f in pending.first_read_files
+        ),
+        first_read_storage_host=pending.first_read_storage_host,
+        reviewed_urls=pending.reviewed_urls,
+    )
+    api()._identity(source, cfg)
+    files = cfg.first_read_files
+    if case == "k2":
+        cfg = replace(cfg, first_read_files=())
+    elif case == "k4":
+        cfg = replace(
+            cfg,
+            first_read_files=(
+                files[0],
+                replace(files[1], url=files[0].url),
+                *files[2:],
+            ),
+        )
+    elif case == "k5":
+        cfg = replace(cfg, first_read_storage_host="invented.example")
+    elif case in {"k9", "k10", "k11"}:
+        # True compares above zero, isolating the exact-int check from positivity.
+        changes = {"k9": {"bytes": True}, "k10": {"bytes": 0}, "k11": {"md5": "A" * 32}}
+        cfg = replace(
+            cfg, first_read_files=(replace(files[0], **changes[case]), *files[1:])
+        )
+    elif case == "k16a":
+        source = replace(source, source_id="invented_other", key=SOURCE_ID)
+    elif case == "k16b":
+        source = replace(source, source_id="invented_other", key="invented_other")
+    elif case == "k26":
+        source = replace(source, terms_read_on="2026-02-30")
+    if case == "control":
+        api()._identity(source, cfg)
+    else:
+        with pytest.raises(AtlasError, match=r"^first_read_identity$"):
+            api()._identity(source, cfg)
+
+
+def test_inventory_byte_count_alone(tmp_path):
+    from eii_custodian.publicdata.atlas.config import FirstReadFile
+
+    body = BODIES[0] + b"x"
+    _, cfg = fixture()
+    expected = replace(
+        FirstReadFile(**vars(cfg.first_read_files[0])), md5=md5(body).hexdigest()
+    )
+    target = tmp_path / "invented.csv"
+    target.write_bytes(body)
+    # Direct bounded inventory (first_read.py:51): all declared bytes plus one
+    # are hashed, so the MD5 require at :63 passes if the byte guard is removed.
+    with pytest.raises(AtlasError, match=r"^first_read_inventory$"):
+        api()._inventory(target, expected)
