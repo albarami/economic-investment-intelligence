@@ -52,6 +52,8 @@ from eii_custodian.publicdata.series.frame import (
 )
 from eii_custodian.publicdata.series.parse import (
     FIELD_MAP,
+    PRICE_INDEX_BASE_LAST_MONTH,
+    PRICE_INDEX_BASE_PERIOD,
     SERIES_REFUSALS,
     Municipality,
     SeriesRefused,
@@ -171,6 +173,63 @@ def _groups(
     return years
 
 
+_WAGE_PAID = (
+    ("paid_employment_workers", "paid_workers", "persons"),
+    ("monthly_average_wage_qr", "monthly_average_wage", "QAR"),
+)
+_HOTEL_DATE = re.compile(r"^[0-9]{4}-(?:0[1-9]|1[0-2])$")
+_HOTEL_MEASURES = (
+    ("occupancy_rate", "occupancy", "percent"),
+    ("average_daily_rate", "adr", "QAR"),
+    ("revenue_per_available_room", "revpar", "QAR"),
+    ("supply", "supply", "room_nights"),
+    ("demand", "demand", "room_nights"),
+)
+
+
+def _breakdown_key(row: Mapping[str, object], names: tuple[str, ...]) -> str:
+    return "&".join(
+        f"{name}={quote(str(row[name]), safe='')}" for name in sorted(names)
+    )
+
+
+def _wage_rows(
+    source: str,
+    row: Mapping[str, object],
+    names: tuple[str, ...],
+    measures: tuple[tuple[str, str, str], ...],
+) -> list[dict[str, object]]:
+    """One copied wage row per measure. The breakdown is name-sorted."""
+    key = _breakdown_key(row, names)
+    return [
+        {
+            "table_code": source,
+            "period": row["year"],
+            "breakdown_key": key,
+            "indicator": indicator,
+            "value": row[field],
+            "unit": unit,
+        }
+        for field, indicator, unit in measures
+    ]
+
+
+def _zone_utility(
+    row: Mapping[str, object], utility: str, unit: str
+) -> dict[str, object]:
+    """Zone consumption for one year. 2026 is the partial year, as electricity."""
+    partial = row["year"] == "2026"
+    return {
+        "zone_code": row["zone_number"],
+        "period": row["year"],
+        "utility": utility,
+        "value": row["value"],
+        "unit": unit,
+        "partial_year": partial,
+        "caveat_keys": ["partial_year_january_august"] if partial else [],
+    }
+
+
 def contract_rows(
     source: str,
     rows: Sequence[dict[str, object]],
@@ -183,39 +242,72 @@ def contract_rows(
     names = municipality_names(municipalities)
     for row in rows:
         if source == "util_elec":
-            output.append(
-                {
-                    "zone_code": row["zone_number"],
-                    "period": row["year"],
-                    "utility": "electricity",
-                    "value": row["value"],
-                    "unit": "kWh",
-                    "partial_year": row["year"] == "2026",
-                    "caveat_keys": ["partial_year_january_august"]
-                    if row["year"] == "2026"
-                    else [],
-                }
-            )
+            output.append(_zone_utility(row, "electricity", "kWh"))
+        elif source == "util_water":
+            output.append(_zone_utility(row, "water", "m3"))
         elif source in R2_SOURCES:
             dimension = "occupation" if source == "wage_occ" else "economic_activity"
-            key = "&".join(
-                f"{name}={quote(str(row[name]), safe='')}"
-                for name in sorted(("gender", dimension))
+            output.extend(_wage_rows(source, row, ("gender", dimension), _WAGE_PAID))
+        elif source == "wage_sector":
+            output.extend(_wage_rows(source, row, ("gender", "sector"), _WAGE_PAID))
+        elif source == "wage_bands_priv":
+            output.extend(
+                _wage_rows(
+                    source,
+                    row,
+                    ("wage_group",),
+                    (
+                        ("number_of_occupations", "occupations", "count"),
+                        ("percentage", "share_of_occupations", "percent"),
+                    ),
+                )
             )
-            for field, indicator, unit in (
-                ("paid_employment_workers", "paid_workers", "persons"),
-                ("monthly_average_wage_qr", "monthly_average_wage", "QAR"),
-            ):
+        elif source == "sec_hr_comp_occ":
+            output.extend(
+                _wage_rows(
+                    source,
+                    row,
+                    ("occupation", "type_of_compensation"),
+                    (
+                        (
+                            "compensation_of_employees_value_in_1_000_qr",
+                            "compensation",
+                            "QAR_thousand",
+                        ),
+                    ),
+                )
+            )
+        elif source == "hotel_segment":
+            period = row["date"]
+            if not isinstance(period, str) or _HOTEL_DATE.fullmatch(period) is None:
+                raise ValueError(
+                    "hotel_segment date: four digits, a hyphen and a month "
+                    "from 01 to 12 required"
+                )
+            for field, indicator, unit in _HOTEL_MEASURES:
                 output.append(
                     {
-                        "table_code": source,
-                        "period": row["year"],
-                        "breakdown_key": key,
+                        "period": period,
+                        "star_class": row["segment"],
                         "indicator": indicator,
                         "value": row[field],
                         "unit": unit,
                     }
                 )
+        elif source == "cpi_group":
+            period = source_period(source, row["year"], row["month"])
+            if period is None:
+                raise ValueError("cpi_group month: English month label required")
+            if period > PRICE_INDEX_BASE_LAST_MONTH:
+                raise ValueError("price_index_base_unconfirmed")
+            output.append(
+                {
+                    "period": period,
+                    "group_code": row["group_code"],
+                    "index_value": row["cpi_index"],
+                    "base_period": PRICE_INDEX_BASE_PERIOD,
+                }
+            )
         elif source in R1_SOURCES:
             for field, (_, target) in FIELD_MAP[source].items():
                 if not target.startswith("value:"):

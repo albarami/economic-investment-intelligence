@@ -238,6 +238,64 @@ FIELD_MAP: dict[str, dict[str, tuple[str, str]]] = {
         "zone_number": ("pub_zone_utility", "zone_code"),
         "value": ("pub_zone_utility", "value"),
     },
+    "util_water": {
+        "year": ("pub_zone_utility", "period"),
+        "zone_number": ("pub_zone_utility", "zone_code"),
+        "value": ("pub_zone_utility", "value"),
+    },
+    "wage_sector": {
+        "year": ("pub_wage_table", "period"),
+        "gender": ("pub_wage_table", "breakdown_key"),
+        "lnw": ("pub_wage_table", "breakdown_key:label_ar"),
+        "sector": ("pub_wage_table", "breakdown_key"),
+        "lqt": ("pub_wage_table", "breakdown_key:label_ar"),
+        "paid_employment_workers": ("pub_wage_table", "value:paid_workers"),
+        "monthly_average_wage_qr": ("pub_wage_table", "value:monthly_average_wage"),
+    },
+    "wage_bands_priv": {
+        "year": ("pub_wage_table", "period"),
+        "wage_group": ("pub_wage_table", "breakdown_key"),
+        "fy_l_jr": ("pub_wage_table", "breakdown_key:label_ar"),
+        "number_of_occupations": ("pub_wage_table", "value:occupations"),
+        "percentage": ("pub_wage_table", "value:share_of_occupations"),
+    },
+    "sec_hr_comp_occ": {
+        "year": ("pub_wage_table", "period"),
+        "type_of_compensation": ("pub_wage_table", "breakdown_key"),
+        "nw_lt_wyd": ("pub_wage_table", "breakdown_key:label_ar"),
+        "occupation": ("pub_wage_table", "breakdown_key"),
+        "lmhn": ("pub_wage_table", "breakdown_key:label_ar"),
+        "compensation_of_employees_value_in_1_000_qr": (
+            "pub_wage_table",
+            "value:compensation",
+        ),
+    },
+    "hotel_segment": {
+        "segment": ("pub_hotel_monthly", "star_class"),
+        "date": ("pub_hotel_monthly", "period"),
+        "occupancy_rate": ("pub_hotel_monthly", "value:occupancy"),
+        "average_daily_rate": ("pub_hotel_monthly", "value:adr"),
+        "revenue_per_available_room": ("pub_hotel_monthly", "value:revpar"),
+        "supply": ("pub_hotel_monthly", "value:supply"),
+        "demand": ("pub_hotel_monthly", "value:demand"),
+        # No contract column. Same form as a label column: named, not stored.
+        "sample_properties": ("pub_hotel_monthly", "indicator:label_sample_properties"),
+        "sample_rooms": ("pub_hotel_monthly", "indicator:label_sample_rooms"),
+        "census_properties": (
+            "pub_hotel_monthly",
+            "indicator:label_census_properties",
+        ),
+        "census_rooms": ("pub_hotel_monthly", "indicator:label_census_rooms"),
+    },
+    "cpi_group": {
+        "year": ("pub_price_index", "period"),
+        "month": ("pub_price_index", "period"),
+        "lshhr": ("pub_price_index", "period:label_ar"),
+        "group_code": ("pub_price_index", "group_code"),
+        "group": ("pub_price_index", "group_code:label_en"),
+        "lmjmw": ("pub_price_index", "group_code:label_ar"),
+        "cpi_index": ("pub_price_index", "index_value"),
+    },
     "transit_monthly": {
         "year": ("pub_transit_monthly", "period"),
         "month": ("pub_transit_monthly", "period"),
@@ -306,12 +364,31 @@ MONTHS = (
     "November",
     "December",
 )
+# L-2714 item 2, as amended by L-2715 item 2: the publisher's base is 2018
+# through the June 2026 release. A later period is price_index_base_unconfirmed.
+PRICE_INDEX_BASE_PERIOD = "2018"
+PRICE_INDEX_BASE_LAST_MONTH = "2026-06"
+CPI_MONTHS = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+)
 MONTH_FIELDS = {
     "transit_monthly": "month",
     "cus_imp_2025": "month",
     "cus_imp_2019": "lshhr_month",
     "lic_cancelled": "shhr_llg",
     "lic_issued": "shhr_lsdr",
+    "cpi_group": "month",
 }
 
 
@@ -328,7 +405,11 @@ def source_period(source: str, year: object, month: object) -> str | None:
     if re.fullmatch(r"[0-9]{4}", str(year)) is None:
         raise ValueError(source + " year: four digits required")
     field = MONTH_FIELDS[source]
-    if source == "transit_monthly":
+    if source == "cpi_group":
+        if month not in CPI_MONTHS:
+            raise ValueError(source + " " + field + ": English month label required")
+        number = CPI_MONTHS.index(str(month)) + 1
+    elif source == "transit_monthly":
         if month not in MONTHS:
             raise ValueError(source + " " + field + ": English month name required")
         number = MONTHS.index(str(month)) + 1
