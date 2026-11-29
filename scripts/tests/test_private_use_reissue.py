@@ -1061,6 +1061,7 @@ def test_b2j_real_assembly_admission_parity(
     production.cache = cache
     production.review = cache.parent
     production.receipts = {}
+    production.selection_reads = {}
     production.tables = {}
     if assembly_reason:
         with pytest.raises(AssemblyError, match="^" + assembly_reason + "$") as refusal:
