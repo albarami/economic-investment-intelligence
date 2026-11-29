@@ -116,15 +116,15 @@
 - UPDATE: 2026-11-13, by [decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item 15: the product is for companies only. The oversight seat leaves version 1 with its screen and roll-ups (S9-T04), its read functions (S9-T01) and its badge, and the ledger stays only as the internal question log, with no screen. So no screen shows the live-row label or a demand aggregate, and the read function this item was to align leaves with the seat; the company read functions and their separation tests stay. The distinct-organisation minimum stays open for one use: a roll-up of the question log made for the evaluation shows no company identity and only groups of at least that minimum ([06_PRIVACY_AND_DISCLOSURE_CONTROL.md](docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-66). It is now needed before the first such roll-up.
 - UPDATE: 2026-11-14: NEEDED and NEEDED BY are narrowed to that remaining use. The oversight screen, its live-row label and its demand aggregates stay withdrawn by item 15. Nothing earlier in this item is deleted.
 
-## OI-09 — Native Arabic reviewer
+## OI-09 — Independent expert Arabic sign-off
 
 - ID: OI-09
 - TYPE: OPEN
-- NEEDED: A named native Arabic reviewer for every prepared string and the human-labelled language sets.
-- WHY: Automated judges do not approve Arabic, and unreviewed strings cannot be presented.
-- DONE SO FAR: The owner is the fallback reviewer; all Arabic proposals remain pending native review.
-- OPTIONS: **Recommendation:** appoint an independent native reviewer; otherwise the owner must perform and record the full review.
-- NEEDED BY: slice S3 labels, slice S8 lexicons, slice S10 final gate; OI-15.
+- NEEDED: Recorded review of the actual S3 labels, S8 language sets and S10 catalogue under decision 0140's Arabic acceptance rule, with translator maker, reviewer maker, model, catalogue/language-set revision, scope and verdict.
+- WHY: The independent Gulf-Arabic expert persona from Anthropic or OpenAI, whose maker differs from the translator's, is the formal sign-off. This is model review and must never be described as human-labelled or human-approved. The automated string-parity or decision gateway is advisory and never approves.
+- DONE SO FAR: The owner chose this method on 2026-11-29 at 12:32 Doha, superseding the earlier same-day formal-editor choice. This decision does not sign any actual text.
+- OPTIONS: A native Arabic editor is an optional enhancement after final go-live; neither a named human appointment nor the owner's reading of strings closes the formal gate.
+- NEEDED BY: S3 labels, S8 language sets and S10-T04; close only when actual-text and screenshot review is recorded for the complete current signed catalogue, with Western-digit, RTL and unsigned-string refusal evidence. OI-15's separate external-claim qualification requirement remains unchanged.
 
 ## OI-10 — PostgreSQL on the build machine
 
@@ -7506,3 +7506,21 @@ Correction, S2-PRIVUSE.b2g (L-2648 item 3), to the b2a completion note on incomp
 S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-table.md` records the citation existence/body/lineage branches as not covered by the payload-free selection admission check; these remain assembly-owned, not a new CLI admission rule. Dedicated/native payload validation and confirmation-completion validation remain in their existing assembly readers. No real-cache proof or gate closure is claimed.
 
 - S2-PRIVUSE rv3 finding 2: `test_b2j_real_assembly_admission_parity` measured at 99 body lines by one reader and over 100 with its parametrize data by the other; no change made; revisit if the table grows. Owner: lead; by 29 Nov 12:00.
+
+## OI-416 — Hourly covered-earner monthly-pay evidence
+
+- ID: OI-416
+- TYPE: OPEN
+- NEEDED: S6-T16 fixture evidence and independent different-maker calculation, suppression, sensitivity and lineage review under document 12, Hourly fixture acceptance; S5-T09 supplies presence, S6-T03 controls and S6-T05 display proof.
+- WHY: The owner's 2026-11-29 09:37 approval authorizes validation on fixtures only. No estimate is displayed before the evidence and privacy tests pass; no collection, deployment or display approval follows.
+- DONE SO FAR: Method and planted cases are canonical S6-T16 acceptance; no fixture result or compatible released cohort is asserted. Existing decision 0019 items 11 and 12, PRV-41/99/126 and TST-232 still govern display. A material display exception or new aggregate/dimension needs its own decision and PRV-34 full re-audit, not an assumption that fixture authorization changed those rules.
+- NEEDED BY: Before any hourly estimated average monthly pay display. Prove compatible person earnings and attendance coverage, two-job/overlap handling, supported shift/pay assumptions, sensitivity and the two-hour reconstruction attack for both treatments, with a plant per guard. Keep monthly answers independent.
+
+## OI-417 — Reviewed regional destination coverage
+
+- ID: OI-417
+- TYPE: OPEN
+- NEEDED: S7-T11 destination inventory binding each port, airport, designated free zone and land-route destination to source, revision, published feature, road endpoint and reviewed bilingual label, checked against document 08 travel_times item 23.
+- WHY: Landmarks, stations, districts and tenants are candidates, not approved routing endpoints; absence of gateway-typed rows alone proves no acquisition need.
+- DONE SO FAR: Owner-supplied 2026-11-29 holdings evidence for release prefix `9169a4a9` reports manifest-verified digests/counts: 8,091 gazetteer rows, zero typed gateways and 24,918 Public place rows, with named port/airport landmarks and customs candidates. These are supplied evidence, not a fresh bundle measurement by this documents task. Overture places, OSM roads, Foursquare parent and HDX boundaries have held-data lookup receipts; Foursquare's nested copy has an open dependency. No new source need is established by those checks.
+- NEEDED BY: S7-T11 coverage acceptance, reusing S2-T02/T06 artifacts and held GIS/reference data before any acquisition. If another source proves necessary, notify the owner before S2 closes with the affected destination, failed holdings search and proposed source. No new S2 gate or acquisition by default.
