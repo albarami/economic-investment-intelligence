@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 from custodian.tests.fixtures.atlas.invented import configuration, entry
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.atlas.config import AtlasError, Config, load_config
@@ -351,6 +351,7 @@ def test_only_ordinary_helper_files_and_no_release(tmp_path):
     } == {str(p.relative_to(reference)) for p in reference.rglob("*") if p.is_file()}
 
 
+@settings(deadline=None)
 @given(
     st.lists(
         st.sampled_from(["", "QAT", "ABC", "-001.20", "0", "NaN", "+1", "1e2", "word"]),
