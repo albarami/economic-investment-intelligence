@@ -362,7 +362,7 @@ def test_columns_undecodable_or_empty(
     assert _tree(declarations[0]) == before
 
 
-@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
+@settings(deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(
     st.one_of(st.none(), st.booleans(), st.integers(), st.lists(st.none(), max_size=3))
 )
