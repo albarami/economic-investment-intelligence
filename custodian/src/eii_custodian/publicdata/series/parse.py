@@ -26,7 +26,7 @@ def selected_body(
     if not isinstance(receipt, dict):
         raise ValueError("selected receipt mismatch")
     expected = {
-        "sha256": digest,
+        "sha256": selected.sha256,
         "key": entry.key,
         "source_id": entry.source_id,
         "slug": entry.slug,

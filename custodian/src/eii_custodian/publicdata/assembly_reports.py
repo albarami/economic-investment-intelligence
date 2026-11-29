@@ -827,7 +827,9 @@ def gather_audit(build: Production) -> dict[str, Any]:
             and entry.key in build.selected
         ):
             parsed = selected_page(build.cache, entry)
-            if parsed.sha256 != build.selected.get(entry.key):
+            if parsed.receipt_path.name.removesuffix(
+                ".meta.json"
+            ) != build.selected.get(entry.key):
                 raise AssemblyError("assembly_t29_refused")
             t29.append({"key": entry.key, "sha256": parsed.sha256})
     awards = build.receipts.get("awards_owner_scrape")
