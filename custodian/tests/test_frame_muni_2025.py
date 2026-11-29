@@ -9,7 +9,6 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
-import pytest
 from custodian.tests.fixtures.frame.muni_2025 import eight, square, store
 from custodian.tests.test_frame_census import entry
 from custodian.tests.test_frame_seventh import seventh_build
@@ -141,22 +140,20 @@ def test_zero_area_refuses():
 
     function = getattr(geometry, "municipality_agreement", None)
     empty = Polygon([(0, 0), (1, 0), (0, 0)])
-    caught = None
-    if function is not None:
-        try:
-            function(
-                [Boundary("1", "Invented", "اسم تجريبي", "1", empty)],
-                [Boundary("1", "Invented", "اسم تجريبي", "1", empty)],
-            )
-        except FrameError as error:
-            caught = str(error)
-    assert caught == "bnd_muni_2025: zero area"
+    _call(
+        lambda: function(
+            [Boundary("1", "Invented", "اسم تجريبي", "1", empty)],
+            [Boundary("1", "Invented", "اسم تجريبي", "1", empty)],
+        ),
+        FrameError,
+        "bnd_muni_2025: zero area",
+    )
 
 
 def test_live_half_overlap_records_agreement_and_stores_the_receipt(tmp_path):
     payload = [_row("Invented municipality", _HALF_RING)]
     prepared, entries, digest = _one(tmp_path, payload)
-    result = _build(prepared, entries)
+    result = _call(lambda: _build(prepared, entries))
     assert _lines(result) == [_HALF, _HALF_SUMMARY]
     assert result.sources["bnd_muni_2025"]["sha256"] == digest
     assert result.sources["bnd_muni_2025"]["source_id"] == "bnd_muni_2025"
@@ -251,13 +248,26 @@ def test_completeness_passes_bnd_geob_with_nothing_credited():
     assert not [item for item in failures(record) if item["id"] == row.key]
 
 
+def _call(function, expected_type=None, expected_text=""):
+    """Make absent and wrong exceptions fail at explicit test assertions."""
+    caught = None
+    result = None
+    try:
+        result = function()
+    except Exception as error:
+        caught = error
+    assert (type(caught) if caught is not None else None) is expected_type
+    if expected_type is not None:
+        assert str(caught) == expected_text
+        return caught
+    return result
+
+
 def _assert_refusal(tmp_path, payload, expected, *, forbidden):
     prepared, entries, _digest = _one(tmp_path, payload)
-    with pytest.raises(FrameError) as caught:
-        _build(prepared, entries)
-    assert str(caught.value) == expected
+    caught = _call(lambda: _build(prepared, entries), FrameError, expected)
     for token in forbidden:
-        assert token not in str(caught.value)
+        assert token not in str(caught)
 
 
 def test_unresolved_name_refuses(tmp_path):
@@ -286,10 +296,20 @@ def test_seven_rows_name_the_missing_key(tmp_path):
         _row(f"Invented municipality {index}", square(index)) for index in range(1, 8)
     ]
     prepared, entries, _digest = eight(tmp_path, rows)
-    with pytest.raises(FrameError) as caught:
-        _build(prepared, entries)
-    assert str(caught.value) == "bnd_muni_2025: missing keys 8"
-    assert "Invented municipality 8" not in str(caught.value)
+    from eii_custodian.publicdata.frame.muni_2025 import published_boundaries
+
+    expected = "bnd_muni_2025: missing keys 8"
+    _call(
+        lambda: published_boundaries(
+            rows,
+            read_csv(prepared.review / "municipality_names.csv"),
+            {str(index) for index in range(1, 9)},
+        ),
+        FrameError,
+        expected,
+    )
+    caught = _call(lambda: _build(prepared, entries), FrameError, expected)
+    assert "Invented municipality 8" not in str(caught)
 
 
 def test_ninth_row_names_the_extra_key(tmp_path):
@@ -300,10 +320,9 @@ def test_ninth_row_names_the_extra_key(tmp_path):
     prepared, entries, _digest = eight(
         tmp_path, rows, extra_names=("Outside invented,SYN-X",)
     )
-    with pytest.raises(FrameError) as caught:
-        _build(prepared, entries)
-    assert str(caught.value) == "bnd_muni_2025: extra keys SYN-X"
-    assert "Outside invented" not in str(caught.value)
+    expected = "bnd_muni_2025: extra keys SYN-X"
+    caught = _call(lambda: _build(prepared, entries), FrameError, expected)
+    assert "Outside invented" not in str(caught)
 
 
 def test_shape_fails_the_form_check(tmp_path):
@@ -424,3 +443,57 @@ def test_released_municipality_rows_ignore_the_2025_source(tmp_path):
     assert (first / "frame_s2_t02" / "municipalities.json").read_bytes() == (
         second / "frame_s2_t02" / "municipalities.json"
     ).read_bytes()
+
+
+def test_frame_grid_without_output_has_no_exception_or_writes(tmp_path):
+    from custodian.tests.test_frame_grid_read_only import _tree
+
+    from eii_custodian.publicdata.fetch.snapshots import reviewed_selections
+    from eii_custodian.publicdata.frame.build import inspect_cache
+    from eii_custodian.publicdata.frame.live import frame_grid
+
+    prepared = seventh_build.__wrapped__(tmp_path)
+    before = _tree(tmp_path)
+    selections = reviewed_selections(prepared.cache)
+    inspected = inspect_cache(
+        prepared.cache, prepared.entries, prepared.review, selections
+    )
+    staged = _call(
+        lambda: frame_grid(
+            prepared.cache, prepared.entries, prepared.review, selections, inspected
+        )
+    )
+    assert _tree(tmp_path) == before
+    assert staged.grid
+
+
+def test_missing_zone_geometry_refuses_at_assertion(tmp_path):
+    prepared = seventh_build.__wrapped__(tmp_path)
+    kept = tuple(row for row in prepared.entries if row.source_id != "bnd_zone_2020")
+    _call(
+        lambda: build_frame(prepared.cache, kept, prepared.review, tmp_path / "output"),
+        FrameError,
+        "bnd_zone_2020: required join source unavailable",
+    )
+
+
+def test_empty_geometry_candidates_refuse_at_form_check():
+    from eii_custodian.publicdata.frame.muni_2025 import _polygon
+
+    for kind, coordinates in (
+        ("Polygon", []),
+        ("Polygon", [[]]),
+        ("MultiPolygon", []),
+        ("MultiPolygon", [[]]),
+        ("MultiPolygon", [[[]]]),
+    ):
+        feature = {
+            "type": "Feature",
+            "properties": {},
+            "geometry": {"type": kind, "coordinates": coordinates},
+        }
+        _call(
+            lambda feature=feature: _polygon(feature),
+            FrameError,
+            "bnd_muni_2025: shape",
+        )
