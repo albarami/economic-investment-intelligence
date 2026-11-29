@@ -1144,12 +1144,12 @@ def test_cache_path_is_gitignored(tmp_path: Path) -> None:
 
 
 def test_baci_registry_pending_and_nightly_policy() -> None:
-    """BACI's page is read; archive metadata remains pending and nightly eligible."""
+    """BACI has measured row counts and remains nightly eligible."""
     from dataclasses import replace
 
     entries = load_registry()
     baci = next(entry for entry in entries if entry.source_id == "cepii_baci")
-    assert baci.skip_reason == "baci_metadata_unconfirmed"
+    assert baci.skip_reason == ""
     assert baci.commit_allowed is False
     assert baci.url == (
         "https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip"
@@ -1168,7 +1168,7 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
     assert baci.terms_read_on == "2026-11-20"
     assert baci.extension == "zip"
     assert (baci.period_first, baci.period_last) == ("2017", "2024")
-    # Supplied archive reading confirms the native header, but no row counts.
+    # Supplied first read confirms the native header and measured row counts.
     assert baci.columns == (
         ("t", "integer"),
         ("i", "string"),
@@ -1177,9 +1177,12 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         ("v", "number"),
         ("q", "number"),
     )
-    assert baci.row_count_min is baci.row_count_max is None
+    assert baci.row_count_min == baci.row_count_max == 89_207_221
     assert baci.period_field == "t"
-    assert "row counts remain pending" in baci.basis_note
+    assert (
+        "be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674"
+        in baci.basis_note
+    )
     assert "publisher-link target" in baci.basis_note
     assert nightly_blocked([replace(baci, skip_reason="")], ("cepii_baci",)) == ()
 

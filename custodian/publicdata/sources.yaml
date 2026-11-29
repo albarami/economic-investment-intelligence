@@ -28497,7 +28497,7 @@ sources:
     terms_words: "Licence: Etalab 2.0"
     terms_read_on: "2026-11-20"
     terms_watch: false
-    basis_note: "Lead publisher-page reading of 2026-11-20, recorded in document 04 S2-T21 part B terms readings; page SHA-256 0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The saved publisher page links Etalab 2.0 to this licence_url: it is the publisher-link target supplied by the lead. HS 2017, release 202601, period 2017-2024. Lead byte-range archive reading confirms native headers, all eleven member names and exact compressed/uncompressed byte bounds in baci.yaml; inventory evidence SHA-256 c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native row counts remain pending and are recorded at first fetch. PUB-03 host admission is this reviewed registry/URL change, not the earlier page listing. Fetch remains baci_metadata_unconfirmed: confirmed target/country representation, missing-quantity tokens, decimal limits and bounded first-fetch row accounting remain unresolved; no archive or member checksum is inferred from the inventory digest. Lead access reading 2026-11-21 at https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata reading (incomplete; superseded by the lead reading for the page and archive): review/trade_publisher_readings.yaml#cepii_baci."
+    basis_note: "Lead publisher-page reading of 2026-11-20, recorded in document 04 S2-T21 part B terms readings; page SHA-256 0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The saved publisher page links Etalab 2.0 to this licence_url: it is the publisher-link target supplied by the lead. HS 2017, release 202601, period 2017-2024. Lead byte-range archive reading confirms native headers, all eleven member names and exact compressed/uncompressed byte bounds in baci.yaml; inventory evidence SHA-256 c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native row counts are measured by the lead’s first read of 2026-11-29, record SHA-256 be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674. PUB-03 host admission is this reviewed registry/URL change, not the earlier page listing. The first read answered the target and country representation, the missing-quantity token, the decimal limits and the row accounting, as recorded in baci.yaml; no archive or member checksum is inferred from the inventory digest. Lead access reading 2026-11-21 at https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata reading (incomplete; superseded by the lead reading for the page and archive): review/trade_publisher_readings.yaml#cepii_baci."
     landing_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
     nightly_live_fetch: true
     public_splits: []
@@ -28511,13 +28511,13 @@ sources:
       - {name: "k", type: "string"}
       - {name: "v", type: "number"}
       - {name: "q", type: "number"}
-    row_count_min: null
-    row_count_max: null
+    row_count_min: 89_207_221
+    row_count_max: 89_207_221
     period_first: "2017"
     period_last: "2024"
     period_field: "t"
     reconciliation: "open"
-    skip_reason: "baci_metadata_unconfirmed"
+    skip_reason: ""
     extension: "zip"
   - key: "cepii_gravity"
     refetch: {value: none, reason: frequency_unconfirmed}

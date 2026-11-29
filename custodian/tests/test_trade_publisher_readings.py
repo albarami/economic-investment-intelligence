@@ -139,7 +139,7 @@ def test_registry_rows_resolve_to_independent_publisher_readings(source):
             assert page["body_sha256"] in entry.basis_note
             assert page["url"] in entry.basis_note
             assert all(sentence in entry.basis_note for sentence in page["sentences"])
-    assert entry.skip_reason
+    assert entry.skip_reason or entry.row_count_min is not None
     assert entry.commit_allowed is False
 
 

@@ -552,8 +552,8 @@ page and archive. BACI checks every request and redirect against its exact
 `reviewed_urls`; only the literal page selector `id=37` is allowed as a query.
 Other selectors, extra parameters, credentials and unreviewed redirects fail;
 the generic query prohibition is unchanged. No redirect host is newly admitted.
-The registry retains `baci_metadata_unconfirmed`, `commit_allowed: false` and
-`nightly_live_fetch: true`. The lead access reading of 2026-11-21 records no
+The registry row carries the measured row counts and no skip reason;
+`commit_allowed: false` and `nightly_live_fetch: true` stay. The lead access reading of 2026-11-21 records no
 registration, key or paid tier and free direct download under Etalab 2.0.
 The lead's first read of 2026-11-29 records target key '634', country codes
 of 1 to 3 characters, six-character product codes, the empty missing-quantity

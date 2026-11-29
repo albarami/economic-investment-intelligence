@@ -67,6 +67,60 @@ P86_ROW = "prop_sales"
 # S2-P92 reviewed the publisher's revised counts; restore only those two fields
 # to their base values before hashing, as for S2-P86's reviewed note.
 P92_ROW = "trade_logistics/annual-certificates-of-origin-by-type-and-importing-country"
+
+# S2-T24 reviewed the first-read counts and basis note; restore only these
+# four fields to their base values before hashing, as for S2-P92.
+BACI_ROW = "cepii_baci"
+BACI_BASIS_NOTE = (
+    "Lead publisher-page reading of 2026-11-20, recorded in document 04 "
+    "S2-T21 part B terms readings; page SHA-256 "
+    "0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The "
+    "saved publisher page links Etalab 2.0 to this licence_url: it is the "
+    "publisher-link target supplied by the lead. HS 2017, release 202601, "
+    "period 2017-2024. Lead byte-range archive reading confirms native "
+    "headers, all eleven member names and exact compressed/uncompressed byte "
+    "bounds in baci.yaml; inventory evidence SHA-256 "
+    "c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native "
+    "row counts are measured by the lead\u2019s first read of 2026-11-29, record "
+    "SHA-256 "
+    "be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674. PUB-03 "
+    "host admission is this reviewed registry/URL change, not the earlier "
+    "page listing. The first read answered the target and country "
+    "representation, the missing-quantity token, the decimal limits and the "
+    "row accounting, as recorded in baci.yaml; no archive or member checksum "
+    "is inferred from the inventory digest. Lead access reading 2026-11-21 at "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no "
+    "registration, no key, no paid tier; free direct download under Etalab "
+    "2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. "
+    "Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata "
+    "reading (incomplete; superseded by the lead reading for the page and "
+    "archive): review/trade_publisher_readings.yaml#cepii_baci."
+)
+BACI_BASE_BASIS_NOTE = (
+    "Lead publisher-page reading of 2026-11-20, recorded in document 04 "
+    "S2-T21 part B terms readings; page SHA-256 "
+    "0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The "
+    "saved publisher page links Etalab 2.0 to this licence_url: it is the "
+    "publisher-link target supplied by the lead. HS 2017, release 202601, "
+    "period 2017-2024. Lead byte-range archive reading confirms native "
+    "headers, all eleven member names and exact compressed/uncompressed byte "
+    "bounds in baci.yaml; inventory evidence SHA-256 "
+    "c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native "
+    "row counts remain pending and are recorded at first fetch. PUB-03 host "
+    "admission is this reviewed registry/URL change, not the earlier page "
+    "listing. Fetch remains baci_metadata_unconfirmed: confirmed "
+    "target/country representation, missing-quantity tokens, decimal limits "
+    "and bounded first-fetch row accounting remain unresolved; no archive or "
+    "member checksum is inferred from the inventory digest. Lead access "
+    "reading 2026-11-21 at "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no "
+    "registration, no key, no paid tier; free direct download under Etalab "
+    "2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. "
+    "Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata "
+    "reading (incomplete; superseded by the lead reading for the page and "
+    "archive): review/trade_publisher_readings.yaml#cepii_baci."
+)
+BACI_ROWS = 89_207_221
 # S2-GLFILL confirmed cell units and DOI on the 40 file rows of this source
 # (its parent row carries neither field); restore both before hashing.
 GLFILL_SOURCE = "worldpop_qat_agesex"
@@ -259,6 +313,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(p92) == 1
     assert p92[0]["row_count_min"] == 1142
     assert p92[0]["row_count_max"] == 1142
+    baci = [row for row in rows if row["key"] == BACI_ROW]
+    assert len(baci) == 1
+    assert baci[0]["skip_reason"] == ""
+    assert baci[0]["row_count_min"] == BACI_ROWS
+    assert baci[0]["row_count_max"] == BACI_ROWS
+    assert baci[0]["basis_note"] == BACI_BASIS_NOTE
     cweb = [row for row in rows if row["key"] == CWEB_ROW]
     assert len(cweb) == 1
     assert cweb[0]["caveat_keys"] == CWEB_CAVEAT_KEYS
@@ -301,6 +361,14 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
                 if item["key"] == P86_ROW
                 else dict(item, row_count_min=1162, row_count_max=1162)
                 if item["key"] == P92_ROW
+                else dict(
+                    item,
+                    skip_reason="baci_metadata_unconfirmed",
+                    row_count_min=None,
+                    row_count_max=None,
+                    basis_note=BACI_BASE_BASIS_NOTE,
+                )
+                if item["key"] == BACI_ROW
                 else dict(item, caveat_keys=[])
                 if item["key"] == CWEB_ROW or item["key"] in ABSENCE_CAVEAT_KEYS
                 else dict(item, cell_units="unconfirmed", doi_confirmed=False)

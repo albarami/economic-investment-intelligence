@@ -15,9 +15,8 @@ Row counts remain null, to be measured by the pending first-read stage.
 PUB-03 admits `www.cepii.fr` through this reviewed registry change. Every BACI
 request and redirect still needs an exact `reviewed_urls` entry. Only the literal
 publisher-page query `id=37` has a closed exception; generic query refusal stays.
-`confirmed: false` and `baci_metadata_unconfirmed` still prevent ordinary build requests:
-target/country representation, missing-quantity tokens, decimal limits, access
-configuration and bounded first-fetch row accounting need lead evidence/work.
+The registry row carries the measured row counts and no skip reason;
+`commit_allowed: false` and `nightly_live_fetch: true` stay.
 Trade input 4 stays pending. These readings are not a complete fetch.
 
 `first_read.first_read_baci` admits only that pending state and reviewed visitor
