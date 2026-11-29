@@ -160,7 +160,7 @@ def test_a_date_that_is_not_the_first_of_january_fails(tmp_path: Path) -> None:
 
 
 def test_population_indicators_are_not_renamed_or_repeated(tmp_path: Path) -> None:
-    """Labels the contract does not name are left out. Employed is not stored twice."""
+    """The four population indicators are stored. Employed is counted, not stored."""
     entry = _population_labour(FEMALE, "female")
     parsed = _parse(
         entry,
@@ -173,19 +173,52 @@ def test_population_indicators_are_not_renamed_or_repeated(tmp_path: Path) -> No
         ],
         tmp_path,
     )
-    assert parsed.rows == ()
     assert parsed.period_first == "2019"
     assert parsed.period_last == "2021"
-    reasons = {item.reason: item.count for item in parsed.coverage}
-    assert reasons == {"indicator_unheld": 4, "published_twice": 1}
+    assert parsed.coverage == (Coverage("published_twice", 1),)
+    assert parsed.rows == (
+        {
+            "municipality_code": "north_ward",
+            "sex": "female",
+            "indicator": "economically_inactive",
+            "value": Decimal("2"),
+            "unit": "persons",
+            **_line(entry.key, "2019"),
+        },
+        {
+            "municipality_code": "north_ward",
+            "sex": "female",
+            "indicator": "population",
+            "value": Decimal("9"),
+            "unit": "persons",
+            **_line(entry.key, "2019"),
+        },
+        {
+            "municipality_code": "north_ward",
+            "sex": "female",
+            "indicator": "labour_force",
+            "value": Decimal("5"),
+            "unit": "persons",
+            **_line(entry.key, "2021"),
+        },
+        {
+            "municipality_code": "north_ward",
+            "sex": "female",
+            "indicator": "population_15_plus",
+            "value": Decimal("8"),
+            "unit": "persons",
+            **_line(entry.key, "2021"),
+        },
+    )
     assert len(parsed.questions) == 1
     question = parsed.questions[0]
     assert question.contract == (
-        "indicator is population, labour_force, employed or unemployed"
+        "the population slugs do not store Employed; the employed slug publishes it"
     )
-    assert "two population indicators" in question.inventory
-    assert "Economically Active" in question.inventory
-    assert "labour_force" in question.change
+    assert "Employed" in question.inventory
+    assert question.change == (
+        "keep those Employed rows unstored and counted published_twice"
+    )
 
 
 def test_an_unknown_labour_label_stops(tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 # Reviewed field map for the municipal families.
 # Geography is the source's own municipality. Spellings resolve only through
-# municipality_names.csv. Monthly files have no municipality field; published_names
-# stays empty until the lead records the two spellings the lookup already holds.
+# municipality_names.csv. A monthly file has no municipality field; published_names
+# holds the English and Arabic spellings of that one municipality.
 version: 1
 geography:
   "permits_muni/total-building-permits-issued-by-municipality-and-type-of-building-type-of-permit":
@@ -13,35 +13,35 @@ geography:
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-daayen-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al Daayen Municipality", "الظعاين"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-khor-and-al-thakhira-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al Khor and Al Thakhira Municipality", "الخور والذخيرة"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-rayyan-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al Rayyan Municipality", "الريان"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-shahhaniya-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al-Shahhaniya", "الشحانية"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-shamal-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al Shamal Municipality", "الشمال"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-al-wakrah-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Al-Wakrah", "الوكرة"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-doha-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Doha Municipality", "الدوحة"]
   "permits_muni/building-permits-issued-by-type-of-permit-and-month-umm-slal-municipality":
     grain: municipality
     name_fields: []
-    published_names: []
+    published_names: ["Umm Slal Municipality", "أم صلال"]
   "pop_muni_age/population-by-municipality-and-age-groups":
     grain: municipality
     name_fields: [municipality, lbldy]

@@ -527,7 +527,7 @@ def test_social_unlisted_indicator_words_never_become_facts(suffix: str) -> None
 
 
 def test_business_services_has_no_size_class_and_all_is_not_filled() -> None:
-    """A missing size class leaves the row out. Group is not stored as a size class."""
+    """A bulletin with no size field stores size_class all. Group is not a key."""
     parsed = parse_establishment_size(
         _entry("est_size_act", BUSINESS),
         [
@@ -547,15 +547,14 @@ def test_business_services_has_no_size_class_and_all_is_not_filled() -> None:
         _map(),
         {},
     )
-    assert parsed.rows == ()
-    assert _coverage(parsed, "missing_size_class") == 1
-    assert parsed.questions[0].inventory == (
-        "the business-services slug has no size class; it has a field group"
-    )
-    assert (
-        parsed.questions[0].change
-        == "keep those rows out; do not fill size_class with ALL"
-    )
+    assert len(parsed.rows) == 1
+    assert parsed.rows[0]["size_class"] == "all"
+    assert parsed.rows[0]["activity_key"] == "62"
+    assert parsed.rows[0]["indicator"] == "compensation"
+    assert parsed.rows[0]["value"] == Decimal("80.00")
+    assert "group" not in parsed.rows[0]
+    assert _coverage(parsed, "missing_size_class") == 0
+    assert parsed.questions == ()
     assert parsed.period_first == "2018"
     assert parsed.period_last == "2018"
 
@@ -1096,7 +1095,7 @@ def test_arabic_country_spelling_is_not_a_second_key() -> None:
 
 
 def test_previous_port_regions_are_not_written_as_iso_countries() -> None:
-    """A region is left out. A label that is only a prefix of a region is not treated as that region."""
+    """A previous-port region is stored under its own dimension. A prefix is not that region."""
     parsed = parse_logistics(
         _entry("trade_logistics", PREVIOUS),
         [
@@ -1107,16 +1106,16 @@ def test_previous_port_regions_are_not_written_as_iso_countries() -> None:
         _with_countries(WALK),
         {},
     )
-    assert len(parsed.rows) == 1
-    assert parsed.rows[0]["breakdown_key"] == (
-        "country_of_previous_port=SLL|vessel_type=Bulk"
-    )
-    assert parsed.rows[0]["indicator"] == "net_tonnage"
-    assert parsed.rows[0]["value"] == Decimal("1.25")
-    assert _coverage(parsed, "region_not_country") == 1
-    assert parsed.questions[0].inventory == (
-        "country of previous port is ten regions, not countries, and a region has no ISO code"
-    )
+    assert len(parsed.rows) == 2
+    by_key = {row["breakdown_key"]: row for row in parsed.rows}
+    region = by_key["region_of_previous_port=african_countries|vessel_type=Oil Tanker"]
+    assert region["indicator"] == "gross_tonnage"
+    assert region["value"] == Decimal("12.00")
+    country = by_key["country_of_previous_port=SLL|vessel_type=Bulk"]
+    assert country["indicator"] == "net_tonnage"
+    assert country["value"] == Decimal("1.25")
+    assert _coverage(parsed, "region_not_country") == 0
+    assert parsed.questions == ()
     with pytest.raises(AdditionError) as caught:
         parse_logistics(
             _entry("trade_logistics", PREVIOUS),
@@ -2066,12 +2065,11 @@ def test_published_activity_name_columns_are_declared_but_not_released(
     row = _published_establishment(slug)
     entry = _entry("est_size_act", slug)
     parsed = parse_establishment_size(entry, [row], RECEIPT, _map(), {})
+    assert parsed.rows[0]["activity_key"] == row["activity_code"]
+    assert not set(_ACTIVITY_NAMES[slug]) & set(parsed.rows[0])
     if slug == BUSINESS:
-        assert parsed.rows == ()
-        assert _coverage(parsed, "missing_size_class") == 1
-    else:
-        assert parsed.rows[0]["activity_key"] == row["activity_code"]
-        assert not set(_ACTIVITY_NAMES[slug]) & set(parsed.rows[0])
+        assert parsed.rows[0]["size_class"] == "all"
+        assert _coverage(parsed, "missing_size_class") == 0
 
 
 @pytest.mark.parametrize("slug", tuple(_ACTIVITY_NAMES))

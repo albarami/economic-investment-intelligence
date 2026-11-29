@@ -253,8 +253,14 @@ def test_monthly_float_count_stays_integral_and_zero_stays_zero(tmp_path: Path) 
 
 def test_monthly_without_a_declared_spelling_writes_no_row(tmp_path: Path) -> None:
     """No municipality field and no declared spelling: the row is left out, not guessed."""
+    field_map = json.loads(json.dumps(_map()))
+    field_map["geography"][f"permits_muni/{PERMIT_MONTH}"]["published_names"] = []
     parsed = _run(
-        "permits_muni", PERMIT_MONTH, [_month(), _month(year="2019")], tmp_path
+        "permits_muni",
+        PERMIT_MONTH,
+        [_month(), _month(year="2019")],
+        tmp_path,
+        field_map,
     )
     assert parsed.rows == ()
     assert _coverage(parsed, "municipality_absent") == 2
