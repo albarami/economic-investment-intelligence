@@ -1394,8 +1394,8 @@ For a decision-0017 family slug, `period_first` and `period_last` are the first 
 The closed configuration and immutable complete manifest bind one source version,
 one HS revision, reviewed URLs, page hash, exact member inventory, ordered
 headers, inclusive expanded and, where reviewed, compressed byte limits, row-count limits, dictionaries, source units, missing tokens,
-attribution and evidence reference. Decimal limits of 18 total and 6 fractional
-digits are an ASSUMPTION from invented fixtures, pending the lead's verification.
+attribution and evidence reference. Decimal limits of 19 total and 18 fractional
+digits are the maxima measured by the lead's first read.
 Null row counts are pending metadata, never activation bounds. Confirmed parsing requires row bounds; bounded first-fetch row accounting remains lead work. The exact native header variants obtain HS revision from the reviewed configuration; the country ISO2 field is validated and is not added to the release schema. `Readme.txt` is size-checked and hashed as text, with no fabricated row count. All data member rows pass validation before Qatar selection, including excluded rows.
 The manifest records local archive/member/output hashes separately from optional
 publisher checksums, retrieval UTC, terms visible-text fingerprint and unread

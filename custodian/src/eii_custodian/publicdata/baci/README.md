@@ -10,7 +10,8 @@ archive reading records trade header `t,i,j,k,v,q`, both dictionary headers,
 `Readme.txt`, the eleven-member inventory and exact compressed/expanded byte
 bounds in `baci.yaml`. Its inventory evidence hash is not an archive checksum.
 The Readme supplies thousand USD, metric tons and six-digit HS products.
-Row counts remain null, to be measured by the pending first-read stage.
+The lead's first read measured 89_207_221 raw trade rows; `baci.yaml` binds
+that count as both row bounds.
 
 PUB-03 admits `www.cepii.fr` through this reviewed registry change. Every BACI
 request and redirect still needs an exact `reviewed_urls` entry. Only the literal
@@ -49,8 +50,8 @@ rows obtain HS revision from the reviewed configuration. The country ISO2 column
 is validated but not added to the closed release schema. Published code strings
 remain unchanged; no country code or padding convention is guessed.
 
-ASSUMPTION: value and quantity each allow 18 total digits and 6 fractional digits,
-chosen from invented fixtures; the lead must verify this against the dictionary.
+Value and quantity each allow 19 total digits and 18 fractional digits, the
+maxima measured by the lead's first read and bound in `baci.yaml`.
 Only unsigned fixed-point ASCII digits with an optional decimal point followed
 by digits are accepted. All written digits count, including leading and trailing
 zeros. Exponents, signs, whitespace and nonfinite values fail. Decimal is parsed
