@@ -721,13 +721,14 @@ zero kept rows: NO_DATA, and the median is null
 
 **Code.** `eii_custodian.publicdata.property.sale.sale_aggregates`, called by the `prop_sales` branch of `eii_custodian.publicdata.assembly_layers.build_layers` over the kept `bulletin.Deal` rows.
 
-**Worked example.** The deal counts are pinned by the public data pack. The median prices in riyals are not in the pack, so they are not a passing regression until they are written here. The slice S7 gate fails for those medians until then (MTH-51).
+**Worked example.** The published row counts are pinned by the public data pack. The kept deals follow the whole-deal rule above ([decision 0141](decisions/0141-c14-example-counts-published-rows-and-kept-deals.md)). The 2025 median in riyals is not a passing regression until it is written in the method-pin block of this section; the slice S7 gate fails for it until then (MTH-51).
 
 | Quantity | Value |
 |---|---|
-| Crosswalk name "Lusail 69", 2024 | 6 deals |
-| Crosswalk name "Lusail 69", 2025 | 13 deals |
-| Median QAR per square metre, both years | not pinned |
+| Crosswalk name "Lusail 69", 2024 | 6 published rows; 0 kept deals (6 counted share-field exclusions) |
+| Crosswalk name "Lusail 69", 2025 | 13 published rows; 2 kept deals (11 counted share-field exclusions) |
+| Median QAR per square metre, 2024 | `NO_DATA`: zero kept deals, the median is null |
+| Median QAR per square metre, 2025 | the median of the 2 kept deals, written in the method-pin block of this section |
 
 Arithmetic check of the median rule, on invented inputs that are not a figure about a place: prices 200 and 400 with areas 20 and 20 give 200 / 20 = 10 and 400 / 20 = 20 riyals per square metre. Two values, so the median is (10 + 20) / 2 = 15, and the deal count is 2. Zero kept rows returns `NO_DATA`.
 
@@ -743,7 +744,7 @@ Arithmetic check of the median rule, on invented inputs that are not a figure ab
 | ID | Requirement |
 |---|---|
 | MTH-50 | C14 keeps only crosswalk-matched rows with a positive price and a positive area, sets price per square metre to price divided by area, and returns the median and the deal count by district, year and reviewed Arabic property type. Zero kept rows returns `NO_DATA`. |
-| MTH-51 | C14's pinned deal counts for the "Lusail 69" crosswalk are 6 deals in 2024 and 13 deals in 2025. The median prices in riyals are not in the pack. Until they are written here, that part of the example is not a passing regression, and the slice S7 gate fails for it. The invented pair (10 and 20, median 15, two deals) is the arithmetic test of the median rule. |
+| MTH-51 | C14's example for the "Lusail 69" crosswalk has 6 published rows in 2024 and 13 in 2025 (the public data pack's counts); the whole-deal rule leaves 0 kept deals in 2024 and 2 in 2025 ([decision 0141](decisions/0141-c14-example-counts-published-rows-and-kept-deals.md)). The deal count shown beside a median is the kept count. The 2024 result is `NO_DATA` with a null median and a deal count of 0; it is pinned, not a missing input. The 2025 median is written in the method-pin block of this section; until it is, that part of the example is not a passing regression, and the slice S7 gate fails for it. The invented pair (10 and 20, median 15, two deals) is the arithmetic test of the median rule. |
 | MTH-63 | C14 serves `pub_property_resi` with the same keep rule (a positive area required only for `per_m2`), median rule and deal count, on the basis that its column `price_basis` records (`per_m2` or `per_unit`), named on the card; medians of different bases are never compared or combined. Its deal counts and medians are pinned by the slice that builds the price layer (MTH-60). |
 
 ### C15 Area presence counts
