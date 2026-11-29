@@ -963,7 +963,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
         # One lineage string for the table. Selected figures copy it later.
         inputs = json.dumps(links, sort_keys=True)
         batch = EligibleFigures(table, inputs)
-        receipt_slots: dict[str, int] = {}
+        receipt_slots: dict[tuple[str, str, str, str], int] = {}
         family_entries: dict[
             tuple[str, str | None], list[tuple[str, dict[str, str]]]
         ] = {}
@@ -1034,14 +1034,20 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     raise AssemblyError("assembly_draw_value_invalid") from None
                 identity = table + ":" + str(index) + ":" + field
                 source_key = row_sources[index]
-                slot = receipt_slots.get(source_key)
+                receipt_tuple = (
+                    source_key,
+                    str(receipt["source_id"]),
+                    str(receipt["fetch_url"]),
+                    str(receipt["sha256"]),
+                )
+                slot = receipt_slots.get(receipt_tuple)
                 if slot is None:
                     slot = batch.add_receipt(
-                        str(receipt["source_id"]),
-                        str(receipt["fetch_url"]),
-                        str(receipt["sha256"]),
+                        receipt_tuple[1],
+                        receipt_tuple[2],
+                        receipt_tuple[3],
                     )
-                    receipt_slots[source_key] = slot
+                    receipt_slots[receipt_tuple] = slot
                 batch.add(identity, str(value), kind, slot)
         return batch
 

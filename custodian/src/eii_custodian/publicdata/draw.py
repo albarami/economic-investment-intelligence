@@ -142,6 +142,11 @@ class EligibleFigures(Sequence[Figure]):
         return found
 
     def __eq__(self, other: object) -> bool:
+        if isinstance(other, EligibleFigures):
+            return len(self) == len(other) and all(
+                self.materialize(index) == other.materialize(index)
+                for index in range(len(self))
+            )
         if not isinstance(other, list):
             return NotImplemented
         return len(self) == len(other) and all(
@@ -203,6 +208,7 @@ def draw(
     _flush(log_path, log)
     retained: dict[str, Figure] = {}
     deferred: list[EligibleFigures] = []
+    accepted_ids: list[str] = []
     seen: set[str] = set()
     for table in sorted(tables):
         try:
@@ -211,16 +217,15 @@ def draw(
             raise ValueError("figure_table_unreachable:" + table) from None
         if isinstance(rows, EligibleFigures):
             for index in range(len(rows)):
-                _accept(rows.ephemeral(index), seen)
+                if _accept(rows.ephemeral(index), seen):
+                    accepted_ids.append(rows.ids[index])
             deferred.append(rows)
         else:
             for figure in rows:
                 if _accept(figure, seen):
                     retained[figure.figure_id] = figure
-    ids = [
-        *retained,
-        *(figure_id for batch in deferred for figure_id in batch.ids),
-    ]
+    ids = [*retained, *accepted_ids]
+    del accepted_ids
     del seen
     selected = sample(ids, seed)
     log["figure_ids"] = selected
