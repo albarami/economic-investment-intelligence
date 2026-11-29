@@ -170,6 +170,14 @@ RCPTDRIFT_LICENCES = {
 }
 
 
+# S2-T26REG: restore the reviewed trade reconciliation states before hashing.
+TRADE_RECONCILIATION_KEYS = (
+    "cepii_baci",
+    "cepii_gravity",
+    "atlas_complexity",
+    "un_comtrade",
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -423,6 +431,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(geob) == 1
     assert geob[0]["release_tables"] == []
     geob[0]["release_tables"] = ["zone"]
+    for key in TRADE_RECONCILIATION_KEYS:
+        matches = [item for item in rows if item["key"] == key]
+        assert len(matches) == 1, key
+        assert matches[0]["reconciliation"] == "none", key
+        matches[0]["reconciliation"] = "open"
     restored = [
         {
             field: value

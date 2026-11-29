@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -28,6 +30,54 @@ from eii_custodian.publicdata.fetch.registry import (
     registry_path,
 )
 from eii_custodian.publicdata.fetch.seam import SCAN_ROOTS, opener_hits, scan_tree
+from eii_custodian.publicdata.series.reconcile import R1_SOURCES, R2_SOURCES
+
+
+def _open_reconciliation_offenders(
+    entries: Iterable[Entry], allowed: frozenset[str]
+) -> list[str]:
+    return sorted(
+        entry.key
+        for entry in entries
+        if entry.reconciliation == "open" and entry.source_id not in allowed
+    )
+
+
+def test_open_reconciliation_is_reserved_for_oi03_sources() -> None:
+    offenders = _open_reconciliation_offenders(load_registry(), R1_SOURCES | R2_SOURCES)
+    assert offenders == [], offenders
+
+
+def test_open_reconciliation_controls() -> None:
+    entry = load_registry()[0]
+    allowed = R1_SOURCES | R2_SOURCES
+    affected = replace(
+        entry,
+        key="invented_affected",
+        source_id=sorted(R2_SOURCES)[0],
+        reconciliation="open",
+    )
+    unrelated = replace(
+        entry,
+        key="invented_unrelated",
+        source_id="invented_source",
+        reconciliation="open",
+    )
+    assert _open_reconciliation_offenders([affected], allowed) == []
+    assert _open_reconciliation_offenders([unrelated], allowed) == [
+        "invented_unrelated"
+    ]
+    for state in (
+        "resolved:0025-reconciliation-of-restaurant-and-wage-figures",
+        "none",
+    ):
+        assert (
+            _open_reconciliation_offenders(
+                [replace(unrelated, reconciliation=state)], allowed
+            )
+            == []
+        )
+
 
 FAMILY_COUNTS = {
     "prop_resi_units": 1,
