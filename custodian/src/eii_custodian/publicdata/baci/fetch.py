@@ -22,11 +22,11 @@ from eii_custodian.publicdata.fetch.registry import (
     TERMS_READ_ON_PENDING,
     Entry,
 )
-from eii_custodian.publicdata.fetch.snapshots import SnapshotError, publish_file
+from eii_custodian.publicdata.fetch.snapshots import SnapshotError, publish_file, utc
 from eii_custodian.publicdata.fetch.terms_text import terms_text_sha256
 from eii_custodian.publicdata.fetch.transport import StreamTransport, Transport
 
-from .config import METHOD, TABLES, BaciError, Config, require, safe_url
+from .config import METHOD, TABLES, BaciError, Config, digest_ok, require, safe_url
 from .parse import file_hash, parse_archive
 
 
@@ -140,6 +140,57 @@ def _publish(path: Path, destination: Path, receipt: dict[str, object]) -> None:
         _refuse("cache_integrity")
 
 
+def _held_archive(
+    directory: Path, entry: Entry, config: Config, digest: str = ""
+) -> tuple[Path, dict[str, object]] | None:
+    """Locate by reviewed digest or acquisition receipt; always rehash held bytes."""
+    candidates = (
+        [directory / f"{digest}.zip"] if digest else sorted(directory.glob("*.zip"))
+    )
+    for path in candidates:
+        if not path.exists():
+            require(
+                not (directory / "index" / f"{digest}.json").exists(),
+                "cache_integrity",
+            )
+            continue
+        require(digest_ok(path.stem), "first_read_receipt")
+        try:
+            receipt = json.loads(path.with_suffix(".meta.json").read_bytes())
+        except (OSError, ValueError):
+            _refuse("first_read_receipt")
+        require(isinstance(receipt, dict), "first_read_receipt")
+        require(
+            receipt.get("fetch_url") == entry.url
+            and isinstance(receipt.get("fetch_host"), str)
+            and receipt.get("fetch_host") in {host_of(u) for u in config.reviewed_urls}
+            and receipt.get("source_id") == entry.source_id
+            and receipt.get("key") == entry.key
+            and digest_ok(str(receipt.get("sha256", "")))
+            and receipt.get("sha256") == path.stem,
+            "first_read_receipt",
+        )
+        require(
+            type(receipt.get("bytes")) is int
+            and path.stat().st_size == receipt.get("bytes")
+            and config.archive_bytes[0]
+            <= path.stat().st_size
+            <= config.archive_bytes[1]
+            and file_hash(path) == receipt["sha256"],
+            "cache_integrity",
+        )
+        try:
+            stamp = str(receipt["retrieved_utc"])
+            require(
+                utc(stamp).strftime("%Y-%m-%dT%H:%M:%SZ") == stamp,
+                "first_read_receipt",
+            )
+        except (SnapshotError, KeyError):
+            _refuse("first_read_receipt")
+        return path, receipt
+    return None
+
+
 def fetch_baci(
     entry: Entry,
     config: Config,
@@ -188,11 +239,25 @@ def fetch_baci(
         with tempfile.TemporaryDirectory(prefix=".stage-", dir=directory) as temporary:
             stage = Path(temporary)
             archive = stage / "archive.zip"
-            host = _download(entry, config, stream_transport, archive, sleep)
+            held = (
+                _held_archive(directory, entry, config, config.first_read_sha256)
+                if config.first_read_sha256
+                else None
+            )
+            if held is None:
+                host = _download(entry, config, stream_transport, archive, sleep)
+            else:
+                archive, acquisition = held
+                host = str(acquisition["fetch_host"])
+                retrieved = str(acquisition["retrieved_utc"])
             digest = file_hash(archive)
             require(
                 not config.publisher_sha256 or digest == config.publisher_sha256,
                 "archive_checksum",
+            )
+            require(
+                not config.first_read_sha256 or digest == config.first_read_sha256,
+                "archive_changed_since_first_read",
             )
             parsed = parse_archive(archive, config, stage)
             receipt = sidecar_for(

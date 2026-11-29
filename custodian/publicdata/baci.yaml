@@ -1,5 +1,5 @@
 # Supplied lead readings of 2026-11-20; no archive fetched here.
-# Exact byte bounds and native headers are reviewed; row counts are unknown.
+# Exact identity admits a pending first read; measured counts await separate review.
 # Still unconfirmed: target/country representation, missing-quantity tokens,
 # decimal limits and first-fetch bounded row accounting.
 # Decimal limits and country_width below remain fixture assumptions.
@@ -41,6 +41,7 @@ raw_rows: null
 total_digits: 18
 fractional_digits: 6
 publisher_sha256: ''
+first_read_sha256: ''
 members:
 - name: BACI_HS17_Y2017_V202601.csv
   kind: trade

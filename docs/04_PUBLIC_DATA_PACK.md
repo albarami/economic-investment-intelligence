@@ -538,7 +538,13 @@ The supplied inventory evidence SHA-256 is
 it is not an archive or member checksum. The Readme supplies year/exporter/
 importer/product grain, six-digit HS products, values in thousand USD and
 quantities in metric tons. No row count was read; counts remain null for recording
-at the first fetch, and no count bound is invented.
+by a pending first read, and no count bound is invented. The pending-only first-read
+stage admits the exact reviewed identity and keeps the measured archive, native
+acquisition receipt and hash-bound record through the immutable publishing helper,
+with no manifest, table or selection. A later reviewed configuration names the
+archive digest and all measured counts; publishing rehashes and reuses the held
+bytes without an archive request, preserves acquisition time and keeps every
+count requirement.
 
 This reviewed registry change admits `www.cepii.fr` under PUB-03 for the listed
 page and archive. BACI checks every request and redirect against its exact

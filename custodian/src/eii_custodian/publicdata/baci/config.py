@@ -191,6 +191,7 @@ class Config:
     total_digits: int
     fractional_digits: int
     publisher_sha256: str
+    first_read_sha256: str
     members: tuple[Member, ...]
 
     @classmethod
@@ -225,8 +226,14 @@ class Config:
                 kw[name] = item
             else:
                 kw[name] = text(
-                    item, empty=not bool(row["confirmed"]) or name == "publisher_sha256"
+                    item,
+                    empty=not bool(row["confirmed"])
+                    or name in {"publisher_sha256", "first_read_sha256"},
                 )
+        require(
+            not kw["first_read_sha256"] or digest_ok(str(kw["first_read_sha256"])),
+            "archive_changed_since_first_read",
+        )
         # All fields have been checked above; construction does not coerce values.
         result = cls(**cast(dict[str, Any], kw))
         require(
