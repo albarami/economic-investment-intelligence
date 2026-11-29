@@ -309,6 +309,22 @@ def check_p18_fetch_host_delta():
     # (S2-T24)), not on a P18 reading.
     fetch_hosts = p18_fetch_hosts()
     assert fetch_hosts == P29_LEAD_READ_HOSTS
+    # S2-T25 follows the P53 form: a dated lead reading and configured purpose.
+    from eii_custodian.publicdata.atlas.config import load_config as atlas_config
+
+    atlas_reading = (
+        (ROOT / "docs/04_PUBLIC_DATA_PACK.md")
+        .read_text()
+        .split("Atlas first-read lead reading (2026-11-29):", 1)[1]
+        .split("\n\n", 1)[0]
+    )
+    atlas_read_hosts = set(re.findall(r"`([a-z0-9.-]+)`", atlas_reading))
+    pending = atlas_config()
+    if pending.first_read_files:
+        fetch_hosts.update(
+            urlsplit(item.url).hostname for item in pending.first_read_files
+        )
+        fetch_hosts.add(pending.first_read_storage_host)
     # Decision 0093 item 3 preserves the chain. Document 04's dated S2-P53-cit
     # reading explicitly admits these exact page/terms hosts under PUB-03.
     p53_reading = (
@@ -323,13 +339,27 @@ def check_p18_fetch_host_delta():
     assert PRE_P18 <= allowlist.ALLOWED_HOSTS
     assert (
         allowlist.ALLOWED_HOSTS - PRE_P18
-        == (((read_hosts | P29_LEAD_READ_HOSTS) & fetch_hosts) | landmark_hosts)
+        == (
+            ((read_hosts | P29_LEAD_READ_HOSTS | atlas_read_hosts) & fetch_hosts)
+            | landmark_hosts
+        )
         - PRE_P18
     ), "pub03_fetch_host_delta"
 
 
 def test_pub03_fetch_host_delta_matches_readings_and_fetch_configuration():
     check_p18_fetch_host_delta()
+
+
+def test_pub03_rejects_atlas_hosts_without_configured_first_read(monkeypatch):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.atlas import config
+
+    pending = replace(config.load_config(), first_read_files=())
+    monkeypatch.setattr(config, "load_config", lambda: pending)
+    with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
 
 
 def test_pub03_fetch_host_delta_rejects_planted_extra_host(monkeypatch):
