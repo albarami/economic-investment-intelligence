@@ -201,6 +201,9 @@ class Config:
     raw_rows: tuple[int, int]
     member_count: tuple[int, int]
     publisher_sha256: str
+    first_read_url: str
+    first_read_bytes: int
+    first_read_sha256: str
     flag_tokens: tuple[str, ...]
     flag_missing: tuple[str, ...]
     measures: tuple[Measure, ...]
@@ -212,7 +215,7 @@ class Config:
         require(type(row["confirmed"]) is bool, "configuration_type")
         confirmed = cast(bool, row["confirmed"])
         kw: dict[str, object] = {}
-        numbers = {"country_width", "period_first", "period_last"}
+        numbers = {"country_width", "period_first", "period_last", "first_read_bytes"}
         for field in fields(cls):
             name, item = field.name, row[field.name]
             if name in numbers:
@@ -230,8 +233,18 @@ class Config:
             elif name == "confirmed":
                 kw[name] = confirmed
             else:
-                kw[name] = text(item, empty=not confirmed or name == "publisher_sha256")
+                kw[name] = text(
+                    item,
+                    empty=not confirmed
+                    or name
+                    in {"publisher_sha256", "first_read_sha256", "first_read_url"},
+                )
         result = cls(**cast(dict[str, Any], kw))
+        require(result.first_read_bytes >= 0, "configuration_count")
+        require(
+            not result.first_read_sha256 or digest_ok(result.first_read_sha256),
+            "archive_checksum",
+        )
         require(
             result.config_version == "gravity-v1" and result.method_version == "v1",
             "method_version",

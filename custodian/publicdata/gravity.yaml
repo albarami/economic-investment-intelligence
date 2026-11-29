@@ -1,5 +1,6 @@
 # Access and licence are read; technical download metadata remains pending.
 # Bounds of zero with bound_origin pending cannot activate a download.
+# First-read identity: lead anonymous HEAD at 2026-11-29 06:34:24 +03:00 gave Content-Length 206707748 for this reviewed archive.
 # Fixture digit limits are an ASSUMPTION recorded in the source note, not here.
 config_version: gravity-v1
 method_version: v1
@@ -28,6 +29,9 @@ archive_bytes: [0, 0]
 raw_rows: [0, 0]
 member_count: [0, 0]
 publisher_sha256: ""
+first_read_url: https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip
+first_read_bytes: 206707748
+first_read_sha256: ""
 flag_tokens: ["0", "1"]
 flag_missing: []
 measures: []

@@ -577,6 +577,14 @@ bounds remain pending with `confirmed: false`. No Gravity fetch host is
 admitted under PUB-03 yet. Qatar origin or destination selection does not
 replace another series. Missing coverage stays explicit and is not zero.
 
+The pending-only Gravity first-read stage admits the reviewed archive address
+and exact byte count, verifies the page hash, measures every member offline and
+keeps the archive, acquisition receipt and first-read record through the native
+snapshot helper; it publishes no manifest, table or selection and confirms no
+metadata. Later reviewed configuration can name the first-read hash so publishing
+reuses freshly verified held bytes with their original retrieval time and refuses
+an archive whose hash differs before parsing.
+
 #### Atlas pending identity and coverage (S2-T25)
 
 `atlas_complexity` identifies the Harvard Growth Lab Atlas lead of decision

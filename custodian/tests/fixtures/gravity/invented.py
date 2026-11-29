@@ -115,6 +115,9 @@ def configuration() -> dict[str, object]:
         "raw_rows": [3, 3],
         "member_count": [2, 2],
         "publisher_sha256": "",
+        "first_read_url": "",
+        "first_read_bytes": 0,
+        "first_read_sha256": "",
         "flag_tokens": ["0", "1"],
         "flag_missing": [],
         "measures": [
