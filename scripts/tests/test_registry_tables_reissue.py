@@ -69,7 +69,17 @@ def _hold(cache: Path, entry: Entry, **changes: object) -> str:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     registry = tmp_path / "registry.yaml"
-    rows = [_registry_row(key) for key in (*CHECK_KEYS, EXTRA)]
+    rows = [
+        _registry_row(key)
+        for key in (
+            *CHECK_KEYS,
+            EXTRA,
+            "bnd_geob",
+            "sec_hr_comp_occ",
+            "util_water",
+            "hotel_segment",
+        )
+    ]
     for row in rows:
         if row["source_id"] in {"places_ovt", "bldg_ovt"}:
             row["refetch"] = dict(
