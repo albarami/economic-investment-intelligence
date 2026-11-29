@@ -208,3 +208,106 @@ def test_reissued_body_round_trip(body):
         observed, receipt = parse.selected_body(cache, entry, identity)
         assert observed == body
         assert receipt["sha256"] == issued.sha256 == sha256_hex(body)
+
+
+def investment_state(tmp_path, monkeypatch):
+    """Reuse the invented agency writer and select its original receipts."""
+    from custodian.tests import test_investment_build as fixture
+
+    entry = fixture._agency_entry()
+    assert (
+        fixture._run(tmp_path, monkeypatch, entry, fixture._agency_transport_bodies())
+        == 0
+    )
+    pointer, manifest, _ = fixture._batch(tmp_path, entry.source_id)
+    cache = tmp_path / "data/public_cache"
+    raw = next(page["sha256"] for page in manifest["pages"] if page["url"] == entry.url)
+    select_fixture(cache, entry.key, raw)
+    select_fixture(cache, entry.key + "/evidence", pointer["manifest_sha256"])
+    return context(cache, (entry,)), entry, raw
+
+
+def comtrade_state(tmp_path):
+    """Reuse the confirmed invented policy and the native manifest writer."""
+    from custodian.tests.fixtures.comtrade.invented import invented_entry
+    from custodian.tests.test_comtrade import _clock, _ok, _sleep
+
+    from eii_custodian.publicdata.comtrade.fetch import fetch_source
+    from eii_custodian.publicdata.fetch.transport import SlotSecrets
+
+    entry = invented_entry()
+    result = fetch_source(
+        entry, tmp_path, _clock, _sleep, _ok, SlotSecrets("invented-header", "")
+    )
+    assert result.failure is None
+    select_fixture(tmp_path, entry.key, result.digest)
+    return context(tmp_path, (entry,)), entry, result.digest
+
+
+def test_investment_native_reissued_receipt(tmp_path, monkeypatch):
+    state, entry, raw = investment_state(tmp_path, monkeypatch)
+    state.reviewed_selections()
+    original = state.tables.copy()
+    held = read_snapshot(state.cache / entry.key, raw)
+    identity, issued = reissue(state.cache, entry, held)
+    state = context(state.cache, (entry,))
+    state.reviewed_selections()
+    assert state.selected[entry.key] == identity
+    assert state.tables == original
+    assert state.receipts[entry.key]["sha256"] == issued.sha256 == raw
+    assert {row["page_sha256"] for row in state.tables["pub_investqa_page"]}
+    for row in state.tables["pub_investqa_page"]:
+        page = read_snapshot(state.cache / entry.key, row["page_sha256"])
+        assert row["page_sha256"] == sha256_hex(page.body)
+
+
+def test_comtrade_native_reissued_receipt(tmp_path):
+    from dataclasses import replace
+
+    state, entry, identity = comtrade_state(tmp_path)
+    state.reviewed_selections()
+    original = state.tables.copy()
+    held = read_snapshot(tmp_path / entry.key / "manifests", identity)
+    manifest_entry = replace(entry, key=entry.key + "/manifests")
+    reissued, issued = reissue(tmp_path, manifest_entry, held)
+    (tmp_path / "snapshot_pins.json").write_text(json.dumps({entry.key: reissued}))
+    from eii_custodian.publicdata.comtrade.policy import SafeRefusal
+
+    state = context(tmp_path, (entry,))
+    try:
+        state.reviewed_selections()
+    except SafeRefusal as error:
+        assert error.check is None, str(error)
+    assert state.selected[entry.key] == reissued
+    assert state.tables == original
+    assert state.receipts[entry.key]["sha256"] == issued.sha256 == identity
+
+
+def test_investment_native_wrong_primary(tmp_path, monkeypatch):
+    from eii_custodian.publicdata.assembly_native import read_investment
+
+    state, entry, raw = investment_state(tmp_path, monkeypatch)
+    held = read_snapshot(state.cache / entry.key, raw)
+    body = held.body + b"<!-- SYN different raw page -->"
+    side = dict(held.sidecar, sha256=sha256_hex(body), bytes=len(body))
+    changed = publish_snapshot(state.cache / entry.key, "html", body, side)
+    state.receipts[entry.key] = changed.sidecar
+    selected = json.loads((state.cache / "snapshot_pins.json").read_bytes())
+    with pytest.raises(AssemblyError, match=r"^assembly_investment_refused$"):
+        read_investment(state, entry, changed.sha256, selected[entry.key + "/evidence"])
+
+
+def test_comtrade_native_changed_body(tmp_path):
+    from eii_custodian.publicdata.comtrade.policy import SafeRefusal
+
+    state, entry, identity = comtrade_state(tmp_path)
+    held = read_snapshot(tmp_path / entry.key / "manifests", identity)
+    held.path.write_bytes(b" " * len(held.body))
+    try:
+        state.reviewed_selections()
+    except SnapshotError as error:
+        assert str(error) == "snapshot_hash_mismatch"
+    except SafeRefusal as error:
+        assert error.check == "snapshot_hash_mismatch"
+    else:
+        pytest.fail("snapshot_hash_mismatch not raised")

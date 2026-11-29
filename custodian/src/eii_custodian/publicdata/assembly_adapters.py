@@ -455,7 +455,7 @@ class Production:
                 evidence_identity = selected.get(entry.key + "/evidence")
                 if evidence_identity is None:
                     raise AssemblyError("assembly_investment_review_missing")
-                read_investment(self, entry, selected[entry.key], evidence_identity)
+                read_investment(self, entry, snapshot.sha256, evidence_identity)
         self.selected = selected
         from .investment_build import page_public_totals
 
