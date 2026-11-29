@@ -13,7 +13,7 @@ from custodian.tests.repository_root import repository_root
 
 from eii_custodian.publicdata import assembly_reports as reports
 from eii_custodian.publicdata.benchmarks.contracts import TABLES
-from eii_custodian.publicdata.fetch.registry import COLLECTED_FAMILIES
+from eii_custodian.publicdata.fetch.registry import COLLECTED_FAMILIES, load_registry
 from eii_custodian.publicdata.series.parse import FIELD_MAP
 
 ROOT = repository_root(Path(__file__))
@@ -47,8 +47,10 @@ PHASE_TABLES = {
         "pub_census_district",
         "pub_census_national",
         "pub_census_zone",
+        "pub_night_lights",
         "pub_place",
         "pub_place_verification",
+        "pub_pop_agesex_grid",
         "pub_population_municipality",
         "zone",
     ),
@@ -81,9 +83,11 @@ PHASE_TABLES = {
     "fsq": ("pub_place_fsq",),
     "series_stage": (
         "pub_customs_import",
+        "pub_hotel_monthly",
         "pub_licence_active",
         "pub_licence_cancelled",
         "pub_licence_issued",
+        "pub_price_index",
         "pub_sector_accounts",
         "pub_transit_monthly",
         "pub_wage_table",
@@ -328,3 +332,26 @@ def test_phase_tables_cover_producer_declarations():
             phase,
             sorted(tables - set(PHASE_TABLES[phase])),
         )
+
+
+# draw_tables skips grid_cell by name. It is not a registry release_tables
+# value, so the completeness set has no excluded member.
+RELEASE_TABLES_EXCLUSIONS: frozenset[str] = frozenset()
+
+
+def test_phase_tables_list_every_registry_release_table() -> None:
+    """Every registry release table is listed, or named in the exclusion set."""
+    listed = {table for tables in PHASE_TABLES.values() for table in tables}
+    missing = sorted(
+        {
+            table
+            for entry in load_registry()
+            for table in entry.release_tables
+            if table not in listed and table not in RELEASE_TABLES_EXCLUSIONS
+        }
+    )
+    assert not missing, "missing " + ", ".join(missing)
+    assert "pub_pop_agesex_grid" in PHASE_TABLES["frame"]
+    assert "pub_night_lights" in PHASE_TABLES["frame"]
+    assert "pub_hotel_monthly" in PHASE_TABLES["series_stage"]
+    assert "pub_price_index" in PHASE_TABLES["series_stage"]

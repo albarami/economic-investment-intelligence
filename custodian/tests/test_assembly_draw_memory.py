@@ -388,3 +388,72 @@ def test_run_releases_held_metadata_on_exit(tmp_path: Path, monkeypatch, outcome
     gc.collect()
     assert not state.held_phases
     assert all(ref() is None for ref in alive)
+
+
+def _memory_sources(tmp_path: Path, sources: int, rows: int = 20000):
+    """One eligible figure per row. Table sources change only the lineage text."""
+    state = context(tmp_path)
+    keys = []
+    for index in range(sources):
+        source = entry(
+            f"mem{index:02d}",
+            url=f"https://example.org/mem/{index:02d}",
+        )
+        state.receipts[source.key] = receipt(source)
+        state.receipts[source.key]["sha256"] = f"{index + 1:064x}"
+        state.receipts[source.key]["fetch_url"] = source.url
+        keys.append(source.key)
+    table_rows = [
+        {"period": "2026", "value": str(index), "source_key": keys[0]}
+        for index in range(rows)
+    ]
+    state.table("pub_mem", table_rows, tuple(keys))
+    state.record(
+        "gis_property_singles", {"tables": {"pub_mem": state.tables["pub_mem"]}}
+    )
+    write_record(tmp_path, "assembly/build.json", {})
+    return state
+
+
+def _bytes_kept_per_figure(tmp_path: Path, sources: int) -> tuple[int, int]:
+    """Live bytes traced during the draw, divided by eligible figures at sample."""
+    import tracemalloc
+
+    from eii_custodian.publicdata import draw as draw_module
+    from eii_custodian.publicdata.draw import Figure
+
+    state = _memory_sources(tmp_path, sources)
+    measured: dict[str, int] = {}
+    original = draw_module.sample
+
+    def spy(index, seed):
+        gc.collect()
+        current, _peak = tracemalloc.get_traced_memory()
+        measured["bytes"] = current - baseline
+        measured["n"] = len(index)
+        measured["figures"] = sum(type(obj) is Figure for obj in gc.get_objects())
+        return original(index, seed)
+
+    tracemalloc.start()
+    try:
+        gc.collect()
+        baseline = tracemalloc.get_traced_memory()[0]
+        draw_module.sample = spy
+        state.draw()
+    finally:
+        draw_module.sample = original
+        tracemalloc.stop()
+    assert measured["n"] == 20000, measured
+    return measured["bytes"] // measured["n"], measured["figures"]
+
+
+def test_draw_keeps_at_most_300_bytes_per_figure_for_one_and_forty_sources(
+    tmp_path: Path,
+) -> None:
+    """Lineage text is shared per table, so forty sources cost the same as one."""
+    one, one_figures = _bytes_kept_per_figure(tmp_path / "one", 1)
+    many, many_figures = _bytes_kept_per_figure(tmp_path / "forty", 40)
+    assert one <= 300 and many <= 300 and abs(many - one) <= 32, (
+        f"bytes_per_figure sources=1:{one} figures:{one_figures} "
+        f"sources=40:{many} figures:{many_figures}"
+    )

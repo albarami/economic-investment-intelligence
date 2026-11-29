@@ -19,7 +19,7 @@ from .assembly_sources import (
     PACK_IDENTITIES,
     SOURCE_COMPONENTS,
 )
-from .draw import Figure, reviewer_sheet
+from .draw import EligibleFigures, Figure, reviewer_sheet
 from .fetch.bounded import file_hash
 from .fetch.registry import COLLECTED_FAMILIES
 from .singles.families import _kind_ok
@@ -423,6 +423,13 @@ TEXT_FIELDS = TEXT_FIELDS | frozenset(
         "zoning_code",
     }
 )
+# Document 03 section 7.3. age_band is a label even when its text is numeric.
+# base_period is base-period text. group_code is a label. grid_key is a key.
+# people and index_value are measures; COUNT_FIELDS already holds non-integer
+# measures such as radiance, so the draw adds no kind.
+TEXT_FIELDS = TEXT_FIELDS | frozenset({"age_band", "base_period", "group_code"})
+ADMIN_FIELDS = ADMIN_FIELDS | frozenset({"grid_key"})
+COUNT_FIELDS = COUNT_FIELDS | frozenset({"people", "index_value"})
 
 NUMERIC_TEXT = re.compile(
     r"[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|[-+]?(?:NaN|Infinity)",
@@ -943,7 +950,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
 
     def reader(
         table: str, rows: list[dict[str, Any]], row_sources: list[str]
-    ) -> list[Figure]:
+    ) -> EligibleFigures:
         sources = build.table_sources.get(table, set())
         keys = sorted(sources)
         links = [
@@ -953,6 +960,10 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
             }
             for source in keys
         ]
+        # One lineage string for the table. Selected figures copy it later.
+        inputs = json.dumps(links, sort_keys=True)
+        batch = EligibleFigures(table, inputs)
+        receipt_slots: dict[str, int] = {}
         family_entries: dict[
             tuple[str, str | None], list[tuple[str, dict[str, str]]]
         ] = {}
@@ -962,7 +973,6 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     family_entries.setdefault((entry.source_id, entry.slug), []).append(
                         (entry.key, dict(entry.columns))
                     )
-        output = []
         for index, stored_row in enumerate(rows):
             row = json.loads(record_encoder().encode(stored_row))
             receipt = build.receipts[row_sources[index]]
@@ -1023,26 +1033,17 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                 except InvalidOperation:
                     raise AssemblyError("assembly_draw_value_invalid") from None
                 identity = table + ":" + str(index) + ":" + field
-                output.append(
-                    Figure(
-                        identity,
+                source_key = row_sources[index]
+                slot = receipt_slots.get(source_key)
+                if slot is None:
+                    slot = batch.add_receipt(
                         str(receipt["source_id"]),
                         str(receipt["fetch_url"]),
-                        "snapshot="
-                        + str(receipt["sha256"])
-                        + ";table="
-                        + table
-                        + ";row="
-                        + str(index)
-                        + ";field="
-                        + field
-                        + ";inputs="
-                        + json.dumps(links, sort_keys=True),
-                        str(value),
-                        kind,
+                        str(receipt["sha256"]),
                     )
-                )
-        return output
+                    receipt_slots[source_key] = slot
+                batch.add(identity, str(value), kind, slot)
+        return batch
 
     def lineage_signature(table: str) -> tuple[tuple[str, ...], ...]:
         return tuple(
@@ -1058,7 +1059,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
 
     signatures: dict[str, tuple[tuple[str, ...], ...]] = {}
     files: dict[str, tuple[str, str]] = {}
-    figures: dict[str, Sequence[Figure]] = {}
+    figures: dict[str, EligibleFigures] = {}
     exclusions: dict[str, dict[str, Any]] = {}
     previous_gazetteer: list[str] = []
     for phase in (
