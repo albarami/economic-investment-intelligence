@@ -182,7 +182,7 @@ def _identity(entry: Entry, config: Config) -> None:
             and config.first_read_bytes > 0,
             "first_read_identity",
         )
-        # Only the as-yet-unmeasured address and count comparisons are replaced.
+        # Address, bounds and columns are not yet measured; other checks stay.
         _entry_check(
             replace(
                 entry,
@@ -194,6 +194,7 @@ def _identity(entry: Entry, config: Config) -> None:
                 period_last=str(config.period_last),
             ),
             config,
+            require_columns=False,
         )
     except (GravityError, ValueError, TypeError, AttributeError):
         raise GravityError("first_read_identity") from None

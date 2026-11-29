@@ -428,7 +428,6 @@ def test_other_identity_fields(tmp_path, changes):
         {"title_en": ""},
         {"landing_url": "https://www.data.gov.qa/wrong"},
         {"release_tables": ()},
-        {"columns": ()},
         {"terms_url": "https://www.data.gov.qa/unreviewed"},
     ],
 )
@@ -713,3 +712,27 @@ def test_native_publication_stages_on_cache_filesystem(tmp_path, monkeypatch):
     assert staged
     assert all(path.is_relative_to(directory) for path, directory in staged)
     assert net.archives == 1
+
+
+def test_committed_pending_shape_first_read(tmp_path):
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    entry = next(row for row in load_registry() if row.source_id == SOURCE_ID)
+    assert entry.columns == ()
+    assert entry.row_count_min is entry.row_count_max is None
+    assert entry.period_first == entry.period_last == ""
+    source = replace(
+        fx.entry(),
+        skip_reason="gravity_metadata_unconfirmed",
+        columns=(),
+        row_count_min=None,
+        row_count_max=None,
+        period_first="",
+        period_last="",
+    )
+    body = fx.archive(TEXTS)
+    net = Network(body)
+    record = first(tmp_path, config(body), net, source)
+    assert net.archives == 1
+    assert record["sha256"] == sha(body)
+    assert record["bytes"] == len(body)

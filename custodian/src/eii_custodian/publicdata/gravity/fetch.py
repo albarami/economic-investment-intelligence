@@ -51,7 +51,7 @@ def _reviewed(url: str, config: Config) -> None:
     require(safe_url(url) and url in config.reviewed_urls, "blocked_host")
 
 
-def _entry_check(entry: Entry, config: Config) -> None:
+def _entry_check(entry: Entry, config: Config, *, require_columns: bool = True) -> None:
     require(entry.source_id == SOURCE_ID and entry.key == SOURCE_ID, "source_id")
     require(not entry.commit_allowed and entry.nightly_live_fetch, "registry_policy")
     require(
@@ -87,7 +87,10 @@ def _entry_check(entry: Entry, config: Config) -> None:
         and entry.period_last == str(config.period_last),
         "period_bounds",
     )
-    require(entry.release_tables == TABLES and bool(entry.columns), "release_contract")
+    require(
+        entry.release_tables == TABLES and (not require_columns or bool(entry.columns)),
+        "release_contract",
+    )
     _reviewed(entry.url, config)
     require(entry.fetch_host == host_of(entry.url), "blocked_host")
     if entry.terms_url:
