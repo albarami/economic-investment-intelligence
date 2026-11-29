@@ -251,8 +251,8 @@ def _selectors(data: list[dict[str, Any]], expected: Answer) -> None:
     selectors = expected.selectors
     for row in data:
         if (
-            type(row.get("period")) is not int
-            or row["period"] != int(expected.period)
+            not isinstance(row.get("period"), str)
+            or row["period"] != expected.period
             or row.get("flowCode") != dict(selectors.flows)[expected.role]
             or (
                 expected.role == "reporter"

@@ -71,7 +71,7 @@ def fixture(tmp_path, change=None, config_change=None, count_rows=20):
         for index in range(count_rows):
             row = dict.fromkeys(KEYS)
             row.update(
-                period=2099,
+                period="2099",
                 reporterCode=634 if role == "reporter" else 999,
                 partnerCode=999 if role == "reporter" else 634,
                 flowCode="M" if role == "reporter" else "X",
@@ -253,7 +253,7 @@ def test_cap(tmp_path):
 
 @pytest.mark.parametrize(
     "key,value",
-    [("period", 2098), ("flowCode", "M"), ("partnerCode", 999), ("cmdCode", "0101")],
+    [("period", "2098"), ("flowCode", "M"), ("partnerCode", 999), ("cmdCode", "0101")],
 )
 def test_selector(tmp_path, key, value):
     refuse(
@@ -599,3 +599,14 @@ def test_record_hash_required(tmp_path):
     body = receipt.with_name(receipt.name.removesuffix(".meta.json") + ".json")
     body.write_bytes(body.read_bytes() + b" ")
     _reason(lambda: run_fixture(values), "first_read_receipt")
+
+
+def test_publisher_year_text_is_admitted(tmp_path):
+    test_full(tmp_path)
+
+
+def test_integer_year_is_refused(tmp_path):
+    refuse(
+        fixture(tmp_path, lambda p: p["data"][0].update(period=2099)),
+        "first_read_selector",
+    )
