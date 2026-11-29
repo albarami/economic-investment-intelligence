@@ -106,8 +106,20 @@ def _c14_values(build: Production, settings: Mapping[str, object]) -> dict[str, 
         for row in rows
         if row["district_key"] in districts and row["period"] == settings["period"]
     ]
-    if reason is not None or not selected:
+    if reason is not None or not districts:
         raise AssemblyError("pin_c14_medians_missing")
+    if not selected:
+        # MTH-50: a resolved district whose year the table covers, with zero
+        # kept rows, is the card's NO_DATA with a null median. No property
+        # type is invented and no zero price is written. A year absent from
+        # the whole table is a missing input and still refuses.
+        if not any(row["period"] == settings["period"] for row in rows):
+            raise AssemblyError("pin_c14_medians_missing")
+        zero: dict[str, object] = {}
+        for district in sorted(str(key) for key in districts):
+            zero[district + ":median_qar_per_m2"] = "NO_DATA"
+            zero[district + ":deal_count"] = 0
+        return zero
     values: dict[str, object] = {}
     for row in selected:
         key = str(row["district_key"]) + ":" + str(row["property_type"])

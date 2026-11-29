@@ -975,3 +975,62 @@ def test_c5_refuses_a_declared_window_missing_from_its_receipt_rows(tmp_path, wi
     )["period"] = "2023-12"
     with pytest.raises(AssemblyError, match=r"^pin_customs_window_missing$"):
         collect_pin_rows(build, config)
+
+
+def _zero_kept_2024(build):
+    """Drop the configured district's 2024 rows; keep 2024 in the table through another district."""
+    sales = build.tables["pub_property_sale"]
+    other = next(row for row in sales if row["period"] == "2024").copy()
+    other["district_key"] = "syn_other"
+    build.tables["pub_property_sale"] = [
+        row
+        for row in sales
+        if not (row["district_key"] == "syn_north" and row["period"] == "2024")
+    ] + [other]
+
+
+def test_c14_verified_zero_kept_year_is_the_cards_no_data(tmp_path):
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    kept_2025 = {
+        row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)
+    }["c14.medians_2025"]
+    _zero_kept_2024(build)
+    rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
+    # MTH-50: zero kept rows give NO_DATA with a null median; no property type is
+    # invented and no zero price is written.
+    assert rows["c14.medians_2024"] == {
+        "syn_north:median_qar_per_m2": "NO_DATA",
+        "syn_north:deal_count": 0,
+    }
+    assert rows["c14.medians_2025"] == kept_2025
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("unresolved_name", "pin_c14_medians_missing"),
+        ("period_absent", "pin_c14_medians_missing"),
+        ("snapshot_missing", "pin_c14_snapshot_missing"),
+    ],
+)
+def test_c14_zero_kept_needs_a_resolved_district_a_present_period_and_the_snapshot(
+    tmp_path, change, reason
+):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    _zero_kept_2024(build)
+    assert collect_pin_rows(build, config)  # control: the zero-kept year passes
+    if change == "unresolved_name":
+        config["pins"]["c14.medians_2024"]["crosswalk_name"] = "SYN Nowhere"
+    elif change == "period_absent":
+        build.tables["pub_property_sale"] = [
+            row for row in build.tables["pub_property_sale"] if row["period"] != "2024"
+        ]
+    else:
+        build.table_sources["pub_property_sale"] = set()
+    with pytest.raises(AssemblyError, match="^" + reason + "$"):
+        collect_pin_rows(build, config)
