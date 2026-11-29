@@ -9,11 +9,12 @@ from typing import Any, cast
 
 import yaml
 
-from eii_custodian.publicdata.fetch.allowlist import reviewed_url
+from eii_custodian.publicdata.fetch.allowlist import approve, reviewed_url
 from eii_custodian.publicdata.fetch.decimals import is_zero_token
 
 METHOD = "eii_custodian.publicdata.gravity.parse.parse_archive@v1"
 SOURCE_ID = "cepii_gravity"
+GRAVITY_PAGE_URL = "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
 TABLES = ("pub_gravity_bilateral", "pub_gravity_country")
 MEASURE_FIELDS = frozenset({"distance", "gdp_origin", "gdp_destination"})
 FLAG_FIELDS = frozenset(
@@ -60,8 +61,8 @@ def digest_ok(value: str) -> bool:
 
 
 def safe_url(url: str) -> bool:
-    """Reviewed data URLs reject credentials, queries, fragments and control text."""
-    return reviewed_url(url)
+    """The reviewed Gravity page alone admits its one literal publisher selector."""
+    return (url == GRAVITY_PAGE_URL and approve(url).ok) or reviewed_url(url)
 
 
 def mapping(value: object, keys: set[str]) -> dict[str, object]:
