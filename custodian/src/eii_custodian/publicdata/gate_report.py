@@ -272,7 +272,7 @@ def confirmations(
                         and key not in receipts
                     )
                     or (
-                        task == "S2-T13"
+                        task in {"S2-T13", "S2-T19"}
                         and key not in receipts
                         and item.absence_reasons.get(key) == OWN_RUN_REASON
                         and is_own_run_entry(rows[key])

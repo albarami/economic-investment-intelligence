@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from functools import partial
@@ -19,9 +19,11 @@ from .assembly_sources import (
     PACK_IDENTITIES,
     SOURCE_COMPONENTS,
 )
+from .confirm_s2_t19 import Binding, bind
 from .draw import EligibleFigures, Figure, reviewer_sheet
 from .fetch.bounded import file_hash
 from .fetch.registry import COLLECTED_FAMILIES
+from .gate_report import ConfirmationEvidence
 from .singles.families import _kind_ok
 
 if TYPE_CHECKING:
@@ -563,6 +565,77 @@ def heights_manifest_matches(manifest: dict[str, Any], rules: Rules) -> bool:
     )
 
 
+def t19_evidence(
+    bindings: Sequence[Binding], receipts: Mapping[str, Mapping[str, object]]
+) -> ConfirmationEvidence:
+    """Check the bound rows against this run; count dispositions separately."""
+    kinds = ("receipt_bound", "skip_field", "own_run_pending", "refused")
+    counts = {kind: sum(row.disposition == kind for row in bindings) for kind in kinds}
+    keys = {
+        kind: [row.key for row in bindings if row.disposition == kind]
+        for kind in kinds
+        if kind != "receipt_bound"
+    }
+    stale = [
+        row.key
+        for row in bindings
+        if row.disposition == "receipt_bound"
+        and not (
+            row.sha256 == receipts.get(row.key, {}).get("sha256")
+            and row.retrieved_utc == receipts.get(row.key, {}).get("retrieved_utc")
+            and row.review_ref
+        )
+    ]
+    checked = (
+        bool(bindings)
+        and not stale
+        and all(
+            row.disposition == "receipt_bound"
+            or (
+                row.disposition in {"skip_field", "own_run_pending"}
+                and row.key not in receipts
+                and bool(row.reason)
+                and bool(row.review_ref)
+            )
+            for row in bindings
+        )
+    )
+    details: dict[str, object] = {
+        "counts": counts,
+        "keys": keys,
+        "stale_keys": stale,
+        "refusals": {
+            row.key: row.reason for row in bindings if row.disposition == "refused"
+        },
+        "skip_reasons": {
+            row.key: {"registered": row.registered_reason, "registry": row.reason}
+            for row in bindings
+            if row.disposition == "skip_field"
+        },
+    }
+    if counts["own_run_pending"]:
+        details["own_run_caveat"] = next(
+            row.caveat for row in bindings if row.disposition == "own_run_pending"
+        )
+    return ConfirmationEvidence(
+        "S2-T19",
+        tuple(row.key for row in bindings),
+        ("s2_t19_confirmation.yaml",),
+        {"confirmed": checked},
+        receipt_sha256={
+            row.key: row.sha256
+            for row in bindings
+            if row.disposition == "receipt_bound"
+        },
+        absence_reasons={
+            row.key: row.reason
+            for row in bindings
+            if row.disposition in {"skip_field", "own_run_pending"}
+        },
+        details=details,
+    )
+
+
 def gather_audit(build: Production) -> dict[str, Any]:
     from . import completeness as c
     from .confirm_s2_t13 import load_confirmation
@@ -733,27 +806,13 @@ def gather_audit(build: Production) -> dict[str, Any]:
     t19_keys = tuple(row["key"] for row in t19_rows)
     if len(set(t19_keys)) != len(t19_keys):
         raise AssemblyError("assembly_confirmation_invalid")
-    t19_checked = bool(t19_keys) and all(
-        row.get("outcome") == "fetched"
-        and row.get("sha256") == build.receipts.get(row["key"], {}).get("sha256")
-        and row.get("retrieved_utc")
-        == build.receipts.get(row["key"], {}).get("retrieved_utc")
-        and row.get("review_ref")
-        for row in t19_rows
+    t19_bound = bind(
+        t19_rows,
+        build.entries,
+        build.receipts,
+        load_confirmation(build.review / "s2_t13_confirmation.yaml"),
     )
-    evidence.append(
-        ConfirmationEvidence(
-            "S2-T19",
-            t19_keys,
-            ("s2_t19_confirmation.yaml",),
-            {"confirmed": t19_checked},
-            receipt_sha256={
-                key: str(build.receipts[key]["sha256"])
-                for key in t19_keys
-                if key in build.receipts
-            },
-        )
-    )
+    evidence.append(t19_evidence(t19_bound, build.receipts))
     heights = _optional(build, "assembly/heights.json")
     height_keys = tuple(
         e.key for e in build.entries if e.source_id in {"bldg_3dglobfp", "bldg_wsf3d"}
