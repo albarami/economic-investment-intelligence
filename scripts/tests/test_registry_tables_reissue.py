@@ -526,3 +526,14 @@ def test_failed_repeat_preserves_existing_reissue(
     assert "result=refused:reissue_unverified" in capsys.readouterr().out
     assert not output.exists()
     assert _tree(world[0]) == before
+
+
+@pytest.mark.parametrize("mode", ["write", "--check"])
+def test_registry_invalid_both_modes(world: World, tmp_path: Path, mode: str) -> None:
+    world[1].write_text("sources: wrong")
+    before = _tree(world[0])
+    result = _run(world, "--check" if mode == "--check" else tmp_path / "proposal.json")
+    assert result.returncode == 2
+    assert "refused=registry_invalid" in result.stdout
+    assert "Traceback" not in result.stderr
+    assert _tree(world[0]) == before

@@ -253,9 +253,18 @@ def test_citation_reissued(declarations: World, tmp_path: Path) -> None:
         {"retrieved_utc": None},
     ],
 )
-def test_citation_identity(declarations: World, tmp_path: Path, changes: Any) -> None:
+@pytest.mark.parametrize("mode", ["write", "--check"])
+def test_citation_identity(
+    declarations: World, tmp_path: Path, changes: Any, mode: str
+) -> None:
     _stale_citation(declarations, **changes)
     before = _tree(declarations[0])
+    if mode == "--check":
+        result = _run(declarations, "--check")
+        assert result.returncode == 1
+        assert "key=invented_citation reason=citation_identity" in result.stdout
+        assert _tree(declarations[0]) == before
+        return
     result = _run(declarations, tmp_path / "proposal.json")
     assert "result=refused:citation_identity" in result.stdout
     assert result.returncode == 1
@@ -362,17 +371,35 @@ def test_columns_undecodable_or_empty(
     assert _tree(declarations[0]) == before
 
 
+@pytest.mark.parametrize("mode", ["write", "--check"])
 @settings(deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(
     st.one_of(st.none(), st.booleans(), st.integers(), st.lists(st.none(), max_size=3))
 )
 def test_nonstring_retrieval_identity(
-    declarations: World, tmp_path: Path, capsys: pytest.CaptureFixture[str], value: Any
+    mode: str,
+    declarations: World,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    value: Any,
 ) -> None:
     _stale_citation(declarations, retrieved_utc=value)
     before = _tree(declarations[0])
     output = tmp_path / "proposal.json"
     output.unlink(missing_ok=True)
+    if mode == "--check":
+        assert (
+            _module().main(
+                [str(declarations[0]), "--check", "--registry", str(declarations[1])]
+            )
+            == 1
+        )
+        assert (
+            "key=invented_citation reason=citation_identity" in capsys.readouterr().out
+        )
+        assert not output.exists()
+        assert _tree(declarations[0]) == before
+        return
     assert (
         _module().main(
             [str(declarations[0]), str(output), "--registry", str(declarations[1])]
@@ -404,3 +431,19 @@ def test_citation_writer_unverified(
     assert "result=refused:reissue_unverified" in capsys.readouterr().out
     assert _tree(declarations[0]) == before
     assert not output.exists()
+
+
+@pytest.mark.parametrize("mode", ["write", "--check"])
+@pytest.mark.parametrize("stamp", ["not-a-date", "2026-01-01T00:00:00"])
+def test_citation_invalid_time(
+    declarations: World, tmp_path: Path, mode: str, stamp: str
+) -> None:
+    _stale_citation(declarations, retrieved_utc=stamp)
+    before = _tree(declarations[0])
+    result = _run(
+        declarations, "--check" if mode == "--check" else tmp_path / "proposal.json"
+    )
+    assert result.returncode == 2
+    assert "unreadable=citation_invalid" in result.stdout
+    assert "Traceback" not in result.stderr
+    assert _tree(declarations[0]) == before

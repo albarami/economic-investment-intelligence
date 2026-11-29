@@ -12,6 +12,7 @@ import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from eii_custodian.publicdata.assembly import AssemblyError
@@ -123,8 +124,8 @@ def _read_citation(cache: Path, entry: Entry) -> tuple[bytes, dict[str, object]]
     return body, side
 
 
-def _prepare_citation(cache: Path, entry: Entry) -> Citation | str:
-    before, side = _read_citation(cache, entry)
+def _citation_identity(entry: Entry, side: dict[str, object]) -> str:
+    """Validate citation identity and observation time for both command forms."""
     if (
         side.get("key") != entry.key
         or side.get("source_id") != entry.source_id
@@ -134,7 +135,22 @@ def _prepare_citation(cache: Path, entry: Entry) -> Citation | str:
         or not isinstance(side.get("retrieved_utc"), str)
         or not side["retrieved_utc"]
     ):
-        return "refused:citation_identity"
+        return "citation_identity"
+    try:
+        stamp = datetime.fromisoformat(
+            str(side["retrieved_utc"]).replace("Z", "+00:00")
+        )
+    except ValueError:
+        raise Unreadable("citation_invalid") from None
+    if stamp.tzinfo is None:
+        raise Unreadable("citation_invalid")
+    return ""
+
+
+def _prepare_citation(cache: Path, entry: Entry) -> Citation | str:
+    before, side = _read_citation(cache, entry)
+    if reason := _citation_identity(entry, side):
+        return "refused:" + reason
     if not receipt_disagreement(entry, side):
         return "already"
     return Citation(entry, before, side)
@@ -342,11 +358,14 @@ def check(cache: Path, entries: Sequence[Entry], expected: str | None = None) ->
     for entry in _citations(entries):
         try:
             _, side = _read_citation(cache, entry)
+            reason = _citation_identity(entry, side) or receipt_disagreement(
+                entry, side
+            )
         except Unreadable as error:
             print(f"key={entry.key} unreadable={error}")
             unreadable = True
             continue
-        if reason := receipt_disagreement(entry, side):
+        if reason:
             print(f"key={entry.key} reason={reason}")
             refused = True
     return 2 if unreadable else int(refused)
