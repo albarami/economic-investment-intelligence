@@ -461,9 +461,7 @@ def test_partial_readings_do_not_activate_downloads():
     from eii_custodian.publicdata.benchmarks.config import load_policies
     from eii_custodian.publicdata.gravity.config import load_config as gravity_config
 
-    assert not any(
-        c.confirmed for c in (atlas_config(), gravity_config())
-    )
+    assert not any(c.confirmed for c in (atlas_config(), gravity_config()))
     assert baci_config().confirmed is True
     assert all(not policy.confirmed for policy in load_policies().values())
 
