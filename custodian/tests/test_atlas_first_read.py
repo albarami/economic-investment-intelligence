@@ -399,6 +399,17 @@ def test_offline_inventory_stops_at_one_over(tmp_path):
         "policy",
         "publisher",
         "licence",
+        "licence_id",
+        "title",
+        "landing",
+        "nightly",
+        "key",
+        "duplicate_name",
+        "allowed_host",
+        "page_address",
+        "bytes_type",
+        "empty_name",
+        "decision_dataset",
         "decision",
         "terms",
         "terms_form",
@@ -415,6 +426,19 @@ def test_additional_identity_guards(tmp_path, change):
         cfg.first_read_files[0].grain = "invented_unknown"
     elif change == "name":
         cfg.first_read_files[0].name = "../invented.csv"
+    elif change == "duplicate_name":
+        cfg.first_read_files[1].name = cfg.first_read_files[0].name
+    elif change == "allowed_host":
+        cfg.first_read_storage_host = "invented.example"
+    elif change == "page_address":
+        cfg.page = cfg.first_read_files[0].url
+        source = replace(source, landing_url=cfg.page)
+    elif change == "bytes_type":
+        cfg.first_read_files[0].bytes = float(cfg.first_read_files[0].bytes)
+    elif change == "empty_name":
+        cfg.first_read_files[0].name = ""
+    elif change == "decision_dataset":
+        source = replace(source, licence_basis="dataset", decision_record="0026")
     elif change == "licence":
         source = replace(source, licence_basis="dataset", decision_record="")
         api()._identity(source, cfg)
@@ -424,7 +448,11 @@ def test_additional_identity_guards(tmp_path, change):
             "source": ("source_id", "invented_unknown"),
             "policy": ("commit_allowed", True),
             "publisher": ("publisher", "invented_other"),
-            "licence": ("licence_basis", "invented_unknown"),
+            "licence_id": ("licence_id", ""),
+            "title": ("title_en", ""),
+            "landing": ("landing_url", "https://invented.example/page"),
+            "nightly": ("nightly_live_fetch", False),
+            "key": ("key", "invented_unknown"),
             "decision": ("decision_record", ""),
             "terms": ("terms_read_on", "not-a-date"),
             "terms_form": ("terms_read_on", "2091-W01-1"),
