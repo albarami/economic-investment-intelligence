@@ -138,7 +138,9 @@ class EligibleFigures(Sequence[Figure]):
         found: dict[str, Figure] = {}
         for index, figure_id in enumerate(self.ids):
             if figure_id in wanted:
-                found[figure_id] = self.materialize(index)
+                found[figure_id] = _keep_figure(
+                    found.get(figure_id), self.materialize(index)
+                )
         return found
 
     def __eq__(self, other: object) -> bool:
@@ -152,6 +154,13 @@ class EligibleFigures(Sequence[Figure]):
         return len(self) == len(other) and all(
             self.materialize(index) == other[index] for index in range(len(self))
         )
+
+
+def _keep_figure(current: Figure | None, candidate: Figure) -> Figure:
+    """A skipped kind never replaces the accepted figure of the same identity."""
+    if current is None or candidate.kind not in _SKIP_KINDS:
+        return candidate
+    return current
 
 
 def _accept(figure: Figure, seen: set[str]) -> bool:
@@ -233,7 +242,8 @@ def draw(
     if deferred:
         wanted = set(selected)
         for batch in deferred:
-            retained.update(batch.materialize_selected(wanted))
+            for figure_id, figure in batch.materialize_selected(wanted).items():
+                retained[figure_id] = _keep_figure(retained.get(figure_id), figure)
     return [retained[key] for key in selected]
 
 
