@@ -597,9 +597,14 @@ quoted in section 4, and the Dataverse API licence value "CC0 1.0"
 separately. Scope and access observations are in the registry basis note.
 Each download's specific citation requirement remains to be recorded. The row
 names two finished downloads, country-product-year and
-country-partner-product-year, and refuses a rebuild input. No file vintage,
-data URL, redirect or native finished-measure schema is selected, and no Atlas
-fetch host is admitted under PUB-03. A narrower year selection records the
+country-partner-product-year, and refuses a rebuild input. The publishing file vintage and native finished-measure schema remain pending.
+PUB-03 admits `dataverse.harvard.edu` for the exact reviewed first-read addresses
+and `dvn-cloud-iqss.s3.amazonaws.com` for their single HTTPS storage redirect only.
+The pending-only first read admits publisher-declared byte counts and MD5
+identities, measures plain CSV files offline and records only the redirect host.
+After every file passes, it keeps verified bytes, ordinary acquisition receipts
+and one first-read record; it publishes no manifest, table or selection, and
+held bytes are freshly hashed before reuse. A narrower year selection records the
 excluded coverage and infers no concordance.
 
 #### Publisher metadata readings (S2-P18)

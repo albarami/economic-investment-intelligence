@@ -52,6 +52,14 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
         "https://dataverse.harvard.edu/dataverse/atlas",
         "https://dataverse.harvard.edu/api/dataverses/atlas/contents",
         "https://dataverse.harvard.edu/api/access/datafile/13685113",
+        "https://dataverse.harvard.edu/api/access/datafile/13685115",
+        "https://dataverse.harvard.edu/api/access/datafile/13685106",
+        "https://dataverse.harvard.edu/api/access/datafile/13685108",
+        "https://dataverse.harvard.edu/api/access/datafile/13685120",
+        "https://dataverse.harvard.edu/api/access/datafile/13685118",
+        "https://dataverse.harvard.edu/api/access/datafile/13809180",
+        "https://dataverse.harvard.edu/api/access/datafile/13438093",
+        "https://dataverse.harvard.edu/api/access/datafile/13438091",
     )
     assert pending.licence_words == "CC0 1.0"
     assert "no registration, no key, no paid tier" in pending.evidence

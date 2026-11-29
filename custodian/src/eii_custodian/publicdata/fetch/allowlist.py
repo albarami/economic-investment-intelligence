@@ -8,6 +8,9 @@ from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 # Hosts named by PUB-03. Hosts still to be fixed by a later fetcher are absent.
 ALLOWED_HOSTS = frozenset(
     {
+        # S2-T25: reviewed Dataverse first-read identities and single storage redirect.
+        "dataverse.harvard.edu",
+        "dvn-cloud-iqss.s3.amazonaws.com",
         "eservices.qfc.qa",
         "www.qfc.qa",
         "www.data.gov.qa",
