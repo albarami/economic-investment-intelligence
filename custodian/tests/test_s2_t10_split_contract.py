@@ -22,7 +22,25 @@ def test_registry_splits_match_the_recorded_columns(source_id):
     if source_id in _SOURCES:
         assert len(entries) == 1
         entry = entries[0]
-        assert bool(entry.columns) == (source_id == "wage_bands_priv")
+        expected_columns = {
+            "sec_hr_comp_occ": (
+                ("year", "string"),
+                ("type_of_compensation", "string"),
+                ("nw_lt_wyd", "string"),
+                ("occupation", "string"),
+                ("lmhn", "string"),
+                ("compensation_of_employees_value_in_1_000_qr", "integer"),
+            ),
+            "wage_bands_priv": (
+                ("year", "string"),
+                ("wage_group", "string"),
+                ("fy_l_jr", "string"),
+                ("number_of_occupations", "integer"),
+                ("percentage", "number"),
+            ),
+            "ref_min_wage": (),
+        }
+        assert entry.columns == expected_columns[source_id]
         names = {name for name, _kind in entry.columns}
         assert "sex" not in names
         assert "gender" not in names
