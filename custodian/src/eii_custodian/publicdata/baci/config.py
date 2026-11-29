@@ -215,7 +215,12 @@ class Config:
                 kw[name] = None
             elif name in {"archive_bytes", "raw_rows"}:
                 kw[name] = bounds(item)
-            elif name in {"reviewed_urls", "missing_quantity"}:
+            elif name == "missing_quantity":
+                require(isinstance(item, list), "configuration_type")
+                kw[name] = tuple(
+                    text(token, empty=True) for token in cast(list[object], item)
+                )
+            elif name == "reviewed_urls":
                 kw[name] = strings(item)
             elif name == "members":
                 require(isinstance(item, list), "configuration_type")

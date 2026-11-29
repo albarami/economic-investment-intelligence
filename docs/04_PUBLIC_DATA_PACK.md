@@ -537,8 +537,9 @@ The supplied inventory evidence SHA-256 is
 `c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f`;
 it is not an archive or member checksum. The Readme supplies year/exporter/
 importer/product grain, six-digit HS products, values in thousand USD and
-quantities in metric tons. No row count was read; counts remain null for recording
-by a pending first read, and no count bound is invented. The pending-only first-read
+quantities in metric tons. The lead's first read of 2026-11-29 recorded 89_207_221 trade rows;
+`baci.yaml` records each member's measured count as equal bounds (the Readme
+count stays null) and its SHA-256, with no invented count bound. The pending-only first-read
 stage admits the exact reviewed identity and keeps the measured archive, native
 acquisition receipt and hash-bound record through the immutable publishing helper,
 with no manifest, table or selection. A later reviewed configuration names the
@@ -554,9 +555,11 @@ the generic query prohibition is unchanged. No redirect host is newly admitted.
 The registry retains `baci_metadata_unconfirmed`, `commit_allowed: false` and
 `nightly_live_fetch: true`. The lead access reading of 2026-11-21 records no
 registration, key or paid tier and free direct download under Etalab 2.0.
-Target/country representation, missing-quantity tokens, decimal limits and
-bounded first-fetch row accounting remain unresolved loader preconditions,
-with `confirmed: false`.
+The lead's first read of 2026-11-29 records target key '634', country codes
+of 1 to 3 characters, six-character product codes, the empty missing-quantity
+token and decimal limits of 19 total and 18 fractional digits. Measured row
+counts are exact bounds in `baci.yaml`, with `confirmed: true`; valuation basis
+and reconciliation remain `unknown`.
 Input 4 stays `pending_fetch: true` with no hash. The first full fetch and selected
 manifest remain lead work. BACI keeps a separate series; no portal or Comtrade
 figure is replaced or averaged and every coverage gap stays explicit.

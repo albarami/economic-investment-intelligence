@@ -1040,8 +1040,9 @@ Product columns additionally hold `source_id` and `source_description`.
 Leading code zeros and accepted decimal text are preserved unchanged.
 For the exact native BACI headers recorded under document 04 **BACI pending identity and coverage (S2-T24)**, trade/product HS revision comes from the reviewed configuration. The native country ISO2 column is validated but not added to the release columns. The closed text member `Readme.txt` is byte-checked and hashed, without a row count. Unknown row counts stay null in pending configuration and cannot activate parsing; the first-fetch accounting path remains pending.
 
-ASSUMPTION pending the lead's dictionary reading: `total_digits: 18` and
-`fractional_digits: 6` for both value and quantity. Count every written digit,
+The lead's first read of 2026-11-29 measured `total_digits: 19` and
+`fractional_digits: 18` for both value and quantity. A country code is 1 to
+`country_width` characters and a product code exactly `product_width`. Count every written digit,
 including leading and trailing zeros. Accept unsigned ASCII fixed-point text
 only, no exponents, signs, whitespace, nonfinite text, floats or rounding.
 Declared missing quantity becomes null; zero stays present. Units are configured

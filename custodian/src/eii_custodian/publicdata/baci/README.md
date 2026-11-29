@@ -31,8 +31,8 @@ including all of its ordinary receipts, indexes and check events. A refusal
 adds no content; held content is never deleted. This stage publishes no manifest,
 table or selection and does not confirm or change configuration or the registry.
 
-A later reviewed configuration sets the measured counts and `first_read_sha256`
-to the archive digest. `fetch_baci` retains every existing count requirement and
+The configuration records the lead's first read of 2026-11-29, setting measured
+counts and `first_read_sha256` to the archive digest. `fetch_baci` retains every existing count requirement and
 checks that digest before parsing. Both stages rehash held archive bytes, check
 their size and reviewed receipt identity, and reuse them without an archive
 request; the manifest retains the acquisition time. Invalid held bytes refuse

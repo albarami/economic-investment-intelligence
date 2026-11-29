@@ -186,14 +186,14 @@ def test_native_iso2_is_validated(tmp_path):
 
 def test_lead_archive_reading_is_configured_without_guessed_counts():
     config = load_config()
-    assert config.confirmed is False
+    assert config.confirmed is True
     assert config.access == "visitor"
     assert "no registration, no key, no paid tier" in config.evidence
     assert "2026-11-21" in config.attribution
     assert config.source_version == "202601"
     assert config.hs_revision == "HS17"
     assert config.archive_bytes == (794_583_540, 794_583_540)
-    assert config.raw_rows is None
+    assert config.raw_rows == (89_207_221, 89_207_221)
     expected = [
         ("BACI_HS17_Y2017_V202601.csv", 89_426_357, 324_485_600),
         ("BACI_HS17_Y2018_V202601.csv", 96_882_092, 352_137_922),
@@ -211,7 +211,49 @@ def test_lead_archive_reading_is_configured_without_guessed_counts():
         (name, (compressed, compressed), (expanded, expanded))
         for name, compressed, expanded in expected
     ]
-    assert all(m.rows is None and m.sha256 == "" for m in config.members)
+    assert [(m.rows, m.sha256) for m in config.members] == [
+        (
+            (9_948_845, 9_948_845),
+            "86c1cd3f5e3bc20f96e228794dfcdbd321b4769f6f7448e49aece0d5b35eac21",
+        ),
+        (
+            (10_802_500, 10_802_500),
+            "c304d6e7b1a79b19677f26aec482d1deb0a2666ddaec4e1263986633319a831c",
+        ),
+        (
+            (11_210_131, 11_210_131),
+            "ba60dbeed20fa6037ff38be7a74debcd7cefe85cc1550efc574ea7e56dc2f1bf",
+        ),
+        (
+            (10_985_158, 10_985_158),
+            "9a804a0019dfe7486f8c74f56d7baba19204ef0fa5d31296b264810965ba6e6c",
+        ),
+        (
+            (11_598_685, 11_598_685),
+            "54d00ee06d28227c9d764b4441f88a8df5a7588557ebd9865ab9dcf30afe1d19",
+        ),
+        (
+            (11_703_117, 11_703_117),
+            "56b005ad55ac5cd5e7090d59383e41b2ac9163a76cfd2870a042439568e80f82",
+        ),
+        (
+            (11_781_215, 11_781_215),
+            "2b1b02bad6e757c51e7549fd1ac0b43755a7559c1b1cc522eaac139637fd09fe",
+        ),
+        (
+            (11_177_570, 11_177_570),
+            "0868376cd16254665e9465fd3c0ced479165c363d87cd605a2c4a50633e6e6fa",
+        ),
+        (
+            (5_384, 5_384),
+            "4abb74d330c3a1969ccfc4652e6ef849963980d55e45ad768eb54a32747efd5e",
+        ),
+        (
+            (238, 238),
+            "c6892f28bea23d689b29b074d299cea7f5196c708b03026fbe419fa4ecb4e820",
+        ),
+        (None, "156c8fe9d8582f24fdec5c43d912e3736dc515a6efd5cd04e513095a0db44c66"),
+    ]
     assert all(
         m.header == ("t", "i", "j", "k", "v", "q")
         for m in config.members
