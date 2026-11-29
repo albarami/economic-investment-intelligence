@@ -714,13 +714,13 @@ def test_native_publication_stages_on_cache_filesystem(tmp_path, monkeypatch):
     assert net.archives == 1
 
 
-def test_committed_pending_shape_first_read(tmp_path):
+def test_committed_row_activated_and_pending_shape_first_read(tmp_path):
     from eii_custodian.publicdata.fetch.registry import load_registry
 
     entry = next(row for row in load_registry() if row.source_id == SOURCE_ID)
-    assert entry.columns == ()
-    assert entry.row_count_min is entry.row_count_max is None
-    assert entry.period_first == entry.period_last == ""
+    assert entry.columns
+    assert entry.row_count_min == entry.row_count_max == 4_699_296
+    assert (entry.period_first, entry.period_last) == ("1948", "2021")
     source = replace(
         fx.entry(),
         skip_reason="gravity_metadata_unconfirmed",
@@ -736,3 +736,25 @@ def test_committed_pending_shape_first_read(tmp_path):
     assert net.archives == 1
     assert record["sha256"] == sha(body)
     assert record["bytes"] == len(body)
+
+
+def test_first_read_committed_confirmed_refuses_before_request(tmp_path):
+    from eii_custodian.publicdata.fetch.registry import load_registry
+    from eii_custodian.publicdata.gravity.config import load_config
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("confirmed first read requested transport")
+
+    source = next(row for row in load_registry() if row.source_id == SOURCE_ID)
+    with pytest.raises(GravityError, match=r"^first_read_not_pending$"):
+        importlib.import_module(
+            "eii_custodian.publicdata.gravity.first_read"
+        ).first_read_gravity(
+            source,
+            load_config(),
+            forbidden,
+            forbidden,
+            tmp_path,
+            lambda: TIME,
+            lambda _: None,
+        )

@@ -28530,28 +28530,38 @@ sources:
     licence_basis: "dataset"
     licence_url: ""
     decision_record: ""
-    fetch_host: ""
-    url: ""
+    fetch_host: "www.cepii.fr"
+    url: "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip"
     terms_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
     terms_words: "Licence: Etalab 2.0"
     terms_read_on: "2026-11-21"
     terms_watch: false
-    basis_note: "S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#cepii_gravity. https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body SHA-256 7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact words: Scroll down to the \"Archives\" section to download legacy versions. Licence: Etalab 2.0 Download. Version 202211. no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Document 04's former presentation.asp URL returned HTTP 404. Activation remains unconfirmed for country keys, units, coverage, schema, rows, members, year selection, digits and exact bounds; no fetch host is admitted."
+    basis_note: "Counts measured by the lead first read of 2026-11-29 (record SHA-256 cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f); units and columns from the publisher documentation (SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53). S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#cepii_gravity. https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body SHA-256 7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact words: Scroll down to the \"Archives\" section to download legacy versions. Licence: Etalab 2.0 Download. Version 202211. no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Document 04's former presentation.asp URL returned HTTP 404. Activation remains unconfirmed for country keys, units, coverage, schema, rows, members, year selection, digits and exact bounds; no fetch host is admitted."
     landing_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
     nightly_live_fetch: true
     public_splits: []
     commit_allowed: false
     release_tables: ["pub_gravity_bilateral", "pub_gravity_country"]
     caveat_keys: ["gravity_separate_series", "gravity_coverage_incomplete"]
-    columns: []
-    row_count_min: null
-    row_count_max: null
-    period_first: ""
-    period_last: ""
+    columns: 
+      - {"name": "year", "type": "integer"}
+      - {"name": "country_id_o", "type": "string"}
+      - {"name": "country_id_d", "type": "string"}
+      - {"name": "distw_harmonic", "type": "number"}
+      - {"name": "contig", "type": "integer"}
+      - {"name": "comlang_off", "type": "integer"}
+      - {"name": "col_dep_ever", "type": "integer"}
+      - {"name": "gdp_o", "type": "number"}
+      - {"name": "gdp_d", "type": "number"}
+      - {"name": "fta_wto", "type": "integer"}
+    row_count_min: 4_699_296
+    row_count_max: 4_699_296
+    period_first: "1948"
+    period_last: "2021"
     period_field: "year"
     reconciliation: "open"
-    skip_reason: "gravity_metadata_unconfirmed"
-    extension: "bin"
+    skip_reason: ""
+    extension: "zip"
   - key: "atlas_complexity"
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: "atlas_complexity"

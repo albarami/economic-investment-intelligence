@@ -566,16 +566,18 @@ figure is replaced or averaged and every coverage gap stays explicit.
 
 #### Gravity pending identity and coverage (S2-T25)
 
-`cepii_gravity` identifies the CEPII Gravity lead of decision 0040. Its
-registry row retains `gravity_metadata_unconfirmed`, `commit_allowed: false`
-and `nightly_live_fetch: true`. The lead read the live publisher page on
-2026-11-21: version 202211, `Licence: Etalab 2.0`, no registration, key or paid
-tier, and free direct download. The former `presentation.asp?id=8` URL cited
-below returned HTTP 404; `bdd_modele_item.asp?id=8` is the live page. Country
-keys, units, coverage, schema, rows, members, year selection, digits and exact
-bounds remain pending with `confirmed: false`. No Gravity fetch host is
-admitted under PUB-03 yet. Qatar origin or destination selection does not
-replace another series. Missing coverage stays explicit and is not zero.
+`cepii_gravity` identifies the CEPII Gravity source of decision 0040. Its
+registry row is activated, retaining `commit_allowed: false` and
+`nightly_live_fetch: true`. The publisher page reading of 2026-11-21 records
+version 202211, `Licence: Etalab 2.0`, no registration, key or paid tier, and
+free direct download. The first read of 2026-11-29 measured archive identity,
+full member headers, native period, code widths and coverage; exact byte and
+row counts are in the registry row and confirmed Gravity configuration.
+Units and column meanings come from the publisher documentation,
+`Gravity_documentation.pdf`, SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53.
+The first-read record digest and archive digest are in the configuration.
+Publisher country mapping stays pending. Qatar origin or destination selection
+does not replace another series. Missing coverage stays explicit and is not zero.
 
 The pending-only Gravity first-read stage admits the reviewed archive address
 and exact byte count, verifies the page hash, measures every member offline and

@@ -21,6 +21,7 @@ FLAG_FIELDS = frozenset(
     {"contig", "common_language", "colonial_link", "trade_agreement"}
 )
 SCHEMAS = {
+    "inventory": set(),
     "country": {"country_code", "source_name"},
     "bilateral": {
         "year",
@@ -90,9 +91,11 @@ def bounds(value: object) -> tuple[int, int]:
     return low, high
 
 
-def strings(value: object) -> tuple[str, ...]:
+def strings(value: object, *, empty: bool = False) -> tuple[str, ...]:
     require(isinstance(value, list), "configuration_type")
-    return tuple(text(item) for item in cast(list[object], value))
+    return tuple(
+        text(item, empty=empty and item == "") for item in cast(list[object], value)
+    )
 
 
 def _no_zero_tokens(tokens: tuple[str, ...]) -> None:
@@ -107,17 +110,21 @@ class Measure:
     signed: bool
     missing: tuple[str, ...]
     unit: str
+    exponent: str = "none"
 
     @classmethod
     def load(cls, value: object) -> Measure:
+        if isinstance(value, dict) and "exponent" not in value:
+            value = {**value, "exponent": "none"}
         row = mapping(value, {field.name for field in fields(cls)})
+        require(row["exponent"] in ("none", "nonnegative"), "exponent_form")
         require(type(row["signed"]) is bool, "configuration_type")
         total, fractional = (
             integer(row["total_digits"]),
             integer(row["fractional_digits"]),
         )
         require(0 <= fractional <= total and total > 0, "decimal_limits")
-        missing = strings(row["missing"])
+        missing = strings(row["missing"], empty=True)
         require(len(set(missing)) == len(missing), "missing_tokens")
         _no_zero_tokens(missing)
         return cls(
@@ -127,6 +134,7 @@ class Measure:
             cast(bool, row["signed"]),
             missing,
             text(row["unit"]),
+            cast(str, row["exponent"]),
         )
 
 
@@ -154,13 +162,18 @@ class Member:
             text(key): text(item)
             for key, item in cast(dict[object, object], columns).items()
         }
-        require(
-            set(mapped.values()) == SCHEMAS[kind] and len(mapped) == len(SCHEMAS[kind]),
-            "member_schema",
-        )
+        if kind == "inventory":
+            require(columns == {}, "member_schema")
+        else:
+            require(
+                set(mapped.values()) == SCHEMAS[kind]
+                and len(mapped) == len(SCHEMAS[kind]),
+                "member_schema",
+            )
         header = strings(row["header"])
         require(
-            set(header) == set(mapped) and len(header) == len(mapped), "member_schema"
+            len(set(header)) == len(header) and set(mapped).issubset(header),
+            "member_schema",
         )
         checksum = text(row["sha256"], empty=True)
         require(not checksum or digest_ok(checksum), "member_checksum")
@@ -194,7 +207,7 @@ class Config:
     hs_revision: str
     publisher_mapping: str
     qatar_key: str
-    country_width: int
+    country_widths: tuple[int, ...]
     period_first: int
     period_last: int
     year_selection: str
@@ -216,14 +229,19 @@ class Config:
         require(type(row["confirmed"]) is bool, "configuration_type")
         confirmed = cast(bool, row["confirmed"])
         kw: dict[str, object] = {}
-        numbers = {"country_width", "period_first", "period_last", "first_read_bytes"}
+        numbers = {"period_first", "period_last", "first_read_bytes"}
         for field in fields(cls):
             name, item = field.name, row[field.name]
             if name in numbers:
                 kw[name] = integer(item)
             elif name in {"archive_bytes", "raw_rows", "member_count"}:
                 kw[name] = bounds(item)
-            elif name in {"reviewed_urls", "flag_tokens", "flag_missing"}:
+            elif name == "country_widths":
+                require(isinstance(item, list), "configuration_type")
+                kw[name] = tuple(integer(one) for one in cast(list[object], item))
+            elif name == "flag_missing":
+                kw[name] = strings(item, empty=True)
+            elif name in {"reviewed_urls", "flag_tokens"}:
                 kw[name] = strings(item)
             elif name == "measures":
                 require(isinstance(item, list), "configuration_type")
@@ -257,14 +275,26 @@ class Config:
             "bounds_origin",
         )
         require(set(result.flag_tokens) == {"0", "1"}, "flag_tokens")
+        require(
+            len(set(result.flag_missing)) == len(result.flag_missing), "missing_tokens"
+        )
         require(set(result.flag_missing).isdisjoint({"0", "1"}), "missing_is_zero")
         _no_zero_tokens(result.flag_missing)
-        require(1 <= result.country_width, "code_width")
+        require(
+            bool(result.country_widths)
+            and len(set(result.country_widths)) == len(result.country_widths)
+            and all(width >= 1 for width in result.country_widths),
+            "code_width",
+        )
         require(1 <= result.period_first <= result.period_last <= 9999, "period_bounds")
         require(
             result.year_selection in {"pending", "native", "narrower"}, "year_selection"
         )
         if result.confirmed:
+            if result.bound_origin == "source_evidence":
+                require(
+                    all(member.sha256 for member in result.members), "member_checksum"
+                )
             require(result.bound_origin != "pending", "bounds_unconfirmed")
             require(result.year_selection != "pending", "year_selection")
             require(result.access != "unconfirmed", "access_state")

@@ -1261,14 +1261,23 @@ def test_gravity_and_atlas_registry_pending_and_nightly_policy() -> None:
         "atlas_complexity": "https://atlas.hks.harvard.edu/data-downloads",
     }
     for source_id, reason in (
-        ("cepii_gravity", "gravity_metadata_unconfirmed"),
+        ("cepii_gravity", ""),
         ("atlas_complexity", "atlas_metadata_unconfirmed"),
     ):
         row = next(entry for entry in entries if entry.source_id == source_id)
         assert row.skip_reason == reason
         assert row.commit_allowed is False
         assert row.nightly_live_fetch is True
-        assert row.url == ""
+        if source_id == "cepii_gravity":
+            assert (
+                row.url
+                == "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip"
+            )
+            assert row.fetch_host == "www.cepii.fr"
+            assert row.row_count_min == row.row_count_max == 4_699_296
+            assert (row.period_first, row.period_last) == ("1948", "2021")
+        else:
+            assert row.url == ""
         assert row.landing_url == row.terms_url == pages[source_id]
         assert row.terms_read_on == "2026-11-21"
         assert "no registration, no key, no paid tier" in row.basis_note

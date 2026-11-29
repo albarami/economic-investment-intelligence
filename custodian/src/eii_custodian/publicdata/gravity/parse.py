@@ -49,14 +49,38 @@ def _rows(zipped: ZipFile, member: Member) -> Iterator[dict[str, str]]:
         )
         require(next(reader, None) == list(member.header), "header")
         for fields in reader:
-            require(len(fields) == len(member.columns), "row_schema")
-            yield dict(
-                zip(
-                    (member.columns[name] for name in member.header),
-                    fields,
-                    strict=True,
-                )
-            )
+            require(len(fields) == len(member.header), "row_schema")
+            yield {
+                member.columns[name]: value
+                for name, value in zip(member.header, fields, strict=True)
+                if name in member.columns
+            }
+
+
+def _expand(value: str, measure: Measure) -> str:
+    if measure.exponent != "nonnegative" or value in measure.missing:
+        return value
+    require(
+        re.fullmatch(r"[0-9]+(?:\.[0-9]+)?[eE]-[0-9]+", value) is None,
+        "exponent_negative",
+    )
+    match = re.fullmatch(r"([0-9]+)(?:\.([0-9]+))?[eE]\+?([0-9]+)", value)
+    if match is None:
+        return value
+    whole, fraction, power = match.groups()
+    fraction = fraction or ""
+    # The decimal point moves; the source unit does not change.
+    # Bound oversized expansions; the shared reader owns digit refusal.
+    power = power.lstrip("0") or "0"
+    maximum = len(fraction) + measure.total_digits + 1
+    shift = maximum if len(power) > len(str(maximum)) else min(int(power), maximum)
+    digits = whole + fraction
+    split = len(whole) + shift
+    return (
+        digits[:split] + "." + digits[split:]
+        if split < len(digits)
+        else digits + "0" * (split - len(digits))
+    )
 
 
 def _measure(value: str, measure: Measure) -> tuple[str | None, str]:
@@ -96,7 +120,7 @@ def _year(value: str, config: Config) -> tuple[int, str]:
 
 
 def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]:
-    """v1 transform. Publisher columns stay pending; fixture fields are not relabelled."""
+    """v1 transform validates all mapped rows and hashes every archive member."""
     within(path.stat().st_size, config.archive_bytes, "archive_bytes")
     output.mkdir(parents=True, exist_ok=True)
     try:
@@ -134,7 +158,8 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                         "sha256": checksum,
                         "bytes": size,
                         "header": list(member.header),
-                        "rows": 0,
+                        # Inventory counts are recorded; the pinned sha256 fixes them.
+                        "rows": member.rows[0] if member.kind == "inventory" else 0,
                     }
                 )
             countries: set[str] = set()
@@ -146,7 +171,7 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                 for row in _rows(zipped, country_member):
                     key = row["country_code"]
                     require(
-                        len(key) == config.country_width and key not in countries,
+                        len(key) in config.country_widths and key not in countries,
                         "dictionary_key",
                     )
                     countries.add(key)
@@ -177,6 +202,7 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
             }
             require(config.qatar_key in countries, "qatar_key")
             measures = {measure.name: measure for measure in config.measures}
+            exponent_expansions = dict.fromkeys(measures, 0)
             bilateral = next(
                 member for member in config.members if member.kind == "bilateral"
             )
@@ -194,9 +220,11 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                     trade_key = (row["year"], origin, destination)
                     require(trade_key not in seen, "duplicate_trade_key")
                     seen.add(trade_key)
-                    parsed = {
-                        name: _measure(row[name], measures[name]) for name in measures
-                    }
+                    parsed = {}
+                    for name, measure in measures.items():
+                        expanded = _expand(row[name], measure)
+                        parsed[name] = _measure(expanded, measure)
+                        exponent_expansions[name] += expanded != row[name]
                     flags = {
                         name: _flag(row[name], config)
                         for name in (
@@ -282,6 +310,7 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                     }
                 )
             return {
+                "exponent_expansions": exponent_expansions,
                 "members": receipts,
                 "outputs": outputs,
                 "raw": raw,

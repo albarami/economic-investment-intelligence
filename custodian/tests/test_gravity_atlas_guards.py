@@ -76,8 +76,15 @@ def set_field(raw, path, value, source):
     raw[parts[-1]] = value
 
 
-@pytest.mark.parametrize("source", ["gravity", "atlas"])
-@pytest.mark.parametrize("field,value,reason", CONFIG_PLANTS)
+@pytest.mark.parametrize(
+    "source,field,value,reason",
+    [
+        (source, field, value, reason)
+        for source in ("gravity", "atlas")
+        for field, value, reason in CONFIG_PLANTS
+        if source != "gravity" or field != "country_width"
+    ],
+)
 def test_config_plants(source, field, value, reason):
     m = modules(source)
     raw = m.fixture.configuration()
@@ -100,8 +107,12 @@ def test_config_helpers_edges(source, tmp_path):
     assert m.config.bounds([0, 1]) == (0, 1)
     for width in (1, 2):
         raw = m.fixture.configuration()
-        raw["country_width"] = width
-        assert m.config.Config.from_mapping(raw).country_width == width
+        if source == "gravity":
+            raw["country_widths"] = [width]
+            assert m.config.Config.from_mapping(raw).country_widths == (width,)
+        else:
+            raw["country_width"] = width
+            assert m.config.Config.from_mapping(raw).country_width == width
     for first, last in ((1, 1), (9999, 9999), (1, 9999)):
         raw = m.fixture.configuration()
         raw.update(period_first=first, period_last=last)
@@ -966,3 +977,65 @@ def test_atlas_product_count_edges(grain, edge, tmp_path):
         return replace(config, downloads=tuple(downloads))
 
     parse_fixture("atlas", grain, tmp_path, config_change=update)
+
+
+@pytest.mark.parametrize(
+    "value,reason",
+    [
+        (True, "configuration_type"),
+        ([True], "configuration_count"),
+        ([0], "code_width"),
+        ([], "code_width"),
+        ([3, 3], "code_width"),
+    ],
+)
+def test_gravity_width_list_plants(value, reason):
+    m = modules("gravity")
+    raw = m.fixture.configuration()
+    raw.pop("country_width", None)
+    raw["country_widths"] = value
+    with pytest.raises(m.config.GravityError, match=r"^" + reason + "$"):
+        m.config.Config.from_mapping(raw)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "mapped_key",
+        "duplicate_header",
+        "inventory_columns",
+        "exponent",
+        "source_checksum",
+        "empty_duplicate",
+        "flag_empty_duplicate",
+    ],
+)
+def test_gravity_measured_schema_plants(case):
+    m = modules("gravity")
+    raw = m.fixture.configuration()
+    member = raw["members"][0]
+    reason = "member_schema"
+    if case == "mapped_key":
+        member["columns"]["absent"] = member["columns"].pop("code")
+    elif case == "duplicate_header":
+        member["header"].append(member["header"][0])
+    elif case == "inventory_columns":
+        raw["members"].append(dict(member, name="invented-label.csv", kind="inventory"))
+        raw["member_count"] = [3, 3]
+    elif case == "exponent":
+        raw["measures"][0]["exponent"] = "wrong"
+        reason = "exponent_form"
+    elif case == "source_checksum":
+        raw["bound_origin"] = "source_evidence"
+        for item in raw["members"]:
+            item["sha256"] = "a" * 64
+        member["sha256"] = ""
+        reason = "member_checksum"
+    elif case == "empty_duplicate":
+        raw["measures"][0]["missing"] = ["", ""]
+        reason = "missing_tokens"
+    else:
+        raw["flag_missing"] = ["", ""]
+        reason = "missing_tokens"
+    with pytest.raises(m.config.GravityError, match=r"^" + reason + "$"):
+        m.config.Config.from_mapping(raw)

@@ -79,11 +79,16 @@ def build(
 def test_gravity_pending_state(tmp_path: Path) -> None:
     fixture_cache = tmp_path / "data" / "public_cache"
     fixture_cache.mkdir(parents=True)
+    from dataclasses import replace
+
     from custodian.tests.support.fetch_build import run_build
 
     from eii_custodian.publicdata.fetch.registry import load_registry
 
-    pending = next(row for row in load_registry() if row.source_id == "cepii_gravity")
+    pending = replace(
+        next(row for row in load_registry() if row.source_id == "cepii_gravity"),
+        skip_reason="gravity_metadata_unconfirmed",
+    )
 
     def forbidden(_):
         raise AssertionError("pending source requested")
@@ -362,3 +367,29 @@ def test_gravity_production_binding_is_separate(tmp_path: Path, monkeypatch) -> 
         in (tmp_path / "data/public_cache/build-log.json").read_text()
     )
     assert observed == [config.reviewed_urls, config.reviewed_urls]
+
+
+def test_committed_gravity_pair_reaches_the_page_request(tmp_path):
+    from eii_custodian.publicdata.fetch.registry import load_registry
+    from eii_custodian.publicdata.gravity.config import GravityError, load_config
+    from eii_custodian.publicdata.gravity.fetch import fetch_gravity
+
+    config = load_config()
+    source = next(row for row in load_registry() if row.source_id == "cepii_gravity")
+    calls = []
+
+    def invented_transport(url):
+        calls.append(url)
+        raise GravityError("invented_page_stop")
+
+    with pytest.raises(GravityError, match=r"^invented_page_stop$"):
+        fetch_gravity(
+            source,
+            config,
+            invented_transport,
+            stream,
+            tmp_path,
+            lambda: "2026-11-29T00:00:00Z",
+            lambda _: None,
+        )
+    assert calls == [config.page]

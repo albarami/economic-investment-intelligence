@@ -170,6 +170,74 @@ RCPTDRIFT_LICENCES = {
 }
 
 
+# S2-T25: assert the reviewed Gravity activation before restoring its base row.
+# The historical digest continues to cover every other registry field.
+GRAV_ROW = "cepii_gravity"
+GRAV_REVIEWED = {
+    "skip_reason": "",
+    "url": "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip",
+    "fetch_host": "www.cepii.fr",
+    "extension": "zip",
+    "row_count_min": 4699296,
+    "row_count_max": 4699296,
+    "period_first": "1948",
+    "period_last": "2021",
+    "columns": [
+        {"name": "year", "type": "integer"},
+        {"name": "country_id_o", "type": "string"},
+        {"name": "country_id_d", "type": "string"},
+        {"name": "distw_harmonic", "type": "number"},
+        {"name": "contig", "type": "integer"},
+        {"name": "comlang_off", "type": "integer"},
+        {"name": "col_dep_ever", "type": "integer"},
+        {"name": "gdp_o", "type": "number"},
+        {"name": "gdp_d", "type": "number"},
+        {"name": "fta_wto", "type": "integer"},
+    ],
+    "basis_note": "Counts measured by the lead first read of 2026-11-29 (record SHA-256 "
+    "cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f); units "
+    "and columns from the publisher documentation (SHA-256 "
+    "98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53). "
+    "S2-P35 lead access reading 2026-11-21; "
+    "review/trade_publisher_readings.yaml#cepii_gravity. "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body "
+    "SHA-256 "
+    "7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact "
+    'words: Scroll down to the "Archives" section to download legacy '
+    "versions. Licence: Etalab 2.0 Download. Version 202211. no registration, "
+    "no key, no paid tier; free direct download under Etalab 2.0. Anonymous "
+    "HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in "
+    "redirect. Document 04's former presentation.asp URL returned HTTP 404. "
+    "Activation remains unconfirmed for country keys, units, coverage, "
+    "schema, rows, members, year selection, digits and exact bounds; no fetch "
+    "host is admitted.",
+}
+GRAV_BASE = {
+    "skip_reason": "gravity_metadata_unconfirmed",
+    "url": "",
+    "fetch_host": "",
+    "extension": "bin",
+    "row_count_min": None,
+    "row_count_max": None,
+    "period_first": "",
+    "period_last": "",
+    "columns": [],
+    "basis_note": "S2-P35 lead access reading 2026-11-21; "
+    "review/trade_publisher_readings.yaml#cepii_gravity. "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body "
+    "SHA-256 "
+    "7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact "
+    'words: Scroll down to the "Archives" section to download legacy '
+    "versions. Licence: Etalab 2.0 Download. Version 202211. no registration, "
+    "no key, no paid tier; free direct download under Etalab 2.0. Anonymous "
+    "HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in "
+    "redirect. Document 04's former presentation.asp URL returned HTTP 404. "
+    "Activation remains unconfirmed for country keys, units, coverage, "
+    "schema, rows, members, year selection, digits and exact bounds; no fetch "
+    "host is admitted.",
+}
+
+
 def _invented(monkeypatch, skip_reason=""):
     output = generator.generate(
         {
@@ -334,6 +402,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1
         assert matches[0]["licence_id"] == licence
         matches[0]["licence_id"] = ""
+    gravity = [row for row in rows if row["key"] == GRAV_ROW]
+    assert len(gravity) == 1
+    for field, value in GRAV_REVIEWED.items():
+        assert gravity[0][field] == value
+    gravity[0].update(GRAV_BASE)
     rows = [
         dict(
             item,
