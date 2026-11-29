@@ -35,14 +35,6 @@ _SHARED_ID = "t:0:f"
 _SHARED_ACCEPTED_VALUE = "5"
 _SHARED_SKIPPED_VALUE = "7"
 
-_DRAW_SHARED = settings(
-    derandomize=True,
-    max_examples=_EXAMPLES,
-    deadline=None,
-    database=None,
-    print_blob=True,
-)
-
 
 @dataclass(frozen=True)
 class _Universe:
@@ -225,7 +217,13 @@ def _tables(universe: _Universe) -> dict[str, EligibleFigures]:
     return {name: _batch(name, rows[name]) for name in names}
 
 
-@_DRAW_SHARED
+@settings(
+    derandomize=True,
+    max_examples=_EXAMPLES,
+    deadline=None,
+    database=None,
+    print_blob=True,
+)
 @given(_universes())
 def test_batch_path_matches_list_path_for_every_shared_identity(
     universe: _Universe,
