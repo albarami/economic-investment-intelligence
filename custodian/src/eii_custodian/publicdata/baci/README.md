@@ -10,15 +10,34 @@ archive reading records trade header `t,i,j,k,v,q`, both dictionary headers,
 `Readme.txt`, the eleven-member inventory and exact compressed/expanded byte
 bounds in `baci.yaml`. Its inventory evidence hash is not an archive checksum.
 The Readme supplies thousand USD, metric tons and six-digit HS products.
-Row counts remain null, to be recorded at the first fetch.
+The lead's first read measured 89_207_221 raw trade rows; `baci.yaml` binds
+that count as both row bounds.
 
 PUB-03 admits `www.cepii.fr` through this reviewed registry change. Every BACI
 request and redirect still needs an exact `reviewed_urls` entry. Only the literal
 publisher-page query `id=37` has a closed exception; generic query refusal stays.
-`confirmed: false` and `baci_metadata_unconfirmed` still prevent requests:
-target/country representation, missing-quantity tokens, decimal limits, access
-configuration and bounded first-fetch row accounting need lead evidence/work.
+The registry row carries the measured row counts and no skip reason;
+`commit_allowed: false` and `nightly_live_fetch: true` stay.
 Trade input 4 stays pending. These readings are not a complete fetch.
+
+`first_read.first_read_baci` admits only that pending state and reviewed visitor
+identity: an exact archive URL and byte count, a page hash, and an inventory with
+exact expanded and compressed sizes. It streams through the existing bounded
+reader, then `measure_archive` hashes and counts every member offline, records
+written decimal extents, code lengths, quantity tokens and the unique QAT key.
+Only a completed measurement keeps the archive, its native acquisition receipt
+and a hash-bound first-read record through the unchanged immutable publisher,
+including all of its ordinary receipts, indexes and check events. A refusal
+adds no content; held content is never deleted. This stage publishes no manifest,
+table or selection and does not confirm or change configuration or the registry.
+
+The configuration records the lead's first read of 2026-11-29, setting measured
+counts and `first_read_sha256` to the archive digest. `fetch_baci` retains every existing count requirement and
+checks that digest before parsing. Both stages rehash held archive bytes, check
+their size and reviewed receipt identity, and reuse them without an archive
+request; the manifest retains the acquisition time. Invalid held bytes refuse
+instead of triggering another download. A first-read object is not a release
+and cannot be selected through `contracts.read_selected`.
 
 `baci.yaml` is closed: required fields and unknown-field refusal stay. A member
 may additionally declare reviewed compressed-byte bounds; existing expanded
@@ -31,8 +50,8 @@ rows obtain HS revision from the reviewed configuration. The country ISO2 column
 is validated but not added to the closed release schema. Published code strings
 remain unchanged; no country code or padding convention is guessed.
 
-ASSUMPTION: value and quantity each allow 18 total digits and 6 fractional digits,
-chosen from invented fixtures; the lead must verify this against the dictionary.
+Value and quantity each allow 19 total digits and 18 fractional digits, the
+maxima measured by the lead's first read and bound in `baci.yaml`.
 Only unsigned fixed-point ASCII digits with an optional decimal point followed
 by digits are accepted. All written digits count, including leading and trailing
 zeros. Exponents, signs, whitespace and nonfinite values fail. Decimal is parsed

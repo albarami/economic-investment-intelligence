@@ -440,3 +440,51 @@ def test_baci_direct_unknown_member_kind_is_refused(tmp_path):
     with refusal("member_kind"):
         parse.parse_archive(path, config, output)
     assert not output.exists()
+
+
+def test_country_codes_of_one_to_width_characters_are_admitted(tmp_path):
+    members = dict(MEMBERS)
+    members["invented-country.csv"] += "A,Invented one,\nAB,Invented two,\n"
+    members["invented-year.csv"] = members["invented-year.csv"].replace(
+        "00A,00A", "A,AB"
+    )
+    raw = configuration()
+    raw["members"][0]["rows"] = [4, 4]
+    result, output = run(tmp_path, members, raw)
+    assert result["raw"] == 4
+    countries = [
+        json.loads(row)["country_code"]
+        for row in (output / "pub_baci_country.jsonl").read_text().splitlines()
+    ]
+    assert countries == ["00Q", "00A", "A", "AB"]
+
+
+def test_empty_missing_quantity_token(tmp_path):
+    raw = configuration()
+    raw["missing_quantity"] = [""]
+    members = dict(MEMBERS)
+    members["invented-year.csv"] = members["invented-year.csv"].replace(",NA,", ",,")
+    _, output = run(tmp_path, members, raw)
+    rows = [
+        json.loads(row)
+        for row in (output / "pub_baci_trade.jsonl").read_text().splitlines()
+    ]
+    assert rows[0]["quantity"] == "0"
+    assert rows[0]["quantity_status"] == "present"
+    assert rows[1]["quantity"] is None
+    assert rows[1]["quantity_status"] == "source_missing"
+
+
+@pytest.mark.parametrize("kind", ["country", "product"])
+def test_country_code_wider_than_width_is_refused(tmp_path, kind):
+    members = dict(MEMBERS)
+    if kind == "country":
+        members["invented-country.csv"] = members["invented-country.csv"].replace(
+            "00A", "000A"
+        )
+    else:
+        members["invented-product.csv"] = members["invented-product.csv"].replace(
+            "000001", "00001"
+        )
+    with refusal("dictionary_key"):
+        run(tmp_path, members)

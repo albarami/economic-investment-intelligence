@@ -5,8 +5,8 @@ S2-P18 records dated publisher readings in
 `custodian/publicdata/review/trade_publisher_readings.yaml`, linked by the registry.
 The current download page and legacy index have different classification/history
 statements; neither establishes a selected file vintage or native measure mapping.
-The two dataset/index hosts remain outside PUB-03 (L-1270); a page reading
-never admits a fetch host, and the data host has unreviewed redirects.
+The dataset page and legacy index hosts remain outside PUB-03; a page reading
+never admits a fetch host.
 File-specific licence, Qatar key, schema and exact member/count/byte bounds remain pending; a rounded
 MB label is not an exact byte bound. `confirmed: false` and `bound_origin: pending`
 keep downloads inactive for missing technical metadata. Pending terms alone
@@ -37,3 +37,13 @@ this source's reviewed addresses and reconstructs the receipt with it.
 Each finished download has unique member names and exactly one country, one
 product and one own-grain member. The reader rechecks each configured publisher
 checksum as well as both archives' stored hashes, sizes and final hosts.
+
+
+The pending-only first-read stage admits the reviewed Dataverse file identities
+(address, publisher-declared byte count and MD5) without reading the page.
+It accepts at most one HTTPS redirect to `dvn-cloud-iqss.s3.amazonaws.com`,
+without a user part or port, and records only the final host. Every file is
+measured offline as plain CSV; all files must pass before any are kept through
+the ordinary snapshot helper, with acquisition receipts and one first-read
+record. Held bytes are freshly hashed before reuse. This stage publishes no
+manifest, table or selection and confirms no parser mapping or release coverage.

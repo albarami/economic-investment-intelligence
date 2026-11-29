@@ -1,0 +1,98 @@
+# Identities come from the lead keyed acquisition of 2026-11-29 under L-2769.
+# The publisher API page is https://uncomtrade.org/docs/un-comtrade-api/.
+host: comtradeapi.un.org
+path: /data/v1/get/C/A/HS
+periods: ["2019", "2020", "2021", "2022", "2023", "2024"]
+flows: {reporter: M, mirror: X}
+fixed_code: "634"
+cmd_selector: "TOTAL,AG2"
+record_cap: 100000
+top_keys: [count, data, elapsedTime, error]
+totals: {partner2Code: 0, customsCode: C00, motCode: 0}
+evidence_url: https://uncomtrade.org/docs/un-comtrade-api/
+evidence_sha256: 03d65817464f5fcd18266487d7a496eb3f512751c677ecbc8af5f3a062df1802
+answers:
+  - name: reporter_2019
+    role: reporter
+    period: "2019"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2019&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 3391317
+    sha256: 632a84256910f9f012f695d35b61331c0c6ef04f750dfcda1ad6302bb18142d5
+    retrieved_utc: "2026-11-29T05:36:16Z"
+  - name: reporter_2020
+    role: reporter
+    period: "2020"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2020&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 3269372
+    sha256: 863eb01085779336733bc3cf50fd0a6176397229801e7027598cd8d846aa6db9
+    retrieved_utc: "2026-11-29T05:36:22Z"
+  - name: reporter_2021
+    role: reporter
+    period: "2021"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2021&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 3408043
+    sha256: 0bc19ca69cb1cc584603f50980da5998aa65086840c973fc907b4b7dc87831ad
+    retrieved_utc: "2026-11-29T05:36:27Z"
+  - name: reporter_2022
+    role: reporter
+    period: "2022"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2022&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 3510303
+    sha256: b7eaf0500655f278fbd0a182fad75d13a8e461348e746728d6edc141014a62db
+    retrieved_utc: "2026-11-29T05:36:33Z"
+  - name: reporter_2023
+    role: reporter
+    period: "2023"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2023&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 3393089
+    sha256: 07b2398b8a2685a887b2dd54bdf6ed6340c74832d9b7a41ee0cc66f195e4f01b
+    retrieved_utc: "2026-11-29T05:36:39Z"
+  - name: reporter_2024
+    role: reporter
+    period: "2024"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?reporterCode=634&period=2024&flowCode=M&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 4023021
+    sha256: 368611bba4e942ad89d867b6b09597f5d406e2390d3d372ab501f60c9c9b977f
+    retrieved_utc: "2026-11-29T05:36:44Z"
+  - name: mirror_2019
+    role: mirror
+    period: "2019"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2019&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 16_066_423
+    sha256: 24ac8788fe09df10ab03c335d3f2ace92d74d31c4dfa9a369908382aa804aba6
+    retrieved_utc: "2026-11-29T05:36:51Z"
+  - name: mirror_2020
+    role: mirror
+    period: "2020"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2020&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 16_240_534
+    sha256: b431093df44a68a9e1fada000e548f1d47007e9627a3871696ea94e57019965b
+    retrieved_utc: "2026-11-29T05:37:00Z"
+  - name: mirror_2021
+    role: mirror
+    period: "2021"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2021&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 16_897_657
+    sha256: 867c468d2de8e4de45401b9701ebf67850f5c56b6515e0205d38c93ed7131237
+    retrieved_utc: "2026-11-29T05:37:09Z"
+  - name: mirror_2022
+    role: mirror
+    period: "2022"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2022&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 17_213_138
+    sha256: 2e707c38a9052ef0731e1d95d218e40148969094694842123ed7843e24de89ff
+    retrieved_utc: "2026-11-29T05:37:19Z"
+  - name: mirror_2023
+    role: mirror
+    period: "2023"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2023&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 18_677_327
+    sha256: 6c504fcd58f36e0aa9cbd82b3c40d667e1565904b82b92060bf82fb0cedb279c
+    retrieved_utc: "2026-11-29T05:37:27Z"
+  - name: mirror_2024
+    role: mirror
+    period: "2024"
+    url: https://comtradeapi.un.org/data/v1/get/C/A/HS?partnerCode=634&period=2024&flowCode=X&cmdCode=TOTAL%2CAG2&maxRecords=100000&includeDesc=false
+    bytes: 17_931_723
+    sha256: 94860cee7f6943195780fbd8941205d28f33e00dc72459833762b97d765fa954
+    retrieved_utc: "2026-11-29T05:37:36Z"

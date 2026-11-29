@@ -22,7 +22,11 @@ from eii_custodian.publicdata.fetch.registry import (
     TERMS_READ_ON_PENDING,
     Entry,
 )
-from eii_custodian.publicdata.fetch.snapshots import SnapshotError, publish_file
+from eii_custodian.publicdata.fetch.snapshots import (
+    SnapshotError,
+    publish_file,
+    read_snapshot,
+)
 from eii_custodian.publicdata.fetch.terms_text import terms_text_sha256
 from eii_custodian.publicdata.fetch.transport import StreamTransport, Transport
 
@@ -47,7 +51,7 @@ def _reviewed(url: str, config: Config) -> None:
     require(safe_url(url) and url in config.reviewed_urls, "blocked_host")
 
 
-def _entry_check(entry: Entry, config: Config) -> None:
+def _entry_check(entry: Entry, config: Config, *, require_columns: bool = True) -> None:
     require(entry.source_id == SOURCE_ID and entry.key == SOURCE_ID, "source_id")
     require(not entry.commit_allowed and entry.nightly_live_fetch, "registry_policy")
     require(
@@ -83,7 +87,10 @@ def _entry_check(entry: Entry, config: Config) -> None:
         and entry.period_last == str(config.period_last),
         "period_bounds",
     )
-    require(entry.release_tables == TABLES and bool(entry.columns), "release_contract")
+    require(
+        entry.release_tables == TABLES and (not require_columns or bool(entry.columns)),
+        "release_contract",
+    )
     _reviewed(entry.url, config)
     require(entry.fetch_host == host_of(entry.url), "blocked_host")
     if entry.terms_url:
@@ -137,6 +144,49 @@ def _publish(path: Path, destination: Path, receipt: dict[str, object]) -> None:
         _refuse("cache_integrity")
 
 
+def _held_archive(
+    directory: Path,
+    digest: str,
+    url: str,
+    bounds: tuple[int, int],
+    config: Config,
+) -> tuple[Path, dict[str, object]] | None:
+    """A named held object is freshly verified; corruption never means refetch."""
+    if not digest:
+        return None
+    index = directory / "index" / f"{digest}.json"
+    compatibility = directory / f"{digest}.zip"
+    if (
+        not index.exists()
+        and not compatibility.exists()
+        and not any(directory.glob(f"????-??-??/{digest}.zip"))
+    ):
+        return None
+    try:
+        require(
+            compatibility.resolve().is_relative_to(directory.resolve()),
+            "cache_integrity",
+        )
+        snapshot = read_snapshot(directory, digest)
+        require(
+            file_hash(compatibility) == digest
+            and bounds[0] <= compatibility.stat().st_size <= bounds[1],
+            "cache_integrity",
+        )
+        side = snapshot.sidecar
+        require(
+            side.get("fetch_url") == url
+            and side.get("fetch_host")
+            in {host_of(address) for address in config.reviewed_urls}
+            and side.get("source_id") == SOURCE_ID
+            and side.get("key") == SOURCE_ID,
+            "first_read_receipt",
+        )
+        return compatibility, side
+    except (SnapshotError, OSError):
+        _refuse("cache_integrity")
+
+
 def fetch_gravity(
     entry: Entry,
     config: Config,
@@ -180,17 +230,34 @@ def fetch_gravity(
         )
     except ValueError:
         raise GravityError("retrieval_date") from None
+    metadata_retrieved = retrieved
     directory = cache / SOURCE_ID
     try:
         directory.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix=".stage-", dir=directory) as temporary:
             stage = Path(temporary)
             archive = stage / "archive.zip"
-            host = _download(entry, config, stream_transport, archive, sleep)
+            held = _held_archive(
+                directory,
+                config.first_read_sha256,
+                entry.url,
+                config.archive_bytes,
+                config,
+            )
+            if held is None:
+                host = _download(entry, config, stream_transport, archive, sleep)
+            else:
+                archive, acquisition = held
+                host = str(acquisition["fetch_host"])
+                retrieved = str(acquisition["retrieved_utc"])
             digest = file_hash(archive)
             require(
                 not config.publisher_sha256 or digest == config.publisher_sha256,
                 "archive_checksum",
+            )
+            require(
+                not config.first_read_sha256 or digest == config.first_read_sha256,
+                "archive_changed_since_first_read",
             )
             parsed = parse_archive(archive, config, stage)
             receipt = sidecar_for(
@@ -253,7 +320,7 @@ def fetch_gravity(
                 directory,
                 "metadata",
                 page,
-                retrieved,
+                metadata_retrieved,
                 config.page,
                 version=config.source_version,
             )
@@ -263,7 +330,7 @@ def fetch_gravity(
                     directory,
                     "terms",
                     terms_body,
-                    retrieved,
+                    metadata_retrieved,
                     entry.terms_url,
                     version=config.source_version,
                 )

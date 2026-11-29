@@ -148,7 +148,7 @@ def test_baci_load_unreadable(tmp_path, contents):
 def test_baci_load_default():
     config = load_config()
     assert config.config_version == "baci-v1"
-    assert config.confirmed is False
+    assert config.confirmed is True
 
 
 def test_baci_explicit_read_encoding(tmp_path):

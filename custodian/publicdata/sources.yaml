@@ -1393,7 +1393,7 @@ sources:
     nightly_live_fetch: true
     public_splits: []
     commit_allowed: false
-    release_tables: ["zone"]
+    release_tables: []
     caveat_keys: []
     columns: []
     row_count_min: null
@@ -28497,7 +28497,7 @@ sources:
     terms_words: "Licence: Etalab 2.0"
     terms_read_on: "2026-11-20"
     terms_watch: false
-    basis_note: "Lead publisher-page reading of 2026-11-20, recorded in document 04 S2-T21 part B terms readings; page SHA-256 0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The saved publisher page links Etalab 2.0 to this licence_url: it is the publisher-link target supplied by the lead. HS 2017, release 202601, period 2017-2024. Lead byte-range archive reading confirms native headers, all eleven member names and exact compressed/uncompressed byte bounds in baci.yaml; inventory evidence SHA-256 c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native row counts remain pending and are recorded at first fetch. PUB-03 host admission is this reviewed registry/URL change, not the earlier page listing. Fetch remains baci_metadata_unconfirmed: confirmed target/country representation, missing-quantity tokens, decimal limits and bounded first-fetch row accounting remain unresolved; no archive or member checksum is inferred from the inventory digest. Lead access reading 2026-11-21 at https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata reading (incomplete; superseded by the lead reading for the page and archive): review/trade_publisher_readings.yaml#cepii_baci."
+    basis_note: "Lead publisher-page reading of 2026-11-20, recorded in document 04 S2-T21 part B terms readings; page SHA-256 0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The saved publisher page links Etalab 2.0 to this licence_url: it is the publisher-link target supplied by the lead. HS 2017, release 202601, period 2017-2024. Lead byte-range archive reading confirms native headers, all eleven member names and exact compressed/uncompressed byte bounds in baci.yaml; inventory evidence SHA-256 c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native row counts are measured by the lead’s first read of 2026-11-29, record SHA-256 be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674. PUB-03 host admission is this reviewed registry/URL change, not the earlier page listing. The first read answered the target and country representation, the missing-quantity token, the decimal limits and the row accounting, as recorded in baci.yaml; no archive or member checksum is inferred from the inventory digest. Lead access reading 2026-11-21 at https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata reading (incomplete; superseded by the lead reading for the page and archive): review/trade_publisher_readings.yaml#cepii_baci."
     landing_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
     nightly_live_fetch: true
     public_splits: []
@@ -28511,13 +28511,13 @@ sources:
       - {name: "k", type: "string"}
       - {name: "v", type: "number"}
       - {name: "q", type: "number"}
-    row_count_min: null
-    row_count_max: null
+    row_count_min: 89_207_221
+    row_count_max: 89_207_221
     period_first: "2017"
     period_last: "2024"
     period_field: "t"
-    reconciliation: "open"
-    skip_reason: "baci_metadata_unconfirmed"
+    reconciliation: "none"
+    skip_reason: ""
     extension: "zip"
   - key: "cepii_gravity"
     refetch: {value: none, reason: frequency_unconfirmed}
@@ -28530,28 +28530,38 @@ sources:
     licence_basis: "dataset"
     licence_url: ""
     decision_record: ""
-    fetch_host: ""
-    url: ""
+    fetch_host: "www.cepii.fr"
+    url: "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip"
     terms_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
     terms_words: "Licence: Etalab 2.0"
     terms_read_on: "2026-11-21"
     terms_watch: false
-    basis_note: "S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#cepii_gravity. https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body SHA-256 7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact words: Scroll down to the \"Archives\" section to download legacy versions. Licence: Etalab 2.0 Download. Version 202211. no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Document 04's former presentation.asp URL returned HTTP 404. Activation remains unconfirmed for country keys, units, coverage, schema, rows, members, year selection, digits and exact bounds; no fetch host is admitted."
+    basis_note: "Counts measured by the lead first read of 2026-11-29 (record SHA-256 cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f); units and columns from the publisher documentation (SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53). S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#cepii_gravity. https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body SHA-256 7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact words: Scroll down to the \"Archives\" section to download legacy versions. Licence: Etalab 2.0 Download. Version 202211. no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Document 04's former presentation.asp URL returned HTTP 404. Activation remains unconfirmed for country keys, units, coverage, schema, rows, members, year selection, digits and exact bounds; no fetch host is admitted."
     landing_url: "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
     nightly_live_fetch: true
     public_splits: []
     commit_allowed: false
     release_tables: ["pub_gravity_bilateral", "pub_gravity_country"]
     caveat_keys: ["gravity_separate_series", "gravity_coverage_incomplete"]
-    columns: []
-    row_count_min: null
-    row_count_max: null
-    period_first: ""
-    period_last: ""
+    columns: 
+      - {"name": "year", "type": "integer"}
+      - {"name": "country_id_o", "type": "string"}
+      - {"name": "country_id_d", "type": "string"}
+      - {"name": "distw_harmonic", "type": "number"}
+      - {"name": "contig", "type": "integer"}
+      - {"name": "comlang_off", "type": "integer"}
+      - {"name": "col_dep_ever", "type": "integer"}
+      - {"name": "gdp_o", "type": "number"}
+      - {"name": "gdp_d", "type": "number"}
+      - {"name": "fta_wto", "type": "integer"}
+    row_count_min: 4_699_296
+    row_count_max: 4_699_296
+    period_first: "1948"
+    period_last: "2021"
     period_field: "year"
-    reconciliation: "open"
-    skip_reason: "gravity_metadata_unconfirmed"
-    extension: "bin"
+    reconciliation: "none"
+    skip_reason: ""
+    extension: "zip"
   - key: "atlas_complexity"
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: "atlas_complexity"
@@ -28588,7 +28598,7 @@ sources:
     period_first: ""
     period_last: ""
     period_field: "year"
-    reconciliation: "open"
+    reconciliation: "none"
     skip_reason: "atlas_metadata_unconfirmed"
     extension: "bin"
 
@@ -28642,7 +28652,7 @@ sources:
     period_first: ""
     period_last: ""
     period_field: "period"
-    reconciliation: "open"
+    reconciliation: "none"
     skip_reason: "metadata_unconfirmed"
     extension: "json"
     basis_note: "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#un_comtrade. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). https://uncomtrade.org/docs/un-comtrade-tools/ body SHA-256 6bb66dc8e65d79c24b57ad00fbe31a71949f77929e2817fb28e1dd200540b2c5. Exact words: The bilateral data comparison tool puts the reported data and its mirror data side-by-side, allowing the analysis of bilateral trade asymmetries https://uncomtrade.org/docs/un-comtrade-api/ body SHA-256 5ba69b23be248a928ceb2552832bf4e8e3e1343b13b86b5e17069203ab371692. Exact words: There is no need to create an account nor having API subscription key, the preview APIs would work as is. https://uncomtrade.org/docs/api-subscription-keys/ body SHA-256 27ae45c86f57d7e39016badd602d4fce48a9c1af4e8572e9df430f41e1645027. Exact words: You must be a registered UN Comtrade user before requesting an API subscription key. https://uncomtrade.org/docs/subscriptions/ body SHA-256 65ec76f8be19aeea2cdb465e88bc65373c900785bc97f92717381c12d1a701f3. Exact words: Registration is free, and users can unlock a range of features with a registered UN Comtrade account. These features include data preview, data download of 100K records per call, and data API access for up to 500 calls/day. Limited to 500 records and 1 single period and product per call https://uncomtrade.org/docs/how-to-access/ body SHA-256 867c1d9de7aa143932643abb3ed321d403129b1b5cb1786d62d4acfcf75c7ae7. Exact words: There are two kinds of registration: free and premium. https://comtradeplus.un.org/en/license-agreement body SHA-256 f8266dc77ad64d95ba2f0a7d39e04984f00e70cca816646076bc638e4f896e9d. Exact words: Except as may otherwise be expressly permitted by applicable law, any copying, automated browsing or downloading, redistribution, publication, or commercial exploitation of any material contained on or otherwise made available to you on United Nations COMTRADE is strictly prohibited without the prior written permission of the United Nations. The rights and obligations concerning the use of United Nations COMTRADE in accordance with this Usage Agreement are not transferable. Partial subscription reading: 100K records per registered data download and up to 500 API calls/day; a separate statement limits a call to 500 records, one period and product. Per-call tier binding, reset rule and quota scope remain unverified; no keyed API or public preview cap is confirmed. Owner selection remains PO-S2-80."

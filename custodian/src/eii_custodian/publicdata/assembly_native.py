@@ -90,7 +90,7 @@ def read_native(build: Production, entry: Entry, identity: str) -> None:
             build.cache,
             entry.key,
             entry.comtrade_policy,
-            manifest_sha256=identity,
+            manifest_sha256=snapshot.sha256,
             publisher=entry.publisher,
             licence_basis=entry.licence_basis,
             terms_sha256=terms_text_sha256(entry.terms_words.encode()),

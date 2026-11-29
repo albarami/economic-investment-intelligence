@@ -67,6 +67,60 @@ P86_ROW = "prop_sales"
 # S2-P92 reviewed the publisher's revised counts; restore only those two fields
 # to their base values before hashing, as for S2-P86's reviewed note.
 P92_ROW = "trade_logistics/annual-certificates-of-origin-by-type-and-importing-country"
+
+# S2-T24 reviewed the first-read counts and basis note; restore only these
+# four fields to their base values before hashing, as for S2-P92.
+BACI_ROW = "cepii_baci"
+BACI_BASIS_NOTE = (
+    "Lead publisher-page reading of 2026-11-20, recorded in document 04 "
+    "S2-T21 part B terms readings; page SHA-256 "
+    "0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The "
+    "saved publisher page links Etalab 2.0 to this licence_url: it is the "
+    "publisher-link target supplied by the lead. HS 2017, release 202601, "
+    "period 2017-2024. Lead byte-range archive reading confirms native "
+    "headers, all eleven member names and exact compressed/uncompressed byte "
+    "bounds in baci.yaml; inventory evidence SHA-256 "
+    "c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native "
+    "row counts are measured by the lead\u2019s first read of 2026-11-29, record "
+    "SHA-256 "
+    "be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674. PUB-03 "
+    "host admission is this reviewed registry/URL change, not the earlier "
+    "page listing. The first read answered the target and country "
+    "representation, the missing-quantity token, the decimal limits and the "
+    "row accounting, as recorded in baci.yaml; no archive or member checksum "
+    "is inferred from the inventory digest. Lead access reading 2026-11-21 at "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no "
+    "registration, no key, no paid tier; free direct download under Etalab "
+    "2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. "
+    "Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata "
+    "reading (incomplete; superseded by the lead reading for the page and "
+    "archive): review/trade_publisher_readings.yaml#cepii_baci."
+)
+BACI_BASE_BASIS_NOTE = (
+    "Lead publisher-page reading of 2026-11-20, recorded in document 04 "
+    "S2-T21 part B terms readings; page SHA-256 "
+    "0689cf69a963eb0ca6ef05731482b04898bcef215a90127edeb2a78ff4990c60. The "
+    "saved publisher page links Etalab 2.0 to this licence_url: it is the "
+    "publisher-link target supplied by the lead. HS 2017, release 202601, "
+    "period 2017-2024. Lead byte-range archive reading confirms native "
+    "headers, all eleven member names and exact compressed/uncompressed byte "
+    "bounds in baci.yaml; inventory evidence SHA-256 "
+    "c05558932651ca22915f5fca081f8c5ce30697ffcc845553e15763e84226d49f. Native "
+    "row counts remain pending and are recorded at first fetch. PUB-03 host "
+    "admission is this reviewed registry/URL change, not the earlier page "
+    "listing. Fetch remains baci_metadata_unconfirmed: confirmed "
+    "target/country representation, missing-quantity tokens, decimal limits "
+    "and bounded first-fetch row accounting remain unresolved; no archive or "
+    "member checksum is inferred from the inventory digest. Lead access "
+    "reading 2026-11-21 at "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37: no "
+    "registration, no key, no paid tier; free direct download under Etalab "
+    "2.0. Anonymous archive HEAD returned HTTP 200 with no sign-in redirect. "
+    "Exact page words: Licence: Etalab 2.0 Download. Earlier P18 metadata "
+    "reading (incomplete; superseded by the lead reading for the page and "
+    "archive): review/trade_publisher_readings.yaml#cepii_baci."
+)
+BACI_ROWS = 89_207_221
 # S2-GLFILL confirmed cell units and DOI on the 40 file rows of this source
 # (its parent row carries neither field); restore both before hashing.
 GLFILL_SOURCE = "worldpop_qat_agesex"
@@ -113,6 +167,82 @@ RCPTDRIFT_LICENCES = {
         "not_stated",
     ),
     "price_ext/producer-price-index-ppi": "CC-BY-4.0",
+}
+
+
+# S2-T26REG: restore the reviewed trade reconciliation states before hashing.
+TRADE_RECONCILIATION_KEYS = (
+    "cepii_baci",
+    "cepii_gravity",
+    "atlas_complexity",
+    "un_comtrade",
+)
+
+# S2-T25: assert the reviewed Gravity activation before restoring its base row.
+# The historical digest continues to cover every other registry field.
+GRAV_ROW = "cepii_gravity"
+GRAV_REVIEWED = {
+    "skip_reason": "",
+    "url": "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip",
+    "fetch_host": "www.cepii.fr",
+    "extension": "zip",
+    "row_count_min": 4699296,
+    "row_count_max": 4699296,
+    "period_first": "1948",
+    "period_last": "2021",
+    "columns": [
+        {"name": "year", "type": "integer"},
+        {"name": "country_id_o", "type": "string"},
+        {"name": "country_id_d", "type": "string"},
+        {"name": "distw_harmonic", "type": "number"},
+        {"name": "contig", "type": "integer"},
+        {"name": "comlang_off", "type": "integer"},
+        {"name": "col_dep_ever", "type": "integer"},
+        {"name": "gdp_o", "type": "number"},
+        {"name": "gdp_d", "type": "number"},
+        {"name": "fta_wto", "type": "integer"},
+    ],
+    "basis_note": "Counts measured by the lead first read of 2026-11-29 (record SHA-256 "
+    "cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f); units "
+    "and columns from the publisher documentation (SHA-256 "
+    "98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53). "
+    "S2-P35 lead access reading 2026-11-21; "
+    "review/trade_publisher_readings.yaml#cepii_gravity. "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body "
+    "SHA-256 "
+    "7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact "
+    'words: Scroll down to the "Archives" section to download legacy '
+    "versions. Licence: Etalab 2.0 Download. Version 202211. no registration, "
+    "no key, no paid tier; free direct download under Etalab 2.0. Anonymous "
+    "HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in "
+    "redirect. Document 04's former presentation.asp URL returned HTTP 404. "
+    "Activation remains unconfirmed for country keys, units, coverage, "
+    "schema, rows, members, year selection, digits and exact bounds; no fetch "
+    "host is admitted.",
+}
+GRAV_BASE = {
+    "skip_reason": "gravity_metadata_unconfirmed",
+    "url": "",
+    "fetch_host": "",
+    "extension": "bin",
+    "row_count_min": None,
+    "row_count_max": None,
+    "period_first": "",
+    "period_last": "",
+    "columns": [],
+    "basis_note": "S2-P35 lead access reading 2026-11-21; "
+    "review/trade_publisher_readings.yaml#cepii_gravity. "
+    "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8 body "
+    "SHA-256 "
+    "7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6. Exact "
+    'words: Scroll down to the "Archives" section to download legacy '
+    "versions. Licence: Etalab 2.0 Download. Version 202211. no registration, "
+    "no key, no paid tier; free direct download under Etalab 2.0. Anonymous "
+    "HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in "
+    "redirect. Document 04's former presentation.asp URL returned HTTP 404. "
+    "Activation remains unconfirmed for country keys, units, coverage, "
+    "schema, rows, members, year selection, digits and exact bounds; no fetch "
+    "host is admitted.",
 }
 
 
@@ -259,6 +389,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(p92) == 1
     assert p92[0]["row_count_min"] == 1142
     assert p92[0]["row_count_max"] == 1142
+    baci = [row for row in rows if row["key"] == BACI_ROW]
+    assert len(baci) == 1
+    assert baci[0]["skip_reason"] == ""
+    assert baci[0]["row_count_min"] == BACI_ROWS
+    assert baci[0]["row_count_max"] == BACI_ROWS
+    assert baci[0]["basis_note"] == BACI_BASIS_NOTE
     cweb = [row for row in rows if row["key"] == CWEB_ROW]
     assert len(cweb) == 1
     assert cweb[0]["caveat_keys"] == CWEB_CAVEAT_KEYS
@@ -274,6 +410,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1
         assert matches[0]["licence_id"] == licence
         matches[0]["licence_id"] = ""
+    gravity = [row for row in rows if row["key"] == GRAV_ROW]
+    assert len(gravity) == 1
+    for field, value in GRAV_REVIEWED.items():
+        assert gravity[0][field] == value
+    gravity[0].update(GRAV_BASE)
     rows = [
         dict(
             item,
@@ -286,6 +427,15 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         for item in rows
     ]
     assert sum(_glfill_confirmed(row) for row in rows) == 40
+    geob = [row for row in rows if row["key"] == "bnd_geob"]
+    assert len(geob) == 1
+    assert geob[0]["release_tables"] == []
+    geob[0]["release_tables"] = ["zone"]
+    for key in TRADE_RECONCILIATION_KEYS:
+        matches = [item for item in rows if item["key"] == key]
+        assert len(matches) == 1, key
+        assert matches[0]["reconciliation"] == "none", key
+        matches[0]["reconciliation"] = "open"
     restored = [
         {
             field: value
@@ -301,6 +451,14 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
                 if item["key"] == P86_ROW
                 else dict(item, row_count_min=1162, row_count_max=1162)
                 if item["key"] == P92_ROW
+                else dict(
+                    item,
+                    skip_reason="baci_metadata_unconfirmed",
+                    row_count_min=None,
+                    row_count_max=None,
+                    basis_note=BACI_BASE_BASIS_NOTE,
+                )
+                if item["key"] == BACI_ROW
                 else dict(item, caveat_keys=[])
                 if item["key"] == CWEB_ROW or item["key"] in ABSENCE_CAVEAT_KEYS
                 else dict(item, cell_units="unconfirmed", doi_confirmed=False)

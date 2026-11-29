@@ -1,3 +1,5 @@
+# First-read identities are publisher-declared Dataverse file IDs, sizes and MD5 checksums read by the lead on 2026-11-29.
+# They come from International Trade Data (HS, 92), version 18, and Classifications Data, version 12, both CC0 1.0.
 # Access and licence are read; technical download metadata remains pending.
 # Two finished grains are named. Neither file is fetched and neither measure is rebuilt.
 config_version: atlas-v1
@@ -12,6 +14,70 @@ reviewed_urls:
 - https://dataverse.harvard.edu/dataverse/atlas
 - https://dataverse.harvard.edu/api/dataverses/atlas/contents
 - https://dataverse.harvard.edu/api/access/datafile/13685113
+- https://dataverse.harvard.edu/api/access/datafile/13685115
+- https://dataverse.harvard.edu/api/access/datafile/13685106
+- https://dataverse.harvard.edu/api/access/datafile/13685108
+- https://dataverse.harvard.edu/api/access/datafile/13685120
+- https://dataverse.harvard.edu/api/access/datafile/13685118
+- https://dataverse.harvard.edu/api/access/datafile/13809180
+- https://dataverse.harvard.edu/api/access/datafile/13438093
+- https://dataverse.harvard.edu/api/access/datafile/13438091
+first_read_storage_host: dvn-cloud-iqss.s3.amazonaws.com
+first_read_files:
+  - name: hs92_country_product_year_6.csv
+    role: grain
+    grain: country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685115
+    bytes: 1014979406
+    md5: 1a4d55307e5b30bbdcfade17a24f680c
+  - name: hs92_country_country_product_year_6_1995_1999.csv
+    role: grain
+    grain: country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685106
+    bytes: 1940426282
+    md5: 20af51028928e4797a10a408019d81a4
+  - name: hs92_country_country_product_year_6_2000_2009.csv
+    role: grain
+    grain: country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685108
+    bytes: 4637596778
+    md5: 8dfb0c1877dd1de2923ed1644507379d
+  - name: hs92_country_country_product_year_6_2010_2019.csv
+    role: grain
+    grain: country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685120
+    bytes: 5595000168
+    md5: 6addcac41be6dd5ad62682a443347b13
+  - name: hs92_country_country_product_year_6_2020_2024.csv
+    role: grain
+    grain: country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685118
+    bytes: 2855413820
+    md5: 5ebf020c25720532232354d81e34a7fe
+  - name: hs92_data_dictionary.csv
+    role: data_dictionary
+    grain: country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685113
+    bytes: 3257
+    md5: 8416d43f7cc94b583750554d8d3515d6
+  - name: location_country.csv
+    role: country_dictionary
+    grain: country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13809180
+    bytes: 9677
+    md5: 9cc1c0eb7624f2a32d55b6dec1b6b21a
+  - name: product_hs92.csv
+    role: product_dictionary
+    grain: country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13438093
+    bytes: 837108
+    md5: c4a7dc2bbb9f6711b99bd983dc610d79
+  - name: classification_data_dictionary.csv
+    role: classification_dictionary
+    grain: country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13438091
+    bytes: 2917
+    md5: 1314bdc67b7d85d1fe82f61eaeef132b
 publisher: Harvard Growth Lab
 page: https://atlas.hks.harvard.edu/data-downloads
 page_sha256: c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b

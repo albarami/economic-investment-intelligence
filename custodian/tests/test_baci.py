@@ -253,7 +253,7 @@ def test_baci_documented_contract():
     assert complete(catalogue + section)
     assert not complete((catalogue + section).replace("`member_sha256`", "missing"))
     assert not complete(
-        (catalogue + section).replace("total_digits: 18", "total_digits: 17")
+        (catalogue + section).replace("total_digits: 19", "total_digits: 17")
     )
 
 

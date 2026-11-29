@@ -69,7 +69,17 @@ def _hold(cache: Path, entry: Entry, **changes: object) -> str:
 @pytest.fixture
 def world(tmp_path: Path) -> World:
     registry = tmp_path / "registry.yaml"
-    rows = [_registry_row(key) for key in (*CHECK_KEYS, EXTRA)]
+    rows = [
+        _registry_row(key)
+        for key in (
+            *CHECK_KEYS,
+            EXTRA,
+            "bnd_geob",
+            "sec_hr_comp_occ",
+            "util_water",
+            "hotel_segment",
+        )
+    ]
     for row in rows:
         if row["source_id"] in {"places_ovt", "bldg_ovt"}:
             row["refetch"] = dict(
@@ -515,4 +525,15 @@ def test_failed_repeat_preserves_existing_reissue(
     assert command.main([str(world[0]), str(output), "--registry", str(world[1])]) == 1
     assert "result=refused:reissue_unverified" in capsys.readouterr().out
     assert not output.exists()
+    assert _tree(world[0]) == before
+
+
+@pytest.mark.parametrize("mode", ["write", "--check"])
+def test_registry_invalid_both_modes(world: World, tmp_path: Path, mode: str) -> None:
+    world[1].write_text("sources: wrong")
+    before = _tree(world[0])
+    result = _run(world, "--check" if mode == "--check" else tmp_path / "proposal.json")
+    assert result.returncode == 2
+    assert "refused=registry_invalid" in result.stdout
+    assert "Traceback" not in result.stderr
     assert _tree(world[0]) == before

@@ -1,12 +1,11 @@
-# Access and licence are read; technical download metadata remains pending.
-# Bounds of zero with bound_origin pending cannot activate a download.
-# Fixture digit limits are an ASSUMPTION recorded in the source note, not here.
+# Identity and coverage measured by the lead first read of 2026-11-29.
+# Lead first read 2026-11-29, record SHA-256 cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f; publisher documentation Gravity_documentation.pdf SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53, pages 13 to 15 and variable list.
 config_version: gravity-v1
 method_version: v1
 source_version: '202211'
 access: visitor
-confirmed: false
-bound_origin: pending
+confirmed: true
+bound_origin: source_evidence
 reviewed_urls:
 - https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8
 - https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip
@@ -14,21 +13,334 @@ reviewed_urls:
 publisher: CEPII
 page: https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8
 page_sha256: 7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6
-attribution: 'CEPII, Gravity, version 202211, Licence: Etalab 2.0; publisher page read 2026-11-21.'
-evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Rows, members, year selection, digits and bounds remain pending.'
+attribution: 'CEPII, Gravity, version 202211, Licence: Etalab 2.0; publisher page read 2026-11-21. Lead first read 2026-11-29, record SHA-256 cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f; publisher documentation Gravity_documentation.pdf SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53, pages 13 to 15 and variable list.'
+evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of Gravity_csv_V202211.zip returned HTTP 200 with no sign-in redirect. Lead first read 2026-11-29, record SHA-256 cd5757fcd0c797837680bc0ec8a0421d1f8fd8a9beb4784070be64ff344aec2f; publisher documentation Gravity_documentation.pdf SHA-256 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53, pages 13 to 15 and variable list.'
 licence_words: 'Licence: Etalab 2.0'
-hs_revision: ""
+hs_revision: not_applicable
 publisher_mapping: pending
-qatar_key: ""
-country_width: 1
-period_first: 1
-period_last: 1
-year_selection: pending
-archive_bytes: [0, 0]
-raw_rows: [0, 0]
-member_count: [0, 0]
-publisher_sha256: ""
-flag_tokens: ["0", "1"]
-flag_missing: []
-measures: []
-members: []
+qatar_key: QAT
+period_first: 1948
+period_last: 2021
+year_selection: native
+archive_bytes:
+- 206_707_748
+- 206_707_748
+raw_rows:
+- 4699296
+- 4699296
+member_count:
+- 12
+- 12
+publisher_sha256: ''
+first_read_url: https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip
+first_read_bytes: 206_707_748
+first_read_sha256: 7ffea0510a536587f2f9295bbafef4a312a36b366acc256eb6d9770fe35e44b1
+flag_tokens:
+- '0'
+- '1'
+flag_missing:
+- ''
+measures:
+- name: distance
+  total_digits: 5
+  fractional_digits: 0
+  signed: false
+  missing:
+  - ''
+  unit: km
+  exponent: none
+- name: gdp_origin
+  total_digits: 14
+  fractional_digits: 3
+  signed: false
+  missing:
+  - ''
+  unit: current thousands of US dollars
+  exponent: nonnegative
+- name: gdp_destination
+  total_digits: 14
+  fractional_digits: 3
+  signed: false
+  missing:
+  - ''
+  unit: current thousands of US dollars
+  exponent: nonnegative
+members:
+- name: Countries_V202211.csv
+  kind: country
+  year: null
+  bytes:
+  - 14954
+  - 14954
+  rows:
+  - 252
+  - 252
+  sha256: c51461087676aae357a47f0123a2e50b22c3ead54906f62f4fc18338c144fefb
+  header:
+  - country_id
+  - iso3
+  - iso3num
+  - country
+  - countrylong
+  - first_year
+  - last_year
+  - countrygroup_iso3
+  - countrygroup_iso3num
+  - iso2
+  - heg_iso3_2020
+  - heg_iso3num_2020
+  columns:
+    country_id: country_code
+    country: source_name
+- name: Gravity_V202211.csv
+  kind: bilateral
+  year: null
+  bytes:
+  - 1_251_418_200
+  - 1_251_418_200
+  rows:
+  - 4699296
+  - 4699296
+  sha256: c5611acb52288c537786dda86f2c3319cdd04cc94e8c9328dde936510a17c739
+  header:
+  - year
+  - country_id_o
+  - country_id_d
+  - iso3_o
+  - iso3_d
+  - iso3num_o
+  - iso3num_d
+  - country_exists_o
+  - country_exists_d
+  - gmt_offset_2020_o
+  - gmt_offset_2020_d
+  - distw_harmonic
+  - distw_arithmetic
+  - distw_harmonic_jh
+  - distw_arithmetic_jh
+  - dist
+  - main_city_source_o
+  - main_city_source_d
+  - distcap
+  - contig
+  - diplo_disagreement
+  - scaled_sci_2021
+  - comlang_off
+  - comlang_ethno
+  - comcol
+  - col45
+  - legal_old_o
+  - legal_old_d
+  - legal_new_o
+  - legal_new_d
+  - comleg_pretrans
+  - comleg_posttrans
+  - transition_legalchange
+  - comrelig
+  - heg_o
+  - heg_d
+  - col_dep_ever
+  - col_dep
+  - col_dep_end_year
+  - col_dep_end_conflict
+  - empire
+  - sibling_ever
+  - sibling
+  - sever_year
+  - sib_conflict
+  - pop_o
+  - pop_d
+  - gdp_o
+  - gdp_d
+  - gdpcap_o
+  - gdpcap_d
+  - pop_source_o
+  - pop_source_d
+  - gdp_source_o
+  - gdp_source_d
+  - gdp_ppp_o
+  - gdp_ppp_d
+  - gdpcap_ppp_o
+  - gdpcap_ppp_d
+  - pop_pwt_o
+  - pop_pwt_d
+  - gdp_ppp_pwt_o
+  - gdp_ppp_pwt_d
+  - gatt_o
+  - gatt_d
+  - wto_o
+  - wto_d
+  - eu_o
+  - eu_d
+  - fta_wto
+  - fta_wto_raw
+  - rta_coverage
+  - rta_type
+  - entry_cost_o
+  - entry_cost_d
+  - entry_proc_o
+  - entry_proc_d
+  - entry_time_o
+  - entry_time_d
+  - entry_tp_o
+  - entry_tp_d
+  - tradeflow_comtrade_o
+  - tradeflow_comtrade_d
+  - tradeflow_baci
+  - manuf_tradeflow_baci
+  - tradeflow_imf_o
+  - tradeflow_imf_d
+  columns:
+    year: year
+    country_id_o: origin_code
+    country_id_d: destination_code
+    distw_harmonic: distance
+    contig: contig
+    comlang_off: common_language
+    col_dep_ever: colonial_link
+    fta_wto: trade_agreement
+    gdp_o: gdp_origin
+    gdp_d: gdp_destination
+- name: Label_gdp_source_d_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 65
+  - 65
+  rows:
+  - 3
+  - 3
+  sha256: 4f3eb774becc9d0bb072e63ad06099aef03e620bd117ff31fb9127ebe1ac8276
+  header:
+  - gdp_source_d
+  - gdp_source_d_lbl
+  columns: {}
+- name: Label_gdp_source_o_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 65
+  - 65
+  rows:
+  - 3
+  - 3
+  sha256: fc6a77a5f1b8b50164d22d69380b93e3d571e25300a833b81fd2c192551b7033
+  header:
+  - gdp_source_o
+  - gdp_source_o_lbl
+  columns: {}
+- name: Label_legal_new_d_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 59
+  - 59
+  rows:
+  - 5
+  - 5
+  sha256: 3de5c70d091cd8b1b1c1cecf28587ef28d24bb385168e8d563a0db0049f2fc48
+  header:
+  - legal_new_d
+  - legal_new_d_lbl
+  columns: {}
+- name: Label_legal_new_o_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 59
+  - 59
+  rows:
+  - 5
+  - 5
+  sha256: ca2d9be719b1947eccc2d941cca19188a89dfcb19d8b3f4b2c196066747815b3
+  header:
+  - legal_new_o
+  - legal_new_o_lbl
+  columns: {}
+- name: Label_legal_old_d_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 59
+  - 59
+  rows:
+  - 5
+  - 5
+  sha256: 7f2dde5a68d0e433cc8903fd732cdc852636c9ad9a756d05a5f97a31a5e1696b
+  header:
+  - legal_old_d
+  - legal_old_d_lbl
+  columns: {}
+- name: Label_legal_old_o_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 59
+  - 59
+  rows:
+  - 5
+  - 5
+  sha256: 12e4aefda1928673bae1f97ecc152400949056b9287ca17b76b61a40ec374ae2
+  header:
+  - legal_old_o
+  - legal_old_o_lbl
+  columns: {}
+- name: Label_pop_source_d_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 65
+  - 65
+  rows:
+  - 3
+  - 3
+  sha256: 9657861621597360baf1c391c1a420c78f9d1692266246c0eb75882971c88369
+  header:
+  - pop_source_d
+  - pop_source_d_lbl
+  columns: {}
+- name: Label_pop_source_o_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 65
+  - 65
+  rows:
+  - 3
+  - 3
+  sha256: feed4361a2bd866c36edf60b11ca7eae135a7c44843da60372ad136ad25c5140
+  header:
+  - pop_source_o
+  - pop_source_o_lbl
+  columns: {}
+- name: Label_rta_coverage_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 72
+  - 72
+  rows:
+  - 3
+  - 3
+  sha256: 2cfe090f22f7b2da341cf8fe4decd073bcbd8cc88ddd0b6492446d290ceebb18
+  header:
+  - rta_coverage
+  - rta_coverage_lbl
+  columns: {}
+- name: Label_rta_type_V202211.csv
+  kind: inventory
+  year: null
+  bytes:
+  - 81
+  - 81
+  rows:
+  - 6
+  - 6
+  sha256: 565df2b946710e48fe95dfc5acc49e3a431fac04471af9387d152cf634c133e0
+  header:
+  - rta_type
+  - rta_type_lbl
+  columns: {}
+country_widths:
+- 3
+- 5

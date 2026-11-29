@@ -71,6 +71,8 @@ class Production:
     pin_pending_reason: str = ""
     selected: dict[str, str] = field(default_factory=dict)
     receipts: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # The selection resolved by this read and its independently verified body hash.
+    selection_reads: dict[str, tuple[str, str]] = field(default_factory=dict)
     tables: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     table_sources: dict[str, set[str]] = field(default_factory=dict)
     source_tables: dict[str, list[str]] = field(default_factory=dict)
@@ -132,6 +134,7 @@ class Production:
             self.source_tables.clear()
             self.table_sources.clear()
             self.receipts.clear()
+            self.selection_reads.clear()
             self.selected.clear()
             self.audit.clear()
             self.frame_result = None
@@ -250,6 +253,8 @@ class Production:
             source_cache, entry, digest=digest, decode=decode
         )
         self.receipts[entry.key] = receipt
+        # read_cached has verified this receipt against the selected snapshot.
+        self.selection_reads[entry.key] = (digest, str(receipt["sha256"]))
         if standard_json:
             return json.loads(
                 read_snapshot(local(source_cache, entry.key), digest).body
@@ -434,6 +439,7 @@ class Production:
             ):
                 raise AssemblyError("assembly_lineage_missing")
             self.receipts[entry.key] = snapshot.sidecar
+            self.selection_reads[entry.key] = (selected[entry.key], snapshot.sha256)
             if is_own_run_entry(entry):
                 assert confirmation is not None
                 completion_evidence(confirmation, entry, snapshot.sidecar)
@@ -449,7 +455,7 @@ class Production:
                 evidence_identity = selected.get(entry.key + "/evidence")
                 if evidence_identity is None:
                     raise AssemblyError("assembly_investment_review_missing")
-                read_investment(self, entry, selected[entry.key], evidence_identity)
+                read_investment(self, entry, snapshot.sha256, evidence_identity)
         self.selected = selected
         from .investment_build import page_public_totals
 
@@ -936,6 +942,10 @@ class Production:
                 if source["sha256"] != snapshot.sha256:
                     raise AssemblyError("assembly_lineage_missing")
                 self.receipts[entry.key] = snapshot.sidecar
+                self.selection_reads[entry.key] = (
+                    self.selected[entry.key],
+                    snapshot.sha256,
+                )
                 keys.append(entry.key)
             rows = list(envelope["rows"])
             sources = list(envelope["row_sources"])

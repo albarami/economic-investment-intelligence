@@ -41,7 +41,12 @@ def source_lineage(
     rows = []
     for key in sorted(keys):
         receipt = build.receipts[key]
-        if build.selected.get(key) != receipt.get("sha256"):
+        read = build.selection_reads.get(key)
+        if (
+            read is None
+            or build.selected.get(key) != read[0]
+            or receipt.get("sha256") != read[1]
+        ):
             raise AssemblyError("pin_lineage_selection_mismatch")
         rows.append(
             {

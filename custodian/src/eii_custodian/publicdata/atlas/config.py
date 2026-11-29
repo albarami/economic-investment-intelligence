@@ -246,6 +246,28 @@ class Download:
 
 
 @dataclass(frozen=True)
+class FirstReadFile:
+    name: str
+    role: str
+    grain: str
+    url: str
+    bytes: int
+    md5: str
+
+    @classmethod
+    def load(cls, value: object) -> FirstReadFile:
+        row = mapping(value, {field.name for field in fields(cls)})
+        return cls(
+            text(row["name"]),
+            text(row["role"]),
+            text(row["grain"]),
+            text(row["url"]),
+            integer(row["bytes"]),
+            text(row["md5"]),
+        )
+
+
+@dataclass(frozen=True)
 class Config:
     config_version: str
     method_version: str
@@ -255,6 +277,8 @@ class Config:
     bound_origin: str
     finished_only: bool
     reviewed_urls: tuple[str, ...]
+    first_read_storage_host: str
+    first_read_files: tuple[FirstReadFile, ...]
     publisher: str
     page: str
     page_sha256: str
@@ -280,6 +304,11 @@ class Config:
         require(type(row["finished_only"]) is bool, "configuration_type")
         confirmed = cast(bool, row["confirmed"])
         require(row["finished_only"] is True, "rebuild_refused")
+        first_read_value = row["first_read_files"]
+        require(isinstance(first_read_value, list), "configuration_type")
+        first_read_files = tuple(
+            FirstReadFile.load(item) for item in cast(list[object], first_read_value)
+        )
         downloads_value = row["downloads"]
         require(isinstance(downloads_value, list), "configuration_type")
         downloads = tuple(
@@ -292,6 +321,8 @@ class Config:
             Measure.load(item) for item in cast(list[object], measures_value)
         )
         kw: dict[str, object] = {
+            "first_read_files": first_read_files,
+            "first_read_storage_host": text(row["first_read_storage_host"], empty=True),
             "confirmed": confirmed,
             "finished_only": True,
             "downloads": downloads,

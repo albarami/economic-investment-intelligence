@@ -103,6 +103,7 @@ def configuration():
         "total_digits": 18,
         "fractional_digits": 6,
         "publisher_sha256": "",
+        "first_read_sha256": "",
         "members": [
             {
                 "name": name,

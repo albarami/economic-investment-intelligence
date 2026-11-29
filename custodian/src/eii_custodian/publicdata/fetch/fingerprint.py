@@ -115,6 +115,7 @@ INPUT_PARTITION: Mapping[
         "atlas.yaml": "shared fetch-pass",
         "baci.yaml": "shared fetch-pass",
         "benchmarks.yaml": "shared fetch-pass",
+        "comtrade_first_read.yaml": "shared fetch-pass",
         "gravity.yaml": "shared fetch-pass",
         "height_rules.yaml": "post-loop-only",
         "investment_pages.yaml": "shared fetch-pass",

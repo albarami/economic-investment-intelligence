@@ -97,7 +97,7 @@ def load_support(
     frame_body = (cache / MUNICIPALITY_OUTPUT).read_bytes()
     payload = json.loads(frame_body.decode("utf-8"))
     if not isinstance(payload, dict) or payload.get("upstream_sha256") != {
-        key: selected[key] for key in SUPPORT_KEYS[1:]
+        key: sources[key]["sha256"] for key in SUPPORT_KEYS[1:]
     }:
         raise ValueError("supporting provenance frame inputs differ")
     if tuple(municipalities) != parse_frame_municipalities(payload):

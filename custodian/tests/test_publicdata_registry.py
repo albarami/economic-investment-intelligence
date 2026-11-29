@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import re
+from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -28,6 +30,54 @@ from eii_custodian.publicdata.fetch.registry import (
     registry_path,
 )
 from eii_custodian.publicdata.fetch.seam import SCAN_ROOTS, opener_hits, scan_tree
+from eii_custodian.publicdata.series.reconcile import R1_SOURCES, R2_SOURCES
+
+
+def _open_reconciliation_offenders(
+    entries: Iterable[Entry], allowed: frozenset[str]
+) -> list[str]:
+    return sorted(
+        entry.key
+        for entry in entries
+        if entry.reconciliation == "open" and entry.source_id not in allowed
+    )
+
+
+def test_open_reconciliation_is_reserved_for_oi03_sources() -> None:
+    offenders = _open_reconciliation_offenders(load_registry(), R1_SOURCES | R2_SOURCES)
+    assert offenders == [], offenders
+
+
+def test_open_reconciliation_controls() -> None:
+    entry = load_registry()[0]
+    allowed = R1_SOURCES | R2_SOURCES
+    affected = replace(
+        entry,
+        key="invented_affected",
+        source_id=sorted(R2_SOURCES)[0],
+        reconciliation="open",
+    )
+    unrelated = replace(
+        entry,
+        key="invented_unrelated",
+        source_id="invented_source",
+        reconciliation="open",
+    )
+    assert _open_reconciliation_offenders([affected], allowed) == []
+    assert _open_reconciliation_offenders([unrelated], allowed) == [
+        "invented_unrelated"
+    ]
+    for state in (
+        "resolved:0025-reconciliation-of-restaurant-and-wage-figures",
+        "none",
+    ):
+        assert (
+            _open_reconciliation_offenders(
+                [replace(unrelated, reconciliation=state)], allowed
+            )
+            == []
+        )
+
 
 FAMILY_COUNTS = {
     "prop_resi_units": 1,
@@ -1144,12 +1194,12 @@ def test_cache_path_is_gitignored(tmp_path: Path) -> None:
 
 
 def test_baci_registry_pending_and_nightly_policy() -> None:
-    """BACI's page is read; archive metadata remains pending and nightly eligible."""
+    """BACI has measured row counts and remains nightly eligible."""
     from dataclasses import replace
 
     entries = load_registry()
     baci = next(entry for entry in entries if entry.source_id == "cepii_baci")
-    assert baci.skip_reason == "baci_metadata_unconfirmed"
+    assert baci.skip_reason == ""
     assert baci.commit_allowed is False
     assert baci.url == (
         "https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip"
@@ -1168,7 +1218,7 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
     assert baci.terms_read_on == "2026-11-20"
     assert baci.extension == "zip"
     assert (baci.period_first, baci.period_last) == ("2017", "2024")
-    # Supplied archive reading confirms the native header, but no row counts.
+    # Supplied first read confirms the native header and measured row counts.
     assert baci.columns == (
         ("t", "integer"),
         ("i", "string"),
@@ -1177,9 +1227,12 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         ("v", "number"),
         ("q", "number"),
     )
-    assert baci.row_count_min is baci.row_count_max is None
+    assert baci.row_count_min == baci.row_count_max == 89_207_221
     assert baci.period_field == "t"
-    assert "row counts remain pending" in baci.basis_note
+    assert (
+        "be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674"
+        in baci.basis_note
+    )
     assert "publisher-link target" in baci.basis_note
     assert nightly_blocked([replace(baci, skip_reason="")], ("cepii_baci",)) == ()
 
@@ -1258,14 +1311,23 @@ def test_gravity_and_atlas_registry_pending_and_nightly_policy() -> None:
         "atlas_complexity": "https://atlas.hks.harvard.edu/data-downloads",
     }
     for source_id, reason in (
-        ("cepii_gravity", "gravity_metadata_unconfirmed"),
+        ("cepii_gravity", ""),
         ("atlas_complexity", "atlas_metadata_unconfirmed"),
     ):
         row = next(entry for entry in entries if entry.source_id == source_id)
         assert row.skip_reason == reason
         assert row.commit_allowed is False
         assert row.nightly_live_fetch is True
-        assert row.url == ""
+        if source_id == "cepii_gravity":
+            assert (
+                row.url
+                == "https://www.cepii.fr/DATA_DOWNLOAD/gravity/data/Gravity_csv_V202211.zip"
+            )
+            assert row.fetch_host == "www.cepii.fr"
+            assert row.row_count_min == row.row_count_max == 4_699_296
+            assert (row.period_first, row.period_last) == ("1948", "2021")
+        else:
+            assert row.url == ""
         assert row.landing_url == row.terms_url == pages[source_id]
         assert row.terms_read_on == "2026-11-21"
         assert "no registration, no key, no paid tier" in row.basis_note

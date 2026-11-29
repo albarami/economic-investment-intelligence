@@ -1,14 +1,11 @@
-# Supplied lead readings of 2026-11-20; no archive fetched here.
-# Exact byte bounds and native headers are reviewed; row counts are unknown.
-# Still unconfirmed: target/country representation, missing-quantity tokens,
-# decimal limits and first-fetch bounded row accounting.
-# Decimal limits and country_width below remain fixture assumptions.
+# Lead first read of 2026-11-29 measured counts, hashes, code lengths and decimal limits.
+# The held Readme states units; the valuation basis is unpublished.
 config_version: baci-v1
 method_version: v1
 source_version: '202601'
 hs_revision: HS17
 access: visitor
-confirmed: false
+confirmed: true
 reviewed_urls:
 - https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37
 - https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip
@@ -22,25 +19,28 @@ evidence: 'Lead publisher-page and byte-range archive readings, 2026-11-20; arch
   document 04 BACI pending identity and coverage (S2-T24). This is an inventory evidence
   digest, not an archive checksum. Lead access reading 2026-11-21: no registration,
   no key, no paid tier; free direct download under Etalab 2.0. Anonymous HEAD of the
-  reviewed archive returned HTTP 200 with no redirect to a sign-in page.'
-qatar_key: ''
-country_width: 1
+  reviewed archive returned HTTP 200 with no redirect to a sign-in page. Lead first
+  read of 2026-11-29: record SHA-256 be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674;
+  archive SHA-256 16aaa22d3b000cc87744c2c28ac97ce44394c3adf315ec259451d5bb4fcae609.'
+qatar_key: '634'
+country_width: 3
 product_width: 6
 value_unit: thousand USD
 quantity_unit: metric tons
 currency: USD
 valuation_basis: unknown
 reconciliation: unknown
-missing_quantity: []
+missing_quantity: ['']
 period_first: 2_017
 period_last: 2_024
 archive_bytes:
 - 794_583_540
 - 794_583_540
-raw_rows: null
-total_digits: 18
-fractional_digits: 6
+raw_rows: [89_207_221, 89_207_221]
+total_digits: 19
+fractional_digits: 18
 publisher_sha256: ''
+first_read_sha256: 16aaa22d3b000cc87744c2c28ac97ce44394c3adf315ec259451d5bb4fcae609
 members:
 - name: BACI_HS17_Y2017_V202601.csv
   kind: trade
@@ -48,8 +48,8 @@ members:
   bytes:
   - 324_485_600
   - 324_485_600
-  rows: null
-  sha256: ''
+  rows: [9_948_845, 9_948_845]
+  sha256: 86c1cd3f5e3bc20f96e228794dfcdbd321b4769f6f7448e49aece0d5b35eac21
   columns: &id001
     t: year
     i: exporter_code
@@ -73,8 +73,8 @@ members:
   bytes:
   - 352_137_922
   - 352_137_922
-  rows: null
-  sha256: ''
+  rows: [10_802_500, 10_802_500]
+  sha256: c304d6e7b1a79b19677f26aec482d1deb0a2666ddaec4e1263986633319a831c
   columns: *id001
   header:
   - t
@@ -92,8 +92,8 @@ members:
   bytes:
   - 365_060_090
   - 365_060_090
-  rows: null
-  sha256: ''
+  rows: [11_210_131, 11_210_131]
+  sha256: ba60dbeed20fa6037ff38be7a74debcd7cefe85cc1550efc574ea7e56dc2f1bf
   columns: *id001
   header:
   - t
@@ -111,8 +111,8 @@ members:
   bytes:
   - 357_505_759
   - 357_505_759
-  rows: null
-  sha256: ''
+  rows: [10_985_158, 10_985_158]
+  sha256: 9a804a0019dfe7486f8c74f56d7baba19204ef0fa5d31296b264810965ba6e6c
   columns: *id001
   header:
   - t
@@ -130,8 +130,8 @@ members:
   bytes:
   - 377_609_211
   - 377_609_211
-  rows: null
-  sha256: ''
+  rows: [11_598_685, 11_598_685]
+  sha256: 54d00ee06d28227c9d764b4441f88a8df5a7588557ebd9865ab9dcf30afe1d19
   columns: *id001
   header:
   - t
@@ -149,8 +149,8 @@ members:
   bytes:
   - 380_985_070
   - 380_985_070
-  rows: null
-  sha256: ''
+  rows: [11_703_117, 11_703_117]
+  sha256: 56b005ad55ac5cd5e7090d59383e41b2ac9163a76cfd2870a042439568e80f82
   columns: *id001
   header:
   - t
@@ -168,8 +168,8 @@ members:
   bytes:
   - 382_952_885
   - 382_952_885
-  rows: null
-  sha256: ''
+  rows: [11_781_215, 11_781_215]
+  sha256: 2b1b02bad6e757c51e7549fd1ac0b43755a7559c1b1cc522eaac139637fd09fe
   columns: *id001
   header:
   - t
@@ -187,8 +187,8 @@ members:
   bytes:
   - 363_762_242
   - 363_762_242
-  rows: null
-  sha256: ''
+  rows: [11_177_570, 11_177_570]
+  sha256: 0868376cd16254665e9465fd3c0ced479165c363d87cd605a2c4a50633e6e6fa
   columns: *id001
   header:
   - t
@@ -206,8 +206,8 @@ members:
   bytes:
   - 598_831
   - 598_831
-  rows: null
-  sha256: ''
+  rows: [5_384, 5_384]
+  sha256: 4abb74d330c3a1969ccfc4652e6ef849963980d55e45ad768eb54a32747efd5e
   columns:
     code: hs_code
     description: source_description
@@ -223,8 +223,8 @@ members:
   bytes:
   - 5_346
   - 5_346
-  rows: null
-  sha256: ''
+  rows: [238, 238]
+  sha256: c6892f28bea23d689b29b074d299cea7f5196c708b03026fbe419fa4ecb4e820
   columns:
     country_code: country_code
     country_name: source_name
@@ -245,7 +245,7 @@ members:
   - 571
   - 571
   rows: null
-  sha256: ''
+  sha256: 156c8fe9d8582f24fdec5c43d912e3736dc515a6efd5cd04e513095a0db44c66
   columns: {}
   header: []
   compressed_bytes:

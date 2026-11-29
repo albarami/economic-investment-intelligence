@@ -13,7 +13,7 @@ Missing technical metadata keeps activation unconfirmed. A missing terms reading
 
 ## Confirmed mapping
 
-None. Field names in the tests are invented. The release columns are the contract in document 03, section 7.3, table `pub_comtrade_trade`. A production row copies each dimension from the response through the closed schema mapping. A dimension the answer does not hold is refused. A null source measure stays null only when the answer states null. The mapping stays unreviewed, and activation refuses, until the lead records the source schema. The chapter-to-product mapping is pending on the same terms: a product subdivision refuses activation until that reviewed mapping is recorded, and invented mappings appear only in fixtures. Measure and unit pairs come only from the reviewed mapping. No currency is converted.
+None. Field names are now measured from the held answers; the mapping stays unreviewed. The release columns are the contract in document 03, section 7.3, table `pub_comtrade_trade`. A production row copies each dimension from the response through the closed schema mapping. A dimension the answer does not hold is refused. A null source measure stays null only when the answer states null. The mapping stays unreviewed, and activation refuses, until the lead records the source schema. The chapter-to-product mapping is pending on the same terms: a product subdivision refuses activation until that reviewed mapping is recorded, and invented mappings appear only in fixtures. Measure and unit pairs come only from the reviewed mapping. No currency is converted.
 
 ## Limits
 
@@ -26,3 +26,7 @@ Only `scripts/commands/build_public.py` can read the two environment names, and 
 ## Failure text
 
 A failure names `un_comtrade`, the failed check, a canonical URL built from the allow-listed host and path and the closed selectors, and an endpoint id. Provider error text, redirect targets and header echoes are not written.
+
+## Offline first read
+
+The first-read stage admits only the reviewed answer identities in `custodian/publicdata/comtrade_first_read.yaml`, while the registry stays pending. It measures the held bytes offline and keeps verified bodies, receipts and a first-read record through the existing receipt helpers. It makes no request and publishes no manifest, table, selection, coverage file or ledger; policy and response mapping await separate review.

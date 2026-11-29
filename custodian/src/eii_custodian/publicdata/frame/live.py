@@ -32,6 +32,7 @@ from .joins import check_census_zones, join_districts, join_municipalities
 from .layers import COUNTS, layer_rows
 from .mapping import inspect_source
 from .measures import zone_measures
+from .muni_2025 import agreement_lines, published_boundaries
 from .population import population_rows
 from .raw import read_archive
 
@@ -253,6 +254,20 @@ def frame_grid(
     mapping, municipality_review = join_municipalities(
         frame["municipality"], frame["zone"], raw_layers["bnd_zone_2020"]
     )
+    muni = entries.get("bnd_muni_2025")
+    if muni is not None and not muni.skip_reason:
+        payload, receipt = read_cached(cache, muni, digest=selections.get(muni.key, ""))
+        published = published_boundaries(
+            payload,
+            read_csv(review / "municipality_names.csv"),
+            set(mapping.values()),
+        )
+        compared = [
+            replace(item, key=mapping[item.key], municipality_code=mapping[item.key])
+            for item in frame["municipality"]
+        ]
+        report.extend(agreement_lines(compared, published))
+        sources[muni.source_id] = receipt
     if output is not None:
         output.mkdir(parents=True, exist_ok=True)
         with (output / "municipality_names.csv").open(

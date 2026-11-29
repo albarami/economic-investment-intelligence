@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from functools import partial
@@ -19,13 +19,16 @@ from .assembly_sources import (
     PACK_IDENTITIES,
     SOURCE_COMPONENTS,
 )
-from .draw import Figure, reviewer_sheet
+from .confirm_s2_t19 import Binding, bind
+from .draw import EligibleFigures, Figure, reviewer_sheet
 from .fetch.bounded import file_hash
 from .fetch.registry import COLLECTED_FAMILIES
+from .gate_report import ConfirmationEvidence
 from .singles.families import _kind_ok
 
 if TYPE_CHECKING:
     from .assembly_adapters import Production
+    from .heights.model import Rules
 
 # Contract numeric measures only. Administrative coordinates, keys, source years
 # and counters never enter the draw. A new numeric field refuses until reviewed.
@@ -423,6 +426,13 @@ TEXT_FIELDS = TEXT_FIELDS | frozenset(
         "zoning_code",
     }
 )
+# Document 03 section 7.3. age_band is a label even when its text is numeric.
+# base_period is base-period text. group_code is a label. grid_key is a key.
+# people and index_value are measures; COUNT_FIELDS already holds non-integer
+# measures such as radiance, so the draw adds no kind.
+TEXT_FIELDS = TEXT_FIELDS | frozenset({"age_band", "base_period", "group_code"})
+ADMIN_FIELDS = ADMIN_FIELDS | frozenset({"grid_key"})
+COUNT_FIELDS = COUNT_FIELDS | frozenset({"people", "index_value"})
 
 NUMERIC_TEXT = re.compile(
     r"[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?|[-+]?(?:NaN|Infinity)",
@@ -542,6 +552,90 @@ def observed_periods(build: Production) -> dict[str, tuple[str | None, str | Non
     return periods
 
 
+def heights_manifest_matches(manifest: dict[str, Any], rules: Rules) -> bool:
+    """Compare the bound manifest with the writer's rules representation."""
+    from .heights.manifest import METHOD_ID
+
+    return (
+        manifest.get("method") == METHOD_ID
+        and manifest.get("storey_height_m")
+        == {"value": rules.storey_value, "basis": rules.basis, "label": rules.label}
+        and isinstance(manifest.get("errors"), dict)
+        and manifest.get("order") == rules.order
+    )
+
+
+def t19_evidence(
+    bindings: Sequence[Binding], receipts: Mapping[str, Mapping[str, object]]
+) -> ConfirmationEvidence:
+    """Check the bound rows against this run; count dispositions separately."""
+    kinds = ("receipt_bound", "skip_field", "own_run_pending", "refused")
+    counts = {kind: sum(row.disposition == kind for row in bindings) for kind in kinds}
+    keys = {
+        kind: [row.key for row in bindings if row.disposition == kind]
+        for kind in kinds
+        if kind != "receipt_bound"
+    }
+    stale = [
+        row.key
+        for row in bindings
+        if row.disposition == "receipt_bound"
+        and not (
+            row.sha256 == receipts.get(row.key, {}).get("sha256")
+            and row.retrieved_utc == receipts.get(row.key, {}).get("retrieved_utc")
+            and row.review_ref
+        )
+    ]
+    checked = (
+        bool(bindings)
+        and not stale
+        and all(
+            row.disposition == "receipt_bound"
+            or (
+                row.disposition in {"skip_field", "own_run_pending"}
+                and row.key not in receipts
+                and bool(row.reason)
+                and bool(row.review_ref)
+            )
+            for row in bindings
+        )
+    )
+    details: dict[str, object] = {
+        "counts": counts,
+        "keys": keys,
+        "stale_keys": stale,
+        "refusals": {
+            row.key: row.reason for row in bindings if row.disposition == "refused"
+        },
+        "skip_reasons": {
+            row.key: {"registered": row.registered_reason, "registry": row.reason}
+            for row in bindings
+            if row.disposition == "skip_field"
+        },
+    }
+    if counts["own_run_pending"]:
+        details["own_run_caveat"] = next(
+            row.caveat for row in bindings if row.disposition == "own_run_pending"
+        )
+    return ConfirmationEvidence(
+        "S2-T19",
+        tuple(row.key for row in bindings),
+        ("s2_t19_confirmation.yaml",),
+        {"confirmed": checked},
+        receipt_sha256={
+            row.key: row.sha256
+            for row in bindings
+            if row.disposition == "receipt_bound"
+        },
+        absence_reasons={
+            row.key: row.reason
+            for row in bindings
+            if row.disposition in {"skip_field", "own_run_pending"}
+        },
+        details=details,
+    )
+
+
 def gather_audit(build: Production) -> dict[str, Any]:
     from . import completeness as c
     from .confirm_s2_t13 import load_confirmation
@@ -608,6 +702,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         (build.root / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     )
     # Merely fetching a raw source never credits a release output.
+    periods = observed_periods(build)
     complete = c.check(
         entries=completeness_entries,
         pack=pack,
@@ -619,7 +714,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         cached_source_ids=tuple(p.name for p in build.cache.iterdir() if p.is_dir()),
         family_counts=FAMILY_COUNTS,
         component_keys=SOURCE_COMPONENTS,
-        observed_periods=observed_periods(build),
+        observed_periods=periods,
     )
     present = {row.source_id for row in build.entries}
     for source in sorted(c.REGISTER_IDS - present):
@@ -711,34 +806,19 @@ def gather_audit(build: Production) -> dict[str, Any]:
     t19_keys = tuple(row["key"] for row in t19_rows)
     if len(set(t19_keys)) != len(t19_keys):
         raise AssemblyError("assembly_confirmation_invalid")
-    t19_checked = bool(t19_keys) and all(
-        row.get("outcome") == "fetched"
-        and row.get("sha256") == build.receipts.get(row["key"], {}).get("sha256")
-        and row.get("retrieved_utc")
-        == build.receipts.get(row["key"], {}).get("retrieved_utc")
-        and row.get("review_ref")
-        for row in t19_rows
+    t19_bound = bind(
+        t19_rows,
+        build.entries,
+        build.receipts,
+        load_confirmation(build.review / "s2_t13_confirmation.yaml"),
     )
-    evidence.append(
-        ConfirmationEvidence(
-            "S2-T19",
-            t19_keys,
-            ("s2_t19_confirmation.yaml",),
-            {"confirmed": t19_checked},
-            receipt_sha256={
-                key: str(build.receipts[key]["sha256"])
-                for key in t19_keys
-                if key in build.receipts
-            },
-        )
-    )
+    evidence.append(t19_evidence(t19_bound, build.receipts))
     heights = _optional(build, "assembly/heights.json")
     height_keys = tuple(
         e.key for e in build.entries if e.source_id in {"bldg_3dglobfp", "bldg_wsf3d"}
     )
     checked_heights = heights.get("state") == "built"
     if checked_heights:
-        from .heights.manifest import METHOD_ID
         from .heights.model import HEIGHTS_RELATIVE, load_rules
 
         rules = load_rules(build.root / "custodian/publicdata/height_rules.yaml")
@@ -752,13 +832,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         manifest = read_object(
             build.cache.parent, HEIGHTS_RELATIVE + "/manifest.heights.json"
         )
-        checked_heights = (
-            manifest.get("method") == METHOD_ID
-            and manifest.get("storey_height_m")
-            == {"value": rules.storey_value, "basis": rules.basis, "label": rules.label}
-            and isinstance(manifest.get("errors"), dict)
-            and manifest.get("order") == list(rules.order)
-        )
+        checked_heights = heights_manifest_matches(manifest, rules)
     evidence.append(
         ConfirmationEvidence(
             "S2-T20",
@@ -827,7 +901,9 @@ def gather_audit(build: Production) -> dict[str, Any]:
             and entry.key in build.selected
         ):
             parsed = selected_page(build.cache, entry)
-            if parsed.sha256 != build.selected.get(entry.key):
+            if parsed.receipt_path.name.removesuffix(
+                ".meta.json"
+            ) != build.selected.get(entry.key):
                 raise AssemblyError("assembly_t29_refused")
             t29.append({"key": entry.key, "sha256": parsed.sha256})
     awards = build.receipts.get("awards_owner_scrape")
@@ -844,7 +920,9 @@ def gather_audit(build: Production) -> dict[str, Any]:
         "terms": terms_rows,
         "coverage": coverage_geography(build.entries, build.receipts, frozenset()),
         "oi03": oi03,
-        "confirmations": confirmations(evidence, build.entries, build.receipts),
+        "confirmations": confirmations(
+            evidence, build.entries, build.receipts, observed_periods=periods
+        ),
         "investment": _optional(build, "assembly/investment_capture.json"),
         "t29": t29,
         "regressions": {
@@ -941,7 +1019,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
 
     def reader(
         table: str, rows: list[dict[str, Any]], row_sources: list[str]
-    ) -> list[Figure]:
+    ) -> EligibleFigures:
         sources = build.table_sources.get(table, set())
         keys = sorted(sources)
         links = [
@@ -951,6 +1029,10 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
             }
             for source in keys
         ]
+        # One lineage string for the table. Selected figures copy it later.
+        inputs = json.dumps(links, sort_keys=True)
+        batch = EligibleFigures(table, inputs)
+        receipt_slots: dict[tuple[str, str, str, str], int] = {}
         family_entries: dict[
             tuple[str, str | None], list[tuple[str, dict[str, str]]]
         ] = {}
@@ -960,7 +1042,6 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     family_entries.setdefault((entry.source_id, entry.slug), []).append(
                         (entry.key, dict(entry.columns))
                     )
-        output = []
         for index, stored_row in enumerate(rows):
             row = json.loads(record_encoder().encode(stored_row))
             receipt = build.receipts[row_sources[index]]
@@ -1021,26 +1102,23 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                 except InvalidOperation:
                     raise AssemblyError("assembly_draw_value_invalid") from None
                 identity = table + ":" + str(index) + ":" + field
-                output.append(
-                    Figure(
-                        identity,
-                        str(receipt["source_id"]),
-                        str(receipt["fetch_url"]),
-                        "snapshot="
-                        + str(receipt["sha256"])
-                        + ";table="
-                        + table
-                        + ";row="
-                        + str(index)
-                        + ";field="
-                        + field
-                        + ";inputs="
-                        + json.dumps(links, sort_keys=True),
-                        str(value),
-                        kind,
-                    )
+                source_key = row_sources[index]
+                receipt_tuple = (
+                    source_key,
+                    str(receipt["source_id"]),
+                    str(receipt["fetch_url"]),
+                    str(receipt["sha256"]),
                 )
-        return output
+                slot = receipt_slots.get(receipt_tuple)
+                if slot is None:
+                    slot = batch.add_receipt(
+                        receipt_tuple[1],
+                        receipt_tuple[2],
+                        receipt_tuple[3],
+                    )
+                    receipt_slots[receipt_tuple] = slot
+                batch.add(identity, str(value), kind, slot)
+        return batch
 
     def lineage_signature(table: str) -> tuple[tuple[str, ...], ...]:
         return tuple(
@@ -1056,7 +1134,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
 
     signatures: dict[str, tuple[tuple[str, ...], ...]] = {}
     files: dict[str, tuple[str, str]] = {}
-    figures: dict[str, Sequence[Figure]] = {}
+    figures: dict[str, EligibleFigures] = {}
     exclusions: dict[str, dict[str, Any]] = {}
     previous_gazetteer: list[str] = []
     for phase in (

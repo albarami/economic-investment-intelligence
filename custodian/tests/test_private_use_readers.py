@@ -401,6 +401,7 @@ def _released_values(tmp_path: Path, row, side: dict[str, object]) -> list[objec
     build = SimpleNamespace(
         receipts={row.key: receipt}, entries=(row,), selected={row.key: identity}
     )
+    build.selection_reads = {row.key: (identity, snapshot.sha256)}
     found.append(method_pin_supplier._source_chain(build, row.key).licence)  # type: ignore[arg-type]
     found.append(section10._source(row, receipt).licence)
     found.append(section10._chain(row, receipt)["licence_id"])

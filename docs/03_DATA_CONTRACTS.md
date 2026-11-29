@@ -772,7 +772,7 @@ Public, keyed by `source_version`, `hs_revision`, `year`, `country_code`,
 (`pub_atlas_cpy_product`, `pub_atlas_cppy_product`), keyed with `grain` so the
 two files are not merged. Publisher country and product mappings stay
 `pending`. These contracts do not activate a live source (decision 0040 items
-3 and 4). S2-T26 receives the separate series.
+3 and 4). S2-T26 receives the separate series. Gravity inventory-only members are hashed and sized without CSV parsing, with their recorded row counts fixed by the pinned checksum; country keys admit the configured widths of three and five characters.
 
 #### Open-data family table contracts (S2-T19, decision 0064 item 29)
 
@@ -1040,8 +1040,9 @@ Product columns additionally hold `source_id` and `source_description`.
 Leading code zeros and accepted decimal text are preserved unchanged.
 For the exact native BACI headers recorded under document 04 **BACI pending identity and coverage (S2-T24)**, trade/product HS revision comes from the reviewed configuration. The native country ISO2 column is validated but not added to the release columns. The closed text member `Readme.txt` is byte-checked and hashed, without a row count. Unknown row counts stay null in pending configuration and cannot activate parsing; the first-fetch accounting path remains pending.
 
-ASSUMPTION pending the lead's dictionary reading: `total_digits: 18` and
-`fractional_digits: 6` for both value and quantity. Count every written digit,
+The lead's first read of 2026-11-29 measured `total_digits: 19` and
+`fractional_digits: 18` for both value and quantity. A country code is 1 to
+`country_width` characters and a product code exactly `product_width`. Count every written digit,
 including leading and trailing zeros. Accept unsigned ASCII fixed-point text
 only, no exponents, signs, whitespace, nonfinite text, floats or rounding.
 Declared missing quantity becomes null; zero stays present. Units are configured
@@ -1079,16 +1080,21 @@ of `country_code`, with the same measure and lineage columns. Dictionary rows
 record `grain`, `source_name` or `source_description`, and products also record
 `product_code`. The fixture schema is not the publisher's schema.
 
-ASSUMPTION pending the lead's reading: Gravity distance allows `total_digits: 9`
-and `fractional_digits: 3`; each GDP measure allows `total_digits: 16` and
-`fractional_digits: 4`; the Atlas finished measure allows `total_digits: 12`
-and `fractional_digits: 6` and may be signed. Count every written digit,
-including leading and trailing zeros. Gravity measures accept unsigned ASCII
-fixed-point text. The Atlas finished measure accepts an optional leading minus.
-Exponents, whitespace, nonfinite text, floats and rounding fail. A declared
-missing token becomes null; a written zero stays present. Units and the HS
-revision come from configuration. No concordance is inferred. A narrower year
-selection records the excluded years; it does not fill them.
+The lead's first read of 2026-11-29 measured Gravity distance limits of
+`total_digits: 5` and `fractional_digits: 0`, in km; each GDP measure allows
+`total_digits: 14` and `fractional_digits: 3`, in current thousands of US dollars.
+The publisher documentation supplies the units; the first-read record and
+its documentation digest are recorded in the Gravity configuration.
+Gravity measures accept unsigned ASCII decimal text; each GDP measure declares
+a non-negative exponent form, expanded exactly to plain decimal text and counted
+per measure in `exponent_expansions` before the shared digit checks. Negative
+exponents fail. The empty field is the declared missing token and becomes null;
+a written zero stays present. Count every written digit, including leading and
+trailing zeros. The Atlas finished measure retains `total_digits: 12` and
+`fractional_digits: 6` and may be signed with an optional leading minus.
+Undeclared exponents, whitespace, nonfinite text, floats and rounding fail.
+Units and the HS revision come from configuration. No concordance is inferred.
+A narrower year selection records the excluded years; it does not fill them.
 
 `contracts.read_selected` verifies the selected manifest, every finished
 archive and every output hash, then reparses before returning typed tables.
@@ -1098,8 +1104,8 @@ manifest hash, false commit flag and attribution. Lineage binds to
 `eii_custodian.publicdata.gravity.parse.parse_archive@v1` or
 `eii_custodian.publicdata.atlas.parse.parse_archives@v1`. Input class is
 `public`. Protected partition, measure, breakdown, family role and rules fields
-are null. No latest-file discovery is allowed. Live page, licence, version and
-host values remain pending the lead.
+are null. No latest-file discovery is allowed. Gravity identity is recorded in
+its confirmed configuration; Atlas file selections remain pending the lead.
 
 ### S2-T29 cached page and awards contracts
 

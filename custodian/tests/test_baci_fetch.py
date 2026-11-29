@@ -1,5 +1,6 @@
 """BACI offline dispatch and complete archive contract."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -79,7 +80,10 @@ def test_baci_pending_state(tmp_path):
     fixture_cache.mkdir(parents=True)
     from eii_custodian.publicdata.fetch.registry import load_registry
 
-    pending = next(e for e in load_registry() if e.source_id == "cepii_baci")
+    pending = replace(
+        next(e for e in load_registry() if e.source_id == "cepii_baci"),
+        skip_reason="baci_metadata_unconfirmed",
+    )
 
     def forbidden(_):
         raise AssertionError("pending source requested")
@@ -910,3 +914,29 @@ def test_baci_terms_unread_refuses_other_errors(tmp_path):
         byte_transport=obstacle,
         payload=payload,
     )
+
+
+def test_committed_baci_pair_reaches_the_page_request(tmp_path):
+    from eii_custodian.publicdata.baci.config import BaciError, load_config
+    from eii_custodian.publicdata.baci.fetch import fetch_baci
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    source = next(e for e in load_registry() if e.source_id == "cepii_baci")
+    config = load_config()
+    requests = []
+
+    def invented_metadata(url):
+        requests.append(url)
+        return type(metadata(url))(url, b"invented changed metadata", ())
+
+    with pytest.raises(BaciError, match=r"^metadata_changed_review_needed$"):
+        fetch_baci(
+            source,
+            config,
+            invented_metadata,
+            stream,
+            tmp_path,
+            lambda: "2026-11-29T00:00:00Z",
+            lambda _: None,
+        )
+    assert requests == [config.page]

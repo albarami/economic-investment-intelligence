@@ -191,6 +191,7 @@ class Config:
     total_digits: int
     fractional_digits: int
     publisher_sha256: str
+    first_read_sha256: str
     members: tuple[Member, ...]
 
     @classmethod
@@ -214,7 +215,12 @@ class Config:
                 kw[name] = None
             elif name in {"archive_bytes", "raw_rows"}:
                 kw[name] = bounds(item)
-            elif name in {"reviewed_urls", "missing_quantity"}:
+            elif name == "missing_quantity":
+                require(isinstance(item, list), "configuration_type")
+                kw[name] = tuple(
+                    text(token, empty=True) for token in cast(list[object], item)
+                )
+            elif name == "reviewed_urls":
                 kw[name] = strings(item)
             elif name == "members":
                 require(isinstance(item, list), "configuration_type")
@@ -225,8 +231,14 @@ class Config:
                 kw[name] = item
             else:
                 kw[name] = text(
-                    item, empty=not bool(row["confirmed"]) or name == "publisher_sha256"
+                    item,
+                    empty=not bool(row["confirmed"])
+                    or name in {"publisher_sha256", "first_read_sha256"},
                 )
+        require(
+            not kw["first_read_sha256"] or digest_ok(str(kw["first_read_sha256"])),
+            "archive_changed_since_first_read",
+        )
         # All fields have been checked above; construction does not coerce values.
         result = cls(**cast(dict[str, Any], kw))
         require(

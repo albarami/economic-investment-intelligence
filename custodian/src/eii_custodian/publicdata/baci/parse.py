@@ -131,7 +131,15 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                 with (output / f"{table}.jsonl").open("w", encoding="utf-8") as target:
                     for row in _rows(zipped, member):
                         key = row[key_field]
-                        require(len(key) == width and key not in keys, "dictionary_key")
+                        require(
+                            (
+                                1 <= len(key) <= width
+                                if kind == "country"
+                                else len(key) == width
+                            )
+                            and key not in keys,
+                            "dictionary_key",
+                        )
                         keys.add(key)
                         require(
                             bool(

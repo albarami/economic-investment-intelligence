@@ -17,7 +17,7 @@ def _parse(tmp_path: Path, members: dict[str, str], raw: dict[str, object]):
     return parse_archive(path, Config.from_mapping(raw), tmp_path / "out")
 
 
-def test_gravity_closed_configuration_and_pending_file() -> None:
+def test_gravity_closed_configuration_and_confirmed_file() -> None:
     from eii_custodian.publicdata.gravity.config import (
         Config,
         GravityError,
@@ -27,9 +27,9 @@ def test_gravity_closed_configuration_and_pending_file() -> None:
     raw = configuration()
     assert Config.from_mapping(raw).publisher_mapping == "pending"
     pending = load_config()
-    assert pending.confirmed is False
+    assert pending.confirmed is True
     assert pending.access == "visitor"
-    assert pending.bound_origin == "pending"
+    assert pending.bound_origin == "source_evidence"
     assert pending.source_version == "202211"
     assert pending.reviewed_urls == (
         "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8",
@@ -43,9 +43,11 @@ def test_gravity_closed_configuration_and_pending_file() -> None:
     assert pending.licence_words == "Licence: Etalab 2.0"
     assert "no registration, no key, no paid tier" in pending.evidence
     assert "2026-11-21" in pending.attribution
-    assert pending.year_selection == "pending"
-    assert pending.archive_bytes == (0, 0)
-    assert pending.members == ()
+    assert pending.year_selection == "native"
+    assert pending.archive_bytes == (206_707_748, 206_707_748)
+    assert pending.country_widths == (3, 5)
+    assert pending.raw_rows == (4_699_296, 4_699_296)
+    assert len(pending.members) == 12
     for key in raw:
         broken = deepcopy(raw)
         del broken[key]
@@ -209,8 +211,8 @@ def test_gravity_documented_contract() -> None:
     )[1].split("## 8.")[0]
     assert all(f"`{field.name}`" in section for field in fields(Bilateral))
     assert all(f"`{field.name}`" in section for field in fields(Country))
-    assert "total_digits: 9" in section
-    assert "total_digits: 16" in section
+    assert "total_digits: 5" in section
+    assert "total_digits: 14" in section
     sources = "\n".join(
         path.read_text()
         for path in (root / "custodian/src/eii_custodian/publicdata/gravity").glob(
@@ -218,3 +220,211 @@ def test_gravity_documented_contract() -> None:
         )
     )
     assert "eii_product" not in sources
+
+
+def test_gravity_full_publisher_header(tmp_path):
+    raw = configuration()
+    raw["members"][1]["header"].append("unused")
+    members = dict(MEMBERS)
+    members["invented-bilateral.csv"] = (
+        "\n".join(
+            line + ",unused" for line in members["invented-bilateral.csv"].splitlines()
+        )
+        + "\n"
+    )
+    assert _parse(tmp_path, members, raw)["raw"] == 3
+    assert "unused" not in (tmp_path / "out/pub_gravity_bilateral.jsonl").read_text()
+
+
+def test_gravity_inventory_only(tmp_path):
+    from hashlib import sha256
+
+    from eii_custodian.publicdata.gravity.config import GravityError
+
+    raw = configuration()
+    body = "invented opaque non-CSV body"
+    raw["members"].append(
+        dict(
+            name="invented-label.csv",
+            kind="inventory",
+            year=None,
+            bytes=[len(body), len(body)],
+            rows=[7, 7],
+            sha256=sha256(body.encode()).hexdigest(),
+            header=["label"],
+            columns={},
+        )
+    )
+    raw["member_count"] = [3, 3]
+    members = {**MEMBERS, "invented-label.csv": body}
+    result = _parse(tmp_path / "valid", members, raw)
+    assert result["members"][-1]["rows"] == 7
+    members["invented-label.csv"] = body[:-1] + "!"
+    with pytest.raises(GravityError, match=r"^member_checksum$"):
+        _parse(tmp_path / "changed", members, raw)
+    members["invented-label.csv"] = body + "!"
+    with pytest.raises(GravityError, match=r"^member_bytes$"):
+        _parse(tmp_path / "oversized", members, raw)
+
+
+@pytest.mark.parametrize("code,reason", [("00A.9", None), ("00AB", "dictionary_key")])
+def test_gravity_admitted_widths(tmp_path, code, reason):
+    from eii_custodian.publicdata.gravity.config import GravityError
+
+    raw = configuration()
+    raw.pop("country_width", None)
+    raw["country_widths"] = [3, 5]
+    members = {name: body.replace("00A", code) for name, body in MEMBERS.items()}
+    if reason:
+        with pytest.raises(GravityError, match=r"^" + reason + "$"):
+            _parse(tmp_path, members, raw)
+    else:
+        assert _parse(tmp_path, members, raw)["selected"] == 2
+
+
+@pytest.mark.parametrize(
+    "value,expected,reason",
+    [
+        ("1e+05", "100000", None),
+        ("1.5e+02", "150", None),
+        ("1.2345e+02", "123.45", None),
+        ("1e-02", None, "exponent_negative"),
+        ("1e+20", None, "decimal_total_digits"),
+        ("1e+" + "9" * 100, None, "decimal_total_digits"),
+    ],
+)
+def test_gravity_nonnegative_expansion(tmp_path, value, expected, reason):
+    from eii_custodian.publicdata.gravity.config import GravityError
+
+    raw = configuration()
+    raw["measures"][1]["exponent"] = "nonnegative"
+    members = dict(MEMBERS)
+    members["invented-bilateral.csv"] = members["invented-bilateral.csv"].replace(
+        "..,0.0000", value + ",0.0000", 1
+    )
+    if reason:
+        with pytest.raises(GravityError, match=r"^" + reason + "$"):
+            _parse(tmp_path, members, raw)
+    else:
+        result = _parse(tmp_path, members, raw)
+        assert result["exponent_expansions"] == dict(
+            distance=0, gdp_origin=1, gdp_destination=0
+        )
+        import json
+
+        rows = [
+            json.loads(line)
+            for line in (tmp_path / "out/pub_gravity_bilateral.jsonl")
+            .read_text()
+            .splitlines()
+        ]
+        assert rows[1]["gdp_origin"] == expected
+
+
+def test_gravity_exponent_none(tmp_path):
+    from eii_custodian.publicdata.gravity.config import GravityError
+
+    members = dict(MEMBERS)
+    members["invented-bilateral.csv"] = members["invented-bilateral.csv"].replace(
+        "..,0.0000", "1e+05,0.0000", 1
+    )
+    with pytest.raises(GravityError, match=r"^decimal_format$"):
+        _parse(tmp_path, members, configuration())
+
+
+def test_gravity_empty_missing(tmp_path):
+    import json
+
+    from eii_custodian.publicdata.gravity.config import GravityError
+
+    raw = configuration()
+    raw["measures"][0]["missing"] = [""]
+    raw["flag_missing"] = [""]
+    members = dict(MEMBERS)
+    members["invented-bilateral.csv"] = members["invented-bilateral.csv"].replace(
+        "123456.789,1", ",", 1
+    )
+    _parse(tmp_path / "valid", members, raw)
+    row = json.loads(
+        (tmp_path / "valid/out/pub_gravity_bilateral.jsonl").read_text().splitlines()[0]
+    )
+    assert row["distance"] is None
+    assert row["contig"] is None
+    measure_undeclared = deepcopy(raw)
+    measure_undeclared["measures"][0]["missing"] = ["NA"]
+    with pytest.raises(GravityError, match=r"^missing_undeclared$"):
+        _parse(tmp_path / "measure-undeclared", members, measure_undeclared)
+    flag_undeclared = deepcopy(raw)
+    flag_undeclared["flag_missing"] = []
+    with pytest.raises(GravityError, match=r"^missing_undeclared$"):
+        _parse(tmp_path / "flag-undeclared", members, flag_undeclared)
+
+
+def test_gravity_committed_measured_counts():
+    from eii_custodian.publicdata.gravity.config import load_config
+
+    config = load_config()
+    assert config.confirmed
+    assert len(config.members) == 12
+    assert config.raw_rows == (4_699_296, 4_699_296)
+    bilateral = next(member for member in config.members if member.kind == "bilateral")
+    assert bilateral.rows == config.raw_rows
+
+
+def test_gravity_expansion_property():
+    from dataclasses import replace
+    from decimal import Decimal
+
+    from hypothesis import given
+    from hypothesis import strategies as st
+
+    from eii_custodian.publicdata.gravity.config import Config
+    from eii_custodian.publicdata.gravity.parse import _expand, _measure
+
+    measure = replace(
+        Config.from_mapping(configuration()).measures[1], exponent="nonnegative"
+    )
+
+    @given(
+        st.integers(min_value=0, max_value=9999),
+        st.integers(min_value=0, max_value=999),
+        st.integers(min_value=0, max_value=6),
+    )
+    def check(whole, fraction, power):
+        # Same _expand -> _measure arguments as parse_archive's production loop.
+        source = f"{whole}.{fraction:03d}e+{power}"
+        expanded = _expand(source, measure)
+        text, status = _measure(expanded, measure)
+        assert status == "present"
+        assert "e" not in text.lower()
+        assert Decimal(text) == Decimal(source)
+        assert _expand(text, measure) == text
+
+    check()
+
+
+def test_gravity_absent_exponent_defaults_to_none():
+    from eii_custodian.publicdata.gravity.config import Config
+
+    raw = configuration()
+    for measure in raw["measures"]:
+        del measure["exponent"]
+    assert all(
+        measure.exponent == "none" for measure in Config.from_mapping(raw).measures
+    )
+
+
+@pytest.mark.parametrize("field", ["measure", "flag"])
+@pytest.mark.parametrize(
+    "token,reason", [(" ", "metadata_missing"), (False, "configuration_type")]
+)
+def test_gravity_other_missing_tokens_stay_checked(field, token, reason):
+    from eii_custodian.publicdata.gravity.config import Config, GravityError
+
+    raw = configuration()
+    if field == "measure":
+        raw["measures"][0]["missing"] = [token]
+    else:
+        raw["flag_missing"] = [token]
+    with pytest.raises(GravityError, match=r"^" + reason + "$"):
+        Config.from_mapping(raw)

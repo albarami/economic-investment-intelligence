@@ -1,12 +1,17 @@
 """Licensed frame geometry and exact comparison with validation layers."""
 
 from dataclasses import dataclass
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
 from .checks import FrameError, safe_key
+
+# Shares are dimensionless ratios of areas. Both areas are square degrees of
+# the stored longitude-latitude coordinates, so the ratio mixes no units.
+_SHARE_PLACES = Decimal("0.0001")
 
 
 @dataclass(frozen=True)
@@ -92,3 +97,44 @@ def disagreements(
         elif not row.geometry.equals(other[row.key]):
             result.append(f"{level} {row.key}: polygon disagreement")
     return result
+
+
+@dataclass(frozen=True)
+class Agreement:
+    """One measured municipality pair. Shares are dimensionless."""
+
+    key: str
+    equal: bool
+    licensed_share: Decimal
+    published_share: Decimal
+
+
+def _area_share(part: float, whole: float) -> Decimal:
+    """Quantise a ratio of two areas that share the square-degree unit."""
+    return Decimal(repr(part / whole)).quantize(_SHARE_PLACES, rounding=ROUND_HALF_EVEN)
+
+
+def municipality_agreement(
+    licensed: list[Boundary], published: list[Boundary]
+) -> list[Agreement]:
+    """Measured overlap for each licensed key. Nothing here is a threshold."""
+    licensed_by_key = index(licensed)
+    published_by_key = index(published)
+    for key in sorted(licensed_by_key):
+        if licensed_by_key[key].area == 0 or published_by_key[key].area == 0:
+            raise FrameError("bnd_muni_2025: zero area")
+    differed = set(disagreements(licensed, published, "municipality"))
+    rows = []
+    for key in sorted(licensed_by_key):
+        licensed_polygon = licensed_by_key[key]
+        published_polygon = published_by_key[key]
+        intersection = licensed_polygon.intersection(published_polygon).area
+        rows.append(
+            Agreement(
+                key,
+                f"municipality {key}: polygon disagreement" not in differed,
+                _area_share(intersection, licensed_polygon.area),
+                _area_share(intersection, published_polygon.area),
+            )
+        )
+    return rows

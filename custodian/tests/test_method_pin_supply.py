@@ -181,6 +181,10 @@ def _stage_sources(build):
             build.receipts[entry.key] = read_snapshot(
                 build.cache / entry.key, path.stem
             ).sidecar
+            build.selection_reads[entry.key] = (
+                path.stem,
+                build.receipts[entry.key]["sha256"],
+            )
             continue
         payload = build.raw(entry)
         if source.startswith("cus_imp_"):
@@ -363,6 +367,7 @@ def plain_cli(build, monkeypatch):
         actual.review = build.review
         actual.selected = build.selected
         actual.receipts = build.receipts
+        actual.selection_reads = build.selection_reads
         actual.frame_result = build.frame_result
         actual.tables = build.tables
         actual.table_sources = build.table_sources
