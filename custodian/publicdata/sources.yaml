@@ -1393,7 +1393,7 @@ sources:
     nightly_live_fetch: true
     public_splits: []
     commit_allowed: false
-    release_tables: ["zone"]
+    release_tables: []
     caveat_keys: []
     columns: []
     row_count_min: null

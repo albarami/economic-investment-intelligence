@@ -109,7 +109,7 @@ Unknown indicator tokens remain inventoried and unloaded. The
 `zone_population` and `census_hh_type_2020` rows retain their confirmed
 publisher and licence but remain skipped with `cache_fields_unconfirmed; adapter_unavailable`.
 `est_census` has no skip reason and is read into `pub_census_national`.
-`bnd_muni_2025` stays skipped. `bnd_geob` is not read by the frame build.
+`bnd_muni_2025` is read when its registry row is present and not skipped: each published polygon is checked against the licensed municipality of the same key, and the measured agreement is recorded on the frame report. `bnd_geob` is not read by the frame build.
 
 There is one assembler: `build_frame` inspects verified raw source pairs and
 calls `build_live_frame`. The old staged-only assembler is removed under L-212

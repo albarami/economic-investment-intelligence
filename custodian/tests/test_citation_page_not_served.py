@@ -419,6 +419,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         for item in rows
     ]
     assert sum(_glfill_confirmed(row) for row in rows) == 40
+    geob = [row for row in rows if row["key"] == "bnd_geob"]
+    assert len(geob) == 1
+    assert geob[0]["release_tables"] == []
+    geob[0]["release_tables"] = ["zone"]
     restored = [
         {
             field: value

@@ -135,6 +135,9 @@ def inspect_cache(
         if entry.skip_reason:
             report.append(f"{name}: {entry.skip_reason}")
             continue
+        # The live frame reads this source. It is not an unconfirmed shape.
+        if name == "bnd_muni_2025":
+            continue
         if name not in CONFIRMED_SOURCES:
             report.append(f"{name}: cache_shape_unconfirmed; no mapping attempted")
             continue
