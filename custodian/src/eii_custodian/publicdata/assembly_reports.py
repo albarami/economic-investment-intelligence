@@ -26,6 +26,7 @@ from .singles.families import _kind_ok
 
 if TYPE_CHECKING:
     from .assembly_adapters import Production
+    from .heights.model import Rules
 
 # Contract numeric measures only. Administrative coordinates, keys, source years
 # and counters never enter the draw. A new numeric field refuses until reviewed.
@@ -549,6 +550,19 @@ def observed_periods(build: Production) -> dict[str, tuple[str | None, str | Non
     return periods
 
 
+def heights_manifest_matches(manifest: dict[str, Any], rules: Rules) -> bool:
+    """Compare the bound manifest with the writer's rules representation."""
+    from .heights.manifest import METHOD_ID
+
+    return (
+        manifest.get("method") == METHOD_ID
+        and manifest.get("storey_height_m")
+        == {"value": rules.storey_value, "basis": rules.basis, "label": rules.label}
+        and isinstance(manifest.get("errors"), dict)
+        and manifest.get("order") == rules.order
+    )
+
+
 def gather_audit(build: Production) -> dict[str, Any]:
     from . import completeness as c
     from .confirm_s2_t13 import load_confirmation
@@ -615,6 +629,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         (build.root / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     )
     # Merely fetching a raw source never credits a release output.
+    periods = observed_periods(build)
     complete = c.check(
         entries=completeness_entries,
         pack=pack,
@@ -626,7 +641,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         cached_source_ids=tuple(p.name for p in build.cache.iterdir() if p.is_dir()),
         family_counts=FAMILY_COUNTS,
         component_keys=SOURCE_COMPONENTS,
-        observed_periods=observed_periods(build),
+        observed_periods=periods,
     )
     present = {row.source_id for row in build.entries}
     for source in sorted(c.REGISTER_IDS - present):
@@ -745,7 +760,6 @@ def gather_audit(build: Production) -> dict[str, Any]:
     )
     checked_heights = heights.get("state") == "built"
     if checked_heights:
-        from .heights.manifest import METHOD_ID
         from .heights.model import HEIGHTS_RELATIVE, load_rules
 
         rules = load_rules(build.root / "custodian/publicdata/height_rules.yaml")
@@ -759,13 +773,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         manifest = read_object(
             build.cache.parent, HEIGHTS_RELATIVE + "/manifest.heights.json"
         )
-        checked_heights = (
-            manifest.get("method") == METHOD_ID
-            and manifest.get("storey_height_m")
-            == {"value": rules.storey_value, "basis": rules.basis, "label": rules.label}
-            and isinstance(manifest.get("errors"), dict)
-            and manifest.get("order") == list(rules.order)
-        )
+        checked_heights = heights_manifest_matches(manifest, rules)
     evidence.append(
         ConfirmationEvidence(
             "S2-T20",
@@ -853,7 +861,9 @@ def gather_audit(build: Production) -> dict[str, Any]:
         "terms": terms_rows,
         "coverage": coverage_geography(build.entries, build.receipts, frozenset()),
         "oi03": oi03,
-        "confirmations": confirmations(evidence, build.entries, build.receipts),
+        "confirmations": confirmations(
+            evidence, build.entries, build.receipts, observed_periods=periods
+        ),
         "investment": _optional(build, "assembly/investment_capture.json"),
         "t29": t29,
         "regressions": {

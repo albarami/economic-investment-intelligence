@@ -238,6 +238,8 @@ def confirmations(
     evidence: Sequence[ConfirmationEvidence],
     entries: Sequence[Entry],
     receipts: Mapping[str, Mapping[str, object]],
+    *,
+    observed_periods: Mapping[str, tuple[str | None, str | None]] | None = None,
 ) -> list[dict[str, object]]:
     """List all six tasks; pending or mismatched inputs can never disappear."""
     if any(item.task not in CONFIRMATION_TASKS for item in evidence):
@@ -260,7 +262,7 @@ def confirmations(
                 key in rows
                 and (
                     (
-                        in_use(rows[key], receipts)
+                        in_use(rows[key], receipts, observed_periods=observed_periods)
                         and item.receipt_sha256.get(key) == receipts[key].get("sha256")
                         and key not in item.absence_reasons
                     )

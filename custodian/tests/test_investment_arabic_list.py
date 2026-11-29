@@ -144,30 +144,22 @@ def test_each_language_covers_every_page_family(language: str) -> None:
 
 
 def test_arabic_evidence_flags_record_the_live_read() -> None:
-    """The 2026-11-24 read supports two flags; two stay pending, each by name.
-
-    Ruling L-1861: ``inventory_recorded`` and ``fixture_comparison_recorded``
-    are set on the re-run evidence over the 27 real Arabic copies.
-    ``field_coverage_recorded`` and ``live_page_compared`` stay false because
-    ar15 and ar18 have no ``pub_investqa_page`` row — the release check of
-    decision 0029 item 5 refuses their genuine page text
-    (``page_contact_shape``) — so the gate check stays pending.
-    """
+    """The dated lead rerun records coverage and comparison over stored pages."""
     root = repository_root(Path(__file__))
     document = read_yaml(root / "custodian" / "publicdata" / "investment_pages.yaml")
     agency = document["sources"]["investqa_pages"]
     arabic = agency["language_confirmation"]["ar"]
     assert arabic["inventory_recorded"] is True
     assert arabic["fixture_comparison_recorded"] is True
-    assert arabic["field_coverage_recorded"] is False
-    assert arabic["live_page_compared"] is False
-    assert arabic["read_on"] == "2026-11-24"
+    assert arabic["field_coverage_recorded"] is True
+    assert arabic["live_page_compared"] is True
+    assert arabic["read_on"] == "2026-11-29"
     assert (
         arabic["reference"]
-        == "PROGRESS.md S2-P100 Arabic page evidence (S2-T39 box 1; OI-181)"
+        == "PROGRESS.md S2-T12RERUN Arabic page rerun (S2-T39 box 1; OI-414; decision 0121 item 4)"
     )
     result = investment_evidence(document, "invented-review")
-    assert result.checks["investqa_pages:arabic_evidence"] is False
+    assert result.checks["investqa_pages:arabic_evidence"] is True
 
 
 @pytest.mark.parametrize(

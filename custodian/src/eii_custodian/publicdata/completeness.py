@@ -261,20 +261,34 @@ def receipt_disagreement(
     return ""
 
 
-def receipt_valid(row: Entry, receipt: Mapping[str, object]) -> bool:
+def receipt_valid(
+    row: Entry,
+    receipt: Mapping[str, object],
+    *,
+    observed_periods: tuple[str | None, str | None] | None = None,
+) -> bool:
     """Validate receipt shape/identity against the producer, not a PASS log line.
 
     Snapshot bytes/hash verification belongs to the existing readers; this check
     verifies their supplied receipt and the registry chain, without reading data.
     """
-    return receipt_disagreement(row, receipt) == ""
+    return receipt_disagreement(row, receipt, observed_periods=observed_periods) == ""
 
 
-def in_use(row: Entry, receipts: Mapping[str, Mapping[str, object]]) -> bool:
+def in_use(
+    row: Entry,
+    receipts: Mapping[str, Mapping[str, object]],
+    *,
+    observed_periods: Mapping[str, tuple[str | None, str | None]] | None = None,
+) -> bool:
     return (
         not row.skip_reason
         and row.key in receipts
-        and receipt_valid(row, receipts[row.key])
+        and receipt_valid(
+            row,
+            receipts[row.key],
+            observed_periods=(observed_periods or {}).get(row.key),
+        )
     )
 
 

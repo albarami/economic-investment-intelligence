@@ -1460,8 +1460,8 @@ basis of use under [decision 0026](decisions/0026-public-sources-used-in-full-lo
 The inventory lists the English pages, confirmed by the lead, and the Arabic pages at the
 site's own Arabic language path, one for each English page. The Arabic `language_confirmation.ar` block records the
 inventory and the fixture comparison with the lead's reading date; its field coverage and live
-comparison flags stay false while a listed page has no stored row because the release check of
-decision 0029 item 5 refuses it (OI-414), under decision 0064 item 32 and OI-181. No Arabic bound, shape or
+comparison flags are recorded over the stored pages on the lead's rerun of 2026-11-29 under
+decision 0121 items 3 and 4. The refused page stays in OI-414. No Arabic bound, shape or
 confirmation is inferred from an English page, and a listed page whose language path segment
 differs from its declared language is refused (`page_language`). The gate requires
 separate Arabic evidence covering every page family. Offline invented bilingual fixtures
