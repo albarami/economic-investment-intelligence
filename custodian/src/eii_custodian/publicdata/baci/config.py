@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, fields
+from dataclasses import field as dataclass_field
 from pathlib import Path
 from typing import Any, cast
 
@@ -88,6 +89,26 @@ def bounds(value: object) -> tuple[int, int]:
     low, high = integer(items[0]), integer(items[1])
     require(0 <= low <= high, "configuration_bounds")
     return low, high
+
+
+def groups(value: object, width: int) -> dict[str, str]:
+    """Reviewed published group codes, each bound to its own country key.
+
+    Only codes that are not three capital letters may be listed; those are already
+    accepted without a list. Nothing here is guessed or padded."""
+    require(isinstance(value, dict), "configuration_iso3_groups")
+    result: dict[str, str] = {}
+    for key, code in cast(dict[object, object], value).items():
+        require(
+            isinstance(key, str)
+            and isinstance(code, str)
+            and 1 <= len(key) <= width
+            and re.fullmatch(r"[A-Z0-9]{3}", code) is not None
+            and re.fullmatch(r"[A-Z]{3}", code) is None,
+            "configuration_iso3_groups",
+        )
+        result[cast(str, key)] = cast(str, code)
+    return result
 
 
 def strings(value: object) -> tuple[str, ...]:
@@ -193,10 +214,18 @@ class Config:
     publisher_sha256: str
     first_read_sha256: str
     members: tuple[Member, ...]
+    # Optional: reviewed group codes of the country dictionary, key -> published code.
+    iso3_groups: dict[str, str] = dataclass_field(default_factory=dict)
 
     @classmethod
     def from_mapping(cls, value: object) -> Config:
-        row = mapping(value, {field.name for field in fields(cls)})
+        names = {field.name for field in fields(cls)}
+        row = mapping(
+            value,
+            names
+            if isinstance(value, dict) and "iso3_groups" in value
+            else names - {"iso3_groups"},
+        )
         require(type(row["confirmed"]) is bool, "configuration_type")
         kw: dict[str, object] = {}
         numbers = {
@@ -208,6 +237,8 @@ class Config:
             "fractional_digits",
         }
         for field in fields(cls):
+            if field.name == "iso3_groups":
+                continue
             name, item = field.name, row[field.name]
             if name in numbers:
                 kw[name] = integer(item)
@@ -238,6 +269,9 @@ class Config:
         require(
             not kw["first_read_sha256"] or digest_ok(str(kw["first_read_sha256"])),
             "archive_changed_since_first_read",
+        )
+        kw["iso3_groups"] = groups(
+            row.get("iso3_groups", {}), cast(int, kw["country_width"])
         )
         # All fields have been checked above; construction does not coerce values.
         result = cls(**cast(dict[str, Any], kw))

@@ -120,6 +120,7 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                     receipts[-1]["compressed_bytes"] = info.compress_size
             countries: set[str] = set()
             products: set[str] = set()
+            groups_seen: set[str] = set()
             outputs: dict[str, object] = {}
             for kind, keys, width, key_field, table in (
                 ("country", countries, config.country_width, "country_code", TABLES[1]),
@@ -161,11 +162,15 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                                     "iso2",
                                 )
                                 del record["iso2"]
+                            listed = config.iso3_groups.get(key)
                             require(
                                 not row["iso3"]
-                                or re.fullmatch(r"[A-Z]{3}", row["iso3"]) is not None,
+                                or re.fullmatch(r"[A-Z]{3}", row["iso3"]) is not None
+                                or row["iso3"] == listed,
                                 "iso3",
                             )
+                            if listed is not None and row["iso3"] == listed:
+                                groups_seen.add(key)
                             record["iso3"] = row["iso3"] or None
                         else:
                             require(
@@ -186,6 +191,8 @@ def parse_archive(path: Path, config: Config, output: Path) -> dict[str, object]
                     "sha256": file_hash(output / f"{table}.jsonl"),
                     "rows": count,
                 }
+            # Every reviewed group code is published under its own key, or the list is stale.
+            require(groups_seen == set(config.iso3_groups), "iso3_groups_unused")
             require(config.qatar_key in countries, "qatar_key")
             raw = selected = 0
             coverage: list[dict[str, object]] = []
