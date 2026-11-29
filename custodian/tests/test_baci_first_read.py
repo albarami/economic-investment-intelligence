@@ -471,3 +471,46 @@ def test_native_code_lengths_and_text_member(tmp_path):
     text = next(m for m in measured["members"] if m["name"] == "Readme.txt")
     assert text["rows"] is None
     assert text["sha256"] == hashlib.sha256(texts["Readme.txt"].encode()).hexdigest()
+
+
+def test_held_archive_keeps_new_auxiliary_retrieval_times(tmp_path):
+    _, body, config = fixture()
+    terms_url = "https://www.data.gov.qa/invented-baci-terms"
+    config = replace(config, reviewed_urls=(*config.reviewed_urls, terms_url))
+    source = replace(entry(), terms_url=terms_url)
+    status, digest = first(
+        tmp_path,
+        config,
+        Calls(body),
+        source=replace(source, skip_reason="baci_metadata_unconfirmed"),
+        stamp=STAMP,
+    )
+    assert status == "ok"
+    config = confirmed(config, record(tmp_path, digest))
+    calls = Calls(body)
+    outcome = fetch_baci(
+        source,
+        config,
+        calls.metadata,
+        calls.stream,
+        tmp_path,
+        lambda: LATER,
+        lambda _: None,
+    )
+    directory = tmp_path / "cepii_baci"
+    archive_receipt = json.loads(
+        (directory / f"{config.first_read_sha256}.meta.json").read_bytes()
+    )
+    manifest = json.loads((directory / f"{outcome.digest}.manifest.json").read_bytes())
+    assert archive_receipt["retrieved_utc"] == STAMP
+    assert manifest["receipt"]["retrieved_utc"] == STAMP
+    assert outcome.retrieved_utc == STAMP
+    metadata_receipts = list((directory / "metadata").rglob("*.meta.json"))
+    assert len(metadata_receipts) == 1
+    metadata_receipt = json.loads(metadata_receipts[0].read_bytes())
+    assert metadata_receipt["retrieved_utc"] == LATER
+    terms_receipts = list((directory / "terms").rglob("*.meta.json"))
+    assert len(terms_receipts) == 1
+    terms_receipt = json.loads(terms_receipts[0].read_bytes())
+    assert terms_receipt["retrieved_utc"] == LATER
+    assert calls.archives == 0

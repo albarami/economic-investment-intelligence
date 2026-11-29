@@ -233,6 +233,7 @@ def fetch_baci(
         )
     except ValueError:
         raise BaciError("retrieval_date") from None
+    metadata_retrieved = retrieved
     directory = cache / "cepii_baci"
     try:
         directory.mkdir(parents=True, exist_ok=True)
@@ -319,7 +320,7 @@ def fetch_baci(
                 directory,
                 "metadata",
                 page,
-                retrieved,
+                metadata_retrieved,
                 config.page,
                 version=config.source_version,
             )
@@ -329,7 +330,7 @@ def fetch_baci(
                     directory,
                     "terms",
                     terms_body,
-                    retrieved,
+                    metadata_retrieved,
                     entry.terms_url,
                     version=config.source_version,
                 )
