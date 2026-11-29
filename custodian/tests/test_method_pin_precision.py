@@ -1,12 +1,14 @@
 """Exact-value pin serialization; every input and receipt is invented."""
 
 import json
+import re
 import tempfile
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from custodian.tests.method_card_pin_fixtures import case, producer_rows
 from custodian.tests.test_method_pin_supply import supplied_build
 from hypothesis import example, given, settings
@@ -18,6 +20,10 @@ from eii_custodian.publicdata.assembly_method_pins import (
 )
 from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
 from eii_custodian.publicdata.method_pin_supplier import _calculated_values
+
+IDENTIFIER_NUMBER = re.compile(
+    r"(?<![0-9A-Za-z,.:/_#-])(?:\d{8}|\d{11})(?![0-9A-Za-z,_-]|\.\d)"
+)
 
 
 @settings(deadline=None)
@@ -88,7 +94,7 @@ def test_c5_adapter_preserves_every_exact_calculator_output(value):
     assert set(result) == {"hhi", "prior12", "latest12", "trend"}
     assert all(type(cell) is str for cell in result.values())
     for cell in result.values():
-        assert_exact(cell, value)
+        assert Fraction(cell) == Fraction(value)
 
 
 def test_a_decimal_normalising_serializer_fails_the_exact_oracle():
@@ -124,3 +130,49 @@ def test_source_adapters_keep_exact_decimal_and_large_count_values(tmp_path):
         values = stored["c14.medians_" + year]
         assert Decimal(values["syn_north:residential:median_qar_per_m2"]) == decimal
         assert values["syn_north:residential:deal_count"] == count
+
+
+@pytest.mark.parametrize(
+    "value,text",
+    [
+        (Fraction(12345678901, 1000), "12345678.901"),
+        (Fraction(12), "12.0"),
+        (Fraction(-1, 2), "-0.5"),
+        (Fraction(0), "0.0"),
+        (Fraction(1, 3), "1/3"),
+    ],
+)
+def test_c5_exact_written_form(value, text):
+    cells = _calculated_values(
+        {
+            "hhi": SimpleNamespace(exact_unrounded=value),
+            "prior_total_value_unrounded": value,
+            "total_value_unrounded": value,
+            "trend_unrounded": value,
+        }
+    )
+    assert set(cells.values()) == {text}
+    assert Fraction(text) == value
+
+
+@given(numerator=st.integers(), denominator=st.integers(min_value=1, max_value=10000))
+def test_c5_fraction_written_form_property(numerator, denominator):
+    value = Fraction(numerator, denominator)
+    text = _calculated_values(
+        {
+            "hhi": SimpleNamespace(exact_unrounded=value),
+            "prior_total_value_unrounded": value,
+            "total_value_unrounded": value,
+            "trend_unrounded": value,
+        }
+    )["latest12"]
+    assert Fraction(text) == value
+    rest = value.denominator
+    for prime in (2, 5):
+        while rest % prime == 0:
+            rest //= prime
+    if rest == 1:
+        assert re.fullmatch(r"-?[0-9]+\.[0-9]+", text)
+        assert not IDENTIFIER_NUMBER.search(text)
+    else:
+        assert text == str(value)

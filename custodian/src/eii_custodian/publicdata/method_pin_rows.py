@@ -7,6 +7,7 @@ file receipt. C5 arithmetic lives only in eii_core.calc.public_methods.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -27,6 +28,10 @@ from .method_card_validation import (
     _values,
 )
 from .places.fetch import FILE_KEYS
+
+IDENTIFIER_NUMBER = re.compile(
+    r"(?<![0-9A-Za-z,.:/_#-])(?:\d{8}|\d{11})(?![0-9A-Za-z,_-]|\.\d)"
+)
 
 if TYPE_CHECKING:
     from .assembly_adapters import Production
@@ -209,4 +214,11 @@ def collect_pin_rows(
                 "C14.sale_aggregates@v1",
             )
         produced[pin] = {"pin_id": pin, "values": values, "source_lineage": lineage}
-    return [produced[pin] for pin in sorted(produced)]
+    rows = [produced[pin] for pin in sorted(produced)]
+    for row in rows:
+        for key, value in _mapping(row["values"]).items():
+            if IDENTIFIER_NUMBER.search(key) or (
+                isinstance(value, str) and IDENTIFIER_NUMBER.search(value)
+            ):
+                raise AssemblyError("pin_value_identifier_shaped")
+    return rows

@@ -307,10 +307,10 @@ def expected_rows(build, config):
         elif pin.startswith("c5."):
             values = {
                 LINE: {
-                    "c5.hhi": "10000",
-                    "c5.prior12": "120",
-                    "c5.latest12": "240",
-                    "c5.trend": "1",
+                    "c5.hhi": "10000.0",
+                    "c5.prior12": "120.0",
+                    "c5.latest12": "240.0",
+                    "c5.trend": "1.0",
                 }[pin]
             }
             refs = lineage(
@@ -797,8 +797,8 @@ def test_no_data_preserves_the_reviewed_parent_treatment(tmp_path, treatment):
         }
     rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
     assert rows["c5.hhi"][LINE] == "NO_DATA:no_denominator"
-    assert rows["c5.latest12"][LINE] == "0"
-    for pin, value in (("c5.prior12", "120"), ("c5.trend", "-1")):
+    assert rows["c5.latest12"][LINE] == "0.0"
+    for pin, value in (("c5.prior12", "120.0"), ("c5.trend", "-1.0")):
         assert rows[pin][LINE] == (
             "NO_DATA:includes excluded lines"
             if treatment == "withheld"
@@ -931,9 +931,9 @@ def test_zero_prior_is_a_no_data_trend_in_the_pin_row(tmp_path):
         if row["period"] in PRIOR:
             row["value_qar"] = 0
     rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
-    assert rows["c5.prior12"][LINE] == "0"
-    assert rows["c5.latest12"][LINE] == "240"
-    assert rows["c5.hhi"][LINE] == "10000"
+    assert rows["c5.prior12"][LINE] == "0.0"
+    assert rows["c5.latest12"][LINE] == "240.0"
+    assert rows["c5.hhi"][LINE] == "10000.0"
     assert rows["c5.trend"][LINE] == "NO_DATA:no_denominator"
 
 
@@ -1034,3 +1034,39 @@ def test_c14_zero_kept_needs_a_resolved_district_a_present_period_and_the_snapsh
         build.table_sources["pub_property_sale"] = set()
     with pytest.raises(AssemblyError, match="^" + reason + "$"):
         collect_pin_rows(build, config)
+
+
+@pytest.mark.parametrize("field", ["key", "value"])
+def test_identifier_shaped_pin_row_refused(tmp_path, field):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    config["pins"]["wilson.period"] = {
+        "anchor": "SYN review",
+        "1" * 8 if field == "key" else "value": "SYN safe"
+        if field == "key"
+        else "1" * 11,
+    }
+    with pytest.raises(AssemblyError, match=r"^pin_value_identifier_shaped$"):
+        collect_pin_rows(build, config)
+
+
+def test_identifier_pattern_matches_document_guard():
+    import ast
+
+    from eii_custodian.publicdata import method_pin_rows
+
+    tree = ast.parse(
+        (repository_root(Path(__file__)) / "scripts/check_docs.py").read_text()
+    )
+    pattern = next(
+        node.elts[1].args[0].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Tuple)
+        and len(node.elts) == 3
+        and isinstance(node.elts[0], ast.Constant)
+        and node.elts[0].value == "identifier-number"
+    )
+    assert getattr(method_pin_rows, "IDENTIFIER_NUMBER", None) is not None
+    assert method_pin_rows.IDENTIFIER_NUMBER.pattern == pattern
