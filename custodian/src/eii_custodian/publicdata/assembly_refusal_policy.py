@@ -254,6 +254,8 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         landmark_members_empty landmark_point_outside landmark_reason_missing
         landmark_record_ref landmark_source_refused
         orphan_place_id parquet passed_keys_mismatch place_id places_file_unreceipted
+        places_fsq_manifest_missing places_fsq_release_invalid
+        places_fsq_file_mismatch places_fsq_parse_refused
         pub_place_field range receipt_mismatch receipt_missing record_missing
         review_list review_row schema_versions showcase_area showcase_area_duplicate showcase_area_source
         showcase_area_gazetteer_mismatch stale_digest stale_manifest

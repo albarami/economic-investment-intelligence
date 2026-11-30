@@ -37,7 +37,9 @@ from eii_custodian.publicdata.places.read import (
     iter_place_points,
 )
 from eii_custodian.publicdata.places.stage import StageConfig, run_places_stage
+from eii_custodian.publicdata.places_fsq.constants import LICENCE_NAME, RELEASE_KEY
 from eii_custodian.publicdata.places_fsq.select import FRAME_BOX
+from eii_custodian.publicdata.places_fsq.stage_input import selected_rows
 
 _NOTHING = "areas: nothing to do"
 _REVIEW_UNREADABLE = "REFUSED review_unreadable"
@@ -150,6 +152,7 @@ def run_places_before_gazetteer(
     *,
     build_date: date | None = None,
     districts: Sequence[Boundary] = (),
+    selections: Mapping[str, str] | None = None,
 ) -> None:
     """Run the stage where the frame can hand over boundary, grid and zones."""
     log = lines if lines is not None else _BUILD_LINES.get()
@@ -168,6 +171,16 @@ def run_places_before_gazetteer(
     path, receipt = located
     building_paths, building_receipts = _buildings_from_registry(cache, registry)
     try:
+        try:
+            selected = reviewed_selections(cache) if selections is None else selections
+        except SnapshotError:
+            raise PlacesError("places_fsq_manifest_missing") from None
+        identity = selected.get(RELEASE_KEY)
+        fsq_rows, fsq_release = (
+            selected_rows(cache, identity)
+            if identity is not None and any(e.key == RELEASE_KEY for e in registry)
+            else (None, "")
+        )
         run_places_stage(
             StageConfig(
                 cache=cache,
@@ -182,6 +195,9 @@ def run_places_before_gazetteer(
                 buildings_paths=building_paths,
                 buildings_receipts=building_receipts,
                 districts=districts,
+                fsq_rows=fsq_rows,
+                fsq_release=fsq_release,
+                fsq_licence=LICENCE_NAME if fsq_rows is not None else "",
             )
         )
     except PlacesError as exc:
