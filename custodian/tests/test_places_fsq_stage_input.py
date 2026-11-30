@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from custodian.tests.fixtures.places_fsq.invented import place, write_places
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from shapely.geometry import box
 
@@ -272,6 +272,7 @@ def test_snapshot_identity_is_not_a_body_digest(setup_stage):
     _refused(state, "places_fsq_file_mismatch")
 
 
+@settings(deadline=None)
 @given(st.text().filter(lambda value: re.fullmatch(r"[a-f0-9]{64}", value) is None))
 def test_invalid_identity_refuses_before_cache_read(identity):
     with patch(
@@ -318,3 +319,23 @@ def test_malformed_selection(setup_stage, body, assembly):
     else:
         _refused(state, "places_fsq_manifest_missing")
     assert state.captured == []
+
+
+def test_symlinked_release_directory(setup_stage):
+    state = setup_stage
+    directory = state.cache / RELEASE_KEY
+    real = state.cache / "SYN-real-release"
+    directory.rename(real)
+    directory.symlink_to(real, target_is_directory=True)
+    with pytest.raises(PlacesError, match=r"^places_fsq_manifest_missing$"):
+        selected_rows(state.cache, state.receipt.sha256)
+
+
+def test_symlinked_files_directory(setup_stage):
+    state = setup_stage
+    directory = state.cache / RELEASE_KEY / _RELEASE / "files"
+    real = directory.parent / "SYN-real-files"
+    directory.rename(real)
+    directory.symlink_to(real, target_is_directory=True)
+    with pytest.raises(PlacesError, match=r"^places_fsq_file_mismatch$"):
+        selected_rows(state.cache, state.receipt.sha256)

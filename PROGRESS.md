@@ -56662,3 +56662,100 @@ Target seed 1796055841. Broader suite: 7142 passed, no failure. Quiet
 suite seed was not printed. No seed claim is made for that run.
 Self-review: scope and retained-test checks pass; no independent approval
 claimed. Muhasabah: pass for the offline changes and recorded limits.
+
+### S2-T06N7 round 4 — 2026-11-30
+
+Job S2-T06N7.b4; base commit
+`11a5c828e6a0a3141d4e12988ca6b975935e944c`. No candidate commit is
+claimed: `git add` exited 128 because the index is read-only. The complete
+three-file patch, SHA-256 and commit message are delivered in the task-local
+return for the lead to commit unchanged. TASKS.md and all acceptance boxes
+remain unchanged.
+
+Senior persona: principal Python build engineer; strict self-review persona:
+strict-reviewer. Different-maker review remains with the lead.
+
+H1: the hosted `TestBootstrap::test_file_backed_properties_carry_no_deadline`
+failure was a file-backed invalid-identity property without an explicit
+no-deadline setting. Added `@settings(deadline=None)` and its import only;
+the strategy, cache-read patch target and assertion remain unchanged.
+H2: hosted `test_machinery_seed_scope_contains_the_fetch_loop` failed because
+stage_input imported assembly and assembly_io, pulling assembly into the
+fetch-loop closure. Removed both imports, added private `local` and the
+message-free `_PathRefused(ValueError)`, and replaced only the three scoped
+exception tuple entries. The file-row handler catches this narrow subclass,
+not ValueError generally. All refusal names remain unchanged. Added exact-reason
+symlinked-release and symlinked-files regressions. No guard, scope list,
+fingerprint implementation, existing assembly helper or retained test assertion
+changed.
+
+Red first, before edits: H1 exited 1 at test_test_bootstrap.py:563 (missing
+no-deadline setting); H2 exited 1 at test_fetch_fingerprint.py:549 (assembly in
+machinery). Both were assertion failures, not harness failures. Logs:
+OUT/b4-red-h1.log and OUT/b4-red-h2.log in the assigned overnight workspace.
+Plants in the tracked-source scratch copy, each alone: p8 removed the decorator,
+red 1 at the deadline assertion; p9 restored assembly_io.local, red 1 at the
+closure assertion; p10 removed the relative-part symlink check, red 1 at the
+new release test's DID NOT RAISE assertion; p11 dropped the narrow catch, red 1
+with the path refusal escaping from stage_input.py:42. Every saved-candidate
+restoration had cmp exit 0 and the named test then exited 0. Git metadata
+fallback uses saved candidate bytes. OUT/b4-p8-red.log through b4-p11-green.log
+and OUT/proof.log retain commands and results.
+
+Path parity: OUT/b4-path-parity.log compares the original helper and private
+helper on empty, absolute, parent-traversing, noncanonical, dot, relative-root,
+absolute-root, internal-symlink, escaping-symlink, symlinked-root and
+symlinked-root-parent inputs. Every compared outcome matches. Each explicit
+private refusal carries no message. OUT/b4-path-guards.log records actual
+subprocess deletion exits for the root/parent, lexical, containment and relative
+symlink guards. Either escape guard alone still refuses an escaping symlink;
+removing both goes red. The internal symlink case isolates the relative-part
+check. Initial guard-probe output used computed outcomes; the corrected log
+uses real subprocess exits and is identified in proof.log.
+
+Environment: offline Linux/WSL2, Python 3.14.6, UV_OFFLINE=1,
+TMPDIR under OUT/b4-tmp, existing locked environment and invented fixtures.
+No seed override; quiet pytest output did not print the seed. Provider is unset
+(default none). OUT/b4-environment.log records the environment. No real-cache
+or source-host access was selected.
+
+Skills: project-orientation reused the existing path and snapshot contracts;
+task-standards applied the assigned personas; github-flow preserves the assigned
+base and atomic patch fallback; sanad-provenance ties claims to named logs;
+sharp-edges checked path and symlink refusals; property-based-testing preserved
+the invalid-identity generator unchanged; strict-reviewer checked scope,
+exception compatibility and every existing test body; muhasabah-gate checked
+claims and explicit limits. The brief's equivalent systematic-debugging,
+test-driven-development, verification-before-completion and receiving/requesting
+review rules supplied the red-first, isolated plants, verified restoration and
+lead review handoff; those named skill files are unavailable in this session.
+The private helper deliberately adapts assembly_io.local and assembly._output_path
+under the brief's narrow duplication exception; neither original changes.
+
+Not proved: hosted checks, the lead's whole test, the real build, real FSQ
+coverage, display-threshold acceptance and different-maker approval.
+
+Round-4 required checks, actual command exits and last output lines:
+
+- Target: `uv run --locked python -m pytest custodian/tests/test_fetch_fingerprint.py custodian/tests/test_places_fsq_stage_input.py -q -p no:cacheprovider`; exit 0; 222 passed in 23.94s.
+- b4-bootstrap: uv run --locked python -m pytest scripts/tests/test_test_bootstrap.py -q -p no:cacheprovider; exit=0; last=13 passed, 345 subtests passed in 7.26s
+- b4-suite: uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py custodian/tests/test_assembly_*.py custodian/tests/test_fetch_*.py -q -p no:cacheprovider; exit=0; last=7532 passed in 685.64s (0:11:25)
+- b4-ruff: uv run --locked ruff check .; exit=1; last=[*] 280 fixable with `--fix` (2 unsafe fixes available with `--fix --unsafe-fixes`).
+- b4-format: uv run --locked ruff format --check .; exit=1; last=135 files would be reformatted, 5503 files already formatted
+- b4-mypy: uv run --locked mypy; exit=0; last=Success: no issues found in 545 source files
+- b4-docs: python3 scripts/check_docs.py; exit=1; last=checked 28015 text files, 238 Markdown files: 6541 failure(s)
+- b4-tree: python3 scripts/check_tree.py; exit=0; last=checked 8 rules: OK
+
+BLOCKED: the required lint, format and documentation commands collect
+untracked overnight evidence and temporary test repositories. The lint
+log starts with OUT/b4-checks.py; the format check reports 135 files;
+the documentation log reports temporary symlink paths and duplicate
+requirement definitions from OUT/b4-tmp repository copies. Full, unfiltered
+outputs remain in the three b4 logs. These failures are not called green,
+and no inherited-baseline equivalence is asserted. No exclusion or check
+was changed. The lead needs a clean candidate checkout without overnight
+evidence, or explicit authorization for a local-only evidence exclusion,
+for those root checks. No further code change was made after this stop.
+The append itself was not rechecked by the documentation command after
+the stop. Self-review rejects a completion claim; muhasabah passes for
+the bounded BLOCKED report and its explicit unproved checks.

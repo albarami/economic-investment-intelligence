@@ -8,14 +8,39 @@ from pathlib import Path
 
 import duckdb
 
-from eii_custodian.publicdata.assembly import AssemblyError
-from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.fetch.snapshots import SnapshotError, read_snapshot
 from eii_custodian.publicdata.places import PlacesError
 from eii_custodian.publicdata.places_fsq.constants import RELEASE_KEY
 from eii_custodian.publicdata.places_fsq.errors import PlacesFsqError
 from eii_custodian.publicdata.places_fsq.parse import ParsedRow, parse_file
 from eii_custodian.publicdata.places_fsq.releases import validate_release
+
+
+class _PathRefused(ValueError):
+    pass
+
+
+def local(root: Path, relative: str) -> Path:
+    if root.is_symlink() or any(parent.is_symlink() for parent in root.parents):
+        raise _PathRefused
+    name = Path(relative)
+    if (
+        not relative
+        or name.is_absolute()
+        or ".." in name.parts
+        or name.as_posix() != relative
+        or relative == "."
+    ):
+        raise _PathRefused
+    path = root / name
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise _PathRefused
+    current = root
+    for part in name.parts:
+        current = current / part
+        if current.is_symlink():
+            raise _PathRefused
+    return path
 
 
 def selected_rows(cache: Path, identity: str) -> tuple[tuple[ParsedRow, ...], str]:
@@ -29,7 +54,7 @@ def selected_rows(cache: Path, identity: str) -> tuple[tuple[ParsedRow, ...], st
         if len(matches) != 1:
             raise ValueError
         directory = matches[0].parent.parent
-    except (AssemblyError, OSError, ValueError):
+    except (_PathRefused, OSError, ValueError):
         raise PlacesError("places_fsq_manifest_missing") from None
     try:
         release = validate_release(directory.parent.name)
@@ -55,7 +80,7 @@ def selected_rows(cache: Path, identity: str) -> tuple[tuple[ParsedRow, ...], st
             ):
                 raise ValueError
             names.add(name)
-    except (SnapshotError, OSError, ValueError, AssemblyError):
+    except (SnapshotError, OSError, ValueError, _PathRefused):
         raise PlacesError("places_fsq_manifest_missing") from None
     rows: list[ParsedRow] = []
     for item in files:
@@ -68,7 +93,7 @@ def _file_rows(cache: Path, release: str, digest: str) -> tuple[ParsedRow, ...]:
         snapshot = read_snapshot(local(cache, f"{RELEASE_KEY}/{release}/files"), digest)
         if snapshot.sha256 != digest:
             raise SnapshotError("snapshot_hash_mismatch")
-    except (SnapshotError, OSError, AssemblyError):
+    except (SnapshotError, OSError, _PathRefused):
         raise PlacesError("places_fsq_file_mismatch") from None
     try:
         return parse_file(snapshot.path)
