@@ -56556,11 +56556,12 @@ The readers, each through Factory Droid:
 | 1 | Alibaba Qwen 3.8 Max | 21:06:15 | APPROVED; six records-only findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
 | 2 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:25:06 | APPROVED |
 | 2 | Google Gemini 3.1 Pro | 20:59:00 | APPROVED |
-| 2 | Alibaba Qwen 3.8 Max | 21:04:19 | APPROVED; six records-only findings, none in those three classes |
+| 2 | Alibaba Qwen 3.8 Max | 21:04:19 | APPROVED; three records findings and three observations, none in those three classes |
 
 - A first run of Google Gemini 4 Carbon on each packet ended with exit 1 and no return. It counts for nothing.
 - The packet-2 Gemini reader deleted its own untracked run folder (brief, pointer and packet copy) during its read. No tracked file changed and the commit did not move. Its return quotes the first and last packet lines and the mapped commit, and these match the byte-identical packet held by the other readers. Its verdict counts, and the deletion is recorded here. From now on the packet manifest in the reader's clone is verified before any return is read.
-- The six records-only findings of each Qwen reader are wording and completeness notes. One example: the packet-2 Gemini reader named only `c7.coordinates` of the six pending pins. They change no verdict.
+- The findings of the two Qwen readers are notes on wording and completeness: stale status lines and ledger stamps, the placement wording of one census criterion, and the naming of readers in the lead's records. None changes a verdict.
+- The packet-2 Gemini reader's verdict line for S2-T09#1 names `c7.coordinates` under decision 0125 item 1 as its carry. The other two readers of packet 2 name all six pending pins, under decisions 0094 and 0125. All three carry the box, and none claims a pending pin as produced.
 
 ### State of the checklist rows after E13
 
