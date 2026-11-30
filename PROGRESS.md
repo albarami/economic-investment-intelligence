@@ -56620,3 +56620,266 @@ The readers, each through Factory Droid, read one frozen packet (manifest `21c17
 | Row | State at `fdf33afe` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E14 moves S2-T51#5 from open to proven by receipt. The lanes stand at 41 path, 29 background, 24 after the final go-live, 0 open and 56 proven by receipt, of 150 |
+
+## S2-T06 receipted FSQ stage input — 2026-11-30
+
+Job S2-T06N7.b1, offline build evidence for TASKS.md S2-T06 box 7; no
+acceptance box is ticked. Base commit:
+`b999ae63f5b12d127b73e5b0aef248d2c4d7fdb2`. Candidate commit unavailable:
+`git add -N` exited 128 because the git index is read-only. The complete patch,
+new-file hashes and commit message are handed back separately for the lead to
+commit unchanged. No push or merge was attempted.
+
+Builder persona: principal geospatial data engineer. Strict self-review persona:
+strict-reviewer; this is not the pending different-maker review. Skills applied:
+project-orientation (reused snapshot readers and the build selection map),
+task-standards (scoped receipted input), github-flow (one atomic patch fallback),
+sanad-provenance (release and licence from the selected manifest/constants),
+sharp-edges (malformed and duplicate manifest refusals), property-based-testing
+(invalid identities refuse before cache access), strict-reviewer (scope and
+refusal audit), muhasabah-gate (claims limited to offline evidence). The brief's
+test-driven-development and verification-before-completion equivalents were
+applied: failing assertions first, deletion plants, saved-byte restoration and
+actual check exits. Those two skills have no installed copy in this session.
+
+The build's explicit selections originate in `reviewed_selections` reading
+`snapshot_pins.json`, enter the frame through the fetch build's
+`selected_build_inputs` and `Production`'s selected map, and now reach
+`run_places_before_gazetteer` through one added keyword in `build_live_frame`.
+No new selection rule, registry row, parser, stage or display policy was added.
+The new helper resolves exactly one dated manifest and checks the release,
+manifest structure, listed immutable snapshots and parsed rows. Absent entry or
+identity retains the existing pending path. Invalid present inputs withhold the
+stage and log only one fixed cause: `places_fsq_manifest_missing`,
+`places_fsq_release_invalid`, `places_fsq_file_mismatch` or
+`places_fsq_parse_refused`.
+
+Evidence logs are task-local `.overnight/OUT/` artifacts. Environment: Linux,
+Python 3.14.6, pytest 9.2.0, Hypothesis 6.170.15, locked dependencies,
+`UV_OFFLINE=1`, `TMPDIR` under `.overnight/OUT/tmp`, provider unchanged and no
+network. Focused final run seed: 1796054605 (`target-complete.log`). Other quiet runs used the repository's
+automatic time seed, not explicitly captured by their quiet output. All inputs
+are invented; no real cache or public build was read or run.
+
+Red first: `uv run --locked python -m pytest
+custodian/tests/test_places_fsq_stage_input.py -q -p no:cacheprovider` exited 1:
+6 failed, 2 passed. The valid-input assertion failed at test file line 85
+(`fsq_rows` was None); missing/multiple manifest, invalid release, file mismatch
+and parse-refusal cases failed at line 74 because the stage still ran. No
+collection or fixture error supplied this red evidence.
+
+Required plants, each alone in a scratch source copy: p1 skips the file-body
+hash comparison in the existing snapshot reader (test_file_mismatch); p2 treats
+an invalid release as absent (test_release); p3 empties the licence
+(test_valid_rows); p4 accepts the first of multiple manifests
+(test_manifest[multiple]). Each exited 1 at its test assertion, each saved-byte
+`cmp` exited 0 and each restored test exited 0. Extra predicate-deletion plants
+covered identity syntax, manifest release agreement, file-list/item/name/digest
+shape, duplicate names and body-digest agreement. Every final plant exited 1
+and every restoration exited 0. The first identity-predicate deletion stayed
+green because the missing cache also refused; an additional test-owned cache
+access assertion exposed the early-read regression, then the deletion went red.
+This correction does not replace the earlier observation in the proof log.
+
+Checks (all commands from the repository root):
+- `uv run --locked python -m pytest custodian/tests/test_places_fsq_stage_input.py -vv -p no:cacheprovider`: exit 0, 24 passed.
+- `uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py -q -p no:cacheprovider`: exit 0, 1577 passed.
+- `uv run --locked ruff check .`: initial exit 1 for two new-test style issues; corrected final exit 0, All checks passed.
+- `uv run --locked ruff format --check .`: exit 0, 1083 files already formatted.
+- `uv run --locked mypy`: exit 0, no issues in 545 source files.
+- `python3 scripts/check_docs.py`: exit 0, checked 1459 text files and 182 Markdown files (before this appended block; final recheck recorded below).
+- `python3 scripts/check_tree.py`: exit 0, checked 8 rules (final recheck recorded below).
+- `git diff --check` and `cmp AGENTS.md CLAUDE.md`: exit 0.
+
+Not proved: the lead's real public build, real FSQ coverage, display-threshold
+acceptance and different-maker review. Box 7 remains open for that work.
+
+Final document/tree recheck: `python3 scripts/check_docs.py` exited 0
+(1459 text files, 182 Markdown files); `python3 scripts/check_tree.py`
+exited 0 (8 rules). Full command outputs and plant outcomes are retained in
+`.overnight/OUT/proof.log` and its named logs.
+
+### S2-T06N7 round 2 — 2026-11-30
+
+Job S2-T06N7.b2; base commit
+`5f789c525b5211753d7a428f32aec5a3bb4b04ab`. Candidate delivery is the
+single commit or read-only-index patch identified in the task-local return.
+Senior persona: principal geospatial data engineer; strict-reviewer self-review
+persona. Independent different-maker review remains with the lead.
+
+F1 adds exactly the four FSQ refusal names to `NAMED_REASONS[PlacesError]`.
+Each direct refusal writes `stage places <reason>`; each assembly-bound refusal
+writes `REFUSED frame <reason>`, where `<reason>` is exactly one of
+`places_fsq_manifest_missing`, `places_fsq_release_invalid`,
+`places_fsq_file_mismatch`, `places_fsq_parse_refused`. Observer-bound tests
+exercise the existing assembly context and assert the complete line and no stage
+call. F3 translates selection-lookup `SnapshotError` into
+`PlacesError("places_fsq_manifest_missing") from None`; malformed JSON and
+malformed selected identity each exercise direct and assembly paths. Exact-line
+assertions exclude paths and exception text. F2 uses two distinct invented rows,
+files and digests, with parsed tuples asserted in manifest order. Original
+functions and direct-path assertions are unchanged apart from the required order
+test; its repeated second-file input and expectation were replaced deliberately.
+No pinned-list test, stage, parser, release policy or adapter changed.
+
+Red first against base production: focused new cases exit 1, 8 failed. All four
+observer cases fail at the exact-line assertion (test file line 306), showing
+`REFUSED frame frame_unexpected_placeserror`; malformed direct cases fail at
+line 101 with escaped `SnapshotError`, and assembly cases escape from the
+snapshot reader's refusal at its line 29. Logs: OUT/red-first.log in the assigned
+overnight workspace. The order assertion first goes red only under p7.
+
+Plants use scratch source copies under OUT, explicit pytest pythonpath and
+isolated bytecode paths. p5 removes only the mismatch name: exit 1 at
+`test_assembly_refusal[test_file_mismatch-places_fsq_file_mismatch]`, test file
+line 306, generic reason mismatch; cmp 0; restored exit 0. p6 catches only
+`PlacesError` at the selection lookup: exit 1 at `test_malformed_selection`,
+escaped `SnapshotError` (direct assertion line 101, assembly reader line 29);
+cmp 0; restored exit 0. p7 reverses file iteration: exit 1 at
+`test_all_files_in_manifest_order`, line 241, unequal ordered tuples; cmp 0;
+restored exit 0. The initial p7 harness incorrectly loaded workspace code and
+exited 0; driver assertion exit 1. That invalid observation is retained, with
+correction in ALERT.md and proof.log. Corrected evidence is p7-verified.log.
+Guard sites were enumerated in guard-sites.txt; only one selection-translation
+handler and one PlacesError named-reason membership guard were changed.
+
+Environment: offline Linux, locked Python environment, UV_OFFLINE=1,
+PYTHONDONTWRITEBYTECODE=1, TMPDIR under OUT/tmp. Invented inputs only; no real
+cache, network or seed override. Actual pytest seeds remain in verbose logs.
+`uv run --locked ruff format custodian/tests/test_places_fsq_stage_input.py`
+exit 0, one file reformatted. Full commands, actual exits and outputs are in
+OUT/proof.log and named logs; no failing check is hidden.
+
+Skills applied: project-orientation reused existing snapshot and assembly
+bindings; task-standards set the brief's personas; sanad-provenance ties every
+result to saved logs; sharp-edges checks malformed JSON and identities;
+property-based-testing retains the existing generated invalid-identity test;
+github-flow keeps the assigned branch and atomic commit/patch; strict-reviewer
+checks scope, exact diagnostics and retained assertions; muhasabah-gate limits
+completion claims to verified offline evidence. Unavailable TDD,
+verification-before-completion and receiving/requesting-code-review skills use
+the brief's explicit equivalent rules: red first, independent plants, verified
+restoration, finding-by-finding fixes and lead review handoff. No separate
+spec-compliance workflow or independent approval is claimed.
+
+Not proved: the real build run (lead only), real FSQ coverage, display-threshold
+acceptance, hosted checks or different-maker approval. TASKS.md stays unchanged.
+
+Git metadata fallback: `git add` of the four scoped files exited 128 because
+`.git/index.lock` cannot be created on the read-only filesystem. No commit was
+made; the full candidate diff, its SHA-256 and exact commit message are delivered
+under OUT/S2-T06N7.b2.patch, OUT/S2-T06N7.b2.patch.sha256 and
+OUT/commit-message.txt for the lead to commit unchanged. Scratch plants restore
+saved candidate bytes under the brief's read-only metadata fallback.
+
+Round-2 final checks (commands from repository root; actual exits):
+
+- target: uv run --locked python -m pytest custodian/tests/test_places_fsq_stage_input.py -vv -p no:cacheprovider; exit=0; last=============================== 32 passed in 3.09s ==============================
+- suite: uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py custodian/tests/test_assembly_*.py -q -p no:cacheprovider; exit=0; last=7142 passed in 655.90s (0:10:55)
+- ruff: uv run --locked ruff check .; exit=0; last=All checks passed!
+- format: uv run --locked ruff format --check .; exit=0; last=1083 files already formatted
+- mypy: uv run --locked mypy; exit=0; last=Success: no issues found in 545 source files
+- docs: python3 scripts/check_docs.py; exit=0; last=checked 1459 text files, 182 Markdown files: OK
+- tree: python3 scripts/check_tree.py; exit=0; last=checked 8 rules: OK
+
+Target seed 1796055841. Broader suite: 7142 passed, no failure. Quiet
+suite seed was not printed. No seed claim is made for that run.
+Self-review: scope and retained-test checks pass; no independent approval
+claimed. Muhasabah: pass for the offline changes and recorded limits.
+
+### S2-T06N7 round 4 — 2026-11-30
+
+Job S2-T06N7.b4; base commit
+`11a5c828e6a0a3141d4e12988ca6b975935e944c`. No candidate commit is
+claimed: `git add` exited 128 because the index is read-only. The complete
+three-file patch, SHA-256 and commit message are delivered in the task-local
+return for the lead to commit unchanged. TASKS.md and all acceptance boxes
+remain unchanged.
+
+Senior persona: principal Python build engineer; strict self-review persona:
+strict-reviewer. Different-maker review remains with the lead.
+
+H1: the hosted `TestBootstrap::test_file_backed_properties_carry_no_deadline`
+failure was a file-backed invalid-identity property without an explicit
+no-deadline setting. Added `@settings(deadline=None)` and its import only;
+the strategy, cache-read patch target and assertion remain unchanged.
+H2: hosted `test_machinery_seed_scope_contains_the_fetch_loop` failed because
+stage_input imported assembly and assembly_io, pulling assembly into the
+fetch-loop closure. Removed both imports, added private `local` and the
+message-free `_PathRefused(ValueError)`, and replaced only the three scoped
+exception tuple entries. The file-row handler catches this narrow subclass,
+not ValueError generally. All refusal names remain unchanged. Added exact-reason
+symlinked-release and symlinked-files regressions. No guard, scope list,
+fingerprint implementation, existing assembly helper or retained test assertion
+changed.
+
+Red first, before edits: H1 exited 1 at test_test_bootstrap.py:563 (missing
+no-deadline setting); H2 exited 1 at test_fetch_fingerprint.py:549 (assembly in
+machinery). Both were assertion failures, not harness failures. Logs:
+OUT/b4-red-h1.log and OUT/b4-red-h2.log in the assigned overnight workspace.
+Plants in the tracked-source scratch copy, each alone: p8 removed the decorator,
+red 1 at the deadline assertion; p9 restored assembly_io.local, red 1 at the
+closure assertion; p10 removed the relative-part symlink check, red 1 at the
+new release test's DID NOT RAISE assertion; p11 dropped the narrow catch, red 1
+with the path refusal escaping from stage_input.py:42. Every saved-candidate
+restoration had cmp exit 0 and the named test then exited 0. Git metadata
+fallback uses saved candidate bytes. OUT/b4-p8-red.log through b4-p11-green.log
+and OUT/proof.log retain commands and results.
+
+Path parity: OUT/b4-path-parity.log compares the original helper and private
+helper on empty, absolute, parent-traversing, noncanonical, dot, relative-root,
+absolute-root, internal-symlink, escaping-symlink, symlinked-root and
+symlinked-root-parent inputs. Every compared outcome matches. Each explicit
+private refusal carries no message. OUT/b4-path-guards.log records actual
+subprocess deletion exits for the root/parent, lexical, containment and relative
+symlink guards. Either escape guard alone still refuses an escaping symlink;
+removing both goes red. The internal symlink case isolates the relative-part
+check. Initial guard-probe output used computed outcomes; the corrected log
+uses real subprocess exits and is identified in proof.log.
+
+Environment: offline Linux/WSL2, Python 3.14.6, UV_OFFLINE=1,
+TMPDIR under OUT/b4-tmp, existing locked environment and invented fixtures.
+No seed override; quiet pytest output did not print the seed. Provider is unset
+(default none). OUT/b4-environment.log records the environment. No real-cache
+or source-host access was selected.
+
+Skills: project-orientation reused the existing path and snapshot contracts;
+task-standards applied the assigned personas; github-flow preserves the assigned
+base and atomic patch fallback; sanad-provenance ties claims to named logs;
+sharp-edges checked path and symlink refusals; property-based-testing preserved
+the invalid-identity generator unchanged; strict-reviewer checked scope,
+exception compatibility and every existing test body; muhasabah-gate checked
+claims and explicit limits. The brief's equivalent systematic-debugging,
+test-driven-development, verification-before-completion and receiving/requesting
+review rules supplied the red-first, isolated plants, verified restoration and
+lead review handoff; those named skill files are unavailable in this session.
+The private helper deliberately adapts assembly_io.local and assembly._output_path
+under the brief's narrow duplication exception; neither original changes.
+
+Not proved: hosted checks, the lead's whole test, the real build, real FSQ
+coverage, display-threshold acceptance and different-maker approval.
+
+Round-4 required checks, actual command exits and last output lines:
+
+- Target: `uv run --locked python -m pytest custodian/tests/test_fetch_fingerprint.py custodian/tests/test_places_fsq_stage_input.py -q -p no:cacheprovider`; exit 0; 222 passed in 23.94s.
+- b4-bootstrap: uv run --locked python -m pytest scripts/tests/test_test_bootstrap.py -q -p no:cacheprovider; exit=0; last=13 passed, 345 subtests passed in 7.26s
+- b4-suite: uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py custodian/tests/test_assembly_*.py custodian/tests/test_fetch_*.py -q -p no:cacheprovider; exit=0; last=7532 passed in 685.64s (0:11:25)
+- b4-ruff: uv run --locked ruff check .; exit=1; last=[*] 280 fixable with `--fix` (2 unsafe fixes available with `--fix --unsafe-fixes`).
+- b4-format: uv run --locked ruff format --check .; exit=1; last=135 files would be reformatted, 5503 files already formatted
+- b4-mypy: uv run --locked mypy; exit=0; last=Success: no issues found in 545 source files
+- b4-docs: python3 scripts/check_docs.py; exit=1; last=checked 28015 text files, 238 Markdown files: 6541 failure(s)
+- b4-tree: python3 scripts/check_tree.py; exit=0; last=checked 8 rules: OK
+
+BLOCKED: the required lint, format and documentation commands collect
+untracked overnight evidence and temporary test repositories. The lint
+log starts with OUT/b4-checks.py; the format check reports 135 files;
+the documentation log reports temporary symlink paths and duplicate
+requirement definitions from OUT/b4-tmp repository copies. Full, unfiltered
+outputs remain in the three b4 logs. These failures are not called green,
+and no inherited-baseline equivalence is asserted. No exclusion or check
+was changed. The lead needs a clean candidate checkout without overnight
+evidence, or explicit authorization for a local-only evidence exclusion,
+for those root checks. No further code change was made after this stop.
+The append itself was not rechecked by the documentation command after
+the stop. Self-review rejects a completion claim; muhasabah passes for
+the bounded BLOCKED report and its explicit unproved checks.
