@@ -56991,3 +56991,38 @@ The box readers, each through Factory Droid, read one frozen packet (22 entries)
 | Row | State at `10553e7e` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E17 moves S2-T39#3 from the path to proven by receipt. The lanes stand at 37 path, 29 background, 24 after the final go-live, 0 open and 60 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E18, box S2-T29#15
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `abeaff31` (main, holding entry E17) |
+| Commit read | `ac51a575` (main); the award check code, its two test files and decision 0088 are unchanged from `fdf33afe`, where the full S2 audit of 30 Nov ran |
+| Scope | Records only. It appends entry E18 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T29#15, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value, and it copies no link, company name, registration number or approved value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E18
+
+| Entry | What ran | Result |
+|---|---|---|
+| E18a (C-P4, TST-165; box S2-T29#15, "a seeded random sample of 30 `report_url` links is re-fetched through the normal seam and its company, registration number and approved value compared with the row; the match rate is recorded in the registry as the check on the scrape, with a planted mismatch counted") — reading against decision 0088 | The lead read the box with [decision 0088](docs/decisions/0088-award-proof-check-over-the-real-formats.md) items 1, 4 and 5 (Status Accepted) and decision 0064 item 41. Item 1: the all-link check and the seeded sample use the same comparison, which returns a reason. Item 4: names are compared exactly only when both name script classes are equal and not `none`; otherwise the name is not compared, and the registration number and the value must still agree. Item 5: such a link is `matched` with reason `matched_name_not_compared`, counted apart, and the sample keeps the same reasons and counters. `git diff --stat fdf33afe ac51a575` over `award_checks.py`, `award_links.py`, `awards.py`, `test_s2_t29_awards.py`, `test_award_all_links.py` and decision 0088 is empty | The box is met through decision 0088's explicit not-compared outcome: the company comparison is the exact name comparison where both names are in one script, and a stated, counted not-compared state where they are not |
+| E18b — the real sample, counts only | From the lead's shell, read-only, the final audit record of the full S2 audit of 30 Nov (section t29, the awards entry; written 12:14:05 Qatar on 30 Nov). No link, name, registration number or value was read out | Sample (`sample_recorded`): 30 selected of 9048 distinct links; 0 failed fetches; not incomplete; 28 matched, all 28 with the name not compared; 2 mismatched (`intake_value_absent` 1, `proof_mismatch` 1). All links (`all_links_recorded`): 9048 checked; 8511 matched, of which 8264 with the name not compared; 537 mismatched (`intake_value_absent` 317, `proof_mismatch` 205, `proof_value_absent` 2, `proof_award_absent` 13); `proof_date_absent` 3, which the code counts apart from the mismatch reasons. The sums close: 28 + 2 = 30 and 8511 + 537 = 9048 |
+
+Two readers of other makers, each at review grade high, read one frozen packet (5 entries) on `ac51a575`. Neither is of the lead's maker (Anthropic), who wrote decision 0088 and the receipts. The packet held counts and states only:
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| OpenAI GPT-6.1 Sol through Codex | 00:50:04 on 1 Dec | APPROVED, `BOX S2-T29#15: CONFIRMED`, no finding. This maker read the box as not confirmed on 30 Nov, on an earlier receipt without the name counter |
+| Google Gemini 3.1 Pro through Factory Droid | 00:53:57 on 1 Dec | APPROVED, `BOX S2-T29#15: CONFIRMED`, no finding |
+
+- The lead verified the packet manifest in each reader's clone after its return, 5 of 5 entries in both, and both trees unchanged.
+- An earlier pair on the same packet at review grade normal also returned APPROVED with no finding; the entry rests on the two high-grade verdicts above.
+- No name was compared on any of the 30 sampled links, because each pair of names is in two scripts. Comparing names across scripts would be a new feature with no basis in the accepted records; it belongs with the enhancements after the final go-live.
+
+### State of the checklist rows after E18
+
+| Row | State at `ac51a575` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E18 moves S2-T29#15 from the path to proven by receipt. The lanes stand at 36 path, 29 background, 24 after the final go-live, 0 open and 61 proven by receipt, of 150 |
