@@ -24,13 +24,13 @@
    - briefs given to workers;
    - test files;
    - `OPEN_ITEMS.md`.
-2. **The screen.** The entries of the private patterns file that matched only public product names, comparison terms or the owner's plans move to a retired file in the same private folder. No check reads that file. Every other entry is kept unchanged, including the owner's name and the name of the custodian-format reference file.
+2. **The screen.** The entries of the private patterns file that matched only public product names, comparison terms or the owner's plans move to a retired file in the same private folder. The lead's local check reads that file only for tracked files outside the four surfaces of item 1 (item 4). Every other entry is kept unchanged, including the owner's name and the name of the custodian-format reference file.
 3. **Unchanged protections.** These stay exactly as they were:
    - AGENTS.md rules 3 and 8 to 12: no real custodian record, field, file, count or parameter; no access to `data/vault/`; synthetic identifiers that never imitate real registrations and that fail on a real-name collision; every privacy test, attack size and tolerance;
    - AGENTS.md rule 14 and the secret, local-path, e-mail and digit-run checks built into `scripts/check_docs.py`;
    - check 8 of `scripts/check_docs.py` and its digest configuration ([decision 0024](0024-one-private-name-in-two-places.md));
    - AGENTS.md rule 24 and the recorded human review for implied inferiority or endorsement before each release: the product never claims that another public service is inferior, and never presents a ministry as a supplier or endorser.
-4. **Other surfaces.** Outside the four surfaces of item 1 (documents of the pack, code, screens, release files and commit or pull-request text), AGENTS.md rule 15, REV-25 and decision 0012 item 3 apply as before.
+4. **Other surfaces.** Outside the four surfaces of item 1 (documents of the pack, code, screens, release files and commit or pull-request text), AGENTS.md rule 15, REV-25 and decision 0012 item 3 apply as before. The lead's local check keeps the retired entries forbidden in every tracked file that is not a test file or `OPEN_ITEMS.md`.
 5. **Rules text.** This record does not change the text of AGENTS.md or CLAUDE.md. Their rule 15 is read with this record for the four surfaces of item 1.
 
 ## Evidence
@@ -42,12 +42,14 @@ The lead tested the changed screen on invented samples, recording only verdicts 
 - An owner-name sample and a custodian-format reference sample are still refused by the screen.
 - A secret, a local path and a bare run of eight digits are still refused by the built-in checks of `scripts/check_docs.py`.
 - The drift check of recent notes, run by the supervising session, passes with no protected pattern matched.
+- A product-name sample placed in an invented pack document and in an invented screen file is refused by the local check of item 4. The same sample in `OPEN_ITEMS.md` and in a test file passes it. An owner-name sample in `OPEN_ITEMS.md` is still refused by the kept entries.
 - The supervising session separately ran the screen on four invented samples, one for each surface: a note, a brief, a test file and `OPEN_ITEMS.md`. Each carried a public attribution, a product comparison and an owner plan. The screen passed all four.
 
 ## Consequences
 
 - Notes, briefs, test files and `OPEN_ITEMS.md` may name public organisations in their public-data context, name existing products, compare with them and state the owner's plans, without being held by the private screen.
-- The repository checks and the continuous-integration checks do not change, because none of them reads the private file.
+- The hosted continuous-integration checks do not change: no private file exists there.
+- `scripts/check_docs.py` does not change. The lead's local run of it names the private patterns file through an environment variable and applies it to every tracked file. It now applies the kept entries to every tracked file, and the retired entries to every tracked file except test files and `OPEN_ITEMS.md`.
 
 ## What would change this decision
 
