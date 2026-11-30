@@ -7,6 +7,7 @@ file receipt. C5 arithmetic lives only in eii_core.calc.public_methods.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
@@ -27,6 +28,10 @@ from .method_card_validation import (
     _values,
 )
 from .places.fetch import FILE_KEYS
+
+IDENTIFIER_NUMBER = re.compile(
+    r"(?<![0-9A-Za-z,.:/_#-])(?:\d{8}|\d{11})(?![0-9A-Za-z,_-]|\.\d)"
+)
 
 if TYPE_CHECKING:
     from .assembly_adapters import Production
@@ -106,8 +111,22 @@ def _c14_values(build: Production, settings: Mapping[str, object]) -> dict[str, 
         for row in rows
         if row["district_key"] in districts and row["period"] == settings["period"]
     ]
-    if reason is not None or not selected:
+    if reason is not None or not districts:
         raise AssemblyError("pin_c14_medians_missing")
+    if not selected:
+        if len(districts) != 1:
+            raise AssemblyError("pin_c14_medians_missing")
+        # MTH-50: a resolved district whose year the table covers, with zero
+        # kept rows, is the card's NO_DATA with a null median. No property
+        # type is invented and no zero price is written. A year absent from
+        # the whole table is a missing input and still refuses.
+        if not any(row["period"] == settings["period"] for row in rows):
+            raise AssemblyError("pin_c14_medians_missing")
+        zero: dict[str, object] = {}
+        for district in sorted(str(key) for key in districts):
+            zero[district + ":median_qar_per_m2"] = "NO_DATA"
+            zero[district + ":deal_count"] = 0
+        return zero
     values: dict[str, object] = {}
     for row in selected:
         key = str(row["district_key"]) + ":" + str(row["property_type"])
@@ -197,4 +216,12 @@ def collect_pin_rows(
                 "C14.sale_aggregates@v1",
             )
         produced[pin] = {"pin_id": pin, "values": values, "source_lineage": lineage}
-    return [produced[pin] for pin in sorted(produced)]
+    rows = [produced[pin] for pin in sorted(produced)]
+    for row in rows:
+        for key, value in _mapping(row["values"]).items():
+            if IDENTIFIER_NUMBER.search(key) or (
+                (isinstance(value, str) or type(value) is int)
+                and IDENTIFIER_NUMBER.search(str(value))
+            ):
+                raise AssemblyError("pin_value_identifier_shaped")
+    return rows

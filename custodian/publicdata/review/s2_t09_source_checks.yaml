@@ -1,300 +1,1263 @@
-# S2-T09 pass 1: no live input or review is asserted.
+# S2-T09: values, lineage and settings hash copied by code from the produced pin artifact; reviewer per row.
 schema_version: 1
 governed_sections:
-  - "## 3. Shared interval method and reliability mark"
-  - "### C5 Customs supplier lens"
-  - "### C6 Typical neighbours"
-  - "### C7 Shared reach between two doors"
-  - "### C14 Sale price per square metre"
-governed_sections_sha256: 80ecf621e814a40cfd44c284fccda96b79732828c87ef772a13eacad50b1a833
+- '## 3. Shared interval method and reliability mark'
+- '### C5 Customs supplier lens'
+- '### C6 Typical neighbours'
+- '### C7 Shared reach between two doors'
+- '### C14 Sale price per square metre'
+governed_sections_sha256: 9da3f85ba76ee81cf325af0dc2e2eeea097f00c443bd061f01050f2bda218538
 pins:
-  - pin_id: wilson.period
-    card_anchor: wilson
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c5.hhi
-    card_anchor: c5
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c5.prior12
-    card_anchor: c5
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c5.latest12
-    card_anchor: c5
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c5.trend
-    card_anchor: c5
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.seed
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.release_sha256
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.category_ids
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.candidate_set
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.box
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.confidence_min
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.radius_m
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.permutations
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.fdr
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.min_neighbours
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.min_clq
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.max_shown
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.expected_clq
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.expected_p
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c6.expected_q
-    card_anchor: c6
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.coordinates
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "OI-283: c7.coordinates: no committed coordinate values; derive and pin by S7-T05 (decision 0125)"
-  - pin_id: c7.modes
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.cutoffs
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.speed_regime
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.district_weights
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.shared_b_given_a
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c7.shared_a_given_b
-    card_anchor: c7
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c14.medians_2024
-    card_anchor: c14
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
-  - pin_id: c14.medians_2025
-    card_anchor: c14
-    builder_maker: OpenAI
-    reviewer_maker: ""
-    review_date: ""
-    checked_against_source: false
-    source_lineage: []
-    settings_sha256: null
-    values: {}
-    unpinned_reason: "awaiting the live public build of S2-T08 part B"
+- pin_id: wilson.period
+  card_anchor: wilson
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    activity_code: '5610101'
+    basis: 'unique identification: C2-WILSON-PERIOD:2024 (MTH-03)'
+    flagged_months: included
+    municipality: Al Shamal
+    stock_period: 2025-05
+    year: '2024'
+  unpinned_reason: null
+- pin_id: c5.hhi
+  card_anchor: c5
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C5.supplier_metrics@v1
+    publisher: National Planning Council
+    retrieved_utc: '2026-11-23T10:49:15Z'
+    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    source_id: cus_imp_2025
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    5510:bed linen: 10423157796955679229891342760000000090000/3261880629453956884523593646400000009
+    5510:drinking glasses: 49496387875159766597344256720000012200/17981096360834477261787220880000001
+    5510:mattresses: 27357484036940509619710796738000002210000/13334728982988347804513349637800000001
+    5510:shampoo: 121170187415242041463158505374000001330000/64391046231496287840674482414800000169
+    5510:skin-washing preparations: 7500739205013862611109855778480017142800/6898689991501180264393041185080001089
+    5510:tableware and tea or coffee service: 658282911464946772701478127500001536250/372117500007753196269799182600000049
+    5510:toilet paper: 20690885183023990617243043200000005000/7667655413962562386730299080000001
+    5510:towels: 16235503755209116317243996104166675625/5197465497769376199394777133333334
+    5610:Parmesan and grated cheese: 4462963604407335257050897954000002650000/2186936038498020835047658559400000001
+    5610:bovine meat cuts and mince: 4991107689025785060389947548012000563050000/3026555205917339343454193390936600061009
+    5610:fresh or chilled tomatoes: 70582921793912116167097471412000003810000/51075204924852943456798032829600001521
+    5610:milled rice: 1350652649023321152604427364317125000528750/171256210640454516804164770284650000049
+    5610:olive oil: 701878174198246980446645769300000028400/468719322039178052142215245000000009
+    5610:prepared or preserved tomatoes: 1662819412785099114618353686750000025625/678148010653624542372047543100000002
+    5610:uncooked pasta, with or without egg: 136725991786991088359068653800000001850/78498970790985771905153494046666667
+    5610:wheat flour: 19891865774478854469721892258500001160000/11319936521997677711227068008800000009
+    5630:cane or beet sugar for beverages: 939043320101435951721310046933333350000/228534108263055980338777868760000003
+    5630:cocoa powder without added sweetening: 1319843334414384792895449904000000010000/1023994711759988384866147523400000001
+    5630:long-life milk: 2047542959205910017190000/460794276213339663169
+    5630:orange juice: 9952334148682697167785554244000000010000/3970859947613490574235403341000000001
+    5630:packaged drinking water: 21925551124539423107781581202000001650000/13339462442415896112212438909800000441
+    5630:paperboard cups: 2513227676107692529945081779818181910000/666863718627287876776825972800000011
+    5630:roasted coffee: 152055453090797799858203692854000007030000/106978558809449197717621689783600002401
+    5630:tea: 67316495734939936444887065234500001770000/30820707386330823904252659623500000009
+  unpinned_reason: null
+- pin_id: c5.prior12
+  card_anchor: c5
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C5.supplier_metrics@v1
+    publisher: National Planning Council
+    retrieved_utc: '2026-11-23T10:50:12Z'
+    sha256: 4bc253946b41f065d33e0d8431a36dd27251353aa1d35987b6985a432258924b
+    source_id: cus_imp_2019
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    5510:bed linen: '19417008.992000000338'
+    5510:drinking glasses: '13904403.87600000006'
+    5510:mattresses: NO_DATA:includes excluded lines
+    5510:shampoo: '0.0'
+    5510:skin-washing preparations: '94692164.526000001151'
+    5510:tableware and tea or coffee service: NO_DATA:includes excluded lines
+    5510:toilet paper: '19224233.621999999818'
+    5510:towels: '6635421.966999999836'
+    5610:Parmesan and grated cheese: '14210889.479000000115'
+    5610:bovine meat cuts and mince: '586441580.5820000035'
+    5610:fresh or chilled tomatoes: '71127820.898999999629'
+    5610:milled rice: '727253505.972000029905'
+    5610:olive oil: '67219821.143000000275'
+    5610:prepared or preserved tomatoes: '52941386.631000000588'
+    5610:uncooked pasta, with or without egg: '106704756.404000000303'
+    5610:wheat flour: '59384123.441999999397'
+    5630:cane or beet sugar for beverages: NO_DATA:includes excluded lines
+    5630:cocoa powder without added sweetening: '5524351.19099999997'
+    5630:long-life milk: '5831171.565999999799'
+    5630:orange juice: '19551188.62399999999'
+    5630:packaged drinking water: NO_DATA:includes excluded lines
+    5630:paperboard cups: NO_DATA:includes excluded lines
+    5630:roasted coffee: '102702361.956000000069'
+    5630:tea: '122677643.026999999745'
+  unpinned_reason: null
+- pin_id: c5.latest12
+  card_anchor: c5
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C5.supplier_metrics@v1
+    publisher: National Planning Council
+    retrieved_utc: '2026-11-23T10:49:15Z'
+    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    source_id: cus_imp_2025
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    5510:bed linen: '18060677.25599999997'
+    5510:drinking glasses: '13409361.0440000001'
+    5510:mattresses: '36516748.18900000001'
+    5510:shampoo: '80244031.69800000013'
+    5510:skin-washing preparations: '131326786.98099999835'
+    5510:tableware and tea or coffee service: '48801147.52799999944'
+    5510:toilet paper: '17513029.9080000002'
+    5510:towels: '7063686.62800000008'
+    5610:Parmesan and grated cheese: '14788292.79700000001'
+    5610:bovine meat cuts and mince: '550141364.18900000247'
+    5610:fresh or chilled tomatoes: '71466918.86799999961'
+    5610:milled rice: '523459584.90099999972'
+    5610:olive oil: '68463079.2499999997'
+    5610:prepared or preserved tomatoes: '46584049.13799999992'
+    5610:uncooked pasta, with or without egg: '97056048.2140000002'
+    5610:wheat flour: '67290226.69600000006'
+    5630:cane or beet sugar for beverages: '82801106.5619999997'
+    5630:cocoa powder without added sweetening: '10119262.38299999999'
+    5630:long-life milk: '21466119.263'
+    5630:orange juice: '19927016.70500000001'
+    5630:packaged drinking water: '36523228.83099999979'
+    5630:paperboard cups: '27084129.86400000011'
+    5630:roasted coffee: '103430439.81799999951'
+    5630:tea: '111032801.25499999994'
+  unpinned_reason: null
+- pin_id: c5.trend
+  card_anchor: c5
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C5.supplier_metrics@v1
+    publisher: National Planning Council
+    retrieved_utc: '2026-11-23T10:50:12Z'
+    sha256: 4bc253946b41f065d33e0d8431a36dd27251353aa1d35987b6985a432258924b
+    source_id: cus_imp_2019
+  - licence_id: CC-BY-4.0
+    method_id: C5.supplier_metrics@v1
+    publisher: National Planning Council
+    retrieved_utc: '2026-11-23T10:49:15Z'
+    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    source_id: cus_imp_2025
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    5510:bed linen: -678165868000000184/9708504496000000169
+    5510:drinking glasses: -8250713866666666/231740064600000001
+    5510:mattresses: NO_DATA:includes excluded lines
+    5510:shampoo: NO_DATA:no_denominator
+    5510:skin-washing preparations: 36634622454999997199/94692164526000001151
+    5510:tableware and tea or coffee service: NO_DATA:includes excluded lines
+    5510:toilet paper: -855601856999999809/9612116810999999909
+    5510:towels: 107066165250000061/1658855491749999959
+    5610:Parmesan and grated cheese: 115480663599999979/2842177895800000023
+    5610:bovine meat cuts and mince: -3630021639300000103/58644158058200000350
+    5610:fresh or chilled tomatoes: 339097968999999981/71127820898999999629
+    5610:milled rice: -40758784214200006037/145450701194400005981
+    5610:olive oil: 49730324279999977/2688792845720000011
+    5610:prepared or preserved tomatoes: -227047767607142881/1890763808250000021
+    5610:uncooked pasta, with or without egg: -9648708190000000103/106704756404000000303
+    5610:wheat flour: 7906103254000000663/59384123441999999397
+    5630:cane or beet sugar for beverages: NO_DATA:includes excluded lines
+    5630:cocoa powder without added sweetening: 459491119200000002/552435119099999997
+    5630:long-life milk: 15634947697000000201/5831171565999999799
+    5630:orange juice: 37582808100000002/1955118862399999999
+    5630:packaged drinking water: NO_DATA:includes excluded lines
+    5630:paperboard cups: NO_DATA:includes excluded lines
+    5630:roasted coffee: 728077861999999441/102702361956000000069
+    5630:tea: -2328968354399999961/24535528605399999949
+  unpinned_reason: null
+- pin_id: c6.seed
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: 2981396888
+  unpinned_reason: null
+- pin_id: c6.release_sha256
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: other
+    method_id: C6.selected_release@v1
+    publisher: Overture Maps Foundation
+    retrieved_utc: '2026-11-23T10:56:10Z'
+    sha256: e329389ea3d1bc21627b8e221be5999f892f484fb743c4f7615727b7c2f84566
+    source_id: places_ovt
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: e329389ea3d1bc21627b8e221be5999f892f484fb743c4f7615727b7c2f84566
+  unpinned_reason: null
+- pin_id: c6.category_ids
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    basis: PUB-38 ISIC 5610 restaurant and its Italian subcategory; C6 illustrative focal set
+    excluded: pizza_delivery_service
+    rule: italian_restaurant and its descendants in the release taxonomy
+    taxonomy: places_ovt taxonomy.primary
+    value: '["italian_restaurant", "pizza_restaurant"]'
+  unpinned_reason: null
+- pin_id: c6.candidate_set
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: every distinct primary category among the box's confidence-filtered points; focal ids merged into one label A; A included
+  unpinned_reason: null
+- pin_id: c6.box
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    lat_max: '25.47'
+    lat_min: '25.18'
+    lon_max: '51.65'
+    lon_min: '51.35'
+  unpinned_reason: null
+- pin_id: c6.confidence_min
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: '0.5'
+  unpinned_reason: null
+- pin_id: c6.radius_m
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: 250
+  unpinned_reason: null
+- pin_id: c6.permutations
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: 999
+  unpinned_reason: null
+- pin_id: c6.fdr
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: '0.05'
+  unpinned_reason: null
+- pin_id: c6.min_neighbours
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: 20
+  unpinned_reason: null
+- pin_id: c6.min_clq
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: '1.2'
+  unpinned_reason: null
+- pin_id: c6.max_shown
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: 6
+  unpinned_reason: null
+- pin_id: c6.expected_clq
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c6.expected_clq: output of the C6 neighbour calculation, not built at slice S2; computed and pinned by S6-T10 (decision 0094)'
+- pin_id: c6.expected_p
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c6.expected_p: output of the C6 neighbour calculation, not built at slice S2; computed and pinned by S6-T10 (decision 0094)'
+- pin_id: c6.expected_q
+  card_anchor: c6
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c6.expected_q: output of the C6 neighbour calculation, not built at slice S2; computed and pinned by S6-T10 (decision 0094)'
+- pin_id: c7.coordinates
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c7.coordinates: no committed coordinate values; derive and pin by S7-T05 (decision 0125)'
+- pin_id: c7.modes
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    sets: public_only_base_cells
+    travel_mode: drive
+    weight_mode: residents
+  unpinned_reason: null
+- pin_id: c7.cutoffs
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    travel_mode: drive
+    unit: minutes
+    value: '[5, 10, 15]'
+  unpinned_reason: null
+- pin_id: c7.speed_regime
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage: []
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    value: free_flow
+  unpinned_reason: null
+- pin_id: c7.district_weights
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: none-stated
+    method_id: C7.census_weights@v1
+    publisher: statistics authority public map service
+    retrieved_utc: '2026-11-23T10:51:12Z'
+    sha256: f3c7fa9ed718757b650a4452770e7e2b97090f895a2bae1e50c262559eb7d16a
+    source_id: census_district_pop
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    QAT001069111: '1782'
+    QAT001069113: '1637'
+    QAT001069114: '2208'
+    QAT001069812: '3209'
+    QAT001070112: '2495'
+    QAT001070115: '13541'
+    QAT001070116: '17179'
+    QAT001070117: '5663'
+    QAT001070118: '8533'
+    QAT001070119: '14043'
+    QAT001070120: '10391'
+    QAT001070121: '79'
+    QAT001070122: '0'
+    QAT001070124: '0'
+    QAT001070126: '8357'
+    QAT001070268: '3745'
+    QAT001070271: '175'
+    QAT001070280: '579'
+    QAT001070283: '19'
+    QAT001070286: '336'
+    QAT001070287: '539'
+    QAT001070288: '5237'
+    QAT001070771: '336'
+    QAT001070813: '0'
+    QAT002074269: '49800'
+    QAT002074270: '17038'
+    QAT002074272: '18'
+    QAT002074273: '0'
+    QAT002074274: '652'
+    QAT002074275: '3515'
+    QAT002074276: '3575'
+    QAT002074277: '71'
+    QAT002074278: '193'
+    QAT002074279: '363'
+    QAT002074281: '429'
+    QAT002074282: '254'
+    QAT002074284: '25'
+    QAT002074285: '19'
+    QAT002074289: '27'
+    QAT002074290: '448'
+    QAT002074291: '980'
+    QAT002074292: '30'
+    QAT002074293: '392'
+    QAT002074294: '13'
+    QAT002074295: '87'
+    QAT002074296: '21'
+    QAT002074297: '2'
+    QAT002074298: '5'
+    QAT002074299: '209'
+    QAT002074300: '0'
+    QAT002074301: '14'
+    QAT002074302: '23'
+    QAT002074303: '0'
+    QAT002074304: '83'
+    QAT002074305: '73'
+    QAT002074306: '0'
+    QAT002074764: '13226'
+    QAT002075307: '7527'
+    QAT002075308: '3153'
+    QAT002075309: '212'
+    QAT002075310: '684'
+    QAT002075311: '1360'
+    QAT002075312: '0'
+    QAT002075313: '14'
+    QAT002075314: '127'
+    QAT002075315: '56'
+    QAT002075316: '32'
+    QAT002075317: '37'
+    QAT002075318: '8577'
+    QAT002075319: '63'
+    QAT002075320: '20'
+    QAT002075321: '198'
+    QAT002075322: '3'
+    QAT002075323: '0'
+    QAT002075324: '1309'
+    QAT002075325: '0'
+    QAT002075327: '0'
+    QAT002075328: '0'
+    QAT002075329: '17'
+    QAT002075330: '42'
+    QAT002075331: '73'
+    QAT002075361: '1035'
+    QAT002075362: '318'
+    QAT002075363: '35'
+    QAT002075364: '0'
+    QAT002075365: '286'
+    QAT002075367: '0'
+    QAT002075768: '17479'
+    QAT002075769: '5'
+    QAT002076332: '1152'
+    QAT002076333: '76'
+    QAT002076334: '29'
+    QAT002076335: '0'
+    QAT002076336: '784'
+    QAT002076337: '61'
+    QAT002076338: '93'
+    QAT002076339: '0'
+    QAT002076340: '2'
+    QAT002076341: '221'
+    QAT002076343: '114'
+    QAT002076344: '40'
+    QAT002076345: '2'
+    QAT002076346: '9'
+    QAT002076348: '2452'
+    QAT002076349: '70'
+    QAT002076350: '44'
+    QAT002076351: '77'
+    QAT002076352: '40'
+    QAT002076353: '13'
+    QAT002076354: '724'
+    QAT002076355: '16'
+    QAT002076356: '173'
+    QAT002076357: '0'
+    QAT002076358: '4'
+    QAT002076359: '10'
+    QAT002076360: '0'
+    QAT003051047: '51416'
+    QAT003051049: '23021'
+    QAT003051050: '8585'
+    QAT003051051: '14630'
+    QAT003051052: '2047'
+    QAT003051053: '2190'
+    QAT003051054: '233'
+    QAT003051056: '121'
+    QAT003051057: '455'
+    QAT003051058: '16863'
+    QAT003051059: '8'
+    QAT003051797: '10389'
+    QAT003052060: '11784'
+    QAT003052061: '9531'
+    QAT003052062: '394'
+    QAT003052064: '6484'
+    QAT003053065: '44186'
+    QAT003053066: '6932'
+    QAT003053067: '12358'
+    QAT003053068: '26'
+    QAT003053073: '2036'
+    QAT003053076: '0'
+    QAT003053801: '50659'
+    QAT003054077: '79'
+    QAT003054078: '15529'
+    QAT003054080: '12203'
+    QAT003054081: '6926'
+    QAT003054082: '4723'
+    QAT003054799: '4243'
+    QAT003055083: '20960'
+    QAT003055084: '37118'
+    QAT003055085: '6553'
+    QAT003055086: '18915'
+    QAT003055087: '2188'
+    QAT003055089: '29635'
+    QAT003055090: '31744'
+    QAT003055091: '14391'
+    QAT003055800: '7802'
+    QAT003055802: '57436'
+    QAT003056094: '54268'
+    QAT003056095: '63218'
+    QAT003056098: '91397'
+    QAT003056099: '32857'
+    QAT003056804: '13400'
+    QAT003081472: '17208'
+    QAT003081473: '146'
+    QAT003081474: '0'
+    QAT003081475: '834'
+    QAT003081477: '0'
+    QAT003081479: '0'
+    QAT003081480: '0'
+    QAT003081481: '197'
+    QAT003081483: '1542'
+    QAT003081484: '55'
+    QAT003083521: '32'
+    QAT003083522: '21'
+    QAT003083523: '89'
+    QAT003083524: '173'
+    QAT003083525: '3'
+    QAT003083526: '0'
+    QAT003083527: '2'
+    QAT003083528: '0'
+    QAT003083529: '647'
+    QAT003083530: '0'
+    QAT003083531: '1144'
+    QAT003083532: '191'
+    QAT003083533: '376'
+    QAT003083534: '21'
+    QAT003083535: '37'
+    QAT003083536: '28'
+    QAT003083537: '2'
+    QAT003083538: '4'
+    QAT003083539: '14'
+    QAT003083541: '3'
+    QAT003083542: '43'
+    QAT003083543: '0'
+    QAT003083544: '0'
+    QAT003083545: '0'
+    QAT003083546: '4'
+    QAT003083547: '7'
+    QAT003083548: '518'
+    QAT003083549: '16'
+    QAT003083550: '0'
+    QAT003083551: '0'
+    QAT003096697: '0'
+    QAT003096698: '0'
+    QAT003096699: '266'
+    QAT003096700: '5'
+    QAT003096701: '0'
+    QAT003096702: '0'
+    QAT003096703: '0'
+    QAT003096704: '2'
+    QAT003096705: '2'
+    QAT003096706: '803'
+    QAT003096707: '0'
+    QAT003096708: '5'
+    QAT003096709: '36'
+    QAT003096710: '9'
+    QAT003096711: '0'
+    QAT003096712: '123'
+    QAT003096713: '0'
+    QAT003096714: '0'
+    QAT003096715: '0'
+    QAT003096716: '0'
+    QAT003096717: '0'
+    QAT003096718: '0'
+    QAT003096719: '377'
+    QAT003096720: '0'
+    QAT003096721: '0'
+    QAT003096722: '0'
+    QAT003096723: '0'
+    QAT003096724: '0'
+    QAT003096725: '0'
+    QAT003096726: '1632'
+    QAT003096727: '0'
+    QAT003096728: '0'
+    QAT003096729: '0'
+    QAT003096730: '0'
+    QAT003096732: '0'
+    QAT003096733: '0'
+    QAT003096734: '0'
+    QAT003096738: '0'
+    QAT003096739: '0'
+    QAT003097731: '6'
+    QAT003097735: '0'
+    QAT003097736: '230'
+    QAT003097737: '0'
+    QAT003097740: '0'
+    QAT003097741: '0'
+    QAT003097742: '0'
+    QAT003097743: '0'
+    QAT003097744: '0'
+    QAT003097745: '0'
+    QAT003097746: '0'
+    QAT003097747: '0'
+    QAT004077326: '118'
+    QAT004077366: '393'
+    QAT004077368: '156'
+    QAT004077369: '65'
+    QAT004077370: '60'
+    QAT004077371: '130'
+    QAT004077372: '34'
+    QAT004077373: '9'
+    QAT004077374: '7'
+    QAT004077375: '165'
+    QAT004077376: '51'
+    QAT004077377: '6'
+    QAT004077378: '75'
+    QAT004077379: '12'
+    QAT004077380: '27'
+    QAT004077381: '11'
+    QAT004077382: '15'
+    QAT004077383: '3'
+    QAT004077384: '51'
+    QAT004077385: '0'
+    QAT004077386: '12'
+    QAT004077387: '12'
+    QAT004077388: '3'
+    QAT004077389: '3'
+    QAT004077390: '92'
+    QAT004077391: '0'
+    QAT004078392: '14'
+    QAT004078393: '15'
+    QAT004078394: '0'
+    QAT004078395: '0'
+    QAT004078396: '1835'
+    QAT004078397: '0'
+    QAT004078398: '93'
+    QAT004078399: '237'
+    QAT004078400: '20'
+    QAT004078401: '0'
+    QAT004078402: '3'
+    QAT004078403: '3'
+    QAT004078404: '0'
+    QAT004078405: '0'
+    QAT004078406: '4'
+    QAT004078407: '52'
+    QAT004078408: '40'
+    QAT004078409: '9'
+    QAT004078410: '11'
+    QAT004078411: '14'
+    QAT004078412: '11'
+    QAT004078413: '28'
+    QAT004078414: '0'
+    QAT004078415: '125'
+    QAT004078416: '0'
+    QAT004078417: '33'
+    QAT004078418: '31'
+    QAT004078419: '0'
+    QAT004078420: '16'
+    QAT004078421: '5'
+    QAT004078422: '36'
+    QAT004079423: '2663'
+    QAT004079424: '9304'
+    QAT004079425: '14'
+    QAT004079426: '256'
+    QAT004079427: '0'
+    QAT004079428: '0'
+    QAT004079429: '17'
+    QAT004079430: '2'
+    QAT004079431: '9'
+    QAT004079432: '13'
+    QAT004079433: '95'
+    QAT004079434: '0'
+    QAT004079435: '12'
+    QAT004079436: '0'
+    QAT004079437: '5'
+    QAT004079438: '0'
+    QAT004079439: '7'
+    QAT004079440: '21'
+    QAT004079441: '18'
+    QAT004079442: '0'
+    QAT004079443: '14'
+    QAT004079444: '53'
+    QAT004079445: '44'
+    QAT004079446: '4'
+    QAT004079447: '2'
+    QAT004079448: '0'
+    QAT004079820: '32'
+    QAT005090635: '93878'
+    QAT005090637: '365'
+    QAT005090638: '25'
+    QAT005091639: '75692'
+    QAT005091640: '28853'
+    QAT005091641: '16284'
+    QAT005091642: '3563'
+    QAT005091643: '124'
+    QAT005091644: '0'
+    QAT005091645: '35'
+    QAT005091646: '3474'
+    QAT005091648: '193'
+    QAT005091650: '3148'
+    QAT005091767: '3115'
+    QAT005091814: '0'
+    QAT005092651: '9204'
+    QAT005092815: '0'
+    QAT005092816: '20126'
+    QAT005093653: '172'
+    QAT005093654: '0'
+    QAT005093817: '0'
+    QAT005094655: '3'
+    QAT005094656: '363'
+    QAT005094657: '2'
+    QAT005094658: '4'
+    QAT005094659: '4'
+    QAT005094660: '5'
+    QAT005094661: '2'
+    QAT005094662: '0'
+    QAT005094663: '0'
+    QAT005094664: '0'
+    QAT005094665: '0'
+    QAT005094666: '0'
+    QAT005094667: '0'
+    QAT005094668: '0'
+    QAT005094773: '2'
+    QAT005094818: '0'
+    QAT005095478: '6181'
+    QAT005095647: '26'
+    QAT005095670: '4'
+    QAT005095671: '12'
+    QAT005095672: '1'
+    QAT005095673: '0'
+    QAT005095674: '12'
+    QAT005095675: '10'
+    QAT005095676: '4'
+    QAT005095677: '5'
+    QAT005095678: '12'
+    QAT005095679: '27'
+    QAT005095680: '7'
+    QAT005095681: '10'
+    QAT005095682: '2'
+    QAT005095683: '76'
+    QAT005095684: '9'
+    QAT005095685: '14'
+    QAT005095686: '6'
+    QAT005095687: '0'
+    QAT005095688: '0'
+    QAT005095689: '15'
+    QAT005095690: '6'
+    QAT005095691: '0'
+    QAT005095692: '0'
+    QAT005095693: '2'
+    QAT005095694: '1'
+    QAT005095695: '0'
+    QAT005095696: '20'
+    QAT005098748: '2'
+    QAT005098749: '0'
+    QAT005098750: '2'
+    QAT005098751: '0'
+    QAT005098752: '0'
+    QAT005098753: '0'
+    QAT005098754: '0'
+    QAT005098755: '0'
+    QAT005098756: '0'
+    QAT005098757: '0'
+    QAT005098758: '0'
+    QAT005098759: '0'
+    QAT005098760: '0'
+    QAT005098761: '0'
+    QAT005098762: '0'
+    QAT005098819: '0'
+    QAT006001001: '132'
+    QAT006002774: '22'
+    QAT006003776: '166'
+    QAT006004777: '3293'
+    QAT006005005: '22'
+    QAT006005006: '1042'
+    QAT006005007: '2560'
+    QAT006006779: '3181'
+    QAT006007009: '52'
+    QAT006012775: '0'
+    QAT006012781: '0'
+    QAT006012783: '24'
+    QAT006013778: '15219'
+    QAT006014012: '27515'
+    QAT006015013: '22048'
+    QAT006016780: '19133'
+    QAT006017014: '7421'
+    QAT006018016: '501'
+    QAT006018017: '1669'
+    QAT006019018: '0'
+    QAT006020782: '846'
+    QAT006021784: '1981'
+    QAT006022785: '18850'
+    QAT006023786: '25123'
+    QAT006024020: '27569'
+    QAT006025021: '30526'
+    QAT006025022: '35126'
+    QAT006026023: '43695'
+    QAT006027024: '39612'
+    QAT006028025: '0'
+    QAT006028787: '2346'
+    QAT006029788: '4915'
+    QAT006030027: '7855'
+    QAT006031028: '16884'
+    QAT006032029: '12038'
+    QAT006032030: '6606'
+    QAT006033031: '11221'
+    QAT006034032: '44459'
+    QAT006035033: '11794'
+    QAT006036034: '9520'
+    QAT006037035: '25594'
+    QAT006037036: '5443'
+    QAT006037037: '2195'
+    QAT006038789: '33138'
+    QAT006039039: '3115'
+    QAT006039040: '6043'
+    QAT006039790: '26850'
+    QAT006040041: '23432'
+    QAT006041791: '7848'
+    QAT006042043: '15461'
+    QAT006043792: '15172'
+    QAT006043803: '18734'
+    QAT006044793: '19951'
+    QAT006045044: '76721'
+    QAT006046794: '22260'
+    QAT006047795: '20181'
+    QAT006048045: '929'
+    QAT006049046: '0'
+    QAT006049636: '2238'
+    QAT006049772: '0'
+    QAT006050796: '3025'
+    QAT006057100: '313749'
+    QAT006058766: '221'
+    QAT006060805: '0'
+    QAT006061806: '7084'
+    QAT006061810: '692'
+    QAT006062102: '0'
+    QAT006063807: '7482'
+    QAT006064104: '4847'
+    QAT006065808: '7894'
+    QAT006066105: '13194'
+    QAT006066765: '20174'
+    QAT006066809: '6320'
+    QAT006066811: '0'
+    QAT006067107: '11248'
+    QAT006068108: '3521'
+    QAT006068109: '5101'
+    QAT006068110: '208'
+    QAT007071127: '40318'
+    QAT007071128: '21579'
+    QAT007071129: '2709'
+    QAT007071130: '28836'
+    QAT007071131: '6337'
+    QAT007071132: '10152'
+    QAT007071133: '461'
+    QAT007071134: '6874'
+    QAT007071136: '279'
+    QAT007071137: '118'
+    QAT007071138: '103'
+    QAT007071139: '179'
+    QAT007071140: '470'
+    QAT007071141: '254'
+    QAT007071142: '101'
+    QAT007071143: '32'
+    QAT007071144: '1404'
+    QAT007071145: '2498'
+    QAT007071146: '31'
+    QAT007071147: '1665'
+    QAT007071148: '1597'
+    QAT007071149: '16961'
+    QAT007071150: '22'
+    QAT007071151: '689'
+    QAT007071152: '12'
+    QAT007071153: '44'
+    QAT007071154: '380'
+    QAT007071798: '5596'
+    QAT008072155: '91'
+    QAT008072156: '186'
+    QAT008072157: '38'
+    QAT008072158: '584'
+    QAT008072159: '25'
+    QAT008072160: '98'
+    QAT008072161: '25'
+    QAT008072162: '0'
+    QAT008072163: '7'
+    QAT008072164: '0'
+    QAT008072165: '37'
+    QAT008072166: '27'
+    QAT008072167: '6'
+    QAT008072168: '2'
+    QAT008072169: '4'
+    QAT008072170: '0'
+    QAT008072171: '20'
+    QAT008072172: '11'
+    QAT008072173: '2'
+    QAT008072174: '13'
+    QAT008072175: '7'
+    QAT008072176: '0'
+    QAT008072177: '34'
+    QAT008072178: '3'
+    QAT008072179: '0'
+    QAT008072180: '108'
+    QAT008072181: '0'
+    QAT008072182: '0'
+    QAT008072183: '0'
+    QAT008072184: '5'
+    QAT008072185: '0'
+    QAT008072186: '0'
+    QAT008072187: '2'
+    QAT008072188: '47'
+    QAT008072189: '3'
+    QAT008072190: '5'
+    QAT008072191: '0'
+    QAT008072192: '0'
+    QAT008072193: '0'
+    QAT008072194: '3'
+    QAT008072195: '2'
+    QAT008072196: '30'
+    QAT008072197: '69'
+    QAT008072198: '10'
+    QAT008072199: '16'
+    QAT008072200: '57'
+    QAT008072201: '31'
+    QAT008072202: '0'
+    QAT008072203: '0'
+    QAT008073204: '2'
+    QAT008073205: '39'
+    QAT008073206: '2'
+    QAT008073207: '7'
+    QAT008073208: '0'
+    QAT008073209: '51'
+    QAT008073210: '2024'
+    QAT008073212: '0'
+    QAT008073213: '0'
+    QAT008073215: '9'
+    QAT008073216: '0'
+    QAT008073217: '4'
+    QAT008073218: '0'
+    QAT008073219: '0'
+    QAT008073220: '3'
+    QAT008073221: '0'
+    QAT008073222: '10'
+    QAT008073223: '28'
+    QAT008073224: '0'
+    QAT008073226: '0'
+    QAT008073227: '32'
+    QAT008073228: '0'
+    QAT008073229: '5'
+    QAT008073230: '5'
+    QAT008073231: '0'
+    QAT008073232: '0'
+    QAT008073233: '66'
+    QAT008073234: '7'
+    QAT008073235: '0'
+    QAT008073236: '7'
+    QAT008073237: '0'
+    QAT008073238: '0'
+    QAT008073239: '0'
+    QAT008073240: '6'
+    QAT008073241: '0'
+    QAT008073242: '0'
+    QAT008073243: '0'
+    QAT008073244: '6'
+    QAT008073245: '18'
+    QAT008073246: '0'
+    QAT008073247: '0'
+    QAT008073248: '0'
+    QAT008073249: '0'
+    QAT008073250: '0'
+    QAT008073251: '22'
+    QAT008073252: '74'
+    QAT008073253: '22'
+    QAT008073254: '0'
+    QAT008073255: '27'
+    QAT008073256: '9'
+    QAT008073257: '0'
+    QAT008073258: '0'
+    QAT008073259: '0'
+    QAT008073260: '0'
+    QAT008073261: '0'
+    QAT008073262: '0'
+    QAT008073263: '0'
+    QAT008073264: '0'
+    QAT008073265: '10'
+    QAT008073266: '66'
+    QAT008073267: '12'
+    QAT008073763: '0'
+    QAT008080449: '774'
+    QAT008080450: '5713'
+    QAT008080451: '53889'
+    QAT008080452: '4119'
+    QAT008080453: '117'
+    QAT008080454: '2'
+    QAT008080455: '3'
+    QAT008080456: '376'
+    QAT008080457: '799'
+    QAT008080458: '327'
+    QAT008080459: '3'
+    QAT008080460: '32'
+    QAT008080461: '65'
+    QAT008080462: '89'
+    QAT008080463: '214'
+    QAT008080464: '281'
+    QAT008080465: '244'
+    QAT008080466: '35'
+    QAT008080467: '18'
+    QAT008080468: '21'
+    QAT008080469: '0'
+    QAT008080470: '55'
+    QAT008080471: '2'
+    QAT008082485: '0'
+    QAT008082486: '31343'
+    QAT008082487: '447'
+    QAT008082488: '601'
+    QAT008082489: '38540'
+    QAT008082490: '221'
+    QAT008082491: '665'
+    QAT008082492: '1058'
+    QAT008082493: '161'
+    QAT008082494: '133'
+    QAT008082495: '7'
+    QAT008082496: '4'
+    QAT008082497: '83'
+    QAT008082498: '0'
+    QAT008082499: '0'
+    QAT008082500: '6'
+    QAT008082501: '49'
+    QAT008082502: '62'
+    QAT008082503: '111'
+    QAT008082504: '52'
+    QAT008082505: '308'
+    QAT008082506: '445'
+    QAT008082507: '0'
+    QAT008082508: '0'
+    QAT008082509: '9'
+    QAT008082510: '17'
+    QAT008082511: '169'
+    QAT008082512: '0'
+    QAT008082513: '0'
+    QAT008082514: '25'
+    QAT008082515: '0'
+    QAT008082516: '21'
+    QAT008082517: '0'
+    QAT008082518: '0'
+    QAT008082519: '2'
+    QAT008082520: '37'
+    QAT008084552: '95'
+    QAT008084553: '20'
+    QAT008084554: '6'
+    QAT008084555: '183'
+    QAT008084556: '0'
+    QAT008084557: '0'
+    QAT008084558: '7'
+    QAT008084559: '117'
+    QAT008084560: '1051'
+    QAT008084561: '7'
+    QAT008084562: '192'
+    QAT008084563: '0'
+    QAT008084564: '0'
+    QAT008084565: '9'
+    QAT008084566: '74'
+    QAT008084567: '8'
+    QAT008085568: '460'
+    QAT008085569: '0'
+    QAT008085570: '0'
+    QAT008085571: '3'
+    QAT008085572: '0'
+    QAT008085573: '0'
+    QAT008085574: '9'
+    QAT008085575: '0'
+    QAT008085576: '0'
+    QAT008085577: '0'
+    QAT008085578: '0'
+    QAT008085579: '0'
+    QAT008085580: '0'
+    QAT008085581: '0'
+    QAT008085582: '2'
+    QAT008085583: '15'
+    QAT008085584: '13'
+    QAT008085585: '3'
+    QAT008085586: '0'
+    QAT008085587: '0'
+    QAT008085588: '5'
+    QAT008085589: '4'
+    QAT008085590: '54'
+    QAT008085591: '0'
+    QAT008085592: '39'
+    QAT008085593: '20'
+    QAT008085594: '9'
+    QAT008085595: '0'
+    QAT008085596: '6'
+    QAT008085597: '0'
+    QAT008085598: '0'
+    QAT008085599: '19'
+    QAT008085600: '11'
+    QAT008085601: '134'
+    QAT008085602: '16'
+    QAT008085603: '37'
+    QAT008085604: '233'
+    QAT008085605: '22'
+    QAT008085606: '2'
+    QAT008085607: '0'
+    QAT008085608: '0'
+    QAT008085609: '0'
+    QAT008085610: '25'
+    QAT008085611: '8'
+    QAT008085612: '0'
+    QAT008085613: '0'
+    QAT008085614: '0'
+    QAT008085615: '0'
+    QAT008085616: '14'
+    QAT008085617: '38'
+    QAT008085618: '0'
+    QAT008085619: '101'
+    QAT008085620: '2029'
+    QAT008086621: '5167'
+    QAT008086622: '8'
+    QAT008086623: '0'
+    QAT008086624: '0'
+    QAT008086625: '24'
+    QAT008086626: '0'
+    QAT008086627: '3918'
+    QAT008086628: '0'
+    QAT008086629: '277'
+    QAT008086630: '4'
+    QAT008086631: '0'
+    QAT008086632: '0'
+    QAT008086633: '13'
+    QAT008086634: '142'
+    QAT008086770: '652'
+  unpinned_reason: null
+- pin_id: c7.shared_b_given_a
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c7.shared_b_given_a: output of the C7 shared-reach calculation, not built at slice S2; computed and pinned by S7-T05 (decision 0094)'
+- pin_id: c7.shared_a_given_b
+  card_anchor: c7
+  builder_maker: OpenAI
+  reviewer_maker: ''
+  review_date: ''
+  checked_against_source: false
+  source_lineage: []
+  settings_sha256: null
+  values: {}
+  unpinned_reason: 'OI-283: c7.shared_a_given_b: output of the C7 shared-reach calculation, not built at slice S2; computed and pinned by S7-T05 (decision 0094)'
+- pin_id: c14.medians_2024
+  card_anchor: c14
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C14.sale_aggregates@v1
+    publisher: Ministry of Justice
+    retrieved_utc: '2026-11-23T10:50:33Z'
+    sha256: 9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1
+    source_id: prop_sales
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    QAT001069812:deal_count: 0
+    QAT001069812:median_qar_per_m2: NO_DATA
+  unpinned_reason: null
+- pin_id: c14.medians_2025
+  card_anchor: c14
+  builder_maker: OpenAI
+  reviewer_maker: Google
+  review_date: '2026-11-30'
+  checked_against_source: true
+  source_lineage:
+  - licence_id: CC-BY-4.0
+    method_id: C14.sale_aggregates@v1
+    publisher: Ministry of Justice
+    retrieved_utc: '2026-11-23T10:50:33Z'
+    sha256: 9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1
+    source_id: prop_sales
+  settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
+  values:
+    QAT001069812:residential:deal_count: 2
+    QAT001069812:residential:median_qar_per_m2: '3552.21'
+  unpinned_reason: null

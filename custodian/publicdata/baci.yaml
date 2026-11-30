@@ -23,6 +23,13 @@ evidence: 'Lead publisher-page and byte-range archive readings, 2026-11-20; arch
   read of 2026-11-29: record SHA-256 be0657713c2df2bf083e8a6a8195fe7a4da99b17b148496f12d075b8454b9674;
   archive SHA-256 16aaa22d3b000cc87744c2c28ac97ce44394c3adf315ec259451d5bb4fcae609.'
 qatar_key: '634'
+# Lead real-bytes read of 2026-11-29 of country_codes_V202601.csv: exactly three
+# published country_iso3 values are group codes, not three capital letters. They are
+# kept as published and bound to their own keys; any other such value refuses iso3.
+iso3_groups:
+  '490': S19
+  '697': R20
+  '711': ZA1
 country_width: 3
 product_width: 6
 value_unit: thousand USD

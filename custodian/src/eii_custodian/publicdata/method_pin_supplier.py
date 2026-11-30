@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping, Sequence
 from decimal import Decimal
+from fractions import Fraction
 from typing import TYPE_CHECKING, Any, cast
 
 from eii_core.calc.facts import CalculationFact, Measure, NoData, SourceChain
@@ -149,16 +150,36 @@ def _line_values(
     return values
 
 
+def _exact_text(value: object) -> str:
+    """Preserve the quantity exactly; decimal scaling changes only its text."""
+    q = Fraction(cast(int | Decimal | Fraction, value))
+    denominator = q.denominator
+    twos = fives = 0
+    while denominator % 2 == 0:
+        denominator //= 2
+        twos += 1
+    while denominator % 5 == 0:
+        denominator //= 5
+        fives += 1
+    if denominator != 1:
+        return str(q)
+    digits = max(twos, fives, 1)
+    scaled = abs(q.numerator) * (10**digits // q.denominator)
+    whole, fractional = divmod(scaled, 10**digits)
+    tail = str(fractional).zfill(digits).rstrip("0") or "0"
+    return ("-" if q < 0 else "") + str(whole) + "." + tail
+
+
 def _calculated_values(result: Mapping[str, object]) -> dict[str, str]:
     """Serialize exact calculator outputs; never round or recompute them."""
     hhi = cast(CalculationFact | NoData, result["hhi"])
     return {
         "hhi": "NO_DATA:" + hhi.reason
         if isinstance(hhi, NoData)
-        else str(hhi.exact_unrounded),
-        "prior12": str(result["prior_total_value_unrounded"]),
-        "latest12": str(result["total_value_unrounded"]),
-        "trend": str(result["trend_unrounded"])
+        else _exact_text(hhi.exact_unrounded),
+        "prior12": _exact_text(result["prior_total_value_unrounded"]),
+        "latest12": _exact_text(result["total_value_unrounded"]),
+        "trend": _exact_text(result["trend_unrounded"])
         if result["trend_unrounded"] is not None
         else "NO_DATA:no_denominator",
     }

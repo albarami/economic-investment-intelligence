@@ -519,6 +519,96 @@ def test_baci_iso3_guard(tmp_path):
         parse_archive(path, Config.from_mapping(configuration()), tmp_path)
 
 
+GROUP_ROW = "00G,Invented group,Q9Z\n"
+
+
+def _group_archive(tmp_path, row=GROUP_ROW):
+    members = dict(MEMBERS)
+    members["invented-country.csv"] += row
+    path = tmp_path / "archive.zip"
+    path.write_bytes(archive(members))
+    return path
+
+
+def _group_configuration(groups):
+    raw = configuration()
+    raw["members"][0]["rows"] = [3, 3]
+    raw["iso3_groups"] = groups
+    return raw
+
+
+def test_baci_listed_group_code_kept_as_published(tmp_path):
+    import json
+
+    from eii_custodian.publicdata.baci.config import Config
+    from eii_custodian.publicdata.baci.parse import parse_archive
+
+    config = Config.from_mapping(_group_configuration({"00G": "Q9Z"}))
+    parse_archive(_group_archive(tmp_path), config, tmp_path / "out")
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "out/pub_baci_country.jsonl").read_text().splitlines()
+    ]
+    assert [(r["country_code"], r["iso3"]) for r in rows] == [
+        ("00Q", None),
+        ("00A", None),
+        ("00G", "Q9Z"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("row", "groups", "reason"),
+    [
+        (GROUP_ROW, {}, "iso3"),
+        ("00H,Invented other group,Q9Z\n", {"00G": "Q9Z"}, "iso3"),
+        ("00G,Invented group,Q8Z\n", {"00G": "Q9Z"}, "iso3"),
+        (GROUP_ROW, {"00G": "Q9Z", "00K": "Q7Z"}, "iso3_groups_unused"),
+    ],
+    ids=["unlisted", "listed_code_other_key", "other_code_listed_key", "unused"],
+)
+def test_baci_group_code_refusals(tmp_path, row, groups, reason):
+    from eii_custodian.publicdata.baci.config import BaciError, Config
+    from eii_custodian.publicdata.baci.parse import parse_archive
+
+    config = Config.from_mapping(_group_configuration(groups))
+    with pytest.raises(BaciError, match=rf"^{reason}$"):
+        parse_archive(_group_archive(tmp_path, row), config, tmp_path / "out")
+
+
+@pytest.mark.parametrize(
+    "groups",
+    [
+        ["00G", "Q9Z"],
+        {"00G": "QQZ"},
+        {"00G": "q9z"},
+        {"00G": "Q9"},
+        {"00G": 9},
+        {"": "Q9Z"},
+        {"0000G": "Q9Z"},
+    ],
+    ids=["not_mapping", "letters", "lower", "short", "type", "empty_key", "wide_key"],
+)
+def test_baci_group_configuration_refusals(groups):
+    from eii_custodian.publicdata.baci.config import BaciError, Config
+
+    with pytest.raises(BaciError, match=r"^configuration_iso3_groups$"):
+        Config.from_mapping(_group_configuration(groups))
+
+
+def test_baci_group_configuration_optional():
+    from eii_custodian.publicdata.baci.config import Config
+
+    raw = configuration()
+    assert Config.from_mapping(raw).iso3_groups == {}
+    assert Config.from_mapping({**raw, "iso3_groups": {}}).iso3_groups == {}
+
+
+def test_baci_reviewed_group_codes():
+    from eii_custodian.publicdata.baci.config import load_config
+
+    assert load_config().iso3_groups == {"490": "S19", "697": "R20", "711": "ZA1"}
+
+
 def test_baci_qatar_key_guard(tmp_path):
     from eii_custodian.publicdata.baci.config import BaciError, Config
     from eii_custodian.publicdata.baci.parse import parse_archive

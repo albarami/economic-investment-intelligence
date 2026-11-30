@@ -89,7 +89,11 @@ def test_committed_unpinned_pins_have_open_items():
 
 def test_plant_unpinned_pin_removed_from_open_items(tmp_path):
     # Use the ledger's own bytes; removing one pin must break its attribution.
-    pin = "wilson.period"
+    pin = "c7.coordinates"
+    record = yaml.safe_load(COMMITTED_RECORD.read_text(encoding="utf-8"))
+    assert next(row for row in record["pins"] if row["pin_id"] == pin)[
+        "unpinned_reason"
+    ]
     original = COMMITTED_OPEN_ITEMS.read_text(encoding="utf-8")
     assert f"`{pin}`" in original
     planted = tmp_path / "OPEN_ITEMS.md"
@@ -871,15 +875,31 @@ def test_edit_outside_governed_sections_leaves_sync_green(tmp_path):
     verify_method_cards_sync(paths[0], paths[3])
 
 
-def test_committed_record_schema_valid_but_both_gates_fail(tmp_path):
-    entries = validate_source_check_record(
-        COMMITTED_RECORD, tmp_path / "absent", tmp_path / "absent"
-    )
-    assert set(entries) == set(PINS)
-    assert all(not entry.values and entry.unpinned_reason for entry in entries.values())
+def test_committed_record_checked_except_s7_deferred(tmp_path):
+    record = yaml.safe_load(COMMITTED_RECORD.read_text(encoding="utf-8"))
+    rows = {row["pin_id"]: row for row in record["pins"]}
+    assert set(rows) == set(PINS)
+    assert {
+        pin for pin, row in rows.items() if row["unpinned_reason"]
+    } == S7_DEFERRED_PINS
+    for pin, row in rows.items():
+        if pin in S7_DEFERRED_PINS:
+            assert "OI-283" in row["unpinned_reason"]
+            assert not row["values"]
+            assert row["checked_against_source"] is False
+        else:
+            assert row["values"]
+            assert row["checked_against_source"] is True
     verify_method_cards_sync(COMMITTED_RECORD, COMMITTED_METHODS)
-    for gate in ("S2", "S7"):
-        with pytest.raises(ValueError, match=re.escape(gate + ":unpinned:")):
+    with pytest.raises(ValueError, match=r"^pin_lineage_context_missing$"):
+        validate_source_check_record(
+            COMMITTED_RECORD, tmp_path / "absent", tmp_path / "absent"
+        )
+    for gate, reason in (
+        ("S2", "pin_lineage_context_missing"),
+        ("S7", "S7:unpinned:" + ",".join(sorted(S7_DEFERRED_PINS))),
+    ):
+        with pytest.raises(ValueError, match="^" + re.escape(reason) + "$"):
             completion_evidence(
                 COMMITTED_RECORD,
                 tmp_path / "absent",

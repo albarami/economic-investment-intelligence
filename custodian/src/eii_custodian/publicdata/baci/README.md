@@ -49,6 +49,11 @@ supported alongside the existing complete logical schema. Native trade and produ
 rows obtain HS revision from the reviewed configuration. The country ISO2 column
 is validated but not added to the closed release schema. Published code strings
 remain unchanged; no country code or padding convention is guessed.
+A country ISO3 is three capital letters or exactly the group code that the
+optional, closed `iso3_groups` mapping binds to that country key (the real
+dictionary publishes three such codes); it is kept as published. Any other value
+refuses `iso3`; a listed key whose code is not published refuses
+`iso3_groups_unused`.
 
 Value and quantity each allow 19 total digits and 18 fractional digits, the
 maxima measured by the lead's first read and bound in `baci.yaml`.

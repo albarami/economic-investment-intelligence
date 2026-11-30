@@ -307,10 +307,10 @@ def expected_rows(build, config):
         elif pin.startswith("c5."):
             values = {
                 LINE: {
-                    "c5.hhi": "10000",
-                    "c5.prior12": "120",
-                    "c5.latest12": "240",
-                    "c5.trend": "1",
+                    "c5.hhi": "10000.0",
+                    "c5.prior12": "120.0",
+                    "c5.latest12": "240.0",
+                    "c5.trend": "1.0",
                 }[pin]
             }
             refs = lineage(
@@ -797,8 +797,8 @@ def test_no_data_preserves_the_reviewed_parent_treatment(tmp_path, treatment):
         }
     rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
     assert rows["c5.hhi"][LINE] == "NO_DATA:no_denominator"
-    assert rows["c5.latest12"][LINE] == "0"
-    for pin, value in (("c5.prior12", "120"), ("c5.trend", "-1")):
+    assert rows["c5.latest12"][LINE] == "0.0"
+    for pin, value in (("c5.prior12", "120.0"), ("c5.trend", "-1.0")):
         assert rows[pin][LINE] == (
             "NO_DATA:includes excluded lines"
             if treatment == "withheld"
@@ -931,9 +931,9 @@ def test_zero_prior_is_a_no_data_trend_in_the_pin_row(tmp_path):
         if row["period"] in PRIOR:
             row["value_qar"] = 0
     rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
-    assert rows["c5.prior12"][LINE] == "0"
-    assert rows["c5.latest12"][LINE] == "240"
-    assert rows["c5.hhi"][LINE] == "10000"
+    assert rows["c5.prior12"][LINE] == "0.0"
+    assert rows["c5.latest12"][LINE] == "240.0"
+    assert rows["c5.hhi"][LINE] == "10000.0"
     assert rows["c5.trend"][LINE] == "NO_DATA:no_denominator"
 
 
@@ -975,3 +975,129 @@ def test_c5_refuses_a_declared_window_missing_from_its_receipt_rows(tmp_path, wi
     )["period"] = "2023-12"
     with pytest.raises(AssemblyError, match=r"^pin_customs_window_missing$"):
         collect_pin_rows(build, config)
+
+
+def _zero_kept_2024(build):
+    """Drop the configured district's 2024 rows; keep 2024 in the table through another district."""
+    sales = build.tables["pub_property_sale"]
+    other = next(row for row in sales if row["period"] == "2024").copy()
+    other["district_key"] = "syn_other"
+    build.tables["pub_property_sale"] = [
+        row
+        for row in sales
+        if not (row["district_key"] == "syn_north" and row["period"] == "2024")
+    ] + [other]
+
+
+def test_c14_verified_zero_kept_year_is_the_cards_no_data(tmp_path):
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    kept_2025 = {
+        row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)
+    }["c14.medians_2025"]
+    _zero_kept_2024(build)
+    rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
+    # MTH-50: zero kept rows give NO_DATA with a null median; no property type is
+    # invented and no zero price is written.
+    assert rows["c14.medians_2024"] == {
+        "syn_north:median_qar_per_m2": "NO_DATA",
+        "syn_north:deal_count": 0,
+    }
+    assert rows["c14.medians_2025"] == kept_2025
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("unresolved_name", "pin_c14_medians_missing"),
+        ("period_absent", "pin_c14_medians_missing"),
+        ("snapshot_missing", "pin_c14_snapshot_missing"),
+    ],
+)
+def test_c14_zero_kept_needs_a_resolved_district_a_present_period_and_the_snapshot(
+    tmp_path, change, reason
+):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    _zero_kept_2024(build)
+    assert collect_pin_rows(build, config)  # control: the zero-kept year passes
+    if change == "unresolved_name":
+        config["pins"]["c14.medians_2024"]["crosswalk_name"] = "SYN Nowhere"
+    elif change == "period_absent":
+        build.tables["pub_property_sale"] = [
+            row for row in build.tables["pub_property_sale"] if row["period"] != "2024"
+        ]
+    else:
+        build.table_sources["pub_property_sale"] = set()
+    with pytest.raises(AssemblyError, match="^" + reason + "$"):
+        collect_pin_rows(build, config)
+
+
+def test_c14_zero_kept_refuses_multiple_resolved_districts(tmp_path):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    _zero_kept_2024(build)
+    crosswalk = build.review / "district_crosswalk.csv"
+    crosswalk.write_text(
+        crosswalk.read_text().replace(
+            "SYN North,syn_coast,syn_north,",
+            "SYN North,syn_coast,syn_north;syn_one,",
+        )
+    )
+    with pytest.raises(AssemblyError, match=r"^pin_c14_medians_missing$"):
+        collect_pin_rows(build, config)
+
+
+@pytest.mark.parametrize("field", ["key", "value", "integer_eight", "integer_eleven"])
+def test_identifier_shaped_pin_row_refused(tmp_path, field):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    config["pins"]["wilson.period"] = {
+        "anchor": "SYN review",
+        "1" * 8 if field == "key" else "value": "SYN safe"
+        if field == "key"
+        else "1" * 11,
+    }
+    if field in {"integer_eight", "integer_eleven"}:
+        config["pins"]["wilson.period"]["value"] = (
+            10**7 if field == "integer_eight" else 10**10
+        )
+    with pytest.raises(AssemblyError, match=r"^pin_value_identifier_shaped$"):
+        collect_pin_rows(build, config)
+
+
+@pytest.mark.parametrize("value", [True, 10**6])
+def test_non_identifier_pin_values_pass(tmp_path, value):
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    config["pins"]["wilson.period"] = {"anchor": "SYN review", "value": value}
+    rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
+    assert rows["wilson.period"]["value"] is value
+
+
+def test_identifier_pattern_matches_document_guard():
+    import ast
+
+    from eii_custodian.publicdata import method_pin_rows
+
+    tree = ast.parse(
+        (repository_root(Path(__file__)) / "scripts/check_docs.py").read_text()
+    )
+    pattern = next(
+        node.elts[1].args[0].value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Tuple)
+        and len(node.elts) == 3
+        and isinstance(node.elts[0], ast.Constant)
+        and node.elts[0].value == "identifier-number"
+    )
+    assert getattr(method_pin_rows, "IDENTIFIER_NUMBER", None) is not None
+    assert method_pin_rows.IDENTIFIER_NUMBER.pattern == pattern
