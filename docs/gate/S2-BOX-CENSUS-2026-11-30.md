@@ -16,7 +16,8 @@ background, ordered by the earliest slice that needs it; a box no slice needs mo
 enhancements after the final go-live. Nothing is dropped. Every background and after-go-live
 placement below already stands in an accepted record (decision 0079, 0084, 0098 or 0131), so this
 census defers no new scope. The criterion of each entry is the full wording of TASKS.md, continuation
-lines included; its links are rewritten relative to this folder.
+lines included; its links are rewritten relative to this folder. One exception: the criterion of S2-T50#3
+holds expected public figure values, so its entry points to TASKS.md instead of copying them.
 
 ## Counts
 
@@ -402,6 +403,6 @@ lines included; its links are rewritten relative to this folder.
 ### S2-T50
 
 - **S2-T50#3** — path (needed by S3 or by a box S3 needs). Placed by: Keep on path without changing scope or completion. TASKS.md S3-T06 Depends: S2-T07, outputs from eii_core.calc and worked examples still pass; decision 0098 item 6 retains S2 findings
-  Criterion: the lead's pinned data-test run on the real cache exits 0 for the nine months, 54.3 percent bulk share, Doha 283 of 2,109 (13.4 percent) and Al Daayen 48 of 361 (13.3 percent) excluding, with including figures unchanged
+  Criterion: the full wording of TASKS.md, task S2-T50, box 3. It holds expected public figure values, so this census does not copy it (see "Scope and rule").
 - **S2-T50#4** — path (needed by S3 or by a box S3 needs). Placed by: 0098 complete box inventory explicitly retains this whole criterion on the path.
   Criterion: another-maker reviewer independently recomputes the nine months from the lead's 125 national monthly totals.
