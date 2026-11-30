@@ -406,3 +406,19 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
   Criterion: the full wording of TASKS.md, task S2-T50, box 3. It holds expected public figure values, so this census does not copy it (see "Scope and rule").
 - **S2-T50#4** — path (needed by S3 or by a box S3 needs). Placed by: 0098 complete box inventory explicitly retains this whole criterion on the path.
   Criterion: another-maker reviewer independently recomputes the nine months from the lead's 125 national monthly totals.
+
+## Addition, 2026-11-30: entry E10
+
+Entry E10 of the slice S2 gate record (PROGRESS.md, **Addition to the slice S2 gate record — 2026-11-30: entry E10 and the knowledge-base renewal row**) proves 26 boxes, each confirmed clause by clause by
+two readers of other makers on the same frozen packet. For these boxes the lane of their entry above is superseded by
+"proven by receipt, ticked on E10": S2-T06#1, #2, #3, #6; S2-T08#1, #2, #9, #11; S2-T09#3, #4; S2-T11#3; S2-T14#1, #2; S2-T15#2, #7; S2-T19#6; S2-T20#1; S2-T24#1, #9; S2-T29#4, #5; S2-T37#1, #2, #4; S2-T51#6, #7. The 24 of them on the path and S2-T51#6 and #7 from the open lane move;
+every other entry keeps its lane.
+
+| Lane | Boxes after E10 |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 65 |
+| background (earliest consuming slice named) | 27 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 1 |
+| proven by receipt | 33 |
+| total | 150 |
