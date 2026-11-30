@@ -57026,3 +57026,41 @@ Two readers of other makers, each at review grade high, read one frozen packet (
 | Row | State at `ac51a575` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E18 moves S2-T29#15 from the path to proven by receipt. The lanes stand at 36 path, 29 background, 24 after the final go-live, 0 open and 61 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E19, boxes S2-T10#7 and S2-T14#9
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `0fa079f5` (main, holding entry E18) |
+| Commit read | `0fa079f5` (main) |
+| Scope | Records only. It appends entry E19 to the slice S2 gate record above, ticks with a dated line each of the TASKS.md boxes S2-T10#7 and S2-T14#9, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md a closure line for PO-S2-36, a superseding line for the reconciliation-table row of PO-S2-44 and a pointer line for PO-S2-59. It changes no earlier row, code, test or figure value, and it copies no key, host name or place record. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E19
+
+| Entry | What ran | Result |
+|---|---|---|
+| E19a (C-P4, TST-165; box S2-T14#9, the amendment of [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 23: "the lead runs the keyed fetch of `ntl_blackmarble` from the lead's own shell now that the key exists, and registers each month after November 2026 as it is published, each with its receipt and hash; no test, gate or command needs the key") — keyed run | The lead's own shell ran `./eii build-public` with the night-lights key read from the environment by the lead's wrapper, in a detached worktree at `6f40a51a`, on 22 Nov from 04:42 to 05:18 Qatar. An earlier keyed run on 21 Nov printed the same months. No key value is in any file | 24 lines `PASS ntl_blackmarble/YYYY-MM` with their hashes, 2024-01 to 2025-12, every registered month. The run's exit 1 comes from one unrelated line (`awards_owner_scrape` `schema_missing`); no night-lights line failed |
+| E19b — months after November 2026 | An unkeyed, read-only listing of the registered archive, on the path the fetcher itself uses (`ARCHIVE` in `custodian/src/eii_custodian/publicdata/grids/fetch.py`), on 1 Dec from 01:42:53 to 01:43:35 Qatar, HTTP 200, the saved listings kept with their hashes | The 2026 folder holds eleven month folders, January to November 2026, each with one granule of the product's tile. No month after November 2026 is published yet, so no month is due for registration today; the duty stays and each later month is registered when it appears. The eleven 2026 months up to November are published and not registered; the box does not ask for them, and registering them is kept as background work under S2-T14 for its consumer, the night-lights table |
+| E19c (C-P4, TST-165; box S2-T10#7, the amendment of decision 0064 item 43: PO-S2-36, PO-S2-44, PO-S2-48 and PO-S2-59 "are each closed by a fix before the slice S2 gate") — fixes | The lead checked each fix as a merge commit on main with `git merge-base --is-ancestor` | PO-S2-36: unknown later column orders refused, pull request 108 (`c2b5910c`). PO-S2-59: the purity guard reads every calculation module, with explicit apportioning fields and a plant for an unlisted module, pull request 98 (`55657e59`). PO-S2-44: the thin hand break pass, eleven tests in `scripts/tests/test_spine_triage.py`, P09 in pull request 111 (`2c0b9a52`). PO-S2-48: card C8's producer and replay, S2-P48 in pull request 121 (`c4e86604`), with the lead's real-cache replay of `custodian/data_tests/test_pinned_methods.py` recorded (10 passed, exit 0) |
+| E19d — the live copy's declared column order (the NEEDED line of PO-S2-36's re-opening) | On 1 Dec at 01:52 Qatar the lead's own shell imported `places_fsq/footer.py` and `errors.py` byte for byte from `0fa079f5` and called `read_summary` on the held summary file of the places_fsq release 2025-02-06, in two copies: the audited cache and a full copy of it | In both copies the file's SHA-256 equals its name and its acquisition receipt's `sha256` field, and its size equals the receipt's `bytes` field (20 228 175 bytes); 5646 row groups; latitude and longitude declare order 1, the type-defined order of the file format, in 5646 of 5646 row groups; no chunk of any column declares another order. `footer.py` and `select.py` are unchanged from `10553e7e` to `0fa079f5` |
+
+Two readers of other makers read each box, each in its own clean clone of `0fa079f5`, each pair given one frozen, value-free packet (S2-T14#9: 6 entries; S2-T10#7: 5 entries). None is of the lead's maker (Anthropic), who wrote and ran the receipts:
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T14#9 | OpenAI GPT-6.1 Sol through Codex | 01:53:05 on 1 Dec | APPROVED, `BOX S2-T14#9: CONFIRMED`, no finding |
+| S2-T14#9 | Google Gemini 3.1 Pro through Factory Droid | 01:56:58 on 1 Dec | APPROVED, `BOX S2-T14#9: CONFIRMED`, no finding |
+| S2-T10#7 | OpenAI GPT-6.1 Sol through Codex | 01:57:41 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; three findings, each not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| S2-T10#7 | Moonshot Kimi K3 through Factory Droid | 02:00:28 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; two findings, the first two of the Codex reader's three, of the same kind |
+
+- The lead verified the packet manifest in each reader's clone after its return, 6 of 6 entries for S2-T14#9 and 5 of 5 for S2-T10#7, and all four trees unchanged.
+- The findings are records lines. Both S2-T10#7 readers found that PO-S2-36 had no closure line after its re-opening of 21 Nov, and that the reconciliation-table row of PO-S2-44 still read CARRIED after its own CLOSED line. The Codex reader also found that PO-S2-59's own section still reads OPEN with no pointer to its CLOSED reconciliation row. This entry appends the three lines to OPEN_ITEMS.md without editing an earlier line. The S2-T14#9 readers recorded no finding.
+
+### State of the checklist rows after E19
+
+| Row | State at `0fa079f5` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E19 moves S2-T10#7 and S2-T14#9 from the path to proven by receipt. The lanes stand at 34 path, 29 background, 24 after the final go-live, 0 open and 63 proven by receipt, of 150 |
