@@ -56538,3 +56538,51 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 - Full-discovery terminal correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v` exited 1: 1234 tests in 867.968 seconds, `FAILED (failures=25, errors=5)` (`check-discovery.log`). It is not green and was not run on a sealed final candidate: nested type checks observed the intermediate helper self-type defect. The original failure blocks confirm five type-check/config failures from that defect. After the helper-base fix, the targeted `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_mypy.py' -v` exited 0, three tests, OK (`diagnostic-pychecks-final.log`); this does not clear the failed full run.
 - Other aggregate failures remain blocking, not accepted known failures: the pinned scanner is missing (history and hook fixtures); the pinned engine-extension folder and H3 extension file are missing (sandbox loading/records); the hook-install test at `scripts/tests/test_hooks_install.py:92` observed permission mode 509 rather than required 493; the enforcement assertion at `scripts/tests/test_sandbox_policy.py:81` observed status 1 rather than 0, with its underlying captured stdout not exposed by the assertion. The latter two are recorded in `.overnight/ALERT.md`. Owners: the lead's environment/prerequisite provisioning and the existing hook/sandbox checks; the transient self-type defect belonged to this builder and is corrected. No scanner/extension fetch or baseline change was attempted. BLOCKED: the lead must provision the exact pinned prerequisites in its authorized shell, investigate the permission and enforcement failures, and rerun the unchanged complete suite on the sealed candidate; then run live parity and obtain different-maker review. Every gate stays intact.
 - Final config-copy diagnostic after the same helper-base correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_config.py' -v` exited 0, eight tests, OK (`diagnostic-pychecks-config-final.log`). Both targeted diagnostics pass on the corrected source; no successful full-suite rerun is claimed. Self-review verdict: REJECT completion while the mandatory full-suite and live/different-maker evidence remain unproved. The return includes exact per-file counts, copied patterns, refusal cases and patch identity.
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E13, boxes S2-T03#1, S2-T07#2, S2-T08#7, S2-T11#7 and S2-T09#1
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `5a3847b3` (main, holding entry E12 above) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E13 to the slice S2 gate record above, ticks with dated lines the five TASKS.md boxes that E13 proves, three of them with a carry that stays visible, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E13
+
+Two frozen, value-free packets were read. Each reader judged every box clause by clause as CONFIRMED, CONFIRMED WITH CARRY or NOT CONFIRMED, with the file and lines of each receipt. No reader is of the lead's maker (Anthropic). Each packet had three readers of three different makers, and each reader returned APPROVED.
+
+| Entry | What ran | Result |
+|---|---|---|
+| E13a (C-P4, TST-165; box S2-T03#1, "section 9 regressions pass") | Packet 1 (manifest `9a4a1227`, 4 entries: the box criteria, the predicate map of the S2 boxes, the commits) on the mapped commit `b999ae63`. The readers checked entry E3's complete section-9 comparison on the real assembly of `fdf33afe` and confirmed that no covered source or test file differs between `fdf33afe` and `b999ae63` | CONFIRMED by all three readers |
+| E13b (C-P4, TST-165; box S2-T07#2, "each implemented worked example has arithmetic and data tests") | Packet 1. For each implemented worked example (C1, C2, C3, C4, C5, C8 and C9), the Kimi and Qwen readers named an arithmetic test in `core/tests` and a pinned-data replay in `custodian/data_tests/test_pinned_methods.py`; the Gemini reader confirmed the box from entries E1 and E8 and decision 0113 | CONFIRMED WITH CARRY by all three readers. The carry is the class-C2 activity data replay `test_pinned_c2_isic_5610`, under accepted [decision 0113](docs/decisions/0113-activity-spine-sign-off-in-the-background-lane.md) item 1. It is carried, never counted as passed |
+| E13c (C-P4, TST-165; box S2-T08#7, "every regression and licence check passes") | Packet 1. The readers read the box as source-licence identity, as the task's goal, scope and neighbouring criterion require. They found that E3 proves the complete section-9 regression comparison with no missing regression and no mismatch, and that every Public source of the release records its terms | CONFIRMED WITH CARRY by all three readers, with the same class-C2 carry under decision 0113 item 1 |
+| E13d (C-P4, TST-165; box S2-T11#7, "every figure carries its source, its reference year or month and its retrieval date") | Packet 2 (manifest `d3d09daa`, 5 entries: the box criteria, the build and review returns of task S2-P30, the commits) on the mapped commit `78e2818d`. The Kimi and Qwen readers traced the lineage fields of the additions rows to the common attachment and refusal functions, found every producer calling them, and found the planted one-field refusals; the Gemini reader confirmed the box from entry E1 and the S2-P30 returns | CONFIRMED by all three readers |
+| E13e (C-P4, TST-165; box S2-T09#1, "`./eii build-public` produces the unpinned inputs listed by MTH-03, including the riyal medians of the property-price method card") | Packet 2. The readers counted the committed source-check record. Of its 29 pins, 23 are filled and checked against their source, and 6 are expressly pending: `c6.expected_clq`, `c6.expected_p`, `c6.expected_q`, `c7.coordinates`, `c7.shared_b_given_a` and `c7.shared_a_given_b`. No pending pin is claimed as produced | CONFIRMED WITH CARRY by all three readers. The six pending pins are carried under accepted [decision 0094](docs/decisions/0094-s2-t09-closes-with-c6-and-c7-pins-at-later-slices.md) items 1, 2 and 4 and accepted [decision 0125](docs/decisions/0125-c7-coordinates-defer-to-s7.md) item 1 |
+
+The readers, each through Factory Droid:
+
+| Packet | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| 1 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:12:27 | APPROVED |
+| 1 | Google Gemini 3.1 Pro | 20:51:30 | APPROVED |
+| 1 | Alibaba Qwen 3.8 Max | 21:06:15 | APPROVED; six records-only findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| 2 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:25:06 | APPROVED |
+| 2 | Google Gemini 3.1 Pro | 20:59:00 | APPROVED |
+| 2 | Alibaba Qwen 3.8 Max | 21:04:19 | APPROVED; three records findings and three observations, none in those three classes |
+
+- The packet-2 Gemini reader's run status line records `tree_changed=yes` and `head_moved=no`. Its return quotes the first and last packet lines and the mapped commit, and these match the byte-identical packet held by the other readers. Its verdict counts. From now on the packet manifest in the reader's clone is verified before any return is read.
+- The findings of the two Qwen readers are notes on wording and completeness: stale status lines and ledger stamps, the placement wording of one census criterion, and the naming of readers in the lead's records. None changes a verdict.
+- The packet-2 Gemini reader's verdict line for S2-T09#1 names `c7.coordinates` under decision 0125 item 1 as its carry. The other two readers of packet 2 name all six pending pins, under decisions 0094 and 0125. All three carry the box, and none claims a pending pin as produced.
+
+### State of the checklist rows after E13
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E13 moves five boxes from the path to proven by receipt; three of them carry named checks under accepted decisions 0113, 0094 and 0125. The lanes stand at 41 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 55 proven by receipt, of 150 |
+
+- **Errors in this addition, each with its earliest cheap check:**
+  - The records start came later than ten minutes after the five boxes were accepted. Earliest check: the ruling that accepts boxes names the records start, and the start receipt is a log line within ten minutes.
+  - A read-only reader's run changed the untracked tree of its clone (`tree_changed=yes`). Earliest check: verify the packet manifest in the reader's clone before reading its return; a missing or failing manifest marks the return.

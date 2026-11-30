@@ -463,3 +463,16 @@ Entry E12 of the slice S2 gate record in PROGRESS.md proves S2-T04#5 and S2-T23#
 | open: proof still owed before any placement | 1 |
 | proven by receipt | 50 |
 | total | 150 |
+
+## Addition, 2026-11-30: entry E13
+
+Entry E13 of the slice S2 gate record in PROGRESS.md proves S2-T03#1, S2-T07#2, S2-T08#7, S2-T11#7 and S2-T09#1. Each has three APPROVED verdicts by readers of other makers. All five move from the path to proven by receipt. S2-T07#2 and S2-T08#7 carry the class-C2 replay under decision 0113 item 1, and S2-T09#1 carries its six pending pins under decision 0094 items 1, 2 and 4 and decision 0125 item 1. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 41 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 1 |
+| proven by receipt | 55 |
+| total | 150 |
