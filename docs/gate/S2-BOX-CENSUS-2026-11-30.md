@@ -23,11 +23,11 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
 
 | Lane | Boxes |
 |---|---|
-| path (needed by S3 or by a box S3 needs) | 92 |
+| path (needed by S3 or by a box S3 needs) | 89 |
 | background (earliest consuming slice named) | 27 |
 | after the final go-live, with the enhancements | 24 |
 | open: proof still owed before any placement | 3 |
-| proven by receipt, ticked in this change | 4 |
+| proven by receipt, ticked in this change | 7 |
 | total | 150 |
 
 ## Boxes by task
@@ -78,7 +78,7 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
   Criterion: each implemented worked example has arithmetic and data tests
 ### S2-T13
 
-- **S2-T13#1** — path (needed by S3 or by a box S3 needs). Placed by: 0098 complete box inventory explicitly retains this whole criterion on the path.
+- **S2-T13#1** — proven by receipt, ticked in this change. Placed by: E9 of the S2 gate record in PROGRESS.md: every clause checked against the full audit on `fdf33afe` and confirmed by the independent reader of this change (first settled on the path: 0098 complete box inventory explicitly retains this whole criterion on the path.)
   Criterion: the tender portal's visitor-readable public pages are registered, fetched by `./eii build-public` and shown in full, or the registry records their absence for an access or technical reason; its terms are read and recorded, never as a condition of fetching or showing; no tender is shown only while no visitor-readable public source is recorded, with `NO_DATA` and its caveat (PUB-93)
 - **S2-T13#5** — proven by receipt, ticked in this change. Placed by: E3 of the S2 gate record in PROGRESS.md: the full audit's final record holds S2-T12's and S2-T13's confirmations in state `recorded`, with the C-09 line completed in the same record.
   Criterion: both confirmations are recorded in the slice S2 gate evidence.
@@ -88,11 +88,11 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
   Criterion: tender evidence combines the dated awards workbook with the portal lists; the awarded list alone is read newest first to the first page wholly on or before the latest parsed workbook award date, then exactly two continuity pages or the list end if sooner; the other five lists remain full reads, and an absent or refused intake means a full awarded-list read with its reason recorded.
 - **S2-T13#8** — path (needed by S3 or by a box S3 needs). Placed by: 0084 items 2 and 7 explicitly retain these ordinary-build safeguards for S2.
   Criterion: the ordinary build-public run logs `own_run` for `tenders_pub` and makes no list, page or terms request for it, while other same-host sources keep their behaviour
-- **S2-T13#9** — path (needed by S3 or by a box S3 needs). Placed by: 0084 items 2 and 7 explicitly retain these ordinary-build safeguards for S2.
+- **S2-T13#9** — proven by receipt, ticked in this change. Placed by: E9 of the S2 gate record in PROGRESS.md: every clause checked against the full audit on `fdf33afe` and confirmed by the independent reader of this change (first settled on the path: 0084 items 2 and 7 explicitly retain these ordinary-build safeguards for S2.)
   Criterion: with no tender pin, assembly records one `NO_DATA` row, reason `own_run_pending`, caveat `tender_fetch_own_run`, and builds no `pub_tender`, no tender layer and no source-table edge; every other missing pin still refuses with `snapshot_selection_invalid`
 - **S2-T13#10** — path (needed by S3 or by a box S3 needs). Placed by: 0084 items 2 and 7 explicitly retain these ordinary-build safeguards for S2.
   Criterion: any tender pin in the main cache refuses with `own_run_pickup_unbuilt` and never becomes pending
-- **S2-T13#11** — path (needed by S3 or by a box S3 needs). Placed by: 0098 complete box inventory explicitly retains this whole criterion on the path.
+- **S2-T13#11** — proven by receipt, ticked in this change. Placed by: E9 of the S2 gate record in PROGRESS.md: every clause checked against the full audit on `fdf33afe` and confirmed by the independent reader of this change (first settled on the path: 0098 complete box inventory explicitly retains this whole criterion on the path.)
   Criterion: the gate report's S2-T13 row records that absence by the technical-reason branch of checklist row C-09 (decision 0085 item 9). The own run, its pinned pick-up and the review binding stay open in OI-370, before S7-T09.
 ### S2-T14
 
