@@ -7528,3 +7528,19 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 ## Slice S2 gate records (2026-11-30)
 
 - **CLOSED — OI-235, 2026-11-30.** Twenty public figures at the slice gate. A reviewer of another maker (OpenAI GPT-6.1 through Codex) rebuilt the twenty drawn values from the public sources alone, and `scripts/figures_review.py` on the reviewer's file exits 0 with 20 of 20 `match`. Entry E4 of PROGRESS.md **Slice S2 gate record — full real-data audit on the merged commit — 2026-11-30**; no value enters any record. S2-T08#6 is ticked on the same entry.
+
+## OI-435 — Persist the batch 1 to 3 activity-spine refusal records
+
+- ID: OI-435
+- TYPE: OPEN
+- OWNER: the lead
+- LANE: background, ordered for slice S3
+- CONCERNS: the batch 1 to 3 refusal records of OI-203 exist only in lead-local commits; the base branch holds no persisted refusal records for those batches.
+- NEEDED: the batch 1 to 3 refusal records must land on the base branch through the workflow of `scripts/spine_triage.md` before the later admission of [decision 0113](docs/decisions/0113-activity-spine-sign-off-in-the-background-lane.md).
+- NEEDED BY: before decision 0113's later admission, and in any case before S3-T03 first uses the spine.
+- NOTE: 2026-11-30. The review revision of decision 0113 named this item OI-426; that number was already taken on the base branch by another item, so it is recorded here under the next free number. OI-426 is unchanged.
+
+## Decisions 0113 and 0125 accepted (2026-11-30)
+
+- **UPDATE to PO-S2-52 and OI-203 — 2026-11-30.** Decision 0113 is accepted by the owner. The carry recorded above under "S2-D113 fx1" now takes effect: `test_pinned_c2_isic_5610`, the spine sign-off and the allow-list travel to S3-T03, which must pass them before first use. Both items stay open until that evidence is recorded.
+- **UPDATE to OI-283 — 2026-11-30.** Decision 0125 is accepted by the owner. `c7.coordinates` is an S7-deferred pin derived, source-checked and written by S7-T05; the S7 gate still refuses it by name until then. No coordinate value is bound at S2.

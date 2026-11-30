@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed by the builder, 2026-11-25; different-maker review and acceptance remain pending |
+| Status | Accepted by the owner, 2026-11-30 ("Accept 0125 and require the coordinates in S7", relayed by the advisor at 15:27 Qatar), on the different-maker review R60-REC.rv3 (OpenAI GPT through Codex, a maker other than the builder), which APPROVED this record's text (blob `bb86fba5`, unchanged since); proposed by the builder, 2026-11-25 |
 | Date | 2026-11-25 |
 | Owner | The owner |
 | Amends | Decision 0094 items 1, 2 and 4; task S2-T09 |
