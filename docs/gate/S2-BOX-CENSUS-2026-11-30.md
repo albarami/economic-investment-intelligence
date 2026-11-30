@@ -422,3 +422,18 @@ every other entry keeps its lane.
 | open: proof still owed before any placement | 1 |
 | proven by receipt | 33 |
 | total | 150 |
+
+## Addition, 2026-11-30: entry E11
+
+Entry E11 of the slice S2 gate record (PROGRESS.md, **Addition to the slice S2 gate record — 2026-11-30: entry E11, 15 boxes of the second packet**) proves 15 boxes, each confirmed clause by clause by
+two readers of other makers on the same frozen packet. For these boxes the lane of their entry above is superseded by
+"proven by receipt, ticked on E11": S2-T06#8; S2-T08#14; S2-T09#2; S2-T11#1; S2-T13#8; S2-T14#4, #10; S2-T15#3; S2-T19#14; S2-T21#2; S2-T29#14, #20; S2-T39#1; S2-T49#1, #3. All 15 move from the path; every other entry keeps its lane.
+
+| Lane | Boxes after E11 |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 50 |
+| background (earliest consuming slice named) | 27 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 1 |
+| proven by receipt | 48 |
+| total | 150 |

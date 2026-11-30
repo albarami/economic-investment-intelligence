@@ -56394,3 +56394,46 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 
 - **Knowledge-base renewal at this gate (the dated row that the pending line above names):** stale-source count measured before renewal: 67 of 1229 source files changed since the index was built (measured 2026-11-30 at 13:53 Qatar; the same count read again at 14:58 from the retained pre-renewal manifest). Renewal date: 2026-11-30 (14:47 Qatar), for the two digests of `docs/07_ECONOMIC_METHODS.md`, which match its text on main. The digests of the other changed sources are not yet renewed; their renewal date is added by a further dated row.
 - **Errors in this addition, each with its earliest cheap check:** the receipts heading of the packet still said 28 boxes after three were added, found by reader 1 as a packet finding that changed no verdict (earliest check: compare the heading count with the criteria file by script before the packet is sealed); the first records-review packet of this addition carried a copy of the readers' packet holding six of its seven files, and this entry's list of the seven named six of them, found by the second records reviewer, which also found three evidence items that neither return names; the list and those rows are corrected in place (earliest check: compare every nested packet copy with its original manifest, count and hashes, by script before sealing).
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E11, 15 boxes of the second packet
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `d463327b` (main, holding entry E10 above) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E11 to the slice S2 gate record above, ticks with dated lines the 15 TASKS.md boxes that E11 proves, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E11
+
+| Entry | What ran | Result |
+|---|---|---|
+| E11 (C-P4, TST-165; 15 boxes) | Two read-only readers of other makers worked independently and in parallel, each in its own clean clone of `fdf33afe`, each given the same frozen, value-free second packet (manifest `efa26b6e`, eight entries: the full criteria of 33 boxes, the key map, the lead-shell receipts R24 to R39 with their appended corrections, the audit's confirmations record, its completeness table and registry receipts, the heads and the reading rules): OpenAI GPT-6.1 through Codex and Google Gemini 3.1 Pro through Factory Droid. Each returned a verdict for every box, clause by clause. A box is ticked only when both readers confirm it | Reader 1: APPROVED, 15 of 33 confirmed, finished 16:11 Qatar, tree unchanged. Reader 2: APPROVED, 24 of 33 confirmed, finished 16:15 Qatar, tree unchanged. Both confirmed the 15 boxes below. Not ticked: S2-T04#5, S2-T11#7, S2-T19#3, S2-T21#1, S2-T23#1, S2-T23#4, S2-T23#11, S2-T29#15 and S2-T29#22, which reader 2 confirmed while reader 1 named a missing receipt, and S2-T10#7, S2-T13#10, S2-T14#9, S2-T19#1, S2-T24#4, S2-T29#16, S2-T29#19, S2-T39#3 and S2-T49#2, which neither confirmed |
+
+| Box | Strongest evidence reader 1 named | Evidence reader 2 named |
+|---|---|---|
+| S2-T06#8 | lead-shell receipt R34: the showcase areas and candidate flagships resolve | lead-shell receipt R34: the showcase areas and candidate flagships resolve |
+| S2-T08#14 | lead-shell receipt R35: source completeness of S2-T36 to S2-T39 | lead-shell receipt R35: source completeness of S2-T36 to S2-T39 |
+| S2-T09#2 | the S2-T09 source-verification record approval in PROGRESS.md | `test_method_card_pins.py` |
+| S2-T11#1 | lead-shell receipt R27: the 77 additions slugs and their receipts | lead-shell receipt R27: the 77 additions slugs and their receipts |
+| S2-T13#8 | lead-shell receipt R32, with its appended correction: tenders in the ordinary run | lead-shell receipt R32, with its appended correction: tenders in the ordinary run |
+| S2-T14#4 | lead-shell receipt R26: the night-light files and the population grid of the audited build | lead-shell receipt R26: the night-light files and the population grid of the audited build |
+| S2-T14#10 | lead-shell receipt R26: the night-light files and the population grid of the audited build | lead-shell receipt R26: the night-light files and the population grid of the audited build |
+| S2-T15#3 | lead-shell receipt R38: only the files that cover Qatar are fetched | lead-shell receipt R38: only the files that cover Qatar are fetched |
+| S2-T19#14 | lead-shell receipt R37: the Public tables of the ten open-data families | lead-shell receipt R37: the Public tables of the ten open-data families |
+| S2-T21#2 | lead-shell receipt R25: the 891 registry rows of the audited build, one line each | lead-shell receipt R36: registry rows, terms and basis of the S2-T19 sources |
+| S2-T29#14 | lead-shell receipt R39, with the R33 correction: the awards intake summary on the audited build | lead-shell receipt R39, with the R33 correction: the awards intake summary on the audited build |
+| S2-T29#20 | lead-shell receipt R33: the awards checks on the audited build, counts and states only | lead-shell receipt R33: the awards checks on the audited build, counts and states only |
+| S2-T39#1 | lead-shell receipt R24: whole-page Arabic quotation and date coverage, bound to the audited commit and cache | lead-shell receipt R24: whole-page Arabic quotation and date coverage, bound to the audited commit and cache |
+| S2-T49#1 | lead-shell receipt R28: the register tables, booleans and names only | lead-shell receipt R28: the register tables, booleans and names only |
+| S2-T49#3 | the packet's registry receipts table; decision 0059 | the packet's registry receipts table |
+
+### State of the checklist rows after E11
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E11 moves 15 boxes from the path to proven by receipt. The lanes stand at 50 path, 27 background, 24 after the final go-live, 1 open (S2-T51#5) and 48 proven by receipt, of 150. The 18 boxes of the packet that are not ticked keep their lanes, each with the missing receipt its reader named |
+
+- **Errors in this addition, each with its earliest cheap check:** four lead-shell receipts of the packet needed an appended correction before it was sealed (the reviewed-file identity of R30, a code-identity line of R32 that lost two quoted spans, the intake receipt that R33 named, and the writing times in the headings of R36 and R37). Both readers read the corrections; reader 1 named them as packet findings that changed no verdict. Earliest check: write each receipt's identity lines and heading time from the command's own output by script, never by hand.
