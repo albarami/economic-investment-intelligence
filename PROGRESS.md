@@ -57034,7 +57034,7 @@ Two readers of other makers, each at review grade high, read one frozen packet (
 | Date | 2026-12-01 (Qatar) |
 | Base | `0fa079f5` (main, holding entry E18) |
 | Commit read | `0fa079f5` (main) |
-| Scope | Records only. It appends entry E19 to the slice S2 gate record above, ticks with a dated line each of the TASKS.md boxes S2-T10#7 and S2-T14#9, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md a closure line for PO-S2-36 and a superseding line for the reconciliation-table row of PO-S2-44. It changes no earlier row, code, test or figure value, and it copies no key, host name or place record. |
+| Scope | Records only. It appends entry E19 to the slice S2 gate record above, ticks with a dated line each of the TASKS.md boxes S2-T10#7 and S2-T14#9, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md a closure line for PO-S2-36, a superseding line for the reconciliation-table row of PO-S2-44 and a pointer line for PO-S2-59. It changes no earlier row, code, test or figure value, and it copies no key, host name or place record. |
 
 - **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
 
@@ -57052,12 +57052,12 @@ Two readers of other makers read each box, each in its own clean clone of `0fa07
 | Box | Reader | Finished (Qatar) | Verdict |
 |---|---|---|---|
 | S2-T14#9 | OpenAI GPT-6.1 Sol through Codex | 01:53:05 on 1 Dec | APPROVED, `BOX S2-T14#9: CONFIRMED`, no finding |
-| S2-T14#9 | Google Gemini 3.1 Pro through Factory Droid | 01:56:58 on 1 Dec | APPROVED, `BOX S2-T14#9: CONFIRMED`; two findings, each not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
-| S2-T10#7 | OpenAI GPT-6.1 Sol through Codex | 01:57:41 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; the same two findings, of the same kind |
-| S2-T10#7 | Moonshot Kimi K3 through Factory Droid | 02:00:28 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; the same two findings, of the same kind |
+| S2-T14#9 | Google Gemini 3.1 Pro through Factory Droid | 01:56:58 on 1 Dec | APPROVED, `BOX S2-T14#9: CONFIRMED`, no finding |
+| S2-T10#7 | OpenAI GPT-6.1 Sol through Codex | 01:57:41 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; three findings, each not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| S2-T10#7 | Moonshot Kimi K3 through Factory Droid | 02:00:28 on 1 Dec | APPROVED, `BOX S2-T10#7: CONFIRMED`; two findings, the first two of the Codex reader's three, of the same kind |
 
 - The lead verified the packet manifest in each reader's clone after its return, 6 of 6 entries for S2-T14#9 and 5 of 5 for S2-T10#7, and all four trees unchanged.
-- The two findings are records lines: PO-S2-36 had no closure line after its re-opening of 21 Nov, and the reconciliation-table row of PO-S2-44 still read CARRIED after its own CLOSED line. This entry appends both lines to OPEN_ITEMS.md without editing an earlier line.
+- The findings are records lines. Both S2-T10#7 readers found that PO-S2-36 had no closure line after its re-opening of 21 Nov, and that the reconciliation-table row of PO-S2-44 still read CARRIED after its own CLOSED line. The Codex reader also found that PO-S2-59's own section still reads OPEN with no pointer to its CLOSED reconciliation row. This entry appends the three lines to OPEN_ITEMS.md without editing an earlier line. The S2-T14#9 readers recorded no finding.
 
 ### State of the checklist rows after E19
 
