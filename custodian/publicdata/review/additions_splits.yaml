@@ -14,13 +14,14 @@ vocab:
     "Non Qataris": non_qatari
     "Non Qatari": non_qatari
   labour_omit:
-    "Economically Active": indicator_unheld
-    "Economically Inactive": indicator_unheld
     Employed: published_twice
-    "Female Population (15 Years & above)": indicator_unheld
-    "Female Population": indicator_unheld
-    "Male Population (15 Years & above)": indicator_unheld
-    "Male Population": indicator_unheld
+  labour_indicator:
+    "Economically Active": labour_force
+    "Economically Inactive": economically_inactive
+    "Female Population (15 Years & above)": population_15_plus
+    "Female Population": population
+    "Male Population (15 Years & above)": population_15_plus
+    "Male Population": population
   ages_population:
     - "0"
     - "1 - 4"

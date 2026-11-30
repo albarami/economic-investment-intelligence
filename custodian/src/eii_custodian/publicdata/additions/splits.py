@@ -46,17 +46,35 @@ _METHOD = f"eii_custodian.publicdata.additions.splits.parse@{METHOD_VERSION}"
 _PERSONS = "persons"
 _UNCONFIRMED = "to_be_confirmed"
 _LABOUR_QUESTION = ContractQuestion(
-    contract="indicator is population, labour_force, employed or unemployed",
+    contract=(
+        "the population slugs do not store Employed; the employed slug publishes it"
+    ),
     inventory=(
-        "Economically Active, Economically Inactive and two population indicators "
-        "do not match those four names; the population slugs' Employed repeats "
-        "the employed slug"
+        "Employed on the female and male population slugs repeats the employed slug"
     ),
-    change=(
-        "add a distinct indicator for each published population label and for "
-        "economically inactive, and confirm whether Economically Active is "
-        "labour_force, without storing the repeated Employed rows"
-    ),
+    change="keep those Employed rows unstored and counted published_twice",
+)
+_FEMALE_POPULATION = frozenset(
+    {
+        "Female Population (15 Years & above)",
+        "Female Population",
+    }
+)
+_MALE_POPULATION = frozenset(
+    {
+        "Male Population (15 Years & above)",
+        "Male Population",
+    }
+)
+_LABOUR_INDICATORS = frozenset(
+    {
+        "population",
+        "population_15_plus",
+        "labour_force",
+        "economically_inactive",
+        "employed",
+        "unemployed",
+    }
 )
 _TABLES = {
     "labour_population": "pub_labour_sex_municipality",
@@ -258,7 +276,25 @@ def _labour_population(
     if isinstance(label, str) and label in omitted:
         _add(counts, omitted[label])
         return None
-    raise AdditionError("category_unlisted")
+    if not isinstance(label, str):
+        raise AdditionError("category_unlisted")
+    indicators = _string_map(vocab, "labour_indicator")
+    if label not in indicators:
+        raise AdditionError("category_unlisted")
+    if label in _FEMALE_POPULATION and role.sex != "female":
+        raise AdditionError("category_unlisted")
+    if label in _MALE_POPULATION and role.sex != "male":
+        raise AdditionError("category_unlisted")
+    number = _measure(source.get(role.measure), role, counts)
+    if number is None:
+        return None
+    sex = require_closed(
+        role.sex or "", frozenset({"female", "male"}), "category_unlisted"
+    )
+    indicator = require_closed(
+        indicators[label], _LABOUR_INDICATORS, "category_unlisted"
+    )
+    return _people(place, sex, indicator, number, _PERSONS)
 
 
 def _labour_gender(
@@ -628,7 +664,7 @@ def _mapped(value: object, table: Mapping[str, str]) -> str:
 
 
 def _questions(counts: Mapping[str, int]) -> tuple[ContractQuestion, ...]:
-    if counts.get("indicator_unheld") or counts.get("published_twice"):
+    if counts.get("published_twice"):
         return (_LABOUR_QUESTION,)
     return ()
 

@@ -766,15 +766,44 @@ class Production:
         if manifest["pending_slugs"]:
             raise AssemblyError("assembly_additions_pending")
         from .review.cache_fixture import read_parquet
+        from .series.establishment import sec_hr_size_establishment_rows
+        from .series.parse import confirmed_rows, selected_source
+
+        size_entry = next(
+            (
+                item
+                for item in self.entries
+                if item.key == "sec_hr_size"
+                and not item.skip_reason
+                and item.key in self.selected
+            ),
+            None,
+        )
+        size_rows: list[dict[str, Any]] = []
+        if size_entry is not None:
+            raw, size_receipt = selected_source(
+                self.cache, size_entry, self.selected[size_entry.key]
+            )
+            size_rows = sec_hr_size_establishment_rows(confirmed_rows(size_entry, raw))
+            for row in size_rows:
+                row["source_key"] = size_entry.key
+            self.receipts[size_entry.key] = size_receipt
 
         names = []
+        by_name: dict[str, tuple[dict[str, Any], ...]] = {}
         for item in manifest["tables"]:
             name = item["name"]
-            rows = read_parquet(
+            by_name[name] = read_parquet(
                 local(
                     self.cache, "additions/current/tables/" + name + ".parquet"
                 ).read_bytes()
             )
+        if size_rows:
+            by_name["pub_establishment_size"] = (
+                *by_name.get("pub_establishment_size", ()),
+                *size_rows,
+            )
+        for name, rows in by_name.items():
             sources = tuple(sorted({str(row["source_key"]) for row in rows}))
             if not sources:
                 sources = tuple(

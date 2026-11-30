@@ -443,7 +443,19 @@ sources:
     commit_allowed: false
     release_tables: ["pub_wage_table"]
     caveat_keys: []
-    columns: []
+    columns:
+      - name: "year"
+        type: "string"
+      - name: "type_of_compensation"
+        type: "string"
+      - name: "nw_lt_wyd"
+        type: "string"
+      - name: "occupation"
+        type: "string"
+      - name: "lmhn"
+        type: "string"
+      - name: "compensation_of_employees_value_in_1_000_qr"
+        type: "integer"
     row_count_min: null
     row_count_max: null
     reconciliation: "none"
@@ -695,7 +707,13 @@ sources:
     commit_allowed: false
     release_tables: ["pub_zone_utility"]
     caveat_keys: ["proxy_not_population", "partial_latest_year"]
-    columns: []
+    columns:
+      - name: "year"
+        type: "string"
+      - name: "zone_number"
+        type: "string"
+      - name: "value"
+        type: "integer"
     row_count_min: null
     row_count_max: null
     reconciliation: "none"
@@ -763,7 +781,29 @@ sources:
     commit_allowed: false
     release_tables: ["pub_hotel_monthly"]
     caveat_keys: []
-    columns: []
+    columns:
+      - name: "segment"
+        type: "string"
+      - name: "date"
+        type: "string"
+      - name: "supply"
+        type: "integer"
+      - name: "demand"
+        type: "integer"
+      - name: "occupancy_rate"
+        type: "number"
+      - name: "average_daily_rate"
+        type: "number"
+      - name: "revenue_per_available_room"
+        type: "number"
+      - name: "sample_properties"
+        type: "integer"
+      - name: "sample_rooms"
+        type: "integer"
+      - name: "census_properties"
+        type: "integer"
+      - name: "census_rooms"
+        type: "integer"
     row_count_min: null
     row_count_max: null
     reconciliation: "none"

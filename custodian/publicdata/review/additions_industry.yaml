@@ -273,6 +273,19 @@ regions_not_countries:
   - "Central Africa"
   - "New Guinea"
   - "Timor"
+# Previous-port regions are not countries and have no ISO code. The key is the
+# reviewed lower-case token for that published label.
+region_of_previous_port:
+  "African Countries": african_countries
+  "Asian Countries": asian_countries
+  "Central American & Caribbean Countries": central_american_and_caribbean_countries
+  "European Countries": european_countries
+  "G.C.C Countries": gcc_countries
+  "North American Countries": north_american_countries
+  "Ocean Countries": ocean_countries
+  "Other Arab Countries": other_arab_countries
+  "Other Countries": other_countries
+  "South American Countries": south_american_countries
 # No ISO country is guessed from an island, city, subdivision, ambiguous name,
 # unassigned ISO label or incomplete country name. Exact labels only.
 country_labels_withheld:
@@ -616,6 +629,7 @@ slugs:
     layout: vessels
     fields: [year, country_of_previous_port, bld_lmyn_lsbq, vessel_type, nw_lsfyn, indicator, lbyn, number]
     country_field: country_of_previous_port
+    region_field: country_of_previous_port
     unit: to_be_confirmed
     indicators:
       "Gross Tonnage": gross_tonnage

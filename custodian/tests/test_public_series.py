@@ -474,6 +474,11 @@ def test_invented_shapes_cover_every_confirmed_field() -> None:
         (Path(__file__).parent / "fixtures/series/confirmed_shapes.json").read_text(),
         parse_float=Decimal,
     )
+    from .test_assembly_rows22b import _shapes
+
+    added = _shapes()
+    del added["sec_hr_size"]
+    fixtures.update(added)
     entries = {e.source_id: e for e in load_registry()}
     assert set(fixtures) == set(FIELD_MAP)
     for source, rows in fixtures.items():
@@ -941,6 +946,19 @@ def test_mapping_targets_are_contract_columns_or_explicit_gaps() -> None:
             "partial_year",
         },
         "pub_transit_monthly": {"period", "mode", "riders", "anomaly_flag"},
+        "pub_hotel_monthly": {
+            "period",
+            "star_class",
+            "indicator",
+            "value",
+            "unit",
+        },
+        "pub_price_index": {
+            "period",
+            "group_code",
+            "index_value",
+            "base_period",
+        },
     }
     entries = {e.source_id: e for e in load_registry()}
     for source, fields in FIELD_MAP.items():
@@ -1217,7 +1235,13 @@ def test_r3_partial_year_caveat_and_registry():
             "util_elec", [{"year": year, "zone_number": "69", "value": 5}]
         )[0]
         assert row["caveat_keys"] == expected
-    publishers = {"transit_monthly": "Ministry of Transport", "util_elec": "KAHRAMAA"}
+    publishers = {
+        "transit_monthly": "Ministry of Transport",
+        "util_elec": "KAHRAMAA",
+        "util_water": "Kahramaa",
+        "hotel_segment": "Qatar Tourism",
+        "wage_bands_priv": "Ministry of Labour",
+    }
     from eii_custodian.publicdata.series.parse import FIELD_MAP
 
     for entry in load_registry():

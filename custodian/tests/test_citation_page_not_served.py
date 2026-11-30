@@ -398,6 +398,39 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     cweb = [row for row in rows if row["key"] == CWEB_ROW]
     assert len(cweb) == 1
     assert cweb[0]["caveat_keys"] == CWEB_CAVEAT_KEYS
+    rows22b_columns = {
+        "sec_hr_comp_occ": [
+            {"name": "year", "type": "string"},
+            {"name": "type_of_compensation", "type": "string"},
+            {"name": "nw_lt_wyd", "type": "string"},
+            {"name": "occupation", "type": "string"},
+            {"name": "lmhn", "type": "string"},
+            {"name": "compensation_of_employees_value_in_1_000_qr", "type": "integer"},
+        ],
+        "util_water": [
+            {"name": "year", "type": "string"},
+            {"name": "zone_number", "type": "string"},
+            {"name": "value", "type": "integer"},
+        ],
+        "hotel_segment": [
+            {"name": "segment", "type": "string"},
+            {"name": "date", "type": "string"},
+            {"name": "supply", "type": "integer"},
+            {"name": "demand", "type": "integer"},
+            {"name": "occupancy_rate", "type": "number"},
+            {"name": "average_daily_rate", "type": "number"},
+            {"name": "revenue_per_available_room", "type": "number"},
+            {"name": "sample_properties", "type": "integer"},
+            {"name": "sample_rooms", "type": "integer"},
+            {"name": "census_properties", "type": "integer"},
+            {"name": "census_rooms", "type": "integer"},
+        ],
+    }
+    for key, columns in rows22b_columns.items():
+        matches = [row for row in rows if row["key"] == key]
+        assert len(matches) == 1
+        assert matches[0]["columns"] == columns
+        matches[0]["columns"] = []
     for key in PLACES_LINEAGE_KEYS:
         places = [row for row in rows if row["key"] == key]
         assert len(places) == 1

@@ -165,17 +165,16 @@ def test_phase_tables_survive_draw_and_completeness_binding(
     state = _production(tmp_path, frame, snapshots, biz_files=biz)
     state.register_tables()
     readers = draw_tables(state)
-    assert {
-        "pub_register_company",
-        "pub_register_snapshot",
-    } <= set(readers)
-    figures = readers["pub_register_company"]()
-    assert figures
-    assert all(f.kind == "money" for f in figures)
-    assert all(
-        f.filter.startswith("snapshot=" + state.receipts["biz_register"]["sha256"])
-        for f in figures
-    )
+    for table in ("pub_register_company", "pub_register_snapshot"):
+        assert table not in readers
+    assert state.draw_exclusions == [
+        {
+            "table": table,
+            "sources": sorted(state.table_sources[table]),
+            "reason": "assembly_draw_register_file_input",
+        }
+        for table in ("pub_register_company", "pub_register_snapshot")
+    ]
     from eii_custodian.publicdata.completeness import Pack, check
     from eii_custodian.publicdata.fetch.registry import load_registry
 

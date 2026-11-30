@@ -1,8 +1,9 @@
 """Establishment size, manufacturing, trade and logistics parsers.
 
-Each bulletin keeps its own field names and labels. A missing size class is
-not filled. A country enters only by an exact crosswalk label. A missing
-measure is left out and is never stored as zero.
+Each bulletin keeps its own field names and labels. A bulletin with no size
+field stores size_class all. A declared size class is not invented. A country
+enters only by an exact crosswalk label, and a previous-port region stays a
+region. A missing measure is left out and is never stored as zero.
 """
 
 from __future__ import annotations
@@ -188,15 +189,15 @@ def _establishment(
             _add(counts, "measure_missing")
             continue
         size_field = spec.get("size_field")
-        if not isinstance(size_field, str):
-            _add(counts, "missing_size_class")
-            continue
-        size = require_closed(
-            _text(source, size_field),
-            _string_set(spec.get("size_classes")),
-            "unknown_size_class",
-        )
-        _size_arabic(source, spec, size)
+        if isinstance(size_field, str):
+            size = require_closed(
+                _text(source, size_field),
+                _string_set(spec.get("size_classes")),
+                "unknown_size_class",
+            )
+            _size_arabic(source, spec, size)
+        else:
+            size = "all"
         rows.append(
             _attach(
                 entry,
@@ -472,6 +473,9 @@ def _vessels(
     regions = _string_set(review.get("regions_not_countries"))
     withheld = _string_set(review.get("country_labels_withheld"))
     vessels = _string_set(review.get("vessel_types"))
+    region_keys = (
+        _region_crosswalk(review) if isinstance(spec.get("region_field"), str) else {}
+    )
     counts: dict[str, int] = {}
     rows: list[dict[str, object]] = []
     for source in raw:
@@ -489,6 +493,28 @@ def _vessels(
         number = _number(source.get("number"), integral=False, places=_SCALE_LOGISTICS)
         if number is None:
             _add(counts, "measure_missing")
+            continue
+        if label in region_keys:
+            rows.append(
+                _attach(
+                    entry,
+                    receipt,
+                    {
+                        "table_code": entry.slug,
+                        "breakdown_key": _breakdown(
+                            (
+                                ("region_of_previous_port", region_keys[label]),
+                                ("vessel_type", vessel),
+                            )
+                        ),
+                        "indicator": indicator,
+                        "value": number,
+                        "unit": _unit(spec),
+                    },
+                    period,
+                    "parse_logistics",
+                )
+            )
             continue
         if label in regions:
             _add(counts, "region_not_country")
@@ -684,6 +710,28 @@ def _crosswalk(review: Mapping[str, object]) -> dict[str, str]:
         if _ISO3.fullmatch(iso) is None or label in found:
             raise AdditionError("country_crosswalk")
         found[label] = iso
+    return found
+
+
+def _region_crosswalk(review: Mapping[str, object]) -> dict[str, str]:
+    """Reviewed lower-case keys for previous-port regions. Never an ISO code."""
+    raw = review.get("region_of_previous_port")
+    if not isinstance(raw, dict) or not raw:
+        raise AdditionError("field_map_unreadable")
+    found: dict[str, str] = {}
+    seen: set[str] = set()
+    for label, key in raw.items():
+        if (
+            not isinstance(label, str)
+            or label == ""
+            or not isinstance(key, str)
+            or re.fullmatch(r"[a-z][a-z0-9_]*", key) is None
+            or _ISO3.fullmatch(key.upper()) is not None
+            or key in seen
+        ):
+            raise AdditionError("field_map_unreadable")
+        seen.add(key)
+        found[label] = key
     return found
 
 
