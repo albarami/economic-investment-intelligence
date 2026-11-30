@@ -450,3 +450,16 @@ Decision 0113, accepted by the owner on 2026-11-30, puts the carry lines of S2-T
 | open: proof still owed before any placement | 1 |
 | proven by receipt | 48 |
 | total | 150 |
+
+## Addition, 2026-11-30: entry E12
+
+Entry E12 of the slice S2 gate record in PROGRESS.md proves S2-T04#5 and S2-T23#11, each on two APPROVED verdicts by readers of other makers. Both move from the path to proven by receipt. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 46 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 1 |
+| proven by receipt | 50 |
+| total | 150 |

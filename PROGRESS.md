@@ -56497,6 +56497,33 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 
 - **Errors in this addition, each with its earliest cheap check:** the builder marked clause 71.5 as staying with slice S2, while decision 0055 moves it after go-live. Earliest check: before a clause is marked S2, search the accepted decisions for its obligation word ("mutation campaign" here).
 
+## Addition to the slice S2 gate record — 2026-11-30: entry E12, boxes S2-T04#5 and S2-T23#11
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `78e2818d` (main, holding the C-P5 citations above) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E12 to the slice S2 gate record above, ticks with dated lines the two TASKS.md boxes that E12 proves, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E12
+
+| Entry | What ran | Result |
+|---|---|---|
+| E12a (C-P4, TST-165; box S2-T04#5, the decision 0064 item 33 amendment) | The register projection of part B and its receipts on the audited commit `fdf33afe` were checked in the lead's shell only by a field check that derives every expected row and cell from the held source files alone and compares every card column of every row, with planted faults. Register values stay in the lead's shell; each reader got a value-free packet of the check's code, its booleans and exits, its plant outputs and the receipts. Version 3 of the check went to two readers: OpenAI GPT-6.1 through Codex rejected it with two findings (the two every-card-cell booleans left out the registered cell; the per-source equality read a keyed map, so a differing duplicate row could hide), and Google Gemini 3.1 Pro through Factory Droid approved it (packet `8e241087`). Version 4 fixed only those two findings; on the real table all 16 booleans are true with exit 0, the valid control passes and each of the 12 planted faults exits 1, among them a differing duplicate placed first and last and a wrong registered cell for each register. The rejecting maker read version 4 as a delta confirmation (packet `e7772a67`) | Version 4: APPROVED by OpenAI GPT-6.1 through Codex, no outstanding finding; version 3: APPROVED by Google Gemini 3.1 Pro through Factory Droid, its approval kept. Neither reader is the lead's maker. The approvals bind the field check, not a new projection: the two projection receipts, their byte equality and the staged-bundle equality are unchanged. Boxes S2-T04#1 and #2 are not touched: they stay carried to S3-T03 under decision 0113 |
+| E12b (C-P4, TST-165; box S2-T23#11) | Two read-only readers of other makers, neither the builder's maker (OpenAI) nor the lead's (Anthropic), each read the same frozen packet (manifest `b0c79a8b`, 17 entries, commit `b999ae63`): the free-plan coverage rows of the planned Comtrade requests, the lead's comparison of the staged answers against the free registered tier's per-call cap (counts kept in the lead's shell), and the provider's shop page retrieved on 2026-11-30 with its SHA-256 and the three yearly plan prices quoted verbatim from it | Reader 1, Google Gemini 3.1 Pro through Factory Droid: APPROVED. Reader 2, Moonshot Kimi K3.1 Pro on OpenRouter through Factory Droid: APPROVED, no finding; every record quote and every shop quote found, every coverage row matched, gap zero for the planned annual scope (monthly is not in the planned request), prices quoted from the hash-matched page |
+
+### State of the checklist rows after E12
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E12 moves two boxes from the path to proven by receipt. The lanes stand at 46 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 50 proven by receipt, of 150 |
+
+- **Errors in this addition, each with its earliest cheap check:** version 3 of the T04 field check reached its readers with two real defects, both found by the first reader. Earliest check: every boolean of a lead-shell check gets a planted fault that the boolean alone must catch (a differing duplicate row, a wrong registered cell) before the packet is sealed; version 4 adds both plants.
+- **Correction to E12b, reader 1's maker, appended after the records reader's finding:** the return of reader 1 names its own maker as "Claude (this agent)". The run's own records show otherwise: the launcher's status line names the model `gemini-3.1-pro-preview` through Factory Droid, and Factory Droid's native session record of that run names `gemini-3.1-pro-preview` as the model of every one of its 21 turns, with no other model. The maker is therefore Google, as E12b says, and the box keeps its two approvals by makers other than the lead's and the builder's. A reader's statement of its own maker is not evidence of the maker; the native session record is. Earliest cheap check: when a verdict is taken in, compare the maker line of the return with the model of the native session record, and record the native model; a mismatch is written beside the verdict before any record cites it.
+
 ## S2-T06 receipted FSQ stage input — 2026-11-30
 
 Job S2-T06N7.b1, offline build evidence for TASKS.md S2-T06 box 7; no
