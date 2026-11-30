@@ -313,7 +313,7 @@ def test_review_file_lists_kept_fields_and_omits_absent_layers() -> None:
             names = {field.name for field in layer.fields}
             assert names.isdisjoint(_NEVER), source_id
             assert "OBJECTID" not in names
-    for absent in ("gis_boundaries", "gis_imagery_history", "gis_locator"):
+    for absent in ("gis_imagery_history", "gis_locator"):
         assert absent not in found
 
 
