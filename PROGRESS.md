@@ -56468,8 +56468,8 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 | Clause | Disposition | Placed by |
 |---|---|---|
 | 70.1 the lead confirms each independently registered Public milestone page, parser shape and independence proof | carried with S2-T30#3, after the final completion of every slice | decision 0098 item 7 |
-| 70.2 direct source-ID/project-ID links need no name fallback; every other link needs a lead-reviewed crosswalk with a SHA-256 receipt | carried with S2-T30#3 | decision 0098 item 7 |
-| 70.3 source-stated observation, publication and correction assertions remain nullable with absence reasons | carried with S2-T30#3 | decision 0098 item 7 |
+| 70.2 direct source-ID/project-ID links need no name fallback; every other link needs a lead-reviewed crosswalk in the uncommitted public cache with a SHA-256 receipt | carried with S2-T30#3 | decision 0098 item 7 |
+| 70.3 source-stated observation, publication and correction assertions remain nullable with absence reasons and cannot be filled from rechecks or `source_modified` | carried with S2-T30#3 | decision 0098 item 7 |
 | 70.4 a completed merged-head run and the item-specific review/handoff remain required | carried with S2-T30#3 | decision 0098 item 7 |
 
 ### PO-S2-71 (10 clauses)
