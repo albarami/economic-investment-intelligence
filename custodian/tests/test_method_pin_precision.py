@@ -135,7 +135,7 @@ def test_source_adapters_keep_exact_decimal_and_large_count_values(tmp_path):
 @pytest.mark.parametrize(
     "value,text",
     [
-        (Fraction(10**10 + 12343, 10**5), "100000.12343"),
+        (Fraction(123456789 * 100 + 1, 1000), "12345678.901"),
         (Fraction(12), "12.0"),
         (Fraction(-1, 2), "-0.5"),
         (Fraction(0), "0.0"),
@@ -143,7 +143,7 @@ def test_source_adapters_keep_exact_decimal_and_large_count_values(tmp_path):
     ],
 )
 def test_c5_exact_written_form(value, text):
-    if text == "100000.12343":
+    if text == "12345678.901":
         assert len(str(value.numerator)) == 11
         assert str(value).startswith(str(value.numerator) + "/")
         assert IDENTIFIER_NUMBER.search(str(value))
@@ -155,8 +155,8 @@ def test_c5_exact_written_form(value, text):
             "trend_unrounded": value,
         }
     )
-    assert set(cells.values()) == {text}
     assert Fraction(text) == value
+    assert set(cells.values()) == {text}
 
 
 @given(numerator=st.integers(), denominator=st.integers(min_value=1, max_value=10000))

@@ -1036,7 +1036,24 @@ def test_c14_zero_kept_needs_a_resolved_district_a_present_period_and_the_snapsh
         collect_pin_rows(build, config)
 
 
-@pytest.mark.parametrize("field", ["key", "value"])
+def test_c14_zero_kept_refuses_multiple_resolved_districts(tmp_path):
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    _zero_kept_2024(build)
+    crosswalk = build.review / "district_crosswalk.csv"
+    crosswalk.write_text(
+        crosswalk.read_text().replace(
+            "SYN North,syn_coast,syn_north,",
+            "SYN North,syn_coast,syn_north;syn_one,",
+        )
+    )
+    with pytest.raises(AssemblyError, match=r"^pin_c14_medians_missing$"):
+        collect_pin_rows(build, config)
+
+
+@pytest.mark.parametrize("field", ["key", "value", "integer_eight", "integer_eleven"])
 def test_identifier_shaped_pin_row_refused(tmp_path, field):
     from eii_custodian.publicdata.assembly import AssemblyError
     from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
@@ -1048,8 +1065,22 @@ def test_identifier_shaped_pin_row_refused(tmp_path, field):
         if field == "key"
         else "1" * 11,
     }
+    if field in {"integer_eight", "integer_eleven"}:
+        config["pins"]["wilson.period"]["value"] = (
+            10**7 if field == "integer_eight" else 10**10
+        )
     with pytest.raises(AssemblyError, match=r"^pin_value_identifier_shaped$"):
         collect_pin_rows(build, config)
+
+
+@pytest.mark.parametrize("value", [True, 10**6])
+def test_non_identifier_pin_values_pass(tmp_path, value):
+    from eii_custodian.publicdata.method_pin_rows import collect_pin_rows
+
+    build, config = supplied_build(tmp_path)
+    config["pins"]["wilson.period"] = {"anchor": "SYN review", "value": value}
+    rows = {row["pin_id"]: row["values"] for row in collect_pin_rows(build, config)}
+    assert rows["wilson.period"]["value"] is value
 
 
 def test_identifier_pattern_matches_document_guard():

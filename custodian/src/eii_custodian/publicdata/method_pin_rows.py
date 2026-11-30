@@ -114,6 +114,8 @@ def _c14_values(build: Production, settings: Mapping[str, object]) -> dict[str, 
     if reason is not None or not districts:
         raise AssemblyError("pin_c14_medians_missing")
     if not selected:
+        if len(districts) != 1:
+            raise AssemblyError("pin_c14_medians_missing")
         # MTH-50: a resolved district whose year the table covers, with zero
         # kept rows, is the card's NO_DATA with a null median. No property
         # type is invented and no zero price is written. A year absent from
@@ -218,7 +220,8 @@ def collect_pin_rows(
     for row in rows:
         for key, value in _mapping(row["values"]).items():
             if IDENTIFIER_NUMBER.search(key) or (
-                isinstance(value, str) and IDENTIFIER_NUMBER.search(value)
+                (isinstance(value, str) or type(value) is int)
+                and IDENTIFIER_NUMBER.search(str(value))
             ):
                 raise AssemblyError("pin_value_identifier_shaped")
     return rows
