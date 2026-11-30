@@ -56649,7 +56649,7 @@ The readers, each through Factory Droid, read frozen packets on `fdf33afe`. Neit
 
 - The lead verified each packet manifest in each reader's clone after its return: 8 of 8 entries in round 1 and 12 of 12 in round 2, in both clones, and both trees unchanged.
 - The non-blocking findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds the box.
-- The receipt names no company, title, link, value or row of the workbook. It ticks box 22 only; the box's background clauses (the complementary dated snapshots and the update mechanism) keep their own lane.
+- The receipt names no company, title, link, value or row of the workbook. It ticks box 22 only. The census moves the whole box from the path to proven. The criterion's sentence that the keep-updated mechanism belongs to deployment and remains open stays written in the box.
 
 ### State of the checklist rows after E15
 
@@ -56662,7 +56662,7 @@ The readers, each through Factory Droid, read frozen packets on `fdf33afe`. Neit
 | | |
 |---|---|
 | Date | 2026-11-30 (Qatar) |
-| Base | `81c2254f` (holding entry E15) |
+| Base | `977788b9` (holding entry E15) |
 | Audited commit | `fdf33afe`, unchanged |
 | Scope | Records only. It appends entry E16 to the slice S2 gate record above, ticks with a dated line the TASKS.md boxes S2-T50#3 and S2-T50#4, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value, and it copies no figure value: box 3's criterion holds expected public figures. |
 
