@@ -56355,35 +56355,35 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 
 | Entry | What ran | Result |
 |---|---|---|
-| E10 (C-P4, TST-165; 26 boxes) | Two read-only readers of other makers, reading independently and in parallel, each given the same frozen, value-free packet (manifest `f2ac1bfa`, seven entries: the full criteria of 31 boxes, the audit's confirmations record and completeness table, the lead-shell receipts bound to E3, the heads and the reading rules) in its own clean clone of `fdf33afe`: OpenAI GPT-6.1 through Codex, and Google Gemini 3.1 Pro through Factory Droid. Each returned a verdict for every box, clause by clause. A box is ticked only when both readers confirm it | Reader 1: APPROVED, 26 of 31 confirmed, finished 14:44 Qatar, tree unchanged. Reader 2: APPROVED, 30 of 31 confirmed, finished 14:54 Qatar, tree unchanged. Both confirmed the 26 boxes below. Not ticked: S2-T09#1, S2-T15#3, S2-T29#14 and S2-T39#1, which one reader confirmed while the other named a missing receipt, and S2-T23#2, which neither confirmed |
+| E10 (C-P4, TST-165; 26 boxes) | Two read-only readers of other makers, reading independently and in parallel, each given the same frozen, value-free packet (manifest `f2ac1bfa`, seven entries: the full criteria of 31 boxes, the box key with its reading rules, the audit's confirmations record, the completeness table, the lead-shell receipts, the heads, and the lead's scope rulings) in its own clean clone of `fdf33afe`: OpenAI GPT-6.1 through Codex, and Google Gemini 3.1 Pro through Factory Droid. Each returned a verdict for every box, clause by clause. A box is ticked only when both readers confirm it | Reader 1: APPROVED, 26 of 31 confirmed, finished 14:44 Qatar, tree unchanged. Reader 2: APPROVED, 30 of 31 confirmed, finished 14:54 Qatar, tree unchanged. Both confirmed the 26 boxes below. Not ticked: S2-T09#1, S2-T15#3, S2-T29#14 and S2-T39#1, which one reader confirmed while the other named a missing receipt, and S2-T23#2, which neither confirmed |
 
 | Box | Evidence the readers cited in their returns (each reader named at least one item of the row) |
 |---|---|
-| S2-T06#1 | lead receipt on E3: every row of the audited places table carries a non-empty provider, licence and confidence; the row guard of the places stage |
+| S2-T06#1 | lead receipt: every row of the audited places table carries a non-empty provider, licence and confidence; the row guard of the places stage |
 | S2-T06#2 | `test_places_stage.py`, `test_place_and_verification_rows_round_trip`: the stored verification shape and the orphan refusal |
 | S2-T06#3 | the same test: every status round-trips and an unknown one refuses |
-| S2-T06#6 | lead receipt on E3: the caveat `open_listings_incomplete` on every point, on the build report and on the flagship check |
-| S2-T08#1 | E3 completeness and confirmations, with every receipt and lawful-access gap of S2-T23 to S2-T26; `test_source_completeness.py`, `test_pack_registry_receipts_and_outputs_agree` |
-| S2-T08#2 | E3 completeness: 891 rows, 865 in use and 26 `NO_DATA`, each with its reason |
-| S2-T08#9 | E3 confirmations record and completeness rows of the S2-T19 and S2-T20 sources |
-| S2-T08#11 | E3 completeness rows of the twelve S2-T28 rows and of every S2-T29 source |
+| S2-T06#6 | lead receipt: the caveat `open_listings_incomplete` on every point, on the build report and on the flagship check |
+| S2-T08#1 | completeness and confirmations, with every receipt and lawful-access gap of S2-T23 to S2-T26; `test_source_completeness.py`, `test_pack_registry_receipts_and_outputs_agree` |
+| S2-T08#2 | completeness: 891 rows, 865 in use and 26 `NO_DATA`, each with its reason |
+| S2-T08#9 | confirmations record and completeness rows of the S2-T19 and S2-T20 sources |
+| S2-T08#11 | completeness rows of the twelve S2-T28 rows and of every S2-T29 source |
 | S2-T09#3 | the method-card sync check `verify_method_cards_sync` and the reviewed fill and replay equality recorded in this file |
 | S2-T09#4 | `test_method_card_pins.py`, `test_committed_unpinned_pins_have_open_items` |
 | S2-T11#3 | the committed venue crosswalk with its recorded approval, and its fetch test |
-| S2-T14#1 | lead receipts of the live month fetch, the real read and the grid output; E3 holds 24 months in use |
-| S2-T14#2 | lead receipt of the independent replay of the saved population grid of E3 |
+| S2-T14#1 | lead receipts of the live month fetch, the real read and the grid output |
+| S2-T14#2 | lead receipt of the independent replay of the saved population grid |
 | S2-T15#2 | lead receipt of the ordinary build's fetch from the public copy, on its registered host |
 | S2-T15#7 | the committed category mapping and its recorded approvals |
 | S2-T19#6 | `test_property_use_map.py`: an unmapped label and an unmapped usage each fail by name |
 | S2-T20#1 | `test_publicdata_heights.py`: the height order and its source outcomes |
-| S2-T24#1 | `custodian/publicdata/baci.yaml` and the registry receipts of E3 |
+| S2-T24#1 | `custodian/publicdata/baci.yaml` and the registry receipts |
 | S2-T24#9 | lead receipt of the read of the publisher-bounded acquired archive |
 | S2-T29#4 | the transport tests (a wrong pin, another host and an unpinned chain refuse) and the receipt of the live pinned read |
 | S2-T29#5 | lead receipt of the frame and grid stage on the extended population row |
 | S2-T37#1 | `test_places_fsq_releases.py`: the refresh finds the newest dated release, with the live receipt |
 | S2-T37#2 | `test_places_fsq_releases.py`: the release date carried to every eligible place, with the registry receipt |
 | S2-T37#4 | the places-copy assembly runs de-duplication, the reviewed mapping and the checks on each release; `test_places_fsq.py` |
-| S2-T51#6 | the green whole test and hosted checks of the audited tree (E1, E2) |
+| S2-T51#6 | the green whole test and hosted checks of the audited tree |
 | S2-T51#7 | the recorded approval by another maker and the task's normal merge |
 
 ### State of the checklist rows after E10
@@ -56393,4 +56393,4 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 | C-P4 (TST-165) | **Open** | E10 moves 26 boxes to proven by receipt: 24 from the path, and S2-T51#6 and #7 from open. The lanes stand at 65 path, 27 background, 24 after the final go-live, 1 open (S2-T51#5) and 33 proven by receipt, of 150. The five boxes of the packet that are not ticked keep their lanes, each with the missing receipt its reader named |
 
 - **Knowledge-base renewal at this gate (the dated row that the pending line above names):** stale-source count measured before renewal: 67 of 1229 source files changed since the index was built (measured 2026-11-30 at 13:53 Qatar; the same count read again at 14:58 from the retained pre-renewal manifest). Renewal date: 2026-11-30 (14:47 Qatar), for the two digests of `docs/07_ECONOMIC_METHODS.md`, which match its text on main. The digests of the other changed sources are not yet renewed; their renewal date is added by a further dated row.
-- **Errors in this addition, each with its earliest cheap check:** the receipts heading of the packet still said 28 boxes after three were added, found by reader 1 as a packet finding that changed no verdict (earliest check: compare the heading count with the criteria file by script before the packet is sealed).
+- **Errors in this addition, each with its earliest cheap check:** the receipts heading of the packet still said 28 boxes after three were added, found by reader 1 as a packet finding that changed no verdict (earliest check: compare the heading count with the criteria file by script before the packet is sealed); the first records-review packet of this addition carried a copy of the readers' packet holding six of its seven files, and this entry's list of the seven named six of them, found by the second records reviewer, which also found three evidence items that neither return names; the list and those rows are corrected in place (earliest check: compare every nested packet copy with its original manifest, count and hashes, by script before sealing).
