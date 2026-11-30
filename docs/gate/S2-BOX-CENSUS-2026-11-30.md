@@ -437,3 +437,16 @@ two readers of other makers on the same frozen packet. For these boxes the lane 
 | open: proof still owed before any placement | 1 |
 | proven by receipt | 48 |
 | total | 150 |
+
+## Addition, 2026-11-30: decision 0113 accepted
+
+Decision 0113, accepted by the owner on 2026-11-30, puts the carry lines of S2-T04#1 and S2-T04#2 in TASKS.md into effect ("background S3; consumer S3-T03"). For these two boxes the lane of their entry above is superseded by "background (earliest consuming slice S3, consumer S3-T03), carried under decision 0113". Their criteria, tests and audit obligations travel with the carry unchanged. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 48 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 1 |
+| proven by receipt | 48 |
+| total | 150 |

@@ -56450,3 +56450,49 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 - **Decision 0125:** accepted by the owner on 2026-11-30 ("Accept 0125 and require the coordinates in S7"). Different-maker review: R60-REC.rv3, OpenAI GPT through Codex, APPROVED the record (blob `bb86fba5`, unchanged on main). It concerns `c7.coordinates` only: S7-T05 derives, source-checks and writes the pin before S7 use; the S7 gate refuses it by name until then; no coordinate value is bound or claimed at S2.
 - **Open item number:** the review revision of decision 0113 carried an open item for the batch 1 to 3 refusal records under OI-426, a number the base branch already gives to another item. It is recorded as OI-435, the next free number; OI-426 is unchanged. Earliest cheap check: compare every added open-item heading with the identifiers on the current base before a records-only move.
 - **Supersedes:** pull request 172, whose branch was based on an earlier main and is no longer mergeable; its reviewed record text is carried here unchanged, with no whole-file replacement of any other file.
+
+## Addition to the slice S2 gate record — 2026-11-30: C-P5 citations for PO-S2-70 and PO-S2-71, and the decision 0113 lane move
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `b999ae63` (main, holding decisions 0113 and 0125 accepted) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It cites, clause by clause, the record that proves each slice-S2 clause of the two announced-project items PO-S2-70 and PO-S2-71 in the C-P5 row, and appends to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md) the lane move of S2-T04#1 and S2-T04#2 that accepted decision 0113 makes. No box is ticked; no code, test, open item or figure value changes. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+- **How the map was made:** a read-only builder of another maker (OpenAI GPT-6.1 through Codex) split both items into their clauses from OPEN_ITEMS.md at `b999ae63`, placed each clause with the words of decision 0098, and quoted a receipt for each slice-S2 clause from its file at its commit. The builder's check confirmed that every clause occurs word for word in OPEN_ITEMS.md and every quotation in its named file at its named commit. It exited 0 on the map and 1 on a planted altered quotation. The lead reran it with the same results, and then decided the three clauses the builder left uncovered (marked "lead" below). Both items keep their identifiers, and nothing was re-reviewed or re-run.
+
+### PO-S2-70 (4 clauses)
+
+| Clause | Disposition | Placed by |
+|---|---|---|
+| 70.1 the lead confirms each independently registered Public milestone page, parser shape and independence proof | carried with S2-T30#3, after the final completion of every slice | decision 0098 item 7 |
+| 70.2 direct source-ID/project-ID links need no name fallback; every other link needs a lead-reviewed crosswalk in the uncommitted public cache with a SHA-256 receipt | carried with S2-T30#3 | decision 0098 item 7 |
+| 70.3 source-stated observation, publication and correction assertions remain nullable with absence reasons and cannot be filled from rechecks or `source_modified` | carried with S2-T30#3 | decision 0098 item 7 |
+| 70.4 a completed merged-head run and the item-specific review/handoff remain required | carried with S2-T30#3 | decision 0098 item 7 |
+
+### PO-S2-71 (10 clauses)
+
+| Clause | Disposition | Receipt (file at commit, anchor) |
+|---|---|---|
+| 71.1 S2-T08 consumes every revision, absence, unvalidated milestone and fetch outcome without inferring closure (the complete cache-only audit) | carried with S2-T08#12 (decision 0098 item 7) | — |
+| 71.2 the same, for the current immutable snapshot read | S2 | `custodian/tests/test_assembly_native.py` at `55657e59`, test `test_investment_tables_use_reviewed_evidence_manifest_and_older_raw_page` |
+| 71.3 the same, for preservation of the current revision | S2 | PROGRESS.md at `81e62db4`, "Acceptance mapping and remaining scope", criterion 1 |
+| 71.4 the same, for separation of announcements from observed investment | S2 | PROGRESS.md at `81e62db4`, "Acceptance mapping and remaining scope", criterion 2 |
+| 71.5 the lead runs the required mutation campaign | after the final go-live (lead) | [decision 0055](docs/decisions/0055-mutation-testing-moves-to-after-go-live.md), Purpose row: campaigns are deferred until after go live and campaign closure is removed from slice gates; C-P6 of the slice S2 gate record is Met with no campaign run |
+| 71.6 joined-head verification | S2, met (lead) | slice S2 gate record, entry E1: whole test on the merged commit `fdf33afe`, exit 0 |
+| 71.7 a principal data-quality/provenance reviewer from another maker returns APPROVED or REJECTED | S2 | PROGRESS.md at `81e62db4`, "Build and review cycle", Fix 3 / Confirmation 4 |
+| 71.8 task status remains built, not done, until those records exist | S2, holds | TASKS.md at `2c0b9a52`, S2-T30 Delivery |
+| 71.9 a completed merged-head run and the item-specific review/handoff remain required | S2, met (lead) | slice S2 gate record, entry E3: the full real-data audit on `fdf33afe` with `require_complete`, exit 0, final audit SHA-256 prefix `cfd88f0cb065ed2b`. Its investment section (method `public-assembly.investment_capture`, version 1) holds only Public rows: every retained revision is an observed announcement, and the two fetch outcomes are recorded as unattempted with their reason. Read by counts and state names only |
+| 71.10 the same, for the complete revision and milestone evidence bundle | carried with S2-T08#12 (decision 0098 item 7) | — |
+
+- **Result for the C-P5 row:** every slice-S2 clause of PO-S2-70 and PO-S2-71 now has a cited record or a placement. The carried clauses stay open with S2-T30#3 and S2-T08#12 after the final completion of every slice, and both items stay open by their identifiers (decision 0098 item 8). C-P5 stays **Open**, because OI-203, PO-S2-52 and the items of the open boxes are still open.
+
+### Lane move by accepted decision 0113
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | S2-T04#1 and S2-T04#2 move from the path to the background lane (consumer S3-T03). Their carry lines in TASKS.md took effect when the owner accepted decision 0113 on 2026-11-30. The lanes stand at 48 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 48 proven by receipt, of 150 |
+
+- **Errors in this addition, each with its earliest cheap check:** the builder marked clause 71.5 as staying with slice S2, while decision 0055 moves it after go-live. Earliest check: before a clause is marked S2, search the accepted decisions for its obligation word ("mutation campaign" here).
