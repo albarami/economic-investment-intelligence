@@ -56656,3 +56656,37 @@ The readers, each through Factory Droid, read frozen packets on `fdf33afe`. Neit
 | Row | State at `fdf33afe` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E15 moves S2-T29#22 from the path to proven by receipt. The lanes stand at 40 path, 29 background, 24 after the final go-live, 0 open and 57 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E16, boxes S2-T50#3 and S2-T50#4
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `81c2254f` (holding entry E15) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E16 to the slice S2 gate record above, ticks with a dated line the TASKS.md boxes S2-T50#3 and S2-T50#4, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value, and it copies no figure value: box 3's criterion holds expected public figures. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E16
+
+| Entry | What ran | Result |
+|---|---|---|
+| E16a (C-P4, TST-165; box S2-T50#3, "the lead's pinned data-test run on the real cache ...") | From the lead's shell, a scratch worktree checked out at `fdf33afe` (the script refuses any other head) ran the environment sync of the sandbox tests and then only the two C2 nodes the box names, `test_pinned_c2_national_cancellations` and `test_pinned_c2_municipal_restaurants` of `custodian/data_tests/test_pinned_methods.py`, in the data-test command form, with the audited public cache bound read-only, the network cut and the decision provider `none` | Sync exit 0. 3 items collected (one national node and two municipal cases), 3 passed, exit 0, and no audited cache entry changed. A first attempt exited 4 before any test ran because the environment was not synced; only the sync step was added. An earlier whole-suite run exited 1 on one unrelated test class (open item OI-203), with both C2 nodes passing there too |
+| E16b (C-P4, TST-165; box S2-T50#4, "another-maker reviewer independently recomputes the nine ...") | The independent recomputation of 20 Nov 2026 (a Moonshot Kimi K3.1 Pro reader through Factory Droid, APPROVED; the C2 code itself reviewed offline by Anthropic at `cdad4afb`, APPROVED; the builder was OpenAI) recomputed the nine months from the lead's national monthly totals. The lead then ran a value-free script that loads the audited commit's own test module, rebuilds the national monthly totals from the audited cache, recomputes the centred-median flags and compares them with every value that recomputation published | Exit 0. Five comparisons true: the dated total, the flagged months as an ordered list, the nine counts, the nine medians and the flagged total. `git diff` from `cdad4afb` to `fdf33afe` is empty for `core/src/eii_core/calc/public_series.py` and decision 0078, so the method is the one reviewed. Limit: the 20 Nov extract was not kept, so the bind covers every value the 20 Nov readers published, not a byte identity of every month row |
+
+The readers, each through Factory Droid, read one frozen packet on `fdf33afe`. Neither is of the lead's maker (Anthropic), who wrote and ran the receipts:
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Moonshot Kimi K3 | 23:03:39 | APPROVED, `BOX S2-T50#3: CONFIRMED` and `BOX S2-T50#4: CONFIRMED`; two findings, neither a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| Google Gemini 3.1 Pro | 23:05:52 | APPROVED, `BOX S2-T50#3: CONFIRMED` and `BOX S2-T50#4: CONFIRMED`; one finding of the same kind |
+
+- The lead verified the packet manifest in each reader's clone after its return, 13 of 13 entries in both, and both trees unchanged. The packet masked every figure value; neither return quotes one.
+- The non-blocking findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds a box.
+
+### State of the checklist rows after E16
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E16 moves S2-T50#3 and S2-T50#4 from the path to proven by receipt. The lanes stand at 38 path, 29 background, 24 after the final go-live, 0 open and 59 proven by receipt, of 150 |
