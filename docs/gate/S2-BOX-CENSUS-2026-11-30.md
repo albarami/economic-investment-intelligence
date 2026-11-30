@@ -463,3 +463,16 @@ Entry E12 of the slice S2 gate record in PROGRESS.md proves S2-T04#5 and S2-T23#
 | open: proof still owed before any placement | 1 |
 | proven by receipt | 50 |
 | total | 150 |
+
+## Addition, 2026-11-30: entry E14
+
+Entry E14 of the slice S2 gate record in PROGRESS.md proves S2-T51#5 by the lead's live parity run and two APPROVED verdicts by readers of other makers. It moves from open to proven by receipt. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 46 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 51 |
+| total | 150 |

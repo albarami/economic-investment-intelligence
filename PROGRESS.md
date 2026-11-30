@@ -56538,3 +56538,37 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 - Full-discovery terminal correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v` exited 1: 1234 tests in 867.968 seconds, `FAILED (failures=25, errors=5)` (`check-discovery.log`). It is not green and was not run on a sealed final candidate: nested type checks observed the intermediate helper self-type defect. The original failure blocks confirm five type-check/config failures from that defect. After the helper-base fix, the targeted `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_mypy.py' -v` exited 0, three tests, OK (`diagnostic-pychecks-final.log`); this does not clear the failed full run.
 - Other aggregate failures remain blocking, not accepted known failures: the pinned scanner is missing (history and hook fixtures); the pinned engine-extension folder and H3 extension file are missing (sandbox loading/records); the hook-install test at `scripts/tests/test_hooks_install.py:92` observed permission mode 509 rather than required 493; the enforcement assertion at `scripts/tests/test_sandbox_policy.py:81` observed status 1 rather than 0, with its underlying captured stdout not exposed by the assertion. The latter two are recorded in `.overnight/ALERT.md`. Owners: the lead's environment/prerequisite provisioning and the existing hook/sandbox checks; the transient self-type defect belonged to this builder and is corrected. No scanner/extension fetch or baseline change was attempted. BLOCKED: the lead must provision the exact pinned prerequisites in its authorized shell, investigate the permission and enforcement failures, and rerun the unchanged complete suite on the sealed candidate; then run live parity and obtain different-maker review. Every gate stays intact.
 - Final config-copy diagnostic after the same helper-base correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_config.py' -v` exited 0, eight tests, OK (`diagnostic-pychecks-config-final.log`). Both targeted diagnostics pass on the corrected source; no successful full-suite rerun is claimed. Self-review verdict: REJECT completion while the mandatory full-suite and live/different-maker evidence remain unproved. The return includes exact per-file counts, copied patterns, refusal cases and patch identity.
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E14, box S2-T51#5
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `6ffc8172` (main, holding pull request 194) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E14 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T51#5, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E14
+
+| Entry | What ran | Result |
+|---|---|---|
+| E14a (C-P4, TST-165; box S2-T51#5, "both-store live parity is confirmed") | The lead ran `uv run --locked python scripts/tests/live_address_parity.py` from the lead's shell on commit `120517b6` (no changed tracked path) against the project's database service, which was already running; the run started and stopped nothing. Four runs: parity; parity again; `--diverge`; and the database variable unset. The commit was then brought onto main as `274c4e98` (pull request 194, merged as `6ffc8172`) with the script, its tests, AGENTS.md, CLAUDE.md and TASKS.md unchanged; only the appended PROGRESS.md block differed | Parity exit 0 with `PASS address-parity: both engines match`, 5 cases, DuckDB 2.0.0. The second run exit 0 and byte-identical to the first, so the first left nothing behind. `--diverge` exit 3 with `FAIL address-parity: exact-match differs`. The unset variable exit 1 with `FAIL address-parity: database environment missing`. The output carries no address, user or password |
+
+The readers, each through Factory Droid, read one frozen packet (manifest `21c17db9`, 21 entries) on `274c4e98`. Neither is of the builder's maker (OpenAI, through Codex) or the lead's maker (Anthropic):
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Google Gemini 3.1 Pro | 21:19:27 | APPROVED, no finding |
+| Moonshot Kimi K3 | 21:21:29 | APPROVED; three findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+
+- The lead verified the packet manifest in each reader's clone after its return: 21 of 21 entries match, in both.
+- The three Kimi findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds the box: the fixed line of the `ImportError` arm, a missing assertion that the cleanup probe ran after a rollback failure, and an intermediate builder log that shows an earlier test structure.
+- Fixtures prove no real coverage. This entry ticks box 5 only; box 8 of S2-T51 (the real fetch with its disk and reserve evidence) stays unticked and in the background lane until the real acquisition.
+
+### State of the checklist rows after E14
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E14 moves S2-T51#5 from open to proven by receipt. The lanes stand at 46 path, 29 background, 24 after the final go-live, 0 open and 51 proven by receipt, of 150 |
