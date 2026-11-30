@@ -24,6 +24,7 @@ from .draw import EligibleFigures, Figure, reviewer_sheet
 from .fetch.bounded import file_hash
 from .fetch.registry import COLLECTED_FAMILIES
 from .gate_report import ConfirmationEvidence
+from .registers.contracts import REGISTRY_KEYS
 from .singles.families import _kind_ok
 
 if TYPE_CHECKING:
@@ -1195,6 +1196,17 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                 ]
             files[table] = (name, digest)
             exclusions.pop(table, None)
+            if build.table_sources[table] and all(
+                source in REGISTRY_KEYS.values()
+                for source in build.table_sources[table]
+            ):
+                exclusions[table] = {
+                    "table": table,
+                    "sources": sorted(build.table_sources[table]),
+                    "reason": "assembly_draw_register_file_input",
+                }
+                figures.pop(table, None)
+                continue
             row_sources = _draw_row_sources(build, table, data)
             if row_sources is None:
                 stored = data.get("row_sources", {}).get(table, [])

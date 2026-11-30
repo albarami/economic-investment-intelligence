@@ -288,3 +288,8 @@ repacked under a fresh pin passes all checks. Reviewing and pinning the
 manifest is therefore the sole control over the receipt-to-table binding.
 
 Under proposed decision 0132, card content with at least four alphanumeric characters keeps substring matching, one to three uses consecutive whole Unicode word tokens including underscores, and punctuation-only text requires exact equality; longer-text collisions still fail closed for review.
+
+The two register tables are recorded in the draw's `excluded_tables` with reason
+`assembly_draw_register_file_input`: a register file input has no fetch address,
+and its values are not given to a review. The bundle pin, capture digest and
+completeness row still apply.
