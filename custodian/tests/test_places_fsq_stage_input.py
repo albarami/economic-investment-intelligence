@@ -12,6 +12,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from shapely.geometry import box
 
+from eii_custodian.publicdata.assembly_refusals import stage_refusals
 from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
 from eii_custodian.publicdata.places import PlacesError, integrate
 from eii_custodian.publicdata.places.read import FileReceipt
@@ -225,12 +226,19 @@ def test_manifest_tampered(setup_stage):
 
 def test_all_files_in_manifest_order(setup_stage):
     state = setup_stage
+    path = state.cache.parent / "SYN-second.parquet"
+    write_places(path, [place(fsq_place_id="SYN-second", longitude=2.25, latitude=1.5)])
+    second = parse_file(path)
+    stored = _publish(
+        state.cache / RELEASE_KEY / _RELEASE / "files", path.read_bytes(), "parquet"
+    )
+    assert stored.sha256 != state.stored.sha256
     state.manifest["files"].append(
-        {"name": "SYN-second.parquet", "sha256": state.stored.sha256}
+        {"name": "SYN-second.parquet", "sha256": stored.sha256}
     )
     _replace_manifest(state, state.manifest)
     _run(state)
-    assert state.captured[0].fsq_rows == state.expected + state.expected
+    assert state.captured[0].fsq_rows == state.expected + second
 
 
 def test_explicit_selection_wins(setup_stage):
@@ -276,3 +284,37 @@ def test_invalid_identity_refuses_before_cache_read(identity):
 
 def _forbid_cache_read(*_):
     raise AssertionError("cache must not be read")
+
+
+@pytest.mark.parametrize(
+    ("case", "reason"),
+    [
+        (test_manifest_tampered, "places_fsq_manifest_missing"),
+        (test_release, "places_fsq_release_invalid"),
+        (test_file_mismatch, "places_fsq_file_mismatch"),
+        (test_parse_refused, "places_fsq_parse_refused"),
+    ],
+)
+def test_assembly_refusal(setup_stage, monkeypatch, case, reason):
+    state = setup_stage
+    # Reuse each direct-path mutation without changing its original assertions.
+    monkeypatch.setitem(globals(), "_refused", lambda *_: None)
+    case(state)
+    with stage_refusals([], "frame"):
+        lines = _run(state)
+    assert state.captured == []
+    assert lines == [f"REFUSED frame {reason}"]
+
+
+@pytest.mark.parametrize("body", ["{", json.dumps({RELEASE_KEY: "SYN-invalid"})])
+@pytest.mark.parametrize("assembly", [False, True])
+def test_malformed_selection(setup_stage, body, assembly):
+    state = setup_stage
+    (state.cache / "snapshot_pins.json").write_text(body)
+    if assembly:
+        with stage_refusals([], "frame"):
+            lines = _run(state)
+        assert lines == ["REFUSED frame places_fsq_manifest_missing"]
+    else:
+        _refused(state, "places_fsq_manifest_missing")
+    assert state.captured == []

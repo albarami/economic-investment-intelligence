@@ -171,7 +171,10 @@ def run_places_before_gazetteer(
     path, receipt = located
     building_paths, building_receipts = _buildings_from_registry(cache, registry)
     try:
-        selected = reviewed_selections(cache) if selections is None else selections
+        try:
+            selected = reviewed_selections(cache) if selections is None else selections
+        except SnapshotError:
+            raise PlacesError("places_fsq_manifest_missing") from None
         identity = selected.get(RELEASE_KEY)
         fsq_rows, fsq_release = (
             selected_rows(cache, identity)

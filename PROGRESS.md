@@ -56574,3 +56574,91 @@ Final document/tree recheck: `python3 scripts/check_docs.py` exited 0
 (1459 text files, 182 Markdown files); `python3 scripts/check_tree.py`
 exited 0 (8 rules). Full command outputs and plant outcomes are retained in
 `.overnight/OUT/proof.log` and its named logs.
+
+### S2-T06N7 round 2 — 2026-11-30
+
+Job S2-T06N7.b2; base commit
+`5f789c525b5211753d7a428f32aec5a3bb4b04ab`. Candidate delivery is the
+single commit or read-only-index patch identified in the task-local return.
+Senior persona: principal geospatial data engineer; strict-reviewer self-review
+persona. Independent different-maker review remains with the lead.
+
+F1 adds exactly the four FSQ refusal names to `NAMED_REASONS[PlacesError]`.
+Each direct refusal writes `stage places <reason>`; each assembly-bound refusal
+writes `REFUSED frame <reason>`, where `<reason>` is exactly one of
+`places_fsq_manifest_missing`, `places_fsq_release_invalid`,
+`places_fsq_file_mismatch`, `places_fsq_parse_refused`. Observer-bound tests
+exercise the existing assembly context and assert the complete line and no stage
+call. F3 translates selection-lookup `SnapshotError` into
+`PlacesError("places_fsq_manifest_missing") from None`; malformed JSON and
+malformed selected identity each exercise direct and assembly paths. Exact-line
+assertions exclude paths and exception text. F2 uses two distinct invented rows,
+files and digests, with parsed tuples asserted in manifest order. Original
+functions and direct-path assertions are unchanged apart from the required order
+test; its repeated second-file input and expectation were replaced deliberately.
+No pinned-list test, stage, parser, release policy or adapter changed.
+
+Red first against base production: focused new cases exit 1, 8 failed. All four
+observer cases fail at the exact-line assertion (test file line 306), showing
+`REFUSED frame frame_unexpected_placeserror`; malformed direct cases fail at
+line 101 with escaped `SnapshotError`, and assembly cases escape from the
+snapshot reader's refusal at its line 29. Logs: OUT/red-first.log in the assigned
+overnight workspace. The order assertion first goes red only under p7.
+
+Plants use scratch source copies under OUT, explicit pytest pythonpath and
+isolated bytecode paths. p5 removes only the mismatch name: exit 1 at
+`test_assembly_refusal[test_file_mismatch-places_fsq_file_mismatch]`, test file
+line 306, generic reason mismatch; cmp 0; restored exit 0. p6 catches only
+`PlacesError` at the selection lookup: exit 1 at `test_malformed_selection`,
+escaped `SnapshotError` (direct assertion line 101, assembly reader line 29);
+cmp 0; restored exit 0. p7 reverses file iteration: exit 1 at
+`test_all_files_in_manifest_order`, line 241, unequal ordered tuples; cmp 0;
+restored exit 0. The initial p7 harness incorrectly loaded workspace code and
+exited 0; driver assertion exit 1. That invalid observation is retained, with
+correction in ALERT.md and proof.log. Corrected evidence is p7-verified.log.
+Guard sites were enumerated in guard-sites.txt; only one selection-translation
+handler and one PlacesError named-reason membership guard were changed.
+
+Environment: offline Linux, locked Python environment, UV_OFFLINE=1,
+PYTHONDONTWRITEBYTECODE=1, TMPDIR under OUT/tmp. Invented inputs only; no real
+cache, network or seed override. Actual pytest seeds remain in verbose logs.
+`uv run --locked ruff format custodian/tests/test_places_fsq_stage_input.py`
+exit 0, one file reformatted. Full commands, actual exits and outputs are in
+OUT/proof.log and named logs; no failing check is hidden.
+
+Skills applied: project-orientation reused existing snapshot and assembly
+bindings; task-standards set the brief's personas; sanad-provenance ties every
+result to saved logs; sharp-edges checks malformed JSON and identities;
+property-based-testing retains the existing generated invalid-identity test;
+github-flow keeps the assigned branch and atomic commit/patch; strict-reviewer
+checks scope, exact diagnostics and retained assertions; muhasabah-gate limits
+completion claims to verified offline evidence. Unavailable TDD,
+verification-before-completion and receiving/requesting-code-review skills use
+the brief's explicit equivalent rules: red first, independent plants, verified
+restoration, finding-by-finding fixes and lead review handoff. No separate
+spec-compliance workflow or independent approval is claimed.
+
+Not proved: the real build run (lead only), real FSQ coverage, display-threshold
+acceptance, hosted checks or different-maker approval. TASKS.md stays unchanged.
+
+Git metadata fallback: `git add` of the four scoped files exited 128 because
+`.git/index.lock` cannot be created on the read-only filesystem. No commit was
+made; the full candidate diff, its SHA-256 and exact commit message are delivered
+under OUT/S2-T06N7.b2.patch, OUT/S2-T06N7.b2.patch.sha256 and
+OUT/commit-message.txt for the lead to commit unchanged. Scratch plants restore
+saved candidate bytes under the brief's read-only metadata fallback.
+
+Round-2 final checks (commands from repository root; actual exits):
+
+- target: uv run --locked python -m pytest custodian/tests/test_places_fsq_stage_input.py -vv -p no:cacheprovider; exit=0; last=============================== 32 passed in 3.09s ==============================
+- suite: uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py custodian/tests/test_assembly_*.py -q -p no:cacheprovider; exit=0; last=7142 passed in 655.90s (0:10:55)
+- ruff: uv run --locked ruff check .; exit=0; last=All checks passed!
+- format: uv run --locked ruff format --check .; exit=0; last=1083 files already formatted
+- mypy: uv run --locked mypy; exit=0; last=Success: no issues found in 545 source files
+- docs: python3 scripts/check_docs.py; exit=0; last=checked 1459 text files, 182 Markdown files: OK
+- tree: python3 scripts/check_tree.py; exit=0; last=checked 8 rules: OK
+
+Target seed 1796055841. Broader suite: 7142 passed, no failure. Quiet
+suite seed was not printed. No seed claim is made for that run.
+Self-review: scope and retained-test checks pass; no independent approval
+claimed. Muhasabah: pass for the offline changes and recorded limits.
