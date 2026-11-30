@@ -56953,3 +56953,41 @@ The readers, each through Factory Droid, read one frozen packet on `fdf33afe`. N
 | Row | State at `fdf33afe` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E16 moves S2-T50#3 and S2-T50#4 from the path to proven by receipt. The lanes stand at 38 path, 29 background, 24 after the final go-live, 0 open and 59 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E17, box S2-T39#3
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `ac51a575` (main, holding entries E15 and E16) |
+| Commit read | `10553e7e` (main, holding pull request 192); the investment files are unchanged from `f8ea4d2d`, where the receipts ran |
+| Scope | Records only. It appends entry E17 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T39#3, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value, and it copies no source-issued identifier, mapping row or value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E17
+
+| Entry | What ran | Result |
+|---|---|---|
+| E17a (C-P4, TST-165; box S2-T39#3, "the crosswalks that fill `source_country_iso3`, `municipality_code` and `place_key` of `fdi_projects` are kept in the uncommitted cache review folder after the lead's review (decision 0108) ...") — reproduction | From the lead's shell, with no worker and no fetch, a detached worktree at `5eb45fab` (the commit the 24 Nov review of the lead file read) reran the six reviewed scripts unchanged on a read-only copy of the audited public cache with the network cut. Every input matched the hash the review recorded | The lead file was rebuilt byte for byte (`985719fb`, 885562 B, the approved bytes). The reviewed checks script ran 19 cases with 0 failed; the reviewed planted-refusal script ran 12 cases with 0 failed. The outputs are kept write-once in the lead's evidence folder |
+| E17b — re-pin | On main the loader refused the approved bytes as `crosswalk_target_hash`: the 86 `place_key` rows pin the showcase gazetteer as it stood before train S2-39 changed one landmark entry (`86cc80e1` to `3ccac3a8`). The same three reviewed generator scripts were rerun unchanged against the committed review files of main | The choice tables are byte-identical. The new file differs from the approved file only in the target hash of the 86 `place_key` rows, checked field by field. Two readers of other makers each read one frozen packet on `f8ea4d2d` and returned `REPIN 6270e95b: MAY BE PLACED` with no finding: OpenAI GPT-6.1 through Codex (finished 23:40:14) and Google Gemini 3.1 Pro through Factory Droid (finished 23:42:17) |
+| E17c — placement, the review binding of decision 0108 item 3 | The lead placed one new file, `review/fdi_crosswalks.yaml`, in the uncommitted review folder of the real public cache at 23:46 on 30 Nov (Qatar), copied byte for byte from the write-once evidence copy and made read-only. No existing cache file was touched | SHA-256 `6270e95b44d4867b52f7807a2007ca4044adb8b62612263b9d33292f76037367`, 885562 B, mode 444, compared equal after the copy. This hash is the review binding that decision 0108 item 3 requires |
+| E17d — real-cache counts | A value-free script calls `load_source_spec` with the real cache and `parse_fdi` on the audited `fdi_projects` body, and prints counts, booleans and hash prefixes only. A base run uses the same body with an empty crosswalk cache, so the committed schema-only file is selected | Live: the body hash matches its snapshot (True); crosswalk origin `cache`, hash prefix `6270e95b`, 1847 mappings; 1603 rows; filled 1603 / 158 / 86 for `source_country_iso3`, `municipality_code` and `place_key`. Base: origin `committed`, 0 mappings, filled 0 / 0 / 0 |
+| E17e — planted refusal (OI-182) | On two scratch copies of the placed review files, one row's key basis was set to a name-derived marker; the other copy was left as placed. The crosswalk test file ran whole and then filtered to `name_derived_key`, after the environment sync with the engine group | The control loads 1847 mappings; the planted copy is refused with check `name_derived_key`. `custodian/tests/test_investment_crosswalk.py`: 87 passed, exit 0; the `name_derived_key` subset: 5 passed, exit 0 |
+
+The box readers, each through Factory Droid, read one frozen packet (22 entries) on `10553e7e`. Neither is of the lead's maker (Anthropic), who wrote and ran the receipts, nor of the re-pin readers' makers (OpenAI, Google). In the packet every source-issued identifier was masked:
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Moonshot Kimi K3 | 23:58:26 on 30 Nov | APPROVED, `BOX S2-T39#3: CONFIRMED`; one finding, not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| Alibaba Qwen 3.8 Max | 00:02:36 on 1 Dec | APPROVED, `BOX S2-T39#3: CONFIRMED`; four findings of the same kind, one of which (the review binding above in PROGRESS.md) this entry carries out |
+
+- The lead verified the packet manifest in each reader's clone after its return, 22 of 22 entries in both, and both trees unchanged.
+- The other non-blocking findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds the box.
+- No row, identifier or value of the crosswalk enters this record or the repository. The committed `custodian/publicdata/review/fdi_crosswalks.yaml` stays schema-only.
+
+### State of the checklist rows after E17
+
+| Row | State at `10553e7e` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E17 moves S2-T39#3 from the path to proven by receipt. The lanes stand at 37 path, 29 background, 24 after the final go-live, 0 open and 60 proven by receipt, of 150 |
