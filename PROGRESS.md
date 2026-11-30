@@ -56523,3 +56523,51 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 
 - **Errors in this addition, each with its earliest cheap check:** version 3 of the T04 field check reached its readers with two real defects, both found by the first reader. Earliest check: every boolean of a lead-shell check gets a planted fault that the boolean alone must catch (a differing duplicate row, a wrong registered cell) before the packet is sealed; version 4 adds both plants.
 - **Correction to E12b, reader 1's maker, appended after the records reader's finding:** the return of reader 1 names its own maker as "Claude (this agent)". The run's own records show otherwise: the launcher's status line names the model `gemini-3.1-pro-preview` through Factory Droid, and Factory Droid's native session record of that run names `gemini-3.1-pro-preview` as the model of every one of its 21 turns, with no other model. The maker is therefore Google, as E12b says, and the box keeps its two approvals by makers other than the lead's and the builder's. A reader's statement of its own maker is not evidence of the maker; the native session record is. Earliest cheap check: when a verdict is taken in, compare the maker line of the return with the model of the native session record, and record the native model; a mismatch is written beside the verdict before any record cites it.
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E13, boxes S2-T03#1, S2-T07#2, S2-T08#7, S2-T11#7 and S2-T09#1
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `5a3847b3` (main, holding entry E12 above) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E13 to the slice S2 gate record above, ticks with dated lines the five TASKS.md boxes that E13 proves, three of them with a carry that stays visible, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E13
+
+Two frozen, value-free packets were read. Each reader judged every box clause by clause as CONFIRMED, CONFIRMED WITH CARRY or NOT CONFIRMED, with the file and lines of each receipt. No reader is of the lead's maker (Anthropic). Each packet had three readers of three different makers, and each reader returned APPROVED.
+
+| Entry | What ran | Result |
+|---|---|---|
+| E13a (C-P4, TST-165; box S2-T03#1, "section 9 regressions pass") | Packet 1 (manifest `9a4a1227`, 4 entries: the box criteria, the predicate map of the S2 boxes, the commits) on the mapped commit `b999ae63`. The readers checked entry E3's complete section-9 comparison on the real assembly of `fdf33afe` and confirmed that no covered source or test file differs between `fdf33afe` and `b999ae63` | CONFIRMED by all three readers |
+| E13b (C-P4, TST-165; box S2-T07#2, "each implemented worked example has arithmetic and data tests") | Packet 1. For each implemented worked example (C1, C2, C3, C4, C5, C8 and C9), the readers named an arithmetic test in `core/tests` and a pinned-data replay in `custodian/data_tests/test_pinned_methods.py` | CONFIRMED WITH CARRY by all three readers. The carry is the class-C2 activity data replay `test_pinned_c2_isic_5610`, under accepted [decision 0113](docs/decisions/0113-activity-spine-sign-off-in-the-background-lane.md) item 1. It is carried, never counted as passed |
+| E13c (C-P4, TST-165; box S2-T08#7, "every regression and licence check passes") | Packet 1. The readers read the box as source-licence identity, as the task's goal, scope and neighbouring criterion require. They found that E3 proves the complete section-9 regression comparison with no missing regression and no mismatch, and that every Public source of the release records its terms | CONFIRMED WITH CARRY by all three readers, with the same class-C2 carry under decision 0113 item 1 |
+| E13d (C-P4, TST-165; box S2-T11#7, "every figure carries its source, its reference year or month and its retrieval date") | Packet 2 (manifest `d3d09daa`, 5 entries: the box criteria, the build and review returns of task S2-P30, the commits) on the mapped commit `78e2818d`. The readers traced the lineage fields of the additions rows to the common attachment and refusal functions, found every producer calling them, and found the planted one-field refusals | CONFIRMED by all three readers |
+| E13e (C-P4, TST-165; box S2-T09#1, "`./eii build-public` produces the unpinned inputs listed by MTH-03, including the riyal medians of the property-price method card") | Packet 2. The readers counted the committed source-check record. Of its 29 pins, 23 are filled and checked against their source, and 6 are expressly pending: `c6.expected_clq`, `c6.expected_p`, `c6.expected_q`, `c7.coordinates`, `c7.shared_b_given_a` and `c7.shared_a_given_b`. No pending pin is claimed as produced | CONFIRMED WITH CARRY by all three readers. The six pending pins are carried under accepted [decision 0094](docs/decisions/0094-s2-t09-closes-with-c6-and-c7-pins-at-later-slices.md) items 1, 2 and 4 and accepted [decision 0125](docs/decisions/0125-c7-coordinates-defer-to-s7.md) item 1 |
+
+The readers, each through Factory Droid:
+
+| Packet | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| 1 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:12:27 | APPROVED |
+| 1 | Google Gemini 3.1 Pro | 20:51:30 | APPROVED |
+| 1 | Alibaba Qwen 3.8 Max | 21:06:15 | APPROVED; six records-only findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| 2 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:25:06 | APPROVED |
+| 2 | Google Gemini 3.1 Pro | 20:59:00 | APPROVED |
+| 2 | Alibaba Qwen 3.8 Max | 21:04:19 | APPROVED; six records-only findings, none in those three classes |
+
+- A first run of Google Gemini 4 Carbon on each packet ended with exit 1 and no return. It counts for nothing.
+- The packet-2 Gemini reader deleted its own untracked run folder (brief, pointer and packet copy) during its read. No tracked file changed and the commit did not move. Its return quotes the first and last packet lines and the mapped commit, and these match the byte-identical packet held by the other readers. Its verdict counts, and the deletion is recorded here. From now on the packet manifest in the reader's clone is verified before any return is read.
+- The six records-only findings of each Qwen reader are wording and completeness notes. One example: the packet-2 Gemini reader named only `c7.coordinates` of the six pending pins. They change no verdict.
+
+### State of the checklist rows after E13
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E13 moves five boxes from the path to proven by receipt; three of them carry named checks under accepted decisions 0113, 0094 and 0125. The lanes stand at 41 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 55 proven by receipt, of 150 |
+
+- **Errors in this addition, each with its earliest cheap check:**
+  - The records start came later than ten minutes after the five boxes were accepted. Earliest check: the ruling that accepts boxes names the records start, and the start receipt is a log line within ten minutes.
+  - A read-only reader removed its own untracked run folder during its read. Earliest check: verify the packet manifest in the reader's clone before reading its return; a missing or failing manifest marks the return.
