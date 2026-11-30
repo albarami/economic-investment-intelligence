@@ -56524,6 +56524,103 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 - **Errors in this addition, each with its earliest cheap check:** version 3 of the T04 field check reached its readers with two real defects, both found by the first reader. Earliest check: every boolean of a lead-shell check gets a planted fault that the boolean alone must catch (a differing duplicate row, a wrong registered cell) before the packet is sealed; version 4 adds both plants.
 - **Correction to E12b, reader 1's maker, appended after the records reader's finding:** the return of reader 1 names its own maker as "Claude (this agent)". The run's own records show otherwise: the launcher's status line names the model `gemini-3.1-pro-preview` through Factory Droid, and Factory Droid's native session record of that run names `gemini-3.1-pro-preview` as the model of every one of its 21 turns, with no other model. The maker is therefore Google, as E12b says, and the box keeps its two approvals by makers other than the lead's and the builder's. A reader's statement of its own maker is not evidence of the maker; the native session record is. Earliest cheap check: when a verdict is taken in, compare the maker line of the return with the model of the native session record, and record the native model; a mismatch is written beside the verdict before any record cites it.
 
+## S2-T51N5.b1 — Lead-run structured-address parity command — 2026-11-30
+
+- Base commit: `b999ae63f5b12d127b73e5b0aef248d2c4d7fdb2`. Candidate commit unavailable: `git add -N scripts/tests/live_address_parity.py scripts/tests/test_live_address_parity.py` exited 128 because the git index is read-only. The complete candidate is delivered as `.overnight/OUT/S2-T51N5.b1.patch`, with its SHA-256 and commit message beside it; the lead commits it unchanged after review. No push or live command ran.
+- Personas: principal database reliability engineer; strict-reviewer self-review lens. Skills: project-orientation (reused the fixed reader, index and database-target validator); task-standards (scoped the command and offline proofs); test-driven-development and verification-before-completion, using the brief's equivalent rules (usage-only stub, assertion-red first, measured green and restoration proofs); sanad-provenance (canonical invented-fixture and fixed-read hashes, versions, no row output); sharp-edges (closed arguments, loopback/schema refusal and redacted exceptions); property-based-testing (deterministic unknown-argument generator, no connection); github-flow (one candidate and read-only-index patch fallback); strict-reviewer (no edits to existing search or protected fixtures/tests); muhasabah-gate (withhold completion when required evidence fails).
+- Scope: new `scripts/tests/live_address_parity.py` and `scripts/tests/test_live_address_parity.py`; command documentation in AGENTS.md and CLAUDE.md; one status line under TASKS.md S2-T51; this evidence block. Existing product search, its tests, the store-spike fixture and tests are unchanged. S2-T51 box 5 remains open for the lead's live run and a different maker's review.
+- Environment: existing locked workspace and importable engine drivers; no engine sync needed. All test commands set `UV_OFFLINE=1` and `TMPDIR` to `.overnight/OUT/tmp`. Fixed invented controls only; no world seed or public/cache acquisition. The argument property uses deterministic generation with no example database. No database service was started or stopped.
+- Red first: `uv run --locked python -m unittest scripts.tests.test_live_address_parity.ContractTests.test_missing_environment -v` exited 1 at `scripts/tests/test_live_address_parity.py:25` in the usage-only stub stage: assertion expected missing-environment exit 1 but got 0. Evidence: `.overnight/OUT/red-first.log`. This is assertion red, not an import error.
+- Development corrections, all retained in `.overnight/OUT/proof.log`: the initial existing-spike package invocation exited 1 on its import path (not red evidence); the first new-suite run exited 1 because its no-match fake supplied the wrong triple; initial lint and mypy runs exited 1 for import ordering and test annotations; the first property run exited 1 on Hypothesis's differing-executors health check. Removing inherited duplicate execution exposed a mypy self-type error (exit 1); a shared helper-only base class fixed it without suppressing any health check. Final `uv run --locked python -m unittest scripts.tests.test_live_address_parity -v` exited 0: 19 tests, OK (`unit-candidate.log`). Final `uv run --locked mypy` exited 0: no issues in 546 source files (`final-mypy-fixed.log`). Earlier failures are not erased.
+- Plants p1 to p5: each ran alone in `.overnight/OUT/plants/`, failed at its named assertion with exit 1, restored from saved candidate bytes with `cmp` exit 0, and passed again with exit 0. They respectively remove the imported loopback refusal, fixture rollback, all-but-first-case comparisons, fixed exception redaction, and the undetected-divergence refusal. Additional individual guard plants cover usage, missing/invalid configuration, existing schema, cleanup, comparison, independent index, missing driver and configuration-exception redaction. Exact commands, named tests and untruncated red/green logs are in `.overnight/OUT/proof.log`; final batch `python3 .overnight/OUT/run-plants.py` exited 0 (`plants-candidate.log`). No candidate guard, pin or baseline was weakened.
+- Required checks already observed: `uv run --locked ruff check .` exit 0, All checks passed; `uv run --locked ruff format --check .` exit 0, 1083 files already formatted; `python3 scripts/check_docs.py` exit 0, checked 1459 text files and 182 Markdown files; `python3 scripts/check_tree.py` exit 0, checked 8 rules; `cmp CLAUDE.md AGENTS.md` exit 0 with no output. Logs are under `.overnight/OUT/` and the return records the final post-record checks.
+- Blocking evidence: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_ci_history_scan.py' -v` exited 1 with six failures, each ending at `scripts/tests/ci_support.py:103`, scanner missing. These source files are unchanged (`scanner-source-diff.log` is empty). This is a missing pinned prerequisite, not an accepted known failure or a pass. Its acquisition would use network and `data/`, outside this worker brief. The lead owns prerequisite provisioning; no scanner fetch was attempted. The required full scripts discovery was launched before the final test-harness corrections and remains in progress at this entry; its actual terminal outcome and exact failure disposition are appended below. No full final-candidate suite pass, live parity, cleanup on a real server, or different-maker approval is claimed.
+- Full-discovery terminal correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v` exited 1: 1234 tests in 867.968 seconds, `FAILED (failures=25, errors=5)` (`check-discovery.log`). It is not green and was not run on a sealed final candidate: nested type checks observed the intermediate helper self-type defect. The original failure blocks confirm five type-check/config failures from that defect. After the helper-base fix, the targeted `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_mypy.py' -v` exited 0, three tests, OK (`diagnostic-pychecks-final.log`); this does not clear the failed full run.
+- Other aggregate failures remain blocking, not accepted known failures: the pinned scanner is missing (history and hook fixtures); the pinned engine-extension folder and H3 extension file are missing (sandbox loading/records); the hook-install test at `scripts/tests/test_hooks_install.py:92` observed permission mode 509 rather than required 493; the enforcement assertion at `scripts/tests/test_sandbox_policy.py:81` observed status 1 rather than 0, with its underlying captured stdout not exposed by the assertion. The latter two are recorded in `.overnight/ALERT.md`. Owners: the lead's environment/prerequisite provisioning and the existing hook/sandbox checks; the transient self-type defect belonged to this builder and is corrected. No scanner/extension fetch or baseline change was attempted. BLOCKED: the lead must provision the exact pinned prerequisites in its authorized shell, investigate the permission and enforcement failures, and rerun the unchanged complete suite on the sealed candidate; then run live parity and obtain different-maker review. Every gate stays intact.
+- Final config-copy diagnostic after the same helper-base correction: `uv run --locked python -m unittest discover -s scripts/tests -p 'test_pychecks_config.py' -v` exited 0, eight tests, OK (`diagnostic-pychecks-config-final.log`). Both targeted diagnostics pass on the corrected source; no successful full-suite rerun is claimed. Self-review verdict: REJECT completion while the mandatory full-suite and live/different-maker evidence remain unproved. The return includes exact per-file counts, copied patterns, refusal cases and patch identity.
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E13, boxes S2-T03#1, S2-T07#2, S2-T08#7, S2-T11#7 and S2-T09#1
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `5a3847b3` (main, holding entry E12 above) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E13 to the slice S2 gate record above, ticks with dated lines the five TASKS.md boxes that E13 proves, three of them with a carry that stays visible, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E13
+
+Two frozen, value-free packets were read. Each reader judged every box clause by clause as CONFIRMED, CONFIRMED WITH CARRY or NOT CONFIRMED, with the file and lines of each receipt. No reader is of the lead's maker (Anthropic). Each packet had three readers of three different makers, and each reader returned APPROVED.
+
+| Entry | What ran | Result |
+|---|---|---|
+| E13a (C-P4, TST-165; box S2-T03#1, "section 9 regressions pass") | Packet 1 (manifest `9a4a1227`, 4 entries: the box criteria, the predicate map of the S2 boxes, the commits) on the mapped commit `b999ae63`. The readers checked entry E3's complete section-9 comparison on the real assembly of `fdf33afe` and confirmed that no covered source or test file differs between `fdf33afe` and `b999ae63` | CONFIRMED by all three readers |
+| E13b (C-P4, TST-165; box S2-T07#2, "each implemented worked example has arithmetic and data tests") | Packet 1. For each implemented worked example (C1, C2, C3, C4, C5, C8 and C9), the Kimi and Qwen readers named an arithmetic test in `core/tests` and a pinned-data replay in `custodian/data_tests/test_pinned_methods.py`; the Gemini reader confirmed the box from entries E1 and E8 and decision 0113 | CONFIRMED WITH CARRY by all three readers. The carry is the class-C2 activity data replay `test_pinned_c2_isic_5610`, under accepted [decision 0113](docs/decisions/0113-activity-spine-sign-off-in-the-background-lane.md) item 1. It is carried, never counted as passed |
+| E13c (C-P4, TST-165; box S2-T08#7, "every regression and licence check passes") | Packet 1. The readers read the box as source-licence identity, as the task's goal, scope and neighbouring criterion require. They found that E3 proves the complete section-9 regression comparison with no missing regression and no mismatch, and that every Public source of the release records its terms | CONFIRMED WITH CARRY by all three readers, with the same class-C2 carry under decision 0113 item 1 |
+| E13d (C-P4, TST-165; box S2-T11#7, "every figure carries its source, its reference year or month and its retrieval date") | Packet 2 (manifest `d3d09daa`, 5 entries: the box criteria, the build and review returns of task S2-P30, the commits) on the mapped commit `78e2818d`. The Kimi and Qwen readers traced the lineage fields of the additions rows to the common attachment and refusal functions, found every producer calling them, and found the planted one-field refusals; the Gemini reader confirmed the box from entry E1 and the S2-P30 returns | CONFIRMED by all three readers |
+| E13e (C-P4, TST-165; box S2-T09#1, "`./eii build-public` produces the unpinned inputs listed by MTH-03, including the riyal medians of the property-price method card") | Packet 2. The readers counted the committed source-check record. Of its 29 pins, 23 are filled and checked against their source, and 6 are expressly pending: `c6.expected_clq`, `c6.expected_p`, `c6.expected_q`, `c7.coordinates`, `c7.shared_b_given_a` and `c7.shared_a_given_b`. No pending pin is claimed as produced | CONFIRMED WITH CARRY by all three readers. The six pending pins are carried under accepted [decision 0094](docs/decisions/0094-s2-t09-closes-with-c6-and-c7-pins-at-later-slices.md) items 1, 2 and 4 and accepted [decision 0125](docs/decisions/0125-c7-coordinates-defer-to-s7.md) item 1 |
+
+The readers, each through Factory Droid:
+
+| Packet | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| 1 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:12:27 | APPROVED |
+| 1 | Google Gemini 3.1 Pro | 20:51:30 | APPROVED |
+| 1 | Alibaba Qwen 3.8 Max | 21:06:15 | APPROVED; six records-only findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| 2 | Moonshot Kimi K3.1 Pro (on OpenRouter) | 20:25:06 | APPROVED |
+| 2 | Google Gemini 3.1 Pro | 20:59:00 | APPROVED |
+| 2 | Alibaba Qwen 3.8 Max | 21:04:19 | APPROVED; three records findings and three observations, none in those three classes |
+
+- The packet-2 Gemini reader's run status line records `tree_changed=yes` and `head_moved=no`. Its return quotes the first and last packet lines and the mapped commit, and these match the byte-identical packet held by the other readers. Its verdict counts. From now on the packet manifest in the reader's clone is verified before any return is read.
+- The findings of the two Qwen readers are notes on wording and completeness: stale status lines and ledger stamps, the placement wording of one census criterion, and the naming of readers in the lead's records. None changes a verdict.
+- The packet-2 Gemini reader's verdict line for S2-T09#1 names `c7.coordinates` under decision 0125 item 1 as its carry. The other two readers of packet 2 name all six pending pins, under decisions 0094 and 0125. All three carry the box, and none claims a pending pin as produced.
+
+### State of the checklist rows after E13
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E13 moves five boxes from the path to proven by receipt; three of them carry named checks under accepted decisions 0113, 0094 and 0125. The lanes stand at 41 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 55 proven by receipt, of 150 |
+
+- **Errors in this addition, each with its earliest cheap check:**
+  - The records start came later than ten minutes after the five boxes were accepted. Earliest check: the ruling that accepts boxes names the records start, and the start receipt is a log line within ten minutes.
+  - A read-only reader's run changed the untracked tree of its clone (`tree_changed=yes`). Earliest check: verify the packet manifest in the reader's clone before reading its return; a missing or failing manifest marks the return.
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E14, box S2-T51#5
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `5d4dc16d` (main, holding pull request 194) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E14 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T51#5, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E14
+
+| Entry | What ran | Result |
+|---|---|---|
+| E14a (C-P4, TST-165; box S2-T51#5, "both-store live parity is confirmed") | The lead ran `uv run --locked python scripts/tests/live_address_parity.py` from the lead's shell on commit `120517b6` (no changed tracked path) against the project's database service, which was already running; the run started and stopped nothing. Four runs: parity; parity again; `--diverge`; and the database variable unset. The commit was then brought onto main as `274c4e98` (pull request 194, merged as `6ffc8172`) with the script, its tests, AGENTS.md and CLAUDE.md unchanged; only records differed: the records of main brought in by the move (PROGRESS.md, TASKS.md and the S2 box census) and the appended PROGRESS.md block | Parity exit 0 with `PASS address-parity: both engines match`, 5 cases, DuckDB 2.0.0. The second run exit 0 and byte-identical to the first, so the first left nothing behind. `--diverge` exit 3 with `FAIL address-parity: exact-match differs`. The unset variable exit 1 with `FAIL address-parity: database environment missing`. The output carries no address, user or password |
+
+The readers, each through Factory Droid, read one frozen packet (manifest `21c17db9`, 21 entries) on `274c4e98`. Neither is of the builder's maker (OpenAI, through Codex) or the lead's maker (Anthropic):
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Google Gemini 3.1 Pro | 21:19:27 | APPROVED, no finding |
+| Moonshot Kimi K3 | 21:21:29 | APPROVED; three findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+
+- The lead verified the packet manifest in each reader's clone after its return: 21 of 21 entries match, in both.
+- The three Kimi findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds the box: the fixed line of the `ImportError` arm, a missing assertion that the cleanup probe ran after a rollback failure, and an intermediate builder log that shows an earlier test structure.
+- Fixtures prove no real coverage. This entry ticks box 5 only; box 8 of S2-T51 (the real fetch with its disk and reserve evidence) stays unticked and in the background lane until the real acquisition.
+
+### State of the checklist rows after E14
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E14 moves S2-T51#5 from open to proven by receipt. The lanes stand at 41 path, 29 background, 24 after the final go-live, 0 open and 56 proven by receipt, of 150 |
+
 ## S2-T06 receipted FSQ stage input — 2026-11-30
 
 Job S2-T06N7.b1, offline build evidence for TASKS.md S2-T06 box 7; no
