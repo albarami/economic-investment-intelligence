@@ -56682,7 +56682,7 @@ The readers, each through Factory Droid, read one frozen packet on `fdf33afe`. N
 | Moonshot Kimi K3 | 23:03:39 | APPROVED, `BOX S2-T50#3: CONFIRMED` and `BOX S2-T50#4: CONFIRMED`; two findings, neither a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
 | Google Gemini 3.1 Pro | 23:05:52 | APPROVED, `BOX S2-T50#3: CONFIRMED` and `BOX S2-T50#4: CONFIRMED`; one finding of the same kind |
 
-- The lead verified the packet manifest in each reader's clone after its return, 13 of 13 entries in both, and both trees unchanged. The packet masked every figure value; neither return quotes one.
+- The lead verified the packet manifest in each reader's clone after its return, 13 of 13 entries in both, and both trees unchanged. The packet masked every figure value.
 - The non-blocking findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds a box.
 
 ### State of the checklist rows after E16
