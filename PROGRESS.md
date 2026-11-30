@@ -56496,3 +56496,81 @@ Lead rerun S2-T12RERUN.lc2, 2026-11-29 (Qatar), lead shell, no model, code of ma
 | C-P4 (TST-165) | **Open** | S2-T04#1 and S2-T04#2 move from the path to the background lane (consumer S3-T03). Their carry lines in TASKS.md took effect when the owner accepted decision 0113 on 2026-11-30. The lanes stand at 48 path, 29 background, 24 after the final go-live, 1 open (S2-T51#5) and 48 proven by receipt, of 150 |
 
 - **Errors in this addition, each with its earliest cheap check:** the builder marked clause 71.5 as staying with slice S2, while decision 0055 moves it after go-live. Earliest check: before a clause is marked S2, search the accepted decisions for its obligation word ("mutation campaign" here).
+
+## S2-T06 receipted FSQ stage input — 2026-11-30
+
+Job S2-T06N7.b1, offline build evidence for TASKS.md S2-T06 box 7; no
+acceptance box is ticked. Base commit:
+`b999ae63f5b12d127b73e5b0aef248d2c4d7fdb2`. Candidate commit unavailable:
+`git add -N` exited 128 because the git index is read-only. The complete patch,
+new-file hashes and commit message are handed back separately for the lead to
+commit unchanged. No push or merge was attempted.
+
+Builder persona: principal geospatial data engineer. Strict self-review persona:
+strict-reviewer; this is not the pending different-maker review. Skills applied:
+project-orientation (reused snapshot readers and the build selection map),
+task-standards (scoped receipted input), github-flow (one atomic patch fallback),
+sanad-provenance (release and licence from the selected manifest/constants),
+sharp-edges (malformed and duplicate manifest refusals), property-based-testing
+(invalid identities refuse before cache access), strict-reviewer (scope and
+refusal audit), muhasabah-gate (claims limited to offline evidence). The brief's
+test-driven-development and verification-before-completion equivalents were
+applied: failing assertions first, deletion plants, saved-byte restoration and
+actual check exits. Those two skills have no installed copy in this session.
+
+The build's explicit selections originate in `reviewed_selections` reading
+`snapshot_pins.json`, enter the frame through the fetch build's
+`selected_build_inputs` and `Production`'s selected map, and now reach
+`run_places_before_gazetteer` through one added keyword in `build_live_frame`.
+No new selection rule, registry row, parser, stage or display policy was added.
+The new helper resolves exactly one dated manifest and checks the release,
+manifest structure, listed immutable snapshots and parsed rows. Absent entry or
+identity retains the existing pending path. Invalid present inputs withhold the
+stage and log only one fixed cause: `places_fsq_manifest_missing`,
+`places_fsq_release_invalid`, `places_fsq_file_mismatch` or
+`places_fsq_parse_refused`.
+
+Evidence logs are task-local `.overnight/OUT/` artifacts. Environment: Linux,
+Python 3.14.6, pytest 9.2.0, Hypothesis 6.170.15, locked dependencies,
+`UV_OFFLINE=1`, `TMPDIR` under `.overnight/OUT/tmp`, provider unchanged and no
+network. Focused final run seed: 1796054605 (`target-complete.log`). Other quiet runs used the repository's
+automatic time seed, not explicitly captured by their quiet output. All inputs
+are invented; no real cache or public build was read or run.
+
+Red first: `uv run --locked python -m pytest
+custodian/tests/test_places_fsq_stage_input.py -q -p no:cacheprovider` exited 1:
+6 failed, 2 passed. The valid-input assertion failed at test file line 85
+(`fsq_rows` was None); missing/multiple manifest, invalid release, file mismatch
+and parse-refusal cases failed at line 74 because the stage still ran. No
+collection or fixture error supplied this red evidence.
+
+Required plants, each alone in a scratch source copy: p1 skips the file-body
+hash comparison in the existing snapshot reader (test_file_mismatch); p2 treats
+an invalid release as absent (test_release); p3 empties the licence
+(test_valid_rows); p4 accepts the first of multiple manifests
+(test_manifest[multiple]). Each exited 1 at its test assertion, each saved-byte
+`cmp` exited 0 and each restored test exited 0. Extra predicate-deletion plants
+covered identity syntax, manifest release agreement, file-list/item/name/digest
+shape, duplicate names and body-digest agreement. Every final plant exited 1
+and every restoration exited 0. The first identity-predicate deletion stayed
+green because the missing cache also refused; an additional test-owned cache
+access assertion exposed the early-read regression, then the deletion went red.
+This correction does not replace the earlier observation in the proof log.
+
+Checks (all commands from the repository root):
+- `uv run --locked python -m pytest custodian/tests/test_places_fsq_stage_input.py -vv -p no:cacheprovider`: exit 0, 24 passed.
+- `uv run --locked python -m pytest custodian/tests/test_places_*.py custodian/tests/test_frame_*.py -q -p no:cacheprovider`: exit 0, 1577 passed.
+- `uv run --locked ruff check .`: initial exit 1 for two new-test style issues; corrected final exit 0, All checks passed.
+- `uv run --locked ruff format --check .`: exit 0, 1083 files already formatted.
+- `uv run --locked mypy`: exit 0, no issues in 545 source files.
+- `python3 scripts/check_docs.py`: exit 0, checked 1459 text files and 182 Markdown files (before this appended block; final recheck recorded below).
+- `python3 scripts/check_tree.py`: exit 0, checked 8 rules (final recheck recorded below).
+- `git diff --check` and `cmp AGENTS.md CLAUDE.md`: exit 0.
+
+Not proved: the lead's real public build, real FSQ coverage, display-threshold
+acceptance and different-maker review. Box 7 remains open for that work.
+
+Final document/tree recheck: `python3 scripts/check_docs.py` exited 0
+(1459 text files, 182 Markdown files); `python3 scripts/check_tree.py`
+exited 0 (8 rules). Full command outputs and plant outcomes are retained in
+`.overnight/OUT/proof.log` and its named logs.
