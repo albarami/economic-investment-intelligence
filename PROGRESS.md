@@ -56620,3 +56620,39 @@ The readers, each through Factory Droid, read one frozen packet (manifest `21c17
 | Row | State at `fdf33afe` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E14 moves S2-T51#5 from open to proven by receipt. The lanes stand at 41 path, 29 background, 24 after the final go-live, 0 open and 56 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-11-30: entry E15, box S2-T29#22
+
+| | |
+|---|---|
+| Date | 2026-11-30 (Qatar) |
+| Base | `f8ea4d2d` (main, holding pull request 197) |
+| Audited commit | `fdf33afe`, unchanged |
+| Scope | Records only. It appends entry E15 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T29#22, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E15
+
+| Entry | What ran | Result |
+|---|---|---|
+| E15a (C-P4, TST-165; box S2-T29#22, "`awards_owner_scrape` ... reads only `Awarded Contracts `") | An earlier independent reader (entry E11) found the box's other clauses established and this one not proven for the selected body. The lead then ran a value-free receipt from the lead's shell on a read-only copy of the audited public cache, with the commit's own registry row, `awards.py` and workbook reader, extracted unchanged from `fdf33afe`. It prints counts and booleans only. Part 1 checks the registry row and the chain from the intake workbook to the body the final audit names, counts the workbook's sheets and calls the production `read_sheet` with the arguments `awards.py` uses. Part 2 replaces four part-1 checks that matched substrings of source lines: it attests the format dispatch and the single worksheet read on the parsed syntax tree of the audited `awards.py`, with two negative controls, and counts the final-audit digest as exact JSON string values | Part 1: the earlier 35-line form ran twice, each exit 0, with byte-identical output; the final 39-check form ran with exit 0. The registry row selects `xlsx` and the sheet `Awarded Contracts ` with one trailing space, the only `sheet:` key of the file. The workbook hash equals the intake manifest and the chain body's source hash. Of the 5 sheets, exactly 1 matches the selector and none matches the name without its trailing space. The production reader returns the same data row count as the audited receipt, and the selector without its trailing space is refused. Part 2: two runs, exit 0 and byte-identical, 15 keys as expected. One dispatch tests the csv format and otherwise calls the workbook reader with the profile's sheet. There is one workbook-reader call and one `read_sheet` call in the module, inside the workbook reader, on its own sheet parameter. Each negative control (the dispatch kept only in a comment, the `read_sheet` call kept only in a string) passes the old substring check and is refused by the tree check. The final audit names the chain body's digest as an exact string twice |
+
+The readers, each through Factory Droid, read frozen packets on `fdf33afe`. Neither is of the lead's maker (Anthropic), who wrote and ran the receipt:
+
+| Round | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| 1 (part 1 only) | Moonshot Kimi K3 | 22:41:46 | APPROVED; three findings, none a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+| 1 (part 1 only) | Google Gemini 3.1 Pro | 22:42:11 | REJECTED: four part-1 checks could be True while their claim was false, because a comment or a string literal would also satisfy them. The lead reproduced this; part 2 answers it |
+| 2 (parts 1 and 2) | Moonshot Kimi K3 | 22:56:07 | APPROVED, `BOX S2-T29#22: CONFIRMED`; two findings, none of the three classes |
+| 2 (parts 1 and 2) | Google Gemini 3.1 Pro | 22:56:56 | APPROVED, `BOX S2-T29#22: CONFIRMED`, no finding |
+
+- The lead verified each packet manifest in each reader's clone after its return: 8 of 8 entries in round 1 and 12 of 12 in round 2, in both clones, and both trees unchanged.
+- The non-blocking findings go to OPEN_ITEMS.md, each with an owner and a time, together with the other non-blocking findings of the S2 gate; none holds the box.
+- The receipt names no company, title, link, value or row of the workbook. It ticks box 22 only; the box's background clauses (the complementary dated snapshots and the update mechanism) keep their own lane.
+
+### State of the checklist rows after E15
+
+| Row | State at `fdf33afe` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E15 moves S2-T29#22 from the path to proven by receipt. The lanes stand at 40 path, 29 background, 24 after the final go-live, 0 open and 57 proven by receipt, of 150 |
