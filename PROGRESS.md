@@ -57103,6 +57103,48 @@ Two readers of other makers read the box, each in its own clean clone of `831b37
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E20 moves S2-T06#7 from the path to proven by receipt. The lanes stand at 33 path, 29 background, 24 after the final go-live, 0 open and 64 proven by receipt, of 150 |
 
+
+## S2-T28N22.b1 — accepted accident export byte spans
+
+Base commit: `b999ae63f5b12d127b73e5b0aef248d2c4d7fdb2`. Candidate delivered as an
+uncommitted patch because `git add` exited 128 with a read-only index. No candidate
+commit is claimed; the lead must commit the unchanged patch before independent review.
+Builder persona: senior public-data pipeline engineer. Strict self-review persona:
+strict-reviewer; independent different-maker review remains with the lead.
+
+Source: document 04 section 2 records the lead's publisher year-export reading on
+2026-11-17, its exact accepted byte spans, counts and export hashes. Only the six
+reviewed spans and their comment change in the review YAML. The ordinary registry
+skip remains unchanged; no live accident read or release is proved. TASKS.md stays
+unchanged under decision 0098 item 5.
+
+Environment: offline, provider unused, TMPDIR confined to the workspace output
+folder, UV_OFFLINE=1; no network, generated world or random seed. Intake test seed
+17 is fixed. Tests use invented byte bodies and a fake transport.
+
+Commands and real exits:
+
+- `uv run --locked python -m pytest custodian/tests/test_accident_spans_committed.py -q -p no:cacheprovider`: red-first exit 1, three failures and one pass; candidate and final exit 0, four passes. Initial s1/s3 refuse at partitions.py:148; s2 fails at its accepted-state assertion.
+- The same new-test command with `-k s1`: p1 exit 1 at the exact-span assertion for a changed maximum. With `-k "s1 or s3"`: p2 exit 1 for the missing year, including the reader's own unconfirmed-bound refusal. Each saved-candidate `cmp` exits 0; full new-test command after each restoration exits 0, four passes.
+- `python3 scripts/check_docs.py`: p3 exit 1 at the identifier-shaped-number check after removing underscores from the 2020 span; restored exit 0.
+- `uv run --locked python -m pytest custodian/tests/test_partitions_survivors_1.py custodian/tests/test_partitions_survivors_2.py custodian/tests/test_publicdata_partitions_survivors.py custodian/tests/test_publicdata_unblocked_round2.py custodian/tests/test_assembly_intake.py custodian/tests/test_source_completeness_skipped_absence.py -q -p no:cacheprovider`: exit 0, 113 passed.
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py -k ordinary_registry -q -p no:cacheprovider`: exit 0, one passed and 295 deselected by the required selector.
+- `uv run --locked ruff check .`: initial exit 1, two builder-owned RUF043 findings in the new test; both corrected to raw regex literals, final exit 0, all checks passed.
+- `uv run --locked ruff format --check .`: exit 0, all files already formatted.
+- `uv run --locked mypy`: exit 0, no issues in 544 source files.
+- `python3 scripts/check_docs.py`: final exit 0.
+- `python3 scripts/check_tree.py`: exit 0, eight rules checked.
+
+Skills applied: project-orientation reused existing loader, intake and reader;
+task-standards fixed the engineer and strict self-review roles; test-driven-development
+rules proved the three intended failures before changing the input; sanad-provenance
+rules retained the supplied retrieval date, counts and hashes; spec-to-code-compliance
+rules checked the documented activation boundary against the unchanged registry;
+github-flow used the brief's read-only-index patch fallback; verification-before-completion
+rules required real exits and restoration comparisons; muhasabah-gate separated offline
+proof from the unproved live read and independent approval. No production guard or
+existing test was changed.
+
 ## Decision 0108 accepted by the owner — 2026-12-01
 
 | | |
