@@ -173,6 +173,7 @@
 | [0125](decisions/0125-c7-coordinates-defer-to-s7.md) | `c7.coordinates` joins the S7-deferred pins; S7-T05 derives, source-checks and pins the coordinates; no value is bound at S2 | Accepted by the owner, 2026-11-30 |
 | [0131](decisions/0131-the-public-company-register-and-its-remaining-gaps.md) | Public real company register retained in releases; three collection gaps assigned outside the S2 gate; scheduled imagery and rent starts | Accepted by the owner, 2026-11-26 |
 | [0133](decisions/0133-fdi-projects-lineage-and-coverage-columns-in-the-contract.md) | Declare the fifteen existing FDI project lineage and coverage columns; bounded DAT-120 amendment for the S2-T12 release row | Proposed, 2026-11-27 |
+| [0146](decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) | Slice S2 open items still owed are carried, by name, to their first consumer: S3-T11 before the slice S3 gate, a slice S3 task, background before the slice that needs them, or the enhancement backlog; the S2 gate lists them and never counts them closed | Proposed, 2026-12-01 |
 
 ## Identifiers and change control
 
