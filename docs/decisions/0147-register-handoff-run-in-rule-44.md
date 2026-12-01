@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-01; for the owner's acceptance; this record's text is reviewed by another maker before merge |
+| Status | Accepted, 2026-12-01, by the owner (relayed at 23:52:44 Doha): "I accept decision 0147 as written on PR 215 at the reviewed head 799a9409. This covers the single lead-shell register handoff command and the rule 44 addition in AGENTS.md and CLAUDE.md. Nothing else is accepted, and nothing wider." Accepted with the one condition in **Acceptance condition** below; another maker approved this record's text at 799a9409 |
 | Date | 2026-12-01 |
 | Scope | AGENTS.md and CLAUDE.md rule 44; [TASKS.md](../../TASKS.md) S2-T29 (the award match report box); `custodian/src/eii_custodian/publicdata/registers/README.md` **Award register handoff**; [document 03](../03_DATA_CONTRACTS.md), the awards intake manifest |
 | Amends | AGENTS.md and CLAUDE.md rule 44 and their Status row, on acceptance |
@@ -54,6 +54,15 @@ Giving the build-public fetch pass a verified frame so it could load the bundle 
 ## Consequences and limits
 
 On acceptance, the command text of item 1 is appended to rule 44 of AGENTS.md and CLAUDE.md in one change; the two files stay byte-identical and their Status row names this decision. The producer commit merges after that, under its own approval and hosted checks. A successful run ticks no box by itself. Any change to the command's form, inputs or outputs needs a new decision under rule 46.
+
+## Acceptance condition
+
+The owner accepted this record with one condition, in the owner's words: "The reader's finding (b) goes into the acceptance record and the operator handoff, with the lead as owner. A refusal on the second register source can leave the first snapshot in place. Nobody may treat a partial run as a finished one."
+
+- The finding. The command publishes the two sources one after the other. A refusal on the second source ends the run after the first source's snapshot is already published, so that snapshot stays in the cache.
+- The rule. A run is finished only when it prints both register selections. A run that refused, or printed fewer than two selections, is a partial run. Its printed reason code is recorded, no selection from it enters the awards intake manifest, and no box is claimed on it.
+- The operator handoff. Rule 44 of AGENTS.md and CLAUDE.md carries the same sentence beside the command.
+- Owner: the lead.
 
 ## Sources
 
