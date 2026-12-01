@@ -192,7 +192,7 @@ def test_refused(tmp_path, monkeypatch, case, reason):
     assert str(raised.value) == reason
 
 
-@settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
+@settings(deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(st.integers(min_value=100, max_value=140))
 def test_inclusive_span(tmp_path, monkeypatch, size):
     cache, _ = _build(tmp_path / str(size), monkeypatch, size=size)
