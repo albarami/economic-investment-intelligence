@@ -46,7 +46,7 @@ The routes come from four read-only readers of other makers and the lead's check
 
 ## Carry table
 
-Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 2; background before slice S4 5, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 4, closed by a merged fix 7, excepted by decision 0064 1.
+Counts: 167 identities. Carried by this record: 137 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 2; background before slice S4 4, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 5, closed by a merged fix 7, excepted by decision 0064 1.
 
 | Identity | Route | Destination | Lane |
 |---|---|---|---|
@@ -181,7 +181,6 @@ Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice 
 | OI-190 | CARRIED | S4-T02 | background S4 |
 | OI-192 | CARRIED | S4-T02 | background S4 |
 | OI-193 | CARRIED | S4-T02 | background S4 |
-| OI-356 | CARRIED | S4-T08 | background S4 |
 | OI-29 | CARRIED | S5-T06 | background S5 |
 | OI-170 | CARRIED | S5-T01 | background S5 |
 | OI-20 | CARRIED | S7-T01 | background S7 |
@@ -207,13 +206,14 @@ Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice 
 | PO-S2-100 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | OI-354 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
 | OI-355 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
+| OI-356 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
 | OI-370 | CARRIED by decision 0098 | S7-T09 (S2-T13#6/#7) | as decision 0098 |
 | OI-383 | CARRIED by decision 0098 | S7-T09 (S2-T13#6/#7) | as decision 0098 |
 | OI-361 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | OI-363 | CLOSED by a merged fix | commit `86e9f865`, pull request 158 | — |
 | OI-367 | CLOSED by a merged fix | commit `7ef9dc96`, pull request 112 | — |
 | OI-432 | CLOSED by a merged fix | commit `b6c283d5`, pull request 186 | — |
-| PO-S2-20 | CLOSED by a merged fix | commit `79b8a13f`, pull request 52 | — |
+| PO-S2-20 | CLOSED by a merged fix | commit `b380109f`, pull request 86 | — |
 | PO-S2-83 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | PO-S2-91 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | OI-84 | EXCEPTED by decision 0064 | decision 0064 item 45 | — |
