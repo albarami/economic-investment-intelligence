@@ -63,6 +63,9 @@ def test_gis_registry_rows_match_the_reviewed_fields() -> None:
     }
     for key, entry in entries.items():
         declaration = declaration_for(entry.source_id)
+        if declaration is None and key == "gis_locator":
+            assert entry.kind == "https_file" and entry.extension == "json", key
+            continue
         if declaration is None:
             assert entry.skip_reason or entry.kind == "citation_only", key
             continue

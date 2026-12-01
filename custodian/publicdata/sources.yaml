@@ -25858,7 +25858,7 @@ sources:
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: gis_locator
     slug: ''
-    kind: citation_only
+    kind: https_file
     title_en: QARS_Custom_Locator
     publisher: national GIS centre
     licence_id: "not_stated"
