@@ -57601,3 +57601,41 @@ Correction to E23's reading row: the reading also printed one boolean, `gather_a
 | Row | State at `34b80e42` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E24 moves S2-T19#3 from the path to proven by receipt. The lanes stand at 29 path, 29 background, 24 after the final go-live, 0 open and 68 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E25, box S2-T49#2
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `ce4ef5b3` (main, holding entry E24) |
+| Commits read | `34b80e42` (main holding entry E23; the first packet) and `ce4ef5b3` (the second packet, on finding F1) |
+| Scope | Records only. It appends entry E25 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T49#2, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends one correction line to entry E24 and to its dated TASKS.md line. It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E25
+
+| Entry | What ran | Result |
+|---|---|---|
+| E25 (C-P4, TST-165; box S2-T49#2: "monthly snapshots beside each file build `pub_register_snapshot` rows under DAT-164 with no invented opening or closure month") | (1) The lead's stage run of the register projection (`python -m eii_custodian.publicdata.registers`, release kind `public_only`) on main, with the two existing settings `EII_REGISTER_FILE` and `EII_FC_REGISTER_FILE`. Each register file's sibling index keeps its current capture unchanged and adds one snapshot, `2026-11`, whose receipt equals the current receipt and whose files are the same held bytes under the protocol's dated names (`2026-11.<role>.csv`). It exited 0. Its manifest gives snapshot coverage `2026-11` for both sources, a non-empty `pub_register_snapshot` (empty in the earlier stage), a `pub_register_company` byte-identical to the earlier stage, and absence records naming both uses. (2) After finding F1 of the first reading (the dated siblings of that run were a temporary copy, so a kept arrangement was not shown), the lead made one dated generation in the approved private register storage: the configured files at their current names and their November siblings under the protocol's names, each an independent copy whose byte hash equals the held intake file, with the two reviewed index files byte for byte. Every receipt of both indexes matches its named file (8 of 8). The ordinary projection on that generation exited 0 and gave the same table names, digests and row counts as the stage run, with byte-identical manifests (prefix `7efd4cf8`). The original intake was only read. (3) Readers read value-free attestations only: the first packet (manifest prefix `f9426122`) on `34b80e42`, and the F1 packet (manifest prefix `6175ec7c`) on `ce4ef5b3`. | Both readers confirmed the box. The first reader of the second maker returned NOT CONFIRMED on the first packet with finding F1; the same reader then confirmed the box on the F1 packet, with no finding. Only one month is kept, so no opening or closure is computed; under DAT-164 they are computed at request time, and the snapshot route returns `NO_DATA` with `snapshot_not_kept` until two kept months exist. The next monthly capture goes into a new dated generation; no write is made to this one. No register row, name, value, count or path is in this entry or in either packet. |
+
+The readers are of makers other than the lead's (Anthropic), who ran the stage and wrote both attestations.
+
+| Box | Reader | Packet | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| S2-T49#2 | Moonshot Kimi K3.1 Pro through Factory Droid | `f9426122` | 11:38:00 on 1 Dec | CONFIRMED |
+| S2-T49#2 | OpenAI GPT-6.1 through Codex | `f9426122` | 11:38:34 on 1 Dec | NOT CONFIRMED, finding F1 |
+| S2-T49#2 | OpenAI GPT-6.1 through Codex | `6175ec7c` | 12:27:22 on 1 Dec | CONFIRMED, F1 closed, no finding |
+
+- Publishing the snapshot into the build's public cache is a separate step and is not part of this box.
+- No audit or build ran for this entry.
+
+### Correction to entry E24
+
+Correction to E24's result cell: read "Every paged GIS layer of the registry" as every read paged GIS layer of the registry. The imagery-history row is a paged layer of the registry that is skipped while its schema is unconfirmed; it is not read and keeps its own path, as the next sentence of that cell says. Entry E24 itself is kept unchanged. The correction to entry E23 that E24 carries stands as written.
+
+### State of the checklist rows after E25
+
+| Row | State at `ce4ef5b3` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E25 moves S2-T49#2 from the path to proven by receipt. The lanes stand at 28 path, 29 background, 24 after the final go-live, 0 open and 69 proven by receipt, of 150 |
