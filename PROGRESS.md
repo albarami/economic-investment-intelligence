@@ -57639,3 +57639,366 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | Row | State at `ce4ef5b3` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E25 moves S2-T49#2 from the path to proven by receipt. The lanes stand at 28 path, 29 background, 24 after the final go-live, 0 open and 69 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E26, identities carried by decision 0146
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `c1f8dd36` (main) |
+| Commits read | `c1f8dd36`, and `20ea63ba` (the squash merge of pull request 204, which accepted decision 0146) |
+| Scope | Records only. This block lists the identities carried by decision 0146, their destinations and lanes, the comparison with OPEN_ITEMS.md and the identities that record leaves unchanged. It ticks no box and changes no earlier row, code, test, decision or open-item line. |
+
+- **Verdict of the gate: PENDING**, unchanged. Boxes S2-T10#1 to #4 stay open. This block is the listing required by [decision 0146](docs/decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) item 4; ticking is a separate step with its own readers.
+
+### Carried identities
+
+| Identity | Destination | Lane |
+|---|---|---|
+| OI-21 | S3-T11 | before the slice S3 gate |
+| OI-80 | S3-T11 | before the slice S3 gate |
+| OI-98 | S3-T11 | before the slice S3 gate |
+| OI-127 | S3-T11 | before the slice S3 gate |
+| OI-151 | S3-T11 | before the slice S3 gate |
+| OI-163 | S3-T11 | before the slice S3 gate |
+| OI-164 | S3-T11 | before the slice S3 gate |
+| OI-178 | S3-T11 | before the slice S3 gate |
+| OI-179 | S3-T11 | before the slice S3 gate |
+| OI-180 | S3-T11 | before the slice S3 gate |
+| OI-182 | S3-T11 | before the slice S3 gate |
+| OI-184 | S3-T11 | before the slice S3 gate |
+| OI-187 | S3-T11 | before the slice S3 gate |
+| OI-194 | S3-T11 | before the slice S3 gate |
+| OI-196 | S3-T11 | before the slice S3 gate |
+| OI-197 | S3-T11 | before the slice S3 gate |
+| OI-202 | S3-T11 | before the slice S3 gate |
+| OI-205 | S3-T11 | before the slice S3 gate |
+| OI-208 | S3-T11 | before the slice S3 gate |
+| OI-211 | S3-T11 | before the slice S3 gate |
+| OI-218 | S3-T11 | before the slice S3 gate |
+| OI-219 | S3-T11 | before the slice S3 gate |
+| OI-225 | S3-T11 | before the slice S3 gate |
+| OI-227 | S3-T11 | before the slice S3 gate |
+| OI-232 | S3-T11 | before the slice S3 gate |
+| OI-233 | S3-T11 | before the slice S3 gate |
+| OI-277 | S3-T11 | before the slice S3 gate |
+| OI-278 | S3-T11 | before the slice S3 gate |
+| OI-281 | S3-T11 | before the slice S3 gate |
+| OI-300 | S3-T11 | before the slice S3 gate |
+| OI-302 | S3-T11 | before the slice S3 gate |
+| OI-309 | S3-T11 | before the slice S3 gate |
+| OI-310 | S3-T11 | before the slice S3 gate |
+| OI-316 | S3-T11 | before the slice S3 gate |
+| OI-317 | S3-T11 | before the slice S3 gate |
+| OI-340 | S3-T11 | before the slice S3 gate |
+| OI-343 | S3-T11 | before the slice S3 gate |
+| OI-345 | S3-T11 | before the slice S3 gate |
+| OI-357 | S3-T11 | before the slice S3 gate |
+| OI-359 | S3-T11 | before the slice S3 gate |
+| OI-362 | S3-T11 | before the slice S3 gate |
+| OI-366 | S3-T11 | before the slice S3 gate |
+| OI-368 | S3-T11 | before the slice S3 gate |
+| OI-369 | S3-T11 | before the slice S3 gate |
+| OI-373 | S3-T11 | before the slice S3 gate |
+| OI-374 | S3-T11 | before the slice S3 gate |
+| OI-377 | S3-T11 | before the slice S3 gate |
+| OI-378 | S3-T11 | before the slice S3 gate |
+| OI-379 | S3-T11 | before the slice S3 gate |
+| OI-380 | S3-T11 | before the slice S3 gate |
+| OI-381 | S3-T11 | before the slice S3 gate |
+| OI-382 | S3-T11 | before the slice S3 gate |
+| OI-384 | S3-T11 | before the slice S3 gate |
+| OI-385 | S3-T11 | before the slice S3 gate |
+| OI-387 | S3-T11 | before the slice S3 gate |
+| OI-389 | S3-T11 | before the slice S3 gate |
+| OI-391 | S3-T11 | before the slice S3 gate |
+| OI-392 | S3-T11 | before the slice S3 gate |
+| OI-393 | S3-T11 | before the slice S3 gate |
+| OI-395 | S3-T11 | before the slice S3 gate |
+| OI-397 | S3-T11 | before the slice S3 gate |
+| OI-400 | S3-T11 | before the slice S3 gate |
+| OI-401 | S3-T11 | before the slice S3 gate |
+| OI-403 | S3-T11 | before the slice S3 gate |
+| OI-404 | S3-T11 | before the slice S3 gate |
+| OI-406 | S3-T11 | before the slice S3 gate |
+| OI-411 | S3-T11 | before the slice S3 gate |
+| OI-412 | S3-T11 | before the slice S3 gate |
+| OI-413 | S3-T11 | before the slice S3 gate |
+| OI-414 | S3-T11 | before the slice S3 gate |
+| OI-415 | S3-T11 | before the slice S3 gate |
+| OI-416 | S3-T11 | before the slice S3 gate |
+| OI-417 | S3-T11 | before the slice S3 gate |
+| OI-418 | S3-T11 | before the slice S3 gate |
+| OI-419 | S3-T11 | before the slice S3 gate |
+| OI-420 | S3-T11 | before the slice S3 gate |
+| OI-421 | S3-T11 | before the slice S3 gate |
+| OI-422 | S3-T11 | before the slice S3 gate |
+| OI-423 | S3-T11 | before the slice S3 gate |
+| OI-424 | S3-T11 | before the slice S3 gate |
+| OI-425 | S3-T11 | before the slice S3 gate |
+| OI-426 | S3-T11 | before the slice S3 gate |
+| OI-428 | S3-T11 | before the slice S3 gate |
+| OI-431 | S3-T11 | before the slice S3 gate |
+| OI-434 | S3-T11 | before the slice S3 gate |
+| PO-S2-22 | S3-T11 | before the slice S3 gate |
+| PO-S2-23 | S3-T11 | before the slice S3 gate |
+| PO-S2-38 | S3-T11 | before the slice S3 gate |
+| PO-S2-43 | S3-T11 | before the slice S3 gate |
+| PO-S2-45 | S3-T11 | before the slice S3 gate |
+| PO-S2-66 | S3-T11 | before the slice S3 gate |
+| PO-S2-73 | S3-T11 | before the slice S3 gate |
+| PO-S2-79 | S3-T11 | before the slice S3 gate |
+| PO-S2-80 | S3-T11 | before the slice S3 gate |
+| PO-S2-81 | S3-T11 | before the slice S3 gate |
+| PO-S2-82 | S3-T11 | before the slice S3 gate |
+| PO-S2-84 | S3-T11 | before the slice S3 gate |
+| PO-S2-89 | S3-T11 | before the slice S3 gate |
+| PO-S2-90 | S3-T11 | before the slice S3 gate |
+| PO-S2-92 | S3-T11 | before the slice S3 gate |
+| PO-S2-101 | S3-T11 | before the slice S3 gate |
+| PO-S2-102 | S3-T11 | before the slice S3 gate |
+| PO-S2-103 | S3-T11 | before the slice S3 gate |
+| PO-S2-105 | S3-T11 | before the slice S3 gate |
+| PO-S2-110 | S3-T11 | before the slice S3 gate |
+| PO-S2-121 | S3-T11 | before the slice S3 gate |
+| PO-S2-125 | S3-T11 | before the slice S3 gate |
+| PO-S2-126 | S3-T11 | before the slice S3 gate |
+| PO-S2-127 | S3-T11 | before the slice S3 gate |
+| PO-S2-128 | S3-T11 | before the slice S3 gate |
+| PO-S2-130 | S3-T11 | before the slice S3 gate |
+| PO-S2-131 | S3-T11 | before the slice S3 gate |
+| PO-S2-132 | S3-T11 | before the slice S3 gate |
+| PO-S2-134 | S3-T11 | before the slice S3 gate |
+| PO-S2-135 | S3-T11 | before the slice S3 gate |
+| PO-S2-136 | S3-T11 | before the slice S3 gate |
+| PO-S2-137 | S3-T11 | before the slice S3 gate |
+| PO-S2-138 | S3-T11 | before the slice S3 gate |
+| PO-S2-139 | S3-T11 | before the slice S3 gate |
+| PO-S2-140 | S3-T11 | before the slice S3 gate |
+| PO-S2-142 | S3-T11 | before the slice S3 gate |
+| PO-S2-143 | S3-T11 | before the slice S3 gate |
+| PO-S2-144 | S3-T11 | before the slice S3 gate |
+| PO-S2-145 | S3-T11 | before the slice S3 gate |
+| PO-S2-146 | S3-T11 | before the slice S3 gate |
+| PO-S2-147 | S3-T11 | before the slice S3 gate |
+| OI-206 | **ENHANCEMENT BACKLOG** | after final go-live |
+| OI-186 | S4-T02 | background S4 |
+| OI-190 | S4-T02 | background S4 |
+| OI-192 | S4-T02 | background S4 |
+| OI-193 | S4-T02 | background S4 |
+| OI-29 | S5-T06 | background S5 |
+| OI-170 | S5-T01 | background S5 |
+| OI-20 | S7-T01 | background S7 |
+| OI-353 | S11-T09 | background S11 |
+| OI-09 | S3-T10 | slice S3 path |
+| OI-371 | S3-T11 | before the slice S3 gate |
+| OI-372 | S3-T11 | before the slice S3 gate |
+| OI-390 | S3-T11 | before the slice S3 gate |
+| OI-402 | S3-T11 | before the slice S3 gate |
+| OI-409 | S3-T11 | before the slice S3 gate |
+| OI-354 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-355 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-356 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-370 | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
+| OI-383 | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
+
+### Counts
+
+Computed from the E26 table by the builder's uncommitted comparison script (exit 0): 146 carried identities, equal to decision 0146 **Carry table**, Counts: 131 to S3-T11 before the slice S3 gate; 1 to S3-T10 on a slice S3 task's path; background before S4 4 (S4-T02), S5 2 (S5-T06 1, S5-T01 1), S7 3 (S7-T01 1, S7-T09 2), S11 1 (S11-T09); 3 to the after-go-live company-web field-review seat; 1 to **ENHANCEMENT BACKLOG** after final go-live. The ordered comparison gives 146 decision rows, 146 E26 rows, 146 equal, 0 only in the decision and 0 only in E26.
+
+### Comparison with `OPEN_ITEMS.md`
+
+On `c1f8dd36`, all 146 identities have entries, none is missing, and none has a latest state that conflicts with decision 0146. The comparison uses each identity's latest own state declaration; a line placed lower in the file does not govern over a later correction of the same identity, and a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. For every identity the latest dated own declaration is its CARRIED line of 2026-12-01; every other state line of these identities is dated earlier, wherever it is placed. A carry records the destination only: it neither closes an item nor changes its TYPE or its earlier routing lines, which stay as the entries record them. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
+
+OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21 (`65f7b77c`), placed lower in `OPEN_ITEMS.md`, was not upheld: train S2-23 (`ea4a0098`, a descendant of `65f7b77c`) appended an investigation line to the entry keeping TYPE OPEN and recorded the correction in the PROGRESS.md corrections table (the confirming review found the mechanism shown to be possible, not shown to be the cause), and the entry's CARRIED line of 2026-12-01 carries it to S3-T11 under decision 0146 item 4. Its latest own state is CARRIED; there is no exception.
+
+| Identity | Found | Latest own state |
+|---|---|---|
+| OI-21 | yes | CARRIED |
+| OI-80 | yes | CARRIED |
+| OI-98 | yes | CARRIED |
+| OI-127 | yes | CARRIED |
+| OI-151 | yes | CARRIED |
+| OI-163 | yes | CARRIED |
+| OI-164 | yes | CARRIED |
+| OI-178 | yes | CARRIED |
+| OI-179 | yes | CARRIED |
+| OI-180 | yes | CARRIED |
+| OI-182 | yes | CARRIED |
+| OI-184 | yes | CARRIED |
+| OI-187 | yes | CARRIED |
+| OI-194 | yes | CARRIED |
+| OI-196 | yes | CARRIED |
+| OI-197 | yes | CARRIED |
+| OI-202 | yes | CARRIED |
+| OI-205 | yes | CARRIED |
+| OI-208 | yes | CARRIED |
+| OI-211 | yes | CARRIED |
+| OI-218 | yes | CARRIED |
+| OI-219 | yes | CARRIED |
+| OI-225 | yes | CARRIED |
+| OI-227 | yes | CARRIED |
+| OI-232 | yes | CARRIED |
+| OI-233 | yes | CARRIED |
+| OI-277 | yes | CARRIED |
+| OI-278 | yes | CARRIED |
+| OI-281 | yes | CARRIED |
+| OI-300 | yes | CARRIED |
+| OI-302 | yes | CARRIED |
+| OI-309 | yes | CARRIED |
+| OI-310 | yes | CARRIED |
+| OI-316 | yes | CARRIED |
+| OI-317 | yes | CARRIED |
+| OI-340 | yes | CARRIED |
+| OI-343 | yes | CARRIED |
+| OI-345 | yes | CARRIED |
+| OI-357 | yes | CARRIED |
+| OI-359 | yes | CARRIED |
+| OI-362 | yes | CARRIED |
+| OI-366 | yes | CARRIED |
+| OI-368 | yes | CARRIED |
+| OI-369 | yes | CARRIED |
+| OI-373 | yes | CARRIED |
+| OI-374 | yes | CARRIED |
+| OI-377 | yes | CARRIED |
+| OI-378 | yes | CARRIED |
+| OI-379 | yes | CARRIED |
+| OI-380 | yes | CARRIED |
+| OI-381 | yes | CARRIED |
+| OI-382 | yes | CARRIED |
+| OI-384 | yes | CARRIED |
+| OI-385 | yes | CARRIED |
+| OI-387 | yes | CARRIED |
+| OI-389 | yes | CARRIED |
+| OI-391 | yes | CARRIED |
+| OI-392 | yes | CARRIED |
+| OI-393 | yes | CARRIED |
+| OI-395 | yes | CARRIED |
+| OI-397 | yes | CARRIED |
+| OI-400 | yes | CARRIED |
+| OI-401 | yes | CARRIED |
+| OI-403 | yes | CARRIED |
+| OI-404 | yes | CARRIED |
+| OI-406 | yes | CARRIED |
+| OI-411 | yes | CARRIED |
+| OI-412 | yes | CARRIED |
+| OI-413 | yes | CARRIED |
+| OI-414 | yes | CARRIED |
+| OI-415 | yes | CARRIED |
+| OI-416 | yes | CARRIED |
+| OI-417 | yes | CARRIED |
+| OI-418 | yes | CARRIED |
+| OI-419 | yes | CARRIED |
+| OI-420 | yes | CARRIED |
+| OI-421 | yes | CARRIED |
+| OI-422 | yes | CARRIED |
+| OI-423 | yes | CARRIED |
+| OI-424 | yes | CARRIED |
+| OI-425 | yes | CARRIED |
+| OI-426 | yes | CARRIED |
+| OI-428 | yes | CARRIED |
+| OI-431 | yes | CARRIED |
+| OI-434 | yes | CARRIED |
+| PO-S2-22 | yes | CARRIED |
+| PO-S2-23 | yes | CARRIED |
+| PO-S2-38 | yes | CARRIED |
+| PO-S2-43 | yes | CARRIED |
+| PO-S2-45 | yes | CARRIED |
+| PO-S2-66 | yes | CARRIED |
+| PO-S2-73 | yes | CARRIED |
+| PO-S2-79 | yes | CARRIED |
+| PO-S2-80 | yes | CARRIED |
+| PO-S2-81 | yes | CARRIED |
+| PO-S2-82 | yes | CARRIED |
+| PO-S2-84 | yes | CARRIED |
+| PO-S2-89 | yes | CARRIED |
+| PO-S2-90 | yes | CARRIED |
+| PO-S2-92 | yes | CARRIED |
+| PO-S2-101 | yes | CARRIED |
+| PO-S2-102 | yes | CARRIED |
+| PO-S2-103 | yes | CARRIED |
+| PO-S2-105 | yes | CARRIED |
+| PO-S2-110 | yes | CARRIED |
+| PO-S2-121 | yes | CARRIED |
+| PO-S2-125 | yes | CARRIED |
+| PO-S2-126 | yes | CARRIED |
+| PO-S2-127 | yes | CARRIED |
+| PO-S2-128 | yes | CARRIED |
+| PO-S2-130 | yes | CARRIED |
+| PO-S2-131 | yes | CARRIED |
+| PO-S2-132 | yes | CARRIED |
+| PO-S2-134 | yes | CARRIED |
+| PO-S2-135 | yes | CARRIED |
+| PO-S2-136 | yes | CARRIED |
+| PO-S2-137 | yes | CARRIED |
+| PO-S2-138 | yes | CARRIED |
+| PO-S2-139 | yes | CARRIED |
+| PO-S2-140 | yes | CARRIED |
+| PO-S2-142 | yes | CARRIED |
+| PO-S2-143 | yes | CARRIED |
+| PO-S2-144 | yes | CARRIED |
+| PO-S2-145 | yes | CARRIED |
+| PO-S2-146 | yes | CARRIED |
+| PO-S2-147 | yes | CARRIED |
+| OI-206 | yes | CARRIED |
+| OI-186 | yes | CARRIED |
+| OI-190 | yes | CARRIED |
+| OI-192 | yes | CARRIED |
+| OI-193 | yes | CARRIED |
+| OI-29 | yes | CARRIED |
+| OI-170 | yes | CARRIED |
+| OI-20 | yes | CARRIED |
+| OI-353 | yes | CARRIED |
+| OI-09 | yes | CARRIED |
+| OI-371 | yes | CARRIED |
+| OI-372 | yes | CARRIED |
+| OI-390 | yes | CARRIED |
+| OI-402 | yes | CARRIED |
+| OI-409 | yes | CARRIED |
+| OI-354 | yes | CARRIED |
+| OI-355 | yes | CARRIED |
+| OI-356 | yes | CARRIED |
+| OI-370 | yes | CARRIED |
+| OI-383 | yes | CARRIED |
+
+### Not changed by this record
+
+This block leaves these 21 identities as they are in decision 0146 **Carry table**.
+
+| Identity | Route | Destination |
+|---|---|---|
+| OI-351 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-352 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-376 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-88 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-93 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-94 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-95 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-96 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-97 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-98 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-99 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-100 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-361 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| OI-363 | CLOSED by a merged fix | commit `86e9f865`, pull request 158 |
+| OI-367 | CLOSED by a merged fix | commit `7ef9dc96`, pull request 112 |
+| OI-432 | CLOSED by a merged fix | commit `b6c283d5`, pull request 186 |
+| PO-S2-20 | CLOSED by a merged fix | commit `b380109f`, pull request 86 |
+| PO-S2-74 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| PO-S2-83 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| PO-S2-91 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| OI-84 | EXCEPTED by decision 0064 | decision 0064 item 45 |
+
+### Correction to entry E21 (rule 38, appended)
+
+- Entry E21's verdict line says the carried items wait for the owner's decision on the proposed carry record; decision 0146 was accepted on 2026-12-01 and pull request 204 merged at `20ea63ba`, so that wait has ended; this block gives the listing of its item 4.
+
+### Build evidence
+
+The builder used the principal release-records engineer persona and strict-reviewer self-review persona; independent approval is still owed. Skills: project-orientation and task-standards scoped this append to the accepted record; sanad-provenance traced the cells to decision 0146; strict-reviewer checked ordered equality; verification-before-completion rules require real command exits; muhasabah-gate checked scope and the reported exception; github-flow kept the change as one reviewable patch. The records-compliance rule compared the listing with its specification. No application code or calculation changed; no seed is used.
+
+Commands in the workspace shell: the uncommitted comparison script exit 0 (comparison and OPEN_ITEMS.md evidence); `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0. The diff against `c1f8dd36` contains only this appended PROGRESS.md block. Git metadata is read-only: branch creation exited 128; the candidate is delivered as a patch for the lead to commit.
+
+### Lead correction of the OI-227 state (records only, before review)
+
+The builder's candidate labelled OI-227 CLOSED as an exception, reading the S2-21 closure line as the latest because it sits lowest in the file. The same file-order reading showed 21 other carried identities (OI-359, OI-362, OI-366, OI-372, OI-377, OI-378, OI-379, OI-382, OI-402, OI-403, OI-404, OI-406, OI-409, OI-411 to OI-415, PO-S2-22, PO-S2-81 and PO-S2-128) as OPEN or ROUTED from earlier-dated lines placed below their CARRIED lines; these are neither gate blockers nor closures. The lead corrected the comparison paragraph, the OI-227 paragraph and the 22 table rows to CARRIED, on Git evidence: `65f7b77c` added the S2-21 closure line; `ea4a0098` (train S2-23) appended the investigation line keeping TYPE OPEN and the PROGRESS.md correction row; both are ancestors of `c1f8dd36` (`git merge-base --is-ancestor` exit 0 for each pair); every one of the 146 identities carries its own CARRIED line of 2026-12-01 in `OPEN_ITEMS.md` (lead script, 146 of 146, none missing), and for the 22 corrected identities no other own line is dated 2026-12-01 (lead script). Identities, destinations, lanes and every other row are unchanged; the builder's build evidence above is kept as returned. The independent review reads this corrected head.
