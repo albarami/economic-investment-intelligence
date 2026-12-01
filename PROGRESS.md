@@ -57183,3 +57183,39 @@ The routes came from four read-only route readers of other makers (Moonshot Kimi
 - The E20 **Scope** row says that E20 appends "two non-blocking lines from the box readers and the state of the places build's completeness flag". These are the three OPEN_ITEMS.md lines of **Slice S2 gate record — entry E20 records lines (2026-12-01)**: the NOTE on the completeness flag and the two NON-BLOCKING lines (duplicate scopes of `places_fsq`; what `place_points.json` holds).
 - The E20 sentence before the reader table names the places-stage change's builder as OpenAI. No file of the readers' packet and no record in this repository receipts that maker; it comes from the lead's run log of job S2-T06N7.b1. The readers' independence rests on their makers being other than the lead's (Anthropic), which the reader table shows.
 - One of the two records readers of the E20 pull request (MiniMax M3 through Factory Droid) quoted a wrong digest for the last line of its packet manifest. The packet and its 13-entry manifest were intact, and the worker's own tool output holds the correct line; its APPROVED verdict stands. From this entry on, the lead compares each return's quoted first and last manifest lines with the packet manifest by script at intake.
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E22, boxes S2-T13#10 and S2-T28#22
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `20ea63ba` (main, holding entry E21) |
+| Commits read | `3175cca8` (head of pull request 208, squashed as `42fcc37a`), `b8de5bcc` (head of pull request 206, squashed as `2b7a2da7`) |
+| Scope | Records only. It appends entry E22 to the slice S2 gate record above, ticks with dated lines the TASKS.md boxes S2-T13#10 and S2-T28#22, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md one note on the rejecting third reader of pull request 206. It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E22
+
+| Entry | What ran | Result |
+|---|---|---|
+| E22a (C-P4, TST-165; box S2-T13#10, the third box of the S2-TSKIP gate-path update, read as amended by [decision 0145](docs/decisions/0145-tender-pin-box-reads-under-the-built-pick-up.md) option A: "any tender pin in the main cache is read only through the pinned pick-up of decision 0084 item 3; missing, corrupt or mismatched pinned bytes refuse and never become pending") | Two readers each read one frozen packet (3 entries: the heads, the full diff `67114df0..3175cca8` and the lead's rulings file for the box) in its own clean clone of `3175cca8` | Both returned APPROVED with the box CONFIRMED. Each read the amended words character for character against the TASKS.md amendment line and the Status line of decision 0145, and traced every clause to code and to the six tests decision 0145 names: `test_pinned_tender_missing_or_malformed_bytes_never_downgrades`, `test_pinned_archive_never_falls_back_to_another_valid_archive`, `test_pickup_refuses_archive_body_terms_mismatch` and `test_present_receipt_and_missing_other_pin_never_become_pending` in `custodian/tests/test_build_own_run.py`, `test_pickup_compares_both_awarded_readings_to_main_intake` in `custodian/tests/test_assembly_tenders.py` and `test_index_and_every_read_verify` in `custodian/tests/test_public_snapshots.py`. Neither found a clause without code and test, or a test asserting the opposite. The refusal `own_run_pickup_unbuilt` occurs only in documents, not in code |
+| E22b (C-P4, TST-165; box S2-T28#22, the box of the decision 0064 item 22 amendment, read as amended by [decision 0144](docs/decisions/0144-accident-byte-bound-from-observed-export-sizes.md) option A: the byte bound comes "from the lead's observed, hashed export sizes, cross-checked by the publisher's metadata record counts", and the box is ticked after two readers of other makers approve the change that records the six year spans) | Two readers each read one frozen packet (3 entries: the heads, the full diff `67114df0..b8de5bcc` and the lead's rulings file for the box) in its own clean clone of `b8de5bcc` | Both returned APPROVED. Each found the six spans in `custodian/publicdata/review/s2_t29_sources.yaml` equal to the lead's observed sizes in document 04, with minimum equal to maximum for every year; the four tests of `custodian/tests/test_accident_spans_committed.py` read the committed file through the shared reader, refuse a size one byte over or under, refuse an unlisted year before any request, and keep the `accident` registry row's skip reason. No registry row and no code changed. The live read stays with S2-T29 box 11 under decision 0098 item 5 |
+
+The readers of each box are of makers other than the lead's (Anthropic), who wrote the packets, and the builder's (OpenAI) of the S2-T28#22 change; S2-T13#10's change holds documents only:
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T13#10 | Google Gemini 3.1 Pro through Factory Droid | 05:08:54 on 1 Dec | APPROVED, `CONFIRMED`, no finding |
+| S2-T13#10 | Moonshot Kimi K3 through Factory Droid | 05:09:13 on 1 Dec | APPROVED, `CONFIRMED`, no finding; three notes, each marked by the reader as not a defect: abbreviated hashes in the packet's heads file, a hard-wrapped quotation in decision 0145, and the receipt plant of `test_index_and_every_read_verify` editing the index row rather than the receipt file, which still asserts the disagreement family the box names |
+| S2-T28#22 | Moonshot Kimi K3 through Factory Droid | 04:51:53 on 1 Dec | APPROVED, no finding |
+| S2-T28#22 | MiniMax M3 through Factory Droid | 05:12:41 on 1 Dec | APPROVED, no blocking finding; three observations, each marked by the reader as not a defect |
+
+- The lead verified each packet manifest in each reader's clone after its return, 3 of 3 entries, and each clone's tracked tree unchanged at its read commit.
+- A third reader of the S2-T28#22 change (Google Gemini 3.1 Pro through Factory Droid, finished 04:53:39 on 1 Dec) returned REJECTED on `b8de5bcc` with one finding: the new test writes the publisher's public export address as a literal. That address is the public endpoint already in the committed source registry for the `accident` row, which is attribution. The verdict is kept as returned, and this entry appends a note of it to OPEN_ITEMS.md.
+
+### State of the checklist rows after E22
+
+| Row | State at `20ea63ba` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E22 moves S2-T13#10 and S2-T28#22 from the path to proven by receipt. The lanes stand at 31 path, 29 background, 24 after the final go-live, 0 open and 66 proven by receipt, of 150 |
