@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-24 (task S2-P85); different-maker review and acceptance remain pending |
+| Status | Accepted by the owner, 2026-12-01 ("Accept decision 0108 as written", relayed by the advisor at 04:28 Qatar), on two different-maker reviews, S2-D0108.rv1g (Google Gemini 3.1 Pro through Factory Droid) and S2-D0108.rv1k (Moonshot Kimi K3 through Factory Droid), which each APPROVED this record's text at commit `0fa079f5` (blob `d71763f3`, unchanged since); proposed 2026-11-24 (task S2-P85) |
 | Date | 2026-11-24 |
 | Scope | TASKS.md S2-T39 acceptance criterion 3; document 03 section 7.3's `fdi_projects` row; `investment_crosswalk.load_crosswalk` |
 | Amends | Nothing until accepted. Clarifies the crosswalk placement under [decision 0026](0026-public-sources-used-in-full-locally.md) item 5 and [decision 0034](0034-licence-questions-of-public-sources-are-answered-at-a-go-live.md) item 2 |

@@ -57102,3 +57102,16 @@ Two readers of other makers read the box, each in its own clean clone of `831b37
 | Row | State at `831b37a0` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E20 moves S2-T06#7 from the path to proven by receipt. The lanes stand at 33 path, 29 background, 24 after the final go-live, 0 open and 64 proven by receipt, of 150 |
+
+## Decision 0108 accepted by the owner — 2026-12-01
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `67114df0` (main, holding entry E20 above) |
+| Scope | Records only. Decision 0108's Status line is set to accepted on its unchanged text; the decisions index of docs/README.md; one dated line under S2-T39 of TASKS.md; one dated update under OI-182 in OPEN_ITEMS.md; one addition to the S2 box census. No box is ticked and no lane changes. |
+
+- **Decision 0108:** accepted by the owner on 2026-12-01 ("Accept decision 0108 as written"). Different-maker reviews: S2-D0108.rv1g (Google Gemini 3.1 Pro through Factory Droid) and S2-D0108.rv1k (Moonshot Kimi K3 through Factory Droid) each APPROVED the record at `0fa079f5`; its blob `d71763f3` is unchanged on this base (`git ls-tree` on both commits). Item 4 stays as reviewed.
+- **S2-T39#3:** the box was ticked by entry E17; decision 0108 is now the accepted authority of its criterion. The TASKS.md line and the census addition record that once each; the census counts are those of the entry E20 addition (33 path, 29 background, 24 after the final go-live, 0 open, 64 proven by receipt, of 150).
+- **OI-182:** the dated update names entry E17 (E17a reproduction, E17b re-pin, E17c placement with its SHA-256, E17e planted name-derived key refused) as the real mapping review that decision 0108 item 4 waits for. It does not change the item's state or its route.
+- **Checks on this head:** `python3 scripts/check_docs.py` OK; `python3 scripts/check_tree.py` OK; `cmp AGENTS.md CLAUDE.md` equal; no added bare run of eight or eleven digits.
