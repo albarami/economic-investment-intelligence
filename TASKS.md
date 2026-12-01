@@ -810,6 +810,7 @@ Open question to settle in your plan with options: where the archive persists so
 - Requirements: PUB-01 to PUB-16 of document 04 (search each); AGENTS.md rules 3, 5, 7, 10, 13, 14, 19 and 37;
   decisions 0023 item 12, 0026 and 0034.
 - Amendment ([decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 22): [ ] the lead confirms the byte bound of the accident table from the publisher's metadata, no bound invented, and the live build reads it, activated through S2-T29's amendment of 2026-11-16 (OI-309).
+- Amendment ([decision 0144](docs/decisions/0144-accident-byte-bound-from-observed-export-sizes.md), option A, accepted by the owner on 2026-12-01): in the box above, "from the publisher's metadata" reads "from the lead's observed, hashed export sizes, cross-checked by the publisher's metadata record counts". The box stays on the S2 path and is ticked only after two readers of other makers approve the change that records the six year spans; the live read stays with S2-T29 box 11 under [decision 0098](docs/decisions/0098-s2-sources-follow-their-first-field-reader.md) item 5.
 - Delivery: Standard; personas: principal public-data engineer (builder); strict public-data and provenance reviewer
   (reviewer); status in progress: unblocked rows, listing and partition mechanisms merged in pull request 82; the accident metadata-derived bound and live acquisition remain open (OI-309). Train S2-11 (pull request 111) carries the task's reconciliation records; this status line grants no slice-gate approval.
 
