@@ -57064,3 +57064,83 @@ Two readers of other makers read each box, each in its own clean clone of `0fa07
 | Row | State at `0fa079f5` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E19 moves S2-T10#7 and S2-T14#9 from the path to proven by receipt. The lanes stand at 34 path, 29 background, 24 after the final go-live, 0 open and 63 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E20, box S2-T06#7
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `831b37a0` (main, holding entry E19) |
+| Commits read | `10553e7e` (the places-stage run), `fdf33afe` (the audited assembly), `831b37a0` (main) |
+| Scope | Records only. It appends entry E20 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T06#7, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md two non-blocking lines from the box readers and the state of the places build's completeness flag. It changes no earlier row, code, test or figure value, and it copies no place name, identifier, coordinate, key or host name. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E20
+
+| Entry | What ran | Result |
+|---|---|---|
+| E20a (C-P4, TST-165; box S2-T06#7: "the map's real business points come only from the public places data and public listings that document 04 registers, each with its source and licence, among them the places of `places_fsq`, with the date of the release used, and `pub_place` points pass the display threshold") — the places stage on real data | The lead's own shell ran the public build's places stage once, on `10553e7e` (the squash of pull request 192), from 00:04:36 to 02:43:03 Qatar on 1 Dec, exit 0, 9505 s, peak memory about 8.4 GB. No worker ran it | `report.json` (SHA-256 `9b8e06976ff03ca7a969f2a50b1b3ec9bcc1d25096c4ed484f41253f42af2836`): outcome returned, no line failed or refused. `pub_place.jsonl` (SHA-256 `b41fe9eee10a71d484402ee88ead950e9944ffae0a0d8bca7741d3cf9565105d`): 24,918 rows, `source_release` 2026-10-21.0 on every row, licence empty on none, seven provider licence texts matching the committed attribution table. `build_report.json` (SHA-256 `5525bd1d365f0838f763af941cf8892986a41e6a501892c2a235b27b12549df1`): 10,878 rows shown, each present in `pub_place.jsonl`; lowest confidence among them 0.7000, none below the display threshold `CONFIDENCE_MIN` 0.7000 of `places/display.py` |
+| E20b — the places of `places_fsq` in the same run | The same run's in-memory `places_fsq` result, read from `report.json` | 34,039 listings shown, every one with source `places_fsq`, one release 2025-02-06, one licence (Apache 2.0) and the caveat key `open_listings_incomplete`; the selected release receipt is the one of E20c |
+| E20c — the table `pub_place_fsq` in the audited assembly | The lead read `assembly/fsq.json`, written on 30 Nov at 12:11 Qatar by the full assembly of the last full S2 audit on `fdf33afe` (SHA-256 `88d7691bb2235bb668c2d52e1c0b417c341ac8e2c1e5be62cae67b50ef431f85`) | Method `public-assembly.fsq` version 1, release 2025-02-06; its source chain entry `places_fsq/copy` (publisher Foursquare, licence Apache-2.0, basis dataset, retrieved 2026-11-25) carries the receipt SHA-256 `f4c4e3a4a4c6e7c477694b45f06dcacfa008583640cf3003099b595c181e100d`, the same receipt the run of E20a selected. 40,207 rows, `source_release` 2025-02-06 and licence "Apache License, Version 2.0" on every row. Between `fdf33afe` and `10553e7e` the only change to the `places_fsq` writer paths is the added `places_fsq/stage_input.py`, which feeds the places stage and not this table |
+
+Two readers of other makers read the box, each in its own clean clone of `831b37a0`, both given one frozen packet of counts, release dates, licence texts and hashes (5 entries), with no place name, identifier or coordinate. Neither is of the lead's maker (Anthropic), who ran and wrote the receipts, or of the places-stage change's builder (OpenAI):
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T06#7 | Google Gemini 3.1 Pro through Factory Droid | 03:04:43 on 1 Dec | APPROVED, `BOX S2-T06#7: CONFIRMED`, no finding |
+| S2-T06#7 | Moonshot Kimi K3 through Factory Droid | 03:05:04 on 1 Dec | APPROVED, `BOX S2-T06#7: CONFIRMED`; two findings, each not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+
+- The lead verified the packet manifest in each reader's clone after its return, 5 of 5 entries, and both trees unchanged.
+- The readers named the tests at `831b37a0` that hold the clauses: `custodian/tests/test_places_display.py::test_threshold_shows_seven_tenths_and_hides_the_step_below` (the threshold), `custodian/tests/test_places_build.py::test_kept_row_carries_provider_licence_and_confidence` (provider, licence and release on each `pub_place` row) and `custodian/tests/test_places_fsq_breaks.py::test_one_kept_place_carries_the_hand_written_table_fields` (release and licence on each `pub_place_fsq` row).
+- Rows not shown but at or above 0.7 (18 of them) are hidden by the duplicate rule or, inside a showcase area, by a verification status other than `verified_open`; both readers found this consistent with `_shown` in `places/display.py`.
+- The build report's `complete` is false: the census comparison is pending and duplicate pairs are unresolved. Both readers found that neither reason bears on this box; the flag stays with the open boxes of S2-T06.
+- The Kimi reader's two findings are scope notes. The stage's duplicate count (4,781) and the assembly's (4,774) cover different row sets, so the stage can show more listings than the assembly counts eligible. And `place_points.json` holds every kept `places_ovt` row because it is the index for resolving reviewed entries, not the map's business-points layer. This entry appends both to OPEN_ITEMS.md without editing an earlier line.
+
+### State of the checklist rows after E20
+
+| Row | State at `831b37a0` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E20 moves S2-T06#7 from the path to proven by receipt. The lanes stand at 33 path, 29 background, 24 after the final go-live, 0 open and 64 proven by receipt, of 150 |
+
+
+## S2-T28N22.b1 — accepted accident export byte spans
+
+Base commit: `b999ae63f5b12d127b73e5b0aef248d2c4d7fdb2`. Candidate delivered as an
+uncommitted patch because `git add` exited 128 with a read-only index. No candidate
+commit is claimed; the lead must commit the unchanged patch before independent review.
+Builder persona: senior public-data pipeline engineer. Strict self-review persona:
+strict-reviewer; independent different-maker review remains with the lead.
+
+Source: document 04 section 2 records the lead's publisher year-export reading on
+2026-11-17, its exact accepted byte spans, counts and export hashes. Only the six
+reviewed spans and their comment change in the review YAML. The ordinary registry
+skip remains unchanged; no live accident read or release is proved. TASKS.md stays
+unchanged under decision 0098 item 5.
+
+Environment: offline, provider unused, TMPDIR confined to the workspace output
+folder, UV_OFFLINE=1; no network, generated world or random seed. Intake test seed
+17 is fixed. Tests use invented byte bodies and a fake transport.
+
+Commands and real exits:
+
+- `uv run --locked python -m pytest custodian/tests/test_accident_spans_committed.py -q -p no:cacheprovider`: red-first exit 1, three failures and one pass; candidate and final exit 0, four passes. Initial s1/s3 refuse at partitions.py:148; s2 fails at its accepted-state assertion.
+- The same new-test command with `-k s1`: p1 exit 1 at the exact-span assertion for a changed maximum. With `-k "s1 or s3"`: p2 exit 1 for the missing year, including the reader's own unconfirmed-bound refusal. Each saved-candidate `cmp` exits 0; full new-test command after each restoration exits 0, four passes.
+- `python3 scripts/check_docs.py`: p3 exit 1 at the identifier-shaped-number check after removing underscores from the 2020 span; restored exit 0.
+- `uv run --locked python -m pytest custodian/tests/test_partitions_survivors_1.py custodian/tests/test_partitions_survivors_2.py custodian/tests/test_publicdata_partitions_survivors.py custodian/tests/test_publicdata_unblocked_round2.py custodian/tests/test_assembly_intake.py custodian/tests/test_source_completeness_skipped_absence.py -q -p no:cacheprovider`: exit 0, 113 passed.
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py -k ordinary_registry -q -p no:cacheprovider`: exit 0, one passed and 295 deselected by the required selector.
+- `uv run --locked ruff check .`: initial exit 1, two builder-owned RUF043 findings in the new test; both corrected to raw regex literals, final exit 0, all checks passed.
+- `uv run --locked ruff format --check .`: exit 0, all files already formatted.
+- `uv run --locked mypy`: exit 0, no issues in 544 source files.
+- `python3 scripts/check_docs.py`: final exit 0.
+- `python3 scripts/check_tree.py`: exit 0, eight rules checked.
+
+Skills applied: project-orientation reused existing loader, intake and reader;
+task-standards fixed the engineer and strict self-review roles; test-driven-development
+rules proved the three intended failures before changing the input; sanad-provenance
+rules retained the supplied retrieval date, counts and hashes; spec-to-code-compliance
+rules checked the documented activation boundary against the unchanged registry;
+github-flow used the brief's read-only-index patch fallback; verification-before-completion
+rules required real exits and restoration comparisons; muhasabah-gate separated offline
+proof from the unproved live read and independent approval. No production guard or
+existing test was changed.

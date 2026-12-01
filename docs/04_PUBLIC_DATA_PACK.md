@@ -139,10 +139,24 @@ minimum and maximum counts follow the active portal convention. The lead confirm
 metadata again when fetching; retrieval hashes belong to the local receipts.
 
 The accident partition implementation plans year exports from a hashed aggregate response
-and checks their counts against the hashed catalogue total. Activation remains blocked by
-`partition_byte_bound_unconfirmed`: ruling L-707 K1 defers activation to S2-T29, after
-S2-T25 supplies the shared bounded transport reader and the lead supplies live partition
-byte spans. This task invents no bound and copies no reader. Its nationality and birth-year attributes stay
+and checks their counts against the hashed catalogue total. The lead's live reading of
+the publisher's year exports, retrieved 2026-11-17,
+returned byte-identical bodies in two runs. The accepted spans have minimum equal to
+maximum at each observed export size: 2020, 54,014,005 bytes, 137,333 records,
+SHA-256 `692a7b19808465e0d95af9f791208d221b6222a20a6bbe0f376ca98c4be5e73e`;
+2021, 76,036,699 bytes, 193,392 records,
+SHA-256 `242a7462854420f472312f2439d39c35e96ab52aa4302741e19a4f4add22c94a`;
+2022, 83,790,020 bytes, 213,421 records,
+SHA-256 `3db737c9962c04f98399365421fe21e082c3698d8b532cbe3278c458ed9d4027`;
+2023, 79,959,910 bytes, 203,611 records,
+SHA-256 `e32e303825abef2309c5ca7fb746f6098dee284917dec21ae9187f1ebee534ef`;
+2024, 84,361,091 bytes, 214,684 records,
+SHA-256 `6fec47063e2ce9b897a05bac1c2476d24e8ee9dc73433d361409d487259679a4`;
+2025, 14,966,214 bytes, 38,059 records,
+SHA-256 `cf295a1bb3f24a9b26c8d692dcd5cae8b2fbd70053307d89ff473c0a6c1a7644`.
+The registry row keeps `partition_byte_bound_unconfirmed` until S2-T29 box 11
+activates the live read through the shared bounded reader (decision 0098 item 5).
+This task invents no bound and copies no reader. Its nationality and birth-year attributes stay
 Public on the source’s own geography and categories, never joined to synthetic records,
 used to segment worker, residence or company records, or combined with protected figures.
 No release table or card consumes them here; later use needs the lead’s ruling. The existing
