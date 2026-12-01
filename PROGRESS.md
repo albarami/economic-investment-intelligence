@@ -57267,3 +57267,107 @@ lead's real-data coverage-bar reading remain owed.
   own workspace, not from the change; on the clean tree the unchanged guard
   passes. No acceptance box is ticked here: two readers of other makers are
   owed first.
+
+
+### S2-T08N5.b1 — coverage uses the closed frame zone contract
+
+- Builder persona: principal public-data engineer; self-review persona: strict reviewer. Independent different-maker reviews remain with the lead.
+- Base commit: `4eb1ba7d4b30e9fb40f4d8a683d8bce763755b4d`. Git staging refused with exit 128 because the index is read-only; no candidate commit exists. Deliverable: `.overnight/OUT/S2-T08N5.b1.patch`, checksum in its `.sha256` sidecar, and `commit-message.txt` for the lead to commit unchanged.
+- PUB-82: production passes the frame schema to the optional keyword-only zone contract. The default still checks the row declaration. Selection order, receipt validation and refusal reasons are unchanged. The registry and historical test match main bytes; frame constant and TASKS.md are unchanged.
+- Evidence: `.overnight/OUT/proof.log` and named raw logs. Red first: z1 fails at its ZONE assertion, z4 passes. Six focused cases pass after implementation. Four isolated scratch plants each fail at the named assertion, compare equal after restoration and pass again. An initial plant harness substitution failed before execution; corrected without counting it as a behaviour red.
+- Environment: offline execution, TMPDIR under `.overnight/OUT/tmp`; invented fixtures only, no explicit test seed (quiet pytest suppresses the automatic seed header). No real-data reading or network acquisition. Test counts and command exits follow.
+- Required focused suite: 261 passed, exit 0. Related-file sweep: 875 passed, exit 0. Registry baseline: 7 passed, exit 0. Mypy: 547 source files, exit 0. Tree check: 8 rules, exit 0. Restored-file diff against main: empty, exit 0.
+- Lint and format initially fail on disposable test files; after those files are removed, unchanged lint and format checks exit 0. Documentation checking exits 1: first on disposable test files, then on raw evidence logs and a pre-existing launcher log; complete outputs retained, no checker changed, no green documentation claim. See `.overnight/ALERT.md`.
+- Skills: project-orientation reused the existing production gatherer; task-standards set the public-data engineer and strict reviewer personas; test-driven-development equivalent rules proved the named red before implementation; sanad-provenance bound claims to logs and kept real-source values out; spec-to-code-compliance lens matched PUB-82 and the single changed sentence to the production call; verification-before-completion equivalent rules ran the required suites and plants; github-flow retained task scope and used the read-only-index patch fallback; strict-reviewer checked the refusal and default-path constraints; muhasabah-gate kept the failed documentation check and real-data limits explicit.
+- Not proved: real-data audit reading of the coverage bar, independent approval and acceptance-box closure. No box is ticked.
+
+Command evidence (real exit codes, in execution order; repeated plant runs retained):
+
+```text
+red-first exit=1
+green exit=0
+p1: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z1 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.69s
+p1-cmp: cmp .overnight/OUT/p1.saved custodian/src/eii_custodian/publicdata/assembly_reports.py
+exit=0; last=(empty)
+p1-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.55s
+plant harness first run exit=1: p2 substitution assertion at verify.py:23; formatter split expression; no behaviour-red claimed. Corrected substitution to formatted source.
+p1: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z1 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.77s
+p1-cmp: cmp .overnight/OUT/p1.saved custodian/src/eii_custodian/publicdata/assembly_reports.py
+exit=0; last=(empty)
+p1-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.56s
+p2: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z6 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.19s
+p2-cmp: cmp .overnight/OUT/p2.saved custodian/src/eii_custodian/publicdata/gate_report.py
+exit=0; last=(empty)
+p2-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.60s
+p3: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z5 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.19s
+p3-cmp: cmp .overnight/OUT/p3.saved custodian/src/eii_custodian/publicdata/frame/layers.py
+exit=0; last=(empty)
+p3-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.62s
+p4: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z2 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.57s
+p4-cmp: cmp .overnight/OUT/p4.saved custodian/src/eii_custodian/publicdata/gate_report.py
+exit=0; last=(empty)
+p4-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.58s
+scratch-p1: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z1 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.89s
+scratch-p1-cmp: cmp .overnight/OUT/p1.saved custodian/src/eii_custodian/publicdata/assembly_reports.py
+exit=0; last=(empty)
+scratch-p1-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.73s
+scratch-p2: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z6 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.18s
+scratch-p2-cmp: cmp .overnight/OUT/p2.saved custodian/src/eii_custodian/publicdata/gate_report.py
+exit=0; last=(empty)
+scratch-p2-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.72s
+scratch-p3: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z5 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.19s
+scratch-p3-cmp: cmp .overnight/OUT/p3.saved custodian/src/eii_custodian/publicdata/frame/layers.py
+exit=0; last=(empty)
+scratch-p3-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.81s
+scratch-p4: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k z2 -q -p no:cacheprovider
+exit=1; last=1 failed, 5 deselected in 0.60s
+scratch-p4-cmp: cmp .overnight/OUT/p4.saved custodian/src/eii_custodian/publicdata/gate_report.py
+exit=0; last=(empty)
+scratch-p4-restored: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider
+exit=0; last=6 passed in 1.76s
+selected: uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py custodian/tests/test_gate_records.py custodian/tests/test_gate_records_survivors.py custodian/tests/test_assembly_reports.py custodian/tests/test_publicdata_registry.py custodian/tests/test_citation_page_not_served.py custodian/tests/test_source_completeness.py -q -p no:cacheprovider
+exit=0; last=261 passed in 71.14s (0:01:11)
+ad-hoc uv run --locked ruff check . exit=1: import ordering and scratch/harness Python files; fixed imports, removed disposable scratch after proof, preserved harnesses as .py.txt.
+git add scoped files exit=128: .git/index.lock read-only file system; patch fallback selected, no commit attempted after staging refusal.
+git diff --check exit=0; cmp AGENTS.md CLAUDE.md exit=0.
+mypy-independent exit=0
+python3 scripts/check_docs.py exit=1
+python3 scripts/check_tree.py exit=0
+related: uv run --locked python -m pytest $(git grep -l 'coverage_geography\|census_zone_sector' -- custodian/tests) -q -p no:cacheprovider
+exit=0; last=875 passed in 257.84s (0:04:17)
+restored-diff: git diff dea7a4ef -- custodian/publicdata/sources.yaml custodian/tests/test_citation_page_not_served.py
+exit=0; last=(empty)
+ruff: uv run --locked ruff check .
+exit=1; last=[*] 469 fixable with `--fix`.
+format: uv run --locked ruff format --check .
+exit=1; last=119 files would be reformatted, 1206 files already formatted
+mypy: uv run --locked mypy
+exit=0; last=Success: no issues found in 547 source files
+docs: python3 scripts/check_docs.py
+exit=1; last=checked 8756 text files, 187 Markdown files: 399 failure(s)
+tree: python3 scripts/check_tree.py
+exit=0; last=checked 8 rules: OK
+registry-baseline: uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q
+exit=0; last=7 passed in 0.66s
+uv run --locked ruff check . (after temp cleanup) exit=0
+uv run --locked ruff format --check . (after temp cleanup) exit=0
+python3 scripts/check_docs.py (after temp cleanup) exit=1
+```
+
+Evidence command detail: red-first was `uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k 'z1 or z4' -q -p no:cacheprovider`, exit 1, last line `1 failed, 1 passed, 4 deselected in 1.41s`; the post-change command was `uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider`, exit 0, last line `6 passed in 2.17s`. Formatter application `uv run --locked ruff format custodian/tests/test_coverage_zone_contract.py custodian/src/eii_custodian/publicdata/gate_report.py` exited 0; the later single-test-file formatter application exited 0. Final `git diff --check` exited 0. The supplemental unchanged mypy command exited 0 with `Success: no issues found in 547 source files`; supplemental tree check exited 0 with `checked 8 rules: OK`. Documentation failure summaries are retained in the raw logs, including the post-cleanup summary `checked 1476 text files, 187 Markdown files: 324 failure(s)`; no inherited-suite waiver is claimed.

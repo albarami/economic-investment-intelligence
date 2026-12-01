@@ -23,7 +23,7 @@ from .confirm_s2_t19 import Binding, bind
 from .draw import EligibleFigures, Figure, reviewer_sheet
 from .fetch.bounded import file_hash
 from .fetch.registry import COLLECTED_FAMILIES
-from .frame.layers import ZONE_SHARE_COLUMNS
+from .frame.layers import SCHEMAS, ZONE_SHARE_COLUMNS
 from .gate_report import ConfirmationEvidence
 from .registers.contracts import REGISTRY_KEYS
 from .singles.families import _kind_ok
@@ -921,7 +921,10 @@ def gather_audit(build: Production) -> dict[str, Any]:
         "completeness": complete,
         "terms": terms_rows,
         "coverage": coverage_geography(
-            build.entries, build.receipts, ZONE_SHARE_COLUMNS
+            build.entries,
+            build.receipts,
+            ZONE_SHARE_COLUMNS,
+            zone_columns=SCHEMAS["census_zone_sector"],
         ),
         "oi03": oi03,
         "confirmations": confirmations(

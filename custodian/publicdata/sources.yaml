@@ -1172,9 +1172,7 @@ sources:
     commit_allowed: false
     release_tables: ["pub_census_zone"]
     caveat_keys: []
-    columns:
-      - {name: "Total_Economic_active___15", type: "integer"}
-      - {name: "Private", type: "integer"}
+    columns: []
     row_count_min: null
     row_count_max: null
     reconciliation: "none"

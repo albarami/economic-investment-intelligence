@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path, PurePosixPath
@@ -72,11 +72,14 @@ def coverage_geography(
     entries: Sequence[Entry],
     receipts: Mapping[str, Mapping[str, object]],
     share_columns: set[str] | frozenset[str],
+    *,
+    zone_columns: Iterable[str] | None = None,
 ) -> dict[str, str]:
     """PUB-82/MTH-39 order; caller passes the frame's existing share columns.
 
     A nonempty total/private column contract is required for a zone. District
     population cannot supply a private-employer share and never wins this order.
+    An explicit zone contract overrides the row declaration; otherwise it is used.
     Terms have no bearing on the geography selection.
     """
     used = {row.source_id: row for row in entries if in_use(row, receipts)}
@@ -84,7 +87,12 @@ def coverage_geography(
     if (
         zone is not None
         and share_columns
-        and share_columns <= dict(zone.columns).keys()
+        and share_columns
+        <= (
+            dict(zone.columns).keys()
+            if zone_columns is None
+            else frozenset(zone_columns)
+        )
     ):
         return {"geography": "ZONE", "row": zone.key, "reason": ""}
     municipality = used.get("pop_muni")
