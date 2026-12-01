@@ -256,12 +256,12 @@
     },
     {
       "key": "gis_boundaries",
-      "outcome": "absent",
+      "outcome": "registered_not_fetched",
       "review_ref": "S2-T19 B2; LR-G1 to LR-G14, LR-P1 to LR-P13, LR-T4 to LR-T16; LA-2",
       "terms_words": "terms to be read",
       "terms_read_on": "2026-11-15",
       "licence_basis": "owner_decision",
-      "skip_reason": "direct_url_unconfirmed",
+      "skip_reason": "",
       "retrieved_utc": null,
       "sha256": null,
       "note": "Structure declaration only; no live fetch by this builder. "

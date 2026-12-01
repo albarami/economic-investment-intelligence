@@ -189,6 +189,30 @@ sources:
           - {name: STREET_NO, esri_type: esriFieldTypeSmallInteger}
           - {name: BUILDING_NO, esri_type: esriFieldTypeSmallInteger}
           - {name: SHAPE, esri_type: esriFieldTypeGeometry}
+  # Service metadata read on 2026-12-01 without sign-in.
+  gis_boundaries:
+    layers:
+      - service_path: /server/rest/services/Vector/ZonesA/MapServer
+        layer_id: 0
+        layer_name: Zones
+        geometry: polygon
+        page_limit: 1000
+        fields:
+          - {name: ZONE_KEY, esri_type: esriFieldTypeInteger}
+          - {name: ZONE_NO, esri_type: esriFieldTypeSmallInteger}
+          - {name: SOURCE, esri_type: esriFieldTypeDouble}
+          - {name: RELIABLE, esri_type: esriFieldTypeDouble}
+          - {name: STARTDATE, esri_type: esriFieldTypeDate}
+          - {name: ENDDATE, esri_type: esriFieldTypeDate}
+          - {name: ENAME, esri_type: esriFieldTypeString}
+          - {name: ANAME, esri_type: esriFieldTypeString}
+          - {name: KEY_NO, esri_type: esriFieldTypeDouble}
+          - {name: SHAPE, esri_type: esriFieldTypeGeometry}
+          - {name: MUNICIPAL_CODE, esri_type: esriFieldTypeString}
+          - {name: ZONENO_A, esri_type: esriFieldTypeString}
+          - {name: SHAPE.AREA, esri_type: esriFieldTypeDouble}
+          - {name: SHAPE.LEN, esri_type: esriFieldTypeDouble}
+          - {name: ZONENO_AR, esri_type: esriFieldTypeSmallInteger}
   gis_context:
     layers:
       - service_path: /server/rest/services/Vector/ROADFlowlnA/MapServer
