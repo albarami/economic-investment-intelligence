@@ -19,11 +19,12 @@ Most items still owed are records, a test, or a small diagnostic change whose fi
 
 ## Decision
 
-1. **What this record carries.** Only the identities in the table whose route is `CARRIED`. Identities closed by a merged fix, moved by TST-168, carried by decision 0098 or excepted by another accepted decision are listed for completeness and are not changed by this record.
+1. **What this record carries.** Only the identities in the table whose route is `CARRIED`. Identities closed by a merged fix, moved by TST-168 or excepted by another accepted decision are listed for completeness and are not changed by this record.
 2. **Where each goes.** Each carried identity goes to the task named in its row:
    - an item whose first consumer is a slice S2 task, or a small records, test or diagnostic change, goes to S3-T11 and is closed before the slice S3 gate, the first public launch;
    - an item whose first consumer is a task of slice S3 stays on that task's path;
    - an item whose first consumer is a task of slice S4 or later runs in the background before that task starts, ordered by the earliest slice that needs it;
+   - an item whose first consumer is work that decision 0098 has already placed outside the slice S2 path goes with that work: an item of the S2-T13 tender boxes 6 and 7 to S7-T09, and an item of the S2-T48 company-web boxes to the after-go-live company-web field-review seat. Decision 0098 names those boxes, not these items; this record carries the items;
    - an item no slice needs goes to **ENHANCEMENT BACKLOG** of document 14, word for word.
 3. **S3-T11 takes the S2 items.** The goal of S3-T11 also covers the slice S2 identities this record sends to it. Its criteria apply to them unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task.
 4. **How the S2 gate counts them.** Under TST-280, as this record amends it for slice S2, a carried identity is excluded from the open-item closure condition of TST-168 for slice S2 only. The S2 gate record lists each carried identity with its destination task and lane. A carried identity is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line naming this record and its destination.
@@ -46,7 +47,7 @@ The routes come from four read-only readers of other makers and the lead's check
 
 ## Carry table
 
-Counts: 167 identities. Carried by this record: 136 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 1; background before slice S4 4, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 5, closed by a merged fix 8, excepted by decision 0064 1.
+Counts: 167 identities. Carried by this record: 141 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 1; background before slice S4 4, S5 2, S7 3 and S11 1; to the after-go-live company-web field-review seat of decision 0098 3; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, closed by a merged fix 8, excepted by decision 0064 1.
 
 | Identity | Route | Destination | Lane |
 |---|---|---|---|
@@ -203,11 +204,11 @@ Counts: 167 identities. Carried by this record: 136 (to S3-T11 before the slice 
 | PO-S2-98 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | PO-S2-99 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | PO-S2-100 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-354 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
-| OI-355 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
-| OI-356 | CARRIED by decision 0098 | after-go-live company-web field-review seat (S2-T48) | as decision 0098 |
-| OI-370 | CARRIED by decision 0098 | S7-T09 (S2-T13#6/#7) | as decision 0098 |
-| OI-383 | CARRIED by decision 0098 | S7-T09 (S2-T13#6/#7) | as decision 0098 |
+| OI-354 | CARRIED | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-355 | CARRIED | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-356 | CARRIED | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-370 | CARRIED | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
+| OI-383 | CARRIED | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
 | OI-361 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | OI-363 | CLOSED by a merged fix | commit `86e9f865`, pull request 158 | — |
 | OI-367 | CLOSED by a merged fix | commit `7ef9dc96`, pull request 112 | — |
