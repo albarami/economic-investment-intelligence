@@ -62,7 +62,10 @@ and are reported to the owner directly; this record carries none of them.
 Measured by the lead with this rule on the same receipt, shell only and with no
 file changed: the C41 window becomes 2020-Q3 to 2025-Q4, twenty-two past values,
 contiguous; the 2024 and 2025 kept deals rise to the order of the earlier years;
-`share_fields_inconsistent` falls to a small remainder.
+`share_fields_inconsistent` falls to a small remainder. The twenty-two quarters
+come from `prop_sales`; the residential-units bulletin still covers 2025-Q3 and
+2025-Q4 only and is unchanged, since `forecast_window` reads the quarters that
+hold a kept deal from either bulletin.
 
 Why it is not a loosening: the share count is the only blank field, and it adds
 nothing when the share area and the share value both state the whole property.
