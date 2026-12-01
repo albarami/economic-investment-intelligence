@@ -5,13 +5,13 @@
 | Status | Proposed, 2026-12-01; awaiting a different-maker documents review, then the owner's acceptance |
 | Date | 2026-12-01 |
 | Owner | The owner |
-| Amends | TASKS.md S2-T10, acceptance boxes 1 to 4 (how a carried item is counted); TASKS.md S3-T11 (its goal also takes the slice S2 items this record carries to it). It does not amend TST-168, TST-280, REV-41 or REV-42, decision 0055 or decision 0098. |
+| Amends | TASKS.md S2-T10, acceptance boxes 1 to 4 (how a carried item is counted); TASKS.md S3-T11 (its goal also takes the slice S2 items this record carries to it); document 12 TST-168 and TST-280 and document 14 PLN-32, for slice S2 only: an identity this record carries counts as an item a decision record names as carried, although it is not slow work. It does not amend REV-41 or REV-42, decision 0055 or decision 0098. |
 | Purpose | Let the slice S2 gate count each proposed open item that is still owed as carried, by name, to the first task that consumes it, so that no item is dropped, closed without its fix, or left to hold the first public launch when a later task is its real consumer. |
 | Read first | TASKS.md S2-T10 and S3-T11; document 12 TST-168 and TST-280; document 15 REV-41 and REV-42; document 14 PLN-32 and **ENHANCEMENT BACKLOG**; [decision 0085](0085-the-slice-s2-gate-wording-under-the-slow-work-rule.md); [decision 0098](0098-s2-sources-follow-their-first-field-reader.md) **Box carry ledger** and item 5; `OPEN_ITEMS.md` |
 
 ## Context
 
-TST-168 refuses the slice S2 gate while a proposed open item of the slice is open. It names the routes that keep an item off the closure count: a fix or a REV-42 line inside the slice; a mutation-only item deferred under decision 0055; an item a decision record moves or carries under PLN-32 (TST-280), which at slice S2 includes the **Box carry ledger** and item 5 of decision 0098; and an item raised by a follow-up task's review or a gate re-review, which goes to the next slice's follow-up task.
+TST-168 refuses the slice S2 gate while a proposed open item of the slice is open. It names the routes that keep an item off the closure count: a fix or a REV-42 line inside the slice; a mutation-only item deferred under decision 0055; an item a decision record moves or carries under PLN-32 (TST-280), which at slice S2 includes the **Box carry ledger** and item 5 of decision 0098, and which PLN-32 limits to slow work; and an item raised by a follow-up task's review or a gate re-review, which goes to the next slice's follow-up task.
 
 A census of every slice S2 identity in `OPEN_ITEMS.md` on main, read by eight readers of other makers and joined by the lead, left 167 identities still owed or moved. Four route readers then proposed one route for each, from the files on main; the lead checked each route against its raising line, its cited commit or decision and the task headings. The table below lists every identity with the route the lead took.
 
@@ -26,7 +26,7 @@ Most items still owed are records, a test, or a small diagnostic change whose fi
    - an item whose first consumer is a task of slice S4 or later runs in the background before that task starts, ordered by the earliest slice that needs it;
    - an item no slice needs goes to **ENHANCEMENT BACKLOG** of document 14, word for word.
 3. **S3-T11 takes the S2 items.** The goal of S3-T11 also covers the slice S2 identities this record sends to it. Its criteria apply to them unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task.
-4. **How the S2 gate counts them.** Under TST-280, a carried identity is excluded from the open-item closure condition of TST-168 for slice S2 only. The S2 gate record lists each carried identity with its destination task and lane. A carried identity is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line naming this record and its destination.
+4. **How the S2 gate counts them.** Under TST-280, as this record amends it for slice S2, a carried identity is excluded from the open-item closure condition of TST-168 for slice S2 only. The S2 gate record lists each carried identity with its destination task and lane. A carried identity is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line naming this record and its destination.
 5. **Nothing is weakened.** No criterion, test, plant, bound, hosted check, whole test or review is removed or loosened. Every item keeps its owner role, its evidence and the proof it asks for. A later task that finds an item invalid closes it by its own REV-42 line, reviewed as usual.
 
 ## Options
