@@ -57183,3 +57183,55 @@ The routes came from four read-only route readers of other makers (Moonshot Kimi
 - The E20 **Scope** row says that E20 appends "two non-blocking lines from the box readers and the state of the places build's completeness flag". These are the three OPEN_ITEMS.md lines of **Slice S2 gate record — entry E20 records lines (2026-12-01)**: the NOTE on the completeness flag and the two NON-BLOCKING lines (duplicate scopes of `places_fsq`; what `place_points.json` holds).
 - The E20 sentence before the reader table names the places-stage change's builder as OpenAI. No file of the readers' packet and no record in this repository receipts that maker; it comes from the lead's run log of job S2-T06N7.b1. The readers' independence rests on their makers being other than the lead's (Anthropic), which the reader table shows.
 - One of the two records readers of the E20 pull request (MiniMax M3 through Factory Droid) quoted a wrong digest for the last line of its packet manifest. The packet and its 13-entry manifest were intact, and the worker's own tool output holds the correct line; its APPROVED verdict stands. From this entry on, the lead compares each return's quoted first and last manifest lines with the packet manifest by script at intake.
+
+## S2-T35N1.b2 — Service-bound restricted GIS replay
+
+Base commit: `dea7a4ef2d165a4580f6a3485bb2038369b5b98b`.
+Candidate commit: recorded in the worker return; if the index is read-only,
+use the unchanged patch and its checksum in the worker evidence directory.
+Builder persona: principal data-quality engineer. Strict self-review persona:
+strict-reviewer; independent different-maker review remains the lead's step.
+Only the boundary-finding recipe now selects its verified receipt service and
+layer. Existing source verification, generic counts and PUB-71 remain intact.
+No case state or expected value is set; TASKS.md and OPEN_ITEMS.md are unchanged.
+
+Evidence: `.overnight/OUT/proof.log`, with individual command outputs beside it.
+Environment: offline provider-free fixture tests, TMPDIR under the worker's
+`.overnight/OUT/tmp`; no real cache read, no network, no seed-dependent draw.
+Red first: the new g1/g2/g3 tests exited 1, four failures: g1 refused
+`source_invalid` at `refuse`; g2/g3 failed their specific reason assertions.
+Required plants p1/p2/p3 each exited 1 at the named test, restored byte comparison
+exited 0, and the restored test exited 0. Additional selector, missing-layer and
+duplicate-layer deletions likewise exited 1, comparison 0 and restoration 0.
+
+Commands and actual exits:
+- Focused new tests plus restricted expectation guards: exit 0, 100 passed.
+- Method-cache tests: exit 0, 9 passed.
+- `uv run --locked ruff check .`: initial exit 1 (new-test imports/raw patterns);
+  corrected exit 0.
+- `uv run --locked ruff format --check .`: initial exit 1 (scratch scripts);
+  corrected exit 0.
+- `uv run --locked mypy`: exit 0, 547 source files.
+- `python3 scripts/check_docs.py`: exit 1, 38 failures in untracked overnight
+  evidence and temporary symlinks, including inherited provisioning evidence.
+  The checker is unchanged; this is an unresolved workspace-check limitation.
+- `python3 scripts/check_tree.py`: exit 0, 8 rules.
+
+Skills applied: project-orientation reused existing receipt and count helpers;
+task-standards fixed the two personas; test-driven-development established
+behavioural red before code; sanad-provenance bound counts to verified lineage;
+spec-to-code-compliance checked the recipe-only routing and unchanged cases;
+sharp-edges covered malformed, empty and duplicate selectors/layers;
+property-based-testing generated malformed layer suffixes;
+dimensional-analysis kept feature counts per layer; github-flow kept one scoped
+candidate for the lead's commit/review handoff; verification-before-completion
+recorded actual exits and restoration comparisons; muhasabah-gate retained the
+failed documentation check and unproved real-data findings explicitly.
+- Final new-file rerun after lint-only edits: exit 0, 17 passed.
+- `git add` for the three scoped files: exit 128, read-only index. No commit
+  exists for this candidate; the lead applies the complete patch unchanged.
+  Patch: `.overnight/OUT/S2-T35N1.b2.patch`; checksum in its `.sha256` sidecar.
+- Final documentation rerun: exit 1, 80 failures after further temporary test
+  artifacts; same evidence/provisioning-path family, not a green check.
+- Final tree rerun: exit 0, 8 rules. Documentation validation remains blocked
+  pending a clean lead-owned validation context; no checker exclusion was added.
