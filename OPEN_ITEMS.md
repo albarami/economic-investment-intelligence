@@ -1715,6 +1715,7 @@
 - NEEDED BY: the tasks owning the crosswalks and the cards that display mapped geography.
 
 - UPDATE 2026-11-24, S2-P85 (proposed decision 0108): the needed reviewed crosswalk rows stay in the uncommitted cache review folder after the lead's review, whose PROGRESS.md record binds their file hash; the committed file stays schema-only. This supersedes the storage wording above and in the later carry row, without closing OI-182 or claiming real mappings.
+- UPDATE 2026-12-01, decision 0108 accepted by the owner: the real mapping review that decision 0108 item 4 waits for is complete. It is entry E17 of the slice S2 gate record in PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-01: entry E17, box S2-T39#3**: the lead reproduced the reviewed crosswalk byte for byte (E17a), re-pinned only the target hash of its `place_key` rows (E17b), placed the file in the uncommitted cache review folder with its SHA-256 bound in that entry (E17c), and a planted name-derived key was refused (E17e); two readers of other makers approved. This line records that review and does not change OI-182's state or its route for the cards that display mapped geography.
 
 ## OI-183 — Mutation-sweep pass over the merged-task survivors (with S2-T11, S2-T15)
 
