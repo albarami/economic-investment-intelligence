@@ -1,4 +1,4 @@
-"""Tracked absence caveats for the sixteen skipped registry rows.
+"""Tracked absence caveats for the fifteen skipped registry rows.
 
 The invented row that has a skip reason and no caveat still fails
 ``source_absence_reason_missing`` in
@@ -36,7 +36,6 @@ _ABSENT = (
         "not_required_part_decision_0090",
         "bldg_ovt_part_not_required",
     ),
-    ("gis_boundaries", "schema_unconfirmed", "gis_schema_unconfirmed"),
     ("gis_imagery_history", "schema_unconfirmed", "gis_schema_unconfirmed"),
     (
         "insurance_tables",
@@ -127,7 +126,7 @@ def tracked_absence_record() -> list[dict[str, str]]:
     )
 
 
-def test_sixteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
+def test_fifteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
     """Each skipped row names one catalogue caveat and is not missing its absence."""
     contracts = (_ROOT / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     catalogue = catalogue_caveat_keys(contracts)

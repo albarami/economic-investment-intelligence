@@ -184,7 +184,7 @@ def test_exact_block_and_metadata():
         assert entry.terms_words and entry.terms_read_on
         assert entry.skip_reason in {"", "schema_unconfirmed"}
         assert not entry.commit_allowed
-        if entry.key in {"gis_boundaries", "gis_imagery_history"}:
+        if entry.key == "gis_imagery_history":
             assert approve(entry.url).ok and entry.layer is None
             assert entry.skip_reason == "schema_unconfirmed"
         else:
@@ -707,7 +707,6 @@ def test_confirmation_matches_registered_not_fetched_states():
         assert row["retrieved_utc"] is None and row["sha256"] is None
         for field in ("terms_words", "terms_read_on", "licence_basis", "skip_reason"):
             if field == "skip_reason" and entry.key in {
-                "gis_boundaries",
                 "gis_imagery_history",
             }:
                 # Preserve the earlier confirmation as history; S2-T29 only confirms URLs.
@@ -1199,7 +1198,7 @@ def test_chain_pin_round_trips_a_computed_digest(tmp_path):
 
 
 def test_absent_layer_can_explicitly_be_null(tmp_path):
-    row = next(row for row in _block() if row["key"] == "gis_boundaries")
+    row = next(row for row in _block() if row["key"] == "gis_imagery_history")
     row["layer"] = None
     path = tmp_path / "registry.yaml"
     path.write_text(yaml.safe_dump({"sources": [row]}))
@@ -1221,7 +1220,7 @@ def test_survey_period_field_is_declared_even_before_bounds_are_read():
 
 def test_a_paged_layer_omits_its_layer_only_for_a_technical_reason(tmp_path):
     """J17(a): a plant with any other skip reason cannot omit the layer."""
-    row = next(row for row in _block() if row["key"] == "gis_boundaries")
+    row = next(row for row in _block() if row["key"] == "gis_imagery_history")
     row.pop("layer", None)
     row["skip_reason"] = "invented_gap"
     path = tmp_path / "registry.yaml"

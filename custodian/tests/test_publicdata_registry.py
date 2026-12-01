@@ -360,7 +360,7 @@ LAYER_IDS = {
     "census_district_pop": 0,
     "bnd_zone_2020": 0,
     "bnd_district_2020": 12,
-    # S2-T19 B2 / LA-2: exact layer declarations, with two absent paths.
+    # S2-T19 B2 / LA-2: exact layer declarations, with one absent path.
     "gis_land_price": 0,
     "gis_rail": 2,
     "gis_phcc": 1,
@@ -370,7 +370,7 @@ LAYER_IDS = {
     "gis_parcels": 0,
     "gis_poi_comm": 0,
     "gis_context": 0,
-    "gis_boundaries": None,
+    "gis_boundaries": 0,
     "gis_imagery_history": None,
 }
 
@@ -1250,7 +1250,6 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         "fc_register",
         "bldg_3dglobfp",
         "bldg_wsf3d",
-        "gis_boundaries",
         "gis_imagery_history",
         "tenders_pub",
         "worldpop_qat_agesex",

@@ -34,6 +34,7 @@ COUNTS = {
     "census_zone_lab": ("labor_gathering", "Small_gathering"),
     "census_district_pop": ("POP2020",),
 }
+ZONE_SHARE_COLUMNS = frozenset(COUNTS["census_zone_sector"][index] for index in (0, 4))
 NUMERIC = (int, float, Decimal)
 COMMON = {"OBJECTID": (int,), "Shape__Area": NUMERIC, "Shape__Length": NUMERIC}
 ZONE = {"ZONE_NO": (int,), "MUNICIPAL_CODE": (str,), **COMMON}

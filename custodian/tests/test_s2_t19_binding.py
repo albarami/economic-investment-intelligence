@@ -24,7 +24,7 @@ REVIEW = Path("custodian/publicdata/review")
 REGISTRATIONS = json.loads((REVIEW / "s2_t19_confirmation.yaml").read_text())["sources"]
 ENTRIES = load_registry()
 CONFIRMATION = load_confirmation(REVIEW / "s2_t13_confirmation.yaml")
-SKIPS = ("gis_boundaries", "gis_imagery_history")
+SKIPS = ("gis_imagery_history",)
 KEY = REGISTRATIONS[0]["key"]
 
 
@@ -110,7 +110,7 @@ def state(evidence, entries, receipts):
 
 
 @pytest.mark.parametrize(
-    "tender_receipt,bound,pending", [(False, 71, 1), (True, 72, 0)]
+    "tender_receipt,bound,pending", [(False, 72, 1), (True, 73, 0)]
 )
 def test_contract(tmp_path, monkeypatch, tender_receipt, bound, pending):
     args = inputs(tender_receipt)
@@ -119,7 +119,7 @@ def test_contract(tmp_path, monkeypatch, tender_receipt, bound, pending):
     assert evidence.checks["confirmed"] is True
     assert evidence.details["counts"] == {
         "receipt_bound": bound,
-        "skip_field": 2,
+        "skip_field": 1,
         "own_run_pending": pending,
         "refused": 0,
     }
