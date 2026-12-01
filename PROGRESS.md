@@ -57564,3 +57564,40 @@ The readers are of makers other than the lead's (Anthropic), who wrote the packe
 | Row | State at `585b01b5` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E23 moves S2-T08#4 from the path to proven by receipt. The lanes stand at 30 path, 29 background, 24 after the final go-live, 0 open and 67 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E24, box S2-T19#3
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `34b80e42` (main, holding entry E23) |
+| Commits read | `585b01b5` (merged main after train S2-54, pull request 214, which registered the zone boundary layer as `7510e0bd`) |
+| Scope | Records only. It appends entry E24 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T19#3, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends one correction line to entry E23. It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E24
+
+| Entry | What ran | Result |
+|---|---|---|
+| E24 (C-P4, TST-165; box S2-T19#3: "each layer of the GIS centre is read with no sign-in, and a planted layer that answers with a sign-in or token demand is recorded as unavailable and loads nothing") | (1) The lead's real read of the last unread paged layer. In a clean clone of `585b01b5`, after a locked environment sync that exited 0, one script called `run_build` of `eii_custodian.publicdata.fetch.build` with the single registry row `gis_boundaries`, the production transport and an empty scratch cache. It made three requests through the transport. The row's outcome line is `PASS gis_boundaries`, and no line reports a token or sign-in demand; the fetcher's `_token_demand` check runs on the layer metadata, the count answer and every page. It stored one body (sha256 prefix `13538e22`) with a receipt dated 2026-12-01. The script's only FAIL line is the whole-build heights check, which needs the building table that a one-row build never fetches. (2) The lead's holdings lookup on the real index for the other paged layers. It printed the layer key, the sha256 prefix and the retrieval date of each dated payload, and no host, address, path or row count. (3) Two readers each read one frozen packet (manifest prefix `fef8c8c4`) in their own clean clone of `585b01b5`. | Both readers returned BOX S2-T19#3: CONFIRMED, with no finding. Every paged GIS layer of the registry has a dated payload held from 23 to 26 November 2026, or the lead's dated read of 1 December 2026. The transport adds an authorization header only for one archive host of another task, so no credential is sent to the GIS centre. The three planted cases of `custodian/tests/test_gis_paged.py`, a token answer, code 498 without the word and a sign-in message without a token code, each assert the exact `unavailable` check and an empty cache. The GIS rows that are not paged layers keep their own paths: the imagery history under decision 0079's dated snapshot lane, and the geocoding locator, which is citation-only today under PUB-07. |
+
+The readers are of makers other than the lead's (Anthropic), who wrote the packet and ran the read, and the builder's (OpenAI).
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T19#3 | Moonshot Kimi K3.1 Pro through Factory Droid | 10:39:36 on 1 Dec | CONFIRMED, no finding |
+| S2-T19#3 | Google Gemini 3.1 Pro through Factory Droid | 10:42:14 on 1 Dec | CONFIRMED, no finding |
+
+- The same packet also asked about box S2-T19#1. The two readers differ on it, so it stays open, and no third reading of the same packet is bought. The next box 1 packet follows the locator's dated, hashed snapshot of S2-T27 box 9 and states the own-run state of the tender source under decision 0084.
+- No second audit or build ran for this entry.
+
+### Correction to entry E23
+
+Correction to E23's reading row: the reading also printed one boolean, `gather_audit_call_has_zone_contract True`, and each compared row's declared-column count, `declared_columns 0`. Read "labels, reasons and the selection digest only" as those items plus the two row lines' declared-column counts. No figure value was printed. Entry E23 itself is kept unchanged.
+
+### State of the checklist rows after E24
+
+| Row | State at `34b80e42` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E24 moves S2-T19#3 from the path to proven by receipt. The lanes stand at 29 path, 29 background, 24 after the final go-live, 0 open and 68 proven by receipt, of 150 |
