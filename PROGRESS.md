@@ -57157,3 +57157,87 @@ existing test was changed.
 - **S2-T39#3:** the box was ticked by entry E17; decision 0108 is now the accepted authority of its criterion. The TASKS.md line and the census addition record that once each; the census counts are those of the entry E20 addition (33 path, 29 background, 24 after the final go-live, 0 open, 64 proven by receipt, of 150).
 - **OI-182:** the dated update names entry E17 (E17a reproduction, E17b re-pin, E17c placement with its SHA-256, E17e planted name-derived key refused) as the real mapping review that decision 0108 item 4 waits for. It does not change the item's state or its route.
 - **Checks on this head:** `python3 scripts/check_docs.py` OK; `python3 scripts/check_tree.py` OK; `cmp AGENTS.md CLAUDE.md` equal; no added bare run of eight or eleven digits.
+
+
+## S2-T08 — zone coverage share contract, offline build handoff
+
+Job: S2-T08N4.b2. Base commit:
+`2b7a2da747a1588d4de5e7f147599e0c40df72c2`.
+Commit: unavailable because the index is read-only; the authorized complete
+patch and commit message are handed to the lead. Status: BLOCKED on the
+unchanged documentation guard's worker-support-file findings, not on the code.
+No acceptance box is ticked.
+
+Principal public-data engineer; strict-reviewer self-review persona. The frame's
+`ZONE_SHARE_COLUMNS` derives the total/private pair from its existing schema;
+production passes it, and the registry declares both integer counts. PUB-82's
+selection order and every refusal remain unchanged. The historical registry
+test asserts exactly the new pair and restores only that row's old columns;
+its digest and every pre-existing assertion remain unchanged.
+
+Environment: offline, UV_OFFLINE=1, Python 3.14.6, uv 0.11.31; TMPDIR under
+`.overnight/OUT/tmp`. No world build or generated seed; the existing invented
+production context uses its fixed seed. No real-data audit or network call.
+
+Commands and real exits (full evidence: `.overnight/OUT/proof.log`):
+
+- New coverage test file: valid red-first exit 1, z1 and z4 assertion failures,
+  z2/z3 pass and z5 not collected until implementation; candidate exit 0, five
+  passes. An earlier fixture error was corrected before production edits and
+  is explicitly excluded from the red evidence.
+- Scratch plants p1 to p4: each final red exit 1 at its named assertion,
+  restored comparison exit 0, restored tests exit 0. An intermediate p1 text
+  matcher missed the formatted call and exited 0; the corrected matcher proved
+  the required red without a candidate change.
+- `uv run --locked python -m pytest custodian/tests/test_gate_records.py custodian/tests/test_gate_records_survivors.py custodian/tests/test_assembly_reports.py custodian/tests/test_publicdata_registry.py custodian/tests/test_frame_census.py custodian/tests/test_source_completeness.py -q -p no:cacheprovider`: exit 0, 392 passed.
+- Every test file returned by the census-row search: exit 0, 876 passed; full
+  expanded command is recorded in proof.log. The matching fixture module is
+  imported by tests, not collected as a test file.
+- `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q`: exit 0, seven passed.
+- `uv run --locked ruff check .`: initial exit 1 included temporary helper and
+  scratch artifacts plus one new-test iterable-concatenation finding; after
+  removing own temporary execution artifacts and fixing that finding, exit 0.
+- `uv run --locked ruff format --check .`: initial exit 1; applied the formatter
+  to changed Python files and removed own scratch artifacts; final exit 0.
+- `uv run --locked mypy`: exit 0, no issues in 547 source files.
+- `python3 scripts/check_docs.py`: initial exit 1 included own scratch duplicate
+  definitions and raw-log paths; after cleanup/masked readable logs, baseline
+  and candidate each exit 1 with exactly the same thirteen failure lines in
+  incoming worker support files. Their owner is the lead's worker setup.
+  No incoming file or guard was edited; ALERT.md records the blocker.
+- `python3 scripts/check_tree.py`: exit 0, eight rules checked.
+- `git add -N custodian/tests/test_coverage_zone_contract.py`: exit 128,
+  read-only index; used the brief's patch fallback, with no commit or push.
+
+Skills applied: project-orientation reused existing schema and fixtures;
+task-standards fixed the principal engineer and strict reviewer roles;
+test-driven-development rules proved the intended assertions red first;
+sanad-provenance traced names to schema and claims to logs;
+spec-to-code-compliance rules mapped PUB-82 to production selection;
+github-flow used the authorized patch fallback; review-receiving rules kept
+the historical-test exception narrow; verification-before-completion rules
+required checks and byte-restored plants; muhasabah-gate prevents claiming a
+green documentation guard or a real-data audit. Independent readers and the
+lead's real-data coverage-bar reading remain owed.
+
+### S2-T08 box 4 — lead intake of the handed-off patch (2026-12-01)
+
+- The builder's patch (SHA-256 prefix `e4a250b1`) was applied unchanged to a
+  clean branch at main `ebd1c7ce` for every file except `PROGRESS.md`, whose
+  builder block above was appended after main's last line because main had
+  grown since the builder's base `2b7a2da7`.
+- The registry and historical-guard files hash the same as the change proven
+  beforehand on a disposable clone of the builder's base (prefixes `19032b92`
+  and `61ebd38f`).
+- Lead checks on this clean tree, offline, 2026-12-01 Qatar: `python3
+  scripts/check_docs.py` exit 0 (1464 text files, 183 Markdown);
+  `python3 scripts/check_tree.py` exit 0; `pytest` over
+  `test_coverage_zone_contract.py`, `test_citation_page_not_served.py`,
+  `test_assembly_reports.py`, `test_publicdata_registry.py` and
+  `test_gate_records.py` exit 0, 175 passed; `ruff check .` exit 0;
+  `ruff format --check .` exit 0; `mypy` exit 0 (547 source files);
+  `AGENTS.md` and `CLAUDE.md` byte-identical.
+- The builder's documentation-guard failures came from packet files in its
+  own workspace, not from the change; on the clean tree the unchanged guard
+  passes. No acceptance box is ticked here: two readers of other makers are
+  owed first.

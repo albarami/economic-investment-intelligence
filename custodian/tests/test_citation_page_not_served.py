@@ -469,6 +469,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1, key
         assert matches[0]["reconciliation"] == "none", key
         matches[0]["reconciliation"] = "open"
+    zone = [row for row in rows if row["key"] == "census_zone_sector"]
+    assert len(zone) == 1
+    assert zone[0]["columns"] == [
+        {"name": "Total_Economic_active___15", "type": "integer"},
+        {"name": "Private", "type": "integer"},
+    ]
     restored = [
         {
             field: value
@@ -480,6 +486,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
                     caveat_keys=[],
                 )
                 if item["key"] == ROW
+                else dict(item, columns=[])
+                if item["key"] == "census_zone_sector"
                 else dict(item, basis_note=P86_BASE_BASIS_NOTE)
                 if item["key"] == P86_ROW
                 else dict(item, row_count_min=1162, row_count_max=1162)
