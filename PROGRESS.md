@@ -57371,3 +57371,25 @@ python3 scripts/check_docs.py (after temp cleanup) exit=1
 ```
 
 Evidence command detail: red-first was `uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -k 'z1 or z4' -q -p no:cacheprovider`, exit 1, last line `1 failed, 1 passed, 4 deselected in 1.41s`; the post-change command was `uv run --locked python -m pytest custodian/tests/test_coverage_zone_contract.py -q -p no:cacheprovider`, exit 0, last line `6 passed in 2.17s`. Formatter application `uv run --locked ruff format custodian/tests/test_coverage_zone_contract.py custodian/src/eii_custodian/publicdata/gate_report.py` exited 0; the later single-test-file formatter application exited 0. Final `git diff --check` exited 0. The supplemental unchanged mypy command exited 0 with `Success: no issues found in 547 source files`; supplemental tree check exited 0 with `checked 8 rules: OK`. Documentation failure summaries are retained in the raw logs, including the post-cleanup summary `checked 1476 text files, 187 Markdown files: 324 failure(s)`; no inherited-suite waiver is claimed.
+
+## S2-T08N5 — lead checks, two reviews and the join onto main
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Candidate | `383f3c6a` (the builder's patch `S2-T08N5.b1`, committed unchanged by the lead on `4eb1ba7d`) |
+| Joined head | `383f3c6a` merged with main `20ea63ba`, then this records commit |
+| Scope | Records only: the lead's checks, the two reviews and the join. No code or test changes in this commit. |
+
+- Supersession note (rule 38, earlier lines unchanged): the builder block of `S2-T08N5.b1` above says no candidate commit exists; that was true in the builder's read-only workspace. The lead committed the builder's patch unchanged as `383f3c6a16fb14532a53392b3c0056d51b665dcc`. It supersedes the `S2-T08N4.b2` approach (`950a281f588706feefe9c8f8e090489ee4da6e94`), which declared the two columns on the registry row and changed the historical test. In `383f3c6a`, `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py` are byte-identical to `dea7a4ef2d165a4580f6a3485bb2038369b5b98b`; the zone contract comes from the frame's closed schema instead.
+- Red first, observed by the lead before the build: the earlier candidate's new tests, with the registry row restored to main, fail. Test `test_z1_production_zone` fails at its ZONE assertion (the production path gives MUNICIPALITY with `zone_row_without_share_columns`), and test `test_z4_registry_contract` fails; 2 failed, 3 passed.
+- Lead checks on a clean checkout of `383f3c6a`: `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0; `uv run --locked ruff check .` exit 0; `uv run --locked ruff format --check .` exit 0; `uv run --locked mypy` exit 0; pytest over the brief's test list and every test file that names `coverage_geography` or `census_zone_sector` exit 0, 968 passed.
+- Reviews, each on the same frozen packet in its own clean clone of `383f3c6a`, makers other than the lead (Anthropic) and the builder (OpenAI):
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Moonshot Kimi K3.1 Pro through Factory Droid | 07:16:11 on 1 Dec | APPROVED, no finding |
+| Google Gemini 4 Carbon through Factory Droid | 07:27:43 on 1 Dec | APPROVED; one NON-BLOCKING finding about the ledger, answered by the supersession note above |
+
+- Join: main moved from `dea7a4ef` to `20ea63ba` by a documents-only merge that touches `OPEN_ITEMS.md`, `docs/README.md` and one decision record, none of them changed by the candidate. The merge applied without conflict; for each of the six changed files the added and removed lines against the new base equal those of `383f3c6a` against `dea7a4ef` (scripted comparison, six of six equal). No difference was forced by the join.
+- This branch replaces pull request #209, whose head carried the superseded approach. No acceptance box is ticked here: box S2-T08#4 closes on a gate record entry after merge and the real-data reading of the coverage bar.
