@@ -271,7 +271,7 @@ def test_gis_hold_and_premature_removal(tmp_path):
     from eii_custodian.publicdata.fetch.registry import RegistryError, registry_path
 
     document = yaml.safe_load(registry_path().read_text())
-    for key in ("gis_boundaries", "gis_imagery_history"):
+    for key in ("gis_imagery_history",):
         row = next(r for r in document["sources"] if r["key"] == key)
         assert row["skip_reason"] == "schema_unconfirmed"
         assert row["url"].startswith("https://services.gisqatar.org.qa/")

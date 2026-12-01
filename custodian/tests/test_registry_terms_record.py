@@ -196,7 +196,7 @@ def test_planted_gis_reading_change_is_detected() -> None:
 
 
 def test_gis_terms_build_records_advisory_without_request(tmp_path: Path) -> None:
-    committed = next(e for e in load_registry() if e.key == "gis_boundaries")
+    committed = next(e for e in load_registry() if e.key == "gis_imagery_history")
     # Real terms URL, invented source addresses and cache; no live transport.
     entry = replace(
         committed,
@@ -222,7 +222,7 @@ def test_gis_terms_build_records_advisory_without_request(tmp_path: Path) -> Non
     assert seen == []
     assert outcome.failure is None
     advisory = (
-        "TERMS gis_boundaries not read: host www.gisqatar.org.qa "
+        "TERMS gis_imagery_history not read: host www.gisqatar.org.qa "
         "is not on the allow-list (https://www.gisqatar.org.qa/ar/home)"
     )
     assert [line for line in outcome.lines if line.startswith("TERMS ")] == [advisory]
@@ -230,7 +230,7 @@ def test_gis_terms_build_records_advisory_without_request(tmp_path: Path) -> Non
     assert log["terms"] == []
     assert log["terms_attempts"] == [
         {
-            "key": "gis_boundaries",
+            "key": "gis_imagery_history",
             "terms_url": GIS_TERMS_READING["terms_url"],
             "terms_attempted_utc": "2026-11-27T00:00:00Z",
             "terms_unread_reason": "host_not_allow_listed",

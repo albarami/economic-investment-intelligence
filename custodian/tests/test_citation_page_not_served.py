@@ -448,6 +448,28 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     for field, value in GRAV_REVIEWED.items():
         assert gravity[0][field] == value
     gravity[0].update(GRAV_BASE)
+    from custodian.tests.test_gis_boundaries_registered import COLUMNS
+
+    boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
+    reviewed = {
+        "title_en": "ZonesA",
+        "nightly_live_fetch": True,
+        "caveat_keys": [],
+        "columns": [{"name": name, "type": kind} for name, kind in COLUMNS],
+        "skip_reason": "",
+        "layer": 0,
+        "basis_note": "Zone boundary polygons; 15 of 19 published fields kept from the service metadata read on 2026-12-01 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.",
+    }
+    assert {key: boundaries[key] for key in reviewed} == reviewed
+    boundaries.update(
+        title_en="gis_boundaries",
+        nightly_live_fetch=False,
+        caveat_keys=["gis_schema_unconfirmed"],
+        columns=[],
+        skip_reason="schema_unconfirmed",
+    )
+    del boundaries["layer"]
+    del boundaries["basis_note"]
     rows = [
         dict(
             item,
