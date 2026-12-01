@@ -567,3 +567,16 @@ Entry E20 of the slice S2 gate record in PROGRESS.md proves S2-T06#7 by the lead
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 64 |
 | total | 150 |
+
+## Addition, 2026-12-01: decision 0108 accepted
+
+Decision 0108, accepted by the owner on 2026-12-01, is the authority of the criterion of S2-T39#3, which entry E17 proved by receipt. The entry for S2-T39#3 keeps the lane that the entry E17 addition gave it, and every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 33 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 64 |
+| total | 150 |
