@@ -13,7 +13,7 @@
 
 TST-168 refuses the slice S2 gate while a proposed open item of the slice is open. It names the routes that keep an item off the closure count: a fix or a REV-42 line inside the slice; a mutation-only item deferred under decision 0055; an item a decision record moves or carries under PLN-32 (TST-280), which at slice S2 includes the **Box carry ledger** and item 5 of decision 0098, and which PLN-32 limits to slow work; and an item raised by a follow-up task's review or a gate re-review, which goes to the next slice's follow-up task.
 
-A census of every slice S2 identity in `OPEN_ITEMS.md` on main, read by eight readers of other makers and joined by the lead, left 167 identities still owed or moved. Four route readers then proposed one route for each, from the files on main; the lead checked each route against its raising line, its cited commit or decision and the task headings. The table below lists every identity with the route the lead took.
+A census of every slice S2 identity in `OPEN_ITEMS.md` on main, read by eight readers of other makers and joined by the lead, left 167 identities to route. Four route readers then proposed one route for each, from the files on main; the lead checked each route against its raising line, its cited commit or decision and the task headings. The table below lists every identity with the route the lead took. OI-186, OI-187 and OI-190 each hold a line closing them on 2026-11-20 under decision 0074 and later lines on main that hold them again for the gate; the later lines govern, so they are carried. OI-432 has one line on main, which records it closed by a merged documents change; it is listed as closed.
 
 Most items still owed are records, a test, or a small diagnostic change whose first consumer is the slice S2 follow-up work itself or a task of a later slice. None of them is a privacy, security or number defect that the first public launch needs closed; each keeps its full text, evidence and needed proof in `OPEN_ITEMS.md`.
 
@@ -27,7 +27,7 @@ Most items still owed are records, a test, or a small diagnostic change whose fi
    - an item no slice needs goes to **ENHANCEMENT BACKLOG** of document 14, word for word.
 3. **S3-T11 takes the S2 items.** The goal of S3-T11 also covers the slice S2 identities this record sends to it. Its criteria apply to them unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task.
 4. **How the S2 gate counts them.** Under TST-280, as this record amends it for slice S2, a carried identity is excluded from the open-item closure condition of TST-168 for slice S2 only. The S2 gate record lists each carried identity with its destination task and lane. A carried identity is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line naming this record and its destination.
-5. **Nothing is weakened.** No criterion, test, plant, bound, hosted check, whole test or review is removed or loosened. Every item keeps its owner role, its evidence and the proof it asks for. A later task that finds an item invalid closes it by its own REV-42 line, reviewed as usual.
+5. **Nothing is weakened.** Apart from the counting amendment named in the Amends line and item 4, no criterion, test, plant, bound, hosted check, whole test or review is removed or loosened. Every item keeps its owner role, its evidence and the proof it asks for. A later task that finds an item invalid closes it by its own REV-42 line, reviewed as usual.
 
 ## Options
 
@@ -46,7 +46,7 @@ The routes come from four read-only readers of other makers and the lead's check
 
 ## Carry table
 
-Counts: 167 identities. Carried by this record: 139 (to S3-T11 before the slice S3 gate 127; to a slice S3 task's path 2; background before slice S4 5, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 4, closed by a merged fix 6, excepted by decision 0064 1.
+Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 2; background before slice S4 5, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 4, closed by a merged fix 7, excepted by decision 0064 1.
 
 | Identity | Route | Destination | Lane |
 |---|---|---|---|
@@ -133,7 +133,6 @@ Counts: 167 identities. Carried by this record: 139 (to S3-T11 before the slice 
 | OI-426 | CARRIED | S3-T11 | before the slice S3 gate |
 | OI-428 | CARRIED | S3-T11 | before the slice S3 gate |
 | OI-431 | CARRIED | S3-T11 | before the slice S3 gate |
-| OI-432 | CARRIED | S3-T11 | before the slice S3 gate |
 | OI-434 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-22 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-23 | CARRIED | S3-T11 | before the slice S3 gate |
@@ -213,6 +212,7 @@ Counts: 167 identities. Carried by this record: 139 (to S3-T11 before the slice 
 | OI-361 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | OI-363 | CLOSED by a merged fix | commit `86e9f865`, pull request 158 | — |
 | OI-367 | CLOSED by a merged fix | commit `7ef9dc96`, pull request 112 | — |
+| OI-432 | CLOSED by a merged fix | commit `b6c283d5`, pull request 186 | — |
 | PO-S2-20 | CLOSED by a merged fix | commit `79b8a13f`, pull request 52 | — |
 | PO-S2-83 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | PO-S2-91 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
