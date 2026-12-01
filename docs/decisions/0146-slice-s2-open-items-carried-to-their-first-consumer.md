@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-01; awaiting a different-maker documents review, then the owner's acceptance |
+| Status | Accepted by the owner, 2026-12-01, option A ("Accept option A and record the named carries", relayed by the advisor at 06:08 Qatar); option B is not taken; each carried identity's `OPEN_ITEMS.md` entry gains the dated line of item 4 in the same pull request; proposed 2026-12-01 |
 | Date | 2026-12-01 |
 | Owner | The owner |
 | Amends | TASKS.md S2-T10, acceptance boxes 1 to 4 (how a carried item is counted); TASKS.md S3-T11 (its goal also takes the slice S2 items this record carries to it); document 12 TST-168 and TST-280 and document 14 PLN-32, for slice S2 only: an identity this record carries counts as an item a decision record names as carried, although it is not slow work. It does not amend REV-41 or REV-42, decision 0055 or decision 0098. |
