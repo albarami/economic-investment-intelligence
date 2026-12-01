@@ -57235,3 +57235,22 @@ failed documentation check and unproved real-data findings explicitly.
   artifacts; same evidence/provisioning-path family, not a green check.
 - Final tree rerun: exit 0, 8 rules. Documentation validation remains blocked
   pending a clean lead-owned validation context; no checker exclusion was added.
+
+## S2-T35N1 — lead checks, two reviews and the join onto main
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Candidate | `c943d860` (the builder's patch, committed unchanged by the lead on `dea7a4ef`) |
+| Joined head | the builder's commit cherry-picked onto `20ea63ba`, then this records commit |
+| Scope | Records only: the lead's checks, the two reviews and the join. No code or test changes in this commit. |
+
+- Lead checks on a clean checkout of `c943d860`: `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0; `uv run --locked ruff check .` exit 0; `uv run --locked ruff format --check .` exit 0; `uv run --locked mypy` exit 0; pytest over the brief's test list exit 0, 109 passed. Red first on the base: the new test file against `dea7a4ef` fails, 16 failed and 1 passed. Plant: with the service check removed alone, 4 failed and 13 passed; restored, green.
+- Reviews, each on the same frozen packet (3 entries) in its own clean clone of `c943d860`, makers other than the lead (Anthropic) and the builder (OpenAI):
+
+| Reader | Finished (Qatar) | Verdict |
+|---|---|---|
+| Moonshot Kimi K3 through Factory Droid | 07:09:25 on 1 Dec | APPROVED; one NON-BLOCKING finding, recorded in OPEN_ITEMS.md |
+| Google Gemini 3.1 Pro through Factory Droid | 07:06:04 on 1 Dec | APPROVED, no finding |
+
+- Join: main moved from `dea7a4ef` to `20ea63ba` by a documents-only merge. The cherry-pick applied without conflict; for each of the three changed files the added and removed lines against the new base equal those of `c943d860` against `dea7a4ef` (scripted comparison, three of three equal). No difference was forced by the join.
