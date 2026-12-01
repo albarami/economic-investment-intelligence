@@ -57064,3 +57064,41 @@ Two readers of other makers read each box, each in its own clean clone of `0fa07
 | Row | State at `0fa079f5` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E19 moves S2-T10#7 and S2-T14#9 from the path to proven by receipt. The lanes stand at 34 path, 29 background, 24 after the final go-live, 0 open and 63 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E20, box S2-T06#7
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `831b37a0` (main, holding entry E19) |
+| Commits read | `10553e7e` (the places-stage run), `fdf33afe` (the audited assembly), `831b37a0` (main) |
+| Scope | Records only. It appends entry E20 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T06#7, appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), and appends to OPEN_ITEMS.md two non-blocking lines from the box readers and the state of the places build's completeness flag. It changes no earlier row, code, test or figure value, and it copies no place name, identifier, coordinate, key or host name. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E20
+
+| Entry | What ran | Result |
+|---|---|---|
+| E20a (C-P4, TST-165; box S2-T06#7: "the map's real business points come only from the public places data and public listings that document 04 registers, each with its source and licence, among them the places of `places_fsq`, with the date of the release used, and `pub_place` points pass the display threshold") — the places stage on real data | The lead's own shell ran the public build's places stage once, on `10553e7e` (the squash of pull request 192), from 00:04:36 to 02:43:03 Qatar on 1 Dec, exit 0, 9505 s, peak memory about 8.4 GB. No worker ran it | `report.json` (SHA-256 `9b8e06976ff03ca7a969f2a50b1b3ec9bcc1d25096c4ed484f41253f42af2836`): outcome returned, no line failed or refused. `pub_place.jsonl` (SHA-256 `b41fe9eee10a71d484402ee88ead950e9944ffae0a0d8bca7741d3cf9565105d`): 24,918 rows, `source_release` 2026-10-21.0 on every row, licence empty on none, seven provider licence texts matching the committed attribution table. `build_report.json` (SHA-256 `5525bd1d365f0838f763af941cf8892986a41e6a501892c2a235b27b12549df1`): 10,878 rows shown, each present in `pub_place.jsonl`; lowest confidence among them 0.7000, none below the display threshold `CONFIDENCE_MIN` 0.7000 of `places/display.py` |
+| E20b — the places of `places_fsq` in the same run | The same run's in-memory `places_fsq` result, read from `report.json` | 34,039 listings shown, every one with source `places_fsq`, one release 2025-02-06, one licence (Apache 2.0) and the caveat key `open_listings_incomplete`; the selected release receipt is the one of E20c |
+| E20c — the table `pub_place_fsq` in the audited assembly | The lead read `assembly/fsq.json`, written on 30 Nov at 12:11 Qatar by the full assembly of the last full S2 audit on `fdf33afe` (SHA-256 `88d7691bb2235bb668c2d52e1c0b417c341ac8e2c1e5be62cae67b50ef431f85`) | Method `public-assembly.fsq` version 1, release 2025-02-06; its source chain entry `places_fsq/copy` (publisher Foursquare, licence Apache-2.0, basis dataset, retrieved 2026-11-25) carries the receipt SHA-256 `f4c4e3a4a4c6e7c477694b45f06dcacfa008583640cf3003099b595c181e100d`, the same receipt the run of E20a selected. 40,207 rows, `source_release` 2025-02-06 and licence "Apache License, Version 2.0" on every row. Between `fdf33afe` and `10553e7e` the only change to the `places_fsq` writer paths is the added `places_fsq/stage_input.py`, which feeds the places stage and not this table |
+
+Two readers of other makers read the box, each in its own clean clone of `831b37a0`, both given one frozen packet of counts, release dates, licence texts and hashes (5 entries), with no place name, identifier or coordinate. Neither is of the lead's maker (Anthropic), who ran and wrote the receipts, or of the places-stage change's builder (OpenAI):
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T06#7 | Google Gemini 3.1 Pro through Factory Droid | 03:04:43 on 1 Dec | APPROVED, `BOX S2-T06#7: CONFIRMED`, no finding |
+| S2-T06#7 | Moonshot Kimi K3 through Factory Droid | 03:05:04 on 1 Dec | APPROVED, `BOX S2-T06#7: CONFIRMED`; two findings, each not a security or privacy breach, a wrong number or changed output, or something other tasks depend on |
+
+- The lead verified the packet manifest in each reader's clone after its return, 5 of 5 entries, and both trees unchanged.
+- The readers named the tests at `831b37a0` that hold the clauses: `custodian/tests/test_places_display.py::test_threshold_shows_seven_tenths_and_hides_the_step_below` (the threshold), `custodian/tests/test_places_build.py::test_kept_row_carries_provider_licence_and_confidence` (provider, licence and release on each `pub_place` row) and `custodian/tests/test_places_fsq_breaks.py::test_one_kept_place_carries_the_hand_written_table_fields` (release and licence on each `pub_place_fsq` row).
+- Rows not shown but at or above 0.7 (18 of them) are hidden by the duplicate rule or, inside a showcase area, by a verification status other than `verified_open`; both readers found this consistent with `_shown` in `places/display.py`.
+- The build report's `complete` is false: the census comparison is pending and duplicate pairs are unresolved. Both readers found that neither reason bears on this box; the flag stays with the open boxes of S2-T06.
+- The Kimi reader's two findings are scope notes. The stage's duplicate count (4,781) and the assembly's (4,774) cover different row sets, so the stage can show more listings than the assembly counts eligible. And `place_points.json` holds every kept `places_ovt` row because it is the index for resolving reviewed entries, not the map's business-points layer. This entry appends both to OPEN_ITEMS.md without editing an earlier line.
+
+### State of the checklist rows after E20
+
+| Row | State at `831b37a0` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E20 moves S2-T06#7 from the path to proven by receipt. The lanes stand at 33 path, 29 background, 24 after the final go-live, 0 open and 64 proven by receipt, of 150 |
