@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-30; awaiting the owner's choice between options A and B, then a different-maker review |
+| Status | Accepted by the owner, 2026-12-01, option A ("Accept decision 0144 option A (use each year's observed, hashed export size as the accident byte bound)", relayed by the advisor at 04:28 Qatar); option B is not taken; the different-maker review of this record and of the change it governs runs on the pull request that carries both; proposed 2026-11-30 |
 | Date | 2026-11-30 |
 | Owner | The owner |
 | Amends | Option A: the wording of the TASKS.md S2-T28 box that begins "Amendment (decision 0064 item 22)", only its phrase "from the publisher's metadata". Option B: decision 0098 item 5, only its sentence on S2-T28#22. |
