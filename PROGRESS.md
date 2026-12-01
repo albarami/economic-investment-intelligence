@@ -57808,9 +57808,9 @@ Computed from the E26 table by the builder's uncommitted comparison script (exit
 
 ### Comparison with `OPEN_ITEMS.md`
 
-On `c1f8dd36`, all 146 identities have entries: 145 have no conflicting latest state declaration and 1 is an exception; none is missing. The comparison uses each identity's latest own state declaration in file order; a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
+On `c1f8dd36`, all 146 identities have entries, none is missing, and none has a latest state that conflicts with decision 0146. The comparison uses each identity's latest own state declaration; a line placed lower in the file does not govern over a later correction of the same identity, and a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
 
-Exception: **OI-227 — CLOSED**. Its latest own state line records closure on 2026-11-23 in train S2-21; decision 0146 still lists it as CARRIED to S3-T11. This record reports the difference and changes neither source.
+OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21 (`65f7b77c`), placed lower in `OPEN_ITEMS.md`, was not upheld: train S2-23 (`ea4a0098`, a descendant of `65f7b77c`) appended an investigation line to the entry keeping TYPE OPEN and recorded the correction in the PROGRESS.md corrections table (the confirming review found the mechanism shown to be possible, not shown to be the cause), and the entry's CARRIED line of 2026-12-01 carries it to S3-T11 under decision 0146 item 4. Its latest own state is CARRIED; there is no exception.
 
 | Identity | Found | Latest own state |
 |---|---|---|
@@ -57837,7 +57837,7 @@ Exception: **OI-227 — CLOSED**. Its latest own state line records closure on 2
 | OI-218 | yes | CARRIED |
 | OI-219 | yes | CARRIED |
 | OI-225 | yes | CARRIED |
-| OI-227 | yes | CLOSED (exception) |
+| OI-227 | yes | CARRIED |
 | OI-232 | yes | CARRIED |
 | OI-233 | yes | CARRIED |
 | OI-277 | yes | CARRIED |
@@ -57998,3 +57998,7 @@ This block leaves these 21 identities as they are in decision 0146 **Carry table
 The builder used the principal release-records engineer persona and strict-reviewer self-review persona; independent approval is still owed. Skills: project-orientation and task-standards scoped this append to the accepted record; sanad-provenance traced the cells to decision 0146; strict-reviewer checked ordered equality; verification-before-completion rules require real command exits; muhasabah-gate checked scope and the reported exception; github-flow kept the change as one reviewable patch. The records-compliance rule compared the listing with its specification. No application code or calculation changed; no seed is used.
 
 Commands in the workspace shell: the uncommitted comparison script exit 0 (comparison and OPEN_ITEMS.md evidence); `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0. The diff against `c1f8dd36` contains only this appended PROGRESS.md block. Git metadata is read-only: branch creation exited 128; the candidate is delivered as a patch for the lead to commit.
+
+### Lead correction of the OI-227 state (records only, before review)
+
+The builder's candidate labelled OI-227 CLOSED as an exception, reading the S2-21 closure line as the latest because it sits lowest in the file. The lead corrected the comparison paragraph, the OI-227 paragraph and its table row to CARRIED, on Git evidence: `65f7b77c` added the S2-21 closure line; `ea4a0098` (train S2-23) appended the investigation line keeping TYPE OPEN and the PROGRESS.md correction row; both are ancestors of `c1f8dd36` (`git merge-base --is-ancestor` exit 0 for each pair); every one of the 146 identities carries its own CARRIED line of 2026-12-01 in `OPEN_ITEMS.md` (lead script, 146 of 146, none missing). Identities, destinations, lanes and every other row are unchanged; the builder's build evidence above is kept as returned. The independent review reads this corrected head.
