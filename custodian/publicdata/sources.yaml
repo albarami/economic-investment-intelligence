@@ -25653,7 +25653,7 @@ sources:
     source_id: gis_boundaries
     slug: ''
     kind: paged_layer
-    title_en: gis_boundaries
+    title_en: ZonesA
     publisher: national GIS centre
     licence_id: "not_stated"
     licence_basis: owner_decision
@@ -25664,15 +25664,47 @@ sources:
     terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
     terms_read_on: '2026-11-27'
     landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/ZonesA/MapServer
-    nightly_live_fetch: false
+    nightly_live_fetch: true
     public_splits: []
     commit_allowed: false
     release_tables: []
-    caveat_keys: [gis_schema_unconfirmed]
-    columns: []
+    caveat_keys: []
+    columns:
+    - name: ZONE_KEY
+      type: integer
+    - name: ZONE_NO
+      type: integer
+    - name: SOURCE
+      type: number
+    - name: RELIABLE
+      type: number
+    - name: STARTDATE
+      type: integer
+    - name: ENDDATE
+      type: integer
+    - name: ENAME
+      type: string
+    - name: ANAME
+      type: string
+    - name: KEY_NO
+      type: number
+    - name: SHAPE
+      type: object
+    - name: MUNICIPAL_CODE
+      type: string
+    - name: ZONENO_A
+      type: string
+    - name: SHAPE.AREA
+      type: number
+    - name: SHAPE.LEN
+      type: number
+    - name: ZONENO_AR
+      type: integer
     reconciliation: none
-    skip_reason: schema_unconfirmed
+    skip_reason: ''
     extension: json
+    layer: 0
+    basis_note: 'Zone boundary polygons; 15 of 19 published fields kept from the service metadata read on 2026-12-01 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.'
   - key: gis_context
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: gis_context

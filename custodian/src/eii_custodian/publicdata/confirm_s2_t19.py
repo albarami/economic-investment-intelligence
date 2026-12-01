@@ -10,7 +10,7 @@ from .fetch.own_run import OWN_RUN_CAVEAT, OWN_RUN_REASON, is_own_run_entry
 from .fetch.registry import Entry
 
 Disposition = Literal["receipt_bound", "skip_field", "own_run_pending", "refused"]
-SKIP_KEYS = frozenset({"gis_boundaries", "gis_imagery_history"})
+SKIP_KEYS = frozenset({"gis_imagery_history"})
 
 
 @dataclass(frozen=True)

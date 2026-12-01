@@ -458,7 +458,7 @@ def test_restricted_gis_verified_bytes_and_truthful_lineage(tmp_path):
     assert local.boundary_finding_counts(parsed) == {0: 0}
     assert chain.licence_id == "not_stated"
     assert chain.release_table is None
-    assert chain.dataset == "gis_boundaries"
+    assert chain.dataset == "ZonesA"
     assert chain.sha256 == digest
     with pytest.raises(ValueError, match=r"^incomplete source chain$"):
         chain.source_chain()

@@ -1690,7 +1690,7 @@ fixture proves each refusal. The caveat keys are the fixed sentences of
 | `places_fsq_fetcher_owned_by_s2_t15` | the `NO_DATA` coverage row for registered `places_fsq` while its fetcher remains the one owned by S2-T15 (decision 0040, Held public tables and their use; decision 0046 item 4); this row emits no `pub_place_fsq` row |
 | `weather_fetcher_owned_by_s2_t14` | the `NO_DATA` coverage row for registered `weather_openmeteo` while its fetcher remains the one owned by S2-T14 (decision 0040, Held public tables and their use; decision 0046 item 4; decision 0098 item 5 names S4-T09 as its first field reader); no release row is emitted from this row |
 | `bldg_ovt_part_not_required` | the `NO_DATA` coverage row for registered `bldg_ovt/part-00288`, which stays registered and is not fetched because it lies outside the required building-part set (decision 0090 item 2); no `gazetteer` row is emitted from this part |
-| `gis_schema_unconfirmed` | the `NO_DATA` coverage row for registered `gis_boundaries` and `gis_imagery_history` while their schema stays unconfirmed (decision 0046 item 5 lifts only the direct-URL flag; OPEN_ITEMS.md, S2-T29 build pass 5, the GIS sentence under L-892 item 7); no schema, view, export or fetched value is activated |
+| `gis_schema_unconfirmed` | the `NO_DATA` coverage row for registered `gis_imagery_history` while its schema stays unconfirmed (decision 0046 item 5 lifts only the direct-URL flag); no schema, view, export or fetched value is activated |
 | `acquisition_bound_unconfirmed` | the `NO_DATA` coverage row for a registered S2-T29 page whose acquisition byte bound is unconfirmed (`insurance_tables`, `events_visit_qatar`, `manateq_tariffs`, `monaqasat_classified` and `schools_private_directory`; decision 0064 item 22; OI-309; OPEN_ITEMS.md, S2-T29 build pass 5, O11); no bound is invented and no release row is emitted |
 | `qncc_schema_evidence_pending` | the `NO_DATA` coverage row for registered `events_qncc` while its nested registration schema and a safe archival input are still unreviewed (OPEN_ITEMS.md, S2-T29 build pass 5, O1/O2); no release row is emitted |
 | `tawteen_anonymous_access_not_approved` | the `NO_DATA` coverage row for registered `suppliers_tawteen`, which stays a refusal-recording row because anonymous access is not approved (decision 0026 item 2; ruling L-899; OPEN_ITEMS.md, S2-T29 build pass 5, O3); no connection is made and no release row is emitted |
@@ -2534,8 +2534,9 @@ the quality measure of DAT-24.
   `pub_<source_id>` in sections 7.2 and 7.3, a registry `release_tables` entry and a receipt that
   names the table with the export hash; only declared registry columns enter the build (DR5). Sex
   and nationality splits stay declared Public splits (DAT-141).
-  `gis_boundaries` stays absent with `direct_url_unconfirmed`; PUB-24's frame geometry is
-  unchanged. `gis_context` is `ROADFlowlnA` layer 0 only: street centre lines with class and
+  `gis_boundaries` is registered as ZonesA layer 0 with 15 kept fields through the shared
+  paged-layer reader, from the service metadata read on 2026-12-01; no release table is added
+  and PUB-24's frame geometry is unchanged. `gis_context` is `ROADFlowlnA` layer 0 only: street centre lines with class and
   names, no flow, volume, speed or direction field; no release table (LR-G11, LR-G12).
 - OPEN ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) items 3 and 12): the metric
   keys of the figures that the GIS layers feed (the distance to a planned station and the zoning
