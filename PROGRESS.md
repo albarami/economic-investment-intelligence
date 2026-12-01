@@ -57808,7 +57808,7 @@ Computed from the E26 table by the builder's uncommitted comparison script (exit
 
 ### Comparison with `OPEN_ITEMS.md`
 
-On `c1f8dd36`, all 146 identities have entries, none is missing, and none has a latest state that conflicts with decision 0146. The comparison uses each identity's latest own state declaration; a line placed lower in the file does not govern over a later correction of the same identity, and a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
+On `c1f8dd36`, all 146 identities have entries, none is missing, and none has a latest state that conflicts with decision 0146. The comparison uses each identity's latest own state declaration; a line placed lower in the file does not govern over a later correction of the same identity, and a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. For every identity the latest dated own declaration is its CARRIED line of 2026-12-01; every other state line of these identities is dated earlier, wherever it is placed. A carry records the destination only: it neither closes an item nor changes its TYPE or its earlier routing lines, which stay as the entries record them. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
 
 OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21 (`65f7b77c`), placed lower in `OPEN_ITEMS.md`, was not upheld: train S2-23 (`ea4a0098`, a descendant of `65f7b77c`) appended an investigation line to the entry keeping TYPE OPEN and recorded the correction in the PROGRESS.md corrections table (the confirming review found the mechanism shown to be possible, not shown to be the cause), and the entry's CARRIED line of 2026-12-01 carries it to S3-T11 under decision 0146 item 4. Its latest own state is CARRIED; there is no exception.
 
@@ -57853,19 +57853,19 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | OI-343 | yes | CARRIED |
 | OI-345 | yes | CARRIED |
 | OI-357 | yes | CARRIED |
-| OI-359 | yes | OPEN |
-| OI-362 | yes | OPEN |
-| OI-366 | yes | OPEN |
+| OI-359 | yes | CARRIED |
+| OI-362 | yes | CARRIED |
+| OI-366 | yes | CARRIED |
 | OI-368 | yes | CARRIED |
 | OI-369 | yes | CARRIED |
 | OI-373 | yes | CARRIED |
 | OI-374 | yes | CARRIED |
-| OI-377 | yes | OPEN |
-| OI-378 | yes | OPEN |
-| OI-379 | yes | OPEN |
+| OI-377 | yes | CARRIED |
+| OI-378 | yes | CARRIED |
+| OI-379 | yes | CARRIED |
 | OI-380 | yes | CARRIED |
 | OI-381 | yes | CARRIED |
-| OI-382 | yes | OPEN |
+| OI-382 | yes | CARRIED |
 | OI-384 | yes | CARRIED |
 | OI-385 | yes | CARRIED |
 | OI-387 | yes | CARRIED |
@@ -57877,14 +57877,14 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | OI-397 | yes | CARRIED |
 | OI-400 | yes | CARRIED |
 | OI-401 | yes | CARRIED |
-| OI-403 | yes | ROUTED |
-| OI-404 | yes | ROUTED |
-| OI-406 | yes | ROUTED |
-| OI-411 | yes | OPEN |
-| OI-412 | yes | OPEN |
-| OI-413 | yes | OPEN |
-| OI-414 | yes | OPEN |
-| OI-415 | yes | OPEN |
+| OI-403 | yes | CARRIED |
+| OI-404 | yes | CARRIED |
+| OI-406 | yes | CARRIED |
+| OI-411 | yes | CARRIED |
+| OI-412 | yes | CARRIED |
+| OI-413 | yes | CARRIED |
+| OI-414 | yes | CARRIED |
+| OI-415 | yes | CARRIED |
 | OI-416 | yes | CARRIED |
 | OI-417 | yes | CARRIED |
 | OI-418 | yes | CARRIED |
@@ -57899,7 +57899,7 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | OI-428 | yes | CARRIED |
 | OI-431 | yes | CARRIED |
 | OI-434 | yes | CARRIED |
-| PO-S2-22 | yes | OPEN |
+| PO-S2-22 | yes | CARRIED |
 | PO-S2-23 | yes | CARRIED |
 | PO-S2-38 | yes | CARRIED |
 | PO-S2-43 | yes | CARRIED |
@@ -57908,7 +57908,7 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | PO-S2-73 | yes | CARRIED |
 | PO-S2-79 | yes | CARRIED |
 | PO-S2-80 | yes | CARRIED |
-| PO-S2-81 | yes | OPEN |
+| PO-S2-81 | yes | CARRIED |
 | PO-S2-82 | yes | CARRIED |
 | PO-S2-84 | yes | CARRIED |
 | PO-S2-89 | yes | CARRIED |
@@ -57923,7 +57923,7 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | PO-S2-125 | yes | CARRIED |
 | PO-S2-126 | yes | CARRIED |
 | PO-S2-127 | yes | CARRIED |
-| PO-S2-128 | yes | OPEN |
+| PO-S2-128 | yes | CARRIED |
 | PO-S2-130 | yes | CARRIED |
 | PO-S2-131 | yes | CARRIED |
 | PO-S2-132 | yes | CARRIED |
@@ -57951,10 +57951,10 @@ OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21
 | OI-353 | yes | CARRIED |
 | OI-09 | yes | CARRIED |
 | OI-371 | yes | CARRIED |
-| OI-372 | yes | ROUTED |
+| OI-372 | yes | CARRIED |
 | OI-390 | yes | CARRIED |
-| OI-402 | yes | ROUTED |
-| OI-409 | yes | ROUTED |
+| OI-402 | yes | CARRIED |
+| OI-409 | yes | CARRIED |
 | OI-354 | yes | CARRIED |
 | OI-355 | yes | CARRIED |
 | OI-356 | yes | CARRIED |
@@ -58001,4 +58001,4 @@ Commands in the workspace shell: the uncommitted comparison script exit 0 (compa
 
 ### Lead correction of the OI-227 state (records only, before review)
 
-The builder's candidate labelled OI-227 CLOSED as an exception, reading the S2-21 closure line as the latest because it sits lowest in the file. The lead corrected the comparison paragraph, the OI-227 paragraph and its table row to CARRIED, on Git evidence: `65f7b77c` added the S2-21 closure line; `ea4a0098` (train S2-23) appended the investigation line keeping TYPE OPEN and the PROGRESS.md correction row; both are ancestors of `c1f8dd36` (`git merge-base --is-ancestor` exit 0 for each pair); every one of the 146 identities carries its own CARRIED line of 2026-12-01 in `OPEN_ITEMS.md` (lead script, 146 of 146, none missing). Identities, destinations, lanes and every other row are unchanged; the builder's build evidence above is kept as returned. The independent review reads this corrected head.
+The builder's candidate labelled OI-227 CLOSED as an exception, reading the S2-21 closure line as the latest because it sits lowest in the file. The same file-order reading showed 21 other carried identities (OI-359, OI-362, OI-366, OI-372, OI-377, OI-378, OI-379, OI-382, OI-402, OI-403, OI-404, OI-406, OI-409, OI-411 to OI-415, PO-S2-22, PO-S2-81 and PO-S2-128) as OPEN or ROUTED from earlier-dated lines placed below their CARRIED lines; these are neither gate blockers nor closures. The lead corrected the comparison paragraph, the OI-227 paragraph and the 22 table rows to CARRIED, on Git evidence: `65f7b77c` added the S2-21 closure line; `ea4a0098` (train S2-23) appended the investigation line keeping TYPE OPEN and the PROGRESS.md correction row; both are ancestors of `c1f8dd36` (`git merge-base --is-ancestor` exit 0 for each pair); every one of the 146 identities carries its own CARRIED line of 2026-12-01 in `OPEN_ITEMS.md` (lead script, 146 of 146, none missing), and for the 22 corrected identities no other own line is dated 2026-12-01 (lead script). Identities, destinations, lanes and every other row are unchanged; the builder's build evidence above is kept as returned. The independent review reads this corrected head.
