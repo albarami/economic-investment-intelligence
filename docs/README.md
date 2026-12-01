@@ -175,6 +175,7 @@
 | [0133](decisions/0133-fdi-projects-lineage-and-coverage-columns-in-the-contract.md) | Declare the fifteen existing FDI project lineage and coverage columns; bounded DAT-120 amendment for the S2-T12 release row | Proposed, 2026-11-27 |
 | [0144](decisions/0144-accident-byte-bound-from-observed-export-sizes.md) | Basis of the accident byte bound: option A, the lead's observed hashed export sizes with minimum equal to maximum, cross-checked by the publisher's record counts; option B, carry the bound with the live read to S2-T29 | Accepted by the owner, 2026-12-01, option A; proposed 2026-11-30 |
 | [0145](decisions/0145-tender-pin-box-reads-under-the-built-pick-up.md) | The third S2-TSKIP box of S2-T13 reads under the built pinned pick-up of decision 0084 item 3: option A, rewording to the lasting rule that missing, corrupt or mismatched pinned bytes refuse and never become pending; option B, keep the stage-one words | Accepted by the owner, 2026-12-01, option A; proposed 2026-11-30 |
+| [0146](decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) | Slice S2 open items still owed are carried, by name, to their first consumer: S3-T11 before the slice S3 gate, a slice S3 task, background before the slice that needs them, the after-go-live company-web seat of decision 0098, or the enhancement backlog; the S2 gate lists them and never counts them closed | Accepted by the owner, 2026-12-01, option A; proposed 2026-12-01 |
 
 ## Identifiers and change control
 

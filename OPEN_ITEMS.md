@@ -125,6 +125,7 @@
 - DONE SO FAR: The owner is the fallback reviewer; all Arabic proposals remain pending native review.
 - OPTIONS: **Recommendation:** appoint an independent native reviewer; otherwise the owner must perform and record the full review.
 - NEEDED BY: slice S3 labels, slice S8 lexicons, slice S10 final gate; OI-15.
+- **CARRIED — OI-09, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T10 (slice S3 path).
 
 ## OI-10 — PostgreSQL on the build machine
 
@@ -240,6 +241,7 @@
 - DONE SO FAR: The public-data draft assumes ISIC 5610 restaurants, 5630 beverage serving and 5510 short-term accommodation because one survey family covers them.
 - OPTIONS: **Recommendation:** adopt those three for version 1 unless the owner records another list and equivalent verified public sources.
 - NEEDED BY: slice S2 baskets; slice S7 costs and suppliers.
+- **CARRIED — OI-20, 2026-12-01.** Decision 0146 item 4 carries this item to S7-T01 (background S7).
 
 ## OI-21 — Public-source metadata and method settings
 
@@ -250,6 +252,7 @@
 - DONE SO FAR: The registry marks each unknown; no value has been guessed in this file. A lead ruling of 2026-11-11 adds to the slice S2 gate that regression values the method cards could not pin are produced, checked against the source and written into the cards, and adds to the slice S7 gate that no regression value is left unpinned. The values themselves stay open until that check.
 - OPTIONS: **Recommendation:** verify and cite each in slices S2 and S7, or mark it not measured and retain the stated fallback.
 - NEEDED BY: slice S2 public pack; slice S4 mobility calibration; slice S7 methods.
+- **CARRIED — OI-21, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-22 — Technical spike and asset proofs
 
@@ -337,6 +340,7 @@
 - DONE SO FAR: Candidate checks are specified; the proposed minimums are eight verified restaurants within a five-minute walk and two verified Italian restaurants within a ten-minute walk. Final confirmation of the flagship pin and default cut-offs waits for the slice S5 survival report.
 - OPTIONS: **Recommendation:** apply those minimums and let the owner choose among passing candidates; if none passes, add candidates or change selection thresholds only by decision record. Never tune a privacy rule to make the flagship area look finer.
 - NEEDED BY: slice S2 candidate selection; slice S5 final pin and default cut-off confirmation.
+- **CARRIED — OI-29, 2026-12-01.** Decision 0146 item 4 carries this item to S5-T06 (background S5).
 
 ## OI-30 — Live-model operating choices
 
@@ -671,6 +675,7 @@
 - DONE SO FAR: Placeholders, including `down`, exit 1. `build-public` names S2-T01, `load-release` names S3-T02, and `freeze` names S11-T01 and S11-T06. The serving body of `up`, and the bodies of `down`, `build-world` and `build-release`, say `not_built (not built yet)` and name no task. `./eii test` keeps the usage line it already prints. On success, `db-down` prints `PASS db-down: database service stopped`, parallel to the success line stated for `db-up`. Two exit-1 paths delivered by S0-T05 print no meaning line and keep their own lines: the launcher when `uv` is not found, and `./eii test` when a suite fails.
 - OPTIONS: **Recommendation:** keep. Alternative: exit 0 for `down` when no API is running, and print no success line for `db-down`.
 - NEEDED BY: the owner, before the slice S0 gate.
+- **CARRIED — OI-80, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-81 — Database commands are Compose only, use stop, and use fixed time limits
 
@@ -859,6 +864,7 @@
 - UPDATE: 2026-11-13, by [decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) items 8 and 12: the list gains the quarterly median price per square foot of method card C41 by district and use, a series of its own beside the property prices of card C14, whose table `pub_property_quarter` comes from the sales bulletins fetched in S2-T19 ([03_DATA_CONTRACTS.md](docs/03_DATA_CONTRACTS.md) DAT-167), so it is not a series without a table. The establishments of an area by month are now a Public count of register companies, not a released synthetic series; whether their forecast joins the list is fixed with the list at the slice that builds card C30 ([02_ARCHITECTURE.md](docs/02_ARCHITECTURE.md) ARC-138).
 - UPDATE: 2026-11-14, by [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md): The earlier licence condition is replaced: any source readable as a visitor under item 2 may be used, with the publisher's terms recorded in its own words with the date read and the basis of use in document 04. A source with no open licence covering the use uses `owner_decision`, the owner's decision for a personal, local project. Invent no value; a missing table or insufficient backtest still prevents a forecast (items 1 to 3).
 - UPDATE: 2026-11-14, by decision 0026 item 3 and ruling L-221: `provider_terms` stays for a provider's interface used under that provider's own terms (PUB-95 and PUB-97); `owner_decision` applies to every other source with no open licence covering the use.
+- **CARRIED — OI-98, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 
 ## OI-99 — The traffic provider's rule on storing responses
@@ -1350,6 +1356,7 @@
 - OPTIONS: **Default until decided:** five whole municipalities. Otherwise the owner names another set of whole municipalities or a drawn boundary, and the frame is rebuilt.
 - NEEDED BY: the slice S2 gate (the frame), and before any screen shows the name (slice S3).
 - UPDATE: 2026-11-15, by [decision 0030](docs/decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) (proposed, for the owner's confirmation): the line WHY above gives the earlier resolution rule. Under items 1 and 5 of decision 0030, a resolution-8 parent is split when the centre of at least one of its resolution-9 children lies in a Greater Doha municipality, and a cell's resolution is read from the cell, never from `in_greater_doha` or its municipality: the frame holds 598 resolution-9 cells outside Greater Doha and no resolution-8 cell inside it. The Greater Doha set still decides which parents are split, so a change of the set needs a new build of the frame and, after a freeze, a new world seed (the record's Consequences). The assumption itself is unchanged (item 14).
+- **CARRIED — OI-151, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-157 — The caveat key `national_average` on card C33 after the survey benchmark left it
 
@@ -1450,6 +1457,7 @@
 - OPTIONS: **Default:** task S2-T10, which holds the criterion on the suite's time (OI-158), repeats the standalone browser run on four processors with the browser's log and the page's console kept on a failure of readiness, and records either the cause or the number of runs without the failure; no retry is added to the test and no bound moves before the cause is known.
 - NEEDED BY: the slice S2 gate (task S2-T10).
 - UPDATE: 2026-11-14, by the second round of the slice S1 gate record: a likely cause is found, and the item stays open. By the browser tool's own report the failing run started at 17:18:31, and the test failed about one second into it. In that second, four campaigns of the mutation tester, started by a builder's job at 17:17:19, were running in the shared process-number space of the build machine, and three of them recorded time-outs that fired. The tester sends its time-out signal to a process number that may by then belong to another process (OI-168), and a browser process that is stopped in that way gives this message. No record says which process ended, so the cause is not proved. The default stands, now with no campaign in the shared space: the repeated standalone run of task S2-T10 either shows the failure again or counts the runs without it.
+- **CARRIED — OI-163, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - INVESTIGATION (2026-11-20, S2-T10 package P02): LEFT OPEN. The recorded page closure at 17:18:31 on 2026-11-14 overlaps the four campaigns started at 17:17:19, but no record identifies the signalled process; that remains a hypothesis, not a cause. The test-only page helper now retains console, pageerror, crash, close and browser-disconnected events from before navigation through readiness and prints them only on readiness rejection. Its planted tests fail without reporting and pass with it, including an unchanged host-deadline plant; exact red/green exits and standalone-run counts are in PROGRESS.md, “S2-T10 P02 — Random-failure diagnosis records”. Those passes do not reconstruct the missing historical browser log. No wait, retry or bound changes; a future matching failure still needs its browser/process evidence.
 
@@ -1490,6 +1498,7 @@
 - OPTIONS: **Recommendation:** keep the package in the root group through slice S2; the task that first runs `build-public` or the registry from an environment without the `dev` group declares `pyyaml` in the custodian manifest and changes the clean-environment guard in the same pull request. Alternative: keep the registry in JSON, which needs no package, at the cost of comments and a harder review of 138 rows.
 - NEEDED BY: slice S2 pin confirmation; the first task that loads the registry outside the root development group.
 - UPDATE: 2026-11-14, by the base update of task S2-T01's pull request: the sentence above that PyYAML has no type stubs, and that the import carries a `type: ignore[import-untyped]` mark, no longer holds. The stub package `types-pyyaml` 6.0.12.20261113 is pinned exactly in the root group `dev` and in `pins.toml` with the retreat 6.0.12.20261111 and the label ASSUMPTION, and the mark is removed from the loader's import and from the two existing checks that carried it. The assumption of this item is unchanged, and it now covers both packages: they move together into the custodian manifest in the pull request of the task that first loads the registry outside the root development group.
+- **CARRIED — OI-127, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-128 — The investment sources are used by the owner's decision of 2026-11-12
 
@@ -1544,6 +1553,7 @@
 - OPTIONS: **Default:** task S2-T21 changes the loader, the fetch, the rows and their tests before the slice S2 gate; until then the loader stands as built and reviewed.
 - NEEDED BY: the slice S2 gate (task S2-T21, before the pack assembly S2-T08).
 - UPDATE: 2026-11-15, by the ledger of merge train C (task S2-T21): PENDING, not closed. Task S2-T21 changed the loader, the fetch, the rows and their tests under one design review, two code reviews and four confirmations by another maker, and merges as its part A. The list of admitted sources, the basis `none_stated` and the switch-off on terms are gone. Both criteria stay unticked (part B): they wait for the publishers' words (OI-209), the reasons of six skipped rows (OI-210), the release proof of S2-T08 (OI-211) and DHA-102 (OI-212).
+- **CARRIED — OI-164, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE (2026-11-20, S2-P10, S2-T08): LEFT OPEN through OI-211. New `custodian/tests/test_assembly_terms_boundary.py` follows all admitted registry slots through assembly serialization and audit for all five licence bases and four terms states, and an actual producer on INVENTED inputs through selected snapshots, parsing, draw and final reports. Manual terms-exclusion and basis-exclusion plants exit 1 (5 failed/15 passed and 16 failed/4 passed respectively); restored final tests exit 0 (49 passed). These prove terms are records under decision 0059, not source admission gates. They do not prove the whole S2-T21 criteria: the current inventory still has missing technical caveats, uncatalogued declared tables and a missing required register row, detailed under OI-211. No box is ticked; no live source or display completeness, commit approval or slice gate is claimed. Source: PROGRESS.md, S2-P10 release-boundary terms proof.
 
@@ -1578,6 +1588,7 @@
 - NEEDED BY: the design of slice S5.
 - UPDATE: 2026-11-19, by [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 15: the owner restores the indicator. S2-T38 loads it as a Public fact on the source's own geography, with source and year, never joined to a synthetic record, used to segment one, apportioned to a drawn area or combined with a protected figure (rule 10). The item stays open only for how the attack model of slice S5 counts the published figure, a point of S5's privacy design in which no privacy rule, attack size or tolerance is relaxed (rule 12).
 - UPDATE: 2026-11-19, by S2-T38: `custodian/publicdata/review/population_indicators.csv` maps `Employed` to the token `employed`, unit `persons`, admitted in `pub_population_municipality` only (`TABLE_UNITS` of `frame/census.py`); the other three census tables refuse it. It is not `employees`/`persons` and is not one of the four audit-count pairs of PUB-84 and DAT-128 (`UNITS` is unchanged and pinned with a planted fifth pair), so it is no audit selector. Document 03 lists it in the 7.3 row of the table and in DAT-128. For S5's privacy design: the attack model counts the published figure either as `not_applicable` with one closed PRV-115 reason, or as `enabled` after a release-contract revision that lists the pair with its stated relation (`equal`, `upper` or `lower`); until then DAT-128's strict default holds, and a count found applicable fails the privacy build. No privacy rule, attack size, tolerance or audit selector changed. Every later consumer of the rows routes through `validate_employed_use` of `frame/population.py`, which admits Public display on the source's geography only and refuses joins, segmentation, apportionment, invented geography, protected composites, movement anchors and the reserved grid use, each with a planted test; no consumer calls it yet.
+- **CARRIED — OI-170, 2026-12-01.** Decision 0146 item 4 carries this item to S5-T01 (background S5).
 
 ## OI-171 — Three bed-linen lines whose two descriptions disagree
 
@@ -1672,6 +1683,7 @@
 - DONE SO FAR: The task's row of section 7.3 says what the reader writes and that the release table keeps DAT-143's rule (no paragraph column) meanwhile; the train join dropped the clause that had predicted the amendment under record 0026, which amends no word of DAT-143.
 - OPTIONS: **Recommendation:** wait for record 0029's pull request and write the column list once from its accepted design, not piecemeal.
 - NEEDED BY: decision record 0029's pull request; the release build that first uses `pub_investqa_record`.
+- **CARRIED — OI-178, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-179 — Coordinate digit runs and the release text-token scan
 
@@ -1682,6 +1694,7 @@
 - DONE SO FAR: The reader applies the check to text fields only; a coordinate given as a number literal is a number; the lead's run on the real pages found no text field of any record with such a run.
 - OPTIONS: **Recommendation:** a note for the release tasks that own TST-142's scan: coordinates are numbers wherever the scan reads the built release.
 - NEEDED BY: the release-build tasks and their scan, after slice S2.
+- **CARRIED — OI-179, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-180 — Loading assumptions of the investment readers
 
@@ -1692,6 +1705,7 @@
 - DONE SO FAR: All four are built and are consistent with the lead's field-by-field decode of the real pages; documents 03 and 04 state the first three.
 - OPTIONS: **Recommendation:** keep them; a changed page that breaks one fails the build by source name and is seen at the next fetch.
 - NEEDED BY: the slice S2 gate, with the task's confirmation records.
+- **CARRIED — OI-180, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-181 — The agency's Arabic pages
 
@@ -1713,6 +1727,7 @@
 - DONE SO FAR: The columns and the null rule are built and documented; the fields load empty on the real pages.
 - OPTIONS: **Recommendation:** leave to the crosswalk tasks that own the country, municipality and gazetteer maps.
 - NEEDED BY: the tasks owning the crosswalks and the cards that display mapped geography.
+- **CARRIED — OI-182, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE 2026-11-24, S2-P85 (proposed decision 0108): the needed reviewed crosswalk rows stay in the uncommitted cache review folder after the lead's review, whose PROGRESS.md record binds their file hash; the committed file stays schema-only. This supersedes the storage wording above and in the later carry row, without closing OI-182 or claiming real mappings.
 - UPDATE 2026-12-01, decision 0108 accepted by the owner: the real mapping review that decision 0108 item 4 waits for is complete. It is entry E17 of the slice S2 gate record in PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-01: entry E17, box S2-T39#3**: the lead reproduced the reviewed crosswalk byte for byte (E17a), re-pinned only the target hash of its `place_key` rows (E17b), placed the file in the uncommitted cache review folder with its SHA-256 bound in that entry (E17c), and a planted name-derived key was refused (E17e); two readers of other makers approved. This line records that review and does not change OI-182's state or its route for the cards that display mapped geography.
@@ -1737,6 +1752,7 @@
 - DONE SO FAR: The same suite passed on the same commit in the lead's local checks a few minutes before (exit 0) and in a rerun with its whole output kept a few minutes after (814 tests, OK, exit 0). The failed run overlapped the start of another task's web mutation campaign on the same machine: the lead's capacity reading rose from a load of about 16 to about 57 on 28 usable processors within those minutes, and that campaign was then stopped under the run's capacity rule. The ledger tool now keeps the whole output of every refused row. The suite's row of this ledger entry is a further run on the timing lane.
 - OPTIONS: **Default:** watch the suite's next runs on this head and on main; if a test fails again, its kept output names it and this item takes the cause; if the next ten recorded runs of the suite pass, the item is closed as not reproduced, with those runs listed. No test is skipped, retried inside a run or given a longer limit for it.
 - NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-184, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-185 — The new read-only mount roles of the world build
 
@@ -1758,6 +1774,7 @@
 - OPTIONS: **Default until the owner says otherwise:** count these rows and leave them out of the snapshot and stock, with their reason. An owner's decision on another published number would replace that default; no alternative key is settled here.
 - NEEDED BY: before the first real world build.
 - CLOSED: 2026-11-20, decision 0074 item 5. Cause: rows without a registration number needed an alternative key. Owner: "for nubmer 1 yes, for number 2 alow , for website he should make clis to do the search by company name qatar and will prbably find their adress . for number 4i confirm."
+- **CARRIED — OI-186, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 
 ## OI-187 — Proving DAT-24 for a register without activity codes
 
@@ -1769,6 +1786,7 @@
 - OPTIONS: **Default until decided:** the code-distribution check remains NOT PROVED and code fields stay null until a register file shows a code. A later decision must establish the proof; the requirement stays unchanged.
 - NEEDED BY: before a finished `business_register.v1` feed or a release.
 - CLOSED: 2026-11-20, decision 0074 item 6. Cause: the lead needed permission to read company-level activity columns for counting without proving DAT-24 from the code-free register file alone. Owner: "for nubmer 1 yes, for number 2 alow , for website he should make clis to do the search by company name qatar and will prbably find their adress . for number 4i confirm."
+- **CARRIED — OI-187, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-188 — Reviewing the register's activity texts
 
@@ -1800,6 +1818,7 @@
 - OPTIONS: **Default in Part A:** give them no jobs, report their count and exclude them from the December snapshot. Owner task S4-T01 or a later decision record must settle their feed treatment; Part B may add their rows.
 - NEEDED BY: Part B of task S4-T02.
 - CLOSED: 2026-11-20, decision 0074 items 7 and 8. Cause: how the financial centre's companies stand in the feed — no registration or establishment number is needed (item 7), and name, address, website and activity are taken from the public web under task S2-T48 (item 8). Owner: "for qfc its ok if he doesnt find a cr or eid number . the name and adress and wesbsite he can fetch the web and find their adress im sure we dicussed this before and even if not let him do it"
+- **CARRIED — OI-190, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 
 ## OI-191 — Stating the calibration table's conditions in the repository
 
@@ -1820,6 +1839,7 @@
 - DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 leaves both columns unread in Part A.
 - OPTIONS: **Default in Part A:** keep the field null and name it as not read in the snapshot's README and `coverage.json`. The reviewed mapping must settle how the published values reach the closed list.
 - NEEDED BY: Part B of task S4-T02.
+- **CARRIED — OI-192, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 
 ## OI-193 — Reading the register's statuses and licence dates
 
@@ -1830,6 +1850,7 @@
 - DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md) item 8 names the later record as drafted, not yet in the pack.
 - OPTIONS: **Default in Part A:** leave `registration_status`, `licence_status`, `licence_valid_from` and `licence_valid_to` null as “not read”, named in the README and `coverage.json`. Part B fills them after the later record rules their reading; no release uses this interim snapshot.
 - NEEDED BY: Part B of task S4-T02.
+- **CARRIED — OI-193, 2026-12-01.** Decision 0146 item 4 carries this item to S4-T02 (background S4).
 
 ## OI-194 — Fetching and confirming the census workbook schema
 
@@ -1840,6 +1861,7 @@
 - DONE SO FAR: [decision 0033](docs/decisions/0033-the-part-a-defaults-of-the-register-and-employment-world.md), “Amended passages”, names this work among the open items to be entered with the record's ledger.
 - OPTIONS: **Pending confirmation:** retain the row's “to be confirmed at slice S2” state. Fetching the workbook and confirming its schema would replace that pending state; the record names the work but supplies no confirmed schema or alternative source.
 - NEEDED BY: before the first real world build.
+- **CARRIED — OI-194, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-195 — Places that rest on a source whose licence is not open or not confirmed stand until a go-live
 
@@ -1860,6 +1882,7 @@
 - DONE SO FAR: In the row of `pub_place_fsq` in document 03 section 7.3 the one `category` column gave way to `category_ids` and `category_labels`, semicolon-separated in the source's order, the form the pack already uses for `merged_ids` (the contract has no list type); the three dates are nullable as published; `name_ar` is always null. DAT-157 and the source row, the freshness row, the attribution text and PUB-102 of document 04 say four releases and the selection through the copy's own summary file. The release used stays the one the owner chose, dated 2025-01-10 (OI-96, closed, whose text still says three releases; this item is the correction of that count). The publisher now delivers newer releases only through a portal that needs an account, so the public copy is frozen; one release newer than the one used stands in the copy and is not used. Both confirmations of the task passed the changed rows.
 - OPTIONS: **Recommendation:** accept the corrections at the slice gate as facts of the source; the product category of a place is returned beside its row by the reviewed mapping and is not a column of the table. Alternative: a contract change of its own task, if a consumer needs a column the source does not give.
 - NEEDED BY: the slice S2 gate (PLN-25).
+- **CARRIED — OI-196, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-197 — The live fetch of `places_fsq` and its checks on real files are owed
 
@@ -1870,6 +1893,7 @@
 - DONE SO FAR: The fetch, the selection and the parser are built and approved on fixtures. The lead ruled on 2026-11-14 that, if the real summary file carries no list of column orders, the source is refused by the stricter rule and that outcome is brought back as a ruling, not guessed. The whole test command runs with this ledger. The three checks that the second confirmation named are entered apart as OI-202, so that each gets its own recorded answer.
 - OPTIONS: **Recommendation:** one run records: that only allow-listed hosts were contacted; the files selected and that they are the ones that cover Qatar (the `ASSUMPTION` of criterion 3); whether the summary carries the column orders; the three points of the reviewer above (OI-202); the parser run with the engine's spatial extension loaded; the receipt and hash of each fetched file. Nothing fetched is committed, and no value of a fetched row is written to a record.
 - NEEDED BY: the slice S2 gate; before any task reads `pub_place_fsq` from real data.
+- **CARRIED — OI-197, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-198 — The reviewed rows of the category mapping of `places_fsq` are owed
 
@@ -1926,6 +1950,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: The package README names the reader's allowances as its own: they touch only the recorded box of a file, which the selection does not use, or end in a named refusal. `test_fsq_connection_disables_geoparquet_conversion` proves that the conversion is set off before any read, on a hand-made file. The second confirmation passed the README's citations and the allowances paragraph (its checks N1a to N1d).
 - OPTIONS: **Recommendation:** the run of OI-197 records the three answers as header facts and yes-or-no answers only, with no value of a fetched row. If an answer differs from what the reader or the parser expects (a key in a place the reader does not read, a version the pages read do not cover, a column type other than the one the parser expects), the source is refused by its named error and the difference comes back as a ruling; nothing is guessed and no fixture is changed to fit.
 - NEEDED BY: the slice S2 gate; before any task reads `pub_place_fsq` from real data.
+- **CARRIED — OI-202, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-203 — The human review of the activity spine on the real feeds
 
@@ -1970,6 +1995,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: The lead ran the same discovery at the task's local commit 00e3394b0a2d3cdaace7933a511ead58f9be5bf4 on the build machine on the same day: 708 tests, OK, exit 0. The independent reviewer read both records and judged that the failed run leaves no acceptance criterion unmet (REV-11). Two explained causes of an exit 1 of this suite are on record for other runs and are not shown to be the cause here: the interrupt test under a launch that ignores the interrupt signal (PO-S2-06), and, in a later pass of another task in another tool's sandbox, the two version tests failing because that sandbox's Node was outside the pinned line. The return of S2-T05 says that Node 22 was put first on the path for its runs.
 - OPTIONS: **Default:** the item is closed as not reproduced when the suite's recorded runs on the joined head of merge train B5 and on main after the merge pass, with those runs listed; if a test of `scripts/tests` fails in a builder's sandbox again, its kept output names it and this item takes the cause. Builders' wrappers keep the whole output of a failed suite. No test is skipped, retried inside a run or given a longer limit for it.
 - NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-205, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-206 — The qualification that a keyed run of the spine triage needs
 
@@ -1980,6 +2006,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: The task is built, reviewed and accepted with provider `none` and with recorded answers only; no keyed run and no live call was made by the builder, a test or the lead. The refusal is tested: a keyed request without a qualification record, and one whose record differs in the model, the rubric identifier, the rubric hash, the language or the route, are refused before a gateway object is made. OI-15 (human-labelled qualification sets) names "any changed model, rubric, language or route" under NEEDED BY; OI-16 names who signs a mapping.
 - OPTIONS: **Default:** no keyed run of the triage tool; the queue is ordered with provider `none` or with recorded answers. A keyed run follows only after the lead records, with its evidence, a qualification for exactly this rubric, language and route, inside the token allowance of the owner's recorded answer to OI-18 and from the lead's own shell.
 - NEEDED BY: the first keyed run of `scripts/spine_triage.py`; not needed by any gate, which all run with provider `none` (rule 27).
+- **CARRIED — OI-206, 2026-12-01.** Decision 0146 item 4 carries this item to **ENHANCEMENT BACKLOG** (after final go-live).
 
 ## OI-207 — Card C2's rule as written flags 42 of the 125 months
 
@@ -2000,6 +2027,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: The lead's ruling of 2026-11-14 on the second verification of task S2-T07 took half away from zero as the assumption and asked for this item. The confirmation of 2026-11-15 read the rounding function and found one rounding and no second one.
 - OPTIONS: **Default:** half away from zero, as built. Alternative: half towards positive infinity, which changes the sign rule of the one rounding function and the tests that pin it.
 - NEEDED BY: task S2-T09, where the method cards state their rounding.
+- **CARRIED — OI-208, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-209 — 136 registry rows carry the marker `terms to be read` in place of the publisher's words
 
@@ -2034,6 +2062,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: S2-T21 proves its own boundary on invented inputs: a cached file and a receipt for an admitted row; no usable output and the recorded reason for a technical absence. Task S2-T08 depends on S2-T21 and its second criterion already asks that every Public source in the release carries its terms "with no terms-based exclusion" under decision 0026. Raised first by the builder of S2-T21 as its proposed item (a).
 - OPTIONS: **Default:** S2-T08's plan names the two tests and this item; when they pass on its approved commit, that task's ledger ticks the boxes of S2-T21 that then wait for nothing else.
 - NEEDED BY: task S2-T08, before the slice S2 gate.
+- **CARRIED — OI-211, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE (2026-11-20, S2-P10, S2-T08): LEFT OPEN. The new assembly boundary tests prove unchanged full producer rows and exact terms records for all five bases with permissive, prohibitive, pending and blank terms; seven INVENTED technical absences retain their exact reason and declared caveat through `s2_t08_completeness.json`, with no table or receipt for the absent source. A substituted-reason plant and a removed-caveat plant each exit 1 (7 failed); restoration gives exit 0 (49 tests passed, no failed or skipped tests). Existing source guards remain: missing caveats and terms-based absences are failed report rows, never successful `NO_DATA`.
 - S2-P10 closure limit: the all-registry INVENTED boundary exercise retains 303 registry keys and 279 admitted keys, but records 30 existing completeness failures: 14 skips without caveat keys (`accident`, `places_fsq`, `weather_openmeteo`, `gis_boundaries`, `gis_imagery_history`, `insurance_tables`, `events_visit_qatar`, `events_qncc`, `suppliers_tawteen`, `manateq_tariffs`, `monaqasat_classified`, `schools_private_directory`, `satellite_cdse_backup`, `fc_register`); 15 declared tables outside document 03's table catalogue across `cepii_baci`, `cepii_gravity`, `atlas_complexity`, `wb_wdi`, `unctad_fdi`, `imf_weo` and `ilostat_qat`; and the required `biz_register` row missing. These are contract/registry integration holds, not missing terms readings. Sources: current `sources.yaml`, document 03 section 7.2, and the assembly audit preserved in `.overnight/tmp/p10_inventory.json`. Proposed follow-up: the owning source/contract packages supply truthful caveats and catalogue wiring, and the register owner resolves its required-row disposition; then the lead records complete release evidence and independent review. P10 changes no source metadata, manufactures no caveat and grants no gate approval. Both S2-T21 boxes remain unticked. Source: PROGRESS.md, S2-P10 release-boundary terms proof.
@@ -2111,6 +2140,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - UPDATE: 2026-11-24, S2-P91 under ruling L-1769: the place review file identifier is `record_ref`; the live keys and evidence owed above remain pending and all committed values stay null.
 - OPTIONS: **Default:** Keep pending states until these records exist. Confirm the source-language tag under PUB-27 and keep PUB-59 owner confirmation distinct from the provisional choice.
 - NEEDED BY: S2-T06 live completion, before S2-T08 and dependent real-data uses.
+- **CARRIED — OI-218, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-219 — Build-time routing and ARC-88
 
@@ -2121,6 +2151,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - DONE SO FAR: The Part B start ruling explicitly ordered this proposed item; whole-task DATA P4 carries it. The pinned producer, receipts, requests, manifest and separate rebuild comparison are built.
 - OPTIONS: **Default:** Record the actual plane and purpose without silently amending an approved architecture rule; any material amendment needs its decision record.
 - NEEDED BY: S2-T10 follow-up, before the slice gate.
+- **CARRIED — OI-219, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: No supplied lead disposition of ARC-88 was found. The custodian routing producer needs the explicit architecture record from the lead.
 
@@ -2193,6 +2224,7 @@ S2-T10 part A — NOT CLOSED: No supplied lead disposition of ARC-88 was found. 
 - DONE SO FAR: The English and Arabic caveats travel with outputs; Arabic name handling has fixture controls. No native Arabic approval is present in the supplied records.
 - OPTIONS: **Default:** Keep the pending label and obtain the named review in the bilingual work.
 - NEEDED BY: Native Arabic sign-off; align with OI-09.
+- **CARRIED — OI-225, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-226 — Four source terms and building attribution record
 
@@ -2213,6 +2245,7 @@ S2-T10 part A — NOT CLOSED: No supplied lead disposition of ARC-88 was found. 
 - DONE SO FAR: lead-evidence.md: full test at b505c2d exited 1 with 4,647 passed and 1 failed; scripts/tests/test_runner_failures.py test_interrupt_kills_the_process_group reported “pid file never appeared” when its inner test did not start within 20 seconds at load average 32. Three single reruns and two stress runs passed; fresh seed 2,026,111,500 passed 4,648 tests, exit 0. CODE and DATA reviews both carry this item.
 - OPTIONS: **Default:** Preserve both runs and investigate without relaxing the timeout or assertion.
 - NEEDED BY: S2-T10 investigation; retain as open until causal evidence exists.
+- **CARRIED — OI-227, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: No new causal evidence for the historical interrupt failure was available. Its historical seed and failure remain unchanged; no green rerun is a closure.
 
@@ -2279,6 +2312,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: Both whole-task verdicts approve b505c2d. The join confirmation notes its pick patch omitted the earlier registry-row portion; the lead log explains those rows came from earlier picks. The drafts record that evidence limit. The task log corrects the maker of m4 (Alibaba Qwen3.8 Max through Factory Droid, not the Kimi credit of commit efe26e0) and the “360 rows” wording (360 added lines).
 - OPTIONS: **Default:** File the missing pick material if required for the train proof; reconcile marked records, number items, run the shared train checks and exact-merge-result whole test under decision 0032. No result is claimed here.
 - NEEDED BY: Lead’s train preparation and final merge record.
+- **CARRIED — OI-232, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-233 — Whole-footprint interpretation of flagship check (a)
 
@@ -2289,6 +2323,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: flagship.py implements the union and coverage check; the mutation closing step always unites zones, including overlapping parts of one zone. Both whole-task reviews approve the implementation.
 - OPTIONS: **Default:** Keep the interpretation visible with the candidate check; a material change follows a decision record.
 - NEEDED BY: Real candidate review and provisional flagship record.
+- **CARRIED — OI-233, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-234 — Flagship refusal order record
 
@@ -2616,6 +2651,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - CONCERNS: task S2-T29 award checks, the name normalisation step
 - EVIDENCE: The normalisation runs in the ruled order: compatibility form, case fold, whitespace collapse, then punctuation removal. So "Al - Rayyan" keeps a double space while "Al Rayyan" keeps one. Such a name is counted unmatched, with its reason. The error is in the safe direction, because the same registration number must also be equal.
 - NEEDED: At the first live awards-to-register match (task S2-T08 part B), count the unmatched names whose only difference is a double space. If any exist, a later task proposes a second whitespace collapse, with a planted test.
+- **CARRIED — OI-277, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - 2026-11-20 P12 disposition: the offline normalisation defect is fixed under decision 0064 item 41 by collapsing whitespace again after punctuation removal. `custodian/tests/test_award_double_space.py` plants the spaced pair in both directions, exercises proof comparison, and retains different-name, different-registration and ambiguous-registration refusals; the receipt counter is retained and documented as remaining mismatches. The complete focused original-defect run exited 1 (19 failed, 47 passed, including four award failures); restoring the fixes exited 0 (66 passed), seed 6724135907. **LEFT OPEN** for the lead's all-link background re-check, recorded live match rate and live registration-match evidence. The existing seeded sample does not prove every link was checked; S2-T29's decision 0064 item 41 box stays unticked. No live input or cache was read here.
 
@@ -2634,6 +2670,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - EVIDENCE: Existing OI-273 to OI-277 and the unnumbered “S2-T29 build holds”, “S2-T29 build pass 5” and “Fix pass 10 pin-security notes” records at 55ee3c3 already hold supplier retirement, tender condition i, live awards/accident evidence, GIS terms, spacing-only misses and notes N1/N2/N4/N6/N7/N8/N9. Reuse them; this item holds the remaining per-record conditions and newly supplied notes. Sources: `.overnight/IN/extra/verdict.S2-T29.pinsec.md` (Anthropic Claude Fable 5.2, REJECTED da9112c), pinsec2 with the same prefix (APPROVED 6aa8a39), and OPEN_ITEMS.md at 55ee3c3.
 - NEEDED: Record each condition separately: a, retain the confirmed five modules and test_s2_t29_fix10.py unchanged or re-confirm them and retain the other independent confirmation; b, put each DER in its source's real intake folder with a bare filename; c, record the lead-computed matching SHA-256; d, record one authority with differing issuer/subject, validity, subject/issuer/expiry and a system-root chain with partial-chain trust off; e, confirm the digest against the issuer's published fingerprint; f, resolve row holds and null max_bytes by their own dispositions; g, record the first normal-seam live handshake; h, approve each record separately. Record 2 also requires existing OI-274 condition i and its file in both source folders. The two school records approve together or their row stays closed. OI-273 never approves the retired supplier record. No populated pin acceptance is inferred from contract approval.
 - NOTES: N12, stream pin-host redirects inside an active page scope are unreachable in current callers and use ordinary trust; any hardening is separately scoped with a plant. N13, decoded issuer/subject equality does not prove cryptographic non-self-signing; the reviewer did not execute a library probe and condition d remains. N14, exact wording is “issuer differs from subject”; code verifies no signature here. N15, historical offline-install and whitespace check failures remain recorded; the pin confirmation does not close them. N16, existing N1/N2/N4/N6/N7/N8/N9 remain for lead disposition, with N6's scripts-scan gap explicit. Source: pinsec2 Q7 and N12 to N16. This item authorizes no code change or source access.
+- **CARRIED — OI-278, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-279 — Kill3 baseline failure still lacks its underlying errno
 
@@ -2664,6 +2701,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - EVIDENCE: Part A's private process namespace broke the mutation tester under the project's managed Python (no `os.getrandom`; the bound host device folder refuses reads in the new namespace): 8 of 14 runner tests failed at `55ee3c3`. The runner tests need the dependency group `mutation`; no required hosted check and none of part A's own checks ran them, so the defect reached the train head. Fixed in `cda6757` with bwrap's own device folder, confirmed by Z.ai GLM-5.3.
 - COMPARISON: OI-168 holds the namespace requirement itself and stays as it is; no existing item records that the runner tests run in no required check.
 - NEEDED: Every check of a change to `scripts/mutation.py` or its runner tests runs `uv run --locked python -m unittest scripts.tests.mutation_runner -v` with the group `mutation`; the slice S2 gate decides whether a required hosted check runs them.
+- **CARRIED — OI-281, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-282 — S2-T09 source-check lineage is not resolved against registry and receipts
 
@@ -2910,6 +2948,7 @@ Records points of the review, applied here:
 - WHY: The table counts 15 registry rows not read by the live build and names nine (the accident table, BACI, Gravity, the Atlas of complexity, Comtrade, World Development Indicators, UNCTAD FDI, IMF WEO, ILOSTAT); the other six and the live build record are to confirm.
 - NEEDED: The live build record that lists the 15 rows, the names of the other six, and for each the task that reads it; each URL and byte bound is confirmed from the publisher's metadata, and no bound is invented.
 - NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-309, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE (2026-11-20, S2-P18, first pass, superseded by the next update): LEFT OPEN. A first pass under a no-network authority confirmed no URL, bound, fact or host; the publisher-readings update below supersedes it.
 
@@ -2925,6 +2964,7 @@ Records points of the review, applied here:
 - NEEDED: S2-T20 records its measured error beside those of the other height sources; its place in the order is then put to the owner, and a change of the order takes its own decision record (AGENTS.md rule 46).
 - NEEDED BY: before S3-T16 draws a height from it.
 - CLOSING 2026-11-20 (package P21, partial): Cause — decision 0064 item 25 required GBA calibration before order placement. Fix — registry row `bldg_gba`, fetch/read seam, `gba_calibration` in the asset manifest with overall and `by_class` errors from `errors_by_class`, terms recorded on the row; height order unchanged. Deciding tests — `test_gba_calibration_measures_error_by_class_in_the_manifest`, `core/tests/test_building_heights.py::test_errors_by_class_splits_one_fallbacks_pairs_by_class_name`. Red before `errors_by_class` and calibration wiring; green after. This line does not close OI-310: owner order decision still open (`order_status` `pending_owner_decision`).
+- **CARRIED — OI-310, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-311 — Free imagery dates and the GIS locator within OPS-65 and ARC-35
 
@@ -2968,6 +3008,7 @@ Records points of the review, applied here:
 - DONE SO FAR: The equality test pins the literal and lens A APPROVED the head with this nit. No fix is claimed by this ledger preparation.
 - NEEDED: S2-T10 disposes the proposal under REV-42: derive the line from a documented source, or explicitly retain the pinned literal with the reason. Another maker checks that disposition; no merge-blocking defect is inferred.
 - NEEDED BY: slice S2 review follow-up S2-T10, before the slice S2 gate.
+- **CARRIED — OI-316, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-317 — S2-T41 child recorder has limited leak diagnostics
 
@@ -2979,6 +3020,7 @@ Records points of the review, applied here:
 - DONE SO FAR: Both invented CDSE values are asserted across the recorded channels; reviewer Popen plants were value-specific red. Lens A APPROVED with the diagnostic nit. No broader interception or fix is claimed here.
 - NEEDED: S2-T10 disposes the proposal under REV-42. The review suggests a mock whose communicate returns an empty stdout/stderr pair and whose __enter__ returns itself; if implemented, demonstrate value-specific failures for both invented values through subprocess.run/check_output. Record the limits of other child seams, or justify and independently verify any extension; do not silently claim them covered.
 - NEEDED BY: slice S2 review follow-up S2-T10, before the slice S2 gate.
+- **CARRIED — OI-317, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 Existing open items reused; no new OI number is allocated by this draft.
 
@@ -3098,6 +3140,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: Decision 0071 item 3 promotes every ready user-visible piece from the first map on; item 5 gives protected-release promotion to S11-T09, which follows S11-T06. The record does not say whether a `protected` release may go to live before S11-T09 or whether those promotions wait.
 - NEEDED: Must a `protected` release be frozen and registered before it is promoted to live, and if so, do promotions of protected-bearing slices wait for S11-T09 or does the freeze work move earlier? Ruled under AGENTS.md rule 46 before any `protected` release is promoted.
 - NEEDED BY: the first promotion of a `protected` release to live.
+- **CARRIED — OI-353, 2026-12-01.** Decision 0146 item 4 carries this item to S11-T09 (background S11).
 
 ## OI-360 — Unexplained tender archive HTTP refusal in the live build
 
@@ -3129,6 +3172,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: the lead records the run at a875fa98 with seed 3903487288 alive for three hours and four minutes, with block-buffered empty output, no socket and a polling sleep. The lead moved the worktree and started r14 while r13 still lived, then stopped r13 by its recorded process IDs; r13's result was void after the head moved. The cause of the hang remains unknown. The correction is retained rather than the superseded no-run claim.
 - NEEDED: use unbuffered diagnostics on subsequent lead runs, inspect processes by working directory before reusing a live worktree, and determine the waiting step and root cause without changing a bound or treating a green rerun as closure.
 - NEEDED BY: closure of the live-build hang and any reliability claim about this run.
+- **CARRIED — OI-362, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-363 — Ledger2 fake-server port collision remains unexplained
 
@@ -3170,6 +3214,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: lead log 2026-11-21 09:04 (S2-P36.b1): "scripts suite 977 tests 1 error = test_clean_environment hostile UV_RESOLUTION copy hit Errno 28 on the 48 GB /tmp tmpfs (2.1 GB uv cache copied per variant while other whole tests ran); rerun ONLY that module with TMPDIR on disk: 16 OK (OWNER_RULES 32) -> environment random failure, open item proposed for the S2 ledger (rule 39)". An earlier instance, lead log 2026-11-20 15:42 (S6-2.ledger1): "two test_clean_environment cases failed only in the lead's /tmp run, ENOSPC copying the 22 GB uv cache to tmpfs; with TMPDIR on disk as the ledger runs it: 16 passed". Separately, lead log 2026-11-21 05:56 (S2-P32.b2) records that the S2-P32 builder's 7 test_clean_environment failures came from "its sandbox offline cache (pyyaml absent)", not from free space; S2-P32.rv1 (`evidence/S2-P32.rv1.return.md`) found all 16 tests passing in its own run. A green rerun alone does not close this item.
 - NEEDED: a decision on where the test's copies are placed or how much space it checks for before copying, so the failure is an explicit, named refusal rather than Errno 28; until then the lead runs the scripts suite with `TMPDIR` on disk and records it in each ledger row's environment.
 - NEEDED BY: the next train ledger after S2-12.
+- **CARRIED — OI-366, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-367 — the S2-P36-F1 PROGRESS rows still say "uncommitted"
 
@@ -3190,6 +3235,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: `evidence/S2-P37.cf1.return.md`, N2 (simplification): "`build.py` repeats the same five-line `OSError` → `resume_record_write_failed` block eleven times. A small helper would cut the duplication, for example `_journal_failure(entry, lines) -> FetchFailure`. Behaviour is correct as it is." The verdict is CONFIRMED (APPROVED) `a94680281f0ec3e23feb032fe1b39d2efbfd0f62`; the nit does not block.
 - NEEDED: a later task that extracts the helper with its own plan, red-then-green test and other-maker review, keeping every planted resume failure red for its exact reason; or a recorded decision to keep the repetition.
 - NEEDED BY: no gate; before further change to the resume journal in `build.py`.
+- **CARRIED — OI-368, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-369 — lead process: every timed job reserves its own cores
 
@@ -3200,6 +3246,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: lead log 2026-11-21 09:54: S5RC-J1.f2's "timings are void: with no IN/CORES file it fell back to cores 0-3, the cores S2-11.ledger2 held, at host load ~42 (parts 1-3 hit 600 s). CAUSE FOUND for the ledger2 slowness too: two heavy jobs shared cores 0-3. FIX (OWNER_RULES 21): every brief that measures time gets an IN/C…" (the supplied log line ends there; the rest of the fix text is not in the evidence). Earlier launches already reserved cores in `tmp/cores.reserved` (lead log 2026-11-20 00:18, 2026-11-20 06:04; 2026-11-21 09:56 for LIVE-S2.r15).
 - NEEDED: the lead's written rule, in full, that every timed job's brief carries an `IN/CORES` file naming cores recorded in `tmp/cores.reserved` and that a job with no such file refuses rather than falling back to cores 0-3; S5RC-J1's timings rerun on reserved cores before any timing is used.
 - NEEDED BY: the next timed job (S5RC-J1 timings rerun) and the next train ledger.
+- **CARRIED — OI-369, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-370 — tenders own run, pinned pick-up and review binding in the background lane
 
@@ -3210,6 +3257,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: S2-TSKIP built only the ordinary run's `own_run` skip and the `own_run_pending` absence; any tender pin in the main cache refuses with `own_run_pickup_unbuilt`. The pending binding compares the page's host and a non-empty basis note, because main's committed S2-T13 review and registry row differ on the full page address and the basis note's words, which S2-P40 (decision 0083) rebinds. The ordinary skip notes the tender entry `completed` in the main journal without page proofs (S2-TSEP review RV-F5); a later handoff must refuse such an entry.
 - NEEDED: the `--tenders-only [--resume]` form, the identity-bound pick-up that replaces the `own_run_pickup_unbuilt` refusal, the completed-result handoff, and S2-P40's review binding, carried over from S2-TSEP with their own review; the pending binding then reuses the decision 0083 registry binding.
 - NEEDED BY: the day S7-T09 starts (decision 0084 item 6); no slice S2 gate dependency.
+- **CARRIED — OI-370, 2026-12-01.** Decision 0146 item 4 carries this item to S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) (background S7).
 ### OI-370 visible-text live check (2026-11-22)
 
 - CORRECTION, 2026-11-22: the live check compares the verified visible-text terms hash with the confirmation's re-reviewed visible-text value, not raw body equality. A changed visible text needs a new review. The raw terms-body digest remains only the proof of the immutable snapshot.
@@ -3223,6 +3271,7 @@ Revision-2 record dispositions (sources: S2-T08B pass reviews, fix5 return/confi
 - EVIDENCE: RV1 C1: the new `_run.note` / `resume_record_write_failed` block repeats the block OI-368 counts. Round 2 did not extract the helper: one helper used once would not remove the repetition, and replacing every copy is a change of its own beyond the brief's "small and safe" limit. The branch now has its own committed test, `test_own_run_journal_note_failure_is_named`, which a shared helper must keep red-for-its-reason. RV1 C2 was taken: `confirm_s2_t13._registry_binds` holds the registry comparisons common to the shown and pending bindings.
 - NEEDED: the helper of OI-368, covering this copy too.
 - NEEDED BY: with OI-368.
+- **CARRIED — OI-374, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## S2-P30 — Audit-box dispositions: closing lines — 2026-11-21
 
@@ -3241,6 +3290,7 @@ These lines close the three entries of the section "S2-P30 — Audit-box disposi
 - EVIDENCE: the two agree today, because every runner has one limit under decision 0086. If a per-runner limit came back, the printed share would no longer match the enforced limit.
 - NEEDED: pass `suite_timeout(suite, parent)` to the print, with a test whose runner limit differs from the suite field.
 - NEEDED BY: the next change to `scripts/run_tests.py`.
+- **CARRIED — OI-371, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-372 — Decision 0086 records: amended items of decision 0060, the reading of ruling L-1404, the OI-285 closing line
 
@@ -3260,6 +3310,7 @@ These lines close the three entries of the section "S2-P30 — Audit-box disposi
 - APPEND-ONLY CORRECTION NOTE (2026-11-24, S2-REC5.b1, maker Droid / MiniMax M3): the S2-R6DISP-round8 second read (`.overnight/IN/GRP.2-RETURN.md`, OI-372 row) and the first read (`.overnight/IN/GRP.3-RETURN.md`, table row ten) both confirm the three-part documents-only correction this item names: write "decision 0060 items 1, 2, 3 and 4" in [decision 0086](docs/decisions/0086-custodian-part-limit-and-watch.md) **Amends** (currently "items 2 and 4"), write "items 1 to 4 amended" in the index row of [docs/README.md](docs/README.md), add a pointer from `TASKS.md` **S2-T34** to decision 0086, and append a precise OI-285 attribution correction. Per CLAUDE.md rule 46, decision 0086's body is an Accepted decision and is never silently rewritten: the correction is therefore reduced to this appended note, and no part of the three-part change is applied here. Earlier rows and the historical S2-T34 acceptance text are preserved unchanged. The intended correction text is held here for the next decision-led correction route (a new decision record amending decision 0086, or the lead's records-only correction path): write "items 1, 2, 3 and 4 of [decision 0060](docs/decisions/0060-the-custodian-suite-runs-in-two-named-parts.md)" in decision 0086 **Amends**; "items 1 to 4 amended" in the decision 0060 entry of `docs/README.md`; a pointer from `TASKS.md` **S2-T34** to decision 0086; and an appended correction in OPEN_ITEMS.md that the OI-285 update line's "The owner-approved response keeps three parts" is not owner-approved language — the owner approved the limit and the watch, and keeping three parts was the builder's and the lead's choice.
 - RECORDS APPEND POINTER (2026-11-24, S2-REC5.b1): the new record is the appended correction NOTE inside this OI-372 section, heading **OI-372 — Decision 0086 records: amended items of decision 0060, the reading of ruling L-1404, the OI-285 closing line** sub-heading **APPEND-ONLY CORRECTION NOTE (2026-11-24, S2-REC5.b1, maker Droid / MiniMax M3)**; no other file is changed by this row.
 - APPEND-ONLY CORRECTION NOTE (2026-11-24, S2-REC5.fx1): the S2-REC5.b1 round's APPEND-ONLY CORRECTION NOTE writes "maker Droid / MiniMax M3" as a new value supplied by this writer's return at `.overnight/IN/REC5-RETURN.md`; per CLAUDE.md rule 38 and the rv1 verdict finding 7, that value is newly supplied writer metadata for `.overnight/RETURN.md` only, not a base-attested historical decider — it is not found in any tracked base file (including `AGENTS.md`, `CLAUDE.md`, the decision records, `PROGRESS.md`, `OPEN_ITEMS.md`, `TASKS.md` or `docs/README.md`), and no historical row is rewritten to introduce it. OI-372 remains OPEN in this round. The S2-R6DISP-round8 second-read correction route (rewriting decision 0086 **Amends** to "decision 0060 items 1, 2, 3 and 4", rewriting the decision 0060 row of `docs/README.md` to "items 1 to 4 amended", adding the `TASKS.md` **S2-T34** pointer to decision 0086, and appending the precise OI-285 attribution correction) is unchanged and OUT OF SCOPE here; it is held for a separate, explicitly reviewed correction route under CLAUDE.md rule 46 (an Accepted decision is amended by a new decision, never by a silent rewrite). Earlier rows of this OI-372 section — including the b1 round's APPEND-ONLY CORRECTION NOTE and RECORDS APPEND POINTER — are preserved unchanged.
+- **CARRIED — OI-372, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-373 — Hosted tests job cap against the summed suite limits
 
@@ -3270,6 +3321,7 @@ These lines close the three entries of the section "S2-P30 — Audit-box disposi
 - EVIDENCE: the suite limits now sum to 10,800 s, and the custodian worst case rose from 1,200 s to 3,600 s. On a very slow runner the job cap could cancel the run before any per-suite kill reports. The same gap held before this change (8,400 s summed), and `ci.yml` was left unchanged.
 - NEEDED: read each green hosted run's job time against the cap. If a run comes within 15 minutes of it, a recorded change to the cap or to the parts.
 - NEEDED BY: watched at every merge until the S2 gate.
+- **CARRIED — OI-373, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 New records proposed for merge train S2-13 at WORK `8697b3ce3b3d18387b3d83a2dc3912c1f567adea`, pull request 114.
 Requests from supplied review-return PROPOSED OPEN ITEMS sections and the S2-13 specification-update brief are included.
@@ -3307,6 +3359,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - NEEDED BY: Train S2-13 ledger, pull request 114.
 - APPEND (2026-11-24, S2-REC5.b1): PROGRESS.md **Append-only record inputs — S2-REC5.b1 round (2026-11-24)**, first bullet, records the round-four correction inputs (original `84c63fdf39`, pick `247a6f1d2`; full pick from commits.json not in the tracked records), the tracked deciders (cf4 `CONFIRMED` `84c63fdf`; class sweep `74` removals / `65` killed / `9` subsumed / `0` real survivors), and the attributed figures (four files `+133/-5`; test file `+117/-2`; longest new function about `40` lines); earlier **Append-only record inputs** lines stay.
 - APPEND (2026-11-24, S2-REC5.fx1): PROGRESS.md **Append-only record inputs — S2-REC5.fx1 round (2026-11-24)**, first bullet, replaces the b1-round's mismatched hashes, ellipsis, file:line citations, and 8/9-char tokens; OI-377 RETAINED OPEN. Verified full round-four original commit `84c63fdf3964aa16b14b885b62f529866050a677` — held at PROGRESS.md **Append-only record inputs** base row, first bullet above the **S2-REC5.b1 round (2026-11-24)** heading. Round-four pick: unresolved disposition — the row at PROGRESS.md **S2-P39 — per-entry resume fingerprints, decision 0081** cf4 row (LOG 38, the cf4 entry of the table) holds the pick only as an abbreviated token (`247a6f1d2`, 9 chars, identified as a historical quotation; no full 40-character pick present in any tracked base file). Tracked deciders, citing PROGRESS.md **S2-P39 — per-entry resume fingerprints, decision 0081**: cf4 row, LOG 38, the cf4 entry of the table — `CONFIRMED`, attribution Anthropic / Claude Fable 5.2; round-four builder is the S2-P39 builder across rounds (Cognition / SWE-2 High via Devin, named at PROGRESS.md **S2-P39 — per-entry resume fingerprints, decision 0081** Builder across rounds paragraph). Class sweep (L-1384): `74` member removals, `65` killed, `9` subsumed, `0` real survivors (PROGRESS.md **S2-P39 round 4** entry, F8/F9 paragraph). Attributed figures, cf4 N3: four files, `+133/-5`; test file, `+117/-2`; longest new function about `40` lines (PROGRESS.md **S2-P39 round 4** entry, F8/F9 paragraph). Test anchors (PROGRESS.md **S2-P39 round 4** entry, F8/F9 paragraph): `custodian/tests/test_fetch_fingerprint.py` `test_literal_getattr_member_refused`, `test_refuse_getattr_attrs_is_the_closed_set`, `test_production_shape_loads_no_checkout_module_outside_the_bound_set` and SWEEP_FORMS. Earlier OI-377 rows and the b1 round's **APPEND** are preserved unchanged. Closure still requires the lead-supplied pick identity.
+- **CARRIED — OI-377, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-378 — S2-GW working-paper wording needs recorded application
 
@@ -3317,6 +3370,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - EVIDENCE: The builder did not change the untracked working papers, while the tracked record states their new wording. A later application record is NOT FOUND IN EVIDENCE. The working papers were not read by this preparation.
 - NEEDED: The lead applies the already-reviewed decision wording to the working papers and records that the papers now carry it. No new gate rule is proposed.
 - NEEDED BY: Before the gate review uses those papers.
+- **CARRIED — OI-378, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-379 — S2-GW conditional S2-T44 move needs the measurement outcome
 
@@ -3327,6 +3381,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - EVIDENCE: The move is conditional on the measurement round running when the record was filed not settling criterion 1. Its outcome is NOT FOUND IN EVIDENCE in the supplied sources. Existing OI-319, OI-341 and PO-S2-129 retain the underlying performance work; this item is only the requested condition record.
 - NEEDED: The lead records that round outcome. If it settles the criterion, apply the decision own reversal condition and tick only on its proof; otherwise retain the moved/open status. No new measurement round is requested.
 - NEEDED BY: Before relying on the conditional move in gate evidence.
+- **CARRIED — OI-379, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-380 — S2-GW confirmation wording in decision 0085
 
@@ -3337,6 +3392,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - EVIDENCE: After the two-stage update, item 1 quotes the earlier PLN-32 wording without identifying it as such; item 8 retains the word-for-word label that the document 14 row has already corrected. The confirmer marks both as records-only and non-rejecting.
 - NEEDED: Make item 1 identify or incorporate the two-stage extension, and relabel item 8 as unchanged in depth, bound and plants or copy the source text verbatim. Use a reviewed records correction; change no requirement or bound.
 - NEEDED BY: Next decision-record wording correction.
+- **CARRIED — OI-380, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-381 — S2-TSKIP staged amendment inventory in decision 0084
 
@@ -3347,6 +3403,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - EVIDENCE: The reviewer says the Amends row lists documents and rule files whose command/pick-up changes are deferred by item 7. The joined decision 0085 now supplies the tender two-state gate wording, so the old missing-gate-wording observation is superseded; the broad amendment inventory still needs stage attribution.
 - NEEDED: Clarify the staged amendment inventory in the background-lane documentation change, distinguishing already-landed gate wording from the deferred command, handoff and pick-up work. OI-370 already owns that implementation; this item adds no new implementation scope.
 - NEEDED BY: The background-lane documentation change, before its dependent starts.
+- **CARRIED — OI-381, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-382 — S2-TSKIP append-only commit and verdict correction
 
@@ -3359,6 +3416,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - NEEDED BY: Train S2-13 ledger, pull request 114.
 - APPEND (2026-11-24, S2-REC5.b1): PROGRESS.md **Append-only record inputs — S2-REC5.b1 round (2026-11-24)**, second bullet, records the complete initial/final original/pick identities and the rv1/cf1 rejection versus cf2 approval history; earlier S2-TSKIP and Append-only rows are preserved unchanged.
 - APPEND (2026-11-24, S2-REC5.fx1): PROGRESS.md **Append-only record inputs — S2-REC5.fx1 round (2026-11-24)**, second bullet, replaces the b1-round's mismatched hashes, ellipsis, file:line citations, and 8/9-char tokens; OI-382 RETAINED OPEN and the b1 round's completeness/closure claim is retracted. Verified full pairs, citing PROGRESS.md **S2-TSKIP — ordinary-run tender skip and pending absence** and **S2-TSEP round 2 — re-cut, CR1/CR2 fixes and joined-head offline evidence**: full initial original `9cf80a091bd8b57f0d8a35d4af8bfdaab929e817` — held at PROGRESS.md **Append-only record inputs** base row, third bullet above the **S2-REC5.b1 round (2026-11-24)** heading; **REJECTED** by rv1 (OpenAI Codex GPT-6, **S2-TSKIP — ordinary-run tender skip and pending absence** rv1 row, LOG 54). Full final original `299bba565e833218da10783a174459bb3d9c8a53` — held at PROGRESS.md **S2-TSEP round 2 — re-cut, CR1/CR2 fixes and joined-head offline evidence**, Git boundary bullet, where the linked worktree's branch ref is recorded; **APPROVED** by cf2 (OpenAI Codex GPT-6, **S2-TSKIP — ordinary-run tender skip and pending absence** cf2 row, LOG 57). Unresolved disposition: initial pick (`0caf69fe0`, 9 chars, historical quotation at PROGRESS.md **S2-TSKIP — ordinary-run tender skip and pending absence** table row paired with the `9cf80a09` original); second commit's original (`1acb2cb4`, 8 chars, historical quotation at the same table row); second pick (`9b0aff1fb`, 9 chars, historical quotation at the same table row); final pick (`0cc910396`, 9 chars, historical quotation at the same table row) — no full 40-character form for any of these four in tracked records. Intermediate commit **REJECTED** by cf1 (OpenAI Codex GPT-6, **S2-TSKIP — ordinary-run tender skip and pending absence** cf1 row, LOG 56, on CF1-F1 only: a tender-identity row whose `skip_reason` was changed alone bypassed the own-run skip and reached the tender terms transport through the generic skip branch). Round-three lead-targeted fix at the verified final original (PROGRESS.md **S2-TSKIP round 3 — lead fix for CF1-F1 (2026-11-22 01:43)** heading): `fetch/build.py` `run_build` refuses a row that `is_tender_entry` names, with a non-empty skip reason, by the named failure `own_run_row_changed` before any kind or skip branch and before any adapter ([decision 0084](docs/decisions/0084-public-tenders-in-a-separate-run.md) items 2 and 7), with new tracked test `test_tender_row_with_a_skip_reason_refuses_before_any_request`. Earlier OI-382 rows and the b1 round's **APPEND** are preserved unchanged. Closure still requires the lead-supplied mapping of the four picks and the second commit's original.
+- **CARRIED — OI-382, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-383 — Tender own run must retain the intake-triple resume check
 
@@ -3370,6 +3428,7 @@ No existing open item is closed by this input. Sources resolve under `.overnight
 - EVIDENCE: Lead repair a0232ada retains `test_changed_intake_triple_refetches_tenders` with the ordinary tender skip lifted and adds `test_ordinary_resume_skips_the_tender_row`. This proves no own-run integration; decision 0084 item 7 defers that run.
 - NEEDED: The tender row's own run must call the resume plan's intake-triple check (`ResumePlan._fingerprint_matches`) and carry F4's changed-triple refetch test through its own-run path without lifting the ordinary skip. Preserve the ordinary-run skip test and the existing intake proof; record the deciding check in S2-TSEP's evidence. OI-370 remains the wider own-run/pick-up item.
 - NEEDED BY: S2-TSEP own-run resume delivery, before the decision 0084 item 6 S7-T09 start check.
+- **CARRIED — OI-383, 2026-12-01.** Decision 0146 item 4 carries this item to S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) (background S7).
 
 New records proposed for merge train S2-14 at WORK `d3627f471fc5b175b8f29edcc2016f9f5899ef75`, pull request 116.
 Sources: the PROPOSED OPEN ITEMS of the train confirmation CF1 (two) and the lead's own open-item line (one), both under `.overnight/IN/`.
@@ -3385,6 +3444,7 @@ No existing open item is closed by this input.
 - EVIDENCE: `EXCLUDED_SCOPES` has an honesty test (the exclusion list is honest); `OWN_RUN_EXCLUDED_SCOPES` has none. CF1 treats it as a flag, not a rejection.
 - NEEDED: add the same guard in a later reviewed change: assert that every name in `OWN_RUN_EXCLUDED_SCOPES` is a function of `fetch/own_run.py` and is not reachable from the ordinary fetch loop's closure. Do not weaken any existing test.
 - NEEDED BY: next edit of the fingerprint or its tests.
+- **CARRIED — OI-384, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-385 — Plant recipe for the assembly-side changed-row pin guard
 
@@ -3395,6 +3455,7 @@ No existing open item is closed by this input.
 - EVIDENCE: plant (i) of the own-run row guard does not redden that test, because it guards a separate branch.
 - NEEDED: record, in the plant recipes of the next review of this area, that the planted violation for the assembly-side changed-row pin guard neuters the `OWN_RUN_PIN_REFUSAL` branch in `Production.reviewed_selections`. No code change is implied.
 - NEEDED BY: next review that plants the tender own-run guards.
+- **CARRIED — OI-385, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-386 — Random failure under load: scripts/tests process identity (S5-T05 round 2)
 
@@ -3415,6 +3476,7 @@ No existing open item is closed by this input.
 - EVIDENCE: in the pull-request-129 run of 2026-11-23 near 11:20 UTC, two matrix jobs hung in that step for 66 minutes, and no test started. The cancelled and failed jobs were rerun and passed. No cause is recorded.
 - NEEDED: record the step's timing in each hosted run, and on a repeat collect the runner's package-manager and AppArmor logs. Do not add a retry, a timeout that turns the step green, or a skip.
 - NEEDED BY: the S2 gate record.
+- **CARRIED — OI-387, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-388 — S2-P72 class-member selection argument and its unit test
 
@@ -3437,6 +3499,7 @@ No existing open item is closed by this input.
 - NEEDED BY: the next S2 ledger; it stays open as a random failure.
 - 2026-11-23: same incident as OI-387; the investigation actions are kept there (train S2-24 confirmation, records point).
 - Verification 2026-11-23: the cross-reference to OI-387 is present above, and OI-387 retains the hosted-runner investigation actions; both earlier entries are retained (S2-24.cf1 records point).
+- **CARRIED — OI-389, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-390 — S2-P74 rv1 non-blocking findings F1 to F3
 
@@ -3447,6 +3510,7 @@ No existing open item is closed by this input.
 - EVIDENCE: the rv1 approval of `d0afbd461d` records them as non-blocking.
 - NEEDED: not recorded.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-390, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-391 — S2-23 cf1 records points
 
@@ -3457,6 +3521,7 @@ No existing open item is closed by this input.
 - EVIDENCE: the cf1 approval of `6ccaf2d95e`; OI-388 closes with P74's merge.
 - NEEDED: not recorded.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-391, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-392 — S2-P71 p2cf4 LOW records item: the R11 RETURN line on the typed-scan property
 
@@ -3467,6 +3532,7 @@ No existing open item is closed by this input.
 - EVIDENCE: the p2cf4 approval of `49e4c848f5` records one LOW records item.
 - NEEDED: describe both in the train ledger.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-392, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-393 — S2-P75 rv1: static password detection does not see script-created inputs or iframe logins
 
@@ -3477,6 +3543,7 @@ No existing open item is closed by this input.
 - EVIDENCE: a citation page of that shape still refuses excerpt_absent at the landmark check unless it carries the reviewed excerpt (decision 0093).
 - NEEDED: not recorded.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-393, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-394 — C12's decay form, cut-offs, supply layers, modes and presence keys are not pinned
 
@@ -3500,6 +3567,7 @@ No existing open item is closed by this input.
 - EVIDENCE: ruling L-1633 (1): MTH-67 governs; box 2 is met with simulated times; the wording of box 2 is reconciled in the S6 records.
 - NEEDED: reconcile the wording of box 2 in the S6 records.
 - NEEDED BY: the S6 records.
+- **CARRIED — OI-395, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-396 — Decision 0105's delegation sentence is superseded
 
@@ -3522,6 +3590,7 @@ No existing open item is closed by this input.
 - NEEDED: add the story-answer places to the verification population once the guided-story answers exist.
 - NEEDED BY: slice S3.
 - Verification 2026-11-23: S2-25.cf2 (Codex B, OpenAI) reports that the supplied APPROVALS.txt does not record ruling L-1646 item 2; the correspondence remains not recorded. Supply the ruling extract, then append a dated verification or correction without changing the earlier entry.
+- **CARRIED — OI-397, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-398 — Resume never reused an entry
 
@@ -3554,6 +3623,7 @@ No existing open item is closed by this input.
 - EVIDENCE: a MemoryError on a near-cap manifest gives a traceback instead of REFUSED; ROOT `/` gives an empty label; walk has a double close; the same-tick, same-size edit window remains; the root label uses the basename only.
 - NEEDED: the lead disposes of the five low points in its tooling outside the repository; no gate change is implied.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-400, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-401 — S2-24 confirmation evidence reconciliation is not recorded
 
@@ -3565,6 +3635,7 @@ No existing open item is closed by this input.
 - NEEDED: attach the original evidence and append a dated reconciliation, preserving every earlier evidence row.
 - NEEDED BY: not recorded.
 - Verification 2026-11-23: the comparison is not recorded until that original evidence and reconciliation are supplied.
+- **CARRIED — OI-401, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## S2-P79 — Venue identity bootstrap remains pending live evidence
 
@@ -4147,6 +4218,7 @@ S2-T10 part A — NOT CLOSED: Document 03 section 7.3 already includes source_id
 - CONCERNS: AGENTS.md rule 44 (a timeout is reported apart from killed mutants); `web/spikes/performance/tests/mutation-server.node-test.mjs` and `web/spikes/performance/tests/trace.node-test.mjs`
 - EVIDENCE: With the body of the server's `send` emptied, no response is ever ended. The isolation test fails with `timed-out`, but the two test files named above stay pending, because their waiting client has no time limit of its own; the replay ends on the command's limit of 120 s with exit code 124. This mutant can therefore only time out; it is recorded as a timeout, not as a killed mutant.
 - NEEDED: the follow-up task of slice S2 assesses a time limit for the waiting test clients and shows with this planted mutant that a response that never ends then fails a test and ends the run.
+- **CARRIED — PO-S2-22, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: Both waiting clients now use a whole-response deadline. Dependency-free plants pass for an empty send and the actual trace HTTP client against a response that never ends. The full caller suites could not import absent TypeScript/Vite dependencies in this offline workspace. Integrated verification is still owed.
 
@@ -4158,6 +4230,7 @@ S2-T10 part A — NOT CLOSED: Both waiting clients now use a whole-response dead
 - CONCERNS: AGENTS.md rule 44 (a timeout is replayed alone at normal load); any run whose result is a time
 - EVIDENCE: The headless browser of the browser tests, started inside a run bound to a set of processors, keeps its own process on that set, but its sixteen rendering threads hold processors 0 to 11: the renderer sets its threads' processors itself, and a set given from outside does not bind them. A browser suite therefore loads processors 0 to 11 whatever set its run was given, and a timed run beside it is not clean. Nothing in the repository is changed; binding those threads would need a system setting that is the owner's.
 - NEEDED: the follow-up task of slice S2 looks at the renderer's own thread options. Until then the lead takes a run whose result is a time only while no browser suite is in flight, and replays a timed-out mutant or a time-limit failure seen beside a browser suite after that suite has ended, keeping both results.
+- **CARRIED — PO-S2-23, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - INVESTIGATION (2026-11-20, S2-T10 package P02): LEFT OPEN; no launch argument adopted. Read the official [Run Chromium with command-line switches](https://www.chromium.org/developers/how-tos/run-chromium-with-flags/), [cc/base/switches.cc](https://raw.githubusercontent.com/chromium/chromium/main/cc/base/switches.cc) and [content/public/common/content_switches.cc](https://raw.githubusercontent.com/chromium/chromium/main/content/public/common/content_switches.cc), retrieved 2026-11-20. Their documented meanings distinguish raster-task thread count (num-raster-threads), renderer-process count (renderer-process-limit), and a renderer command prefix (renderer-cmd-prefix). Inference: those descriptions do not establish per-thread processor confinement for the pinned headless shell, and current upstream source is not a runtime proof for that shell. No setting, sandbox or rendering mode is changed. The existing rule to separate timed runs from browser suites stands. Needed: an owned per-thread affinity probe and deciding control-on/control-off evidence on the actual pinned shell; normal and loaded test passes are not that proof.
 
@@ -4309,6 +4382,7 @@ S2-T10 part A — NOT CLOSED: Both waiting clients now use a whole-response dead
 - CONCERNS: `custodian/src/eii_custodian/publicdata/review/graph.py`, `custodian/tests/test_activity_planted.py`, `custodian/tests/test_activity_real_shape.py`; rule 33 of AGENTS.md (a forced code or test difference needs that task's own confirmation by another maker); decision 0026
 - EVIDENCE: `graph.py` imports `release_refused` from the registry module and calls it in the title check of `cls_isic4`, and tests the basis against `none_stated`; `test_activity_planted.py` imports and asserts `release_refused` and plants a `none_stated` source; `test_activity_real_shape.py` asserts that the row `cls_isic4` has the basis `none_stated`. S2-T21 removes the function and the basis and holds the row as `owner_decision` with decision record 0026. S2-T21 left train B4 for a join pass on train B4's tree; the lead ruled that where the two meet, the other tasks' code and tests follow the record's loader, each change named in that pass's return.
 - NEEDED: the changed lines of these three files, confirmed for S2-T04 by another maker than the one that makes them, with the train that carries S2-T21; the release bar on the classification file's titles is then stated by the loader's rule and by OI-204, not by the removed basis. Or one line saying why the item is not valid.
+- **CARRIED — PO-S2-38, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: The graph and its tests follow the S2-T21 loader. Searched train records include a joined review, but a separately identified S2-T04 confirmation of its forced difference was not established. The lead must supply that confirmation under rule 33.
 
@@ -4364,6 +4438,7 @@ S2-T10 part A — NOT CLOSED: The graph and its tests follow the S2-T21 loader. 
 - CONCERNS: DAT-126 (the decision record); the gateway of task S1-T07, which is outside the scope of S2-T05.
 - EVIDENCE: The builder reports that the triage tool returns the unchanged queue when the gateway cannot be built, and that the gateway builds its provider before the block that writes a decision record, so a failure at that step may be persisted in no record. The gateway's code was not changed by the task. With provider `none` and with recorded answers, the only providers of the build and of every gate, no test shows the case. This draft did not read the gateway's code to confirm the order.
 - NEEDED: the lead's reading of the gateway's start-up order, and then one of: a hardening entry of document 17 for the gateway (a start-up failure writes a record of outcome `UNAVAILABLE` or `ERROR`), or a recorded statement that a failure before any call needs no DAT-126 record. Or one line saying why the item is not valid.
+- **CARRIED — PO-S2-43, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: The gateway facade calls _provider before RecordStore and its guarded call. No supplied ruling chooses between a start-up outcome record and the no-call exception. Lead disposition is still required.
 
@@ -4388,6 +4463,7 @@ S2-T10 part A — NOT CLOSED: L-834 does not choose between the planted-refusal 
 - CONCERNS: the first acceptance criterion of task S2-T05 (provider `none` leaves a valid deterministic queue); PUB-35.
 - EVIDENCE: Every test of the task runs on an invented cache. The build brief ruled that the real structures are S2-T04's matter and that the lead confirms them on the real cache before either task's turn. The lead's real-cache runs of 2026-11-15 are runs of S2-T04's spine, and its further pass rewrote the invented cache of the triage tests in the real shapes; the records hold no run of `scripts/spine_triage.py` itself on the real cache.
 - NEEDED: one run of `uv run --locked python scripts/spine_triage.py` with provider `none` on the real public cache from the lead's own shell, recorded with counts and field names only: the exit code, the number of queue rows, and whether the queue written equals S2-T04's recomputed queue byte for byte; entered with the ledger of the task that integrates the spine. Or one line saying why the item is not valid.
+- **CARRIED — PO-S2-45, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-46 — The table of lineage node types of the activity graph is read only by a test
 
@@ -4627,6 +4703,7 @@ S2-T10 part A — NOT CLOSED: The empty BASES member is used by pending Tender r
 - CONCERNS: `custodian/tests/test_publicdata_registry.py` (`test_no_non_python_test_file_names_busy_gmaps` and the scan it calls, `non_python_files_naming_busy`); document 17 (a proposed hardening point)
 - EVIDENCE: The scan reads as UTF-8 text every file under `custodian/tests` that is not a Python file, so a binary file there stops it with a decoding error that names no rule. The input records describe two occurrences. In the mutation pass of S2-T21 one run of the custodian tests ended with exit code 1 on a bytecode file of the new test file, written by the test runner under `custodian/tests/__pycache__/`; the builder removed the file, ran the tests again with bytecode writing switched off and recorded 1,311 passed, exit code 0. On that former candidate tree a helper's run of `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py custodian/tests/test_publicdata_behaviour.py -q -p no:cacheprovider`, after five other pytest commands in the same tree, ended with exit code 1, `1 failed, 69 passed`, on the same test and a compiled file that its own earlier runs had written; its shell had not set the no-bytecode variable. Why the lead's own runs pass: the whole test command sets the no-bytecode variable for its test processes (`scripts/run_tests_exec.py`), and the commands of a ledger run in a tree with no bytecode files and with that variable set. So run on the former trial tree, the same command gave 70 passed, exit code 0. These are historical results, not results on train C. The permitted registry-file run at the train C work commit also met the decoding failure (15 failed, 14 passed overall, exit 1); the other failures concern the missing terms fields of the places file row.
 - NEEDED: the follow-up task of slice S2 makes the scan read the files that git lists, or read bytes and search them, so that a cache file can neither stop it nor hide a named file from it, with a planted binary file; the scan is not narrowed to pass. Until then the commands of a ledger run in a tree with no bytecode files and with the no-bytecode variable set. Or one line says why it is not valid.
+- **CARRIED — PO-S2-66, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes and has a planted binary-file check; it explicitly excludes __pycache__. The described text-decoding defect is absent on the assigned base. Lead/reviewer must reconcile the stale plan and any remaining bytecode-exclusion concern.
 
@@ -4688,6 +4765,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - NEEDED: Lead-only live evidence: `test_pinned_c4` against the pinned cache and the `./eii build-public` selected-hash stage check. Missing cache, mismatch or refusal is a failure, never a pass. Both are PENDING until the lead records actual results; this worker does not read the cache or run either live step.
 - CLOSE WHEN: The lead records both live checks and their selected source hashes, commands and real exit codes. Another-maker code review remains required before merge. This item does not close OI-03 or change any display or licence gate.
 - NEEDED BY: S2-T08 part B; this fix remains a separate prerequisite.
+- **CARRIED — OI-300, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-72 — A truncated family row of the pack's sources is skipped by the width test before its typed refusal
 
@@ -4706,6 +4784,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: `web/scripts/check-dev-server.mjs`; `web/README.md` (the `check:dev` bullet); the pinned vite 8.3.8
 - EVIDENCE: With no port named, the check binds and releases no port itself and the development server picks its own ephemeral port. In the installed vite 8.3.8, `httpServerStart` with a start port of zero calls `getAvailableEphemeralPort`, whose `tryListen` probe servers close before the port is returned, and only then `tryBindServer` binds the real server. A window of a few consecutive awaits remains in which another process of the same run could take the port. The check's claim was narrowed to what holds; the installed version is pinned by a test, so an upgrade fails loudly and this item is read again. No retry or wider timeout hides it. The reviewer approved `54619be`, no finding.
 - NEEDED: a development server started on a socket the parent holds, or an upstream change that keeps the port held from pick to bind; until then the window stays recorded. Or one line saying why the item is not valid.
+- **CARRIED — PO-S2-73, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-74 — One refusal test of PUB-64 pins three of its ten reason texts
 
@@ -4763,6 +4842,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: WDI, UNCTADstat, IMF WEO and ILOSTAT registry and policy records
 - EVIDENCE: The supplied task record says all policies are unconfirmed; pending fetches refuse before transport. No source page reading or live Qatar comparison is claimed.
 - NEEDED: The lead verifies each source-native indicator set, history and excluded coverage, Qatar coverage, historical/forecast fields, licence words, access tier, schema and count/byte bounds, records date and hash, and activates only from that evidence.
+- **CARRIED — PO-S2-79, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE (2026-11-20, S2-P18, first pass, superseded by the next update): LEFT OPEN. A first no-network pass recorded no benchmark reading; the publisher-readings update below supersedes it. Pending terms alone fail nothing (decision 0059).
 
@@ -4778,6 +4858,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - EVIDENCE: The supplied record says the selection is unconfirmed and dispatch performs no live comparison.
 - NEEDED: The lead selects reviewed years, partners, product scopes and manifests through the closed non-ranking mechanism and one BACI-aligned HS revision; the owner confirms; every gap is retained and the live run is recorded.
 - UPDATE (2026-11-20, S2-P29): Selection confirmed by the owner: "for number 4i confirm." The supplied selection covers imports in 2019-2024, every common partner per year without ranking or size cut, total goods and every present two-digit HS chapter, using HS 2017 and evidenced classification causes for chapters changed in 2022-2024. Inputs 1 and 2 are bound to their supplied content hashes in `custodian/publicdata/trade_reconciliation.yaml`; input 2 is deferred to 2025 when international coverage exists, and partial 2026 is excluded. Inputs 3 and 4 remain selected, pending the lead's fetch, with empty hashes. Partner/chapter directives require reviewed expansion after fetch. PO-S2-80 stays OPEN until the live comparison and its retained gaps are recorded. Source: the owner confirmation and selection table supplied in the S2-P29 task brief; no cache was read and no fetch or live comparison is claimed.
+- **CARRIED — PO-S2-80, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 - UPDATE (2026-11-20, S2-P18, first pass): LEFT OPEN. Selection remains the lead's proposal for owner confirmation; custodian/publicdata/trade_reconciliation.yaml is unchanged with confirmed false; no live comparison is claimed.
 
@@ -4794,6 +4875,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: the lead hand-plant audit tool and evidence filenames
 - EVIDENCE: The audit detail and command-summary writers used one JSON filename. Its own audit exited 1; the individual logs retain all twenty outcomes. This was disposed as an evidence-recording defect, not a code-test failure.
 - NEEDED: Before reuse, assign separate detail and summary paths and plant a collision check. Preserve the earlier failure and individual logs.
+- **CARRIED — PO-S2-81, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-82 — Identity lines need registry-row-key alignment
 
@@ -4803,6 +4885,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: lead tool train_identity_lines.py; sources.yaml public_splits
 - EVIDENCE: The supplied confirmation says the tool reports registry-row edits as bare line differences.
 - NEEDED: Align by registry row key before interpreting registry changes, retaining exact line text and a planted row-shuffle/change case.
+- **CARRIED — PO-S2-82, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-83 — PUB-04 still describes a flat cache layout
 
@@ -4823,6 +4906,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - EVIDENCE: The supplied owed record has shared-load S4-T10 checks of 860 s plain and 841 s isolated on four processors near load 30; S2-T30 builder runs of 612 s and 623 s, and its later isolated 606.01 s near load 21–25. Train-1 ck12 at 4d7933a records 686 s plain and 688 s isolated on four processors near load 35. These are not reserved-idle measurements. ADAPT2-RETURN.md additionally records the moved custodian suite: 5620 passed in 946.96 s, exit 0; its load is not supplied as an idle-reservation measurement.
 - NEEDED: Each train whole test records the custodian duration. If the whole test exceeds 600 s on idle processors, open a speed task. Keep the bound, assertions and red evidence unchanged.
 - UPDATE 2026-11-18: the bound was breached on the hosted runner (OI-285); decision 0060 splits the suite into two named parts under the unchanged 600-second limit (task S2-T34). Each part's duration is recorded from then on.
+- **CARRIED — PO-S2-84, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-85 — Sleeping mutation children escape a CPU-time-only limit
 
@@ -4882,6 +4966,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: record only; joinproof.sh's inaccurate “writes no file” comment
 - EVIDENCE: The supplied replacement uses mktemp to create temporary copies. Its opening “writes no file” comment is wrong; it creates no Git objects but is not file-free. Sources: `.overnight/IN/forced/joinproof.sh` and LEAD-ANSWERS.md answer 15. Round-two join confirmation is APPROVED 55ee3c3, findings none; item 2 explicitly distinguishes executed read-only parts from recorded evidence for the temporary-file portion. Sources: extra/verdict.TRAIN-S2-3.joinconf2.md and LEAD-ANSWERS.md answer 6. Existing OI-232 concerns an earlier train's specific missing records; it does not record this script-comment error.
 - NEEDED: Keep this correction as a record, not a code change in train S2-3. Preserve the two earlier rejected join reviews and the bounded round-two approval. The lead's ledger run produces the fresh whole-test result and the hosted checks follow the push for pull request 86; no such result is supplied here. No further fetch/build.py confirmation is owed: it is a clean textual merge covered by joinconf2 item 2. No superseded object-writing proof is run here.
+- **CARRIED — PO-S2-89, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-90 — Duplicate redirected launch and fixed-worktree acceptance evidence
 
@@ -4891,6 +4976,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: launch status interpretation and test-tree identity
 - EVIDENCE: A governor redirect actually launched OpenAI Sol; the lead then launched another OpenAI Sol writer in the same workspace. One returned exit 1, the other exit 0, and both described the same changes; the lead inspected a coherent final diff and checked it before e9db07b. Earlier S2-T29 checks were stopped or downgraded to pre-checks when their tree changed during execution, including the records commit ab6d6fc. Sources: `.overnight/IN/S2-T32T/log.lines.md` and S2-T29/log.lines.md. Existing OI-227/OI-228 concern distinct random failures; no existing item at 55ee3c3 covers this duplicate-launch and mutable-tree incident.
 - NEEDED: Retain the incident, read launch status before relaunching redirected builds, and keep acceptance checks on a fixed committed tree. Retain the wrong processor-gate launch argument as a lead launch error. Later checks supply later evidence and never rewrite failed or downgraded runs. This is a record and workflow point; no launcher code is changed here.
+- **CARRIED — PO-S2-90, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-91 — Required-stream bad-hop guard needs its own plant
 
@@ -4913,6 +4999,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - COMPARISON: OI-308 covers source file ceilings and the list; it does not address duplicated chunk constants.
 - EVIDENCE: The reviewer finds matching literal 65536 values in the reader and receive check beside READ_CHUNK_BYTES. The implemented sizes agree on its reviewed head; cfI1B2 leaves this note open. Source: S2-T08B/review.S2-T08B.revI1B2.md.
 - NEEDED: Consider one shared constant with plants that retain the fixed-read and oversize-chunk contracts. No ceiling or per-source bound is changed by this proposal.
+- **CARRIED — PO-S2-92, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-93 — Runtime purity execution covers fewer files than the static scan
 
@@ -5003,6 +5090,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - COMPARISON: No existing OPEN_ITEMS entry names this internal exception-text boundary. The first draft's bad-hop proposal concerns a separate streaming transport guard; OI-274 concerns the tender certificate.
 - EVIDENCE: At 8814bb0, the reviewer finds str(exc) in SeriesRefused on municipality-name OSError paths. The published line and record already expose only the closed word, covered by test_refusal_text_and_type_never_reach_the_line_or_record. This is an internal-message hardening note, not a demonstrated published-path leak or a rejection. Fix5's eight-file scope does not change series/parse.py. Sources: S2-T08B/review.wP1B.md, P2; commits.fix5.md.
 - NEEDED: If tightened, use the closed word for the exception message too, with an invented path-bearing OSError plant and a positive control; preserve the existing published-line/record protection.
+- **CARRIED — PO-S2-101, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-102 — Selected-input refusals retain less cause discrimination
 
@@ -5013,6 +5101,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - COMPARISON: No existing OPEN_ITEMS entry names the selected_input_refused cause consolidation. PO-S2-103 separately concerns tests accepting any exception, so it is not the same point.
 - EVIDENCE: Several changed tests at 8814bb0 expect selected_input_refused instead of hash_mismatch, hash_absent, cache_receipt, content_hash_mismatch or malformed_hash. They continue to assert refusal; the reviewer explicitly says this is not a weakened assertion under REV-15, while the cause is no longer distinguished. Fix5 does not change those reader tests. Sources: S2-T08B/review.wP34A.md, P3 and REV-15; commits.fix5.md.
 - NEEDED: Preserve the narrowed diagnostic contract in the record; decide whether a separately scoped change should distinguish causes. Do not claim lost refusal enforcement or silently restore old reason words while drafting the ledger.
+- **CARRIED — PO-S2-102, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-103 — Archive-reader plants accept an unrelated exception
 
@@ -5023,6 +5112,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - COMPARISON: PO-S2-102 records refusal-word consolidation; it does not cover an exception assertion without any matched reason. No existing OPEN_ITEMS entry covers these reader plants.
 - EVIDENCE: The review identifies pytest.raises((ValueError, AdditionError)) without match=; an unrelated exception can satisfy the plant. The same broad assertions remain at a2fdab1, and the file is outside fix5's changes. Sources: S2-T08B/review.wP34A.md, P4; custodian/tests/test_assembly_readers.py at a2fdab1; commits.fix5.md.
 - NEEDED: Assert the exact intended refusal word for each reader and failure path, with a valid control and a wrong-reason counterexample. Keep the hash, selected-snapshot and missing-pin refusals and every existing plant.
+- **CARRIED — PO-S2-103, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-104 — The OVT listing receipt exception lacks a negative plant
 
@@ -5045,6 +5135,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - COMPARISON: The fix5 F1 defect concerns binding a row to the wrong source receipt. This note is finer page attribution within a source. Existing PO-S2-70 concerns independent milestone registration, not agency secondary-page attribution; no existing item covers this note.
 - EVIDENCE: Secondary-page agency rows cite the source entry's landing fetch_url. Their page hash is retained, so the reviewer says the chain resolves, but less finely. The fix5 confirmations approve row-specific source receipts and classify agency heading/link metadata; neither claims a secondary-page URL repair. Sources: S2-T08B/review.wP34A.md, P6; review.fix5.md; review.cf5A.md; review.cf5B.md.
 - NEEDED: Consider carrying the actual secondary-page URL beside its retained page hash, with an invented multi-page source fixture and exact URL/hash assertions. Do not describe the already-resolving page-hash chain as absent or the fix5 source-receipt correction as undone.
+- **CARRIED — PO-S2-105, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-106 — Empty multi-source tables receive an ambiguous-lineage reason
 
@@ -5118,6 +5209,7 @@ Revision-2 record points without extra numbers:
 - NEEDED: Attach the original note and verify the row against its actual producing source and task before recording a disposition. Do not infer a missing source chain or completed correction from the brief label.
 - COMPARISON: PO-S2-105 concerns secondary agency-page URLs rather than attribution of this gate row; keep the records distinct until the full finding is inspected.
 - NOTE 2026-11-20 (S2-P01-FIX1): interim annotation only — `gate_report.investment_evidence` now states that `investqa_pages:arabic_evidence` is an S2-T39 criterion (decision 0064 item 32) carried on the S2-T12 row; test `custodian/tests/test_gate_records_survivors.py::test_s2_t12_arabic_evidence_documents_s2_t39_attribution`. Verdict-log note N5 is still not attached, so no disposition is recorded; the item stays open.
+- **CARRIED — PO-S2-110, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-111 — Crosswalk dead lookup and review-reference digit-run note
 
@@ -5192,6 +5284,7 @@ Revision-2 record points without extra numbers:
 - EVIDENCE: the TOML decode error subclasses ValueError, so two plant tests could pass on any parse failure rather than on the planted defect.
 - NEEDED: tighten those two plants with assertRaisesRegex on the expected message, in a small follow-up; no check is relaxed.
 - COMPARISON: PO-S2-122 to PO-S2-124 concern S2-T37; this is the only S2-T43 residual.
+- **CARRIED — PO-S2-121, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-122 — The README still names a fixed places-copy release
 
@@ -5237,6 +5330,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: P1 (record; REV-10, rule 19) Three saved bodies are absent from the review handoff: worldpop_faq.html, overture_attribution.html and investqa_terms.html (and its .read.txt view). The 104 portal metadata JSON bodies are absent too. 51 quotation segments and the portal "CC BY" values could be traced only to validation_detail.json's hash MATCH and EXACT records, not rehashed by the reviewer. Restore these bodies to the evidence store the lead keeps, rehash them and repeat the quotation check. No defect in the commit.
 - NEEDED: Restore the three saved bodies and portal metadata bodies to the lead-held evidence store, rehash and repeat the quotation checks. Existing OI-209 remains open; this is its review-handoff repair.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-125, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-126 — Make the terms evidence reproducible
 
@@ -5246,6 +5340,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: P2 (record; REV-17, rule 44) PROGRESS.md records runs of untracked helper scripts (.overnight/tmp/apply_terms.py, check_apply.py, proposed-url-repairs.patch) that are not commands of rule 44 and cannot be reproduced from the repository. Documents 04 and 17 also cite rows of untracked evidence tables (rows_map.tsv, terms_pages.tsv and the rest) and say bodies are absent "from this workspace". Record where the evidence tables are kept, or reword those references to the terms URL, date and SHA-256 the rows already carry. The reviewer verified the applied result independently (K1, K5).
 - NEEDED: Record repository-relative evidence locations or reword document references to the already recorded terms URL, date and SHA-256. Append corrections; no new reading or helper command is authorized.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-126, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-127 — Pin terms-guard plants to their intended failures
 
@@ -5255,6 +5350,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: P3 (hardening: document 17) The guard's plants accept either AssertionError or RegistryError. A planted row could therefore be "detected" by an unrelated loader refusal. The reviewer's control run shows this is not happening now. Asserting the expected failure key or message per plant would pin it.
 - NEEDED: Send this hardening point to document 17 with its origin. Preserve the positive control and existing guards; a scoped follow-up should assert the intended failure key or message for each plant.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-127, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-128 — Complete the current-head whole-test record
 
@@ -5264,6 +5360,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: P4 (record; REV-11) PROGRESS.md holds no green `./eii test` run on 86f7ed1d yet. The builder's seeded run (exit 1) predates the corrected expectations and L-1159. The lead's whole-test run on the commit or merge result is still owed, as the brief notes.
 - NEEDED: Attach actual moved-head and eventual exact merge-result evidence. Retain the old-base failure, deterministic correction and later old-base pass. The supplied moved-head mv1 has launch evidence only.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-128, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-129 — Retain the measured readiness margin for follow-up
 
@@ -5282,6 +5379,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - hardening: the failure test asserts rejection and does not read `observed.removed`, so idle-listener removal on the error path is implemented in `whenIdle` and not asserted.
 - NEEDED: Record this hardening point in document 17. A scoped follow-up should retain rejection and pin listener removal on the error path with a planted failure.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-130, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-131 — Inventory the consumed page-table snapshot
 
@@ -5291,6 +5389,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (hardening) `read_investment` records the manifest and record-table snapshots in `build.files` but not the page-table snapshot it reads and hash-verifies (assembly_native.py:235-237); add it for a complete consumed-artifact inventory.
 - NEEDED: Record the hardening point in document 17; the scoped follow-up should inventory the consumed page-table snapshot while preserving hash and re-extraction checks.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-131, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-132 — Confirm pairing against live Arabic page tags
 
@@ -5300,6 +5399,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (hardening) the declared-pairing match is literal `hreflang="en"`; `en-US`/case variants silently fall back to own-path keys. Decision-compliant (reviewed list is the fallback), but worth confirming against the live Arabic pages.
 - NEEDED: Confirm actual language tags in the owning live inventory task. Keep the reviewed own-path fallback; infer no counterpart. Any variant handling requires its own reviewed change.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-132, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-133 — Resolve the absent receipt charset field
 
@@ -5322,6 +5422,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) the tender-parity phone regex scores an ISO date (`2024-06-15`, 8 digits) as a contact shape, so a real page containing one is refused per page — identical to the tender scan the decision mandates; flag for the live Arabic inventory review.
 - NEEDED: Keep the mandated tender-parity scan and refusals; flag this behavior for the live Arabic inventory reviewer. This draft reads no live page and changes no policy.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-134, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-135 — Confirm whether the page list supplies site order
 
@@ -5331,6 +5432,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) `sequence` is always null; confirm the `investment_pages.yaml` order is not "the site's own page list" (choice recorded in doc 03:859-861).
 - NEEDED: Confirm the source status of the list order in the owning task. Keep sequence null until evidence supports a change, retaining document 03 wording.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-135, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-136 — Record where release byte equality is enforced
 
@@ -5340,6 +5442,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) `validate_page_rows(page_rows, page_rows)` at write time is intentionally vacuous for re-extraction; the real byte-equality gate runs at release read. Correct as built — noted for the lead.
 - NEEDED: Retain the distinction in the owning ledger: write-time self-comparison is structural validation; release re-extraction is the byte-equality gate. Preserve that real gate and its plants; the reviewer calls the current behavior correct.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-136, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-137 — Compare the complete contract rows with the decision appendix
 
@@ -5349,6 +5452,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) verify byte-equality of the two >2000-char doc-03 rows against decision 0029's appendix during merge checks; verified identical over all readable characters here.
 - NEEDED: During owning merge checks, compare both full document 03 investment rows with decision 0029 appendix, accounting only for code-block indentation. Attach real proof rather than the truncated reading view.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-137, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-138 — Clarify the retained join-proof script location
 
@@ -5358,6 +5462,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) The forced-diff script's generated header names `tmp/forced_diff_s27.py` while the reviewed copy sits under `.overnight/IN/`; a records-only path naming nit, no content difference.
 - NEEDED: Append the actual retained relative location and keep the original generated header/report. The confirmer found no proof-content difference.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-138, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-139 — Record the supported restoration method in read-only reviews
 
@@ -5367,6 +5472,7 @@ Proposed review follow-ups only; no new reproduction or closure is claimed. Sour
 - EVIDENCE: - (record) The requested Git-checkout restoration is unavailable with read-only Git metadata; direct restoration from the committed blob achieved identical bytes and a clean tree. No product or test fix requested.
 - NEEDED: Retain the exit-128 deviation and committed-blob restoration, byte equality and clean tree. Future read-only briefs should name a supported restoration method; no product or test fix is requested.
 - COMPARISON: This carries the supplied proposal only; no independent defect, new severity or blocking verdict is asserted.
+- **CARRIED — PO-S2-139, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 #### Review proposals with an existing item or a satisfied record disposition
 
@@ -5391,6 +5497,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: the reviewer proposes supplementing test_the_registry_holds_the_reviewed_pin’s lowercase-hex/length test with equality to the reviewed digest, so a future wrong-but-well-formed pin fails at test time. The reviewer explicitly says this is not a finding under its brief.
 - NEEDED: evaluate and route the hardening proposal under the slice’s proposal process; any adopted test must have its wrong-but-well-formed plant. No implementation or closure is claimed by this draft.
 - COMPARISON: OI-340 concerns the host’s cipher limitation, not the shape of its intermediate hash. Current hash/verification guards remain in force.
+- **CARRIED — PO-S2-140, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-141 — Correct the credential-refusal explanation for the tender path
 
@@ -5409,6 +5516,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - RAISED BY: review S2-P12.r1, record note 1 (2026-11-20).
 - EVIDENCE: in `test_parser_reads_the_yaml_declared_measure_field` the `NOTE` case passes whether or not the parser honours the YAML-declared measure field, because a missing column and the declared field give the same omission; the numeric case `7` alone decides the binding.
 - NEEDED: drop the `NOTE` case from the binding parametrisation, or add a case whose wrong field yields a different value, with a planted removal of the binding showing red. Owning task: S2-T11 (review follow-up).
+- **CARRIED — PO-S2-142, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-143 — Bound the company-web contact scanner's fused-text cost
 
@@ -5418,6 +5526,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: the reviewer attributes a pre-existing quadratic alternative to `_FORBIDDEN` in `company_web/contracts.py`; the proposal records approximately 53 seconds on an invented fused page before fix 4. Fix 5 bounds repeated span-edge scanning; it does not change this underlying scanner. These are attributed historical measurements, not measurements by this preparation.
 - NEEDED: give the scanner its own task and another-maker review; anchor the alternative to its witness and preserve every existing refusal, with a deciding cost/regression plant. No scanner change or performance guarantee is made here.
 - COMPARISON: OI-358 retains live company-web coverage and E1–E7 evidence; this proposal concerns scanner cost only.
+- **CARRIED — PO-S2-143, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-144 — Check the BACI host against its document row
 
@@ -5427,6 +5536,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: `www.cepii.fr` is in the exact-host test's baseline set; the document-04 PUB-03 membership loop only checks the added set. Exact host-set equality still holds, but the documented-host link is not tested for this host.
 - NEEDED: move this host to the added set when PUB-03 names it, preserving exact host equality; plant a missing document mention and prove the assertion fails. Owning scope: S2-T19/S2-T24 review follow-up.
 - COMPARISON: the host admission itself was separately confirmed at 53c24050; this item does not broaden it.
+- **CARRIED — PO-S2-144, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-145 — Keep the Atlas containment proof under the no-network fixture
 
@@ -5436,6 +5546,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: `test_atlas_fixture_contains_its_height_outputs` calls another test directly, bypassing that module's autouse opener guard. The reviewer says both transports are invented and no request reaches the network in the current test.
 - NEEDED: add the reviewer's explicit `build_opener` refusal monkeypatch before that call, with a deciding plant; keep fixture containment and the whole-folder write scan intact.
 - COMPARISON: cf7 CONFIRMED fix 6; this is its expressly non-blocking note, not a reversal of that verdict.
+- **CARRIED — PO-S2-145, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-146 — State the full product-plane import guard in TST-60
 
@@ -5445,6 +5556,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: TST-60 understates a guard that also covers product sources and rejects bare `custodian`, as well as its submodules. The reviewer CONFIRMED the guard; no code change is requested.
 - NEEDED: in document 12 TST-60 replace exactly “product tests also reject `custodian.*` and `eii_gateway` through every judged import form” with “the product plane (its sources and `product/tests`) also rejects `custodian` and any `custodian.*`, and `eii_gateway`, through every judged import form”; this preparation changes no tracked document. The lead verifies the exact text at application time.
 - COMPARISON: OI-361 records the already-fixed boundary escape; this item corrects the description of its guard.
+- **CARRIED — PO-S2-146, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### PO-S2-147 — Preserve the stored-member truncation probe limitation
 
@@ -5454,6 +5566,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: the supplied proposal says no committed test plants a truncated stored member; the shared decoder and the reviewer's probe cover that behavior. This does not withdraw cf4 CONFIRMED or claim a newly reproduced failure.
 - NEEDED: the lead records the distinction and routes any dedicated stored-member regression under the normal test/review workflow, preserving the shared decoder and its existing truncation plants.
 - COMPARISON: the fix-5 decoder correction is already confirmed; this is a narrower test-location observation.
+- **CARRIED — PO-S2-147, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## Sources
 
@@ -5485,6 +5598,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
   date, with fixture evidence in the appended LR3 PROGRESS.md row.
 - Another-maker code review and the lead's live run 3 are pending. This does not
   close or change OI-256, the separate places Arabic-name reader gap.
+- **CARRIED — OI-302, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ### OI-264 — Registry growth escaped suite-time monitoring
 
@@ -5785,6 +5899,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - REMAINS: public pages, no credential or cookie; exact host scope, verification, hostname checking, security level, TLS floor and partial-chain refusal stay unchanged. Live success cannot close the host's lack of forward secrecy. PO-S2-141 preserves the reviewer proposal to correct the explanation of credential handling.
 - NEEDED: retain host, cipher and interpreter evidence; when the host offers a forward-secret suite, assess removal in a separately reviewed change with refusal plants. Never broaden cipher lists or disable verification to close this item.
 - NEEDED BY: slice S2 evidence review; no task, train or gate approval follows from this record.
+- **CARRIED — OI-340, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-343 — The build exit detail retains an empty address slot
 
@@ -5795,6 +5910,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - EVIDENCE: the confirmation and the current property show that an empty `url` leaves a double space between source and check. The separate FAIL log line already omits the empty slot; that fix does not fix the build exit detail.
 - NEEDED: a later scoped fix omits the empty address slot, with a planted empty-url failure proving exact single spacing and genuine expected/observed comparisons preserved. This train records the cosmetic defect only; no fix or closure is claimed.
 - NEEDED BY: the later diagnostic fix and its independent review.
+- **CARRIED — OI-343, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-344 — The awards workbook is incomplete within its own date range
 
@@ -5817,6 +5933,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - EVIDENCE: L-1189 records that the fetch kept every page in memory and wrote nothing on the company-size merge failure; four hours of fetching left no page evidence and the lead's probe had to fetch again. The supplied brief records r6 duration as 4 h 13 min, exit 1; `.overnight/IN/live-r6.tail.txt` records company_size awarded.
 - NEEDED: propose and independently review durable failure evidence through the existing bounded, hash-pinned cache and receipt seam, with an invented merge-failure plant proving fetched-page evidence survives refusal. A failed build must remain failed and its pages must not masquerade as a verified release. No implementation, resume behavior or successful recovery is claimed by this train.
 - NEEDED BY: a later scoped acquisition-evidence change; do not re-fetch the full awarded history before the S2 gate against the owner's decision.
+- **CARRIED — OI-345, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-351 — The stalled-run cleanup's target count of 512 is chosen, not measured
 
@@ -6206,6 +6323,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 - EVIDENCE: the offline fixtures use invented provider and company hosts. They establish no actual provider request contract, terms reading, approved run host manifest or S2-T36 live capture.
 - NEEDED: the lead verifies a keyless visitor-readable provider and its closed request/result shape, records dated terms/robots and the reviewed manifest, and confirms S2-T36's pinned live name capture before company-web live use. No worker or test selects a provider or opens a network connection.
 - NEEDED BY: the first lead-shell S2-T48 live search/fetch and its live acceptance evidence.
+- **CARRIED — OI-354, 2026-12-01.** Decision 0146 item 4 carries this item to after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) (after go-live, with that seat).
 
 ## OI-355 — Confirm the public-register adapter shape
 
@@ -6216,6 +6334,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 - EVIDENCE: the adapter is tested only with invented CSV columns documented in the company-web README. This task has read no real register file and cannot establish that its columns have that shape.
 - NEEDED: the lead confirms the real public-register shape in its authorised shell; any adapter change receives its own scoped review and invented fixtures, with no register row, file or other field disclosed to workers or reviewers.
 - NEEDED BY: the first S2-T48 live inventory/search.
+- **CARRIED — OI-355, 2026-12-01.** Decision 0146 item 4 carries this item to after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) (after go-live, with that seat).
 
 ## OI-356 — Company-web refresh cadence remains unconfirmed
 
@@ -6226,6 +6345,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 - EVIDENCE: the build contract explicitly leaves cadence unconfirmed. Visitor pacing and bounded batches constrain requests but establish no refresh schedule.
 - NEEDED: the lead records a reviewed cadence with source/access evidence, preserving the existing request interval, batch bounds and obstacle refusals.
 - NEEDED BY: any scheduled company-web refresh.
+- **CARRIED — OI-356, 2026-12-01.** Decision 0146 item 4 carries this item to after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) (after go-live, with that seat).
 
 ## OI-357 — Existing missing-building-table failures remain unresolved
 
@@ -6236,6 +6356,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 - EVIDENCE: review r1 records 14 failed and 78 passed on both the reviewed build and base `4edfe1ea9d21a686cd79172d998c1fbf2f0bc757`, with identical failing test IDs at `FetchFailure(source_id='heights', check='building_table_absent')`. The reviewer pinned `PYTHONPATH` to the archive copy and verified the import path. This is attributed reviewer evidence, not a new baseline run by this fix.
 - NEEDED: investigate and fix the missing-building-table cause in its owning scope, retain the failures and reproduce the corrected regressions without weakening their gate or using a green rerun alone as closure.
 - NEEDED BY: the S2 whole-test/gate evidence that includes those suites.
+- **CARRIED — OI-357, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-358 — Company-web independent review and live E1–E7 evidence
 
@@ -6308,6 +6429,7 @@ These dated dispositions supersede only the named closing rows of the S2 records
 - EVIDENCE: OI-210’s UPDATE of 2026-11-19 records that robots disallows /api/ and no export was requested; the audit reports that the five cleared rows fetch from /api/ paths. Clearing their skip reasons does not establish a successful export.
 - NEEDED: The lead records a disposition for the five portal fetch paths under the robots-disallowed /api/ prefix, with an approved access path or an explicit unresolved technical absence and attributable export evidence before claiming fetchability.
 - NEEDED BY: S2-T08 release evidence and the slice S2 gate.
+- **CARRIED — OI-359, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## Train S2-11 records audit — second reader's re-opening dispositions (2026-11-21)
 
@@ -6853,6 +6975,7 @@ introduced.
 - EVIDENCE: the symlink walk covers every ancestor up to the root, so a symlinked ancestor above the cache makes bootstrap and confirm always refuse, and the busyness fingerprint binding always refetches. A `ValueError` from `busyness_inputs` inside `_fingerprint` or `_fingerprint_matches` passes the `except OSError` wrappers of `fetch/build.py` as an unhandled exception; this is reachable only if an alias appears mid-run.
 - NEEDED: scope the alias check to the path and its ancestors inside the cache; give that `ValueError` the same closed handling, so that a mid-run alias degrades to an unproven fingerprint.
 - NEEDED BY: before the S2 gate record.
+- **CARRIED — OI-402, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-403 — S2-P79 confirmation rewrites the crosswalk with CRLF line endings
 
@@ -6863,6 +6986,7 @@ introduced.
 - EVIDENCE: `csv.DictWriter` defaults to `\r\n`, so a confirmation rewrites every row with CRLF where the seeded file is LF. The write is atomic and revalidated.
 - NEEDED: pass `lineterminator="\n"` to the writer.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-403, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-404 — S2-P79 confirm form reports a malformed argument shape as a changed handoff
 
@@ -6873,6 +6997,7 @@ introduced.
 - EVIDENCE: any four-argument `--busyness-confirm` form is read as SHA256, ROLE and DATE. `--busyness-confirm --seed 1 --resume` therefore exits 1 as `handoff_changed` instead of exiting 2 as a usage error.
 - NEEDED: validate the digest format before the handoff comparison and exit 2 on a malformed digest.
 - NEEDED BY: not recorded.
+- **CARRIED — OI-404, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-405 — Import-boundary tree fingerprint counts bytecode written by concurrent tests
 
@@ -6898,6 +7023,7 @@ introduced.
 - NEEDED: (1) hoist the guard above the ALPN call when the function is next touched; (2) make the clean-environment test fail closed with a clear diagnostic when the uv cache is absent; (3) record whether `post_handshake_auth` should follow the standard default.
 - NEEDED BY: before the S2 gate record.
 - NOTE 2026-11-24 (correction, from S2-26.cf2): the PROGRESS row "S2-P77 review" of train S2-26 says ALPN is set "only after the verification refusal"; that overstates the ordering in `tenders.py`. Item 1 above states it correctly: the tenders context sets ALPN before its own verification guard, and the refusal still fires before return.
+- **CARRIED — OI-406, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-407 — A pinned command-list test escaped three checks
 
@@ -6932,6 +7058,7 @@ introduced.
 - RESOLVED 2026-11-24 (S2-P80, built by Anthropic Claude on base `d9b8862474`, uncommitted pending review): all 106 `@given` properties under `core/tests`, `custodian/tests`, `product/tests`, `scripts/tests` and `evals/` were re-enumerated. 23 do file or folder work in every example, confirmed by a static read and by an audit-hook run of every property. 12 already set `deadline=None`; 11 now do: the nine named above, plus `scripts/tests/test_spine_refusal_persistence.py` (the nested `check`) and `scripts/tests/test_stac_item_pins.py::test_snapshot_cardinality_property`. The four `test_register_tables.py` properties use `@settings(_REUSE, deadline=None)`, which keeps their health-check suppression. No assertion, strategy, example count, profile or seed changed. Guard: `scripts/tests/test_test_bootstrap.py::test_file_backed_properties_carry_no_deadline`, with its planted violations. The hosted-run evidence that OI-408 still needs is unchanged.
 - NOTE 2026-11-24 (S2-P80 round 2, from S2-P80.rv1, Cognition Devin, REJECTED `d6777c9118`): the guard missed several call forms and both import-alias forms (F1, F2). Round 2 widens the closed lists, resolves `from M import N [as A]`, `import M as A` and `from hypothesis import given as g`, and adds a plant for each form. The widened guard found one more property, `custodian/tests/test_census_national_producer.py::test_counts_preserve_exact_rational_values`. Its `ZipFile` works over `io.BytesIO`, in memory; the round-1 audit counted no file events for it. It now sets `deadline=None`. Recorded open by the review: the guard's comment names every form it still does not see (imported production code; calls through a dotted module such as `os.path.exists`; calls through a variable or `getattr`; helpers in another module; methods not on `self` or `cls`; `importlib` loads; file work in a strategy, fixture or `setUp`). The audit-hook evidence of round 1 is uncommitted; the committed guard is the durable control.
 - NOTE 2026-11-24 (S2-P80 round 3, from S2-P80.cf1, Cognition Devin, REJECTED `1f8c7d7f4e`): F3, a `from M import N [as A]` of a `FILE_METHODS`-only name (for example `from shutil import copytree`) bound nothing, so its bare call went unseen. Round 3 binds every `FILE_NAMES` and `FILE_METHODS` name and every N of an M.N in `FILE_QUALIFIED`, bare or aliased. A `from M import *` now binds every `FILE_METHODS` name and each N of an M.N in `FILE_QUALIFIED`. The widened guard flags no further property; `product/tests/test_released_imagery.py` has no `@given` property. Proposed by the confirmation reviewer and recorded open: (a) `pathlib.Path.walk()` and any other receiver-qualified `.walk()` stay unseen, because `walk` is qualified only (`os.walk`) so that `ast.walk` stays outside; acceptable today, and worth a comment line if a property ever uses it. (b) `os.path.*` calls and `Path.exists` or `Path.stat` stay unseen and are named in the guard's comment. The 11 qualified entries that a `FILE_NAMES` or `FILE_METHODS` twin also matches (`*.open`, `tempfile.TemporaryFile`, `tempfile.SpooledTemporaryFile`) are accepted as defence in depth. Round 3 widens this twin set on the from-import path: every `FILE_QUALIFIED` entry whose name is also in `FILE_METHODS` is now matched twice there too. The reviewer's third item (star imports) is closed by the fix above. The fourth (the read-only reviewer could not run pytest) is answered by the builder's run recorded in PROGRESS; the lead's run on the joined head stays the check.
+- **CARRIED — OI-409, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## OI-410 — Module count of decision 0081 out of date after S2-P78
 
@@ -6954,6 +7081,7 @@ introduced.
 - EVIDENCE: the lead's probe of 2026-11-24 (status codes only): the page answers 404 to every client and address variant tried, and the site root answers 403; the live step LIVE-S2.L2d3 on `1dba941bcf` failed that one row with `http_status`.
 - NEEDED: the lead re-probes the page, status codes only, at each live build and records the status here; when it answers 200, a new task removes the word and the dated sentence of `basis_note` and the row is fetched again. A different-maker review and acceptance of decision 0107.
 - NEEDED BY: each live build; acceptance before the S2 gate record.
+- **CARRIED — OI-411, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## PO-S2-P82-1 — Non-citation obstacle words still scan hidden markup
 
@@ -7014,6 +7142,7 @@ run remain pending.
   - `prop_sales`, English: New Slata / السلطة الجديدة, municipality 1, QAT006040041, 272 rows; Lijmiliya / لجميليه, 8, QAT008073210, 25; Umm Besher / أم بشر, 3, QAT005091767, 10; Al Khulaifat / فريج الخليفات, 1, QAT006028025, 1; Al Souq / السلطة, 1, QAT006007009, 1.
 - NEEDED: the lead accepts or rejects every M2 group and reviews the spelling, article and zone-number proposals in `.overnight/RETURN.md`. No proposal adds a crosswalk row without a later reviewed generation. Unmapped municipality conflicts, missing names and ambiguous names stay excluded.
 - NEEDED BY: before the affected property district figures are treated as fully reviewed.
+- **CARRIED — OI-412, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## PO-S2-32-01 — A closed set for the district crosswalk basis at load
 
@@ -7033,6 +7162,7 @@ run remain pending.
 - EVIDENCE: the task brief admits exact whole-property patterns only; invented-input tests establish exclusion accounting, not publisher meaning or real-cache counts.
 - NEEDED: share-field meaning unconfirmed; partial deals are re-admitted only by a later decision. The lead compares the real-cache counts with its trace after independent review.
 - NEEDED BY: any later admission of partial deals.
+- **CARRIED — OI-413, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## PO-S2-33-01 — A public name for the place-file column reader
 
@@ -7080,6 +7210,7 @@ run remain pending.
 - CONCERNS: `custodian/publicdata/review/venue_crosswalk.csv` gives each connected component of exact bilingual source spellings its own venue key. Six sets of keys may name one venue across years, but no receipted source states that identity, so none is merged on spelling, the trailing asterisk included: `venue:visits_museum:3`, `:4` and `:5`; `:21` and `:22`; `:1`, `:2` and `:27`; `:6`, `:30` and `:31`; `:17` and `:18`; `:12` and `:13`. Every published name resolves to a key. Only the joining of one venue's series across a rename waits.
 - NEEDED: a source statement of each set's identity (the source's footnote meaning, or a published rename), then a decision record that merges a confirmed set under one key and keeps the others separate with the source's distinction.
 - NEEDED BY: none before go-live; the joined series is an enhancement.
+- **CARRIED — OI-415, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 ## OI-414 — Three agency pages have no `pub_investqa_page` row
 
 - ID: OI-414
@@ -7091,6 +7222,7 @@ run remain pending.
 - RECORDED, NOT BUILT: the ar18 refusal is a false positive of the phone shape — the en18 twin's `2024–2030` uses an en dash and passes. It is a possible later record only: any change to the shape scan needs its own decision record with planted cases; nothing is built for it.
 - NEEDED BY: the slice S2 gate record; any later review of the contact scan.
 - UPDATE, 2026-11-25, S2-T39B b1: the owner's "option b" is recorded as Proposed [decision 0120](docs/decisions/0120-year-range-is-not-a-phone-shape.md) and Proposed [decision 0121](docs/decisions/0121-agency-pages-box-1-covers-pages-that-pass-the-release-check.md). This supersedes the earlier "nothing is built" status for the year-range reading only: the exact ascending ASCII year-range exception has invented-fixture tests, and `ar18` is expected to pass once the lead reruns the real evidence. `ar15` and `en15` remain refused `page_contact_shape` for their e-mail shapes and keep their typed records and links. Box 1 covers passing pages under proposed decision 0121; `field_coverage_recorded` and `live_page_compared` read over stored pages but remain false until that rerun. No saved page was read by this workspace task and no refusal is closed on invented-fixture evidence.
+- **CARRIED — OI-414, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 ## S2-FPR b1 — Lead review pending, 2026-11-24
 
 - Proposed decision 0114 and its uncommitted implementation require the lead's separate different-maker review and acceptance workflow before joining a train. No acceptance box is moved here.
@@ -7182,15 +7314,25 @@ This append-only section answers pre-review round 4 finding F1 (C-P5, TST-168). 
 - **SUPERSEDED — reconciliation-table row PO-S2-48 ("CARRIED — GATE HOLD"), 2026-11-25.** The row is not edited. It is superseded by the closure of the C8 producer and replay obligation. S2-P48 is merged by PR 121 as `c4e8660`. The lead's real-cache replay of `custodian/data_tests/test_pinned_methods.py` passed (10 passed, exit 0, at `a3eed2d2`), and two different makers returned APPROVED (**PO-S2-48**, RECORD of 2026-11-22). Decision 0089 is Accepted. See **Slice S2 gate record — round 7 dispositions**. The S2-T10 amendment box of decision 0064 item 43 also names PO-S2-36, PO-S2-44 and PO-S2-59; it is not ticked by this line.
 - **SUPERSEDED — reconciliation-table row OI-131 ("CARRIED — GATE HOLD"), 2026-11-25.** The row is not edited. It is superseded by "**CLOSED — OI-131 (F4/S4), 2026-11-22**" in the round-6 gate record: S2-P49 is merged by PR 120 as `0b3e59d304`, with `custodian/tests/test_s2_t10_split_contract.py::test_registry_splits_match_the_recorded_columns` and a different-maker APPROVED. Final-head Public-split evidence remains a separate gate entry.
 - **OPEN — OI-416, 2026-11-26.** `gis_address`. `licence_basis_unconfirmed`. Document 04 §2.1 records `terms to be read` (checked 2026-11-15) and basis `owner_decision`, decision 0026. Decision 0026 item 3 names that basis and no licence identifier. The registry `terms_url` is empty. The page that would settle an identifier is the national GIS centre's own terms page, which that section still marks unread. The receipt stays rejected.
+- **CARRIED — OI-416, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-417, 2026-11-26.** `gis_context`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-417, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-418, 2026-11-26.** `gis_land_price`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-418, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-419, 2026-11-26.** `gis_landmarks`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-419, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-420, 2026-11-26.** `gis_parcels`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-420, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-421, 2026-11-26.** `gis_phcc`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-421, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-422, 2026-11-26.** `gis_poi_comm`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-422, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-423, 2026-11-26.** `gis_rail`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-423, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-424, 2026-11-26.** `gis_zoning`. `licence_basis_unconfirmed`. Same unread national GIS centre terms page as OI-416. Document 04 §2.1 and decision 0026 item 3 state no licence identifier. The receipt stays rejected.
+- **CARRIED — OI-424, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN — OI-425, 2026-11-26.** `price_ext/producer-price-index-ppi`. `licence_basis_unconfirmed`. Document 04 §2.1 states this dataset alone has an empty dataset licence and basis `portal_terms`. The page that would settle an identifier is the dataset's own licence statement on `https://www.data.gov.qa/explore/dataset/producer-price-index-ppi/`. The portal terms page `https://www.data.gov.qa/pages/terms-of-use`, read 2026-11-15, is not adopted as this dataset's identifier, because the pack records the dataset licence as empty. The receipt stays rejected.
+- **CARRIED — OI-425, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 
 ## Proposed open items — S2-REGC1 b1, 2026-11-25
@@ -7513,11 +7655,14 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 ## Train S2-50 records (2026-11-29)
 
 - **OPEN — OI-426, 2026-11-29.** Random failure, `custodian/tests/test_gravity_first_read.py::test_generated_years`: Hypothesis `DeadlineExceeded` then `FlakyFailure` (269 to 475 ms against the 200 ms profile deadline), three of three in isolation under machine load about 9 to 10 on `e28c2250` and `c072fa28`; the test writes a cache per example. Fix in this train: `@settings(deadline=None)` like its file-backed siblings (S2-T25GCFG round `5f94ff07`, approved by two makers). Earliest cheap check, no model: a guard that refuses an `@given` test doing file I/O with no deadline setting (plant: the test as on `c072fa28`; control: the same with `deadline=None`); a sweep found three `@given` tests without a deadline setting, of which only this one does I/O. A green re-run does not close it (project rule 39). Owner: lead; the guard by the next S2 train.
+- **CARRIED — OI-426, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **CLOSED — OI-427, 2026-11-29.** S2-T24CFG reader note: the builder's run reported 0 failed while the lead's run of the four changed test files reported 2 failed in `custodian/tests/test_baci_fetch.py` (`test_baci_command_injection`, `test_baci_production_transports_bind_reviewed_urls`). Cause found: the lead ran them in an archive that is not a git work tree, and the build-public resume step reads the repository's `.git` HEAD (`resume_head_unavailable`). In a fresh git clone of the train head with its own locked environment the file passes (TRAIN50-lc1d, with the Gravity fetch and method-pin supply files, 123 passed). Closed by that run; the lead's check harness now runs such files only in a git clone.
 - **OPEN — OI-428, 2026-11-29.** The lead's attempt-12 audit launcher (lead tooling, not product code), four reader findings classified not blocking under the owner's three classes and admitted with an interim pre-call check: F1, an absolute train work tree that does not exist is not refused before use (fix: an existence check before any evidence is written, with a test that asserts exit 2, the exact reason and no fetch, evidence or hand-off); F2, an extra argument is accepted (fix: an argument-count check with the usage line, and a test with one extra argument); F3, the register-baseline ancestry check follows the first evidence writes (fix: move it before any evidence or git write and require no evidence in its test); F4, the new test's launcher invocation repeats the existing scaffolding (fix: one shared invocation helper, every input and assertion kept). Until fixed, the pre-call entry asserts four arguments, an existing train work tree at the train head and the register ancestry before the call. Owner: lead; at the next change of the launcher.
+- **CARRIED — OI-428, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **CLOSED — OI-429, 2026-11-29.** S2-TRAIN50FIX second-reader finding, non-blocking under the owner's three classes. In `scripts/tests/test_private_use_reissue.py::test_b2j_real_assembly_admission_parity`, the production object built with `object.__new__` leaves `clock` unset. `Production.reviewed_selections` can call `self.stamp or self.clock()`, and `stamp` defaults to the empty string. No current case reaches that call (all 21 pass), so a future case that did would fail as an `AttributeError` harness error, never as a false pass. Exact fix: add `production.clock = lambda: ""` beside `production.selection_reads = {}`. Owner: lead. Due: the next build that touches this test, at the latest the trade reconciliation activation. Closed the same day by S2-TRAIN50FIX.b2: the exact fix, one added line, joined on train S2-50 as `999a6975d`; both readers approved it on the same head.
 - **CLOSED — OI-430, 2026-11-29.** Nine `scripts/tests/test_hooks_commit.py` failures in the lead's whole test of train S2-50, absent from the hosted run. Cause: the lead's hand-made whole-test checkouts lacked the local exclude of the lead's own scratch folder, so the hook test's tree copy took untracked scratch files and the hook's tree and document checks refused them. Proof: the same file gave 9 passed with the exclude and 9 failed without it. No product defect. Every later whole-test checkout verifies the exclude before launch.
 - **OPEN — OI-431, 2026-11-29.** The first records commit of train S2-50 (`474bd816`, on the pull request branch only) carries a private author address. Main is unaffected: merges are squashed under the account's no-reply address. The cause is the lead's separate train clone, which inherited a global git identity. That clone now sets the no-reply identity locally, and an author check before every push is assigned to the lead's push script. Rewriting the published branch would need a force-push, which the project rules forbid, so the commit stays as published. Owner: lead.
+- **CARRIED — OI-431, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 - **OPEN, LEAD-EVIDENCE — OI-413, 2026-11-30.** Part evidence, from the lead-shell independent C14 replay of S2-T09REC over the selected `prop_sales` receipt (sha256 `9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1`), for the one crosswalk name of the C14 example only: 2024, 6 published rows, 0 `partial_share_deal`, 6 `share_fields_inconsistent`, 0 kept; 2025, 13 published rows, 1 `partial_share_deal`, 10 `share_fields_inconsistent`, 2 kept. The producer's pin artifact gives the same kept counts ([decision 0141](docs/decisions/0141-c14-example-counts-published-rows-and-kept-deals.md), proposed). The whole-cache comparison of both exclusion counts with the trace stays owed; partial deals stay excluded.
 
 ## Train S2-52 records (2026-11-30)
@@ -7525,6 +7670,7 @@ S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-t
 - **CLOSED — OI-432, 2026-11-30.** S2-ROWS22AB reader notes, records only and not blocking under the owner's three classes (no breach, no wrong number or changed output, nothing other tasks depend on). Document 03 sentences that the reviewed rows make incomplete: the listed previous-port regions now store under `region_of_previous_port` as well as `region_not_country`, and the previous-port breakdown gains the region dimension with lowercase region keys; `pub_wage_table.value` keeps the published decimal places of `share_of_occupations` unquantized; the hotel values (occupancy, average daily rate, revenue per available room) are copied unquantized and supply means available room nights of the month; the price index base-period rule (base 2018 through 2026-06, later periods refused as `price_index_base_unconfirmed`); establishment `size_class` adds `all` and the two `sec_hr_size` tokens `under_10` and `10_or_more`; water values are copied as published integers; the labour indicators add `population_15_plus` and `economically_inactive`. Decision 0122 item 3 still holds for the regions it names; its sentence on missing size classes no longer holds for a bulletin with no declared `size_field`, which needs a dated amendment record, not an edit. Owner: lead. Due: a documents-only change, reviewed by another maker, before the S2 gate record. Closed by DOC-OI432.b2: document 03 section 7.3, Public table columns, now records the reviewed rows, and proposed decision 0142 amends decision 0122 item 1.
 - **CLOSED — OI-433, 2026-11-30.** S2-ROWS22AB commit-message notes, records only: `03aeb8ed` carries a second co-author trailer naming the tool, and `1e5d4c8c` ends with its `cherry picked from` line after the co-author trailer. The approved commits are kept unchanged so their hashes and approvals stand; main receives one squash commit whose message the lead writes.
 - **OPEN — OI-434, 2026-11-30.** Precision contract of four public tables, raised by the DOC-OI432 builder and recorded by the lead; not blocking under the owner's three classes (documents only, no output changed). Document 03 section 7.3 now states that `pub_wage_table.value` (`share_of_occupations`), `pub_hotel_monthly.value` (occupancy, average daily rate, revenue per available room) and `pub_price_index.index_value` are copied unquantized, while their declared column types keep scale two (`decimal(18,2)`, `decimal(14,2)`, `decimal(10,2)`). A published value with more than two places would not fit that scale unchanged. `pub_zone_utility.value` copies published integers, which scale two holds; its integer capacity was not measured. Owner: lead. Required proof: the maximum published places of each named source measured from the reviewed receipts in the lead's shell, then either the column scale raised by a decision record with its DDL and load test, or the stated precision narrowed to what the scale holds, with a planted over-scale value refused. Due before the first release build loads these tables.
+- **CARRIED — OI-434, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
 
 ## Slice S2 gate records (2026-11-30)
 
