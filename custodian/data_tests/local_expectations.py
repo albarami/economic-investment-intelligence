@@ -37,6 +37,10 @@ RESTRICTED_LOCAL_REASONS = {
     "path_refused",
     "source_invalid",
     "zone_missing",
+    "selector_invalid",
+    "service_mismatch",
+    "layer_missing",
+    "duplicate_layer",
 }
 RESTRICTED_REASONS = {
     f"{case.case_id}:{reason}": reason
@@ -306,6 +310,8 @@ class Replay:
 def replay(cache, case):
     """Source-only replay. This signature deliberately has no expected record."""
     try:
+        if case.recipe == ("boundary_finding_counts",):
+            return gis_case_rows(cache, case)
         selected = pins(cache, case)
         registry = {entry.key: entry for entry in load_registry()}
         layers = {}
@@ -362,6 +368,25 @@ def boundary_finding_counts(layers):
             raise ValueError("duplicate_layer") from None
         counts[layer.layer_id] = len(layer.features)
     return counts
+
+
+def gis_case_rows(cache, case):
+    """Bind a feature count to its verified service and selected layer."""
+    layers, chain = read_gis(cache, case)
+    if len(case.selectors) != 1 or not isinstance(case.selectors[0], str):
+        refuse(case, "selector_invalid")
+    service, separator, layer = case.selectors[0].rpartition("/")
+    if not separator or not service or not re.fullmatch(r"[0-9]+", layer):
+        refuse(case, "selector_invalid")
+    if chain.fetch_url.rstrip("/") != service:
+        refuse(case, "service_mismatch")
+    try:
+        counts = boundary_finding_counts(layers)
+    except ValueError:
+        refuse(case, "duplicate_layer")
+    if int(layer) not in counts:
+        refuse(case, "layer_missing")
+    return Replay({"rows": str(counts[int(layer)])}, (chain,))
 
 
 def h2_hour_counts(rows, *, period, hours, weight):
