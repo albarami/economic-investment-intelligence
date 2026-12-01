@@ -57531,3 +57531,36 @@ The readers of each box are of makers other than the lead's (Anthropic), who wro
 | Row | State at `20ea63ba` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E22 moves S2-T13#10 and S2-T28#22 from the path to proven by receipt. The lanes stand at 31 path, 29 background, 24 after the final go-live, 0 open and 66 proven by receipt, of 150 |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E23, box S2-T08#4
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `585b01b5` (main, holding entry E22) |
+| Commits read | `383f3c6a` (the S2-T08 box 4 change, joined by train S2-54, pull request 214, squashed as `7510e0bd`) |
+| Scope | Records only. It appends entry E23 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T08#4, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E23
+
+| Entry | What ran | Result |
+|---|---|---|
+| E23 (C-P4, TST-165; box S2-T08#4: "the coverage bar uses and names the finest geography available from a visitor-readable source (PUB-82)") | (1) The change. Two readers each read one frozen packet in their own clean clone of `383f3c6a`; their verdicts are the rows of **S2-T08N5 — lead checks, two reviews and the join onto main** and **Train S2-54 records — 2026-12-01** above. (2) The real-data reading. The lead's own shell ran one read-only coverage reading on the audited public cache, which held 149 entries before and after, with the tracked tree clean before and after. It printed labels, reasons and the selection digest only, and no figure value. It ran twice with the same script: first on a scratch checkout of main `42fcc37a` carrying the rehearsed form of the change, then on a clean checkout of merged main `7510e0bd`, after a locked environment sync that exited 0. | Both readers returned APPROVED: Moonshot Kimi K3.1 Pro through Factory Droid, with no finding, and Google Gemini 4 Carbon through Factory Droid, with one non-blocking records finding, answered in the S2-T08N5 rows. Both runs of the reading give the same output byte for byte. The selected receipts' digest begins `3aa92921`, and neither row has a receipt disagreement. The production call, exactly as `gather_audit` makes it, selects geography `ZONE` from row `census_zone_sector`. The base call without the zone contract gives `MUNICIPALITY` with reason `zone_row_without_share_columns`. The planted cases give the following results. The default contract, a contract without the private field and an empty share set each give `MUNICIPALITY`, `zone_row_without_share_columns`. An absent zone receipt gives `MUNICIPALITY`, `zone_row_absent`. No rows gives `NATIONAL`, `municipality_row_absent`. The merged-main run exited 0. |
+
+The readers are of makers other than the lead's (Anthropic), who wrote the packet and ran the reading, and the builder's (OpenAI).
+
+| Box | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| S2-T08#4 | Moonshot Kimi K3.1 Pro through Factory Droid | 07:16:11 on 1 Dec | APPROVED, no finding |
+| S2-T08#4 | Google Gemini 4 Carbon through Factory Droid | 07:27:43 on 1 Dec | APPROVED; one NON-BLOCKING records finding |
+
+- The finest geography of the two visitor-readable rows the reading compares is the zone, and the production path now selects it and names its row. The municipality and national results stay as the refusal path when the zone row cannot be used.
+- No second audit or build ran for this entry. The three source files and the test file that `383f3c6a` changes are byte-identical on merged main `7510e0bd` (scripted comparison, four of four equal).
+
+### State of the checklist rows after E23
+
+| Row | State at `585b01b5` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E23 moves S2-T08#4 from the path to proven by receipt. The lanes stand at 30 path, 29 background, 24 after the final go-live, 0 open and 67 proven by receipt, of 150 |
