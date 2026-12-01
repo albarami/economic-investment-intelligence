@@ -46,7 +46,7 @@ The routes come from four read-only readers of other makers and the lead's check
 
 ## Carry table
 
-Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 2; background before slice S4 5, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 4, closed by a merged fix 6, closed by a REV-42 line 1, excepted by decision 0064 1.
+Counts: 167 identities. Carried by this record: 139 (to S3-T11 before the slice S3 gate 127; to a slice S3 task's path 2; background before slice S4 5, S5 2, S7 1 and S11 1; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, carried by decision 0098 4, closed by a merged fix 6, excepted by decision 0064 1.
 
 | Identity | Route | Destination | Lane |
 |---|---|---|---|
@@ -141,6 +141,7 @@ Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice 
 | PO-S2-43 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-45 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-66 | CARRIED | S3-T11 | before the slice S3 gate |
+| PO-S2-73 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-74 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-79 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-80 | CARRIED | S3-T11 | before the slice S3 gate |
@@ -215,5 +216,4 @@ Counts: 167 identities. Carried by this record: 138 (to S3-T11 before the slice 
 | PO-S2-20 | CLOSED by a merged fix | commit `79b8a13f`, pull request 52 | — |
 | PO-S2-83 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
 | PO-S2-91 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 | — |
-| PO-S2-73 | CLOSED by a REV-42 line | REV-42 (a race by a second local process) | — |
 | OI-84 | EXCEPTED by decision 0064 | decision 0064 item 45 | — |
