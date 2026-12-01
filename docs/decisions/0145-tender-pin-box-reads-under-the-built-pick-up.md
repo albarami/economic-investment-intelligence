@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-30; awaiting a different-maker documents review, then the owner's acceptance |
+| Status | Accepted by the owner, 2026-12-01, option A ("Decision 0145 (S2-T13 #10): accept option A.", relayed by the advisor at 04:53 Qatar); option B is not taken; two documents readers of other makers approved the proposal on 2026-11-30; proposed 2026-11-30 |
 | Date | 2026-11-30 |
 | Owner | The owner |
 | Amends | TASKS.md S2-T13, the S2-TSKIP gate-path update of 2026-11-21: only the third box, which begins "any tender pin in the main cache". It does not amend decision 0084, whose items 3 and 7 already hold both forms. |
