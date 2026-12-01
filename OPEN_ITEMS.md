@@ -7731,3 +7731,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 ## S2-T35N1 review lines (2026-12-01)
 
 - **NON-BLOCKING — a broad catch in the boundary-count guard.** In `custodian/data_tests/local_expectations.py`, the new `except ValueError` around `boundary_finding_counts` turns any `ValueError` from that call into the duplicate-layer refusal. Today the callee raises `ValueError` only for the duplicate layer, so no wrong reason can be reported now; if the callee ever gains another `ValueError`, it would be misreported. Fix: re-raise unless the message is `duplicate_layer`, as the module already does for `zone_missing`. Raised by the Moonshot reader of S2-T35N1. Owner: the lead; background, first consumer the next change to that guard.
+
+## Slice S2 gate record — entry E22 records lines (2026-12-01)
+
+- **NOTE — the REJECTED reader of pull request 206, 2026-12-01.** A third reader of the S2-T28#22 change (Google Gemini 3.1 Pro through Factory Droid) returned REJECTED on `b8de5bcc` with one finding: the new test `custodian/tests/test_accident_spans_committed.py` writes the publisher's public export address as a literal. The address is the public endpoint already in the committed source registry for the `accident` row, which is attribution, not a private host. The verdict is kept as returned; the lead ruled the finding outside the blocking classes. Owner: the lead. No change follows.

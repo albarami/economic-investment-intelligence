@@ -580,3 +580,16 @@ Decision 0108, accepted by the owner on 2026-12-01, is the authority of the crit
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 64 |
 | total | 150 |
+
+## Addition, 2026-12-01: entry E22
+
+Entry E22 of the slice S2 gate record in PROGRESS.md proves S2-T13#10 and S2-T28#22, each by two APPROVED verdicts of readers of other makers on the change that meets its amended words. Both move from the path to proven by receipt. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 31 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 66 |
+| total | 150 |
