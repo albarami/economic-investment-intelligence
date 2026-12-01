@@ -13,13 +13,13 @@
 
 TST-168 refuses the slice S2 gate while a proposed open item of the slice is open. It names the routes that keep an item off the closure count: a fix or a REV-42 line inside the slice; a mutation-only item deferred under decision 0055; an item a decision record moves or carries under PLN-32 (TST-280), which at slice S2 includes the **Box carry ledger** and item 5 of decision 0098, and which PLN-32 limits to slow work; and an item raised by a follow-up task's review or a gate re-review, which goes to the next slice's follow-up task.
 
-A census of every slice S2 identity in `OPEN_ITEMS.md` on main, read by eight readers of other makers and joined by the lead, left 167 identities to route. Four route readers then proposed one route for each, from the files on main; the lead checked each route against its raising line, its cited commit or decision and the task headings. The table below lists every identity with the route the lead took. OI-186, OI-187 and OI-190 each hold a line closing them on 2026-11-20 under decision 0074 and later lines on main that hold them again for the gate; the later lines govern, so they are carried. OI-432 has one line on main, which records it closed by a merged documents change; it is listed as closed. PO-S2-74 holds a closing line of 2026-11-20 (S2-P03), and a later reconciliation line on main says that line supersedes its earlier gate hold; it is listed as closed.
+A census of every slice S2 identity in `OPEN_ITEMS.md` on main, read by eight readers of other makers and joined by the lead, left 167 identities to route. Four route readers then proposed one route for each, from the files on main; the lead checked each route against its raising line, its cited commit or decision and the task headings. The table below lists every identity with the route the lead took. OI-186, OI-187 and OI-190 each hold a line closing them on 2026-11-20 under decision 0074 and later lines on main that hold them again for the gate; the later lines govern, so they are carried. OI-432 has one line on main, which records it closed by a merged documents change; it is listed as closed. PO-S2-74 holds a closing line of 2026-11-20 (S2-P03), and a later reconciliation line on main says that line supersedes its earlier gate hold; it is listed as closed. OI-371, OI-372, OI-390, OI-402 and OI-409 hold lines routing them to S3-T11 under REV-41, but the review that raised each was a review of a package that the S2-T10 Delivery line does not name (S2-P41, S2-P74, S2-P79 and S2-P76), not of S2-T10 work or a gate re-review; they are carried.
 
 Most items still owed are records, a test, or a small diagnostic change whose first consumer is the slice S2 follow-up work itself or a task of a later slice. None of them is a privacy, security or number defect that the first public launch needs closed; each keeps its full text, evidence and needed proof in `OPEN_ITEMS.md`.
 
 ## Decision
 
-1. **What this record carries.** Only the identities in the table whose route is `CARRIED`. Identities closed by a merged fix, moved by TST-168 or excepted by another accepted decision are listed for completeness and are not changed by this record.
+1. **What this record carries.** Only the identities in the table whose route is `CARRIED`. Identities closed by a merged fix, moved by TST-168 or excepted by another accepted decision are listed for completeness and are not changed by this record. An identity is listed as moved by TST-168 only when the RAISED BY line of its entry names a review of S2-T10 work (one of its parts, or a package that its Delivery line in `TASKS.md` names) or a gate re-review; every other identity still owed is carried.
 2. **Where each goes.** Each carried identity goes to the task named in its row:
    - an item whose first consumer is a slice S2 task, or a small records, test or diagnostic change, goes to S3-T11 and is closed before the slice S3 gate, the first public launch;
    - an item whose first consumer is a task of slice S3 stays on that task's path;
@@ -47,7 +47,7 @@ The routes come from four read-only readers of other makers and the lead's check
 
 ## Carry table
 
-Counts: 167 identities. Carried by this record: 141 (to S3-T11 before the slice S3 gate 126; to a slice S3 task's path 1; background before slice S4 4, S5 2, S7 3 and S11 1; to the after-go-live company-web field-review seat of decision 0098 3; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 17, closed by a merged fix 8, excepted by decision 0064 1.
+Counts: 167 identities. Carried by this record: 146 (to S3-T11 before the slice S3 gate 131; to a slice S3 task's path 1; background before slice S4 4, S5 2, S7 3 and S11 1; to the after-go-live company-web field-review seat of decision 0098 3; **ENHANCEMENT BACKLOG** 1). Not changed by this record: moved under TST-168 as follow-up-review items 12, closed by a merged fix 8, excepted by decision 0064 1.
 
 | Identity | Route | Destination | Lane |
 |---|---|---|---|
@@ -189,12 +189,12 @@ Counts: 167 identities. Carried by this record: 141 (to S3-T11 before the slice 
 | OI-09 | CARRIED | S3-T10 | slice S3 path |
 | OI-351 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | OI-352 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-371 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-372 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
+| OI-371 | CARRIED | S3-T11 | before the slice S3 gate |
+| OI-372 | CARRIED | S3-T11 | before the slice S3 gate |
 | OI-376 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-390 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-402 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
-| OI-409 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
+| OI-390 | CARRIED | S3-T11 | before the slice S3 gate |
+| OI-402 | CARRIED | S3-T11 | before the slice S3 gate |
+| OI-409 | CARRIED | S3-T11 | before the slice S3 gate |
 | PO-S2-88 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | PO-S2-93 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
 | PO-S2-94 | MOVED (TST-168, follow-up review) | S3-T11 | before the slice S3 gate |
