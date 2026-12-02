@@ -57987,3 +57987,30 @@ Final checks (UV_OFFLINE=1; TMPDIR as above):
 | 2026-12-02 | S2-T26 box 5 bindings, test fix and null-code guard | Chain `8f6d3e5a3d75` (portal and Comtrade bindings with the directive resolver), `390490313381` (pins the reviewed binding fields), `65ba9a95a9c8` (refuses an empty partner or product value before membership), `deda9e18dfeb` (refuses a null product code before membership). Builders: OpenAI gpt-6.1-sol via Codex for each. Readers: Moonshot Kimi K3.1 Pro through Devin APPROVED `8f6d3e5a3d75`; a second lens of the same maker named five test gaps, closed by `390490313381` and confirmed APPROVED; the reader of `65ba9a95a9c8` held it on a null product code, closed by `deda9e18dfeb` and APPROVED, with one non-blocking finding (whitespace-only values) carried to the next commit. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | S2-T26 box 5 whitespace-only values | Commit `fc1dd0f15db4` on `deda9e18dfeb`: the four empty-value guards of `portal_bindings` and `comtrade_bindings` now refuse whitespace-only values with their existing reasons. Builder OpenAI gpt-6.1-sol via Codex; its patch equals the lead's rehearsed change byte for byte; four new cases red first at their `pytest.raises`, each of four plants red alone at its own case, restores equal, seven trade test files 273 passed. Reader: Google Gemini 3.1 Pro through Droid APPROVED, no findings. The box is not ticked here; its criterion closes in its own gate record. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Train join identity | `train/s2-57` is based on main `f30b17e41429` (pull request 222). Main is the first parent of each join, in this order: `1471eabde2f7` brings `b14599ed3756`, `6e727a8e4064` brings `d62e8dcac213`, `076d536cdb99` brings `deda9e18dfeb` (with its three ancestors), `e130bfa4370a` brings `fc1dd0f15db4`. No join conflicted. File by file, all 8 changed files equal their approved blobs: 6 from `d62e8dcac213` and 2 from `fc1dd0f15db4`. | Lead (Anthropic Opus 5.5) |
+
+## S2-T35G1.b1 — GIS feature-count readiness and outstanding guards
+
+- Base commit: `eaf1f41d3e188cbc9a643fa31b8a58a40576ecf0`. Candidate delivered as a patch because `git add` exited 128: read-only index; no candidate commit exists. Commit message is supplied with the patch.
+- Builder persona: principal data-quality engineer; strict self-review persona: strict-reviewer. Independent different-maker review remains the lead's next step.
+- Scope: three per-case GIS statuses become ready; the two README passages match the confirmed feature-count grain and remaining outstanding set; one value-free test file pins inventory, README parity and GIS recipes/source keys. No expected values read or recorded.
+- Environment: offline workspace; provider none; TMPDIR under `.overnight/OUT/tmp`; no cache read; no seed applies to these metadata guards.
+- Skills: project-orientation reused the inventory/import pattern; task-standards constrained scope; test-driven-development equivalent used red-first assertions; sanad-provenance kept the grain claim attributed to the brief's lead confirmation; spec-to-code-compliance equivalent checked the two passages against inventory and the existing feature counter; verification-before-completion equivalent recorded commands and restores; github-flow used the prescribed patch fallback; strict-reviewer checked the four-file diff; muhasabah-gate checked evidence and unproved real-data work.
+- Red-first: new-file pytest exited 1, with t1 set equality at test_restricted_outstanding_set.py:10 and t3 status at its original line 53; t2 passed. Final formatter moves the t3 assertion to line 59.
+- Plant evidence and checks (full logs in the task output folder):
+
+```text
+RED command=new-file pytest exit=1
+p1 tests=['test_outstanding_set_is_pinned', 'test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p2 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p3 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p4 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+SUMMARY plants=4 not_assertion=0 cmp_nonzero=0 green_nonzero=0
+CHECK 0 command=uv run --locked python -m pytest custodian/tests/test_restricted_outstanding_set.py custodian/tests/test_restricted_expectation_guards.py custodian/tests/test_restricted_gis_service.py custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider exit=0 last=140 passed in 74.03s (0:01:14)
+CHECK 1 command=uv run --locked ruff check . exit=0 last=All checks passed!
+CHECK 2 command=uv run --locked ruff format --check . exit=0 last=1096 files already formatted
+CHECK 3 command=uv run --locked mypy exit=0 last=Success: no issues found in 549 source files
+CHECK 4 command=python3 scripts/check_docs.py exit=0 last=checked 1476 text files, 186 Markdown files: OK
+CHECK 5 command=python3 scripts/check_tree.py exit=0 last=checked 8 rules: OK
+```
+
+- Not proved: the real-data run of the three GIS cases in the lead's shell against the audited cache, and the expected values held by the lead. TASKS.md and OPEN_ITEMS.md are unchanged; no acceptance box is closed.
