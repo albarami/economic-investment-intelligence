@@ -465,10 +465,16 @@ def portal_bindings(
     output = []
     for ordinal, row in enumerate(rows):
         partner = row["origin_iso3"]
-        require(partner is not None and partner != "", "portal_row_unattributed")
+        require(
+            partner is not None and str(partner).strip() != "",
+            "portal_row_unattributed",
+        )
         year = _year(row["period"])
         scope = row["tariff_code"]
-        require(scope is not None and scope != "", "portal_binding_outside_selection")
+        require(
+            scope is not None and str(scope).strip() != "",
+            "portal_binding_outside_selection",
+        )
         require(
             partner in partners and year in years and scope in scopes,
             "portal_binding_outside_selection",
@@ -536,7 +542,10 @@ def comtrade_bindings(
         require(flow is not None, "comtrade_row_flow_not_selected")
         require(flow in {"import", "export"}, "comtrade_flow_unmapped")
         partner = country_iso3.get(partner_code)
-        require(partner is not None and partner != "", "comtrade_country_unmapped")
+        require(
+            partner is not None and partner.strip() != "",
+            "comtrade_country_unmapped",
+        )
         require(
             bool(hs_revision) and hs_revision == row.classification_revision,
             "comtrade_row_revision",
@@ -547,7 +556,7 @@ def comtrade_bindings(
         )
         year = _year(row.period)
         require(
-            row.product_code is not None and row.product_code != "",
+            row.product_code is not None and row.product_code.strip() != "",
             "comtrade_binding_outside_selection",
         )
         require(
