@@ -57781,3 +57781,28 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | 2026-12-02 | Train join identity | `train/s2-55` is based on main `d863a093` (pull request 221). Main is the first parent of each join: `b72f2983` brings S2-T19 box 1 (`191197c7`), `e08d7e38` S2-T23 box 2 (`ce5c8177`), `5e8c26f2` S2-T26 box 5 (`ae54be04`), `d3bdfc49` S2-T27 box 9 (`91f491c2`), `4a10a864` its fix F1 (`efeb1ba2`). A file-by-file comparison finds all 15 changed code, test, registry and pack files identical to the blobs of their approved commits. The one difference forced by the join is PROGRESS.md: main's file is kept unchanged and the reviewed 6,294-byte, 67-line suffix of S2-T27 box 9's approved commit (sha256 `40ea01e2`) is appended once. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Not in this train | S2-T25 box 1 (scratch helper read, no tracked change) and the S2-T29 box 19 memo read are recorded in the lead's ledger only; no criterion of either box is ticked here. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Member commit identity | Before this train's pull request, four member commits were re-created with the repository's noreply commit identity, as `ce5c8177` (also given a Conventional subject), `ae54be04`, `91f491c2` and `efeb1ba2` on it; the identifiers of the superseded commits are kept in the private audit, not in this record. Each new commit has the same tree as the approved one and a parent with the same tree, so every approved file is byte-identical; only author, committer and message metadata changed. | Lead (Anthropic Opus 5.5) |
+
+## Addition to the slice S2 gate record — 2026-12-02: box S2-T26#10, catalogue evidence (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main) |
+| Scope | Records only. It adds the approved exhibit [S2-T26 box 10 · Retained catalogue evidence](docs/gate/S2-T26-10-CATALOGUE-EVIDENCE-2026-12-02.md) and a dated line under S2-T26 in TASKS.md. It ticks no box, changes no earlier row, code, test or figure value, and moves no box between census lanes. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4 stays open.
+- Box S2-T26#10 (the amendment box of decision 0064 item 22) **stays open on the path**. The exhibit settles the wording of what the retained catalogue records establish and leave open for Comtrade, World Development Indicators, UNCTAD FDI, IMF World Economic Outlook and ILOSTAT Qatar. It confirms no export address beyond the one IMF card, no publisher byte bound and no live-build read.
+- What closes the box stays on the box itself: for each source, a publisher-stated export address where none is established, a publisher-stated byte size, and a receipt of a live build reading the source.
+
+### Readers of the exhibit
+
+An OpenAI model prepared the exhibit and its source extracts. The lead (Anthropic) compared every quoted line and matrix cell with the four source files before sealing. Each reader read only the exhibit and the extracts (`1cbc0a2a`, unchanged throughout).
+
+| Exhibit | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| `064164f2` | Google Gemini 3.1 Pro through Factory Droid | 14:44:44 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `fbd8112a` | Moonshot Kimi K3 through Factory Droid | 15:14:45 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `b3332144` | Moonshot Kimi K3 through Factory Droid | 15:38:16 on 2 Dec | APPROVED, no blocking finding |
+
+- Non-blocking note of the approving reader, carried with the box: the "What they leave open" cells of World Development Indicators, UNCTAD FDI and ILOSTAT Qatar name the export address and the byte bound, but not the live-build read, which the extracts leave open for every source. The bullet above records it for all five. The exhibit is kept as approved.
+- No live fetch, no `build-public`, no audit and no release build ran for this record.
