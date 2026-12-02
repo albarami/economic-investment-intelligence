@@ -15,7 +15,7 @@ from eii_custodian.publicdata import assembly_sources, completeness
 from eii_custodian.publicdata.fetch import registry
 from eii_custodian.publicdata.fetch import transport as wire
 from eii_custodian.publicdata.fetch.allowlist import approve
-from eii_custodian.publicdata.fetch.build import run_build
+from eii_custodian.publicdata.fetch.build import fetch_entry, run_build
 from eii_custodian.publicdata.fetch.page_acquire import fetch
 from eii_custodian.publicdata.fetch.page_records import load_declaration
 
@@ -249,7 +249,7 @@ def test_locator(tmp_path):
 )
 def test_pdf_frame(case, reason, tmp_path, monkeypatch):
     enable_hosts(monkeypatch)
-    row = synthetic_sibling("ref_wps_report")
+    row = registry.citation_sibling("ref_wps_report", rows())
 
     def answer(url):
         if case == "error":
@@ -305,7 +305,7 @@ def test_pdf_frame(case, reason, tmp_path, monkeypatch):
 )
 def test_page_frame(case, tmp_path, monkeypatch):
     enable_hosts(monkeypatch)
-    row = synthetic_sibling("ref_ramadan_public_hours")
+    row = registry.citation_sibling("ref_ramadan_public_hours", rows())
     declaration = review(row)
     if case == "membership":
         declaration["reviewed_urls"].remove(row.terms_url)
@@ -614,3 +614,30 @@ def test_lookup_url_mutations():
             function(p.key, (p, replace(sibling, url=sibling.url + suffix)))
 
     check()
+
+
+@pytest.mark.parametrize("path", ["predicate", "acquisition"])
+def test_sibling_extension_mismatch(path, tmp_path):
+    row = registry.citation_sibling("ref_wps_report", rows())
+    changed = replace(row, extension="bin")
+    with pytest.raises(registry.RegistryError, match=r"^sibling_mismatch$"):
+        if path == "predicate":
+            registry.is_citation_sibling(changed)
+        else:
+            fetch_entry(
+                changed,
+                lambda url: wire.Response(url, PDF, (), status=200),
+                tmp_path,
+                lambda: STAMP,
+                lambda _: None,
+            )
+    assert not any(p.is_file() for p in tmp_path.rglob("*"))
+
+
+def test_reviewed_sibling_pdf_control(tmp_path):
+    row = registry.citation_sibling("ref_wps_report", rows())
+    assert registry.is_citation_sibling(row)
+    requests, result = run(row, tmp_path)
+    assert result.failure is None
+    assert requests == [row.url]
+    assert any(p.read_bytes() == PDF for p in tmp_path.rglob("*.pdf"))

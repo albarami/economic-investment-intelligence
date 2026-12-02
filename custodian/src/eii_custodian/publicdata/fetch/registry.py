@@ -998,4 +998,6 @@ def is_citation_sibling(entry: Entry) -> bool:
         sibling.source_id,
     ):
         raise RegistryError("sibling_mismatch")
+    if entry != sibling:
+        raise RegistryError("sibling_mismatch")
     return True
