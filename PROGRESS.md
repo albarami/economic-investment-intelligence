@@ -57781,3 +57781,74 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | 2026-12-02 | Train join identity | `train/s2-55` is based on main `d863a093` (pull request 221). Main is the first parent of each join: `b72f2983` brings S2-T19 box 1 (`191197c7`), `e08d7e38` S2-T23 box 2 (`ce5c8177`), `5e8c26f2` S2-T26 box 5 (`ae54be04`), `d3bdfc49` S2-T27 box 9 (`91f491c2`), `4a10a864` its fix F1 (`efeb1ba2`). A file-by-file comparison finds all 15 changed code, test, registry and pack files identical to the blobs of their approved commits. The one difference forced by the join is PROGRESS.md: main's file is kept unchanged and the reviewed 6,294-byte, 67-line suffix of S2-T27 box 9's approved commit (sha256 `40ea01e2`) is appended once. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Not in this train | S2-T25 box 1 (scratch helper read, no tracked change) and the S2-T29 box 19 memo read are recorded in the lead's ledger only; no criterion of either box is ticked here. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Member commit identity | Before this train's pull request, four member commits were re-created with the repository's noreply commit identity, as `ce5c8177` (also given a Conventional subject), `ae54be04`, `91f491c2` and `efeb1ba2` on it; the identifiers of the superseded commits are kept in the private audit, not in this record. Each new commit has the same tree as the approved one and a parent with the same tree, so every approved file is byte-identical; only author, committer and message metadata changed. | Lead (Anthropic Opus 5.5) |
+
+
+## S2-T51LVL canonical imagery ladder — 2026-12-02
+
+Base commit: `f30b17e41429a013cd1de4f0023186550370db27`. Commit delivery uses
+the task patch fallback: staging exited 128 because the git index is read-only;
+the candidate patch, checksum, commit message and full command evidence are in
+`.overnight/OUT/`. No network, live source, operator root or release was used.
+Principal geospatial data engineer builder; strict-reviewer self-review persona.
+Different-maker review remains with the lead.
+
+The reader maps native levels by dimensionless resolution ratio to the canonical
+ladder and preserves its own refusal codes. The supervisor binds each date's
+returned levels and completion identity, passes its exact first metadata bytes
+and retrieval time to acquisition, and reports undeclared canonical levels.
+The release validator and operating safety controls are unchanged.
+Requirements: S2-T51 acceptance criterion 8; decision 0079 items 1, 3 and 6.
+
+Skills and equivalent brief rules: project-orientation reused existing fixtures;
+task-standards set the geospatial and strict-review personas; github-flow kept
+the task branch and supplied the read-only-index patch fallback; test-driven
+development recorded the six behaviour tests red before production changes;
+systematic debugging corrected new-test receipt/capture mocks; sanad-provenance
+bound bytes, digests and timestamps; dimensional-analysis kept metre-per-pixel
+resolutions separate from dimensionless ratios; property-based-testing generated
+canonical subsets; sharp-edges covered empty, duplicate, wrong-type and malformed
+metadata; spec-to-code-compliance matched activation/completeness wording;
+verification-before-completion and muhasabah-gate audit the actual evidence.
+
+Initial behaviour run: `uv run --locked python -m pytest
+custodian/tests/test_gis_snapshot_ladder.py -q -p no:cacheprovider`, exit 1,
+red at the reader refusal, return binding or exact refusal-code assertions;
+`.overnight/OUT/red-first.txt` records hashes and failure points. The first full
+regression run exited 1 (419 passed, four new-test failures); new-test corrections
+are recorded in `.overnight/OUT/changed-assertions.txt`. A focused intermediate
+run passed 13 tests, exit 0; expanded intermediate runs exited 1 for the new mock
+constructor error, then passed 25 tests, exit 0. No base assertion was removed.
+
+Required plants P1–P6: each baseline and restored run exited 0, each planted run
+exited 1 at its intended assertion; every restoration had `cmp` exit 0. P6 made
+both the new removed-level plant and existing all-dates test refuse incorrectly
+when only the level-set guard was deleted; the guard was restored unchanged.
+Additional isolated deletions cover native numbering, strict decrease, the cap,
+canonical uniqueness, metadata date/URL binding and completion identity; all
+failed their negative tests, then passed after byte-verified restoration.
+Commands, actual exits, traceback points and logs: `.overnight/OUT/proof.log`.
+All tests use invented metadata and geometry; no seed is used except Hypothesis'
+configured repository profile. Environment: provider none/default, UV_OFFLINE=1,
+TMPDIR under `.overnight/OUT/tmp`, repository locked dependencies.
+
+Final check exits are appended below after execution. The lead's diagnostic of
+eleven real services on the merged reader and the resumed lead-shell acquisition
+remain unproved and require the lead's live-service and operator-root access.
+
+Self-review added a red equal-cap case (exit 1, exact-code assertion) and moved
+cap cardinality validation before monotonicity; both guards remain. The focused
+ladder suite then passed 27 tests, exit 0. Final plants were repeated after this
+change with the same red/restored-green results. The existing completeness test
+also passed against the original HEAD reader/supervisor with the permitted
+canonical fixture, failed when only the base release level-set guard was deleted,
+and passed after restoration; candidate files were restored with `cmp` exit 0.
+The first full check pass before that correction was 436 passed, exit 0.
+
+Final checks (UV_OFFLINE=1; TMPDIR as above):
+
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py custodian/tests/test_gis_snapshot_ladder.py custodian/tests/test_snapshot_refusals.py custodian/tests/test_landmark_snapshots.py custodian/tests/test_public_snapshots.py -q -p no:cacheprovider` — exit 0; last line: 442 passed, 200 warnings in 133.30s (0:02:13)
+- `uv run --locked ruff check .` — exit 0; last line: All checks passed!
+- `uv run --locked ruff format --check .` — exit 0; last line: 1095 files already formatted
+- `uv run --locked mypy` — exit 0; last line: Success: no issues found in 549 source files
+- `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
+- `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
