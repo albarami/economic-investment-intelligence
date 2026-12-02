@@ -57978,6 +57978,40 @@ Final checks (UV_OFFLINE=1; TMPDIR as above):
 - `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
 - `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
 
+## Addition to the slice S2 gate record — 2026-12-02: entry E26, box S2-T20#8
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main, holding entry E25) |
+| Commits read | `c1f8dd36` (the code the heights step ran on) and `f30b17e4` (the readers' tree; no file under `publicdata/heights/` differs from `c1f8dd36`) |
+| Scope | Records only. It appends entry E26 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T20#8 (the amendment box of decision 0064 item 25), and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E26
+
+| Entry | What ran | Result |
+|---|---|---|
+| E26 (C-P4, TST-165; box S2-T20#8: "the hand list of landmark heights is built, each height with its cited source; GlobalBuildingAtlas is measured against the recorded heights, its terms read as a record (decision 0059), and its measured error recorded for its place in the height order (OI-310); the heights step cannot be skipped, with a planted skip refused") | (1) The lead wrote the landmark hand list into its held public cache with the reviewed `write_landmark_heights`, after the loader and receipt checks: one entry, whose excerpt a reader of another maker had checked against the held page bytes with the reviewed snapshot verifier before the write. (2) The lead ran the reviewed `build_heights` once, in its own shell, at `c1f8dd36`, with the registry from `load_registry()`, over the held cache's building table, into a new empty output folder. It exited 0. The manifest records `gba_calibration.state` `measured` with an empty `reason` and `pending`, the terms read on a date with the publisher's terms words, the measured error under `overall` and `by_class`, `order_status` `pending_owner_decision`, and an unchanged height order string. It names the hand list among its files with the digest of the written file. (3) On a separate clean clone at `f30b17e4`, the lead ran the whole heights test file (220 tests) before and after two plants, one at a time: the build's refusal of an omitted heights step removed, and a skipped source row made to stop the heights step. Each plant turned its named non-skip test (`test_a_planted_omitted_heights_step_refuses_the_build`; `test_a_planted_skip_on_gba_still_runs_the_heights_step`) red for its planted reason, was restored equal to the committed file (`cmp`) and passed again; the whole file passed before and after, and a control run with no plant passed. (4) Readers read value-free records only: key paths, counts, state and reason codes and digest prefixes, with every height, error value, address and landmark name masked. | Both readers approved the box with no finding. Elements (a) to (d) were each traced to the manifest and the code. The counts reconcile under the partition the code guarantees: recorded buildings = matched + no footprint + unusable height + recorded height unusable. Not shown by either reader, and not claimed here: a replay of the real run, full digests, whether the single matched pair is representative, and the owner's placement of GlobalBuildingAtlas in the height order (OI-310, carried to S3-T11 by decision 0146 item 4). No height, error value, address or landmark name is in this entry or in any packet. |
+
+The readers are of makers other than the lead's (Anthropic), who ran the step and the plants and wrote the packets.
+
+| Box | Reader | Packet | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `e6d585f8` | 11:05:22 on 2 Dec | REJECTED as blocked, with no check reviewed: the packet asked for a test run and a plant, which the read-only session could not perform, so the reader stopped. The next packet gave it the lead's runs to read instead |
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `fcbae951` | 11:20:35 on 2 Dec | APPROVED, no finding |
+| S2-T20#8 | Moonshot Kimi K3.1 Pro through Devin | `d076b376` (the nine members of `fcbae951`, unchanged, and the lead's no-plant control run) | 11:28:43 on 2 Dec | APPROVED, no finding; it corrected the packet's statement of the count partition to the one above |
+
+- The measured error comes from one matched pair. Whether that is enough to place GlobalBuildingAtlas in the order is part of OI-310, not of this box.
+- No live fetch, no `build-public`, no audit and no release build ran for this entry.
+
+### State of the checklist rows after E26
+
+| Row | State at `f30b17e4` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E26 moves S2-T20#8 from the path to proven by receipt. The lanes stand at 27 path, 29 background, 24 after the final go-live, 0 open and 70 proven by receipt, of 150 |
+
 ## Train S2-57 records — 2026-12-02
 
 | Date | Item | Evidence | By |
@@ -57987,6 +58021,31 @@ Final checks (UV_OFFLINE=1; TMPDIR as above):
 | 2026-12-02 | S2-T26 box 5 bindings, test fix and null-code guard | Chain `8f6d3e5a3d75` (portal and Comtrade bindings with the directive resolver), `390490313381` (pins the reviewed binding fields), `65ba9a95a9c8` (refuses an empty partner or product value before membership), `deda9e18dfeb` (refuses a null product code before membership). Builders: OpenAI gpt-6.1-sol via Codex for each. Readers: Moonshot Kimi K3.1 Pro through Devin APPROVED `8f6d3e5a3d75`; a second lens of the same maker named five test gaps, closed by `390490313381` and confirmed APPROVED; the reader of `65ba9a95a9c8` held it on a null product code, closed by `deda9e18dfeb` and APPROVED, with one non-blocking finding (whitespace-only values) carried to the next commit. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | S2-T26 box 5 whitespace-only values | Commit `fc1dd0f15db4` on `deda9e18dfeb`: the four empty-value guards of `portal_bindings` and `comtrade_bindings` now refuse whitespace-only values with their existing reasons. Builder OpenAI gpt-6.1-sol via Codex; its patch equals the lead's rehearsed change byte for byte; four new cases red first at their `pytest.raises`, each of four plants red alone at its own case, restores equal, seven trade test files 273 passed. Reader: Google Gemini 3.1 Pro through Droid APPROVED, no findings. The box is not ticked here; its criterion closes in its own gate record. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Train join identity | `train/s2-57` is based on main `f30b17e41429` (pull request 222). Main is the first parent of each join, in this order: `1471eabde2f7` brings `b14599ed3756`, `6e727a8e4064` brings `d62e8dcac213`, `076d536cdb99` brings `deda9e18dfeb` (with its three ancestors), `e130bfa4370a` brings `fc1dd0f15db4`. No join conflicted. File by file, all 8 changed files equal their approved blobs: 6 from `d62e8dcac213` and 2 from `fc1dd0f15db4`. | Lead (Anthropic Opus 5.5) |
+
+## Addition to the slice S2 gate record — 2026-12-02: box S2-T26#10, catalogue evidence (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main) |
+| Scope | Records only. It adds the approved exhibit [S2-T26 box 10 · Retained catalogue evidence](docs/gate/S2-T26-10-CATALOGUE-EVIDENCE-2026-12-02.md) and a dated line under S2-T26 in TASKS.md. It ticks no box, changes no earlier row, code, test or figure value, and moves no box between census lanes. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4 stays open.
+- Box S2-T26#10 (the amendment box of decision 0064 item 22) **stays open on the path**. The exhibit settles the wording of what the retained catalogue records establish and leave open for Comtrade, World Development Indicators, UNCTAD FDI, IMF World Economic Outlook and ILOSTAT Qatar. It confirms no export address beyond the one IMF card, no publisher byte bound and no live-build read.
+- What closes the box stays on the box itself: for each source, a publisher-stated export address where none is established, a publisher-stated byte size, and a receipt of a live build reading the source.
+
+### Readers of the exhibit
+
+An OpenAI model prepared the exhibit and its source extracts. The lead (Anthropic) compared every quoted line and matrix cell with the four source files before sealing. Each reader read only the exhibit and the extracts (`1cbc0a2a`, unchanged throughout).
+
+| Exhibit | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| `064164f2` | Google Gemini 3.1 Pro through Factory Droid | 14:44:44 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `fbd8112a` | Moonshot Kimi K3 through Factory Droid | 15:14:45 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `b3332144` | Moonshot Kimi K3 through Factory Droid | 15:38:16 on 2 Dec | APPROVED, no blocking finding |
+
+- Non-blocking note of the approving reader, carried with the box: the "What they leave open" cells of World Development Indicators, UNCTAD FDI and ILOSTAT Qatar name the export address and the byte bound, but not the live-build read, which the extracts leave open for every source. The bullet above records it for all five. The exhibit is kept as approved.
+- No live fetch, no `build-public`, no audit and no release build ran for this record.
 
 ## S2-T35G1.b1 — GIS feature-count readiness and outstanding guards
 
