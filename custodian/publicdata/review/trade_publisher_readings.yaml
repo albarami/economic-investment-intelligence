@@ -311,6 +311,16 @@ sources:
       - Product code using HS 1992
       - Augmented version of UN M49 codes.
       - Augmented version of ISO 3166-1 alpha-3 codes.
+    - id: atlas_country_dictionary
+      url: https://dataverse.harvard.edu/api/access/datafile/13809180
+      read_on: '2026-11-29'
+      status: 200
+      complete_body: true
+      body_sha256: e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc
+      reading: read
+      sentences:
+      - country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country
+      - 634,QAT,Qatar,Qatar,True,False
     facts:
       licence:
         confirmed: true
@@ -412,6 +422,11 @@ sources:
         value: 'import_value: current US dollars'
         page: atlas_hs92_dictionary
         sentence: Import value in current USD
+      qatar_country_key:
+        confirmed: true
+        value: 'Qatar: country_id 634, country_iso3_code QAT'
+        page: atlas_country_dictionary
+        sentence: 634,QAT,Qatar,Qatar,True,False
     pending:
     - Current downloads and legacy index are distinct readings; no file vintage is selected and no version
       is inferred from a filename. Download-specific citation requirements remain to be recorded.
@@ -419,6 +434,9 @@ sources:
       schema remain unverified. Rounded MB display is not an exact byte count.
     - The guestbook is a web-interface observation, not an obstacle on the anonymous API path.
     - The two publisher dictionaries state no rule for missing coverage; missing country, product or year rows and empty values are not recorded and not inferred.
+    - The publisher's country dictionary gives one Qatar row; its country_id and country_iso3_code
+      are the Qatar country key. Rows, members, version selections, digits, exact byte bounds
+      and the native finished-measure schema remain unverified, and activation stays off.
     activation: false
   wb_wdi:
     publisher: World Bank
