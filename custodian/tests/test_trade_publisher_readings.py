@@ -325,6 +325,19 @@ def check_p18_fetch_host_delta():
             urlsplit(item.url).hostname for item in pending.first_read_files
         )
         fetch_hosts.add(pending.first_read_storage_host)
+    # S2-T23: the committed first-read source has no reviewed redirect host.
+    from eii_custodian.publicdata.comtrade.first_read import load_first_read
+
+    document = (ROOT / "docs/04_PUBLIC_DATA_PACK.md").read_text()
+    marker = "Comtrade first-read lead reading (2026-11-29):"
+    assert marker in document, "comtrade_first_read_reading_missing"
+    comtrade_reading = document.split(marker, 1)[1].split("\n\n", 1)[0]
+    comtrade_read_hosts = set(re.findall(r"`([a-z0-9.-]+)`", comtrade_reading))
+    fetch_hosts.add(
+        load_first_read(
+            ROOT / "custodian/publicdata/comtrade_first_read.yaml"
+        ).selectors.host
+    )
     # Decision 0093 item 3 preserves the chain. Document 04's dated S2-P53-cit
     # reading explicitly admits these exact page/terms hosts under PUB-03.
     p53_reading = (
@@ -340,7 +353,15 @@ def check_p18_fetch_host_delta():
     assert (
         allowlist.ALLOWED_HOSTS - PRE_P18
         == (
-            ((read_hosts | P29_LEAD_READ_HOSTS | atlas_read_hosts) & fetch_hosts)
+            (
+                (
+                    read_hosts
+                    | P29_LEAD_READ_HOSTS
+                    | atlas_read_hosts
+                    | comtrade_read_hosts
+                )
+                & fetch_hosts
+            )
             | landmark_hosts
         )
         - PRE_P18
@@ -563,3 +584,89 @@ def test_atlas_terms_bind_the_reading_and_reject_an_altered_word() -> None:
     planted = entry.terms_words.replace("freely", "openly", 1)
     with pytest.raises(AssertionError):
         check_atlas_terms(planted, quoted.replace("freely", "openly", 1))
+
+
+def test_comtrade_first_read_source_is_approved():
+    decision = approve("https://comtradeapi.un.org/data/v1/get/C/A/HS")
+    assert decision.ok, decision.reason
+
+
+@pytest.mark.parametrize(
+    ("url", "reason"),
+    [
+        ("http://comtradeapi.un.org/data/v1/get/C/A/HS", "scheme_refused"),
+        (
+            "https://invented@" + "comtradeapi.un.org/data/v1/get/C/A/HS",
+            "url_secret_refused",
+        ),
+        (
+            "https://comtradeapi.un.org/data/v1/get/C/A/HS#invented",
+            "url_secret_refused",
+        ),
+        (
+            "https://comtradeapi.un.org.invented.invalid/data/v1/get/C/A/HS",
+            "host_refused",
+        ),
+    ],
+)
+def test_comtrade_first_read_unsafe_urls_are_refused(url, reason):
+    decision = approve(url)
+    assert decision.ok is False
+    assert decision.reason == reason
+
+
+@pytest.mark.parametrize("name", sorted(allowlist.CREDENTIAL_QUERY_NAMES))
+def test_comtrade_first_read_credential_queries_are_refused(name):
+    decision = approve(
+        "https://comtradeapi.un.org/data/v1/get/C/A/HS?" + name + "=invented"
+    )
+    assert decision.ok is False
+    assert decision.reason == "query_key_refused"
+
+
+def test_pub03_rejects_comtrade_host_without_configured_first_read(monkeypatch):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.comtrade import first_read
+
+    check_p18_fetch_host_delta()
+    config = first_read.load_first_read(
+        ROOT / "custodian/publicdata/comtrade_first_read.yaml"
+    )
+    planted = replace(
+        config,
+        selectors=replace(config.selectors, host="syn-unreviewed-source.invalid"),
+    )
+    monkeypatch.setattr(first_read, "load_first_read", lambda _path: planted)
+    with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_rejects_missing_comtrade_reading(monkeypatch):
+    check_p18_fetch_host_delta()
+    original = Path.read_text
+
+    def without_reading(path, *args, **kwargs):
+        text = original(path, *args, **kwargs)
+        if path == ROOT / "docs/04_PUBLIC_DATA_PACK.md":
+            text = re.sub(
+                r"Comtrade first-read lead reading \(2026-11-29\):[^\n]*(?:\n(?!\n)[^\n]*)*",
+                "",
+                text,
+            )
+        return text
+
+    monkeypatch.setattr(Path, "read_text", without_reading)
+    with pytest.raises(AssertionError, match="comtrade_first_read_reading_missing"):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_rejects_unreviewed_comtrade_redirect(monkeypatch):
+    check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        allowlist,
+        "ALLOWED_HOSTS",
+        allowlist.ALLOWED_HOSTS | {"syn-unreviewed-redirect.invalid"},
+    )
+    with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
