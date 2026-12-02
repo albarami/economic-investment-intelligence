@@ -385,6 +385,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert [row for row in rows if row["key"] == key] == [
             expected_new_row(boundaries, key)
         ]
+    locator = [row for row in rows if row["key"] == "gis_locator"]
+    assert len(locator) == 1
+    assert locator[0]["kind"] == "https_file"
+    locator[0]["kind"] = "citation_only"
     matches = [row for row in rows if row["key"] == ROW]
     assert len(matches) == 1
     row = matches[0]

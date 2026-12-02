@@ -209,3 +209,56 @@ def test_family_assembly_round_trips_decimal_measure(tmp_path):
     )
     assert encoded == "99.01"
     assert build.tables[table][0]["sha256"] == build.receipts[entry.key]["sha256"]
+
+
+def test_two_family_assembly_keeps_cells_and_lineage(tmp_path):
+    keys = (
+        "coverage_ext/electricity-network-coverage",
+        "completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month",
+    )
+    registry = {
+        entry.key: entry
+        for entry in load_registry(REPO / "custodian/publicdata/sources.yaml")
+    }
+    entries = tuple(registry[key] for key in keys)
+    values = dict(zip(keys, (17, 29), strict=True))
+    selected = {}
+    for entry in entries:
+        row = {
+            name: "2020-01-01" if kind == "string" else values[entry.key]
+            for name, kind in entry.columns
+        }
+        selected[entry.key] = write_cached(
+            tmp_path, entry, json.dumps([row]).encode()
+        ).stem
+    assert len(set(selected.values())) == len(entries)
+    build = context(tmp_path, entries)
+    build.selected = selected
+    build.frame_result = FrameResult({"grid_cell": []}, [], {}, {})
+    build.gis_property_singles()
+    names = tuple(family_table_name(entry.source_id) for entry in entries)
+    assert names[0] != names[1]
+    assert set(build.tables) == set(names)
+    for entry, table in zip(entries, names, strict=True):
+        assert table in build.tables
+        rows = build.tables[table]
+        assert {row["source_key"] for row in rows} == {entry.key}
+        assert {row["field_name"] for row in rows} == {
+            name for name, _ in entry.columns
+        }
+        assert len(rows) == len(entry.columns)
+        assert {row["sha256"] for row in rows} == {build.receipts[entry.key]["sha256"]}
+        assert build.receipts[entry.key]["sha256"] == selected[entry.key]
+        assert build.table_sources[table] == {entry.key}
+        assert build.source_tables[entry.key] == [table]
+        measures = {name for name, kind in entry.columns if kind != "string"}
+        assert measures
+        own = values[entry.key]
+        other = next(value for key, value in values.items() if key != entry.key)
+        cells = [
+            json.loads(row["field_value"])
+            for row in rows
+            if row["field_name"] in measures
+        ]
+        assert set(cells) == {own}
+        assert other not in cells

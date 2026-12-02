@@ -244,6 +244,8 @@ def test_exact_hosts_and_pack_list():
         "www.cepii.fr",
     }
     added = {
+        # S2-T23: Comtrade first-read source host.
+        "comtradeapi.un.org",
         # S2-T25: Atlas first-read hosts.
         "dataverse.harvard.edu",
         "dvn-cloud-iqss.s3.amazonaws.com",

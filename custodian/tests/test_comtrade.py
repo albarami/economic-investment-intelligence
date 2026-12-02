@@ -964,3 +964,32 @@ def test_assemble_refuses_a_changed_child(tmp_path: Path) -> None:
         assert exc.check == "child_hash"
     else:
         raise AssertionError("child_hash")
+
+
+def test_committed_comtrade_activation_stays_off(tmp_path: Path) -> None:
+    from eii_custodian.publicdata.fetch.build import _comtrade_dispatch
+
+    entry = next(item for item in load_registry() if item.key == "un_comtrade")
+    assert entry.comtrade_policy is not None
+    assert entry.comtrade_policy.confirmed is False
+    assert entry.skip_reason == "metadata_unconfirmed"
+    assert entry.commit_allowed is False
+    assert entry.url == ""
+    assert entry.fetch_host == ""
+    assert (
+        activation_check(
+            entry.comtrade_policy,
+            row_count_min=entry.row_count_min,
+            row_count_max=entry.row_count_max,
+            period_first=entry.period_first,
+            period_last=entry.period_last,
+            licence_basis=entry.licence_basis,
+            decision_record=entry.decision_record,
+        )
+        == "metadata_unconfirmed"
+    )
+    # The ordinary build dispatcher cannot send without an injected opener.
+    failure = _comtrade_dispatch(entry, tmp_path, _clock, _sleep, None, None, [])
+    assert failure is not None
+    assert failure.source_id == "un_comtrade"
+    assert failure.check == "transport_uninjected"
