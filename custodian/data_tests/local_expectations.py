@@ -378,7 +378,15 @@ def gis_case_rows(cache, case):
     service, separator, layer = case.selectors[0].rpartition("/")
     if not separator or not service or not re.fullmatch(r"[0-9]+", layer):
         refuse(case, "selector_invalid")
-    if chain.fetch_url.rstrip("/") != service:
+    entry = next(e for e in load_registry() if e.key == case.source_key)
+    selected = re.fullmatch(r"https://[^/?#]+(/[^?#]*)", service)
+    address = re.fullmatch(r"https://([^/?#]+)(/[^?#]*)(?:\?[^#]*)?", chain.fetch_url)
+    if (
+        selected is None
+        or address is None
+        or address[1] != entry.fetch_host
+        or address[2] != f"{selected[1]}/{layer}/query"
+    ):
         refuse(case, "service_mismatch")
     try:
         counts = boundary_finding_counts(layers)

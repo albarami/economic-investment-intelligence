@@ -89,10 +89,10 @@ def test_g3_registry_matches_declaration():
     assert tuple(field.name for field in source.layers[0].fields) == NAMES
 
 
-def _feature():
+def _feature(columns=COLUMNS):
     attributes = {
         name: "SYN-ZONE" if kind == "string" else 1
-        for name, kind in COLUMNS
+        for name, kind in columns
         if name != "SHAPE"
     }
     return {
