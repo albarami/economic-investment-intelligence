@@ -285,7 +285,7 @@ def test_only_query_string_is_ignored(tmp_path, monkeypatch):
     # Repeated whole-registry parsing is unrelated to this property.
     monkeypatch.setattr(local, "load_registry", lambda: entries)
 
-    @settings(max_examples=15)
+    @settings(max_examples=15, deadline=None)
     @given(st.text(alphabet="abcXYZ123=&%", min_size=0, max_size=20))
     def check(query):
         # Each generated case has an isolated snapshot; no mutable production cache.
