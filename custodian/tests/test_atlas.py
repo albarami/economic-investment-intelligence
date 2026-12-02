@@ -14,6 +14,147 @@ from custodian.tests.fixtures.atlas.invented import (
 from hypothesis import given
 from hypothesis import strategies as st
 
+EXPECTED_FIRST_READ_DATASETS = (
+    (
+        "doi:10.7910/DVN/T4CHWJ",
+        "International Trade Data (HS, 92)",
+        "18",
+        "2026-04-22T16:48:45Z",
+        "CC0 1.0",
+    ),
+    (
+        "doi:10.7910/DVN/3BAL1O",
+        "Classifications Data",
+        "12",
+        "2026-05-04T18:04:13Z",
+        "CC0 1.0",
+    ),
+)
+
+EXPECTED_FIRST_READ_FILES = {
+    "hs92_country_product_year_6.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "7adadc40212c20cbacf6604a521b6192a9680f25ce4530f68f019314289d686d",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "product_id",
+            "product_hs92_code",
+            "year",
+            "export_value",
+            "import_value",
+            "global_market_share",
+        ),
+    ),
+    "hs92_country_country_product_year_6_1995_1999.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "611904c47abc374f1afd8490bead047e264d7f15ed83fc02bc5b05a001438757",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "partner_country_id",
+            "partner_iso3_code",
+            "product_id",
+            "product_hs92_code",
+            "year",
+            "export_value",
+            "import_value",
+        ),
+    ),
+    "hs92_country_country_product_year_6_2000_2009.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "7e8ebb43fa56185f84f54a7595691730de23bcc6ef1d7b36b09c23bd89945740",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "partner_country_id",
+            "partner_iso3_code",
+            "product_id",
+            "product_hs92_code",
+            "year",
+            "export_value",
+            "import_value",
+        ),
+    ),
+    "hs92_country_country_product_year_6_2010_2019.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "f3dcb856b66a7a1818800a3255dea7b30889799f781ee02caad776094a2a21c0",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "partner_country_id",
+            "partner_iso3_code",
+            "product_id",
+            "product_hs92_code",
+            "year",
+            "export_value",
+            "import_value",
+        ),
+    ),
+    "hs92_country_country_product_year_6_2020_2024.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "6c07f4847031b065f57a13c5ef8f97f0eb67e740d7ba1b7b9b42c3db618c66f8",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "partner_country_id",
+            "partner_iso3_code",
+            "product_id",
+            "product_hs92_code",
+            "year",
+            "export_value",
+            "import_value",
+        ),
+    ),
+    "hs92_data_dictionary.csv": (
+        "doi:10.7910/DVN/T4CHWJ",
+        "c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1",
+        "2026-11-29",
+        ("column_name", "data_type", "description", "notes"),
+    ),
+    "location_country.csv": (
+        "doi:10.7910/DVN/3BAL1O",
+        "e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc",
+        "2026-11-29",
+        (
+            "country_id",
+            "country_iso3_code",
+            "country_name",
+            "country_name_short",
+            "in_rankings",
+            "former_country",
+        ),
+    ),
+    "product_hs92.csv": (
+        "doi:10.7910/DVN/3BAL1O",
+        "2af85a498a13741a5615210a57b0652840e9b3bb7c13a1bc38d876ac49cdf71c",
+        "2026-11-29",
+        (
+            "product_id",
+            "product_hs92_code",
+            "product_level",
+            "product_name",
+            "product_name_short",
+            "product_parent_id",
+            "product_id_hierarchy",
+            "show_feasibility",
+            "natural_resource",
+            "green_product",
+        ),
+    ),
+    "classification_data_dictionary.csv": (
+        "doi:10.7910/DVN/3BAL1O",
+        "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9",
+        "2026-11-29",
+        ("column_name", "data_type", "description", "notes"),
+    ),
+}
+
 
 def _parse(
     tmp_path: Path, cpy: dict[str, str], cpp: dict[str, str], raw: dict[str, object]
@@ -46,151 +187,17 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
     assert pending.bound_origin == "pending"
     assert pending.source_version == ""
     assert pending.raw_rows == (0, 0)
-    assert tuple(
-        (d.pid, d.title, d.version, d.release_time, d.licence_words)
-        for d in pending.first_read_datasets
-    ) == (
-        (
-            "doi:10.7910/DVN/T4CHWJ",
-            "International Trade Data (HS, 92)",
-            "18",
-            "2026-04-22T16:48:45Z",
-            "CC0 1.0",
-        ),
-        (
-            "doi:10.7910/DVN/3BAL1O",
-            "Classifications Data",
-            "12",
-            "2026-05-04T18:04:13Z",
-            "CC0 1.0",
-        ),
+    assert (
+        tuple(
+            (d.pid, d.title, d.version, d.release_time, d.licence_words)
+            for d in pending.first_read_datasets
+        )
+        == EXPECTED_FIRST_READ_DATASETS
     )
     assert {
         f.name: (f.dataset, f.observed_sha256, f.retrieved_on, f.observed_header)
         for f in pending.first_read_files
-    } == {
-        "hs92_country_product_year_6.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "7adadc40212c20cbacf6604a521b6192a9680f25ce4530f68f019314289d686d",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "product_id",
-                "product_hs92_code",
-                "year",
-                "export_value",
-                "import_value",
-                "global_market_share",
-            ),
-        ),
-        "hs92_country_country_product_year_6_1995_1999.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "611904c47abc374f1afd8490bead047e264d7f15ed83fc02bc5b05a001438757",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "partner_country_id",
-                "partner_iso3_code",
-                "product_id",
-                "product_hs92_code",
-                "year",
-                "export_value",
-                "import_value",
-            ),
-        ),
-        "hs92_country_country_product_year_6_2000_2009.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "7e8ebb43fa56185f84f54a7595691730de23bcc6ef1d7b36b09c23bd89945740",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "partner_country_id",
-                "partner_iso3_code",
-                "product_id",
-                "product_hs92_code",
-                "year",
-                "export_value",
-                "import_value",
-            ),
-        ),
-        "hs92_country_country_product_year_6_2010_2019.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "f3dcb856b66a7a1818800a3255dea7b30889799f781ee02caad776094a2a21c0",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "partner_country_id",
-                "partner_iso3_code",
-                "product_id",
-                "product_hs92_code",
-                "year",
-                "export_value",
-                "import_value",
-            ),
-        ),
-        "hs92_country_country_product_year_6_2020_2024.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "6c07f4847031b065f57a13c5ef8f97f0eb67e740d7ba1b7b9b42c3db618c66f8",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "partner_country_id",
-                "partner_iso3_code",
-                "product_id",
-                "product_hs92_code",
-                "year",
-                "export_value",
-                "import_value",
-            ),
-        ),
-        "hs92_data_dictionary.csv": (
-            "doi:10.7910/DVN/T4CHWJ",
-            "c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1",
-            "2026-11-29",
-            ("column_name", "data_type", "description", "notes"),
-        ),
-        "location_country.csv": (
-            "doi:10.7910/DVN/3BAL1O",
-            "e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc",
-            "2026-11-29",
-            (
-                "country_id",
-                "country_iso3_code",
-                "country_name",
-                "country_name_short",
-                "in_rankings",
-                "former_country",
-            ),
-        ),
-        "product_hs92.csv": (
-            "doi:10.7910/DVN/3BAL1O",
-            "2af85a498a13741a5615210a57b0652840e9b3bb7c13a1bc38d876ac49cdf71c",
-            "2026-11-29",
-            (
-                "product_id",
-                "product_hs92_code",
-                "product_level",
-                "product_name",
-                "product_name_short",
-                "product_parent_id",
-                "product_id_hierarchy",
-                "show_feasibility",
-                "natural_resource",
-                "green_product",
-            ),
-        ),
-        "classification_data_dictionary.csv": (
-            "doi:10.7910/DVN/3BAL1O",
-            "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9",
-            "2026-11-29",
-            ("column_name", "data_type", "description", "notes"),
-        ),
-    }
+    } == EXPECTED_FIRST_READ_FILES
     assert pending.page == "https://atlas.hks.harvard.edu/data-downloads"
     assert pending.page_sha256 == (
         "c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b"
@@ -382,6 +389,16 @@ def test_dataset_identifier_duplicate():
     raw = _record_configuration()
     raw["first_read_datasets"].append(dict(raw["first_read_datasets"][0]))
     with pytest.raises(AtlasError, match=r"^dataset_identifier$"):
+        Config.from_mapping(raw)
+
+
+def test_dataset_list_type():
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = _record_configuration()
+    Config.from_mapping(raw)
+    raw["first_read_datasets"] = "not-a-list"
+    with pytest.raises(AtlasError, match=r"^configuration_type$"):
         Config.from_mapping(raw)
 
 
