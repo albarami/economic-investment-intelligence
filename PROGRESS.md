@@ -57803,7 +57803,7 @@ The readers are of makers other than the lead's (Anthropic), who ran the step an
 
 | Box | Reader | Packet | Finished (Qatar) | Verdict |
 |---|---|---|---|---|
-| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `e6d585f8` | 11:05:22 on 2 Dec | No verdict: the packet asked for a test run and a plant, which the read-only session could not perform; the reader stopped before reviewing |
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `e6d585f8` | 11:05:22 on 2 Dec | REJECTED as blocked, with no check reviewed: the packet asked for a test run and a plant, which the read-only session could not perform, so the reader stopped. The next packet gave it the lead's runs to read instead |
 | S2-T20#8 | OpenAI GPT-6 Astra through Codex | `fcbae951` | 11:20:35 on 2 Dec | APPROVED, no finding |
 | S2-T20#8 | Moonshot Kimi K3.1 Pro through Devin | `d076b376` (the nine members of `fcbae951`, unchanged, and the lead's no-plant control run) | 11:28:43 on 2 Dec | APPROVED, no finding; it corrected the packet's statement of the count partition to the one above |
 
