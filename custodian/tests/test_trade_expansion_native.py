@@ -758,6 +758,8 @@ def test_reviewed_source_requires_every_field():
         ("origin", "portal_row_unattributed"),
         ("empty_origin", "portal_row_unattributed"),
         ("empty_tariff_code", "portal_binding_outside_selection"),
+        ("space_origin", "portal_row_unattributed"),
+        ("space_tariff_code", "portal_binding_outside_selection"),
         ("non_portal_source", "portal_binding_argument"),
         ("partners", "portal_binding_outside_selection"),
         ("years", "portal_binding_outside_selection"),
@@ -790,6 +792,12 @@ def test_portal_binding_refusals(tmp_path, monkeypatch, case, reason):
     elif case == "empty_tariff_code":
         rows = [{**rows[0], "tariff_code": ""}, rows[1]]
         args["scopes"] = (*args["scopes"], "")
+    elif case == "space_origin":
+        rows = [{**rows[0], "origin_iso3": " \t"}, rows[1]]
+        args["partners"] = (*args["partners"], " \t")
+    elif case == "space_tariff_code":
+        rows = [{**rows[0], "tariff_code": " \t"}, rows[1]]
+        args["scopes"] = (*args["scopes"], " \t")
     elif case == "non_portal_source":
         args["source_id"] = "un_comtrade"
     else:
@@ -810,6 +818,8 @@ def test_portal_binding_refusals(tmp_path, monkeypatch, case, reason):
         ("empty_country", "comtrade_country_unmapped"),
         ("empty_product", "comtrade_binding_outside_selection"),
         ("null_product", "comtrade_binding_outside_selection"),
+        ("space_country", "comtrade_country_unmapped"),
+        ("space_product", "comtrade_binding_outside_selection"),
         ("revision", "comtrade_row_revision"),
         ("empty_revision", "comtrade_row_revision"),
         ("classification", "comtrade_row_classification"),
@@ -853,6 +863,12 @@ def test_comtrade_binding_refusals(tmp_path, monkeypatch, case, reason):
     elif case == "null_product":
         rows = (replace(rows[0], product_code=None), *rows[1:])
         args["scopes"] = (*args["scopes"], None)
+    elif case == "space_country":
+        args["country_iso3"] = {**args["country_iso3"], rows[0].partner_code: " \t"}
+        args["partners"] = (*args["partners"], " \t")
+    elif case == "space_product":
+        rows = (replace(rows[0], product_code=" \t"), *rows[1:])
+        args["scopes"] = (*args["scopes"], " \t")
     else:
         args[key] = value
     with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
