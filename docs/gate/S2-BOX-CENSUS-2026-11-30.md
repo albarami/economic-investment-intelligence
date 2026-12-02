@@ -632,3 +632,16 @@ Entry E25 of the slice S2 gate record in PROGRESS.md proves S2-T49#2 by two conf
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 69 |
 | total | 150 |
+
+## Addition, 2026-12-02: entry E26
+
+Entry E26 of the slice S2 gate record in PROGRESS.md proves S2-T20#8 by the approvals of two readers of other makers on the lead's value-free records of the landmark hand list, the measured heights step and the non-skip plants. It moves from the path to proven by receipt. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 27 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 70 |
+| total | 150 |

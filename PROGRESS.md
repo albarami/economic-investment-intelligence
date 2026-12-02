@@ -57978,6 +57978,40 @@ Final checks (UV_OFFLINE=1; TMPDIR as above):
 - `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
 - `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
 
+## Addition to the slice S2 gate record — 2026-12-02: entry E26, box S2-T20#8
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main, holding entry E25) |
+| Commits read | `c1f8dd36` (the code the heights step ran on) and `f30b17e4` (the readers' tree; no file under `publicdata/heights/` differs from `c1f8dd36`) |
+| Scope | Records only. It appends entry E26 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T20#8 (the amendment box of decision 0064 item 25), and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E26
+
+| Entry | What ran | Result |
+|---|---|---|
+| E26 (C-P4, TST-165; box S2-T20#8: "the hand list of landmark heights is built, each height with its cited source; GlobalBuildingAtlas is measured against the recorded heights, its terms read as a record (decision 0059), and its measured error recorded for its place in the height order (OI-310); the heights step cannot be skipped, with a planted skip refused") | (1) The lead wrote the landmark hand list into its held public cache with the reviewed `write_landmark_heights`, after the loader and receipt checks: one entry, whose excerpt a reader of another maker had checked against the held page bytes with the reviewed snapshot verifier before the write. (2) The lead ran the reviewed `build_heights` once, in its own shell, at `c1f8dd36`, with the registry from `load_registry()`, over the held cache's building table, into a new empty output folder. It exited 0. The manifest records `gba_calibration.state` `measured` with an empty `reason` and `pending`, the terms read on a date with the publisher's terms words, the measured error under `overall` and `by_class`, `order_status` `pending_owner_decision`, and an unchanged height order string. It names the hand list among its files with the digest of the written file. (3) On a separate clean clone at `f30b17e4`, the lead ran the whole heights test file (220 tests) before and after two plants, one at a time: the build's refusal of an omitted heights step removed, and a skipped source row made to stop the heights step. Each plant turned its named non-skip test (`test_a_planted_omitted_heights_step_refuses_the_build`; `test_a_planted_skip_on_gba_still_runs_the_heights_step`) red for its planted reason, was restored equal to the committed file (`cmp`) and passed again; the whole file passed before and after, and a control run with no plant passed. (4) Readers read value-free records only: key paths, counts, state and reason codes and digest prefixes, with every height, error value, address and landmark name masked. | Both readers approved the box with no finding. Elements (a) to (d) were each traced to the manifest and the code. The counts reconcile under the partition the code guarantees: recorded buildings = matched + no footprint + unusable height + recorded height unusable. Not shown by either reader, and not claimed here: a replay of the real run, full digests, whether the single matched pair is representative, and the owner's placement of GlobalBuildingAtlas in the height order (OI-310, carried to S3-T11 by decision 0146 item 4). No height, error value, address or landmark name is in this entry or in any packet. |
+
+The readers are of makers other than the lead's (Anthropic), who ran the step and the plants and wrote the packets.
+
+| Box | Reader | Packet | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `e6d585f8` | 11:05:22 on 2 Dec | REJECTED as blocked, with no check reviewed: the packet asked for a test run and a plant, which the read-only session could not perform, so the reader stopped. The next packet gave it the lead's runs to read instead |
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `fcbae951` | 11:20:35 on 2 Dec | APPROVED, no finding |
+| S2-T20#8 | Moonshot Kimi K3.1 Pro through Devin | `d076b376` (the nine members of `fcbae951`, unchanged, and the lead's no-plant control run) | 11:28:43 on 2 Dec | APPROVED, no finding; it corrected the packet's statement of the count partition to the one above |
+
+- The measured error comes from one matched pair. Whether that is enough to place GlobalBuildingAtlas in the order is part of OI-310, not of this box.
+- No live fetch, no `build-public`, no audit and no release build ran for this entry.
+
+### State of the checklist rows after E26
+
+| Row | State at `f30b17e4` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E26 moves S2-T20#8 from the path to proven by receipt. The lanes stand at 27 path, 29 background, 24 after the final go-live, 0 open and 70 proven by receipt, of 150 |
+
 ## Train S2-57 records — 2026-12-02
 
 | Date | Item | Evidence | By |
