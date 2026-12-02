@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from io import BytesIO
 from pathlib import Path
 from typing import TypedDict
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from zipfile import BadZipFile, ZipFile
 
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
@@ -651,6 +651,12 @@ def _file(entry: Entry, reader: Read) -> Prepared:
     if failure is not None or response is None:
         return _failed(entry, failure)
     final = public_address(response.final_url)
+    if (
+        entry.extension == "json"
+        and "/rest/services/" in urlsplit(entry.url).path
+        and _token_demand(response.body, hyphenated=True)
+    ):
+        return _unavailable(entry, final)
     if entry.extension == "xlsx" and not _workbook_container(response.body):
         return _failed(
             entry,
@@ -980,7 +986,7 @@ def _unavailable(entry: Entry, url: str) -> Prepared:
     )
 
 
-def _token_demand(body: bytes) -> bool:
+def _token_demand(body: bytes, *, hyphenated: bool = False) -> bool:
     """ArcGIS JSON error for a token or a sign-in. Any other body is not one."""
     try:
         loaded = json.loads(body.decode("utf-8"))
@@ -996,7 +1002,9 @@ def _token_demand(body: bytes) -> bool:
     text = message.casefold() if isinstance(message, str) else ""
     if code in (498, 499):
         return True
-    return "token" in text or "sign in" in text or "signin" in text
+    if "token" in text or "sign in" in text or "signin" in text:
+        return True
+    return hyphenated and re.search(r"\bsign-in\b", text) is not None
 
 
 def _layer_page(body: bytes) -> tuple[int | None, str | None]:

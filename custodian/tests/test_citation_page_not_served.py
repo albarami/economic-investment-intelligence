@@ -375,6 +375,10 @@ def _glfill_confirmed(row) -> bool:
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
     assert len(rows) == BASE_ROW_COUNT
+    locator = [row for row in rows if row["key"] == "gis_locator"]
+    assert len(locator) == 1
+    assert locator[0]["kind"] == "https_file"
+    locator[0]["kind"] = "citation_only"
     matches = [row for row in rows if row["key"] == ROW]
     assert len(matches) == 1
     row = matches[0]

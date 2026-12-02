@@ -1244,6 +1244,8 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         } | BANNED_SOURCE_IDS
 
     expected = {
+        # No refetch: frequency remains unconfirmed.
+        "gis_locator",
         "company_web",
         "satellite_cdse_backup",
         "biz_register",
