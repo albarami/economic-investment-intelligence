@@ -44,6 +44,9 @@ The memo's **What it does not show** leaves these limits:
 - The client cannot show whether the server computes `count` independently
   of a server-side record cap. The count may itself be capped at a tier or
   server maximum; the criterion must not rely on independence.
+- A server cap below CAP cannot be seen from the client. A count and a data
+  answer could both be cut at such a cap and still agree. No held evidence
+  shows that `count` is computed without a server cap.
 - The client does not show whether `count` in an ordinary data answer means
   the total available or the number returned. No field of the held answers
   is accepted as a truncation field. That meaning remains unresolved and is
@@ -53,11 +56,15 @@ The memo's **What it does not show** leaves these limits:
 
 ### Option A (recommended): the memo's completeness criterion
 
-As proposed in the memo's **Proposed criterion**, let CAP be the smaller of
-the request's `maxRecords` and the records-per-call limit of the key's tier,
-as stated on the held public subscriptions page (sha256 prefix `65ec76f8`).
-No numeric cap is set by this record. A data answer for one selection is
-complete only when all of the following hold:
+As proposed in the memo's **Proposed criterion**, as amended on
+2026-12-02, let CAP be the smaller of the request's `maxRecords`, when the
+request sets one, and the records-per-call limit of the key's tier, as
+stated on the held public subscriptions page (sha256 prefix `65ec76f8`).
+When the request sets no `maxRecords`, CAP is that tier limit. When that
+page states no per-call limit for the key's tier, CAP is not established
+and the pair refuses with `cap_unknown`. No numeric cap is set by this
+record. A data answer for one selection passes this test only when all of
+the following hold:
 
 1. A count-only request with byte-identical selectors (type, frequency,
    classification, period, reporter, commodity, flow, partner, second
@@ -71,21 +78,33 @@ complete only when all of the following hold:
    so it refuses.
 4. The data answer holds exactly N records.
 
-The memo names these required refusals for the subsequent build:
+A pair that meets all four conditions is consistent below CAP. It is not
+proven complete: a server cap below CAP would let a cut count and a cut
+answer agree (see **Limits**). Without positive evidence that `count` is
+computed without a server cap, such as a provider statement or a receipt
+that shows it, the completeness outcome stays unproven, and the pair is
+recorded as `consistent_below_cap`, never as complete.
 
+The memo names these required refusals for the subsequent build. They are
+checked in this order, and the first that applies is the only outcome:
+
+- `cap_unknown`: CAP is not established, because the request sets no
+  `maxRecords` and the held page states no per-call limit for the key's
+  tier.
 - `count_missing`: no count answer, or a count field that is absent or not
   an integer.
-- `count_at_cap`: N at or above CAP.
-- `data_capped`: the data answer holds CAP records.
+- `count_ambiguous`: more than one count field, or a count of another type.
 - `selector_mismatch`: any selector differs between the requests, including
   classification.
 - `vintage_mismatch`: the requests are not inside one run window, or a
   release marker differs.
+- `count_at_cap`: N at or above CAP.
+- `data_capped`: the data answer holds CAP records.
 - `record_count_mismatch`: the data answer's record count differs from N.
-- `count_ambiguous`: more than one count field, or a count of another type.
 
 Valid control: an invented pair with identical selectors, N below CAP and
-exactly N records passes.
+exactly N records passes all four conditions and is recorded as
+`consistent_below_cap`.
 
 After acceptance, the memo's **Build that follows a decision** requires a
 value-free check in the trade activation path, with invented fixtures for
@@ -111,10 +130,15 @@ The reset rule and its time zone, the quota scope, the period and product
 limit of the keyed tier, the exhaustion signal and the allowed redirect
 hosts remain unproved. This record does not close them.
 
+Proof that an answer is complete, as against consistent below CAP, also
+stays open under either option: it needs positive evidence that `count` is
+computed without a server cap (see **Limits**).
+
 ## Consequences
 
-Acceptance of option A makes the named refusals required checks before a
-Comtrade answer is used. Until acceptance, the criterion remains a proposal.
+Acceptance of option A makes the named refusals, in their stated order,
+required checks before a Comtrade answer is used, and records a passing
+pair as `consistent_below_cap`, not as complete. Until acceptance, the criterion remains a proposal.
 No acceptance box is ticked by this record, and it does not activate
 Comtrade. No code, test, registry or configuration changes here; the
 unconfirmed-policy refusal remains.
