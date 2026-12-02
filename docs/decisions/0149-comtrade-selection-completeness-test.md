@@ -88,9 +88,8 @@ recorded as `consistent_below_cap`, never as complete.
 The memo names these required refusals for the subsequent build. They are
 checked in this order, and the first that applies is the only outcome:
 
-- `cap_unknown`: CAP is not established, because the request sets no
-  `maxRecords` and the held page states no per-call limit for the key's
-  tier.
+- `cap_unknown`: CAP is not established, because the held page states no
+  per-call limit for the key's tier.
 - `count_missing`: no count answer, or a count field that is absent or not
   an integer.
 - `count_ambiguous`: more than one count field, or a count of another type.
