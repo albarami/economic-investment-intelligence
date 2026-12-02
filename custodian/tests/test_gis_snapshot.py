@@ -113,7 +113,10 @@ def metadata():
                 "spatialReference": {"wkid": 2932},
                 "origin": {"x": 0, "y": 2048},
                 "lods": [
-                    {"level": n, "resolution": 0.53 * 2 ** (10 - n)} for n in range(11)
+                    {"level": n, "resolution": 0.53 * ratio}
+                    for n, ratio in enumerate(
+                        (2000, 1000, 500, 250, 100, 50, 25, 10, 5, 2.5, 1)
+                    )
                 ],
             },
             "fullExtent": {
@@ -588,7 +591,15 @@ def test_command_root_unset_refuses_without_any_connection(tmp_path):
         assert run(tmp_path, {}, ("--gis-imagery-snapshot", "--seed", "9")) == 2
 
 
-def all_dates_acquisition(tmp_path, monkeypatch, plant=None):
+def all_dates_acquisition(
+    tmp_path,
+    monkeypatch,
+    plant=None,
+    *,
+    metadata_by_url=None,
+    requests=None,
+    review=True,
+):
     from eii_custodian.publicdata.fetch.snapshots import read_snapshot
     from eii_custodian.publicdata.gis import snapshot_release as release
     from eii_custodian.publicdata.gis import snapshot_runner as runner
@@ -654,14 +665,17 @@ def all_dates_acquisition(tmp_path, monkeypatch, plant=None):
             called.append("disk")
 
     def transport(url):
+        if requests is not None:
+            requests.append(url)
         meta = json.loads(metadata())
         if plant == "partial":
             meta["fullExtent"]["xmax"] = 1.5
         if plant == "gap" and not url.endswith("?f=json"):
             return Response(url, b"", (), evidence={"http_status": 404})
-        return Response(
-            url, json.dumps(meta).encode() if url.endswith("?f=json") else JPEG, ()
-        )
+        body = json.dumps(meta).encode() if url.endswith("?f=json") else JPEG
+        if metadata_by_url is not None and url.endswith("?f=json"):
+            body = metadata_by_url[url]
+        return Response(url, body, ())
 
     monkeypatch.setattr(runner, "configured_root", lambda env: root)
     monkeypatch.setattr(release, "configured_root", lambda env: root)
@@ -682,6 +696,8 @@ def all_dates_acquisition(tmp_path, monkeypatch, plant=None):
     (root / "release-selection.json").write_text(
         json.dumps({"manifest_sha256": identity})
     )
+    if not review:
+        return root, (), (), complete, boundary, identity
     selected_root, selections, files = release.reviewed_inputs({})
     assert selected_root == root and len(selections) == 121
     assert all(path != root and path.is_file() for path, _ in files)
@@ -1225,17 +1241,20 @@ def small_acquisition(root, transport=None):
     def default(url):
         return Response(url, metadata() if url.endswith("?f=json") else JPEG, ())
 
-    return acquire(
-        root,
-        "1995-02",
-        box(1, 1800, 2, 1801),
-        "a" * 64,
-        transport or default,
-        policy.Pacer(clock.time, clock.sleep),
-        lambda: STAMP,
-        lambda: None,
-        levels=(10,),
-        boundary_receipt=BOUNDARY_RECEIPT,
+    return tuple(
+        identity
+        for _, identity in acquire(
+            root,
+            "1995-02",
+            box(1, 1800, 2, 1801),
+            "a" * 64,
+            transport or default,
+            policy.Pacer(clock.time, clock.sleep),
+            lambda: STAMP,
+            lambda: None,
+            levels=(10,),
+            boundary_receipt=BOUNDARY_RECEIPT,
+        )
     )
 
 
@@ -1708,7 +1727,7 @@ def test_partial_service_extent_keeps_country_and_records_uncovered_geometry(tmp
     # retaining the partially covered tile and whole-country enumeration.
     clock = Clock()
     land = MultiPolygon([box(1, 1800, 2, 1801), box(300, 1800, 301, 1801)])
-    (manifest,) = acquire(
+    ((_, manifest),) = acquire(
         tmp_path / "outside",
         "1995-02",
         land,

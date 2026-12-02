@@ -57906,3 +57906,74 @@ Correction/additional verification: the final new test file additionally substit
 | 2026-12-02 | S2-T35 acceptance box 1 build and verdict | Commit `5006239f02a8` on base `d863a0936485`: the builder's patch `53c13ab6` (builder OpenAI gpt-6-astra via Codex at high effort) committed unchanged by the lead. Design: memo round 3, approved on the same bytes by Google Gemini 3.1 Pro and Moonshot Kimi K3 through Droid. Reader of the commit: Google Gemini 3.1 Pro through Droid APPROVED on a clean clone, return sha256 `f5e82c46f122`; its own plant (the query-string group of the receipt address removed) was red at `test_only_query_string_is_ignored` and green after the restore. The box is not ticked here: the lead-shell real-data step of the three GIS cases follows the merge. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Train join identity | `train/s2-56` is based on main `d863a0936485` (pull request 221). Main is the first parent of the join; the join brings S2-T35 box 1 (`5006239f02a8`). File by file, all 16 changed files equal their approved blobs. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Move of train S2-56 onto main after train S2-55 merged (decision 0039) | Merge commit `a741e470` brings main `f30b17e41429a013cd1de4f0023186550370db27` (pull request 222) into `train/s2-56` at `6e65cf8a9ef738b951f7b1560c94e747e8c2f7b6`; merge base `d863a0936485aba0415286000702161644751de6`. Two files conflicted because both trains changed them. `PROGRESS.md`: both sides only append after the base's last line, so the result is main's file followed by this train's appended rows. `custodian/tests/test_citation_page_not_served.py`: keeps this train's added-rows block (the `expected_new_row` checks of the two new GIS rows) and adds main's citation-only locator lines (the `gis_locator` kind assertion). The merged tree `497265f6928cd11cefc0f6876bb6fb3dc613f17c` equals the tree of the resolution rehearsed before pull request 222 merged. Targeted run on the moved head: `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py custodian/tests/test_publicdata_registry.py custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider`, exit 0, 137 passed. The move changes a test file, so the moved head needs a new train confirmation by a maker other than the joiner, fresh hosted checks and a whole test with a fresh seed before merge. | Lead (Anthropic, Claude Opus 5.5) |
+
+
+## S2-T51LVL canonical imagery ladder — 2026-12-02
+
+Base commit: `f30b17e41429a013cd1de4f0023186550370db27`. Commit delivery uses
+the task patch fallback: staging exited 128 because the git index is read-only;
+the candidate patch, checksum, commit message and full command evidence are in
+`.overnight/OUT/`. No network, live source, operator root or release was used.
+Principal geospatial data engineer builder; strict-reviewer self-review persona.
+Different-maker review remains with the lead.
+
+The reader maps native levels by dimensionless resolution ratio to the canonical
+ladder and preserves its own refusal codes. The supervisor binds each date's
+returned levels and completion identity, passes its exact first metadata bytes
+and retrieval time to acquisition, and reports undeclared canonical levels.
+The release validator and operating safety controls are unchanged.
+Requirements: S2-T51 acceptance criterion 8; decision 0079 items 1, 3 and 6.
+
+Skills and equivalent brief rules: project-orientation reused existing fixtures;
+task-standards set the geospatial and strict-review personas; github-flow kept
+the task branch and supplied the read-only-index patch fallback; test-driven
+development recorded the six behaviour tests red before production changes;
+systematic debugging corrected new-test receipt/capture mocks; sanad-provenance
+bound bytes, digests and timestamps; dimensional-analysis kept metre-per-pixel
+resolutions separate from dimensionless ratios; property-based-testing generated
+canonical subsets; sharp-edges covered empty, duplicate, wrong-type and malformed
+metadata; spec-to-code-compliance matched activation/completeness wording;
+verification-before-completion and muhasabah-gate audit the actual evidence.
+
+Initial behaviour run: `uv run --locked python -m pytest
+custodian/tests/test_gis_snapshot_ladder.py -q -p no:cacheprovider`, exit 1,
+red at the reader refusal, return binding or exact refusal-code assertions;
+`.overnight/OUT/red-first.txt` records hashes and failure points. The first full
+regression run exited 1 (419 passed, four new-test failures); new-test corrections
+are recorded in `.overnight/OUT/changed-assertions.txt`. A focused intermediate
+run passed 13 tests, exit 0; expanded intermediate runs exited 1 for the new mock
+constructor error, then passed 25 tests, exit 0. No base assertion was removed.
+
+Required plants P1–P6: each baseline and restored run exited 0, each planted run
+exited 1 at its intended assertion; every restoration had `cmp` exit 0. P6 made
+both the new removed-level plant and existing all-dates test refuse incorrectly
+when only the level-set guard was deleted; the guard was restored unchanged.
+Additional isolated deletions cover native numbering, strict decrease, the cap,
+canonical uniqueness, metadata date/URL binding and completion identity; all
+failed their negative tests, then passed after byte-verified restoration.
+Commands, actual exits, traceback points and logs: `.overnight/OUT/proof.log`.
+All tests use invented metadata and geometry; no seed is used except Hypothesis'
+configured repository profile. Environment: provider none/default, UV_OFFLINE=1,
+TMPDIR under `.overnight/OUT/tmp`, repository locked dependencies.
+
+Final check exits are appended below after execution. The lead's diagnostic of
+eleven real services on the merged reader and the resumed lead-shell acquisition
+remain unproved and require the lead's live-service and operator-root access.
+
+Self-review added a red equal-cap case (exit 1, exact-code assertion) and moved
+cap cardinality validation before monotonicity; both guards remain. The focused
+ladder suite then passed 27 tests, exit 0. Final plants were repeated after this
+change with the same red/restored-green results. The existing completeness test
+also passed against the original HEAD reader/supervisor with the permitted
+canonical fixture, failed when only the base release level-set guard was deleted,
+and passed after restoration; candidate files were restored with `cmp` exit 0.
+The first full check pass before that correction was 436 passed, exit 0.
+
+Final checks (UV_OFFLINE=1; TMPDIR as above):
+
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py custodian/tests/test_gis_snapshot_ladder.py custodian/tests/test_snapshot_refusals.py custodian/tests/test_landmark_snapshots.py custodian/tests/test_public_snapshots.py -q -p no:cacheprovider` — exit 0; last line: 442 passed, 200 warnings in 133.30s (0:02:13)
+- `uv run --locked ruff check .` — exit 0; last line: All checks passed!
+- `uv run --locked ruff format --check .` — exit 0; last line: 1095 files already formatted
+- `uv run --locked mypy` — exit 0; last line: Success: no issues found in 549 source files
+- `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
+- `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
