@@ -114,7 +114,13 @@ def test_method_data_tests_are_outside_whole_command_selection():
     )
 
 
-def _write_cached_source(cache: Path, source_key: str, rows: list[dict]):
+def _write_cached_source(
+    cache: Path,
+    source_key: str,
+    rows: list[dict] | dict,
+    *,
+    fetch_url: str | None = None,
+):
     entry = next(row for row in load_registry() if row.key == source_key)
     body = json.dumps(rows).encode()
     digest = sha256_hex(body)
@@ -122,7 +128,12 @@ def _write_cached_source(cache: Path, source_key: str, rows: list[dict]):
         entry,
         digest=digest,
         nbytes=len(body),
-        fetch_url=entry.url,
+        fetch_url=fetch_url
+        or (
+            entry.url + f"/{entry.layer}/query?f=json"
+            if entry.kind == "paged_layer"
+            else entry.url
+        ),
         fetch_host=entry.fetch_host,
         retrieved_utc="2026-11-14T00:00:00Z",
         publisher=entry.publisher,

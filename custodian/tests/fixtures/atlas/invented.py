@@ -136,6 +136,7 @@ def configuration() -> dict[str, object]:
         "reviewed_urls": [CPY_URL, CPP_URL, PAGE],
         "first_read_storage_host": "",
         "first_read_files": [],
+        "first_read_datasets": [],
         "publisher": "Invented publisher",
         "page": PAGE,
         "page_sha256": sha256(b"Invented publisher page").hexdigest(),

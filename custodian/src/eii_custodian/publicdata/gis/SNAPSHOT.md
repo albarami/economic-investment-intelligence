@@ -67,7 +67,10 @@ attempts, and is never requested. Tests use a unique abstract lock name per test
 production name remains machine-global and is explicitly passed by the supervisor.
 
 Metadata activation checks QNG EPSG:2932, origin, extent, every declared level through the cap and
-decreasing resolutions, approximately 0.53 m at level ten, 512-pixel JPEG. Each tile's JPEG frame header must also
+decreasing resolutions and 512-pixel JPEG. Canonical levels zero through ten use
+the resolution ratios 2000, 1000, 500, 250, 100, 50, 25, 10, 5, 2.5 and 1
+to the cap of about 0.53 m at canonical ten. Native numbering is matched by
+resolution ratio; finer native levels are never requested. Each tile's JPEG frame header must also
 declare those dimensions; the bounded reader then forces a full pixel read with the pinned
 rasterio/GDAL JPEG driver inside `rasterio.Env(GDAL_ERROR_ON_LIBJPEG_WARNING="TRUE")`,
 treating libjpeg warnings as errors. Missing SOS, missing quantization and decoder-reported
@@ -90,6 +93,10 @@ measured first-hour request count, elapsed seconds, bytes, failures, request and
 and measured changes in both filesystems. The lead copies those observations to the outbox
 and revises sizing; the command does not send messages. A final measurement is emitted on
 success or refusal.
+
+Complete means all eleven dates, and every canonical level each date's metadata declares within the cap, accounted for. A canonical level a date does not declare is recorded as undeclared by the source for that date, bound to the hash of that date's metadata, with no tile request, no completion receipt and no claim of image coverage.
+
+Each run reads each date's metadata once.
 
 ## Immutable objects, resume and selection
 

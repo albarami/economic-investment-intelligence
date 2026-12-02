@@ -8,6 +8,7 @@ import re
 import shutil
 import time
 from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from importlib import import_module
@@ -186,6 +187,14 @@ def _input(
     return identity
 
 
+@dataclass(frozen=True)
+class MetadataResponse:
+    date: str
+    url: str
+    body: bytes
+    retrieved_utc: str
+
+
 def acquire(
     root: Path,
     date: str,
@@ -199,11 +208,20 @@ def acquire(
     boundary_receipt: Mapping[str, Any],
     levels: tuple[int, ...] | None = None,
     expected_scheme: Scheme | None = None,
-) -> tuple[str, ...]:
+    metadata_response: MetadataResponse | None = None,
+) -> tuple[tuple[int, str], ...]:
     """Only a locked low-priority supervisor calls this per-date worker in production."""
     for level in levels or ():
         level_allowed(level)
-    metadata = request(service_url(date) + "?f=json", transport, pace, now, watch)
+    metadata_url = service_url(date) + "?f=json"
+    if metadata_response is None:
+        metadata = request(metadata_url, transport, pace, now, watch)
+        metadata_time = now()
+    else:
+        if metadata_response.date != date or metadata_response.url != metadata_url:
+            raise SnapshotRefusal("metadata_scheme_changed")
+        metadata = metadata_response.body
+        metadata_time = metadata_response.retrieved_utc
     scheme = read_scheme(metadata)
     if expected_scheme is not None and not scheme.compatible(expected_scheme):
         raise SnapshotRefusal("metadata_scheme_changed")
@@ -231,7 +249,7 @@ def acquire(
             directory,
             "metadata",
             metadata,
-            now(),
+            metadata_time,
             date,
             boundary_sha256,
             boundary_receipt,
@@ -260,7 +278,8 @@ def acquire(
                 for lev, row, col in keys:
                     attempts: list[int] = []
                     resolution = scheme.resolutions[lev]
-                    if resolution is None:
+                    native = scheme.native_levels[lev]
+                    if resolution is None or native is None:
                         raise SnapshotRefusal("metadata_level_missing")
                     span = 512 * resolution
                     cell = box(
@@ -282,7 +301,7 @@ def acquire(
                             )
                             continue
                         body = request(
-                            tile_url(date, lev, row, col),
+                            tile_url(date, native, row, col),
                             transport,
                             pace,
                             now,
@@ -314,7 +333,7 @@ def acquire(
             archive.write_shard_stream(
                 shard, bodies(archive.expected(shard), gaps), now, gaps=gaps
             )
-        manifests.append(archive.complete(list(range(count)), now()))
+        manifests.append((level, archive.complete(list(range(count)), now())))
     return tuple(manifests)
 
 
@@ -546,21 +565,29 @@ def run(environ: Mapping[str, str]) -> int:
 
             pace = Pacer(sleep=watched_sleep)
             # Establish one compatible scheme across every date before tile activation.
-            schemes = [
-                read_scheme(
-                    request(
-                        service_url(date) + "?f=json", measured, pace, now, checkpoint
-                    )
-                )
-                for date in SERVICES
-            ]
+            metadata_responses = []
+            for date in SERVICES:
+                url = service_url(date) + "?f=json"
+                body = request(url, measured, pace, now, checkpoint)
+                metadata_responses.append(MetadataResponse(date, url, body, now()))
+            schemes = [read_scheme(response.body) for response in metadata_responses]
             if any(not scheme.compatible(schemes[0]) for scheme in schemes[1:]):
                 raise SnapshotRefusal("metadata_scheme_changed")
             for scheme in schemes:
                 enumerate_tiles(scheme, land, levels=(scheme.levels[0],))
             complete = {}
             coverage: dict[str, dict[str, Any]] = {}
-            for date in SERVICES:
+            for date, scheme, response in zip(
+                SERVICES, schemes, metadata_responses, strict=True
+            ):
+                undeclared = ",".join(
+                    str(n) for n in range(11) if n not in scheme.levels
+                )
+                print(
+                    f"gis_imagery_history undeclared date={date} "
+                    f"levels={undeclared or 'none'} metadata_sha256={digest(response.body)}",
+                    flush=True,
+                )
                 manifests = acquire(
                     root,
                     date,
@@ -570,27 +597,26 @@ def run(environ: Mapping[str, str]) -> int:
                     pace,
                     now,
                     checkpoint,
-                    expected_scheme=schemes[0],
+                    expected_scheme=scheme,
+                    metadata_response=response,
                     boundary_receipt=boundary_receipt,
                 )
                 coverage[date] = {}
-                for level, identity in zip(schemes[0].levels, manifests, strict=True):
+                for level, identity in manifests:
                     completion = json.loads(
                         read_checked(
                             safe_child(root, f"{date}/level-{level:02d}/completion"),
                             identity,
                         ).body
                     )
+                    enumeration = completion["enumeration"]
+                    if enumeration["date"] != date or enumeration["level"] != level:
+                        raise SnapshotRefusal("release_selection_identity")
                     coverage[date][str(level)] = {
                         name: completion[name]
                         for name in ("gaps", "gap_count", "uncovered")
                     }
-                complete[date] = {
-                    str(level): identity
-                    for level, identity in zip(
-                        schemes[0].levels, manifests, strict=True
-                    )
-                }
+                complete[date] = {str(level): identity for level, identity in manifests}
             body = canonical(
                 {
                     "version": GENERATOR,

@@ -48,6 +48,7 @@ FORBIDDEN = frozenset({"traffic_tomtom_flow", "traffic_tomtom_range", "tiles3d_g
 TASK_SOURCES = frozenset(
     "fdi_projects investqa_pages gis_land_price gis_rail gis_phcc gis_landmarks "
     "gis_locator gis_zoning gis_address gis_parcels gis_poi_comm gis_boundaries "
+    "gis_municipalities gis_districts "
     "gis_context gis_imagery_history bldg_3dglobfp bldg_wsf3d bank_credit_act "
     "tenders_pub dcool_capacity trade_ext survey_ext price_ext hotel_ext talent_ext "
     "jobseekers utilities_ext coverage_ext fdi_stats completions_ext un_comtrade "
