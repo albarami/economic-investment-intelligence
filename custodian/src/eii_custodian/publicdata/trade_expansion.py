@@ -546,7 +546,10 @@ def comtrade_bindings(
             "comtrade_row_classification",
         )
         year = _year(row.period)
-        require(row.product_code != "", "comtrade_binding_outside_selection")
+        require(
+            row.product_code is not None and row.product_code != "",
+            "comtrade_binding_outside_selection",
+        )
         require(
             partner in partners and year in years and row.product_code in scopes,
             "comtrade_binding_outside_selection",

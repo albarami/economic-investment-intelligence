@@ -809,6 +809,7 @@ def test_portal_binding_refusals(tmp_path, monkeypatch, case, reason):
         ("null_country", "comtrade_country_unmapped"),
         ("empty_country", "comtrade_country_unmapped"),
         ("empty_product", "comtrade_binding_outside_selection"),
+        ("null_product", "comtrade_binding_outside_selection"),
         ("revision", "comtrade_row_revision"),
         ("empty_revision", "comtrade_row_revision"),
         ("classification", "comtrade_row_classification"),
@@ -849,6 +850,9 @@ def test_comtrade_binding_refusals(tmp_path, monkeypatch, case, reason):
     elif case == "empty_product":
         rows = (replace(rows[0], product_code=""), *rows[1:])
         args["scopes"] = (*args["scopes"], "")
+    elif case == "null_product":
+        rows = (replace(rows[0], product_code=None), *rows[1:])
+        args["scopes"] = (*args["scopes"], None)
     else:
         args[key] = value
     with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
