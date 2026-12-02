@@ -57906,3 +57906,30 @@ Correction/additional verification: the final new test file additionally substit
 | 2026-12-02 | S2-T35 acceptance box 1 build and verdict | Commit `5006239f02a8` on base `d863a0936485`: the builder's patch `53c13ab6` (builder OpenAI gpt-6-astra via Codex at high effort) committed unchanged by the lead. Design: memo round 3, approved on the same bytes by Google Gemini 3.1 Pro and Moonshot Kimi K3 through Droid. Reader of the commit: Google Gemini 3.1 Pro through Droid APPROVED on a clean clone, return sha256 `f5e82c46f122`; its own plant (the query-string group of the receipt address removed) was red at `test_only_query_string_is_ignored` and green after the restore. The box is not ticked here: the lead-shell real-data step of the three GIS cases follows the merge. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Train join identity | `train/s2-56` is based on main `d863a0936485` (pull request 221). Main is the first parent of the join; the join brings S2-T35 box 1 (`5006239f02a8`). File by file, all 16 changed files equal their approved blobs. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Move of train S2-56 onto main after train S2-55 merged (decision 0039) | Merge commit `a741e470` brings main `f30b17e41429a013cd1de4f0023186550370db27` (pull request 222) into `train/s2-56` at `6e65cf8a9ef738b951f7b1560c94e747e8c2f7b6`; merge base `d863a0936485aba0415286000702161644751de6`. Two files conflicted because both trains changed them. `PROGRESS.md`: both sides only append after the base's last line, so the result is main's file followed by this train's appended rows. `custodian/tests/test_citation_page_not_served.py`: keeps this train's added-rows block (the `expected_new_row` checks of the two new GIS rows) and adds main's citation-only locator lines (the `gis_locator` kind assertion). The merged tree `497265f6928cd11cefc0f6876bb6fb3dc613f17c` equals the tree of the resolution rehearsed before pull request 222 merged. Targeted run on the moved head: `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py custodian/tests/test_publicdata_registry.py custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider`, exit 0, 137 passed. The move changes a test file, so the moved head needs a new train confirmation by a maker other than the joiner, fresh hosted checks and a whole test with a fresh seed before merge. | Lead (Anthropic, Claude Opus 5.5) |
+
+## S2-T35G1.b1 — GIS feature-count readiness and outstanding guards
+
+- Base commit: `eaf1f41d3e188cbc9a643fa31b8a58a40576ecf0`. Candidate delivered as a patch because `git add` exited 128: read-only index; no candidate commit exists. Commit message is supplied with the patch.
+- Builder persona: principal data-quality engineer; strict self-review persona: strict-reviewer. Independent different-maker review remains the lead's next step.
+- Scope: three per-case GIS statuses become ready; the two README passages match the confirmed feature-count grain and remaining outstanding set; one value-free test file pins inventory, README parity and GIS recipes/source keys. No expected values read or recorded.
+- Environment: offline workspace; provider none; TMPDIR under `.overnight/OUT/tmp`; no cache read; no seed applies to these metadata guards.
+- Skills: project-orientation reused the inventory/import pattern; task-standards constrained scope; test-driven-development equivalent used red-first assertions; sanad-provenance kept the grain claim attributed to the brief's lead confirmation; spec-to-code-compliance equivalent checked the two passages against inventory and the existing feature counter; verification-before-completion equivalent recorded commands and restores; github-flow used the prescribed patch fallback; strict-reviewer checked the four-file diff; muhasabah-gate checked evidence and unproved real-data work.
+- Red-first: new-file pytest exited 1, with t1 set equality at test_restricted_outstanding_set.py:10 and t3 status at its original line 53; t2 passed. Final formatter moves the t3 assertion to line 59.
+- Plant evidence and checks (full logs in the task output folder):
+
+```text
+RED command=new-file pytest exit=1
+p1 tests=['test_outstanding_set_is_pinned', 'test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p2 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p3 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p4 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+SUMMARY plants=4 not_assertion=0 cmp_nonzero=0 green_nonzero=0
+CHECK 0 command=uv run --locked python -m pytest custodian/tests/test_restricted_outstanding_set.py custodian/tests/test_restricted_expectation_guards.py custodian/tests/test_restricted_gis_service.py custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider exit=0 last=140 passed in 74.03s (0:01:14)
+CHECK 1 command=uv run --locked ruff check . exit=0 last=All checks passed!
+CHECK 2 command=uv run --locked ruff format --check . exit=0 last=1096 files already formatted
+CHECK 3 command=uv run --locked mypy exit=0 last=Success: no issues found in 549 source files
+CHECK 4 command=python3 scripts/check_docs.py exit=0 last=checked 1476 text files, 186 Markdown files: OK
+CHECK 5 command=python3 scripts/check_tree.py exit=0 last=checked 8 rules: OK
+```
+
+- Not proved: the real-data run of the three GIS cases in the lead's shell against the audited cache, and the expected values held by the lead. TASKS.md and OPEN_ITEMS.md are unchanged; no acceptance box is closed.

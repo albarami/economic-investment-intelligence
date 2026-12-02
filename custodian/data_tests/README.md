@@ -195,14 +195,18 @@ Source-count cases replay
 `layer_rows` and count validated rows. Census counts use the source's own
 geography. No tabulated count is apportioned to a drawn area.
 
-The committed GIS pointer identifies services, but not the removed numeric
-finding kinds. The evidence file it cites is not supplied in this workspace.
+Each GIS case's finding is the feature count of its selector's layer, as that
+service's own count answer gives it. The lead confirmed this kind against the
+original evidence and keeps the expected values in the audited cache only.
+In the districts layer a district key can repeat across features, so that case
+counts features, not distinct districts.
 H2's exact period, hour predicate, denominator, weighting and selected partition
 binding are likewise not recoverable from the supplied committed records.
-Those cases stay outstanding. `read_gis` already reads verified snapshot bytes,
+H2 alone stays outstanding. `read_gis` already reads verified snapshot bytes,
 checks the same receipt identities as `read_cached`, then calls `_parse_body`.
-`boundary_finding_counts` and `h2_hour_counts` have invented-input tests; they do
-not assert a recovered real recipe. H2 cannot become ready until its recipe
+`boundary_finding_counts` is the confirmed recipe of the three GIS cases.
+`h2_hour_counts` keeps its invented-input tests and asserts no recovered real
+recipe. H2 cannot become ready until its recipe
 and partition-to-assembled-snapshot binding are confirmed and implemented.
 `bnd_muni_2025`'s row count is pinned by its registry `row_count_min`/`row_count_max`, checked by `fetch/checks.py` at fetch; it is not an inventory case.
 
@@ -268,9 +272,6 @@ reviewer-checked inventory and record it in the ledger. The current full set is:
 
 - `C12-MTH-46:awaiting_routine` (S6-T13).
 - `H2:awaiting_expectation` (S2-T35 recipe/partition confirmation).
-- `GIS-ZONES:awaiting_expectation` (S2-T35 finding confirmation).
-- `GIS-MUNICIPALITIES:awaiting_expectation` (S2-T35 finding confirmation).
-- `GIS-DISTRICTS:awaiting_expectation` (S2-T35 finding confirmation).
 
 Each is a failing parametrized test, never a pass, skip or xfail. C12's acceptance
 remains unticked until S6-T13 supplies the routine. The command intentionally
