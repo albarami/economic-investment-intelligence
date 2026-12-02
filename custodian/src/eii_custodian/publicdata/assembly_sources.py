@@ -121,6 +121,8 @@ PACK_IDENTITIES: dict[str, tuple[str, ...]] = {
     "fdi_stats": (),
     "gis_address": (),
     "gis_boundaries": (),
+    "gis_municipalities": (),
+    "gis_districts": (),
     "gis_context": (),
     "gis_imagery_history": (),
     "gis_land_price": (),

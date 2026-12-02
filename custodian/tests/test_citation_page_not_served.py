@@ -45,6 +45,8 @@ ABSENCE_CAVEAT_KEYS = frozenset(
         "weather_openmeteo",
         "bldg_ovt/part-00288",
         "gis_boundaries",
+        "gis_municipalities",
+        "gis_districts",
         "gis_imagery_history",
         "insurance_tables",
         "events_visit_qatar",
@@ -161,6 +163,7 @@ BASE_BASIS_NOTE = (
 # L-2326: exact licence fills; restore only their formerly empty ids.
 RCPTDRIFT_LICENCES = {
     **dict.fromkeys(
+        "gis_municipalities gis_districts "
         "gis_address gis_boundaries gis_context gis_imagery_history gis_land_price "
         "gis_landmarks gis_locator gis_parcels gis_phcc gis_poi_comm gis_rail "
         "gis_zoning tenders_pub un_comtrade satellite_cdse_backup".split(),
@@ -374,7 +377,14 @@ def _glfill_confirmed(row) -> bool:
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
-    assert len(rows) == BASE_ROW_COUNT
+    from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
+
+    assert len(rows) == BASE_ROW_COUNT + len(NEW_METADATA)
+    boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
+    for key in NEW_METADATA:
+        assert [row for row in rows if row["key"] == key] == [
+            expected_new_row(boundaries, key)
+        ]
     locator = [row for row in rows if row["key"] == "gis_locator"]
     assert len(locator) == 1
     assert locator[0]["kind"] == "https_file"
@@ -447,6 +457,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1
         assert matches[0]["licence_id"] == licence
         matches[0]["licence_id"] = ""
+    rows = [row for row in rows if row["key"] not in NEW_METADATA]
+    assert len(rows) == BASE_ROW_COUNT
     gravity = [row for row in rows if row["key"] == GRAV_ROW]
     assert len(gravity) == 1
     for field, value in GRAV_REVIEWED.items():
@@ -530,7 +542,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA)
     landmark = [e for e in entries if e.source_id.startswith("landmark_")]
     assert [e.key for e in landmark if e.skip_reason] == [ROW]
 
