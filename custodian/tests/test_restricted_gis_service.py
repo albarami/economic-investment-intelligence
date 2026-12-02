@@ -7,9 +7,10 @@ from custodian.tests.test_method_cache import _write_cached_source
 from custodian.tests.test_restricted_expectation_guards import modules
 
 
-def cached(cache, layers):
+def cached(cache, layers, case_id="GIS-ZONES"):
     local, inventory = modules()
-    case = inventory.case_by_id("GIS-ZONES")
+    case = inventory.case_by_id(case_id)
+    zones = inventory.case_by_id("GIS-ZONES")
     digest = _write_cached_source(
         cache,
         case.source_key,
@@ -24,6 +25,7 @@ def cached(cache, layers):
                 for key, count in layers
             ]
         },
+        fetch_url=zones.selectors[0] + "/query?f=json",
     )
     (cache / "method_pins.json").write_text(json.dumps({case.source_key: digest}))
     return local, inventory, case
@@ -36,7 +38,7 @@ def test_g1_selected_layer(tmp_path):
 
 @pytest.mark.parametrize("case_id", ["GIS-MUNICIPALITIES", "GIS-DISTRICTS"])
 def test_g2_service_swap(tmp_path, case_id):
-    local, inventory, _ = cached(tmp_path, [(0, 3), (1, 5)])
+    local, inventory, _ = cached(tmp_path, [(0, 3), (1, 5)], case_id)
     with pytest.raises(local.ExpectationError, match=f"^{case_id}:service_mismatch$"):
         local.replay(tmp_path, inventory.case_by_id(case_id))
 
@@ -57,7 +59,7 @@ def test_g4_duplicate_layer(tmp_path):
 def test_g5_closed_report(tmp_path, monkeypatch, case_id):
     from dataclasses import replace
 
-    local, inventory, _ = cached(tmp_path, [(0, 3), (1, 5)])
+    local, inventory, _ = cached(tmp_path, [(0, 3), (1, 5)], case_id)
     case = replace(inventory.case_by_id(case_id), status="ready")
     monkeypatch.setattr(local, "load_expectation", lambda *args: {"rows": "5"})
     with pytest.raises(pytest.fail.Exception) as caught:

@@ -148,6 +148,8 @@ GIS_TERMS_KEYS = frozenset(
     {
         "gis_address",
         "gis_boundaries",
+        "gis_municipalities",
+        "gis_districts",
         "gis_context",
         "gis_imagery_history",
         "gis_land_price",

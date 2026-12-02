@@ -28408,6 +28408,110 @@ sources:
     period_field: "sit=row;form=year_text;field=year"
     basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
 # END S2-T19 sources
+  - key: gis_municipalities
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: gis_municipalities
+    slug: ''
+    kind: paged_layer
+    title_en: MunicipalityA
+    publisher: national GIS centre
+    licence_id: "not_stated"
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: services.gisqatar.org.qa
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer
+    terms_url: https://www.gisqatar.org.qa/ar/home
+    terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
+    terms_read_on: '2026-11-27'
+    landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns:
+    - name: MNCP_KEY
+      type: integer
+    - name: MNCP_NO
+      type: integer
+    - name: STARTDATE
+      type: integer
+    - name: ENDDATE
+      type: integer
+    - name: CODE
+      type: string
+    - name: ANAME
+      type: string
+    - name: ENAME
+      type: string
+    - name: SOURCE
+      type: integer
+    - name: RELIABLE
+      type: integer
+    - name: SHAPE
+      type: object
+    - name: SHAPE.AREA
+      type: number
+    - name: SHAPE.LEN
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    layer: 1
+    basis_note: 'Boundary polygons; kept fields from the service metadata read on 2026-11-17 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.'
+  - key: gis_districts
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: gis_districts
+    slug: ''
+    kind: paged_layer
+    title_en: DistrictsAr
+    publisher: national GIS centre
+    licence_id: "not_stated"
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: services.gisqatar.org.qa
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer
+    terms_url: https://www.gisqatar.org.qa/ar/home
+    terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
+    terms_read_on: '2026-11-27'
+    landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns:
+    - name: DIST_KEY
+      type: integer
+    - name: DIST_NO
+      type: integer
+    - name: STARTDATE
+      type: integer
+    - name: ENDDATE
+      type: integer
+    - name: CODE
+      type: string
+    - name: ANAME
+      type: string
+    - name: ENAME
+      type: string
+    - name: SOURCE
+      type: integer
+    - name: RELIABLE
+      type: integer
+    - name: KEY_NO
+      type: number
+    - name: SHAPE
+      type: object
+    - name: SHAPE.AREA
+      type: number
+    - name: SHAPE.LEN
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    layer: 1
+    basis_note: 'Boundary polygons; kept fields from the service metadata read on 2026-11-17 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.'
 
 # S2-T20 — the two height sources of PUB-106 (decision 0023 item A2).
   - key: "bldg_3dglobfp/1636"

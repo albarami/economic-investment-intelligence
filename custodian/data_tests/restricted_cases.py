@@ -87,11 +87,11 @@ CASES = (
         Case(
             case_id,
             "OPEN_ITEMS.md:OI-276",
-            "gis_boundaries",
-            ("gis_boundaries",),
+            source,
+            (source,),
             (selector,),
             "unconfirmed",
-            ("gis_boundaries",),
+            (source,),
             "count",
             "boundary_finding_counts",
             VERSION,
@@ -99,17 +99,20 @@ CASES = (
             "awaiting_expectation",
             "S2-T35",
         )
-        for case_id, selector in (
+        for case_id, source, selector in (
             (
                 "GIS-ZONES",
+                "gis_boundaries",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/ZonesA/MapServer/0",
             ),
             (
                 "GIS-MUNICIPALITIES",
+                "gis_municipalities",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer/1",
             ),
             (
                 "GIS-DISTRICTS",
+                "gis_districts",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer/1",
             ),
         )
