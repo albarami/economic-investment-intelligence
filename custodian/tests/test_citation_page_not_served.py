@@ -178,6 +178,23 @@ TRADE_RECONCILIATION_KEYS = (
     "un_comtrade",
 )
 
+# The two Atlas publisher dictionary readings are appended to the atlas_complexity
+# basis note and stripped exactly before the historical rows are hashed.
+ATLAS_ROW = "atlas_complexity"
+ATLAS_DICTIONARY_NOTE = (
+    " https://dataverse.harvard.edu/api/access/datafile/13685113 body SHA-256 "
+    "c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1. Exact words: "
+    "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
+    "ISO 3166-1 alpha-3 codes. Augmented version of UN M49 codes. Values correspond to "
+    "identical countries as country ID field. Product IDs are valid only within their "
+    "classification. The same product IDs are used in different classifications to refer "
+    "to different products. Export value in current USD Import value in current USD "
+    "https://dataverse.harvard.edu/api/access/datafile/13438091 body SHA-256 "
+    "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9. Exact words: "
+    "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
+    "ISO 3166-1 alpha-3 codes."
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -495,6 +512,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1, key
         assert matches[0]["reconciliation"] == "none", key
         matches[0]["reconciliation"] = "open"
+    atlas = [item for item in rows if item["key"] == ATLAS_ROW]
+    assert len(atlas) == 1
+    assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
+    atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
     restored = [
         {
             field: value
