@@ -151,3 +151,13 @@ def test_fifteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
             "reason": reason,
             "caveat": caveat,
         } in record
+
+
+def test_reference_citation_families_have_no_shape_failure() -> None:
+    """Keep the production report check with the twelve fetched siblings."""
+    record = tracked_absence_record()
+    assert not [
+        item
+        for item in record
+        if item["id"] in CITATIONS and item["reason"].startswith("source_completeness:")
+    ]

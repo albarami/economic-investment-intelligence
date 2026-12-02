@@ -20,8 +20,12 @@ _SOURCES = ("sec_hr_comp_occ", "wage_bands_priv", "ref_min_wage")
 def test_registry_splits_match_the_recorded_columns(source_id):
     entries = [entry for entry in load_registry() if entry.source_id == source_id]
     if source_id in _SOURCES:
-        assert len(entries) == 1
-        entry = entries[0]
+        parents = [entry for entry in entries if entry.key == entry.source_id]
+        assert len(parents) == 1
+        for sibling in entries:
+            if sibling.key != sibling.source_id:
+                assert sibling.columns == () and sibling.public_splits == ()
+        entry = parents[0]
         expected_columns = {
             "sec_hr_comp_occ": (
                 ("year", "string"),

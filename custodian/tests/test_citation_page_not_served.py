@@ -9,6 +9,7 @@ import json
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from custodian.tests.test_production_adapters import context
@@ -379,7 +380,41 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
     from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
 
-    assert len(rows) == BASE_ROW_COUNT + len(NEW_METADATA)
+    sibling_keys = {
+        registry.citation_sibling(key, registry.load_registry()).key
+        for key in registry.CITATION_PARENTS
+    }
+    assert len(sibling_keys) == 12
+    for key in registry.CITATION_PARENTS:
+        parent = next(row for row in rows if row["key"] == key)
+        sibling = next(
+            row
+            for row in rows
+            if row["key"] in sibling_keys and row["source_id"] == key
+        )
+        expected = dict(parent)
+        expected.update(
+            key=key + "/page-" + sha256(parent["url"].encode()).hexdigest(),
+            kind="https_file" if parent["url"].endswith(".pdf") else "public_page",
+            extension="pdf" if parent["url"].endswith(".pdf") else "html",
+            fetch_host=urlsplit(parent["url"]).hostname,
+            title_en=parent["title_en"] + ", citation snapshot",
+            release_tables=[],
+            columns=[],
+            caveat_keys=[],
+            commit_allowed=False,
+            refetch={
+                "value": "none",
+                "reason": "frequency_unconfirmed",
+                "evidence": "Document 04 S2-T27 reference citation snapshots; decision 0064 item 24",
+            },
+            basis_note="Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.",
+            period_first="",
+            period_last="",
+            period_field="",
+        )
+        assert sibling == expected
+    assert len(rows) == BASE_ROW_COUNT + len(NEW_METADATA) + 12
     boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
     for key in NEW_METADATA:
         assert [row for row in rows if row["key"] == key] == [
@@ -389,6 +424,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(locator) == 1
     assert locator[0]["kind"] == "https_file"
     locator[0]["kind"] = "citation_only"
+    assert (
+        locator[0]["url"]
+        == "https://services.gisqatar.org.qa/server/rest/services/Vector/QARS_Custom_Locator/GeocodeServer?f=json"
+    )
+    locator[0]["url"] = locator[0]["url"].removesuffix("?f=json")
     matches = [row for row in rows if row["key"] == ROW]
     assert len(matches) == 1
     row = matches[0]
@@ -457,7 +497,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1
         assert matches[0]["licence_id"] == licence
         matches[0]["licence_id"] = ""
-    rows = [row for row in rows if row["key"] not in NEW_METADATA]
+    rows = [
+        row
+        for row in rows
+        if row["key"] not in NEW_METADATA and row["key"] not in sibling_keys
+    ]
     assert len(rows) == BASE_ROW_COUNT
     gravity = [row for row in rows if row["key"] == GRAV_ROW]
     assert len(gravity) == 1
@@ -542,7 +586,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA)
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + 12
     landmark = [e for e in entries if e.source_id.startswith("landmark_")]
     assert [e.key for e in landmark if e.skip_reason] == [ROW]
 

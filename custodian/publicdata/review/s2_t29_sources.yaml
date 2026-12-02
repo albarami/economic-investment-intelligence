@@ -2313,6 +2313,177 @@ sources:
     max_bytes: 8388608
     shape: {}
 
+  ref_min_wage/page-e55d859e6a853b4ec03e59cb29c1488c405a1e9135cf291071913c5ac2dbf07b:
+    version: 2
+    kind: citation_snapshot
+    url: https://www.ilo.org/resource/news/qatar-adopts-non-discriminatory-minimum-wage
+    reviewed_urls:
+    - https://www.ilo.org/resource/news/qatar-adopts-non-discriminatory-minimum-wage
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c:
+    version: 2
+    kind: citation_snapshot
+    url: https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector
+    reviewed_urls:
+    - https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30:
+    version: 2
+    kind: citation_snapshot
+    url: https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette
+    reviewed_urls:
+    - https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d:
+    version: 2
+    kind: citation_snapshot
+    url: https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    reviewed_urls:
+    - https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9:
+    version: 2
+    kind: citation_snapshot
+    url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    reviewed_urls:
+    - https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84:
+    version: 2
+    kind: citation_snapshot
+    url: https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department
+    reviewed_urls:
+    - https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe:
+    version: 2
+    kind: citation_snapshot
+    url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    reviewed_urls:
+    - https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    - https://qna.org.qa/en/pages/terms-of-use
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5:
+    version: 2
+    kind: citation_snapshot
+    url: https://s.thepeninsula.qa/article/14/02/2026/ministry-of-labour-announces-ramadan-working-hours-for-private-sector
+    reviewed_urls:
+    - https://s.thepeninsula.qa/article/14/02/2026/ministry-of-labour-announces-ramadan-working-hours-for-private-sector
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28:
+    version: 2
+    kind: citation_snapshot
+    url: https://s.thepeninsula.qa/article/17/02/2026/doha-metro-and-lusail-tram-announce-operating-hours-in-ramadan
+    reviewed_urls:
+    - https://s.thepeninsula.qa/article/17/02/2026/doha-metro-and-lusail-tram-announce-operating-hours-in-ramadan
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973:
+    version: 2
+    kind: citation_snapshot
+    url: https://www.tomtom.com/traffic-index/city/doha/
+    reviewed_urls:
+    - https://www.tomtom.com/traffic-index/city/doha/
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    hold: null
+    max_bytes: 8388608
+    shape: {}
 host_pins:
 - *id010
 - *id009

@@ -349,6 +349,33 @@ def check_p18_fetch_host_delta():
     p53_read_hosts = set(re.findall(r"`([a-z0-9.-]+)`", p53_reading))
     landmark_hosts = p53_fetch_hosts()
     assert landmark_hosts == p53_read_hosts, "p53_reviewed_fetch_hosts"
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    r8b_reading = document.split("Reviewed reference-page hosts:", 1)[1].split(
+        "\n\n", 1
+    )[0]
+    r8b_hosts = set(re.findall(r"`([a-z0-9.-]+)`", r8b_reading))
+    r8b_configured = {
+        urlsplit(entry.url).hostname
+        for entry in load_registry()
+        if entry.source_id
+        in (
+            "ref_min_wage",
+            "ref_wps_report",
+            "ref_expansion_method",
+            "ref_gov_hours",
+            "ref_friday_closure",
+            "ref_transit_hours",
+            "ref_summer_work",
+            "ref_truck_hours",
+            "ref_ramadan_public_hours",
+            "ref_ramadan_private_hours",
+            "ref_ramadan_transit_hours",
+            "ref_traffic_index",
+        )
+        and entry.key != entry.source_id
+    }
+    assert r8b_hosts == r8b_configured, "r8b_reviewed_fetch_hosts"
     assert PRE_P18 <= allowlist.ALLOWED_HOSTS
     assert (
         allowlist.ALLOWED_HOSTS - PRE_P18
@@ -363,6 +390,7 @@ def check_p18_fetch_host_delta():
                 & fetch_hosts
             )
             | landmark_hosts
+            | r8b_hosts
         )
         - PRE_P18
     ), "pub03_fetch_host_delta"
