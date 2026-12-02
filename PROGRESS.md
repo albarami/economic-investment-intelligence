@@ -58046,3 +58046,51 @@ An OpenAI model prepared the exhibit and its source extracts. The lead (Anthropi
 
 - Non-blocking note of the approving reader, carried with the box: the "What they leave open" cells of World Development Indicators, UNCTAD FDI and ILOSTAT Qatar name the export address and the byte bound, but not the live-build read, which the extracts leave open for every source. The bullet above records it for all five. The exhibit is kept as approved.
 - No live fetch, no `build-public`, no audit and no release build ran for this record.
+
+## S2-T35G1.b1 — GIS feature-count readiness and outstanding guards
+
+- Base commit: `eaf1f41d3e188cbc9a643fa31b8a58a40576ecf0`. Candidate delivered as a patch because `git add` exited 128: read-only index; no candidate commit exists. Commit message is supplied with the patch.
+- Builder persona: principal data-quality engineer; strict self-review persona: strict-reviewer. Independent different-maker review remains the lead's next step.
+- Scope: three per-case GIS statuses become ready; the two README passages match the confirmed feature-count grain and remaining outstanding set; one value-free test file pins inventory, README parity and GIS recipes/source keys. No expected values read or recorded.
+- Environment: offline workspace; provider none; TMPDIR under `.overnight/OUT/tmp`; no cache read; no seed applies to these metadata guards.
+- Skills: project-orientation reused the inventory/import pattern; task-standards constrained scope; test-driven-development equivalent used red-first assertions; sanad-provenance kept the grain claim attributed to the brief's lead confirmation; spec-to-code-compliance equivalent checked the two passages against inventory and the existing feature counter; verification-before-completion equivalent recorded commands and restores; github-flow used the prescribed patch fallback; strict-reviewer checked the four-file diff; muhasabah-gate checked evidence and unproved real-data work.
+- Red-first: new-file pytest exited 1, with t1 set equality at test_restricted_outstanding_set.py:10 and t3 status at its original line 53; t2 passed. Final formatter moves the t3 assertion to line 59.
+- Plant evidence and checks (full logs in the task output folder):
+
+```text
+RED command=new-file pytest exit=1
+p1 tests=['test_outstanding_set_is_pinned', 'test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p2 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p3 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p4 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+SUMMARY plants=4 not_assertion=0 cmp_nonzero=0 green_nonzero=0
+CHECK 0 command=uv run --locked python -m pytest custodian/tests/test_restricted_outstanding_set.py custodian/tests/test_restricted_expectation_guards.py custodian/tests/test_restricted_gis_service.py custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider exit=0 last=140 passed in 74.03s (0:01:14)
+CHECK 1 command=uv run --locked ruff check . exit=0 last=All checks passed!
+CHECK 2 command=uv run --locked ruff format --check . exit=0 last=1096 files already formatted
+CHECK 3 command=uv run --locked mypy exit=0 last=Success: no issues found in 549 source files
+CHECK 4 command=python3 scripts/check_docs.py exit=0 last=checked 1476 text files, 186 Markdown files: OK
+CHECK 5 command=python3 scripts/check_tree.py exit=0 last=checked 8 rules: OK
+```
+
+- Not proved: the real-data run of the three GIS cases in the lead's shell against the audited cache, and the expected values held by the lead. TASKS.md and OPEN_ITEMS.md are unchanged; no acceptance box is closed.
+
+
+### S2-T25B6.b1 — Atlas dictionary publisher readings
+
+- Base commit: `b46e565432db1a76876d59fdcce42046fd12e959`. Candidate commit unavailable: `git add custodian/tests/test_atlas_dictionary_readings.py` exited 128 because Git metadata is read-only. Delivery is `.overnight/OUT/S2-T25B6.b1.patch`; its SHA-256 and the exact commit message are in the return artifacts. No push or merge.
+- Builder persona: principal public-data provenance engineer; strict self-review persona: strict-reviewer. Independent maker review and the S2-T25 acceptance-box decision remain with the lead.
+- Skills applied: project-orientation reused the existing readings helper and pinned configuration; task-standards constrained the work to quoted metadata; sanad-provenance copied dictionary cells from the supplied hash-checked extract and metadata from configuration; test-driven-development rules proved the three missing-record assertions red first; spec-to-code-compliance equivalent rules checked each requested addition against the brief; verification-before-completion rules required real check exits and isolated plants; github-flow preserved the branch and used the specified read-only-metadata patch fallback; strict-reviewer checked the exact scope; muhasabah-gate checked claims against logs and retained all unproved decisions.
+- Environment: offline (`UV_OFFLINE=1`), `TMPDIR` under `.overnight/OUT/tmp`; no seed or trade-value draw. `uv sync --managed-python --all-packages --locked --group engine` exit 0. Red-first pytest of the new test file exit 1: three assertion failures (missing page, missing fact, missing pending line), one activation guard passed; see `.overnight/OUT/red-first.log` for the pre-format assertion locations.
+- `uv run --locked python -m pytest` over the new file and the ten brief-listed rehearsal files, with `-q -p no:cacheprovider`: exit 0, 574 passed. Full command and output: `.overnight/OUT/check-tests.log` and the return report.
+- `uv run --locked ruff check .`: exit 0. `uv run --locked ruff format --check .`: exit 0, 1096 files already formatted. `uv run --locked mypy`: exit 0, no issues in 549 source files. `python3 scripts/check_docs.py`: exit 0. `python3 scripts/check_tree.py`: exit 0. `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q`: exit 0, 7 passed.
+- Plants p1 altered the dictionary hash, p2 substituted constant USD in the import sentence, p3 removed the missing-coverage pending line, p4 enabled reading activation, p5 altered only the appended HS revision in the registry note. Each exited 1 at its named assertion; each saved-candidate restore had `cmp` exit 0 and the named green run exited 0. `SUMMARY plants=5 not_assertion=0 cmp_nonzero=0 green_nonzero=0`. Commands, points and outputs: `.overnight/OUT/proof.log` and the plant logs.
+- Scope audit: exit 0; readings additions only, original facts/pages/pending unchanged, exact registry suffix, historical digest unchanged, configuration and task records unchanged. The initial ad hoc audit exited 1 because its digit regex counted substrings inside hashes; correcting that audit to bare-token matching required no candidate change. All nonzero exits remain recorded.
+- No inference of a Qatar key value, finished-measure selection or publisher missing-coverage rule. Atlas configuration and parsing are unchanged and activation stays off.
+
+## Train S2-58 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T35 acceptance box 1 GIS cases | Commit `3884c9f6820c` on base `eaf1f41d3e18`: the builder's patch (builder OpenAI gpt-6.1-sol via Codex) committed unchanged by the lead; it sets the three GIS cases ready on the feature-count grain, aligns the two README passages with the remaining outstanding set B and adds one value-free guard test. Builder evidence: red first, four plants each red at its named assertion with restores equal, 140 passed in the named test files, ruff, format, type check, docs and tree checks exit 0. Before the build, the lead's shell ran the three GIS cases with the rule 44 data-test command against independent lead worksheets: 3 passed, one planted wrong expectation red at exactly its case, restore equal, 3 passed again (values kept local). Reader: Google Gemini 3.1 Pro through Droid APPROVED `3884c9f6820c`; its own plant (a swapped GIS source key) turned the outstanding-set test red and was restored. The box is not ticked here: the pins and records in the audited cache and the districts key question stay open. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | S2-T25 acceptance box 6 Atlas dictionary readings | Commit `c811c7c50755` on `b46e565432db`: the builder's patch (builder OpenAI gpt-6.1-sol via Codex) committed unchanged by the lead; it quotes the publisher dictionaries on HS revision, country keys and value units from a hash-checked extract and records the missing-coverage rule as not stated. Builder evidence: three missing-record assertions red first, five plants each red at its named assertion with restores equal, 574 passed in the new file and ten rehearsal files, ruff, format, type check, docs and tree checks exit 0. Reader: Google Gemini 3.1 Pro through Droid APPROVED `c811c7c50755`, every named test green and its own plant red and restored. Limits kept as the commit states them: no Qatar key value, finished-measure selection or publisher missing-coverage rule is inferred; Atlas configuration and parsing are unchanged and activation stays off. The box is not ticked here. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-58` is based on `dbdc91d4f974`, the head of pull request 227 (train S2-57 moved onto main), under decision 0039; it merges after pull request 227. The base is the first parent of each join, in this order: `9bc2e90bcd59` brings `3884c9f6820c`, `aff9d1ad18f6` brings `c811c7c50755`. Each join conflicted in PROGRESS.md only, on appends: the base file is kept byte for byte, then the commit's own block. Of the 7 other changed files, 5 equal their approved blobs. The two differences forced by the join are `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py`: the base already carries main's later changes to both files, so the joined files are main's file plus the task's hunks, and the task's signed change lines are identical, by hash, to those of `c811c7c50755`. | Lead (Anthropic Opus 5.5) |

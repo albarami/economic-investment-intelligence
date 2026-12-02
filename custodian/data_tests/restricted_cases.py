@@ -96,24 +96,27 @@ CASES = (
             "boundary_finding_counts",
             VERSION,
             ("boundary_finding_counts",),
-            "awaiting_expectation",
+            status,
             "S2-T35",
         )
-        for case_id, source, selector in (
+        for case_id, source, selector, status in (
             (
                 "GIS-ZONES",
                 "gis_boundaries",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/ZonesA/MapServer/0",
+                "ready",
             ),
             (
                 "GIS-MUNICIPALITIES",
                 "gis_municipalities",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer/1",
+                "ready",
             ),
             (
                 "GIS-DISTRICTS",
                 "gis_districts",
                 "https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer/1",
+                "ready",
             ),
         )
     ),
