@@ -119,8 +119,9 @@ sources:
         sentence: The bilateral data comparison tool puts the reported data and its mirror data side-by-side,
           allowing the analysis of bilateral trade asymmetries
     pending:
-    - 'API source/redirect host review: attempted Swagger documentation returned HTTP 404; no API request
-      was made.'
+    # The earlier Swagger documentation returned HTTP 404. The lead's 2026-11-29
+    # first-read acquisition received answers directly from comtradeapi.un.org and
+    # admitted no redirect host (docs/04_PUBLIC_DATA_PACK.md, Comtrade first-read).
     - Per-call tier binding, reset rule and quota scope remain unverified; no keyed API or public preview
       cap is confirmed.
     - Schema, API version, Qatar reporter/mirror keys and selected count/byte bounds remain unverified.

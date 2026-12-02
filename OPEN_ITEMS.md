@@ -7735,3 +7735,9 @@ These lines record the routes that need no owner decision among the slice S2 ite
 ## Slice S2 gate record — entry E22 records lines (2026-12-01)
 
 - **NOTE — the REJECTED reader of pull request 206, 2026-12-01.** A third reader of the S2-T28#22 change (Google Gemini 3.1 Pro through Factory Droid) returned REJECTED on `b8de5bcc` with one finding: the new test `custodian/tests/test_accident_spans_committed.py` writes the publisher's public export address as a literal. The address is the public endpoint already in the committed source registry for the `accident` row, which is attribution, not a private host. The verdict is kept as returned; the lead ruled the finding outside the blocking classes. Owner: the lead. No change follows.
+
+## PO-S2-T29N16-01 — Shared registration index for award matching
+
+- Status: OPEN. Raised by the independent review of S2-T29 criterion 16 on 2026-12-02.
+- Finding: `match_register` and `double_space_only` in `custodian/src/eii_custodian/publicdata/fetch/award_checks.py` each construct the same registration-to-names index. The reader classified the duplication as non-blocking for the matching method.
+- Close when: a reviewed change extracts the common index and both callers use it. Preserve the handling of empty and ambiguous registration numbers, the name-consistency check, the unmatched counts and the double-space-only diagnostic. Run the existing matching and diagnostic tests and record their results.
