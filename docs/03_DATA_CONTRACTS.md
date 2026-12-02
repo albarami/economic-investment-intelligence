@@ -1247,7 +1247,7 @@ come from the admitted bytes. The intake manifest names `file`, `sha256`, `seed`
 and `register_selections`. Each register selection names an archived public
 register key and identity, JSON-records or CSV-records format, and the registration
 and name columns. The receipt retains those input hashes; no inline register
-rows are accepted by this manifest.
+rows are accepted by this manifest. The registers handoff produces these register selections from the pinned projection bundle, one record per card with the English name when present, otherwise the Arabic name, under the keys `biz_register/projection` and `fc_register/projection`.
 Each row keeps `original`, typed `parsed` cells, `normalised_date`, `report_url`
 and `retrieved_utc`. Original blanks remain blank; parsed empty numeric cells
 are null, never zero. Every row requires a valid UTC retrieval timestamp before

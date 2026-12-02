@@ -57639,3 +57639,65 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | Row | State at `ce4ef5b3` | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E25 moves S2-T49#2 from the path to proven by receipt. The lanes stand at 28 path, 29 background, 24 after the final go-live, 0 open and 69 proven by receipt, of 150 |
+
+## S2-T29N16.b1 — register projection handoff candidate
+
+- Base commit: `6977a7605c5a899f27c244bbd574aa44005ad897`. Candidate has no
+  commit: `git add` of the five scoped files exited 128 because the index is
+  read-only. Delivery uses the brief's complete-patch fallback; the patch,
+  checksum and exact commit message are under `.overnight/OUT/`.
+- Senior persona: principal data-platform engineer. Strict self-review persona:
+  strict-reviewer. Independent different-maker review belongs to the lead;
+  this entry does not tick the acceptance box.
+- Added only the handoff module and invented-capture test file, one register
+  README section and one data-contract sentence. Existing award, snapshot,
+  register build/parse/validation/provenance/bundle/command code and task status
+  are byte-identical to the base. No source acquisition or actual register run.
+- Environment: locked workspace, offline mode, provider unused, temporary files
+  confined to `.overnight/OUT/tmp/`; invented captures only. No new sampling seed;
+  the existing test profile governs the generated name-choice property.
+- Red first: the new test file against explicit NotImplementedError stubs exited
+  1, with h1, h4 and h7 failing in the stub functions, not at import/collection.
+  The first implementation run exited 1 (30 passed, h4 failed): its absent-key
+  case accidentally selected an existing key and correctly got name_mismatch.
+  The input was corrected to an absent invented key; no production rule changed.
+- `uv run --locked python -m pytest custodian/tests/test_register_handoff.py -q
+  -p no:cacheprovider`: exit 0, 31 passed.
+- `uv run --locked python -m pytest custodian/tests/test_registers.py
+  custodian/tests/test_register_handoff.py -q -p no:cacheprovider`: exit 0,
+  154 passed.
+- The exact files returned by `git grep -l 'read_registers\|match_register\|load_bundle'
+  custodian/tests`, plus the new test file, ran with the same pytest flags:
+  exit 0, 1727 passed. The full command and last line are in proof.log.
+- Plants p1 through p6: each isolated scratch copy exited 1 at its named test
+  for the specified behaviour, restored cmp exited 0, restored test exited 0.
+  Additional isolated deletions of registration, cache, current-receipt,
+  argument and frame-schema guards, and the unexpected-error withholding path,
+  likewise exited 1, cmp 0 and restored test 0. Full original logs retained.
+- `uv run --locked ruff check .`: initial exit 1 (test fixture import binding,
+  import order and regex literal lint); correction exit 1 (import order only);
+  final exit 0. `uv run --locked ruff format --check .`: exit 0.
+  The formatter application on the two new files exited 0.
+- `uv run --locked mypy`: exit 0, no issues in 548 source files.
+  `python3 scripts/check_docs.py`: exit 0.
+  `python3 scripts/check_tree.py`: exit 0, eight rules checked.
+- `git diff HEAD~1 HEAD --stat`: exit 0; it describes inherited HEAD, not this
+  uncommitted candidate. The complete fallback patch stat is the candidate's
+  five-file scope evidence. Commands, real exits and last lines are preserved
+  in `.overnight/OUT/proof.log`.
+- Skills applied: project-orientation reused the existing staging and archive
+  seams; task-standards selected the personas; test-driven-development used
+  behavioural red before implementation; sanad-provenance copied current
+  receipt attribution and preserved both upstream hashes; spec-to-code-compliance
+  checked the specified name rule and documentation; sharp-edges covered empty,
+  wrong-type, duplicate and malformed inputs; property-based-testing generated
+  name choices while preserving card order and multiplicity; github-flow kept
+  one scoped candidate with the mandated patch fallback; verification-before-completion
+  retained actual exits and restoration evidence; muhasabah-gate kept the real
+  run, manifest placement, command decision and independent review unproved.
+  Where installed guidance was not available inside the clone, the brief's
+  equivalent rules were used.
+- Boundary deviation: installed skill guidance was initially read outside the
+  clone. No external source data was read or external file changed; subsequent
+  explicit file access stayed within the workspace. `.overnight/ALERT.md`
+  records this deviation. No network request was made.

@@ -293,3 +293,20 @@ The two register tables are recorded in the draw's `excluded_tables` with reason
 `assembly_draw_register_file_input`: a register file input has no fetch address,
 and its values are not given to a review. The bundle pin, capture digest and
 completeness row still apply.
+
+## Award register handoff
+
+`handoff` reads the pinned projection bundle through `load_bundle`, including
+its receipt chain and frame checks, and publishes JSON-record snapshots under
+`biz_register/projection` and `fc_register/projection` in an existing cache
+directory. Each card stays one record in bundle order, with its registration
+and the stored English name when nonblank, otherwise its stored Arabic name;
+no cards are dropped or deduplicated. Sidecars copy the current source receipt's
+attribution and retain its hash and the projection manifest hash.
+
+Missing or blank names and registrations refuse as `handoff_name_missing` and
+`handoff_registration_missing`; absent or multiple current source receipts
+refuse as `handoff_receipt_missing`. A missing cache, non-directory or symlink
+refuses as `handoff_cache_invalid`. Argument, frame, pinned-bundle and snapshot
+checks keep their existing refusals. The lead places the returned selections
+into the awards intake manifest; stdout contains selections only.
