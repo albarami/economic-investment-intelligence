@@ -1,6 +1,6 @@
 """Invented native-reader rows: behaviour, isolated refusals and set properties."""
 
-from dataclasses import asdict, replace
+from dataclasses import MISSING, asdict, fields, replace
 from types import SimpleNamespace
 
 import pytest
@@ -631,6 +631,15 @@ def test_complete_roundtrip(tmp_path, monkeypatch):
         assert item.figure.year == binding.year == (2020 if i % 2 == 0 else 2021)
         assert item.figure.periods == (str(row.get("period", row.get("year"))),)
         assert item.figure.product_scope == binding.product_scope
+        assert item.figure.scale == "invented-scale"
+        assert binding.scale == "invented-scale"
+        assert item.figure.coverage_key == "invented-coverage"
+        assert binding.coverage_key == "invented-coverage"
+        expected_currency = "QAR" if binding.role == "portal" else "USD"
+        assert item.figure.currency == expected_currency
+        assert binding.currency == expected_currency
+        assert item.figure.classification == "HS"
+        assert binding.classification == "HS"
         assert (
             item.figure.hs_revision
             == binding.hs_revision
@@ -678,10 +687,76 @@ def producer_args(selected, role):
     )
 
 
+@pytest.mark.parametrize("role", ["portal", "reporter", "mirror"])
+@pytest.mark.parametrize("through_review", [False, True])
+def test_reviewed_binding_literals(role, through_review):
+    selection = SimpleNamespace(
+        partners=PARTNERS[:2],
+        years=(2020, 2021),
+        scopes=("010101", "010101010101"),
+    )
+    args = producer_args(selection, role)
+    args.update(
+        scale="invented-direct-scale",
+        coverage_key="invented-direct-coverage",
+        classification="invented-direct-classification",
+    )
+    if role == "portal":
+        rows = [portal(currency="invented-direct-currency"), portal("DEU")]
+        key = KEYS[0]
+    else:
+        args.update(
+            currency="invented-direct-currency",
+            flow_map={"M": "export", "X": "export"},
+        )
+        rows = [
+            comtrade(
+                role,
+                reporter_code="X00" if role == "reporter" else "X01",
+                partner_code="X01" if role == "reporter" else "X00",
+                flow_code=code,
+                classification="invented-direct-classification",
+            )
+            for code in ("M", "X")
+        ]
+        key = ("un_comtrade", role)
+    if through_review:
+        review = replace(
+            reviewed_sources()[key],
+            scale="invented-direct-scale",
+            coverage_key="invented-direct-coverage",
+            classification="invented-direct-classification",
+            currency="invented-direct-currency",
+            flow_map={"M": "export", "X": "export"},
+        )
+        bindings = te._source_bindings(key, rows, review, vars(selection))
+    else:
+        producer = te.portal_bindings if role == "portal" else te.comtrade_bindings
+        bindings = producer(rows, **args)
+    assert len(bindings) == 2
+    for index, binding in enumerate(bindings):
+        assert binding.scale == "invented-direct-scale"
+        assert binding.coverage_key == "invented-direct-coverage"
+        assert binding.classification == "invented-direct-classification"
+        assert binding.currency == (
+            "QAR" if role == "portal" and index == 1 else "invented-direct-currency"
+        )
+        assert binding.flow == ("import" if role == "portal" else "export")
+        if role != "portal":
+            assert binding.native_flow == ("M", "X")[index]
+
+
+def test_reviewed_source_requires_every_field():
+    for field in fields(te.ReviewedSource):
+        assert field.default is MISSING, field.name
+        assert field.default_factory is MISSING, field.name
+
+
 @pytest.mark.parametrize(
     "case,reason",
     [
         ("origin", "portal_row_unattributed"),
+        ("non_portal_source", "portal_binding_argument"),
         ("partners", "portal_binding_outside_selection"),
         ("years", "portal_binding_outside_selection"),
         ("scopes", "portal_binding_outside_selection"),
@@ -707,6 +782,8 @@ def test_portal_binding_refusals(tmp_path, monkeypatch, case, reason):
     assert te.portal_bindings(rows, **args) == selected.bindings[:2]
     if case == "origin":
         rows = [{**rows[0], "origin_iso3": None}, rows[1]]
+    elif case == "non_portal_source":
+        args["source_id"] = "un_comtrade"
     else:
         args[case] = () if case in {"partners", "years", "scopes"} else ""
     with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
@@ -832,6 +909,7 @@ def test_scope_directive_leaf_contract():
         prepare(mapping, native)
 
 
+@pytest.mark.parametrize("flow", ["import", "export"])
 @given(
     st.lists(
         st.tuples(st.sampled_from(PARTNERS[:2]), st.integers(2020, 2021)), max_size=20
@@ -839,7 +917,7 @@ def test_scope_directive_leaf_contract():
 )
 @example([])
 @example([("FRA", 2020), ("DEU", 2021), ("FRA", 2020)])
-def test_producer_keys(cells):
+def test_producer_keys(flow, cells):
     mapping, native = complete_native()
     selected = prepare(mapping, native)
     codes = {"FRA": "X01", "DEU": "X02"}
@@ -858,10 +936,13 @@ def test_producer_keys(cells):
             ),
         )
     )
+    reporter_args = producer_args(selected, "reporter")
+    mirror_args = producer_args(selected, "mirror")
+    reporter_args["flow_map"] = mirror_args["flow_map"] = {"M": flow, "X": flow}
     bindings = (
         *te.portal_bindings(portal_rows, **producer_args(selected, "portal")),
-        *te.comtrade_bindings(assembled, **producer_args(selected, "reporter")),
-        *te.comtrade_bindings(assembled, **producer_args(selected, "mirror")),
+        *te.comtrade_bindings(assembled, **reporter_args),
+        *te.comtrade_bindings(assembled, **mirror_args),
     )
     baci = release(*(replace(trade(codes[p]), year=y) for p, y in cells))
     baci_args = producer_args(selected, "reporter")
@@ -873,6 +954,16 @@ def test_producer_keys(cells):
     assert len(keys) == len(portal_rows) + len(assembled) + len(baci.trade)
     assert len(keys) == len(set(keys))
     assert set(keys) == expected
+    for binding in bindings:
+        assert binding.scale == "invented-scale"
+        assert binding.coverage_key == "invented-coverage"
+        assert binding.currency == ("QAR" if binding.role == "portal" else "USD")
+        assert binding.classification == "HS"
+        assert binding.flow == (
+            flow if binding.role in {"reporter", "mirror"} else "import"
+        )
+        if binding.role in {"reporter", "mirror"}:
+            assert binding.native_flow == ("M" if binding.role == "reporter" else "X")
 
 
 @pytest.mark.parametrize("case", ["portal_null", "comtrade_null", "comtrade_none_flow"])
