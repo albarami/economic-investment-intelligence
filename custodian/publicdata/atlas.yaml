@@ -1,7 +1,8 @@
-# First-read identities are publisher-declared Dataverse file IDs, sizes and MD5 checksums read by the lead on 2026-11-29.
-# They come from International Trade Data (HS, 92), version 18, and Classifications Data, version 12, both CC0 1.0.
-# Access and licence are read; technical download metadata remains pending.
-# Two finished grains are named. Neither file is fetched and neither measure is rebuilt.
+# Identifiers, titles, versions, release times and licence are from the lead's publisher metadata reading of 2026-11-29.
+# Each observed SHA-256 and header row describes the lead's held copy of the public file,
+# transferred on the recorded date, and is not a publisher value. Publisher MD5 and byte size are recorded per file.
+# Row bounds stay pending: publisher file metadata states no row count for these plain CSV files.
+# source_version, confirmed and bound_origin stay pending until decision 0064 item 22 confirmation (OI-309).
 config_version: atlas-v1
 method_version: v1
 source_version: ""
@@ -23,6 +24,17 @@ reviewed_urls:
 - https://dataverse.harvard.edu/api/access/datafile/13438093
 - https://dataverse.harvard.edu/api/access/datafile/13438091
 first_read_storage_host: dvn-cloud-iqss.s3.amazonaws.com
+first_read_datasets:
+  - pid: doi:10.7910/DVN/T4CHWJ
+    title: "International Trade Data (HS, 92)"
+    version: "18"
+    release_time: "2026-04-22T16:48:45Z"
+    licence_words: CC0 1.0
+  - pid: doi:10.7910/DVN/3BAL1O
+    title: "Classifications Data"
+    version: "12"
+    release_time: "2026-05-04T18:04:13Z"
+    licence_words: CC0 1.0
 first_read_files:
   - name: hs92_country_product_year_6.csv
     role: grain
@@ -30,54 +42,90 @@ first_read_files:
     url: https://dataverse.harvard.edu/api/access/datafile/13685115
     bytes: 1014979406
     md5: 1a4d55307e5b30bbdcfade17a24f680c
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: 7adadc40212c20cbacf6604a521b6192a9680f25ce4530f68f019314289d686d
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, product_id, product_hs92_code, year, export_value, import_value, global_market_share]
   - name: hs92_country_country_product_year_6_1995_1999.csv
     role: grain
     grain: country_partner_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13685106
     bytes: 1940426282
     md5: 20af51028928e4797a10a408019d81a4
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: 611904c47abc374f1afd8490bead047e264d7f15ed83fc02bc5b05a001438757
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
   - name: hs92_country_country_product_year_6_2000_2009.csv
     role: grain
     grain: country_partner_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13685108
     bytes: 4637596778
     md5: 8dfb0c1877dd1de2923ed1644507379d
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: 7e8ebb43fa56185f84f54a7595691730de23bcc6ef1d7b36b09c23bd89945740
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
   - name: hs92_country_country_product_year_6_2010_2019.csv
     role: grain
     grain: country_partner_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13685120
     bytes: 5595000168
     md5: 6addcac41be6dd5ad62682a443347b13
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: f3dcb856b66a7a1818800a3255dea7b30889799f781ee02caad776094a2a21c0
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
   - name: hs92_country_country_product_year_6_2020_2024.csv
     role: grain
     grain: country_partner_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13685118
     bytes: 2855413820
     md5: 5ebf020c25720532232354d81e34a7fe
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: 6c07f4847031b065f57a13c5ef8f97f0eb67e740d7ba1b7b9b42c3db618c66f8
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
   - name: hs92_data_dictionary.csv
     role: data_dictionary
     grain: country_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13685113
     bytes: 3257
     md5: 8416d43f7cc94b583750554d8d3515d6
+    dataset: doi:10.7910/DVN/T4CHWJ
+    observed_sha256: c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1
+    retrieved_on: "2026-11-29"
+    observed_header: [column_name, data_type, description, notes]
   - name: location_country.csv
     role: country_dictionary
     grain: country_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13809180
     bytes: 9677
     md5: 9cc1c0eb7624f2a32d55b6dec1b6b21a
+    dataset: doi:10.7910/DVN/3BAL1O
+    observed_sha256: e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc
+    retrieved_on: "2026-11-29"
+    observed_header: [country_id, country_iso3_code, country_name, country_name_short, in_rankings, former_country]
   - name: product_hs92.csv
     role: product_dictionary
     grain: country_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13438093
     bytes: 837108
     md5: c4a7dc2bbb9f6711b99bd983dc610d79
+    dataset: doi:10.7910/DVN/3BAL1O
+    observed_sha256: 2af85a498a13741a5615210a57b0652840e9b3bb7c13a1bc38d876ac49cdf71c
+    retrieved_on: "2026-11-29"
+    observed_header: [product_id, product_hs92_code, product_level, product_name, product_name_short, product_parent_id, product_id_hierarchy, show_feasibility, natural_resource, green_product]
   - name: classification_data_dictionary.csv
     role: classification_dictionary
     grain: country_product_year
     url: https://dataverse.harvard.edu/api/access/datafile/13438091
     bytes: 2917
     md5: 1314bdc67b7d85d1fe82f61eaeef132b
+    dataset: doi:10.7910/DVN/3BAL1O
+    observed_sha256: 3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9
+    retrieved_on: "2026-11-29"
+    observed_header: [column_name, data_type, description, notes]
 publisher: Harvard Growth Lab
 page: https://atlas.hks.harvard.edu/data-downloads
 page_sha256: c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b

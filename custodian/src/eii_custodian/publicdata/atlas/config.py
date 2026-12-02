@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, fields
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -245,6 +246,61 @@ class Download:
         return result
 
 
+def dated(value: object, *, instant: bool = False) -> bool:
+    if not isinstance(value, str):
+        return False
+    pattern = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    if instant:
+        pattern += r"T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
+    if re.fullmatch(pattern, value) is None:
+        return False
+    try:
+        if instant:
+            datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+        else:
+            date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+@dataclass(frozen=True)
+class FirstReadDataset:
+    pid: str
+    title: str
+    version: str
+    release_time: str
+    licence_words: str
+
+    @classmethod
+    def load(cls, value: object) -> FirstReadDataset:
+        row = mapping(value, {field.name for field in fields(cls)})
+        pid = row["pid"]
+        require(
+            isinstance(pid, str)
+            and re.fullmatch(
+                r"doi:10\.[0-9]{4,9}/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*", pid
+            )
+            is not None,
+            "dataset_identifier",
+        )
+        version = row["version"]
+        require(
+            isinstance(version, str)
+            and re.fullmatch(r"[1-9][0-9]*", version) is not None,
+            "dataset_version",
+        )
+        require(dated(row["release_time"], instant=True), "dataset_release")
+        require(
+            all(
+                isinstance(row[k], str) and cast(str, row[k]).strip()
+                for k in ("title", "licence_words")
+            ),
+            "dataset_record",
+        )
+        return cls(*(cast(str, row[field.name]) for field in fields(cls)))
+
+
 @dataclass(frozen=True)
 class FirstReadFile:
     name: str
@@ -253,10 +309,26 @@ class FirstReadFile:
     url: str
     bytes: int
     md5: str
+    dataset: str
+    observed_sha256: str
+    retrieved_on: str
+    observed_header: tuple[str, ...]
 
     @classmethod
     def load(cls, value: object) -> FirstReadFile:
         row = mapping(value, {field.name for field in fields(cls)})
+        checksum = row["observed_sha256"]
+        require(isinstance(checksum, str) and digest_ok(checksum), "file_checksum")
+        require(dated(row["retrieved_on"]), "file_date")
+        header = row["observed_header"]
+        require(
+            isinstance(header, list)
+            and bool(header)
+            and all(isinstance(item, str) and item.strip() for item in header),
+            "file_header",
+        )
+        header = cast(list[str], header)
+        require(len(set(header)) == len(header), "file_header")
         return cls(
             text(row["name"]),
             text(row["role"]),
@@ -264,6 +336,10 @@ class FirstReadFile:
             text(row["url"]),
             integer(row["bytes"]),
             text(row["md5"]),
+            cast(str, row["dataset"]),
+            cast(str, checksum),
+            cast(str, row["retrieved_on"]),
+            tuple(header),
         )
 
 
@@ -279,6 +355,7 @@ class Config:
     reviewed_urls: tuple[str, ...]
     first_read_storage_host: str
     first_read_files: tuple[FirstReadFile, ...]
+    first_read_datasets: tuple[FirstReadDataset, ...]
     publisher: str
     page: str
     page_sha256: str
@@ -304,10 +381,21 @@ class Config:
         require(type(row["finished_only"]) is bool, "configuration_type")
         confirmed = cast(bool, row["confirmed"])
         require(row["finished_only"] is True, "rebuild_refused")
+        dataset_value = row["first_read_datasets"]
+        require(isinstance(dataset_value, list), "configuration_type")
+        datasets = tuple(
+            FirstReadDataset.load(item) for item in cast(list[object], dataset_value)
+        )
+        identifiers = tuple(item.pid for item in datasets)
+        require(len(set(identifiers)) == len(identifiers), "dataset_identifier")
         first_read_value = row["first_read_files"]
         require(isinstance(first_read_value, list), "configuration_type")
         first_read_files = tuple(
             FirstReadFile.load(item) for item in cast(list[object], first_read_value)
+        )
+        require(
+            all(item.dataset in identifiers for item in first_read_files),
+            "file_dataset",
         )
         downloads_value = row["downloads"]
         require(isinstance(downloads_value, list), "configuration_type")
@@ -322,6 +410,7 @@ class Config:
         )
         kw: dict[str, object] = {
             "first_read_files": first_read_files,
+            "first_read_datasets": datasets,
             "first_read_storage_host": text(row["first_read_storage_host"], empty=True),
             "confirmed": confirmed,
             "finished_only": True,
