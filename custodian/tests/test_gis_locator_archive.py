@@ -115,6 +115,28 @@ def test_scope_control_non_rest_services_row_unchanged(tmp_path):
     assert outcome.failure is None and len(stored) >= 1
 
 
+def test_scope_control_redirect_to_rest_services_unchanged(tmp_path):
+    body = _env(400, "Please sign-in")
+    row = _control()
+    declared = urlsplit(row.url)
+    redirect = declared._replace(path="/rest/services/SYN/control").geturl()
+    assert "/rest/services/" not in declared.path
+    assert urlsplit(redirect).netloc == declared.netloc
+    assert urlsplit(redirect).scheme == declared.scheme
+    assert host_of(redirect) == host_of(row.url)
+    assert approve(row.url).ok and approve(row.terms_url).ok
+    assert approve(redirect).ok
+    assert row.terms_url == row.url
+    _, requests, outcome, stored = _run(tmp_path, body, row=row, hops=(redirect,))
+    assert outcome.failure is None
+    digest = hashlib.sha256(body).hexdigest()
+    archive = tmp_path / row.key / STAMP[:10] / f"{digest}.json"
+    assert archive in stored
+    assert archive.read_bytes() == body
+    assert requests == [row.url, row.terms_url]
+    assert redirect not in requests
+
+
 def test_redirect_to_terms_url_refused(tmp_path):
     row = _key("gis_locator")
     _, requests, outcome, stored = _run(tmp_path, hops=(row.terms_url,))
