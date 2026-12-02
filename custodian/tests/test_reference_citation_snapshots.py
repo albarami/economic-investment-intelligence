@@ -574,8 +574,10 @@ def test_non_citation_page_scope_control(tmp_path):
 def test_sibling_predicate_refuses_changed_entry(field, value):
     check = getattr(registry, "is_citation_sibling", None)
     assert callable(check), "shared sibling predicate is absent"
+    row = registry.citation_sibling("ref_wps_report", rows())
+    assert check(row)
     with pytest.raises(registry.RegistryError, match=r"^sibling_mismatch$"):
-        check(replace(synthetic_sibling("ref_wps_report"), **{field: value}))
+        check(replace(row, **{field: value}))
 
 
 def test_lookup_unknown_parent():
