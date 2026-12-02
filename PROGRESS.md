@@ -58021,3 +58021,28 @@ The readers are of makers other than the lead's (Anthropic), who ran the step an
 | 2026-12-02 | S2-T26 box 5 bindings, test fix and null-code guard | Chain `8f6d3e5a3d75` (portal and Comtrade bindings with the directive resolver), `390490313381` (pins the reviewed binding fields), `65ba9a95a9c8` (refuses an empty partner or product value before membership), `deda9e18dfeb` (refuses a null product code before membership). Builders: OpenAI gpt-6.1-sol via Codex for each. Readers: Moonshot Kimi K3.1 Pro through Devin APPROVED `8f6d3e5a3d75`; a second lens of the same maker named five test gaps, closed by `390490313381` and confirmed APPROVED; the reader of `65ba9a95a9c8` held it on a null product code, closed by `deda9e18dfeb` and APPROVED, with one non-blocking finding (whitespace-only values) carried to the next commit. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | S2-T26 box 5 whitespace-only values | Commit `fc1dd0f15db4` on `deda9e18dfeb`: the four empty-value guards of `portal_bindings` and `comtrade_bindings` now refuse whitespace-only values with their existing reasons. Builder OpenAI gpt-6.1-sol via Codex; its patch equals the lead's rehearsed change byte for byte; four new cases red first at their `pytest.raises`, each of four plants red alone at its own case, restores equal, seven trade test files 273 passed. Reader: Google Gemini 3.1 Pro through Droid APPROVED, no findings. The box is not ticked here; its criterion closes in its own gate record. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Train join identity | `train/s2-57` is based on main `f30b17e41429` (pull request 222). Main is the first parent of each join, in this order: `1471eabde2f7` brings `b14599ed3756`, `6e727a8e4064` brings `d62e8dcac213`, `076d536cdb99` brings `deda9e18dfeb` (with its three ancestors), `e130bfa4370a` brings `fc1dd0f15db4`. No join conflicted. File by file, all 8 changed files equal their approved blobs: 6 from `d62e8dcac213` and 2 from `fc1dd0f15db4`. | Lead (Anthropic Opus 5.5) |
+
+## Addition to the slice S2 gate record — 2026-12-02: box S2-T26#10, catalogue evidence (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main) |
+| Scope | Records only. It adds the approved exhibit [S2-T26 box 10 · Retained catalogue evidence](docs/gate/S2-T26-10-CATALOGUE-EVIDENCE-2026-12-02.md) and a dated line under S2-T26 in TASKS.md. It ticks no box, changes no earlier row, code, test or figure value, and moves no box between census lanes. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4 stays open.
+- Box S2-T26#10 (the amendment box of decision 0064 item 22) **stays open on the path**. The exhibit settles the wording of what the retained catalogue records establish and leave open for Comtrade, World Development Indicators, UNCTAD FDI, IMF World Economic Outlook and ILOSTAT Qatar. It confirms no export address beyond the one IMF card, no publisher byte bound and no live-build read.
+- What closes the box stays on the box itself: for each source, a publisher-stated export address where none is established, a publisher-stated byte size, and a receipt of a live build reading the source.
+
+### Readers of the exhibit
+
+An OpenAI model prepared the exhibit and its source extracts. The lead (Anthropic) compared every quoted line and matrix cell with the four source files before sealing. Each reader read only the exhibit and the extracts (`1cbc0a2a`, unchanged throughout).
+
+| Exhibit | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| `064164f2` | Google Gemini 3.1 Pro through Factory Droid | 14:44:44 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `fbd8112a` | Moonshot Kimi K3 through Factory Droid | 15:14:45 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `b3332144` | Moonshot Kimi K3 through Factory Droid | 15:38:16 on 2 Dec | APPROVED, no blocking finding |
+
+- Non-blocking note of the approving reader, carried with the box: the "What they leave open" cells of World Development Indicators, UNCTAD FDI and ILOSTAT Qatar name the export address and the byte bound, but not the live-build read, which the extracts leave open for every source. The bullet above records it for all five. The exhibit is kept as approved.
+- No live fetch, no `build-public`, no audit and no release build ran for this record.
