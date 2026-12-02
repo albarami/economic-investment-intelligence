@@ -57818,3 +57818,10 @@ Correction/additional verification: the final new test file additionally substit
 |---|---|---|---|
 | `check-test_gis_case_round_trip-2.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 1 | 1 failed, 36 passed in 25.91s |
 | `check-test_gis_case_round_trip-3.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 37 passed in 23.32s |
+
+## Train S2-56 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T35 acceptance box 1 build and verdict | Commit `5006239f02a8` on base `d863a0936485`: the builder's patch `53c13ab6` (builder OpenAI gpt-6-astra via Codex at high effort) committed unchanged by the lead. Design: memo round 3, approved on the same bytes by Google Gemini 3.1 Pro and Moonshot Kimi K3 through Droid. Reader of the commit: Google Gemini 3.1 Pro through Droid APPROVED on a clean clone, return sha256 `f5e82c46f122`; its own plant (the query-string group of the receipt address removed) was red at `test_only_query_string_is_ignored` and green after the restore. The box is not ticked here: the lead-shell real-data step of the three GIS cases follows the merge. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-56` is based on main `d863a0936485` (pull request 221). Main is the first parent of the join; the join brings S2-T35 box 1 (`5006239f02a8`). File by file, all 16 changed files equal their approved blobs. | Lead (Anthropic Opus 5.5) |
