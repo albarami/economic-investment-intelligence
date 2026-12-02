@@ -58468,3 +58468,9 @@ Moved from `c1f8dd36` to `59c0142d`; gate verdict PENDING and boxes unchanged.
 - Original block line 170: replace `c1f8dd36` with `59c0142d` to identify the current comparison base; the input files are unchanged.
 - The source block has no closing lane table; no lane-count line changes. The latest main lane row remains in its earlier entry.
 - Lead integration: appended after the last line of main at `b8d801df` (train S2-57 merged after the build). `OPEN_ITEMS.md`, decision 0146 and `TASKS.md` are unchanged between `59c0142d` and `b8d801df` (`git diff --stat` empty), so the comparison on `59c0142d` holds unchanged. The lead allocated entry number E27, the next free number on main and in the open trains, in the heading and in the computed-from line; the two `E-LEAD` mentions above record the builder's placeholder.
+
+## S2-T23 criterion 2 at the S2 gate
+
+The approved task change entered main in PR 222. Its reviewed source and redirect lists contain the single Comtrade source host and no redirect hosts. Each request and redirect hop uses the allow-list. The dated publisher reading agrees with the production declaration. The negative cases exercised an unlisted host, and the review retained the red and restored results of all three plants.
+
+The independent Google product review and the subsequent Moonshot gate-record review cover different stages. The latter reviewed the five named repository blobs at merge f30b17e4 together with the dated source record, and returned APPROVED on 2 December. The lead recorded its disposition in L-3320 item 3. At 59c0142d the production guard and both Comtrade-specific test files are byte-identical to those blobs. The shared registry test and public-data document gained only unrelated GIS municipality and district entries. No new fetch or quota-policy activation was required. The closure covers only S2-T23 criterion 2.

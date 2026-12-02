@@ -645,3 +645,16 @@ Entry E26 of the slice S2 gate record in PROGRESS.md proves S2-T20#8 by the appr
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 70 |
 | total | 150 |
+
+## Addition for S2-T23 criterion 2
+
+The evidence in PROGRESS.md, **S2-T23 criterion 2 at the S2 gate**, moves S2-T23#2 from the path to proven by receipt. The other boxes retain their recorded lanes.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 26 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 71 |
+| total | 150 |
