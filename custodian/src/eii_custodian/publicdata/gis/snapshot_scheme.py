@@ -13,6 +13,9 @@ from shapely.geometry.base import BaseGeometry
 
 from .snapshot_policy import SnapshotRefusal, level_allowed
 
+# Dimensionless ratios to canonical level ten (metres per pixel).
+RATIOS = (2000, 1000, 500, 250, 100, 50, 25, 10, 5, 2.5, 1)
+
 
 @dataclass(frozen=True, order=True)
 class Tile:
@@ -30,6 +33,7 @@ class Scheme:
     y: float
     resolutions: tuple[float | None, ...]
     extent: tuple[float, float, float, float]
+    native_levels: tuple[int | None, ...]
 
     @property
     def levels(self) -> tuple[int, ...]:
@@ -41,10 +45,10 @@ class Scheme:
 
     def compatible(self, other: Scheme) -> bool:
         # A dated image may have its own coverage extent without changing its grid.
-        return (self.x, self.y, self.resolutions) == (
-            other.x,
-            other.y,
-            other.resolutions,
+        return (self.x, self.y) == (other.x, other.y) and all(
+            left == right
+            for left, right in zip(self.resolutions, other.resolutions, strict=True)
+            if left is not None and right is not None
         )
 
 
@@ -65,25 +69,38 @@ def read_scheme(body: bytes) -> Scheme:
             if spatial.get("latestWkid", spatial.get("wkid")) != 2932:
                 raise SnapshotRefusal("metadata_crs")
         lods = tile["lods"]
-        levels = {
-            row["level"]: _number(row["resolution"])
-            for row in lods
-            if type(row["level"]) is int and 0 <= row["level"] <= 10
-        }
-        if 10 not in levels or len([row for row in lods if row["level"] <= 10]) != len(
-            levels
-        ):
+        levels: dict[int, float] = {}
+        for row in lods:
+            native = row["level"]
+            if type(native) is not int or native < 0 or native in levels:
+                raise SnapshotRefusal("metadata_levels")
+            levels[native] = _number(row["resolution"])
+        ordered = [levels[native] for native in sorted(levels)]
+        caps = [value for value in ordered if 0.52 <= value <= 0.54]
+        if len(caps) != 1:
             raise SnapshotRefusal("metadata_levels")
-        resolutions = tuple(levels.get(n) for n in range(11))
-        declared = tuple(
-            resolution for resolution in resolutions if resolution is not None
-        )
-        if (
-            not 0.52 <= levels[10] <= 0.54
-            or any(value <= 0 for value in declared)
-            or any(a <= b for a, b in pairwise(declared))
+        if any(value <= 0 for value in ordered) or any(
+            a <= b for a, b in pairwise(ordered)
         ):
             raise SnapshotRefusal("metadata_resolution")
+        cap = caps[0]  # metres per pixel; all ratios below are dimensionless.
+        resolutions: list[float | None] = [None] * len(RATIOS)
+        native_levels: list[int | None] = [None] * len(RATIOS)
+        for native, resolution in levels.items():
+            if resolution < cap:
+                continue
+            matches = [
+                level
+                for level, ratio in enumerate(RATIOS)
+                if math.isclose(resolution / cap, ratio, rel_tol=1e-6)
+            ]
+            if not matches:
+                raise SnapshotRefusal("metadata_resolution")
+            level = matches[0]
+            if native_levels[level] is not None:
+                raise SnapshotRefusal("metadata_levels")
+            resolutions[level] = resolution
+            native_levels[level] = native
         bounds = tuple(
             _number(extent[name]) for name in ("xmin", "ymin", "xmax", "ymax")
         )
@@ -93,9 +110,12 @@ def read_scheme(body: bytes) -> Scheme:
         return Scheme(
             _number(tile["origin"]["x"]),
             _number(tile["origin"]["y"]),
-            resolutions,
+            tuple(resolutions),
             (xmin, ymin, xmax, ymax),
+            tuple(native_levels),
         )
+    except SnapshotRefusal:
+        raise
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
         raise SnapshotRefusal("metadata_incompatible") from None
 

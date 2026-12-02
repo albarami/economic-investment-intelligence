@@ -371,6 +371,8 @@ LAYER_IDS = {
     "gis_poi_comm": 0,
     "gis_context": 0,
     "gis_boundaries": 0,
+    "gis_municipalities": 1,
+    "gis_districts": 1,
     "gis_imagery_history": None,
 }
 
@@ -1035,7 +1037,7 @@ def test_registry_counts_follow_decision_0026() -> None:
     )
     assert (
         len(entries)
-        == 285 + 4 + 4 + 8 + 1 + 1 + 1 + 2 + 4 + 1 - 3 + 1 + 70 + stac_item_count
+        == 285 + 4 + 4 + 8 + 1 + 1 + 1 + 2 + 4 + 1 - 3 + 1 + 70 + stac_item_count + 2
     )  # Main adds the second GBA file; S2-P53-cit adds 70 citation pages.
     assert not any(entry.licence_basis == "none_stated" for entry in entries)
     owners = [entry for entry in entries if entry.licence_basis == "owner_decision"]
@@ -1045,7 +1047,7 @@ def test_registry_counts_follow_decision_0026() -> None:
     # S2-P29 round B: supplied lead page reading records "Licence: Etalab 2.0".
     # S2-P35 moves Gravity and Atlas to dataset basis on the lead's readings.
     assert (
-        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51
+        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2
     )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages.
     assert {
         entry.key
@@ -1253,6 +1255,8 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         "bldg_3dglobfp",
         "bldg_wsf3d",
         "gis_imagery_history",
+        "gis_municipalities",
+        "gis_districts",
         "tenders_pub",
         "worldpop_qat_agesex",
         "busy_besttime",

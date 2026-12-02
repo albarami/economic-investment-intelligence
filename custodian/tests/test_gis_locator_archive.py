@@ -158,7 +158,7 @@ def test_paged_rows_sharing_terms_url_keep_kind():
     same = [
         r for r in load_registry() if r.terms_url == row.terms_url and r.key != row.key
     ]
-    assert len(same) == 11 and {r.kind for r in same} == {"paged_layer"}
+    assert len(same) == 13 and {r.kind for r in same} == {"paged_layer"}
 
 
 def test_leading_boundary_near_miss_not_refused(tmp_path):

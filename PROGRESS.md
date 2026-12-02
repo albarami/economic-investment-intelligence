@@ -57782,6 +57782,202 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | 2026-12-02 | Not in this train | S2-T25 box 1 (scratch helper read, no tracked change) and the S2-T29 box 19 memo read are recorded in the lead's ledger only; no criterion of either box is ticked here. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Member commit identity | Before this train's pull request, four member commits were re-created with the repository's noreply commit identity, as `ce5c8177` (also given a Conventional subject), `ae54be04`, `91f491c2` and `efeb1ba2` on it; the identifiers of the superseded commits are kept in the private audit, not in this record. Each new commit has the same tree as the approved one and a parent with the same tree, so every approved file is byte-identical; only author, committer and message metadata changed. | Lead (Anthropic Opus 5.5) |
 
+
+## S2-T35M1.b1h — GIS cases follow the paged writer receipt (2026-12-02)
+
+- Base commit: `d863a0936485aba0415286000702161644751de6`. Candidate commit: unavailable; `git add` returned 128 because `.git/index.lock` is read-only. The brief's patch fallback applies: `.overnight/OUT/S2-T35M1.b1h.patch`, its SHA-256 sibling and `commit-message.txt` hand the unchanged candidate to the lead. No push or merge was attempted.
+- Senior persona: principal data-quality engineer for source-bound lead-shell replay. Strict self-review persona: strict-reviewer. Builder maker: OpenAI; different-maker review remains the lead's next step.
+- Implemented memo section 3 R0, R1, R1b, R2, R3, R4 and R5. The reader accepts only HTTPS on the registry host with the selector's exact service path, layer and `/query`, ignoring the query string. Existing `gis_boundaries` row/declaration and the S2-T19 registry block remain byte-identical. Both new rows are outside that block and exclude nightly fetching. No case status, expected value, selector, recipe, version or task changed.
+- Additional closed-list report: `test_publicdata_registry.py::test_baci_registry_pending_and_nightly_policy` also needs both new keys in its exact nightly-exclusion set. Unlike the lists found by searching `gis_boundaries`, that set has no such key. This follows R1's explicit false setting; the assertion is unchanged. Historical registry count and digest remain pinned after exact validation and removal of the two new rows for that comparison.
+- Skills and equivalent brief rules: project-orientation reused the writer and existing transport/feature fixtures; task-standards applied the named personas; test-driven-development used the prescribed staged reds; sanad-provenance confined metadata to the supplied dated service reading and test quantities to invented bytes; spec-to-code-compliance checked R0–R5 against the memo; sharp-edges exercised wrong host, service, layer, bare and malformed addresses; property-based-testing generated query strings with invariant replay output; github-flow used one scoped patch after staging was refused; verification-before-completion recorded commands and exits; strict-reviewer checked exact scope and preserved guards; muhasabah-gate checked evidence and completion limits. No skill-directed external message was sent.
+- Environment: `uv 0.11.31`, Python `3.14.6`, `UV_OFFLINE=1`, `TMPDIR` under `.overnight/OUT/tmp`; logged check/plant pytest seed `351351`. Initial staged reds selected deterministic tests and used the default pytest seed. No real public cache, service, custodian input or expected value was read.
+- Staged reds: base GIS-ZONES failed `service_mismatch` and both registry-presence assertions failed (exit 1); R1/R1b/R2 without R0 failed `service_mismatch` for all cases (exit 1); R0/R1/R2 without R1b failed `source_invalid` for both new cases (exit 1). Original tracebacks are in `red-head.log`, `red-r0.log` and `red-r1b.log` under `.overnight/OUT/`.
+- Initial candidate failures were fixed without weakening checks: the restricted-import guard refused `urllib.parse` (`network_import`); R0 now uses the existing regex dependency. The documentation guard refused a synthetic credential-address literal; the negative test now constructs that input. The nightly-exclusion assertion required the two new false-valued rows. All corrected checks subsequently passed. These are builder-owned candidate failures, not inherited failures.
+- All six required plant groups failed for their intended reasons; the first group exercised both cases. The service comparison and all other refusal branches of the changed function also received deletion plants. Every plant used the brief's saved-candidate fallback, `cmp` returned 0 for every restored file, and each restored test returned 0. `guard-sites.txt`, original plant logs and `proof.log` retain the evidence.
+- The unchanged-file comparison and `git diff --check` returned 0. `AGENTS.md` and `CLAUDE.md` remain byte-identical. The proposed change does not tick S2-T35 acceptance box 1. The lead still owes the single read of each new service, real-data replay for all three cases and their held expected values (memo section 5).
+- 48 affected test files passed, 1841 tests in their latest complete runs. The new round-trip file has 34 tests.
+
+Commands and real results follow; earlier nonzero results are retained. Log labels resolve under `.overnight/OUT/`.
+
+| Evidence label | Command | Exit | Last output line |
+|---|---|---|---|
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 21.11s |
+| `check-test_method_cache` | `uv run --locked python -m pytest custodian/tests/test_method_cache.py -q -p no:cacheprovider` | 0 | 9 passed in 2.32s |
+| `check-test_restricted_gis_service` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py -q -p no:cacheprovider` | 0 | 17 passed in 8.94s |
+| `check-test_restricted_expectation_guards` | `uv run --locked python -m pytest custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` | 1 | 1 failed, 82 passed in 29.28s |
+| `check-test_gis_boundaries_registered` | `uv run --locked python -m pytest custodian/tests/test_gis_boundaries_registered.py -q -p no:cacheprovider` | 0 | 7 passed in 1.27s |
+| `ruff-check` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `ruff-format-check` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `mypy` | `uv run --locked mypy` | 0 | Success: no issues found in 548 source files |
+| `docs` | `python3 scripts/check_docs.py` | 1 | checked 1472 text files, 186 Markdown files: 1 failure(s) |
+| `tree` | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+| `check-test_assembly_citations` | `uv run --locked python -m pytest custodian/tests/test_assembly_citations.py -q -p no:cacheprovider` | 0 | 12 passed in 0.70s |
+| `check-test_assembly_minwage` | `uv run --locked python -m pytest custodian/tests/test_assembly_minwage.py -q -p no:cacheprovider` | 0 | 4 passed in 0.69s |
+| `check-test_assembly_producers` | `uv run --locked python -m pytest custodian/tests/test_assembly_producers.py -q -p no:cacheprovider` | 0 | 43 passed in 27.97s |
+| `check-test_assembly_rows22b` | `uv run --locked python -m pytest custodian/tests/test_assembly_rows22b.py -q -p no:cacheprovider` | 0 | 1 passed in 1.12s |
+| `check-test_assembly_section10` | `uv run --locked python -m pytest custodian/tests/test_assembly_section10.py -q -p no:cacheprovider` | 0 | 44 passed in 3.80s |
+| `check-test_publicdata_registry` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py -q -p no:cacheprovider` | 1 | 1 failed, 82 passed in 67.67s (0:01:07) |
+| `check-test_registry_terms_record` | `uv run --locked python -m pytest custodian/tests/test_registry_terms_record.py -q -p no:cacheprovider` | 0 | 18 passed in 2.36s |
+| `check-test_s2_t19_registry` | `uv run --locked python -m pytest custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider` | 0 | 47 passed in 11.33s |
+| `check-test_citation_page_not_served` | `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -q -p no:cacheprovider` | 0 | 7 passed in 1.02s |
+| `check-test_source_completeness` | `uv run --locked python -m pytest custodian/tests/test_source_completeness.py -q -p no:cacheprovider` | 0 | 52 passed in 0.17s |
+| `check-test_assembly_section10_producers` | `uv run --locked python -m pytest custodian/tests/test_assembly_section10_producers.py -q -p no:cacheprovider` | 0 | 64 passed in 31.01s |
+| `check-test_restricted_expectation_guards` | `uv run --locked python -m pytest custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` | 0 | 83 passed in 30.65s |
+| `check-test_build_own_run` | `uv run --locked python -m pytest custodian/tests/test_build_own_run.py -q -p no:cacheprovider` | 0 | 76 passed in 12.04s |
+| `check-test_company_web_completeness` | `uv run --locked python -m pytest custodian/tests/test_company_web_completeness.py -q -p no:cacheprovider` | 0 | 11 passed in 3.90s |
+| `check-test_fc_register` | `uv run --locked python -m pytest custodian/tests/test_fc_register.py -q -p no:cacheprovider` | 0 | 33 passed in 5.15s |
+| `check-test_fc_register_inventory` | `uv run --locked python -m pytest custodian/tests/test_fc_register_inventory.py -q -p no:cacheprovider` | 0 | 11 passed in 2.04s |
+| `check-test_frame_muni_2025` | `uv run --locked python -m pytest custodian/tests/test_frame_muni_2025.py -q -p no:cacheprovider` | 0 | 23 passed in 1.65s |
+| `check-test_gatefix_evidence` | `uv run --locked python -m pytest custodian/tests/test_gatefix_evidence.py -q -p no:cacheprovider` | 0 | 15 passed in 0.68s |
+| `check-test_gis_paged` | `uv run --locked python -m pytest custodian/tests/test_gis_paged.py -q -p no:cacheprovider` | 0 | 20 passed in 3.03s |
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 22.11s |
+| `check-test_large_intake` | `uv run --locked python -m pytest custodian/tests/test_large_intake.py -q -p no:cacheprovider` | 0 | 73 passed in 4.29s |
+| `check-test_local_file_report` | `uv run --locked python -m pytest custodian/tests/test_local_file_report.py -q -p no:cacheprovider` | 0 | 6 passed in 1.89s |
+| `check-test_open_licence_commit_guard` | `uv run --locked python -m pytest custodian/tests/test_open_licence_commit_guard.py -q -p no:cacheprovider` | 0 | 5 passed in 0.80s |
+| `check-test_pinned_method_replays` | `uv run --locked python -m pytest custodian/tests/test_pinned_method_replays.py -q -p no:cacheprovider` | 0 | 14 passed in 6.22s |
+| `check-test_pinned_wilson` | `uv run --locked python -m pytest custodian/tests/test_pinned_wilson.py -q -p no:cacheprovider` | 0 | 40 passed in 19.55s |
+| `check-test_private_use_readers` | `uv run --locked python -m pytest custodian/tests/test_private_use_readers.py -q -p no:cacheprovider` | 0 | 40 passed in 0.43s |
+| `check-test_private_use_receipt` | `uv run --locked python -m pytest custodian/tests/test_private_use_receipt.py -q -p no:cacheprovider` | 0 | 24 passed in 0.07s |
+| `check-test_production_adapters` | `uv run --locked python -m pytest custodian/tests/test_production_adapters.py -q -p no:cacheprovider` | 0 | 17 passed in 1.08s |
+| `check-test_production_inventory` | `uv run --locked python -m pytest custodian/tests/test_production_inventory.py -q -p no:cacheprovider` | 0 | 28 passed in 0.31s |
+| `check-test_public_data_stage` | `uv run --locked python -m pytest custodian/tests/test_public_data_stage.py -q -p no:cacheprovider` | 0 | 13 passed in 0.85s |
+| `check-test_public_data_stage_survivors` | `uv run --locked python -m pytest custodian/tests/test_public_data_stage_survivors.py -q -p no:cacheprovider` | 0 | 6 passed in 0.18s |
+| `check-test_publicdata_behaviour` | `uv run --locked python -m pytest custodian/tests/test_publicdata_behaviour.py -q -p no:cacheprovider` | 0 | 48 passed in 8.53s |
+| `check-test_publicdata_buildings` | `uv run --locked python -m pytest custodian/tests/test_publicdata_buildings.py -q -p no:cacheprovider` | 0 | 87 passed in 21.88s |
+| `check-test_receipt_identity` | `uv run --locked python -m pytest custodian/tests/test_receipt_identity.py -q -p no:cacheprovider` | 0 | 42 passed in 0.52s |
+| `check-test_register_tables` | `uv run --locked python -m pytest custodian/tests/test_register_tables.py -q -p no:cacheprovider` | 0 | 283 passed in 17.33s |
+| `check-test_s2_t19_binding` | `uv run --locked python -m pytest custodian/tests/test_s2_t19_binding.py -q -p no:cacheprovider` | 0 | 21 passed in 1.02s |
+| `check-test_s2_t29_pages` | `uv run --locked python -m pytest custodian/tests/test_s2_t29_pages.py -q -p no:cacheprovider` | 0 | 37 passed in 3.53s |
+| `check-test_source_completeness_skipped_absence` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_skipped_absence.py -q -p no:cacheprovider` | 0 | 1 passed in 0.44s |
+| `check-test_source_completeness_survivors` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_survivors.py -q -p no:cacheprovider` | 0 | 58 passed in 0.10s |
+| `check-test_source_completeness_survivors_receipts` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_survivors_receipts.py -q -p no:cacheprovider` | 0 | 47 passed in 0.08s |
+| `check-test_terms_fingerprint` | `uv run --locked python -m pytest custodian/tests/test_terms_fingerprint.py -q -p no:cacheprovider` | 0 | 6 passed in 4.15s |
+| `check-test_private_use_reissue` | `uv run --locked python -m pytest scripts/tests/test_private_use_reissue.py -q -p no:cacheprovider` | 0 | 80 passed in 12.00s |
+| `check-test_registry_declarations_reissue` | `uv run --locked python -m pytest scripts/tests/test_registry_declarations_reissue.py -q -p no:cacheprovider` | 0 | 46 passed in 15.35s |
+| `check-test_publicdata_registry` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py -q -p no:cacheprovider` | 0 | 83 passed in 70.41s (0:01:10) |
+| `check-test_registry_tables_reissue` | `uv run --locked python -m pytest scripts/tests/test_registry_tables_reissue.py -q -p no:cacheprovider` | 0 | 46 passed in 12.23s |
+| `docs-final` | `python3 scripts/check_docs.py` | 0 | checked 1472 text files, 186 Markdown files: OK |
+| `ruff-check-final` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `ruff-format-final` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `check-test_stac_item_rows` | `uv run --locked python -m pytest scripts/tests/test_stac_item_rows.py -q -p no:cacheprovider` | 0 | 59 passed in 15.49s |
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 21.11s |
+| `check-test_gis_boundaries_registered` | `uv run --locked python -m pytest custodian/tests/test_gis_boundaries_registered.py -q -p no:cacheprovider` | 0 | 7 passed in 1.37s |
+| `plant-case-municipalities` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 1 | 1 failed in 0.61s |
+| `restore-case-municipalities` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 0 | 1 passed in 0.63s |
+| `plant-case-districts` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-DISTRICTS-gis_districts]' -q -p no:cacheprovider` | 1 | 1 failed in 0.68s |
+| `restore-case-districts` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-DISTRICTS-gis_districts]' -q -p no:cacheprovider` | 0 | 1 passed in 0.64s |
+| `plant-old-comparison` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay -q -p no:cacheprovider` | 1 | 3 failed in 1.15s |
+| `restore-old-comparison` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay -q -p no:cacheprovider` | 0 | 3 passed in 1.64s |
+| `plant-declaration` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 1 | 1 failed in 0.51s |
+| `restore-declaration` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 0 | 1 passed in 0.61s |
+| `plant-task-and-registry` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 1 | 1 failed in 0.40s |
+| `restore-task-and-registry` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 0 | 1 passed in 0.36s |
+| `plant-pack` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 1 | 1 failed in 0.38s |
+| `restore-pack` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 0 | 1 passed in 0.37s |
+| `plant-closed-list` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py::test_paged_layer_rows_state_their_layer_id -q -p no:cacheprovider` | 1 | 1 failed in 1.04s |
+| `restore-closed-list` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py::test_paged_layer_rows_state_their_layer_id -q -p no:cacheprovider` | 0 | 1 passed in 1.21s |
+| `plant-receipt-guard` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_written_receipt_refusals[bare-GIS-ZONES-gis_boundaries]' -q -p no:cacheprovider` | 1 | 1 failed in 0.73s |
+| `restore-receipt-guard` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_written_receipt_refusals[bare-GIS-ZONES-gis_boundaries]' -q -p no:cacheprovider` | 0 | 1 passed in 0.94s |
+| `plant-selector-shape-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors5 -q -p no:cacheprovider` | 1 | 1 failed, 6 deselected in 0.54s |
+| `restore-selector-shape-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors5 -q -p no:cacheprovider` | 0 | 1 passed, 6 deselected in 0.41s |
+| `plant-selector-format-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors4 -q -p no:cacheprovider` | 1 | 1 failed, 6 deselected in 0.55s |
+| `restore-selector-format-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors4 -q -p no:cacheprovider` | 0 | 1 passed, 6 deselected in 0.40s |
+| `plant-duplicate-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g4_duplicate_layer -q -p no:cacheprovider` | 1 | 1 failed in 0.53s |
+| `restore-duplicate-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g4_duplicate_layer -q -p no:cacheprovider` | 0 | 1 passed in 0.53s |
+| `plant-missing-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g3_missing_layer -q -p no:cacheprovider` | 1 | 1 failed in 0.58s |
+| `restore-missing-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g3_missing_layer -q -p no:cacheprovider` | 0 | 1 passed in 0.57s |
+| `handoff-ruff` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `handoff-format` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `handoff-mypy` | `uv run --locked mypy` | 0 | Success: no issues found in 548 source files |
+| `handoff-docs` | `python3 scripts/check_docs.py` | 0 | checked 1472 text files, 186 Markdown files: OK |
+| `handoff-tree` | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+Correction/additional verification: the final new test file additionally substitutes actual writer-produced invented bytes and URLs from another service under each correct key. Its run initially returned 1 (36 passed, 1 failed): the query-string property exceeded the unchanged 200 ms Hypothesis deadline while reparsing the whole registry twice per generated example. The test now loads the actual committed registry once outside the generator, varying only the query and retaining all receipt/snapshot validation, assertions, 15 examples and the deadline. This closes the cause by removing unrelated repeated I/O; no green rerun alone is used as closure. The corrected new-file run returned 0 with 37 passing tests. Original failure log: `.overnight/OUT/check-test_gis_case_round_trip-2.log`. The latest complete-file total is 1844 passed tests across 48 files, superseding the earlier count above. No unresolved random failure remains, and OPEN_ITEMS.md remains unchanged as required by this brief.
+
+| Additional evidence | Command | Exit | Last output line |
+|---|---|---|---|
+| `check-test_gis_case_round_trip-2.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 1 | 1 failed, 36 passed in 25.91s |
+| `check-test_gis_case_round_trip-3.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 37 passed in 23.32s |
+
+## Train S2-56 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T35 acceptance box 1 build and verdict | Commit `5006239f02a8` on base `d863a0936485`: the builder's patch `53c13ab6` (builder OpenAI gpt-6-astra via Codex at high effort) committed unchanged by the lead. Design: memo round 3, approved on the same bytes by Google Gemini 3.1 Pro and Moonshot Kimi K3 through Droid. Reader of the commit: Google Gemini 3.1 Pro through Droid APPROVED on a clean clone, return sha256 `f5e82c46f122`; its own plant (the query-string group of the receipt address removed) was red at `test_only_query_string_is_ignored` and green after the restore. The box is not ticked here: the lead-shell real-data step of the three GIS cases follows the merge. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-56` is based on main `d863a0936485` (pull request 221). Main is the first parent of the join; the join brings S2-T35 box 1 (`5006239f02a8`). File by file, all 16 changed files equal their approved blobs. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Move of train S2-56 onto main after train S2-55 merged (decision 0039) | Merge commit `a741e470` brings main `f30b17e41429a013cd1de4f0023186550370db27` (pull request 222) into `train/s2-56` at `6e65cf8a9ef738b951f7b1560c94e747e8c2f7b6`; merge base `d863a0936485aba0415286000702161644751de6`. Two files conflicted because both trains changed them. `PROGRESS.md`: both sides only append after the base's last line, so the result is main's file followed by this train's appended rows. `custodian/tests/test_citation_page_not_served.py`: keeps this train's added-rows block (the `expected_new_row` checks of the two new GIS rows) and adds main's citation-only locator lines (the `gis_locator` kind assertion). The merged tree `497265f6928cd11cefc0f6876bb6fb3dc613f17c` equals the tree of the resolution rehearsed before pull request 222 merged. Targeted run on the moved head: `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py custodian/tests/test_publicdata_registry.py custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider`, exit 0, 137 passed. The move changes a test file, so the moved head needs a new train confirmation by a maker other than the joiner, fresh hosted checks and a whole test with a fresh seed before merge. | Lead (Anthropic, Claude Opus 5.5) |
+
+
+## S2-T51LVL canonical imagery ladder — 2026-12-02
+
+Base commit: `f30b17e41429a013cd1de4f0023186550370db27`. Commit delivery uses
+the task patch fallback: staging exited 128 because the git index is read-only;
+the candidate patch, checksum, commit message and full command evidence are in
+`.overnight/OUT/`. No network, live source, operator root or release was used.
+Principal geospatial data engineer builder; strict-reviewer self-review persona.
+Different-maker review remains with the lead.
+
+The reader maps native levels by dimensionless resolution ratio to the canonical
+ladder and preserves its own refusal codes. The supervisor binds each date's
+returned levels and completion identity, passes its exact first metadata bytes
+and retrieval time to acquisition, and reports undeclared canonical levels.
+The release validator and operating safety controls are unchanged.
+Requirements: S2-T51 acceptance criterion 8; decision 0079 items 1, 3 and 6.
+
+Skills and equivalent brief rules: project-orientation reused existing fixtures;
+task-standards set the geospatial and strict-review personas; github-flow kept
+the task branch and supplied the read-only-index patch fallback; test-driven
+development recorded the six behaviour tests red before production changes;
+systematic debugging corrected new-test receipt/capture mocks; sanad-provenance
+bound bytes, digests and timestamps; dimensional-analysis kept metre-per-pixel
+resolutions separate from dimensionless ratios; property-based-testing generated
+canonical subsets; sharp-edges covered empty, duplicate, wrong-type and malformed
+metadata; spec-to-code-compliance matched activation/completeness wording;
+verification-before-completion and muhasabah-gate audit the actual evidence.
+
+Initial behaviour run: `uv run --locked python -m pytest
+custodian/tests/test_gis_snapshot_ladder.py -q -p no:cacheprovider`, exit 1,
+red at the reader refusal, return binding or exact refusal-code assertions;
+`.overnight/OUT/red-first.txt` records hashes and failure points. The first full
+regression run exited 1 (419 passed, four new-test failures); new-test corrections
+are recorded in `.overnight/OUT/changed-assertions.txt`. A focused intermediate
+run passed 13 tests, exit 0; expanded intermediate runs exited 1 for the new mock
+constructor error, then passed 25 tests, exit 0. No base assertion was removed.
+
+Required plants P1–P6: each baseline and restored run exited 0, each planted run
+exited 1 at its intended assertion; every restoration had `cmp` exit 0. P6 made
+both the new removed-level plant and existing all-dates test refuse incorrectly
+when only the level-set guard was deleted; the guard was restored unchanged.
+Additional isolated deletions cover native numbering, strict decrease, the cap,
+canonical uniqueness, metadata date/URL binding and completion identity; all
+failed their negative tests, then passed after byte-verified restoration.
+Commands, actual exits, traceback points and logs: `.overnight/OUT/proof.log`.
+All tests use invented metadata and geometry; no seed is used except Hypothesis'
+configured repository profile. Environment: provider none/default, UV_OFFLINE=1,
+TMPDIR under `.overnight/OUT/tmp`, repository locked dependencies.
+
+Final check exits are appended below after execution. The lead's diagnostic of
+eleven real services on the merged reader and the resumed lead-shell acquisition
+remain unproved and require the lead's live-service and operator-root access.
+
+Self-review added a red equal-cap case (exit 1, exact-code assertion) and moved
+cap cardinality validation before monotonicity; both guards remain. The focused
+ladder suite then passed 27 tests, exit 0. Final plants were repeated after this
+change with the same red/restored-green results. The existing completeness test
+also passed against the original HEAD reader/supervisor with the permitted
+canonical fixture, failed when only the base release level-set guard was deleted,
+and passed after restoration; candidate files were restored with `cmp` exit 0.
+The first full check pass before that correction was 436 passed, exit 0.
+
+Final checks (UV_OFFLINE=1; TMPDIR as above):
+
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py custodian/tests/test_gis_snapshot_ladder.py custodian/tests/test_snapshot_refusals.py custodian/tests/test_landmark_snapshots.py custodian/tests/test_public_snapshots.py -q -p no:cacheprovider` — exit 0; last line: 442 passed, 200 warnings in 133.30s (0:02:13)
+- `uv run --locked ruff check .` — exit 0; last line: All checks passed!
+- `uv run --locked ruff format --check .` — exit 0; last line: 1095 files already formatted
+- `uv run --locked mypy` — exit 0; last line: Success: no issues found in 549 source files
+- `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
+- `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
+
 ## Addition to the slice S2 gate record — 2026-12-02: entry E26, box S2-T20#8
 
 | | |
