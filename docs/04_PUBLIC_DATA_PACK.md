@@ -623,6 +623,17 @@ and one first-read record; it publishes no manifest, table or selection, and
 held bytes are freshly hashed before reuse. A narrower year selection records the
 excluded coverage and infers no concordance.
 
+The closed first-read configuration records dataset `doi:10.7910/DVN/T4CHWJ`
+(International Trade Data (HS, 92)), version "18", released
+`2026-04-22T16:48:45Z`, and dataset `doi:10.7910/DVN/3BAL1O`
+(Classifications Data), version "12", released `2026-05-04T18:04:13Z`,
+from the lead's publisher metadata reading of 2026-11-29. Per-file observed
+SHA-256, retrieval date and header rows record observations of the held copies,
+not publisher values; the publisher's MD5 and byte size remain separate.
+Row bounds stay pending because the publisher's metadata gives no row count
+for these plain CSV files. `source_version` and confirmation stay with
+decision 0064 item 22 (OI-309).
+
 #### Comtrade first-read source host (S2-T23)
 
 Comtrade first-read lead reading (2026-11-29): the lead's keyed acquisition requested only `comtradeapi.un.org`, the host of the committed first-read configuration; every answer came directly from that host. The acquisition client refuses any redirect and none occurred, so no redirect host is admitted.
