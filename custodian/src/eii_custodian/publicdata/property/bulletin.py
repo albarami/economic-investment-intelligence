@@ -200,6 +200,28 @@ def _sales_share_reason(row: Mapping[str, object]) -> str | None:
     """Classify shares exactly, without interpreting their unconfirmed meaning."""
     if all(row[field] is None for field in SALES_SHARE_FIELDS):
         return None
+    if row["number_of_shares_2400"] is None:
+        try:
+            share_area, area, share_value, value = (
+                read_measure(
+                    row[field], missing_forms=frozenset(), integral=False
+                ).number
+                for field in (
+                    "share_area",
+                    "area_square_meters",
+                    "share_value",
+                    "property_value",
+                )
+            )
+        except AdditionError:
+            return "share_fields_inconsistent"
+        if share_area is None or area is None or share_value is None or value is None:
+            return "share_fields_inconsistent"
+        if share_area == area and share_value == value and area > 0 and value > 0:
+            return None
+        if 0 < share_area < area and 0 < share_value < value:
+            return "partial_share_deal"
+        return "share_fields_inconsistent"
     # Compare like dimensions only: area {m2}, share count {1}, value {qar}.
     whole_values = (row["area_square_meters"], 2400, row["property_value"])
     pairs = []
