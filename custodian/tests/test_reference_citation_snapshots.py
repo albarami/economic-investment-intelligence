@@ -164,8 +164,10 @@ def test_lookup(key):
 )
 def test_lookup_refusal(change, reason):
     key = "ref_min_wage"
-    sibling = synthetic_sibling(key)
+    sibling = lookup(key)
+    assert sibling in rows()
     valid = (*(r for r in rows() if not r.key.startswith(key + "/page-")), sibling)
+    assert registry.citation_sibling(key, valid) == sibling
     if change == "missing":
         modified = valid[:-1]
     elif change == "duplicate":
@@ -379,7 +381,7 @@ def test_non_citation_file_control(tmp_path):
 def test_completeness(source, variant):
     p = parent(source)
     if source == "ref_min_wage":
-        sibling = synthetic_sibling(source)
+        sibling = lookup(source)
         expected = frozenset({sibling.key})
         components = assembly_sources.SOURCE_COMPONENTS
     else:
@@ -472,7 +474,7 @@ def test_series_parent_map():
     resolve = getattr(assembly_adapters, "series_sources", None)
     assert callable(resolve), "series parent pin is absent"
     p = parent("ref_min_wage")
-    sibling = synthetic_sibling(p.key)
+    sibling = lookup(p.key)
     assert resolve((p, sibling))[p.key] == p
     other = parent("gis_locator")
     changed = replace(other, key="SYN sibling")
@@ -594,7 +596,7 @@ def test_lookup_unknown_parent():
 
 
 def test_lookup_parent_missing():
-    sibling = synthetic_sibling("ref_min_wage")
+    sibling = lookup("ref_min_wage")
     function = getattr(registry, "citation_sibling", None)
     assert callable(function), "parent-to-sibling lookup is absent"
     with pytest.raises(registry.RegistryError, match=r"^sibling_mismatch$"):
@@ -608,7 +610,7 @@ def test_lookup_url_mutations():
     function = getattr(registry, "citation_sibling", None)
     assert callable(function), "parent-to-sibling lookup is absent"
     p = parent("ref_min_wage")
-    sibling = synthetic_sibling(p.key)
+    sibling = lookup(p.key)
 
     @given(st.text(alphabet="SYNabc", min_size=1, max_size=40))
     def check(suffix):
