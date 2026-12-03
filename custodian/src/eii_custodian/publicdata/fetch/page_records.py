@@ -61,6 +61,9 @@ METHOD = "page_records.parse_page_snapshot@v1"
 class PageError(ValueError):
     """Closed reason only; build adds the source ID without upstream diagnostics."""
 
+    capture_route: str
+    owner_choice: str
+
 
 def load_declaration(source: str, path: Path = REVIEW) -> dict[str, Any]:
     value = read_yaml(path)
@@ -263,7 +266,9 @@ def _obstacle(body: bytes) -> None:
         raise PageError("unavailable")
 
 
-def record_failure(cache: Path, entry: Entry, stamp: str, reason: str) -> None:
+def record_failure(
+    cache: Path, entry: Entry, stamp: str, reason: str | Exception
+) -> None:
     cache_directory(cache, entry)
     utc(stamp)
     side: dict[str, object] = {
@@ -271,15 +276,17 @@ def record_failure(cache: Path, entry: Entry, stamp: str, reason: str) -> None:
         "key": entry.key,
         "retrieved_utc": stamp,
     }
-    body = json.dumps(
-        {
-            "source_id": entry.source_id,
-            "attempted_utc": stamp,
-            "reason": reason,
-            "coverage": "NO_DATA",
-        },
-        sort_keys=True,
-    ).encode()
+    payload = {
+        "source_id": entry.source_id,
+        "attempted_utc": stamp,
+        "reason": str(reason),
+        "coverage": "NO_DATA",
+    }
+    for field in ("capture_route", "owner_choice"):
+        value = getattr(reason, field, None)
+        if value is not None:
+            payload[field] = value
+    body = json.dumps(payload, sort_keys=True).encode()
     publish_snapshot(cache / entry.key / "failures", "json", body, side)
 
 
@@ -320,25 +327,51 @@ def fetch_page(
     with page_transport(pin, browser=entry.source_id == "schools_private_directory"):
         response, failure = read_bounded(transport, sleep, entry.url)
     require_verified_chain(failure)
-    if failure is not None or response is None:
-        if entry.source_id != "schools_private_directory":
-            raise PageError(failure.check if failure else "access_failed")
+    from ..fc_register.acquire import eligible, obstacle
+
+    # Refused redirects remain terminal before obstacle classification.
+    if response is not None:
+        for url in (*response.hops, response.final_url):
+            if url not in review["reviewed_urls"] or not approve(url).ok:
+                raise PageError("blocked_host")
+            if pin is not None:
+                validate_pin(host_of(url), pin)
+    obstacle_reason = obstacle(response.body) if response is not None else None
+    reason = failure.check if failure else obstacle_reason
+    if reason or response is None:
+        status = (
+            int(failure.observed)
+            if failure and failure.observed in {"403", "429", "503"}
+            else None
+        )
+        if not eligible(
+            "http" if reason == "http_status" else reason or "access_failed", status
+        ):
+            exc = PageError(
+                "unavailable" if obstacle_reason else reason or "access_failed"
+            )
+            if obstacle_reason == "credentials":
+                exc.owner_choice = "setup_or_spend"
+                record_failure(cache, entry, stamp, exc)
+            raise exc
         if capture is None and pin is not None:
             try:
                 capture = load_capture(cache, entry.source_id, pin)
             except (PinError, SnapshotError) as exc:
-                record_failure(cache, entry, stamp, str(exc))
+                record_failure(cache, entry, stamp, exc)
                 raise PageError(str(exc)) from None
             except ValueError:
                 record_failure(cache, entry, stamp, "capture_evidence_missing")
                 raise PageError("capture_evidence_missing") from None
         if capture is None:
-            record_failure(cache, entry, stamp, "access_failed")
-            raise PageError("access_failed")
+            absent = PageError("access_failed")
+            absent.capture_route = "tried_absent"
+            record_failure(cache, entry, stamp, absent)
+            raise absent
         try:
             response, evidence = admit_capture(capture, entry.url)
         except (PinError, SnapshotError) as exc:
-            record_failure(cache, entry, stamp, str(exc))
+            record_failure(cache, entry, stamp, exc)
             raise PageError(str(exc)) from None
         except ValueError:
             record_failure(cache, entry, stamp, "capture_evidence_missing")

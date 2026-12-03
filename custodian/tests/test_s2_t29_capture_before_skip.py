@@ -1,0 +1,151 @@
+"""Capture-before-skip behaviours, with invented pages and local intake only."""
+
+import hashlib
+import json
+from dataclasses import replace
+
+import pytest
+from custodian.tests.test_fc_register_capture import pin
+from custodian.tests.test_s2_t29_live_shapes import declaration, entry
+from custodian.tests.test_s2_t29_pages import BODY, STAMP, page_entry, review
+
+from eii_custodian.publicdata.fetch import certificate_pins as certs
+from eii_custodian.publicdata.fetch.page_records import PageError, fetch_page
+from eii_custodian.publicdata.fetch.snapshots import read_snapshot
+from eii_custodian.publicdata.fetch.transport import Response, TransportFault
+
+SOURCE = "SYN-capture-page"
+URL = "https://www.data.gov.qa/syn-shape"
+BODY_V2 = b"<html><body><p>SYN captured page</p></body></html>"
+
+
+def prepared(tmp_path, monkeypatch, version, present):
+    p = replace(pin(), host="www.data.gov.qa")
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_acquire.load_pin", lambda *a: p
+    )
+    if version == 2:
+        dec = declaration("citation_snapshot", {}, [])
+        dec["pins"] = [{"host": p.host}]
+        row, body = entry(dec, SOURCE), BODY_V2
+    else:
+        row = replace(page_entry(), source_id=SOURCE, key=SOURCE, url=URL)
+        dec = review(row)
+        dec.update(url=URL, reviewed_urls=[URL])
+        body = BODY
+    if present:
+        folder = tmp_path / "intake" / SOURCE
+        folder.mkdir(parents=True)
+        (folder / "body.html").write_bytes(body)
+        (folder / "capture.json").write_text(
+            json.dumps(
+                dict(
+                    file="body.html",
+                    initial_url=URL,
+                    final_url=URL,
+                    hops=[],
+                    tool="SYN-browser",
+                    captured_utc=STAMP,
+                    sha256=hashlib.sha256(body).hexdigest(),
+                    intermediate_host=p.host,
+                    intermediate_sha256=p.sha256,
+                    tls_verified=True,
+                    access="visitor",
+                )
+            )
+        )
+    return row, dec, p, body
+
+
+def refused(url):
+    raise TransportFault("http", url, 403)
+
+
+def failure_record(tmp_path, row):
+    records = [
+        json.loads(p.read_bytes())
+        for p in (tmp_path / row.key / "failures").rglob("*.json")
+        if "attempted_utc" in json.loads(p.read_bytes())
+    ]
+    assert len(records) == 1
+    return records[0]
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_eligible_403_on_a_non_school_page_admits_the_capture(
+    tmp_path, monkeypatch, version
+):
+    row, dec, p, body = prepared(tmp_path, monkeypatch, version, True)
+    result = fetch_page(
+        row, refused, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+    )
+    payload = json.loads(result.body)
+    if version == 2:
+        item = payload["inputs"][0]
+        raw = read_snapshot(tmp_path / row.key / item["key"], item["identity"])
+    else:
+        raw = read_snapshot(tmp_path / row.key / "raw", payload["raw_identity"])
+    assert raw.body == body
+    assert not (tmp_path / row.key / "failures").exists()
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_absent_capture_records_tried_absent_and_the_source(
+    tmp_path, monkeypatch, version
+):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, version, False)
+    with pytest.raises(PageError, match="http_status|access_failed"):
+        fetch_page(
+            row,
+            refused,
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p,
+        )
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == ("http_status" if version == 2 else "access_failed")
+    assert record["capture_route"] == "tried_absent"
+    assert record["source_id"] == SOURCE
+    assert record["attempted_utc"] == STAMP
+
+
+@pytest.mark.parametrize("kind", ["declaration", "body"])
+def test_sign_in_lists_setup_or_spend_and_does_not_read(tmp_path, monkeypatch, kind):
+    dec = declaration(
+        "refusal",
+        {
+            "reason": "anonymous_access_not_approved",
+            "observed_utc": STAMP,
+            "decision": "SYN visitor-only",
+        },
+        [],
+    )
+    row = entry(dec, "suppliers_tawteen")
+    reason = "anonymous_access_not_approved"
+    if kind == "body":
+        from custodian.tests.test_s2_t29_live_shapes import embedded
+
+        dec, _, _ = embedded()
+        row = entry(dec)
+        reason = "unavailable"
+    calls = []
+
+    def send(url):
+        calls.append(url)
+        return Response(url, b"sign in", ())
+
+    from unittest.mock import patch
+
+    with patch.object(certs, "load_capture") as load:
+        with pytest.raises(PageError, match=reason):
+            fetch_page(
+                row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec
+            )
+        load.assert_not_called()
+    assert calls == ([] if kind == "declaration" else [URL])
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == reason
+    assert record["owner_choice"] == "setup_or_spend"
+    assert "capture_route" not in record

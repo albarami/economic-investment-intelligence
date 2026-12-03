@@ -2956,6 +2956,8 @@ Records points of the review, applied here:
 
 - ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
 
+- UPDATE (2026-12-04, S2L2-T29N19.b1): partial candidate implements public-page capture intake, including school and financial-centre routes, and owner-choice metadata; acceptance remains blocked by the old school failure-receipt identity assertion (PROGRESS.md, **S2L2-T29N19.b1 — blocked capture-before-skip candidate**). This does not establish live acquisition. Under ruling L-3661 items 1 to 3 and S2-T29's decision 0064 item 28 amendment, `wb_wdi`, `imf_weo` and `ilostat_qat` remain open for S2L2-T29N19.b2 after b1 merges. Box #19 stays open until both builds merge. The smallest unblock is a lead-approved reconciliation of the unchanged four-field receipt expectation with the required `capture_route` field, without adding a second receipt.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310

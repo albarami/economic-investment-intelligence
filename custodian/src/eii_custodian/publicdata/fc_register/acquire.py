@@ -114,7 +114,9 @@ def pages(
                     cache, "fc_register", pin, identity=expected, max_bytes=maximum
                 )
                 if capture is None:
-                    raise ShapeError("access_failed")
+                    absent = ShapeError("access_failed")
+                    setattr(absent, "capture_route", "tried_absent")
+                    raise absent
                 response, evidence = admit_capture(capture, URL, identity=expected)
                 checked_response(response, maximum)
                 body = response.body
