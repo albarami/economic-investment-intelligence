@@ -115,6 +115,9 @@ def test_every_admitted_registry_slot_reaches_assembly_whatever_terms(
     stored = read_object(tmp_path, "assembly/gis_property_singles.json")
     assert stored["tables"] == dict(expected)
     assert set(stored["source_chain"]) == admitted
+    for key in admitted:
+        assert stored["source_chain"][key]["terms_words"] == words
+        assert stored["source_chain"][key]["terms_read_on"] == read_on
     audit = read_object(tmp_path, "assembly/final_audit.json")
     assert {
         row["id"] for row in audit["completeness"] if row["state"] == "in use"
@@ -284,3 +287,43 @@ def test_absence_without_caveat_or_based_on_terms_still_fails_the_report(
     ]
     with pytest.raises(AssemblyError, match=r"^assembly_gate_pending$"):
         require_complete(state.audit)
+
+
+@pytest.mark.parametrize("read_on", ["2026-10-03", "pending"])
+def test_chain_keeps_each_receipts_terms_without_substitution(tmp_path, read_on):
+    own = entry(
+        source="invented_own",
+        terms_words="INVENTED reuse prohibited",
+        terms_read_on=read_on,
+    )
+    other = entry(
+        source="invented_other",
+        terms_words="INVENTED other terms",
+        terms_read_on="2026-09-02",
+    )
+    state = context(tmp_path, (own, other))
+    state.receipts = {row.key: receipt(row) for row in (own, other)}
+    state.table("pub_invented", [{"source_key": own.key}], [own.key])
+    state.record("invented_terms", {"tables": state.tables})
+    stored = read_object(tmp_path, "assembly/invented_terms.json")
+    assert stored["tables"] == {"pub_invented": [{"source_key": own.key}]}
+    assert state.table_sources["pub_invented"] == {own.key}
+    for row in (own, other):
+        chain = stored["source_chain"][row.key]
+        assert chain["terms_words"] == row.terms_words
+        assert chain["terms_read_on"] == row.terms_read_on
+        assert chain["retrieved_utc"] == "2026-11-17T00:00:00Z"
+
+
+def test_chain_missing_terms_keeps_existing_empty_field_behavior(tmp_path):
+    own = entry()
+    state = context(tmp_path, (own,))
+    state.receipts[own.key] = receipt(own)
+    del state.receipts[own.key]["terms_words"]
+    del state.receipts[own.key]["terms_read_on"]
+    state.record("invented_missing", {})
+    chain = read_object(tmp_path, "assembly/invented_missing.json")["source_chain"][
+        own.key
+    ]
+    assert chain["terms_words"] == ""
+    assert chain["terms_read_on"] == ""

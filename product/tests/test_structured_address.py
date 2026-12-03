@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_product.api.address_search import (
     AddressIndex,
@@ -264,3 +266,77 @@ def test_store_reader_refuses_seven_rows_before_result_selection():
         StoredAddressSearch("postgres", reader, lineage).search(
             AddressQuery("71", "802", "9")
         )
+
+
+def stored_search(lineage_changes, *, hits=True, missing=None):
+    from dataclasses import asdict
+
+    from eii_product.api.address_search import StoredAddressSearch
+
+    fields = {
+        "source_id",
+        "source_sha256",
+        "retrieved_on",
+        "licence_basis",
+        "decision_record",
+        "publisher",
+        "terms_words",
+    }
+    lineage = {key: value for key, value in asdict(row()).items() if key in fields}
+    lineage.update(lineage_changes)
+    if missing is not None:
+        del lineage[missing]
+    data = (
+        [("fea-invented-a", "71", "802", "9", None, Decimal("51.1"), Decimal("25.1"))]
+        if hits
+        else []
+    )
+    return StoredAddressSearch("embedded", lambda sql, bound: data, lineage).search(
+        AddressQuery("71", "802", "9")
+    )
+
+
+@pytest.mark.parametrize("read_on", ["2026-10-03", "pending"])
+@pytest.mark.parametrize("hits", [True, False])
+def test_stored_terms_date_preserved_even_without_hits(read_on, hits):
+    result = stored_search({"terms_read_on": read_on}, hits=hits)
+    assert result.status == ("found" if hits else "not-found")
+    assert all(candidate.terms_read_on == read_on for candidate in result.candidates)
+
+
+@pytest.mark.parametrize("read_on", ["bad-date", "2026-02-30", "", None, 17])
+@pytest.mark.parametrize("hits", [True, False])
+def test_stored_terms_date_refused_at_lineage_level(read_on, hits):
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        stored_search({"terms_read_on": read_on}, hits=hits)
+
+
+@pytest.mark.parametrize("extended", [False, True])
+@pytest.mark.parametrize("hits", [True, False])
+def test_stored_lineage_closed_on_both_shapes(extended, hits):
+    changes = {"terms_read_on": "2026-10-03"} if extended else {}
+    result = stored_search(changes, hits=hits)
+    assert result.status == ("found" if hits else "not-found")
+    if hits:
+        assert result.candidates[0].terms_read_on == (
+            "2026-10-03" if extended else "pending"
+        )
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        stored_search({**changes, "invented_extra": "invented"}, hits=hits)
+    for field in (
+        "source_id",
+        "source_sha256",
+        "retrieved_on",
+        "licence_basis",
+        "decision_record",
+        "publisher",
+        "terms_words",
+    ):
+        with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+            stored_search(changes, hits=hits, missing=field)
+
+
+@given(st.dates())
+def test_stored_terms_calendar_date_domain(read_on):
+    result = stored_search({"terms_read_on": read_on.isoformat()})
+    assert result.candidates[0].terms_read_on == read_on.isoformat()

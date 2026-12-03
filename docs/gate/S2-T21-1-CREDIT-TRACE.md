@@ -134,3 +134,17 @@ workflow is unavailable); verification-before-completion equivalent records
 the required actual exits in the return; strict-reviewer rejected API metadata
 as browser-display proof; muhasabah-gate retained the coverage and closure
 limits. No code or tests changed, so no TDD or guard plant is applicable.
+
+
+## S2-T21 terms handoff follow-up
+
+The S2 assembly handoff now preserves `terms_words` and `terms_read_on` from
+each selected source's own verified receipt in `Production.record`'s
+`source_chain`; `Production.table` retains the actual contributing child keys.
+The structured-address reader accepts the optional released `terms_read_on`
+and validates it before iterating results, including an empty result. Legacy
+lineage without that field retains `pending`. Document 03's `source_registry`
+row and DAT-85 now require both released fields. These changes update the
+missing-field observations above; they provide no final release serialization,
+mounted transport integration or visible source credit. S2-T21 box one remains
+open; the S3 ownership and selected-release coverage limits above still apply.

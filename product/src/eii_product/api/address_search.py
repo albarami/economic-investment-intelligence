@@ -200,8 +200,14 @@ class StoredAddressSearch:
             "publisher",
             "terms_words",
         }
-        if set(self.lineage) != expected:
+        if set(self.lineage) not in (expected, expected | {"terms_read_on"}):
             raise AddressRefusal("release_lineage_refused")
+        terms_read_on = self.lineage.get("terms_read_on", "pending")
+        try:
+            if terms_read_on != "pending":
+                date.fromisoformat(terms_read_on)
+        except (ValueError, TypeError):
+            raise AddressRefusal("release_lineage_refused") from None
         for value in values:
             if (
                 len(value) != 7

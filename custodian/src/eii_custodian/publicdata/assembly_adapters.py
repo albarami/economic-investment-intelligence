@@ -189,6 +189,8 @@ class Production:
             "retrieved_utc",
             "sha256",
             "fetch_url",
+            "terms_words",
+            "terms_read_on",
         )
         chain = {
             key: {
