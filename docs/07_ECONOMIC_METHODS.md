@@ -1713,7 +1713,7 @@ restaurant mean monthly equivalent = 31,579 / 12 = 2,631.583..., shown as QAR 2,
 
 **Purpose.** Show the median sale price per square metre for a district and year, always with the deal count.
 
-For `prop_sales`, ruling L-1724 item 1 admits whole-property deals only (all three share fields null, or `share_value == property_value`, `share_area == area_square_meters` and `number_of_shares_2400 == 2400`, exactly); `partial_share_deal` and `share_fields_inconsistent` rows are counted exclusions, never priced, and prices read only `property_value` and `area_square_meters`.
+For `prop_sales`, ruling L-1724 item 1 admits whole-property deals only (all three share fields null; or `share_value == property_value`, `share_area == area_square_meters` and `number_of_shares_2400 == 2400`, exactly; or, under decision 0148, `number_of_shares_2400` null with `share_area == area_square_meters` and `share_value == property_value`, exactly, both positive); `partial_share_deal` and `share_fields_inconsistent` rows are counted exclusions, never priced, and prices read only `property_value` and `area_square_meters`.
 
 **Inputs.** Transaction rows of the Ministry of Justice weekly real-estate sales bulletin (Qatar Open Data Portal, CC BY, retrieved 2026-11-11), after the district crosswalk has matched the name. The English property-type field is not used. The release table is `pub_property_sale`. Rows that do not match the crosswalk are excluded, never guessed.
 
@@ -3246,7 +3246,7 @@ a candidate missing a criterion, with a withheld figure, or with an open median 
 
 ### C41 Property price measures
 
-For `prop_sales`, ruling L-1724 item 1 admits whole-property deals only (all three share fields null, or `share_value == property_value`, `share_area == area_square_meters` and `number_of_shares_2400 == 2400`, exactly); `partial_share_deal` and `share_fields_inconsistent` rows are counted exclusions, never priced, and prices read only `property_value` and `area_square_meters`.
+For `prop_sales`, ruling L-1724 item 1 admits whole-property deals only (all three share fields null; or `share_value == property_value`, `share_area == area_square_meters` and `number_of_shares_2400 == 2400`, exactly; or, under decision 0148, `number_of_shares_2400` null with `share_area == area_square_meters` and `share_value == property_value`, exactly, both positive); `partial_share_deal` and `share_fields_inconsistent` rows are counted exclusions, never priced, and prices read only `property_value` and `area_square_meters`.
 
 **Purpose.** From the property sales bulletins of the Justice Ministry and the banks' credit by economic activity, show the price per square foot by district, use and quarter with deal counts and values, the guide land price against the recorded deal price, affordability against pay, and bank credit by sector against the sector's growth, with forecasts only through C30; and, beside the prices, how near a planned station is (journeys D2 and D5; decision 0023 items 3 and 8).
 
