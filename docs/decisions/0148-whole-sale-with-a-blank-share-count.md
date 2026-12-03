@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted, 2026-12-03, option A, by the advisor under the owner's delegation of 2026-12-02, with the observer's written conditional concurrence (dispositions of 2026-12-03, 05:35, 07:54, 09:04 and 12:25 Doha), whose three conditions are met; option B is not taken. Proposed by the lead on 2026-12-01 for slice S2 task S2-T17 (amendment A8, card C41) and task S2-T09 (card C14); reviewed by two makers other than the lead on the same revision. The whole-deal and partial-deal limits of items 1 to 5 stand as written; acceptance changes nothing else, and decision 0141 keeps its own replay condition under **Consequences**. |
+| Status | Accepted, 2026-12-03, option A, on exactly the reviewed text of this record at 7d9f19cb, by the advisor under the owner's delegation of 2026-12-02 to decide and approve, with the observer's written conditional concurrence (dispositions of 2026-12-03, 05:35, 07:54, 09:04 and 12:25 Doha), whose three conditions are met; option B is not taken. Proposed by the lead on 2026-12-01 for slice S2 task S2-T17 (amendment A8, card C41) and task S2-T09 (card C14). The whole-deal and partial-deal limits of items 1 to 5 stand as written. Decision 0149 is not changed by this acceptance. This is the decision's disposition: it is not a merge and ticks no acceptance box. The acceptance is recorded through a documents-only change that reuses the classifier, its tests and the document 07 restatement of the reviewed code head 82e22610 unchanged. |
 | Date | 2026-12-01 |
 | Owner | The owner |
 | Amends | On option A only: document 07, the whole-deal paragraphs of **C14 Sale price per square metre** and **C41 Property price measures**; the `prop_sales` share classifier and its tests. On option B: nothing. |
