@@ -121,3 +121,16 @@ def test_count_missing(answer: Mapping[str, object] | None) -> None:
     arguments = control()
     arguments["count_answer"] = answer
     assert check(arguments) == "count_missing"
+
+
+def test_selector_equal_value_different_type() -> None:
+    arguments = control()
+    arguments["count_selectors"]["period"] = 2042
+    arguments["data_selectors"]["period"] = 2042.0
+    assert (
+        arguments["count_selectors"]["period"] == arguments["data_selectors"]["period"]
+    )
+    assert check(arguments) == "selector_mismatch"
+
+    arguments["data_selectors"]["period"] = 2042
+    assert check(arguments) == "consistent_below_cap"
