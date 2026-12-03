@@ -96,7 +96,7 @@ def check_workflow(text: str, uv_version: str, python_series: str) -> list[str]:
         problems.append("workflow: permissions are not exactly contents read")
     if len(re.findall(r"(?m)^\s*permissions:", text)) != 1:
         problems.append("workflow: expected exactly one permissions block")
-    if "timeout-minutes:" not in text:
+    if not re.search(r"(?m)^    timeout-minutes:[ \t]*\S+[^\n]*$", text):
         problems.append("workflow: no timeout-minutes")
     for value in re.findall(r"(?m)^\s*(?:- )?uses:\s*(\S+)", text):
         if not PIN_RE.match(value):
