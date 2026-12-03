@@ -31964,6 +31964,76 @@ sources:
     reconciliation: none
     skip_reason: ''
     extension: html
+  - key: showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    source_id: showcase_visit_qatar
+    slug: ''
+    kind: public_page
+    title_en: Venue citation page
+    publisher: Visit Qatar / Qatar Tourism
+    licence_id: not_stated
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: visitqatar.com
+    url: https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    landing_url: https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    terms_url: https://visitqatar.com/intl-en/legal/terms-and-conditions
+    terms_words: reproduce any Content from our Website(s) without our express written permission,
+    terms_read_on: '2026-12-01'
+    basis_note: The publisher's published conditions are recorded as read and are not an unrestricted licence.
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    period_first: ''
+    period_last: ''
+    period_field: ''
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+  - key: showcase_place_vendome/page-e3d379e46455b0a40eb815bd0ca521530378fbb3de79facd8ddeb8971a7cfd81
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    source_id: showcase_place_vendome
+    slug: ''
+    kind: public_page
+    title_en: Venue citation page
+    publisher: Place Vendôme / United Developers
+    licence_id: not_stated
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: placevendomeqatar.com
+    url: https://placevendomeqatar.com/dine/category/restaurants
+    landing_url: https://placevendomeqatar.com/dine/category/restaurants
+    terms_url: https://placevendomeqatar.com/terms
+    terms_words: 'The material may not be copied, modified, reproduced, downloaded or distributed in any way, in whole or in part, without the express prior written permission of Place Vendôme,'
+    terms_read_on: '2026-12-01'
+    basis_note: The publisher's published conditions are recorded as read and are not an unrestricted licence.
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    period_first: ''
+    period_last: ''
+    period_field: ''
+    reconciliation: none
+    skip_reason: ''
+    extension: html
 
 forecast_series:
   - key: licence_issues
