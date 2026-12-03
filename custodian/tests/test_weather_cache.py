@@ -196,7 +196,7 @@ def test_weather_host_is_allow_listed():
 
 
 def test_pack_attribution_row_is_the_weather_constant():
-    """The pack's weather attribution row carries the emitted constant verbatim."""
+    """The pack's weather attribution row carries the emitted constant exactly."""
     root = repository_root(Path(__file__))
     pack = (root / "docs" / "04_PUBLIC_DATA_PACK.md").read_text(encoding="utf-8")
     lines = pack.splitlines()
@@ -216,5 +216,7 @@ def test_pack_attribution_row_is_the_weather_constant():
     ]
     assert len(matches) == 1
     row = matches[0]
-    assert ATTRIBUTION in row
     assert "recorded at the first fetch" not in row
+    assert row.split("|")[3].strip() == (
+        '"' + ATTRIBUTION + ' Retrieved {date}. Licensed under CC BY 4.0."'
+    )
