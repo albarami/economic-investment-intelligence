@@ -242,6 +242,7 @@ ATLAS_DICTIONARY_NOTE = (
     "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9. Exact words: "
     "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
     "ISO 3166-1 alpha-3 codes."
+    " https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
 )
 
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.

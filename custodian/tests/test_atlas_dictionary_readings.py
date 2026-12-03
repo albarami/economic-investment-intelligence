@@ -76,3 +76,68 @@ def test_missing_coverage_is_recorded_as_not_stated():
 def test_dictionary_readings_leave_activation_off():
     assert readings()["sources"]["atlas_complexity"]["activation"] is False
     assert load_config().confirmed is False
+
+
+def test_country_dictionary_page_is_the_pinned_first_read_file():
+    record = readings()["sources"]["atlas_complexity"]
+    page = next(
+        (page for page in record["pages"] if page["id"] == "atlas_country_dictionary"),
+        None,
+    )
+    assert page is not None
+    entry = next(
+        (
+            item
+            for item in load_config().first_read_files
+            if item.name == "location_country.csv" and item.role == "country_dictionary"
+        ),
+        None,
+    )
+    assert entry is not None
+    assert page["url"] == entry.url
+    assert page["body_sha256"] == entry.observed_sha256
+    assert page["read_on"] == entry.retrieved_on
+    assert page["status"] == 200
+    assert page["complete_body"] is True
+    assert page["reading"] == "read"
+    assert page["sentences"][0].split(",") == list(entry.observed_header)
+
+
+def test_qatar_key_quotes_one_dictionary_row():
+    record = readings()["sources"]["atlas_complexity"]
+    page = next(
+        (page for page in record["pages"] if page["id"] == "atlas_country_dictionary"),
+        None,
+    )
+    assert page is not None
+    fact = record["facts"].get("qatar_country_key")
+    assert fact is not None
+    assert len(page["sentences"]) == 2
+    rows = [
+        sentence
+        for sentence in page["sentences"][1:]
+        if sentence.split(",")[2] == "Qatar"
+    ]
+    assert len(rows) == 1
+    row = rows[0]
+    fields = row.split(",")
+    assert fact["page"] == "atlas_country_dictionary"
+    assert fact["sentence"] == row
+    assert fact["value"] == (
+        f"Qatar: country_id {fields[0]}, country_iso3_code {fields[1]}"
+    )
+    assert len(fields) == len(page["sentences"][0].split(","))
+
+
+def test_country_key_leaves_activation_coverage_and_measure_open():
+    record = readings()["sources"]["atlas_complexity"]
+    assert record["activation"] is False
+    assert load_config().confirmed is False
+    assert load_config().qatar_key == ""
+    assert (
+        "The publisher's country dictionary gives one Qatar row; its country_id and "
+        "country_iso3_code are the Qatar country key. Rows, members, version selections, "
+        "digits, exact byte bounds and the native finished-measure schema remain "
+        "unverified, and activation stays off."
+    ) in record["pending"]
+    assert PENDING in record["pending"]
