@@ -7752,3 +7752,17 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - NEEDED: keep open until the lead observes a timed-out install step fail visibly or two weeks pass without another hang, whichever comes first.
 - OBSERVED AGAIN (2026-12-03): the `web-unit` leg hung about 150 minutes (05:28 to 07:58 UTC) at `Install bubblewrap and AppArmor profiles` and was cancelled on a head predating the step timeout (its `ci.yml` has no step `timeout-minutes`, while main has 15); this second hang is not a visibly timed-out failure, closes nothing and restarts the two-week alternative from 3 December, so 17 December 2026 is the earliest date it can be met.
 - CARRY (2026-12-03): proposed in decision 0151 to S3-T11; open until that record is accepted and merged; the closing check above is unchanged.
+
+## OI-437 — S2-T21 credit trace: scope line names only two test files
+
+- TYPE: OPEN — non-blocking records finding of the independent read of the S2-T21 box 1 credit trace, recorded 2026-12-03.
+- FINDING: the scope line of `docs/gate/S2-T21-1-CREDIT-TRACE.md` says the change holds only the two test files of its base, while the change also holds the note itself.
+- OWNER: the lead. Due with the next S2 records change.
+- CLOSE WHEN: the scope line names the two test files of the base and the note itself, read by a maker other than the writer.
+
+## OI-438 — S2-T21 credit trace: the parcels row should name its missing mounted consumer
+
+- TYPE: OPEN — non-blocking records finding of the same read, recorded 2026-12-03.
+- FINDING: the `gis_parcels` row of `docs/gate/S2-T21-1-CREDIT-TRACE.md` should name its missing mounted consumer in the web application entry, as the other rows do.
+- OWNER: the lead. Due with the next S2 records change.
+- CLOSE WHEN: the row names the missing mounted consumer, read by a maker other than the writer.
