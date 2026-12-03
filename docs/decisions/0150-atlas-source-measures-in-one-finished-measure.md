@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-03 |
+| Status | Accepted, 2026-12-03, option B, by the advisor and the observer under the owner's delegation of 2026-12-02 (the observer's written disposition of 2026-12-03, 05:35 Doha); options A and C are not taken; acceptance authorises only the later documents change to document 03 named in **Consequences**; Atlas stays inactive (`confirmed: false` and `publisher_mapping: pending` remain), `global_market_share` stays withheld until a unit reading exists, and the C46 comparator gap stays open; a reader of another maker approved the proposal on 2026-12-03; proposed 2026-12-03 |
 | Date | 2026-12-03 |
 | Owner | The owner |
 | Amends | Nothing until accepted. Every option would amend document 03 section "Gravity and Atlas columns and source chain (S2-T25)". Option A would clarify the source-column binding in the release-table rows `pub_atlas_country_product_year` and `pub_atlas_country_partner_product_year`; option B would add measure identity to their grains and keys; option C would replace those rows with source-measure-specific table rows. |
