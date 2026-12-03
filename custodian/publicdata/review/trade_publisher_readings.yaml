@@ -206,6 +206,24 @@ sources:
       body_sha256: 741847197c7f54910983e3b9c4d674de980c0b5d4ddd2144416de2d9c8456e58
       reading: http_error
       sentences: []
+    - id: gravity_documentation
+      url: https://www.cepii.fr/DATA_DOWNLOAD/gravity/doc/Gravity_documentation.pdf
+      read_on: '2026-11-29'
+      status: 200
+      complete_body: true
+      body_sha256: 98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53
+      reading: read
+      sentences:
+      - in the first revision of the SITC product nomenclature
+      - which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country
+      - associates each country_id with the corresponding ISO3 country codes
+      - population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral
+      - All final distance measures are rounded to the nearest km.
+      - GDP (current thousands US$)
+      - 'gdp: GDP, in current thousands US$ (source WDI / Barbieri), unilateral'
+      - current thousands US$
+      - when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations
+      - Some countries are missing from Geodist and therefore have missing values for the corresponding variables.
     facts:
       licence:
         confirmed: true
@@ -217,9 +235,28 @@ sources:
         value: no registration, no key, no paid tier; free direct download under Etalab 2.0
         page: gravity
         sentence: Download
+      country_id_scheme:
+        confirmed: true
+        value: associates each country_id with the corresponding ISO3 country codes
+        page: gravity_documentation
+        sentence: associates each country_id with the corresponding ISO3 country codes
+      distance_unit:
+        confirmed: true
+        value: population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral
+        page: gravity_documentation
+        sentence: population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral
+      gdp_unit:
+        confirmed: true
+        value: current thousands US$
+        page: gravity_documentation
+        sentence: current thousands US$
+      missing_country:
+        confirmed: true
+        value: when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations
+        page: gravity_documentation
+        sentence: when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations
     pending:
-    - Country keys, units, coverage, schema, rows, members, year selection, digits and exact
-      bounds remain unverified.
+    - The HS revision is an absence (no publisher sentence states one). The Qatar row is observed in the lead's shell and is not a publisher sentence. The publisher does not name a missing-cell token. Schema, rows, members, year selection, digits and exact bounds remain unverified.
     - Document 04's former presentation.asp URL returned HTTP 404 on 2026-11-21; the live
       bdd_modele_item.asp page above supersedes it for access, version and licence.
     activation: false

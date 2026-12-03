@@ -55,7 +55,7 @@ measures:
   signed: false
   missing:
   - ''
-  unit: current thousands of US dollars
+  unit: current thousands US$
   exponent: nonnegative
 - name: gdp_destination
   total_digits: 14
@@ -63,7 +63,7 @@ measures:
   signed: false
   missing:
   - ''
-  unit: current thousands of US dollars
+  unit: current thousands US$
   exponent: nonnegative
 members:
 - name: Countries_V202211.csv

@@ -2954,6 +2954,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-11-20, S2-P18 publisher readings): LEFT OPEN. The current brief explicitly authorizes publisher-page GETs, superseding the earlier package no-network disposition above. Eight independent source records now retain page/error hashes, exact used sentences and pending technical fields in `custodian/publicdata/review/trade_publisher_readings.yaml`; successfully read metadata hosts have PUB-03 plants. No exact archive/member/row bound is invented from a rounded MB label. The live build record, other-six-row inventory and actual receipts cannot be supplied without the lead's live run. Source-record/host checks: initial red exit 1 (21 failed, 1 passed); implemented green exit 0 (22 passed), seed 7359124608. This is partial metadata evidence, not closure of OI-309 or of any live acceptance box.
 
+- ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
