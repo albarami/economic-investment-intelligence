@@ -6,6 +6,7 @@ import json
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import cast
 from urllib.parse import quote
 
 from eii_custodian.publicdata.fetch.allowlist import approve_closed, canonical_https
@@ -328,6 +329,85 @@ def activation_check(
     if "product" in policy.subdivision_fields and not _chapter_mapping_ready(policy):
         return "chapter_products_pending"
     return None
+
+
+COMPLETENESS_SELECTORS = (
+    "type",
+    "frequency",
+    "classification",
+    "period",
+    "reporter",
+    "commodity",
+    "flow",
+    "partner",
+    "second_partner",
+    "customs",
+    "transport_mode",
+    "aggregation",
+    "breakdown",
+)
+COMPLETENESS_REFUSALS = (
+    "cap_unknown",
+    "count_missing",
+    "count_ambiguous",
+    "selector_mismatch",
+    "vintage_mismatch",
+    "count_at_cap",
+    "data_capped",
+    "record_count_mismatch",
+)
+CONSISTENT_BELOW_CAP = "consistent_below_cap"
+
+
+def selection_completeness(
+    *,
+    tier_limit: int | None,
+    max_records: int | None,
+    count_answer: Mapping[str, object] | None,
+    count_selectors: Mapping[str, object],
+    data_selectors: Mapping[str, object],
+    count_run: str,
+    data_run: str,
+    count_marker: str | None,
+    data_marker: str | None,
+    count_first: bool,
+    data_record_count: int,
+) -> str:
+    """A passing pair is consistent below the cap, never complete.
+
+    The caller supplies tier_limit from the held subscriptions page: None when
+    that page states no per-call limit for the key's tier. All counts and limits
+    have units of records for one selection and call (decision 0149, Option A).
+    """
+    if tier_limit is None:
+        return "cap_unknown"
+    cap = min(max_records, tier_limit) if max_records is not None else tier_limit
+    if count_answer is None or type(count_answer.get("count")) is not int:
+        return "count_missing"
+    if sum(key.casefold() == "count" for key in count_answer) > 1:
+        return "count_ambiguous"
+    if any(
+        (name in count_selectors) != (name in data_selectors)
+        or type(count_selectors.get(name)) is not type(data_selectors.get(name))
+        or count_selectors.get(name) != data_selectors.get(name)
+        for name in COMPLETENESS_SELECTORS
+    ):
+        return "selector_mismatch"
+    if (
+        count_run != data_run
+        or (count_marker is None) != (data_marker is None)
+        or count_marker != data_marker
+        or (count_marker is None and data_marker is None and not count_first)
+    ):
+        return "vintage_mismatch"
+    count = cast(int, count_answer["count"])
+    if count >= cap:
+        return "count_at_cap"
+    if data_record_count == cap:
+        return "data_capped"
+    if data_record_count != count:
+        return "record_count_mismatch"
+    return CONSISTENT_BELOW_CAP
 
 
 def _chapter_mapping_ready(policy: Policy) -> bool:

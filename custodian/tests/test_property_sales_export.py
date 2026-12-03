@@ -231,6 +231,61 @@ def _whole(**overrides: object) -> dict[str, object]:
     )
 
 
+def test_blank_share_count_with_whole_area_and_value_is_whole() -> None:
+    result = sales_export_rows([_export(share_area=100, share_value=100000), _export()])
+    assert len(result.rows) == 2
+    assert result.blocked == ()
+    assert all(not set(SALES_SHARE_FIELDS) & row.keys() for row in result.rows)
+
+
+def test_blank_share_count_with_both_shares_lower_is_partial() -> None:
+    result = sales_export_rows([_export(share_area=50, share_value=50000), _export()])
+    assert len(result.rows) == 1
+    assert [(c.reason, c.count) for c in result.blocked] == [("partial_share_deal", 1)]
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"share_area": 100, "share_value": 50000},
+        {"share_area": 50, "share_value": 100000},
+        {"share_area": 100, "share_value": 100001},
+        {"share_area": 101, "share_value": 100000},
+        {"share_area": None, "share_value": 100000},
+        {"share_area": 100, "share_value": None},
+        {"share_area": 0, "share_value": 100000},
+        {"share_area": 100, "share_value": 0},
+        {"share_area": -1, "share_value": 50000},
+        {"share_area": 50, "share_value": -1},
+        {"area_square_meters": 0, "share_area": 0, "share_value": 100000},
+        {"property_value": 0, "share_area": 100, "share_value": 0},
+        {"share_area": 100, "share_value": Decimal("99999.999999999999999999999999")},
+    ],
+)
+def test_blank_share_count_other_patterns_stay_inconsistent(
+    changes: dict[str, object],
+) -> None:
+    result = sales_export_rows([_export(**changes), _export()])
+    assert len(result.rows) == 1
+    assert [(c.reason, c.count) for c in result.blocked] == [
+        ("share_fields_inconsistent", 1)
+    ]
+
+
+def test_present_share_count_keeps_the_present_rule() -> None:
+    result = sales_export_rows(
+        [
+            _whole(number_of_shares_2400=2400, share_area=100, share_value=100000),
+            _whole(number_of_shares_2400=1200, share_area=100, share_value=100000),
+            _whole(number_of_shares_2400=0),
+        ]
+    )
+    assert len(result.rows) == 1
+    assert [(c.reason, c.count) for c in result.blocked] == [
+        ("share_fields_inconsistent", 2)
+    ]
+
+
 def test_whole_and_null_rows_keep_only_whole_price_and_area() -> None:
     result = sales_export_rows([_whole(), _export()])
     assert len(result.rows) == 2
@@ -389,6 +444,15 @@ def test_share_triples_partition_every_row_without_leaking_fields(triples) -> No
         ]
         if all(value is None for value in ratios) or ratios == [1, 1, 1]:
             expected.append(row)
+        elif ratios[1] is None:
+            if ratios[0] == 1 and ratios[2] == 1:
+                expected.append(row)
+            elif all(
+                value is not None and 0 < value < 1 for value in (ratios[0], ratios[2])
+            ):
+                counts["partial_share_deal"] += 1
+            else:
+                counts["share_fields_inconsistent"] += 1
         elif all(value is not None and 0 < value < 1 for value in ratios):
             counts["partial_share_deal"] += 1
         else:
