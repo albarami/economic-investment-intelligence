@@ -5878,7 +5878,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 ## OI-323 — The dev-server entry transform exceeded a single request timeout
 
 - ID: OI-323
-- TYPE: OPEN, cause fixed locally; independent confirmation and merged-result evidence pending.
+- TYPE: CLOSED, local result confirmed by another maker in the S2-6 ledger, with the lead's hosted and exact-merge evidence supplied.
 - RAISED BY: S2-T42, from the lead's TRAIN-S2-5.head1 failure record of 2026-11-19 (also identified there as proposed item PO-S2-115).
 - CONCERNS: `web/scripts/check-dev-server.mjs`, `web/scripts/tests/check-dev-server.node-test.mjs`; AGENTS.md rules 36, 37 and 39.
 - EVIDENCE: `.overnight/IN/HEAD1-FAILURE.md` records whole-test exit 1, 11662 passed and one failed, with `real shell starts` reporting an internal TIMEOUT under load. At base `55657e59d80098d9860d3a8463431cd33bdf45a7`, `run` fetches the entry once through `httpGet` with `REQUEST_TIMEOUT_MS` and no `isNotYet` catch; `poll` handles those transient errors for the page only. The injected-clock regression leaves that production code unchanged and reproduces `FAIL internal-error: TIMEOUT: timed out` (one failed test, exit 1, `.overnight/tmp/red.log`).
@@ -5886,6 +5886,7 @@ file-level preservation evidence are in `.overnight/join-checks.jsonl` and
 - FIX: S2-T42 runs both requests through the same polling function and startup deadline, bounds requests and pauses by the remaining startup and outer budgets, retries only the existing not-yet errors, and names the entry URL on startup expiry. Virtual-clock plants cover delayed success, a never-answering entry, immediate 404 and wrong-content-type failures, other errors, shared-budget expiry and the outer bound. Four temporary source violations each produce exit 1 and are removed; commands and final checks are appended in PROGRESS.md under S2-T42.
 - NEEDED: Another maker confirms the task's local result; the lead supplies the hosted and exact-merge whole-test evidence before recording closure. A green rerun alone does not close this random failure. OI-323 follows the highest ID on the brief's supplied base; local main/origin tracking refs are older, and the lead may renumber at the join if needed.
 - NEEDED BY: S2-T42 review and the slice S2 gate.
+- CLOSED BY: PROGRESS.md, **MERGE TRAIN S2-6 — Slice S2: task log**, records another-maker APPROVED confirmation and the lead's whole test with seed 3601468863, exit 0, at WORK `0b91f66d`, which differs from the pull request head only in OPEN_ITEMS.md, PROGRESS.md and TASKS.md (the train's evidence ledger commit `05f4efc6`); the six required hosted checks passed on head `05f4efc6`, whose tree equals the tree of merge commit `aded6a4f71415fb383fb4f83e8b70094b0eeeb9a`.
 
 
 ## OI-340 — The tender host requires one scoped RSA-key-exchange TLS suite
