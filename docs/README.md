@@ -180,6 +180,7 @@
 | [0148](decisions/0148-whole-sale-with-a-blank-share-count.md) | A `prop_sales` row whose share count is blank while its share area and share value both equal the whole property's: option A, it counts as a whole-property deal (and as a partial deal when both are strictly lower), restoring the C41 quarterly history and the C14 medians of 2024 and 2025; option B, the present rule stays | Proposed 2026-12-01; the owner decides |
 | [0149](decisions/0149-comtrade-selection-completeness-test.md) | Completeness evidence for one Comtrade selection: option A, matched count-only and data requests below CAP with named refusals; option B, a provider-documented truncation field if documented; no activation or box closure | Accepted 2026-12-03, option A |
 | [0150](decisions/0150-atlas-source-measures-in-one-finished-measure.md) | Atlas source measure columns in one finished measure: configured export-only binding, measure-keyed rows, or separate tables; option B accepted, without activation | Accepted, 2026-12-03, option B |
+| [0151](decisions/0151-oi-436-carried-to-s3-t11.md) | Carry OI-436 to S3-T11 with its owner, evidence and unchanged closing check, listed as carried at the S2 gate and never as closed | Proposed 2026-12-03; option A or B |
 
 ## Identifiers and change control
 
