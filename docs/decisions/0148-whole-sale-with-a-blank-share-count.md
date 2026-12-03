@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed by the lead on 2026-12-01 for slice S2 task S2-T17 (amendment A8, card C41) and task S2-T09 (card C14); the owner decides between options A and B; for review by two makers other than the lead, on the same revision |
+| Status | Accepted, 2026-12-03, option A, by the advisor under the owner's delegation of 2026-12-02, with the observer's written conditional concurrence (dispositions of 2026-12-03, 05:35, 07:54, 09:04 and 12:25 Doha), whose three conditions are met; option B is not taken. Proposed by the lead on 2026-12-01 for slice S2 task S2-T17 (amendment A8, card C41) and task S2-T09 (card C14); reviewed by two makers other than the lead on the same revision. The whole-deal and partial-deal limits of items 1 to 5 stand as written; acceptance changes nothing else, and decision 0141 keeps its own replay condition under **Consequences**. |
 | Date | 2026-12-01 |
 | Owner | The owner |
 | Amends | On option A only: document 07, the whole-deal paragraphs of **C14 Sale price per square metre** and **C41 Property price measures**; the `prop_sales` share classifier and its tests. On option B: nothing. |
