@@ -384,7 +384,10 @@ def selection_completeness(
     cap = min(max_records, tier_limit) if max_records is not None else tier_limit
     if count_answer is None or type(count_answer.get("count")) is not int:
         return "count_missing"
-    if sum(key.casefold() == "count" for key in count_answer) > 1:
+    if (
+        sum(isinstance(key, str) and key.casefold() == "count" for key in count_answer)
+        > 1
+    ):
         return "count_ambiguous"
     if any(
         (name in count_selectors) != (name in data_selectors)

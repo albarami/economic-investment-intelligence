@@ -99,7 +99,7 @@ def test_refusal(outcome: str) -> None:
 
 
 def test_consistent_below_cap() -> None:
-    assert check(control()) == policy.CONSISTENT_BELOW_CAP
+    assert check(control()) == "consistent_below_cap"
 
 
 @pytest.mark.parametrize(
@@ -113,6 +113,8 @@ def test_refusal_order(earlier: str, later: str) -> None:
     for name, value in refusal_input(earlier).items():
         if value != original[name]:
             arguments[name] = value
+    if (earlier, later) == ("count_missing", "count_ambiguous"):
+        arguments["count_answer"] = {"count": True, "COUNT": 4}
     assert check(arguments) == earlier
 
 
@@ -134,3 +136,72 @@ def test_selector_equal_value_different_type() -> None:
 
     arguments["data_selectors"]["period"] = 2042
     assert check(arguments) == "consistent_below_cap"
+
+
+@pytest.mark.parametrize("key", (None, 2, 2.5, b"count", ("count",)))
+def test_non_string_count_key(key: object) -> None:
+    arguments = control()
+    assert check(arguments) == "consistent_below_cap"
+    arguments["count_answer"][key] = 4
+    assert check(arguments) == "consistent_below_cap"
+
+
+@pytest.mark.parametrize(
+    ("count_marker", "data_marker", "count_first", "expected"),
+    (
+        (None, MARKER, True, "vintage_mismatch"),
+        (MARKER, None, True, "vintage_mismatch"),
+        (MARKER, MARKER + "-other", True, "vintage_mismatch"),
+        (None, None, False, "vintage_mismatch"),
+        (None, None, True, "consistent_below_cap"),
+    ),
+    ids=(
+        "count_marker_absent",
+        "data_marker_absent",
+        "unequal_markers",
+        "no_markers_count_later",
+        "no_markers_count_first",
+    ),
+)
+def test_marker_vintage(
+    count_marker: str | None,
+    data_marker: str | None,
+    count_first: bool,
+    expected: str,
+) -> None:
+    arguments = control()
+    arguments.update(
+        count_marker=count_marker, data_marker=data_marker, count_first=count_first
+    )
+    assert check(arguments) == expected
+
+
+@pytest.mark.parametrize(
+    ("tier_limit", "max_records", "count", "expected"),
+    (
+        (9, None, 9, "count_at_cap"),
+        (9, None, 8, "consistent_below_cap"),
+        (5, 7, 5, "count_at_cap"),
+        (5, 7, 4, "consistent_below_cap"),
+        (9, 7, 7, "count_at_cap"),
+        (9, 7, 6, "consistent_below_cap"),
+    ),
+    ids=("no_max_at", "no_max_below", "tier_at", "tier_below", "max_at", "max_below"),
+)
+def test_effective_cap(
+    tier_limit: int, max_records: int | None, count: int, expected: str
+) -> None:
+    arguments = control()
+    arguments.update(
+        tier_limit=tier_limit,
+        max_records=max_records,
+        count_answer={"count": count},
+        data_record_count=count,
+    )
+    assert check(arguments) == expected
+
+
+def test_count_above_cap() -> None:
+    arguments = control()
+    arguments["count_answer"] = {"count": 8}
+    assert check(arguments) == "count_at_cap"
