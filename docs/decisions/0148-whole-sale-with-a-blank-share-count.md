@@ -24,19 +24,19 @@ district crosswalk, and counted the share-field pattern of every row by quarter.
 From 2023-Q4 to 2025-Q3 the publisher leaves `number_of_shares_2400` blank on
 the rows of whole properties, while `share_area` equals `area_square_meters` and
 `share_value` equals `property_value`. The classifier counts those rows as
-`share_fields_inconsistent`. The published row counts stay of the same order in
-every quarter, but the kept deals fall to none from 2024-Q2 to 2025-Q2 and to a
-small remainder in 2024-Q1.
+`share_fields_inconsistent`. The present rule excludes these rows and
+interrupts the kept-deal history.
 
 Two consequences follow:
 
 - **C41.** The forecast-series entry of amendment A8 takes its window from the
   quarters that hold kept deals (`forecast_window` in the quarter module). With
-  the present rule that window is 2025-Q3 to 2025-Q4, two past values, joined to
-  the residential-units bulletin, which covers the same two quarters only.
+  the present rule the trailing contiguous window is 2025-Q3 to 2025-Q4, joined
+  to the residential-units bulletin, which covers the quarters of that window
+  only.
 - **C14.** The annual medians of 2024 and 2025 rest on a small part of the
-  year's whole-property sales. Decision 0141's verified zero-kept 2024 for its
-  worked example is one instance.
+  year's whole-property sales. Decision 0141 records the effect on its worked
+  example.
 
 The lead's counts per quarter and per pattern are held in the lead's evidence
 and are reported to the owner directly; this record carries none of them.
@@ -44,6 +44,11 @@ and are reported to the owner directly; this record carries none of them.
 ## Options
 
 ### Option A (recommended): a blank share count with a whole area and value is whole
+
+A row whose three share fields are all null is classified first and keeps the
+present rule: it is a whole-property deal. Items 1 to 3 apply only to a row
+whose `number_of_shares_2400` is null and at least one of `share_area` and
+`share_value` is not null.
 
 1. A `prop_sales` row whose `number_of_shares_2400` is null is a
    **whole-property deal** when `share_area == area_square_meters` and
@@ -54,28 +59,30 @@ and are reported to the owner directly; this record carries none of them.
    one of the two fields equal and the other not, either field null, zero,
    negative or above its whole value.
 4. Rows whose share count is present keep the present rule unchanged, and so
-   does the row whose three share fields are all null.
+   does the row whose three share fields are all null (classified before items 1
+   to 3, as stated above).
 5. Partial deals stay excluded and are never priced; OI-413 is unchanged.
    Prices still read only `property_value` and `area_square_meters`. No
    tolerance, minimum deal count, imputation or default share count is added.
 
 Measured by the lead with this rule on the same receipt, shell only and with no
-file changed: the C41 window becomes 2020-Q3 to 2025-Q4, twenty-two past values,
-contiguous; the 2024 and 2025 kept deals rise to the order of the earlier years;
-`share_fields_inconsistent` falls to a small remainder. The twenty-two quarters
-come from `prop_sales`; the residential-units bulletin still covers 2025-Q3 and
+file changed: the C41 trailing contiguous window becomes 2020-Q3 to 2025-Q4; the
+2024 and 2025 kept deals rise to the order of the earlier years;
+`share_fields_inconsistent` falls to a small remainder. The quarters of that
+window come from `prop_sales`; the residential-units bulletin still covers 2025-Q3 and
 2025-Q4 only and is unchanged, since `forecast_window` reads the quarters that
 hold a kept deal from either bulletin.
 
-Why it is not a loosening: the share count is the only blank field, and it adds
-nothing when the share area and the share value both state the whole property.
-The share count is never read by a price. A row that a whole area and a whole
-value do not both support stays excluded.
+What it changes: admission expands for blank-count rows only when both share
+measures exactly equal their positive wholes. The share count is never read by a
+price; prices continue to use only the whole price and area. The existing
+all-three-null rule and every classification of a row whose share count is
+present remain unchanged.
 
 ### Option B: keep the present rule
 
-The A8 entry is set from the present window, 2025-Q3 to 2025-Q4 with two past
-values, and C41's forecast through C30 has two past values to work from. C14's
+The A8 entry is set from the present trailing contiguous window, 2025-Q3 to
+2025-Q4, and C41's forecast through C30 works from the quarters of that window. C14's
 2024 and 2025 medians stay on the present kept deals.
 
 ## Decision
@@ -98,7 +105,7 @@ On option A:
 - Document 07 restates the whole-deal paragraphs of C14 and C41 with item 1.
 - Decision 0141 is still proposed; its 2024 and 2025 table for the worked
   example is recomputed by an independent replay of the same receipt before it
-  is accepted, and its item 3 holds only if 2024 still keeps no deal.
+  is accepted, and its item 3 holds only if that replay confirms it.
 - The lead sets the A8 entry (period, frequency `quarter`, number of past
   values) from its own recomputed window on the merged classifier.
 
