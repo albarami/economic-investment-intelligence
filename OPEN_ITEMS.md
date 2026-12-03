@@ -7815,3 +7815,9 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## S2-T27 — blocked long manufacturing count/unit builder return (2026-12-03)
+
+- Plant (b) of the build brief widens leather to an open range already refused by the registry before test collection completes. The brief forbids collection errors as proof. Lead action: specify an isolated in-test registry-load refusal as the expected plant outcome, with the existing closed-range guard retained. No approval or gate relaxation is inferred. Evidence: `.overnight/OUT/plant-b.log`, restored control `.overnight/OUT/plant-b-restore.log` and `.overnight/ALERT.md`.
+- Builder defect: appended source-review rows lack the `mismatch` classification expected by the unchanged MEPI test. A resumed build must add a suitable non-MEPI classification without rewriting that test, then run the full focused suite. Current suite is 366 passed / 1 failed; it is not green.
+- Pending: valid plant (b), plants (c) and (d), coverage-only duplicate deletion proof, different-maker review, and the lead's held-export/real-cache replay and acquisition resume. No data-backed equivalence or successful release is established here.

@@ -1034,3 +1034,42 @@ rows:
       period: "none, as before: year and half_year stay published labels; no canonical period is inferred"
       basis_note: replaced (LR-P7 wide-form note)
     disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-coke-and-refined-petroleum-products
+    shape: "portal export: JSON array; keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    export_sha256: 3802b6fe0c77dadcf3f492663325c0ce6fd4e055e9a43b0b1b6301667db7cdf5
+    metadata_sha256: 8100465c92be9dd6176b78e6bce693afe432e68ceac2f5a03318030f27bf60d7
+    shape_date: '2026-12-03'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-leather-and-related-products
+    shape: "portal export: JSON array; keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    export_sha256: 23c8fbba6746348e2fa8015cbcef1e78d9da84d5a6b89356f42e298992786d7f
+    metadata_sha256: d95ba11e097ceb5cc229bb6faf0fddcae01d231c324722defb1bffef4a73fc73
+    shape_date: '2026-12-03'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-paper-and-paper-products
+    shape: "portal export: JSON array; keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    export_sha256: 1af14c92816f2962bbd8cb931986208973f073d0f4a0c9784f74f5d204abed2f
+    metadata_sha256: 43ec8cb85307d30a13b72ea320900cb3ef85df44f3514f3f396eaec5f6511483
+    shape_date: '2026-12-03'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      value_type: {from: number, to: integer}
+      labels: ["Investment (Qatari Riyals)", "Number of Firms", "Number of Labour"]
+      investment_unit: {from: qar_million, to: qar}
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
