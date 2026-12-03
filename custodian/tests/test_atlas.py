@@ -11,7 +11,7 @@ from custodian.tests.fixtures.atlas.invented import (
     cpp_archive,
     cpy_archive,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 EXPECTED_FIRST_READ_DATASETS = (
@@ -454,3 +454,246 @@ def test_record_dates_preserve_observations(day):
     loaded = Config.from_mapping(raw)
     assert loaded.first_read_files[0].retrieved_on == stamp
     assert loaded.first_read_datasets[0].release_time == stamp + "T00:00:00Z"
+
+
+def _source_measures():
+    """Distinct invented source columns, including a country-only measure."""
+    raw = configuration()
+    prototype = raw["measures"][0]
+    names = ("export_value", "import_value", "global_market_share")
+    raw["measures"] = [
+        {**prototype, "name": name, "unit": "invented-" + name} for name in names
+    ]
+    contents = [dict(CPY_MEMBERS), dict(CPP_MEMBERS)]
+    for index, content in enumerate(contents):
+        member = raw["downloads"][index]["members"][-1]
+        eligible = names if index == 0 else names[:2]
+        old = member["header"][-1]
+        member["header"][-1:] = eligible
+        del member["columns"][old]
+        member["columns"].update({name: name for name in eligible})
+        lines = content[member["name"]].splitlines()
+        lines[0] = ",".join(member["header"])
+        for offset in range(1, len(lines)):
+            fields = lines[offset].split(",")
+            fields[-1:] = ["12.340", "56.780", "0.125"][: len(eligible)]
+            lines[offset] = ",".join(fields)
+        content[member["name"]] = "\n".join(lines) + "\n"
+    return raw, contents
+
+
+def _measure_rows(tmp_path, raw, contents):
+    import json
+
+    parsed = _parse(tmp_path, *contents, raw)
+    rows = [
+        [
+            json.loads(line)
+            for line in (tmp_path / "out" / (table + ".jsonl")).read_text().splitlines()
+        ]
+        for table in (
+            "pub_atlas_country_product_year",
+            "pub_atlas_country_partner_product_year",
+        )
+    ]
+    return parsed, rows
+
+
+def test_source_measure_rows(tmp_path):
+    raw, contents = _source_measures()
+    parsed, rows = _measure_rows(tmp_path, raw, contents)
+    assert [len(group) for group in rows] == [3, 4]
+    expected = {
+        "export_value": "12.340",
+        "import_value": "56.780",
+        "global_market_share": "0.125",
+    }
+    for group in rows:
+        for row in group:
+            key = row["measure_key"]
+            assert row["finished_measure"] == expected[key]
+            assert row["measure_unit"] == "invented-" + key
+            assert row["measure_status"] == "present"
+    assert {row["measure_key"] for row in rows[0]} == set(expected)
+    assert parsed["raw"] == 5
+    assert parsed["selected"] == 3
+    for table, group in zip(
+        ("pub_atlas_country_product_year", "pub_atlas_country_partner_product_year"),
+        rows,
+        strict=True,
+    ):
+        assert parsed["outputs"][table]["rows"] == len(group)
+
+
+def test_source_measure_partner_scope(tmp_path):
+    raw, contents = _source_measures()
+    assert "global_market_share" not in contents[1]["invented-cpp.csv"]
+    _, rows = _measure_rows(tmp_path, raw, contents)
+    assert {row["measure_key"] for row in rows[1]} == {"export_value", "import_value"}
+
+
+@pytest.mark.parametrize("unit", ["", " ", None])
+def test_source_measure_unit_refused(tmp_path, unit):
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    raw["measures"][0]["unit"] = unit
+    with pytest.raises(AtlasError, match=r"^measure_unit$"):
+        Config.from_mapping(raw)
+    assert not list(tmp_path.iterdir())
+
+
+def test_source_measure_missing_unit_refused():
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    del raw["measures"][0]["unit"]
+    with pytest.raises(AtlasError, match=r"^measure_unit$"):
+        Config.from_mapping(raw)
+
+
+def test_source_measure_unknown_refused():
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    raw["measures"][0]["name"] = "trade_balance"
+    with pytest.raises(AtlasError, match=r"^measure_fields$"):
+        Config.from_mapping(raw)
+
+
+def test_source_measure_duplicate_refused():
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    raw["measures"].append(dict(raw["measures"][0]))
+    with pytest.raises(AtlasError, match=r"^measure_duplicate$"):
+        Config.from_mapping(raw)
+
+
+def test_source_measure_empty_refused():
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    raw["measures"] = []
+    with pytest.raises(AtlasError, match=r"^measure_fields$"):
+        Config.from_mapping(raw)
+
+
+@pytest.mark.parametrize("grain", [0, 1])
+def test_source_measure_header_refused(tmp_path, grain):
+    from eii_custodian.publicdata.atlas.config import AtlasError
+
+    raw, contents = _source_measures()
+    name = raw["downloads"][grain]["members"][-1]["name"]
+    contents[grain][name] = contents[grain][name].replace("import_value", "absent")
+    with pytest.raises(AtlasError, match=r"^header$"):
+        _parse(tmp_path, *contents, raw)
+
+
+def test_source_measure_missing_independent(tmp_path):
+    raw, contents = _source_measures()
+    contents[0]["invented-cpy.csv"] = contents[0]["invented-cpy.csv"].replace(
+        "12.340", "NA", 1
+    )
+    _, rows = _measure_rows(tmp_path, raw, contents)
+    by_key = {row["measure_key"]: row for row in rows[0]}
+    assert by_key["export_value"]["finished_measure"] is None
+    assert by_key["export_value"]["measure_status"] == "source_missing"
+    for key in ("import_value", "global_market_share"):
+        assert by_key[key]["measure_status"] == "present"
+        assert (
+            by_key[key]["finished_measure"]
+            == {"import_value": "56.780", "global_market_share": "0.125"}[key]
+        )
+
+
+def test_source_measure_pending_still_empty():
+    from eii_custodian.publicdata.atlas.config import load_config
+
+    pending = load_config()
+    assert pending.confirmed is False
+    assert pending.measures == ()
+    assert pending.publisher_mapping == "pending"
+
+
+@pytest.mark.parametrize(
+    "token",
+    ["trade_balance", "export_values", "preimport_value", "global_market_share_extra"],
+)
+def test_source_measure_tokens_are_exact(token):
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw = configuration()
+    raw["measures"][0]["name"] = token
+    with pytest.raises(AtlasError, match=r"^measure_fields$"):
+        Config.from_mapping(raw)
+
+
+@pytest.mark.parametrize("grain", [0, 1])
+def test_source_measure_configured_header_required(grain):
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw, _ = _source_measures()
+    member = raw["downloads"][grain]["members"][-1]
+    member["header"].remove("import_value")
+    del member["columns"]["import_value"]
+    with pytest.raises(AtlasError, match=r"^member_schema$"):
+        Config.from_mapping(raw)
+
+
+@pytest.mark.parametrize(
+    "name", ["export_value", "import_value", "global_market_share"]
+)
+def test_source_measure_uses_own_decimal_limits(tmp_path, name):
+    from eii_custodian.publicdata.atlas.config import AtlasError
+
+    raw, contents = _source_measures()
+    measure = next(item for item in raw["measures"] if item["name"] == name)
+    measure["fractional_digits"] = 2
+    with pytest.raises(AtlasError, match=r"^decimal_fractional_digits$"):
+        _parse(tmp_path, *contents, raw)
+
+
+@settings(deadline=None)
+@given(st.permutations(("12.340", "56.780", "0.125")))
+def test_source_measure_column_binding_property(values):
+    from tempfile import TemporaryDirectory
+
+    raw, contents = _source_measures()
+    original = ("12.340", "56.780", "0.125")
+    for content in contents:
+        for name in ("invented-cpy.csv", "invented-cpp.csv"):
+            if name in content:
+                lines = content[name].splitlines()
+                for index in range(1, len(lines)):
+                    fields = lines[index].split(",")
+                    fields = [
+                        values[original.index(v)] if v in original else v
+                        for v in fields
+                    ]
+                    lines[index] = ",".join(fields)
+                content[name] = "\n".join(lines) + "\n"
+    with TemporaryDirectory() as temporary:
+        _, rows = _measure_rows(Path(temporary), raw, contents)
+        expected = dict(zip((m["name"] for m in raw["measures"]), values, strict=True))
+        for group in rows:
+            for row in group:
+                assert row["finished_measure"] == expected[row["measure_key"]]
+                assert row["measure_unit"] == "invented-" + row["measure_key"]
+                assert row["measure_status"] == "present"
+
+
+@pytest.mark.parametrize("mode", ["alias", "swap"])
+def test_source_measure_columns_cannot_be_substituted(mode):
+    from eii_custodian.publicdata.atlas.config import AtlasError, Config
+
+    raw, _ = _source_measures()
+    member = raw["downloads"][0]["members"][-1]
+    if mode == "alias":
+        member["header"][member["header"].index("export_value")] = "alias"
+        member["columns"]["alias"] = member["columns"].pop("export_value")
+    else:
+        member["columns"]["export_value"] = "import_value"
+        member["columns"]["import_value"] = "export_value"
+    with pytest.raises(AtlasError, match=r"^member_schema$"):
+        Config.from_mapping(raw)
