@@ -22,6 +22,13 @@ from eii_product.api.address_search import (
 )
 
 
+class PendingEqualityObject:
+    """Invented wrong-type value that impersonates the pending sentinel."""
+
+    def __eq__(self, other):
+        return other == "pending"
+
+
 @pytest.fixture(autouse=True)
 def no_network():
     with patch(
@@ -305,7 +312,17 @@ def test_stored_terms_date_preserved_even_without_hits(read_on, hits):
 
 
 @pytest.mark.parametrize(
-    "read_on", ["bad-date", "2026-02-30", "", None, 17, "2026" + "1204", "2026-W49-4"]
+    "read_on",
+    [
+        "bad-date",
+        "2026-02-30",
+        "",
+        None,
+        17,
+        "2026" + "1204",
+        "2026-W49-4",
+        pytest.param(PendingEqualityObject(), id="pending-equality-object"),
+    ],
 )
 @pytest.mark.parametrize("hits", [True, False])
 def test_stored_terms_date_refused_at_lineage_level(read_on, hits):
@@ -344,7 +361,14 @@ def test_stored_terms_calendar_date_domain(read_on):
     assert result.candidates[0].terms_read_on == read_on.isoformat()
 
 
-@pytest.mark.parametrize("read_on", ["2026" + "1204", "2026-W49-4"])
+@pytest.mark.parametrize(
+    "read_on",
+    [
+        "2026" + "1204",
+        "2026-W49-4",
+        pytest.param(PendingEqualityObject(), id="pending-equality-object"),
+    ],
+)
 def test_address_row_refuses_non_calendar_terms_date(read_on):
     from dataclasses import replace
 

@@ -28,12 +28,11 @@ class AddressRefusal(ValueError):
 
 
 def _validate_terms_read_on(value: object) -> None:
+    if not isinstance(value, str):
+        raise AddressRefusal("release_lineage_refused")
     if value == "pending":
         return
-    if (
-        not isinstance(value, str)
-        or re.fullmatch(r"\A\d{4}-\d{2}-\d{2}\Z", value) is None
-    ):
+    if re.fullmatch(r"\A\d{4}-\d{2}-\d{2}\Z", value) is None:
         raise AddressRefusal("release_lineage_refused")
     try:
         date.fromisoformat(value)
