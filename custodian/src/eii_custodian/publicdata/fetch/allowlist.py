@@ -8,6 +8,14 @@ from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 # Hosts named by PUB-03. Hosts still to be fixed by a later fetcher are absent.
 ALLOWED_HOSTS = frozenset(
     {
+        "qatar-tribune.com",
+        "qna.org.qa",
+        "ropenspain.github.io",
+        "s.thepeninsula.qa",
+        "thepeninsulaqatar.com",
+        "www.ilo.org",
+        "www.thepeninsulaqatar.com",
+        "www.tomtom.com",
         # S2-T23: reviewed Comtrade first-read source host; no redirect host.
         "comtradeapi.un.org",
         # S2-T25: reviewed Dataverse first-read identities and single storage redirect.

@@ -136,7 +136,12 @@ def test_registry_holds_every_required_input_and_no_traffic_row() -> None:
         assert all("/" in entry.key and entry.slug for entry in found)
     assert sum(FAMILY_COUNTS.values()) == 77
     citations = [entry for entry in entries if entry.source_id in CITATIONS]
-    assert all(entry.kind == "citation_only" for entry in citations)
+    for entry in citations:
+        if entry.key == entry.source_id:
+            assert entry.kind == "citation_only"
+        else:
+            assert entry == registry_module.citation_sibling(entry.source_id, entries)
+            assert not entry.release_tables
     assert all(entry.nightly_live_fetch is False for entry in citations)
 
 
@@ -1035,11 +1040,26 @@ def test_registry_counts_follow_decision_0026() -> None:
     stac_item_count = sum(
         key.startswith("bldg_ovt/stac-part-") for key in BLDG_OVT_KEYS
     )
-    # The last + 4: two GIS rows on main and S2-T06's two venue citation pages.
+    # The + 4 after stac_item_count: two GIS rows on main and S2-T06's two venue citation pages.
     assert (
         len(entries)
-        == 285 + 4 + 4 + 8 + 1 + 1 + 1 + 2 + 4 + 1 - 3 + 1 + 70 + stac_item_count + 4
-    )  # Main adds the second GBA file; S2-P53-cit adds 70 citation pages.
+        == 285
+        + 4
+        + 4
+        + 8
+        + 1
+        + 1
+        + 1
+        + 2
+        + 4
+        + 1
+        - 3
+        + 1
+        + 70
+        + stac_item_count
+        + 4
+        + 12
+    )  # S2-T27 R8b adds twelve siblings; main adds the second GBA file; S2-P53-cit adds 70 citation pages.
     assert not any(entry.licence_basis == "none_stated" for entry in entries)
     owners = [entry for entry in entries if entry.licence_basis == "owner_decision"]
     # S2-T28 moves exactly these advisor-confirmed CC BY rows to dataset basis.
@@ -1049,7 +1069,7 @@ def test_registry_counts_follow_decision_0026() -> None:
     # S2-P35 moves Gravity and Atlas to dataset basis on the lead's readings.
     # S2-T06: two owner-decision venue citation pages.
     assert (
-        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2
+        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12
     )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages.
     assert {
         entry.key
@@ -1248,6 +1268,19 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         } | BANNED_SOURCE_IDS
 
     expected = {
+        # S2-T27 R8b: fetched citation siblings are nightly-ineligible.
+        "ref_min_wage",
+        "ref_wps_report",
+        "ref_expansion_method",
+        "ref_gov_hours",
+        "ref_friday_closure",
+        "ref_transit_hours",
+        "ref_summer_work",
+        "ref_truck_hours",
+        "ref_ramadan_public_hours",
+        "ref_ramadan_private_hours",
+        "ref_ramadan_transit_hours",
+        "ref_traffic_index",
         # No refetch: frequency remains unconfirmed.
         "gis_locator",
         "company_web",
