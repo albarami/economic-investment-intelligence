@@ -2,12 +2,29 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-01; for the owner's decision |
+| Status | Accepted, 2026-12-03, option A, at the reviewed head eb8ab893, by the owner's advisor and observer jointly under the owner's delegation of 2026-12-02 to decide and approve; another maker approved this record's text at that head. See **Acceptance** |
 | Date | 2026-12-01 |
 | Owner | The owner |
-| Amends | Nothing until accepted |
+| Amends | Nothing; acceptance makes the refusals of option A required checks before a Comtrade answer is used (see **Consequences**) |
 | Purpose | Decide the completeness evidence required before using a Comtrade answer for one selection. |
 | Read first | TASKS.md S2-T24, the box beginning "HS revision, units, coverage and reporter reconciliation recorded", and S2-T26, the box beginning "portal imports, Comtrade reporter/mirror and BACI compared"; `custodian/src/eii_custodian/publicdata/comtrade/policy.py`, `parse_policy` and `activation_check` |
+
+## Acceptance
+
+Option A is accepted on 2026-12-03 at the reviewed head eb8ab893. Option B
+is not taken. The acceptance:
+
+- makes the eight refusals of option A, in their stated order, required
+  checks before a Comtrade answer is used, and records a passing pair,
+  like the invented valid control, as `consistent_below_cap`, never as
+  complete;
+- ticks no acceptance box and activates nothing: the S2-T24 and S2-T26
+  boxes named in **Read first** stay open, and so does every clause under
+  **What stays open whichever option is chosen**;
+- leaves the build of option A as written there: a value-free check with
+  invented fixtures for each refusal and the control, each guard removed
+  alone and restored, then a different-maker review and the lead's
+  offline replay on held answers, with counts kept in the lead's shell.
 
 ## Context
 
@@ -137,7 +154,7 @@ computed without a server cap (see **Limits**).
 
 Acceptance of option A makes the named refusals, in their stated order,
 required checks before a Comtrade answer is used, and records a passing
-pair as `consistent_below_cap`, not as complete. Until acceptance, the criterion remains a proposal.
+pair as `consistent_below_cap`, not as complete. Option A was accepted on 2026-12-03 (see **Acceptance**).
 No acceptance box is ticked by this record, and it does not activate
 Comtrade. No code, test, registry or configuration changes here; the
 unconfirmed-policy refusal remains.
@@ -151,4 +168,4 @@ The client bytes were not read independently for this proposal; its hash
 and retrieval date are the memo's attribution. TASKS.md S2-T24 and S2-T26
 supply the open boxes; `policy.py`, `parse_policy` and `activation_check`,
 supply the existing unconfirmed-policy handling. Decision 0144 supplies the
-record's context, options and consequences shape. The owner decides.
+record's context, options and consequences shape. The owner delegated this decision to the advisor and the observer on 2026-12-02.
