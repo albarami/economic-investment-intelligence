@@ -17,7 +17,7 @@ CPY_MEMBERS = {
     "invented-cpy-country.csv": "code,name\n00Q,Invented target\n00A,Invented partner\n",
     "invented-cpy-product.csv": "code,description,revision\n000001,Invented product,invented-HS-A\n",
     "invented-cpy.csv": (
-        "year,country,product,revision,measure\n"
+        "year,country,product,revision,export_value\n"
         "2091,00Q,000001,invented-HS-A,-123456.654321\n"
         "2091,00A,000001,invented-HS-A,NA\n"
     ),
@@ -28,7 +28,7 @@ CPP_MEMBERS = {
     ),
     "invented-cpp-product.csv": "code,description,revision\n000001,Invented product,invented-HS-A\n",
     "invented-cpp.csv": (
-        "year,reporter,partner,product,revision,measure\n"
+        "year,reporter,partner,product,revision,export_value\n"
         "2091,00Q,00A,000001,invented-HS-A,0\n"
         "2091,00A,00Q,000001,invented-HS-A,1.000000\n"
         "2091,00A,00B,000001,invented-HS-A,0.000000\n"
@@ -154,7 +154,7 @@ def configuration() -> dict[str, object]:
         "raw_rows": [5, 5],
         "measures": [
             {
-                "name": "finished_measure",
+                "name": "export_value",
                 "total_digits": 12,
                 "fractional_digits": 6,
                 "signed": True,
@@ -189,13 +189,13 @@ def configuration() -> dict[str, object]:
                         "invented-cpy.csv",
                         "country_product_year",
                         [2, 2],
-                        "year,country,product,revision,measure",
+                        "year,country,product,revision,export_value",
                         [
                             "year",
                             "country_code",
                             "product_code",
                             "hs_revision",
-                            "finished_measure",
+                            "export_value",
                         ],
                     ),
                 ],
@@ -226,14 +226,14 @@ def configuration() -> dict[str, object]:
                         "invented-cpp.csv",
                         "country_partner_product_year",
                         [3, 3],
-                        "year,reporter,partner,product,revision,measure",
+                        "year,reporter,partner,product,revision,export_value",
                         [
                             "year",
                             "reporter_code",
                             "partner_code",
                             "product_code",
                             "hs_revision",
-                            "finished_measure",
+                            "export_value",
                         ],
                     ),
                 ],

@@ -691,8 +691,8 @@ Writers are modules of `custodian/`; readers are modules of `product/` (`store` 
 | `pub_baci_product` | Public | source version × HS revision × HS code | `source_version`, `hs_revision`, `hs_code` | `publicdata` (S2-T08 assembly; no live source activated, decision 0040 items 3 and 4) | S2-T25 receives the dictionaries |
 | `pub_gravity_bilateral` | Public | source version × HS revision × year × origin × destination | `source_version`, `hs_revision`, `year`, `origin_code`, `destination_code` | `publicdata` (no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_gravity_country` | Public | source version × country | `source_version`, `country_code` | `publicdata` (publisher country mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_country_product_year` | Public | source version × HS revision × year × country × product | `source_version`, `hs_revision`, `year`, `country_code`, `product_code` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_country_partner_product_year` | Public | source version × HS revision × year × reporter × partner × product | `source_version`, `hs_revision`, `year`, `reporter_code`, `partner_code`, `product_code` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_country_product_year` | Public | source version × HS revision × year × country × product × measure | `source_version`, `hs_revision`, `year`, `country_code`, `product_code`, `measure_key` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_country_partner_product_year` | Public | source version × HS revision × year × reporter × partner × product × measure | `source_version`, `hs_revision`, `year`, `reporter_code`, `partner_code`, `product_code`, `measure_key` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_atlas_cpy_country` | Public | source version × country-product-year grain × country | `source_version`, `grain`, `country_code` | `publicdata` (the country dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_atlas_cpy_product` | Public | source version × country-product-year grain × HS revision × product | `source_version`, `grain`, `hs_revision`, `product_code` | `publicdata` (the product dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_atlas_cppy_country` | Public | source version × country-partner-product-year grain × country | `source_version`, `grain`, `country_code` | `publicdata` (the country dictionary of the finished country-partner-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
@@ -765,9 +765,9 @@ registry host still matches the initial download address.
 `year`, `origin_code`, `destination_code`. `pub_gravity_country` is Public,
 keyed by `source_version`, `country_code`. `pub_atlas_country_product_year` is
 Public, keyed by `source_version`, `hs_revision`, `year`, `country_code`,
-`product_code`. `pub_atlas_country_partner_product_year` is Public, keyed by
+`product_code`, `measure_key`. `pub_atlas_country_partner_product_year` is Public, keyed by
 `source_version`, `hs_revision`, `year`, `reporter_code`, `partner_code`,
-`product_code`. Each finished Atlas download has its own country dictionary
+`product_code`, `measure_key`. Each finished Atlas download has its own country dictionary
 (`pub_atlas_cpy_country`, `pub_atlas_cppy_country`) and product dictionary
 (`pub_atlas_cpy_product`, `pub_atlas_cppy_product`), keyed with `grain` so the
 two files are not merged. Publisher country and product mappings stay
@@ -1076,10 +1076,20 @@ are configured tokens. Country columns hold `source_id`, `source_version`,
 `country_code` and `source_name`. `hs_revision` is the configured marker and
 `hs_detail` records that no revision was inferred. Atlas
 country-product rows hold `source_version`, `grain`, `year`, `country_code`,
-`product_code`, `finished_measure`, `measure_unit`, `measure_status`,
+`product_code`, `measure_key`, `finished_measure`, `measure_unit`, `measure_status`,
 `hs_revision`, `hs_detail`, `source_id` and `member_sha256`. Atlas
 country-partner-product rows hold `reporter_code` and `partner_code` in place
-of `country_code`, with the same measure and lineage columns. Dictionary rows
+of `country_code`, with the same measure and lineage columns.
+
+Under [decision 0150](decisions/0150-atlas-source-measures-in-one-finished-measure.md)
+option B, `measure_key` holds one closed configured token, the source column
+name: `export_value` or `import_value` for both grains, and
+`global_market_share` for the country-product grain only. Each configured
+measure's own source column supplies its row's `finished_measure`,
+`measure_unit` and `measure_status`. There is no averaging, conversion or
+substitution among columns. A measure with no configured unit has no released row.
+
+Dictionary rows
 record `grain`, `source_name` or `source_description`, and products also record
 `product_code`. The fixture schema is not the publisher's schema.
 
