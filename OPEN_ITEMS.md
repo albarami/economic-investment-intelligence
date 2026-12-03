@@ -7766,3 +7766,18 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FINDING: the `gis_parcels` row of `docs/gate/S2-T21-1-CREDIT-TRACE.md` should name its missing mounted consumer in the web application entry, as the other rows do.
 - OWNER: the lead. Due with the next S2 records change.
 - CLOSE WHEN: the row names the missing mounted consumer, read by a maker other than the writer.
+
+## OI-439 — Seven test notes on the decision 0149 completeness check
+
+- TYPE: OPEN — test gaps and one hardening note from two independent reads of `5847e0ce`, recorded 2026-12-03. Both reads found no blocking defect; the function's outcomes match decision 0149 option A.
+- OBSERVED (read 1, Moonshot through Droid):
+  1. In `custodian/tests/test_comtrade_completeness.py`, the order pair `count_missing_before_count_ambiguous` replaces the whole `count_answer`, so it passes whichever of the two refusals is checked first.
+  2. `test_consistent_below_cap` expects `policy.CONSISTENT_BELOW_CAP` from the module under test instead of the literal `"consistent_below_cap"`.
+  3. In `policy.py`, `key.casefold()` assumes string keys; a non-string key raises `AttributeError` instead of a refusal. The declared contract is `Mapping[str, object]`, so this is hardening only.
+- OBSERVED (read 2, xAI through Cursor; each deletion left the 21 completeness tests passing):
+  4. The three `vintage_mismatch` triggers have no test of their own: one marker absent and the other present; unequal markers; both markers absent with `count_first` false.
+  5. No test reaches a cap taken from the tier limit (`max_records` absent, or a tier limit below `max_records`).
+  6. No test has a count above the cap; only a count at the cap is tested.
+  7. Same pair as note 1: setting that pair's `count_answer` to `{"count": True, "COUNT": 4}` makes the order discriminate.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: one follow-up round that adds the tests of notes 1, 2 and 4 to 7, each shown red on its planted removal, and applies note 3's `isinstance` guard with its own test. Close when that round is merged.
