@@ -10,8 +10,6 @@ Criterion, verbatim, from TASKS.md, **S2-T25 — Gravity and finished Atlas down
 
 Basis commit: `46aebfd88caab7b291472c585f534213e0c05174`.
 
-The read-only box map `.overnight/IN/pathmap-ra-T25.md` (made on that commit) classes this box as a records candidate. It is a lead. The cells below follow the committed records, including where they differ from that lead.
-
 Records read, by stable anchor:
 
 - TASKS.md, **S2-T25 — Gravity and finished Atlas downloads** (the box is unticked).
@@ -63,10 +61,13 @@ These repository strings state a revision, scheme, unit, coverage rule or column
 - `gravity.yaml` key `qatar_key`, value `QAT`, together with the column maps `country_id` to `country_code`, `country_id_o` to `origin_code` and `country_id_d` to `destination_code`, while `publisher_mapping` is `pending` and `cepii_gravity.pending` says country keys remain unverified. No retained sentence names that scheme or that Qatar row.
 - `gravity.yaml` measure units `km` and `current thousands of US dollars`, repeated by document 03, **Gravity and Atlas columns and source chain (S2-T25)**, and by the gravity README as supplied by the publisher documentation. No sentence of that documentation is retained, and `cepii_gravity.pending` still says units remain unverified. The registry `basis_note` for `cepii_gravity` states both the attribution and the unverified list.
 - Document 04, **Gravity pending identity and coverage (S2-T25)**, "Missing coverage stays explicit and is not zero," and the gravity README, "Missing partners are recorded and are not zeros." No retained publisher sentence states that rule.
-- `atlas_complexity.facts.country_key_numeric.value` includes "Growth Lab code". The retained sentence is only "Augmented version of UN M49 codes."
+- `atlas_complexity.facts.country_key_numeric.value` includes "Growth Lab code" and begins `country_id:`. The retained sentence is only "Augmented version of UN M49 codes." The column name is not in that sentence.
 - `atlas_complexity.facts.hs_revision.value` is "HS 1992, product_hs92_code". The retained sentence is "Product code using HS 1992". The column name is not in that sentence. `atlas.yaml` says each observed header describes the held copy and is not a publisher value.
-
-The path map's "Gravity N/A revision/country/units" does not match these records. The HS cell is a repository marker without a quotation. The country key and the three units are filled strings, not records of "not applicable". The path map's Atlas clauses match: the dictionary quotations exist, missing coverage is recorded as unstated, and the market-share unit is unproved and withheld.
+- `atlas_complexity.facts.country_key_iso3.value` begins `country_iso3_code:`. The retained sentence is "Augmented version of ISO 3166-1 alpha-3 codes." The column name is not in that sentence.
+- `atlas_complexity.facts.export_value_unit.value` begins `export_value:`. The retained sentence is "Export value in current USD". The column name is not in that sentence.
+- `atlas_complexity.facts.import_value_unit.value` begins `import_value:`. The retained sentence is "Import value in current USD". The column name is not in that sentence.
+- `atlas_complexity.facts.qatar_country_key.value` names the columns `country_id` and `country_iso3_code`. The retained sentence is the bare dictionary row only. The column name is not in that sentence.
+- `atlas_complexity.facts.product_id_scope.value` names the column `product_id`. The retained sentence is "Product IDs are valid only within their classification. The same product IDs are used in different classifications to refer to different products." The column name is not in that sentence.
 
 ## 4. Result
 
@@ -76,7 +77,7 @@ These cells are NO RETAINED EVIDENCE and keep it open: Gravity HS revision; Grav
 
 These cells do not, by themselves, keep it open: Atlas HS revision (RECORDED); Atlas country key (RECORDED, with the stale pending bullet named in the table); Atlas units (RECORDED for `export_value` and `import_value`; WITHHELD for `global_market_share` under decision 0150); Atlas missing coverage (RECORDED AS NOT STATED).
 
-The inferred-detail list is separate. The two Atlas glosses sit on cells whose `sentence` fields are retained quotations. They are not a substitute for the four Gravity locators.
+The inferred-detail list is separate. The Atlas glosses sit on cells whose `sentence` fields are retained quotations. They are not a substitute for the four Gravity locators.
 
 This note does not say the box is met.
 
