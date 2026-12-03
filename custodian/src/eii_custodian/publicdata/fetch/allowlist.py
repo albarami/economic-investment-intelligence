@@ -69,6 +69,14 @@ ALLOWED_HOSTS = frozenset(
     }
 )
 
+# The venue operator is approved only at these two exact URLs.
+OPERATOR_EXACT_URLS = frozenset(
+    {
+        "https://placevendomeqatar.com/dine/category/restaurants",
+        "https://placevendomeqatar.com/terms",
+    }
+)
+
 NAMED_PORTAL_HOSTS = frozenset({"www.data.gov.qa", "www.data.qa"})
 NAMED_INVESTMENT_HOSTS = frozenset({"fdiprojects.invest.qa", "www.invest.qa"})
 NAMED_PLACES_HOST = "data.source.coop"
@@ -115,6 +123,13 @@ def approve(url: str) -> HostDecision:
     if secret:
         return HostDecision(False, host, scheme, secret)
     if host in ALLOWED_HOSTS:
+        return HostDecision(True, host, scheme, "")
+    compared = url
+    if (
+        compared in OPERATOR_EXACT_URLS
+        and safe_https_shape(compared)
+        and parts.port is None
+    ):
         return HostDecision(True, host, scheme, "")
     return HostDecision(False, host, scheme, "host_refused")
 

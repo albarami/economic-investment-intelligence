@@ -58474,3 +58474,37 @@ Moved from `c1f8dd36` to `59c0142d`; gate verdict PENDING and boxes unchanged.
 The approved task change entered main in PR 222. Its reviewed source and redirect lists contain the single Comtrade source host and no redirect hosts. Each request and redirect hop uses the allow-list. The dated publisher reading agrees with the production declaration. The negative cases exercised an unlisted host, and the review retained the red and restored results of all three plants.
 
 The independent Google product review and the subsequent Moonshot gate-record review cover different stages. The latter reviewed the five named repository blobs at merge f30b17e4 together with the dated source record, and returned APPROVED on 2 December. The lead recorded its disposition in L-3320 item 3. At 59c0142d the production guard and both Comtrade-specific test files are byte-identical to those blobs. The shared registry test and public-data document gained only unrelated GIS municipality and district entries. No new fetch or quota-policy activation was required. The closure covers only S2-T23 criterion 2.
+
+## S2-T06N5B.b4 venue citation registration — 2026-12-01
+
+Parent `c1f8dd36`. This commit registers two reviewed citation pages and does not tick the box. No fetch and no receipt.
+
+| Command | Exit | Last line |
+|---|---|---|
+| Red-first pytest of the new and updated tests, before the registry change | 1 | 5 failed, 12 passed |
+| `pytest` of `test_publicdata_registry.py`, `test_s2_t19_registry.py`, `test_trade_publisher_readings.py`, `test_places_flagship.py` | 0 | 214 passed |
+| `pytest` of every `custodian/tests` file named by `git grep -l` for allowlist, sources.yaml, s2_t29_sources or load_registry | 0 | 11486 passed, 193 warnings |
+| `pytest custodian/tests/test_citation_page_not_served.py` | 0 | 7 passed |
+| `ruff check .` and `ruff format --check .` | 0 | 1090 files already formatted |
+| `mypy` | 0 | Success: no issues found in 547 source files |
+| `python3 scripts/check_docs.py` | 0 | checked 1469 text files, 185 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+Plants p1 to p6 each went red for the planted assertion, then the file matched the candidate again (`cmp` 0) and the same test was green. The lines are in `.overnight/OUT/proof.log`.
+
+
+### S2-T25B6Q.b1 — publisher country dictionary Qatar key metadata
+
+Base commit: `01bbdd920072acb7b9cc7970e41bb3e7d9ef1d68`. Candidate commit: unavailable; `git add` exited 128 because the index is read-only. Deliver the scoped patch and commit message under `.overnight/OUT/`; no push or merge.
+Principal public-data provenance engineer; strict-reviewer self-audit. Project orientation reused the dictionary tests and historical digest restoration. Sanad provenance copied the two verified extract lines and pinned configuration metadata. Test-driven-development and verification-before-completion equivalent brief rules supplied red-first assertions and isolated plants. Spec compliance used exact-byte scope assertions (the prescribed delegated workflow could not start); muhasabah checks scope and remaining unproved claims. Independent different-maker review remains with the lead.
+Environment: offline managed Python workspace with engine group; TMPDIR under `.overnight/OUT/tmp`; no seed (metadata-only); no network or real cache fetch.
+Commands and real exits: input manifest sha256 check 0; `uv sync --managed-python --all-packages --locked --group engine` 0; red-first three new tests 1 (three expected assertion failures); scoped `uv run --locked ruff format` 0; initial six-file pytest 1 (one failure at registry parity after overlap with plants, invalid candidate evidence, retained); corrected sequential six-file pytest 0 (293 passed); isolated p1–p6 pytest red 1 each, saved-byte restore/cmp 0 each, green pytest 0 each. Initial p2 mutated the value too and was invalid; corrected p2 failed both required assertions and restored green. `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q` 0 (7 passed); `uv run --locked ruff check .` 0; `uv run --locked ruff format --check .` 0; `uv run --locked mypy` 0; `python3 scripts/check_docs.py` 0; `python3 scripts/check_tree.py` 0; exact-byte scope audit 0; `git diff --check` 0. Logs: `.overnight/OUT/proof.log` and per-command logs. Checks use `-p no:cacheprovider`; no cache data read by this task. Corrections remain appended in proof.log and the alert.
+Activation, configured Qatar key, finished measure, missing-coverage rule, other dictionary rows and box acceptance remain open. No existing assertion, digest pin, parser, task status or open-item entry changed.
+
+## Train S2-60 records — 2026-12-03
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-03 | S2-T06 acceptance box 5 venue citation pages | Commit `371ac00ea5c2` on main `01bbdd920072`: the reviewed change `6ba141b0351a` (builder xAI through Cursor; approved by an OpenAI reviewer through Codex, 222 passed in six modules) joined onto main as `7451921e98f3`; the two count tests that main's own GIS rows also touched resolved by the lead in `49ac0be6fdc8` (main's value plus the two venue rows); one added test (builder OpenAI through Codex, committed unchanged by the lead) states the URL-removal case and adds the two whole-entry deletion cases. Delta read by a Moonshot Kimi reviewer through Devin: APPROVED, no finding; join proof equal for the five unchanged files, every main and reviewed assertion kept, registry rows 893 on main and 895 on the candidate, its own missing-entry plant red on exactly the two new parametrizations and green after restore, 279 passed in seven files. No box is ticked. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | S2-T25 acceptance box 6 Atlas country key reading | Commit `d80b69ec37d6` on main `01bbdd920072` (builder OpenAI through Codex, committed unchanged by the lead): quotes the publisher country dictionary's Qatar row as the country key. Reviewed by a Google Gemini reviewer through Droid: APPROVED. Activation, the finished measure and the missing-coverage rule stay open; no box is ticked. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | Train join identity | `train/s2-60` is based on main `01bbdd920072`. The base is the first parent of each join, in this order: `86b4963d` brings `371ac00ea5c2`, `95abac7a` brings `d80b69ec37d6`. The first join changes nothing beyond the task. The second conflicted in PROGRESS.md only, on appends: main's file is kept byte for byte, then the S2-T06 block, then the S2-T25 block (added lines hash-equal to the two blocks in order, no removed line). Of the other changed files, 7 equal their approved blobs (5 of S2-T06, 2 of S2-T25). The two differences forced by the join are `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py`, which both tasks change: each equals the clean three-way merge of the two approved blobs over main's, so each task's own change lines are carried unchanged. A dry join with the same tree passed the lead's check (exact unions, 416 passed). | Lead (Anthropic Opus 5.5) |

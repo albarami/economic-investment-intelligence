@@ -2547,3 +2547,9 @@ its isolated host policy, without loading unrelated landmark declarations.
 | Werner Sobek AG | Not located in the supplied research | terms to be read | 2026-11-22 |
 | WikiArquitectura | `https://en.wikiarquitectura.com/disclaimer/` | being specially forbiden any reproduction, communication, distribution and processing of except those protected by the express consent OWNER. | 2026-11-22 |
 | Wikipedia | `https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use` | Text is available under the Creative Commons Attribution-ShareAlike 4.0 License; additional terms may apply. | 2026-11-22 |
+
+### Venue operator terms reading
+
+| Publisher | Terms page | Publisher words | Checked on |
+|---|---|---|---|
+| Place Vendôme / United Developers | `https://placevendomeqatar.com/terms` | The material may not be copied, modified, reproduced, downloaded or distributed in any way, in whole or in part, without the express prior written permission of Place Vendôme, | 2026-12-01 |

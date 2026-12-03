@@ -61,6 +61,52 @@ ABSENCE_CAVEAT_KEYS = frozenset(
     }
 )
 BASE_ROW_COUNT = 891
+# S2-T06 venue citation rows are asserted, then left out of the historical hash.
+VENUE_ROWS = {
+    "showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce": {
+        "source_id": "showcase_visit_qatar",
+        "kind": "public_page",
+        "publisher": "Visit Qatar / Qatar Tourism",
+        "url": "https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome",
+        "terms_url": "https://visitqatar.com/intl-en/legal/terms-and-conditions",
+        "terms_words": (
+            "reproduce any Content from our Website(s) without our express "
+            "written permission,"
+        ),
+        "terms_read_on": "2026-12-01",
+        "licence_basis": "owner_decision",
+        "decision_record": "0026",
+        "commit_allowed": False,
+        "nightly_live_fetch": False,
+        "release_tables": [],
+        "basis_note": (
+            "The publisher's published conditions are recorded as read and "
+            "are not an unrestricted licence."
+        ),
+    },
+    "showcase_place_vendome/page-e3d379e46455b0a40eb815bd0ca521530378fbb3de79facd8ddeb8971a7cfd81": {
+        "source_id": "showcase_place_vendome",
+        "kind": "public_page",
+        "publisher": "Place Vendôme / United Developers",
+        "url": "https://placevendomeqatar.com/dine/category/restaurants",
+        "terms_url": "https://placevendomeqatar.com/terms",
+        "terms_words": (
+            "The material may not be copied, modified, reproduced, downloaded "
+            "or distributed in any way, in whole or in part, without the "
+            "express prior written permission of Place Vendôme,"
+        ),
+        "terms_read_on": "2026-12-01",
+        "licence_basis": "owner_decision",
+        "decision_record": "0026",
+        "commit_allowed": False,
+        "nightly_live_fetch": False,
+        "release_tables": [],
+        "basis_note": (
+            "The publisher's published conditions are recorded as read and "
+            "are not an unrestricted licence."
+        ),
+    },
+}
 # S2-P86 (ruling L-1724 item 1) rewrote the last sentence of the prop_sales
 # basis note after this pin was taken. That row's note must equal the reviewed
 # text exactly, and its base text is restored before hashing, so no other byte
@@ -196,6 +242,7 @@ ATLAS_DICTIONARY_NOTE = (
     "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9. Exact words: "
     "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
     "ISO 3166-1 alpha-3 codes."
+    " https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
 )
 
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
@@ -396,6 +443,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
     from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
 
+    venues = [row for row in rows if row["key"] in VENUE_ROWS]
+    assert {row["key"] for row in venues} == set(VENUE_ROWS)
+    for row in venues:
+        expected = VENUE_ROWS[row["key"]]
+        assert {name: row[name] for name in expected} == expected
+    rows = [row for row in rows if row["key"] not in VENUE_ROWS]
     assert len(rows) == BASE_ROW_COUNT + len(NEW_METADATA)
     boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
     for key in NEW_METADATA:
@@ -563,7 +616,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA)
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS)
+    assert {entry.key for entry in entries if entry.key in VENUE_ROWS} == set(
+        VENUE_ROWS
+    )
     landmark = [e for e in entries if e.source_id.startswith("landmark_")]
     assert [e.key for e in landmark if e.skip_reason] == [ROW]
 
