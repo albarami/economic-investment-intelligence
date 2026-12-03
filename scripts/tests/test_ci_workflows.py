@@ -68,6 +68,73 @@ class WorkflowRules(unittest.TestCase):
     def test_real_files_pass(self) -> None:
         self.assertEqual(rules.validate(support.WORKFLOW_DIR), [])
 
+    def test_bubblewrap_timeout_committed_control(self) -> None:
+        self.assertEqual(
+            rules.rule_problems("bubblewrap-timeout", support.WORKFLOW_DIR), []
+        )
+        for filename in ("ci.yml", "sandbox.yml"):
+            document = rules._parse_workflow(
+                (support.WORKFLOW_DIR / filename).read_text(encoding="utf-8")
+            )
+            for job in document["jobs"].values():
+                for step in job["steps"]:
+                    if (
+                        "apt-get install" in step.get("run", "")
+                        and "bubblewrap" in step["run"]
+                    ):
+                        with self.subTest(filename=filename, step=step["name"]):
+                            self.assertEqual(step.get("timeout-minutes"), 15)
+
+    def bubblewrap_timeout_problems(self, value: str | None) -> list[str]:
+        home, _env = support.temp_home(self)
+        folder = support.workflow_fixture(home)
+        path = folder / "ci.yml"
+        text = path.read_text(encoding="utf-8")
+        anchor = "      - name: Install bubblewrap and AppArmor profiles\n"
+        # Start from a valid install step even during the red-first run.
+        text = text.replace(anchor + "        timeout-minutes: 15\n", anchor, 1)
+        replacement = anchor
+        if value is not None:
+            replacement += f"        timeout-minutes: {value}\n"
+        path.write_text(text.replace(anchor, replacement, 1), encoding="utf-8")
+        return [
+            item.removeprefix("bubblewrap-timeout: ")
+            for item in rules.validate(folder)
+            if item.startswith("bubblewrap-timeout: ")
+        ]
+
+    def test_bubblewrap_timeout_missing(self) -> None:
+        self.assertEqual(
+            self.bubblewrap_timeout_problems(None),
+            [
+                "ci.yml: job suite step Install bubblewrap and AppArmor profiles: missing timeout-minutes"
+            ],
+        )
+
+    def test_bubblewrap_timeout_above_bound(self) -> None:
+        self.assertEqual(
+            self.bubblewrap_timeout_problems("90"),
+            [
+                "ci.yml: job suite step Install bubblewrap and AppArmor profiles: timeout-minutes must be an integer from 1 to 15"
+            ],
+        )
+
+    def test_bubblewrap_timeout_zero(self) -> None:
+        self.assertEqual(
+            self.bubblewrap_timeout_problems("0"),
+            [
+                "ci.yml: job suite step Install bubblewrap and AppArmor profiles: timeout-minutes must be an integer from 1 to 15"
+            ],
+        )
+
+    def test_bubblewrap_timeout_non_integer(self) -> None:
+        self.assertEqual(
+            self.bubblewrap_timeout_problems("ten"),
+            [
+                "ci.yml: job suite step Install bubblewrap and AppArmor profiles: timeout-minutes must be an integer from 1 to 15"
+            ],
+        )
+
     def test_exact_six_check_names(self) -> None:
         self.assertEqual(
             rules.required_check_names(),
@@ -154,12 +221,21 @@ class WorkflowRules(unittest.TestCase):
                 encoding="utf-8",
             )
 
+        def plant_bubblewrap_timeout(folder: Path) -> None:
+            path = folder / "ci.yml"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(
+                text.replace("        timeout-minutes: 15\n", "", 1),
+                encoding="utf-8",
+            )
+
         plants: list[tuple[str, Callable[[Path], None]]] = [
             ("workflow-files", plant_extra),
             ("events-and-permissions", plant_events),
             ("required-jobs", plant_jobs),
             ("required-steps", plant_steps),
             ("no-weakeners", plant_weakeners),
+            ("bubblewrap-timeout", plant_bubblewrap_timeout),
         ]
         for rule, plant in plants:
             with self.subTest(rule=rule):
