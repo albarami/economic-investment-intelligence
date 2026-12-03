@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, fields
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -35,6 +36,12 @@ PRODUCT_TABLES = {
     "country_product_year": TABLES[2],
     "country_partner_product_year": TABLES[5],
 }
+MEASURE_NAMES = {
+    "country_product_year": frozenset(
+        {"export_value", "import_value", "global_market_share"}
+    ),
+    "country_partner_product_year": frozenset({"export_value", "import_value"}),
+}
 SCHEMAS = {
     "country": {"country_code", "source_name"},
     "product": {"product_code", "source_description", "hs_revision"},
@@ -43,7 +50,6 @@ SCHEMAS = {
         "country_code",
         "product_code",
         "hs_revision",
-        "finished_measure",
     },
     "country_partner_product_year": {
         "year",
@@ -51,7 +57,6 @@ SCHEMAS = {
         "partner_code",
         "product_code",
         "hs_revision",
-        "finished_measure",
     },
 }
 _ACCESS = frozenset(
@@ -125,6 +130,12 @@ class Measure:
 
     @classmethod
     def load(cls, value: object) -> Measure:
+        require(
+            isinstance(value, dict)
+            and isinstance(value.get("unit"), str)
+            and bool(value["unit"].strip()),
+            "measure_unit",
+        )
         row = mapping(value, {field.name for field in fields(cls)})
         require(type(row["signed"]) is bool, "configuration_type")
         total, fractional = (
@@ -141,7 +152,7 @@ class Measure:
             fractional,
             cast(bool, row["signed"]),
             missing,
-            text(row["unit"]),
+            cast(str, row["unit"]),
         )
 
 
@@ -157,7 +168,7 @@ class Member:
     header: tuple[str, ...]
 
     @classmethod
-    def load(cls, value: object) -> Member:
+    def load(cls, value: object, *, measure_names: set[str]) -> Member:
         row = mapping(value, {field.name for field in fields(cls)})
         name, kind = text(row["name"]), text(row["kind"])
         require(re.fullmatch(r"[A-Za-z0-9_-]+\.csv", name) is not None, "member_name")
@@ -170,8 +181,14 @@ class Member:
             text(key): text(item)
             for key, item in cast(dict[object, object], columns).items()
         }
+        schema = SCHEMAS[kind] | (measure_names if kind in FINISHED else set())
         require(
-            set(mapped.values()) == SCHEMAS[kind] and len(mapped) == len(SCHEMAS[kind]),
+            set(mapped.values()) == schema
+            and len(mapped) == len(schema)
+            and (
+                kind not in FINISHED
+                or all(mapped.get(name) == name for name in measure_names)
+            ),
             "member_schema",
         )
         header = strings(row["header"])
@@ -203,13 +220,19 @@ class Download:
     members: tuple[Member, ...]
 
     @classmethod
-    def load(cls, value: object, *, confirmed: bool) -> Download:
+    def load(
+        cls, value: object, *, confirmed: bool, measures: tuple[Measure, ...]
+    ) -> Download:
         row = mapping(value, {field.name for field in fields(cls)})
         grain = text(row["grain"])
         require(grain in FINISHED, "rebuild_refused")
         members_value = row["members"]
         require(isinstance(members_value, list), "configuration_type")
-        members = tuple(Member.load(item) for item in cast(list[object], members_value))
+        measure_names = {m.name for m in measures if m.name in MEASURE_NAMES[grain]}
+        members = tuple(
+            Member.load(item, measure_names=measure_names)
+            for item in cast(list[object], members_value)
+        )
         result = cls(
             grain,
             text(row["url"], empty=not confirmed),
@@ -245,6 +268,61 @@ class Download:
         return result
 
 
+def dated(value: object, *, instant: bool = False) -> bool:
+    if not isinstance(value, str):
+        return False
+    pattern = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+    if instant:
+        pattern += r"T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"
+    if re.fullmatch(pattern, value) is None:
+        return False
+    try:
+        if instant:
+            datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+        else:
+            date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+@dataclass(frozen=True)
+class FirstReadDataset:
+    pid: str
+    title: str
+    version: str
+    release_time: str
+    licence_words: str
+
+    @classmethod
+    def load(cls, value: object) -> FirstReadDataset:
+        row = mapping(value, {field.name for field in fields(cls)})
+        pid = row["pid"]
+        require(
+            isinstance(pid, str)
+            and re.fullmatch(
+                r"doi:10\.[0-9]{4,9}/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*", pid
+            )
+            is not None,
+            "dataset_identifier",
+        )
+        version = row["version"]
+        require(
+            isinstance(version, str)
+            and re.fullmatch(r"[1-9][0-9]*", version) is not None,
+            "dataset_version",
+        )
+        require(dated(row["release_time"], instant=True), "dataset_release")
+        require(
+            all(
+                isinstance(row[k], str) and cast(str, row[k]).strip()
+                for k in ("title", "licence_words")
+            ),
+            "dataset_record",
+        )
+        return cls(*(cast(str, row[field.name]) for field in fields(cls)))
+
+
 @dataclass(frozen=True)
 class FirstReadFile:
     name: str
@@ -253,10 +331,26 @@ class FirstReadFile:
     url: str
     bytes: int
     md5: str
+    dataset: str
+    observed_sha256: str
+    retrieved_on: str
+    observed_header: tuple[str, ...]
 
     @classmethod
     def load(cls, value: object) -> FirstReadFile:
         row = mapping(value, {field.name for field in fields(cls)})
+        checksum = row["observed_sha256"]
+        require(isinstance(checksum, str) and digest_ok(checksum), "file_checksum")
+        require(dated(row["retrieved_on"]), "file_date")
+        header = row["observed_header"]
+        require(
+            isinstance(header, list)
+            and bool(header)
+            and all(isinstance(item, str) and item.strip() for item in header),
+            "file_header",
+        )
+        header = cast(list[str], header)
+        require(len(set(header)) == len(header), "file_header")
         return cls(
             text(row["name"]),
             text(row["role"]),
@@ -264,6 +358,10 @@ class FirstReadFile:
             text(row["url"]),
             integer(row["bytes"]),
             text(row["md5"]),
+            cast(str, row["dataset"]),
+            cast(str, checksum),
+            cast(str, row["retrieved_on"]),
+            tuple(header),
         )
 
 
@@ -279,6 +377,7 @@ class Config:
     reviewed_urls: tuple[str, ...]
     first_read_storage_host: str
     first_read_files: tuple[FirstReadFile, ...]
+    first_read_datasets: tuple[FirstReadDataset, ...]
     publisher: str
     page: str
     page_sha256: str
@@ -304,24 +403,43 @@ class Config:
         require(type(row["finished_only"]) is bool, "configuration_type")
         confirmed = cast(bool, row["confirmed"])
         require(row["finished_only"] is True, "rebuild_refused")
+        dataset_value = row["first_read_datasets"]
+        require(isinstance(dataset_value, list), "configuration_type")
+        datasets = tuple(
+            FirstReadDataset.load(item) for item in cast(list[object], dataset_value)
+        )
+        identifiers = tuple(item.pid for item in datasets)
+        require(len(set(identifiers)) == len(identifiers), "dataset_identifier")
         first_read_value = row["first_read_files"]
         require(isinstance(first_read_value, list), "configuration_type")
         first_read_files = tuple(
             FirstReadFile.load(item) for item in cast(list[object], first_read_value)
         )
-        downloads_value = row["downloads"]
-        require(isinstance(downloads_value, list), "configuration_type")
-        downloads = tuple(
-            Download.load(item, confirmed=confirmed)
-            for item in cast(list[object], downloads_value)
+        require(
+            all(item.dataset in identifiers for item in first_read_files),
+            "file_dataset",
         )
         measures_value = row["measures"]
         require(isinstance(measures_value, list), "configuration_type")
         measures = tuple(
             Measure.load(item) for item in cast(list[object], measures_value)
         )
+        if confirmed:
+            names = [measure.name for measure in measures]
+            require(len(set(names)) == len(names), "measure_duplicate")
+            require(
+                bool(names) and set(names) <= set().union(*MEASURE_NAMES.values()),
+                "measure_fields",
+            )
+        downloads_value = row["downloads"]
+        require(isinstance(downloads_value, list), "configuration_type")
+        downloads = tuple(
+            Download.load(item, confirmed=confirmed, measures=measures)
+            for item in cast(list[object], downloads_value)
+        )
         kw: dict[str, object] = {
             "first_read_files": first_read_files,
+            "first_read_datasets": datasets,
             "first_read_storage_host": text(row["first_read_storage_host"], empty=True),
             "confirmed": confirmed,
             "finished_only": True,
@@ -392,8 +510,6 @@ class Config:
                 len({item.url for item in result.downloads}) == len(result.downloads),
                 "download_url",
             )
-            names = [measure.name for measure in result.measures]
-            require(names == ["finished_measure"], "measure_fields")
             require(
                 all(
                     not item.publisher_sha256 or digest_ok(item.publisher_sha256)

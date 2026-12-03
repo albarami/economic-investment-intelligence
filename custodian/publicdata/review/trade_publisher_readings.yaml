@@ -119,8 +119,9 @@ sources:
         sentence: The bilateral data comparison tool puts the reported data and its mirror data side-by-side,
           allowing the analysis of bilateral trade asymmetries
     pending:
-    - 'API source/redirect host review: attempted Swagger documentation returned HTTP 404; no API request
-      was made.'
+    # The earlier Swagger documentation returned HTTP 404. The lead's 2026-11-29
+    # first-read acquisition received answers directly from comtradeapi.un.org and
+    # admitted no redirect host (docs/04_PUBLIC_DATA_PACK.md, Comtrade first-read).
     - Per-call tier binding, reset rule and quota scope remain unverified; no keyed API or public preview
       cap is confirmed.
     - Schema, API version, Qatar reporter/mirror keys and selected count/byte bounds remain unverified.
@@ -283,6 +284,43 @@ sources:
       reading: read
       sentences:
       - CC0 1.0
+    - id: atlas_hs92_dictionary
+      url: https://dataverse.harvard.edu/api/access/datafile/13685113
+      read_on: '2026-11-29'
+      status: 200
+      complete_body: true
+      body_sha256: c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1
+      reading: read
+      sentences:
+      - Product code using HS 1992
+      - Augmented version of UN M49 codes.
+      - Augmented version of ISO 3166-1 alpha-3 codes.
+      - Augmented version of UN M49 codes. Values correspond to identical countries as country ID field.
+      - Product IDs are valid only within their classification. The same product IDs are used in different
+        classifications to refer to different products.
+      - Export value in current USD
+      - Import value in current USD
+    - id: atlas_classification_dictionary
+      url: https://dataverse.harvard.edu/api/access/datafile/13438091
+      read_on: '2026-11-29'
+      status: 200
+      complete_body: true
+      body_sha256: 3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9
+      reading: read
+      sentences:
+      - Product code using HS 1992
+      - Augmented version of UN M49 codes.
+      - Augmented version of ISO 3166-1 alpha-3 codes.
+    - id: atlas_country_dictionary
+      url: https://dataverse.harvard.edu/api/access/datafile/13809180
+      read_on: '2026-11-29'
+      status: 200
+      complete_body: true
+      body_sha256: e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc
+      reading: read
+      sentences:
+      - country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country
+      - 634,QAT,Qatar,Qatar,True,False
     facts:
       licence:
         confirmed: true
@@ -347,12 +385,58 @@ sources:
         value: download-specific citation requirements
         page: atlas
         sentence: Each downloadable data file includes specific citation requirements.
+      hs_revision:
+        confirmed: true
+        value: HS 1992, product_hs92_code
+        page: atlas_hs92_dictionary
+        sentence: Product code using HS 1992
+      country_key_numeric:
+        confirmed: true
+        value: 'country_id: Growth Lab code, augmented UN M49'
+        page: atlas_hs92_dictionary
+        sentence: Augmented version of UN M49 codes.
+      country_key_iso3:
+        confirmed: true
+        value: 'country_iso3_code: augmented ISO 3166-1 alpha-3'
+        page: atlas_hs92_dictionary
+        sentence: Augmented version of ISO 3166-1 alpha-3 codes.
+      partner_key_identity:
+        confirmed: true
+        value: partner keys name the same countries as the country keys
+        page: atlas_hs92_dictionary
+        sentence: Augmented version of UN M49 codes. Values correspond to identical countries as country ID
+          field.
+      product_id_scope:
+        confirmed: true
+        value: product_id valid only within its classification
+        page: atlas_hs92_dictionary
+        sentence: Product IDs are valid only within their classification. The same product IDs are used in different
+          classifications to refer to different products.
+      export_value_unit:
+        confirmed: true
+        value: 'export_value: current US dollars'
+        page: atlas_hs92_dictionary
+        sentence: Export value in current USD
+      import_value_unit:
+        confirmed: true
+        value: 'import_value: current US dollars'
+        page: atlas_hs92_dictionary
+        sentence: Import value in current USD
+      qatar_country_key:
+        confirmed: true
+        value: 'Qatar: country_id 634, country_iso3_code QAT'
+        page: atlas_country_dictionary
+        sentence: 634,QAT,Qatar,Qatar,True,False
     pending:
     - Current downloads and legacy index are distinct readings; no file vintage is selected and no version
       is inferred from a filename. Download-specific citation requirements remain to be recorded.
     - Qatar key, rows, members, version selections, digits, exact byte bounds and native finished-measure
       schema remain unverified. Rounded MB display is not an exact byte count.
     - The guestbook is a web-interface observation, not an obstacle on the anonymous API path.
+    - The two publisher dictionaries state no rule for missing coverage; missing country, product or year rows and empty values are not recorded and not inferred.
+    - The publisher's country dictionary gives one Qatar row; its country_id and country_iso3_code
+      are the Qatar country key. Rows, members, version selections, digits, exact byte bounds
+      and the native finished-measure schema remain unverified, and activation stays off.
     activation: false
   wb_wdi:
     publisher: World Bank

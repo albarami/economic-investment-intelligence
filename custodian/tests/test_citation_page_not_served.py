@@ -9,6 +9,7 @@ import json
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 from custodian.tests.test_production_adapters import context
@@ -45,6 +46,8 @@ ABSENCE_CAVEAT_KEYS = frozenset(
         "weather_openmeteo",
         "bldg_ovt/part-00288",
         "gis_boundaries",
+        "gis_municipalities",
+        "gis_districts",
         "gis_imagery_history",
         "insurance_tables",
         "events_visit_qatar",
@@ -59,6 +62,52 @@ ABSENCE_CAVEAT_KEYS = frozenset(
     }
 )
 BASE_ROW_COUNT = 891
+# S2-T06 venue citation rows are asserted, then left out of the historical hash.
+VENUE_ROWS = {
+    "showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce": {
+        "source_id": "showcase_visit_qatar",
+        "kind": "public_page",
+        "publisher": "Visit Qatar / Qatar Tourism",
+        "url": "https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome",
+        "terms_url": "https://visitqatar.com/intl-en/legal/terms-and-conditions",
+        "terms_words": (
+            "reproduce any Content from our Website(s) without our express "
+            "written permission,"
+        ),
+        "terms_read_on": "2026-12-01",
+        "licence_basis": "owner_decision",
+        "decision_record": "0026",
+        "commit_allowed": False,
+        "nightly_live_fetch": False,
+        "release_tables": [],
+        "basis_note": (
+            "The publisher's published conditions are recorded as read and "
+            "are not an unrestricted licence."
+        ),
+    },
+    "showcase_place_vendome/page-e3d379e46455b0a40eb815bd0ca521530378fbb3de79facd8ddeb8971a7cfd81": {
+        "source_id": "showcase_place_vendome",
+        "kind": "public_page",
+        "publisher": "Place Vendôme / United Developers",
+        "url": "https://placevendomeqatar.com/dine/category/restaurants",
+        "terms_url": "https://placevendomeqatar.com/terms",
+        "terms_words": (
+            "The material may not be copied, modified, reproduced, downloaded "
+            "or distributed in any way, in whole or in part, without the "
+            "express prior written permission of Place Vendôme,"
+        ),
+        "terms_read_on": "2026-12-01",
+        "licence_basis": "owner_decision",
+        "decision_record": "0026",
+        "commit_allowed": False,
+        "nightly_live_fetch": False,
+        "release_tables": [],
+        "basis_note": (
+            "The publisher's published conditions are recorded as read and "
+            "are not an unrestricted licence."
+        ),
+    },
+}
 # S2-P86 (ruling L-1724 item 1) rewrote the last sentence of the prop_sales
 # basis note after this pin was taken. That row's note must equal the reviewed
 # text exactly, and its base text is restored before hashing, so no other byte
@@ -161,6 +210,7 @@ BASE_BASIS_NOTE = (
 # L-2326: exact licence fills; restore only their formerly empty ids.
 RCPTDRIFT_LICENCES = {
     **dict.fromkeys(
+        "gis_municipalities gis_districts "
         "gis_address gis_boundaries gis_context gis_imagery_history gis_land_price "
         "gis_landmarks gis_locator gis_parcels gis_phcc gis_poi_comm gis_rail "
         "gis_zoning tenders_pub un_comtrade satellite_cdse_backup".split(),
@@ -176,6 +226,24 @@ TRADE_RECONCILIATION_KEYS = (
     "cepii_gravity",
     "atlas_complexity",
     "un_comtrade",
+)
+
+# The two Atlas publisher dictionary readings are appended to the atlas_complexity
+# basis note and stripped exactly before the historical rows are hashed.
+ATLAS_ROW = "atlas_complexity"
+ATLAS_DICTIONARY_NOTE = (
+    " https://dataverse.harvard.edu/api/access/datafile/13685113 body SHA-256 "
+    "c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1. Exact words: "
+    "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
+    "ISO 3166-1 alpha-3 codes. Augmented version of UN M49 codes. Values correspond to "
+    "identical countries as country ID field. Product IDs are valid only within their "
+    "classification. The same product IDs are used in different classifications to refer "
+    "to different products. Export value in current USD Import value in current USD "
+    "https://dataverse.harvard.edu/api/access/datafile/13438091 body SHA-256 "
+    "3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9. Exact words: "
+    "Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of "
+    "ISO 3166-1 alpha-3 codes."
+    " https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
 )
 
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
@@ -374,11 +442,79 @@ def _glfill_confirmed(row) -> bool:
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
-    assert len(rows) == BASE_ROW_COUNT
+    from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
+
+    venues = [row for row in rows if row["key"] in VENUE_ROWS]
+    assert {row["key"] for row in venues} == set(VENUE_ROWS)
+    for row in venues:
+        expected = VENUE_ROWS[row["key"]]
+        assert {name: row[name] for name in expected} == expected
+    rows = [row for row in rows if row["key"] not in VENUE_ROWS]
+    reviewed_keys = {
+        "ref_min_wage": "ref_min_wage/page-e55d859e6a853b4ec03e59cb29c1488c405a1e9135cf291071913c5ac2dbf07b",
+        "ref_wps_report": "ref_wps_report/page-4c51b616dd041abab71583d3393df30a315ca6ed56232057c30ecaf1530bb934",
+        "ref_expansion_method": "ref_expansion_method/page-a7bebae20a50d5e8fdaf58a1db92fdf7bec961072d79e3a6353126bd2a16aee0",
+        "ref_gov_hours": "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
+        "ref_friday_closure": "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
+        "ref_transit_hours": "ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d",
+        "ref_summer_work": "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+        "ref_truck_hours": "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
+        "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+        "ref_ramadan_private_hours": "ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5",
+        "ref_ramadan_transit_hours": "ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28",
+        "ref_traffic_index": "ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973",
+    }
+    sibling_keys = set(reviewed_keys.values())
+    assert set(reviewed_keys) == set(registry.CITATION_PARENTS)
+    assert len(sibling_keys) == 12
+    for key in registry.CITATION_PARENTS:
+        assert (
+            registry.citation_sibling(key, registry.load_registry()).key
+            == reviewed_keys[key]
+        )
+        parent = next(row for row in rows if row["key"] == key)
+        sibling = next(
+            row
+            for row in rows
+            if row["key"] in sibling_keys and row["source_id"] == key
+        )
+        expected = dict(parent)
+        expected.update(
+            key=reviewed_keys[key],
+            kind="https_file" if parent["url"].endswith(".pdf") else "public_page",
+            extension="pdf" if parent["url"].endswith(".pdf") else "html",
+            fetch_host=urlsplit(parent["url"]).hostname,
+            title_en=parent["title_en"] + ", citation snapshot",
+            release_tables=[],
+            columns=[],
+            caveat_keys=[],
+            commit_allowed=False,
+            refetch={
+                "value": "none",
+                "reason": "frequency_unconfirmed",
+                "evidence": "Document 04 S2-T27 reference citation snapshots; decision 0064 item 24",
+            },
+            basis_note="Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.",
+            period_first="",
+            period_last="",
+            period_field="",
+        )
+        assert sibling == expected
+    assert len(rows) == BASE_ROW_COUNT + len(NEW_METADATA) + 12
+    boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
+    for key in NEW_METADATA:
+        assert [row for row in rows if row["key"] == key] == [
+            expected_new_row(boundaries, key)
+        ]
     locator = [row for row in rows if row["key"] == "gis_locator"]
     assert len(locator) == 1
     assert locator[0]["kind"] == "https_file"
     locator[0]["kind"] = "citation_only"
+    assert (
+        locator[0]["url"]
+        == "https://services.gisqatar.org.qa/server/rest/services/Vector/QARS_Custom_Locator/GeocodeServer?f=json"
+    )
+    locator[0]["url"] = locator[0]["url"].removesuffix("?f=json")
     matches = [row for row in rows if row["key"] == ROW]
     assert len(matches) == 1
     row = matches[0]
@@ -447,6 +583,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1
         assert matches[0]["licence_id"] == licence
         matches[0]["licence_id"] = ""
+    rows = [
+        row
+        for row in rows
+        if row["key"] not in NEW_METADATA and row["key"] not in sibling_keys
+    ]
+    assert len(rows) == BASE_ROW_COUNT
     gravity = [row for row in rows if row["key"] == GRAV_ROW]
     assert len(gravity) == 1
     for field, value in GRAV_REVIEWED.items():
@@ -495,6 +637,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(matches) == 1, key
         assert matches[0]["reconciliation"] == "none", key
         matches[0]["reconciliation"] = "open"
+    atlas = [item for item in rows if item["key"] == ATLAS_ROW]
+    assert len(atlas) == 1
+    assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
+    atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
     restored = [
         {
             field: value
@@ -530,7 +676,10 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     ]
     assert _canonical_rows(restored) == BASE_ROWS_SHA256
     entries = registry.load_registry()
-    assert len(entries) == BASE_ROW_COUNT
+    assert len(entries) == BASE_ROW_COUNT + len(NEW_METADATA) + len(VENUE_ROWS) + 12
+    assert {entry.key for entry in entries if entry.key in VENUE_ROWS} == set(
+        VENUE_ROWS
+    )
     landmark = [e for e in entries if e.source_id.startswith("landmark_")]
     assert [e.key for e in landmark if e.skip_reason] == [ROW]
 

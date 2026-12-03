@@ -85,11 +85,14 @@ SETUP = (
     ),
 )
 SANDBOX = (
-    run(
-        "Install bubblewrap and AppArmor profiles",
-        "sudo apt-get update && sudo apt-get install -y --no-install-recommends"
-        " bubblewrap apparmor-profiles",
-    ),
+    {
+        **run(
+            "Install bubblewrap and AppArmor profiles",
+            "sudo apt-get update && sudo apt-get install -y --no-install-recommends"
+            " bubblewrap apparmor-profiles",
+        ),
+        "timeout-minutes": 15,
+    },
     run("Print runner facts", UV + "ci_sandbox.py facts"),
     run(
         "Make namespace creation work for bubblewrap",

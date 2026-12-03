@@ -50,6 +50,10 @@ def fixture(bodies=BODIES):
             url=f"https://dataverse.harvard.edu/api/access/datafile/{i + 1}",
             bytes=len(body),
             md5=md5(body).hexdigest(),
+            dataset="doi:10.0000/INVENTED-A",
+            observed_sha256="a" * 64,
+            retrieved_on="2091-01-01",
+            observed_header=("invented_column",),
         )
         for i, body in enumerate(bodies)
     )

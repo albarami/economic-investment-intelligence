@@ -57781,3 +57781,759 @@ Correction to E24's result cell: read "Every paged GIS layer of the registry" as
 | 2026-12-02 | Train join identity | `train/s2-55` is based on main `d863a093` (pull request 221). Main is the first parent of each join: `b72f2983` brings S2-T19 box 1 (`191197c7`), `e08d7e38` S2-T23 box 2 (`ce5c8177`), `5e8c26f2` S2-T26 box 5 (`ae54be04`), `d3bdfc49` S2-T27 box 9 (`91f491c2`), `4a10a864` its fix F1 (`efeb1ba2`). A file-by-file comparison finds all 15 changed code, test, registry and pack files identical to the blobs of their approved commits. The one difference forced by the join is PROGRESS.md: main's file is kept unchanged and the reviewed 6,294-byte, 67-line suffix of S2-T27 box 9's approved commit (sha256 `40ea01e2`) is appended once. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Not in this train | S2-T25 box 1 (scratch helper read, no tracked change) and the S2-T29 box 19 memo read are recorded in the lead's ledger only; no criterion of either box is ticked here. | Lead (Anthropic Opus 5.5) |
 | 2026-12-02 | Member commit identity | Before this train's pull request, four member commits were re-created with the repository's noreply commit identity, as `ce5c8177` (also given a Conventional subject), `ae54be04`, `91f491c2` and `efeb1ba2` on it; the identifiers of the superseded commits are kept in the private audit, not in this record. Each new commit has the same tree as the approved one and a parent with the same tree, so every approved file is byte-identical; only author, committer and message metadata changed. | Lead (Anthropic Opus 5.5) |
+
+
+## S2-T35M1.b1h — GIS cases follow the paged writer receipt (2026-12-02)
+
+- Base commit: `d863a0936485aba0415286000702161644751de6`. Candidate commit: unavailable; `git add` returned 128 because `.git/index.lock` is read-only. The brief's patch fallback applies: `.overnight/OUT/S2-T35M1.b1h.patch`, its SHA-256 sibling and `commit-message.txt` hand the unchanged candidate to the lead. No push or merge was attempted.
+- Senior persona: principal data-quality engineer for source-bound lead-shell replay. Strict self-review persona: strict-reviewer. Builder maker: OpenAI; different-maker review remains the lead's next step.
+- Implemented memo section 3 R0, R1, R1b, R2, R3, R4 and R5. The reader accepts only HTTPS on the registry host with the selector's exact service path, layer and `/query`, ignoring the query string. Existing `gis_boundaries` row/declaration and the S2-T19 registry block remain byte-identical. Both new rows are outside that block and exclude nightly fetching. No case status, expected value, selector, recipe, version or task changed.
+- Additional closed-list report: `test_publicdata_registry.py::test_baci_registry_pending_and_nightly_policy` also needs both new keys in its exact nightly-exclusion set. Unlike the lists found by searching `gis_boundaries`, that set has no such key. This follows R1's explicit false setting; the assertion is unchanged. Historical registry count and digest remain pinned after exact validation and removal of the two new rows for that comparison.
+- Skills and equivalent brief rules: project-orientation reused the writer and existing transport/feature fixtures; task-standards applied the named personas; test-driven-development used the prescribed staged reds; sanad-provenance confined metadata to the supplied dated service reading and test quantities to invented bytes; spec-to-code-compliance checked R0–R5 against the memo; sharp-edges exercised wrong host, service, layer, bare and malformed addresses; property-based-testing generated query strings with invariant replay output; github-flow used one scoped patch after staging was refused; verification-before-completion recorded commands and exits; strict-reviewer checked exact scope and preserved guards; muhasabah-gate checked evidence and completion limits. No skill-directed external message was sent.
+- Environment: `uv 0.11.31`, Python `3.14.6`, `UV_OFFLINE=1`, `TMPDIR` under `.overnight/OUT/tmp`; logged check/plant pytest seed `351351`. Initial staged reds selected deterministic tests and used the default pytest seed. No real public cache, service, custodian input or expected value was read.
+- Staged reds: base GIS-ZONES failed `service_mismatch` and both registry-presence assertions failed (exit 1); R1/R1b/R2 without R0 failed `service_mismatch` for all cases (exit 1); R0/R1/R2 without R1b failed `source_invalid` for both new cases (exit 1). Original tracebacks are in `red-head.log`, `red-r0.log` and `red-r1b.log` under `.overnight/OUT/`.
+- Initial candidate failures were fixed without weakening checks: the restricted-import guard refused `urllib.parse` (`network_import`); R0 now uses the existing regex dependency. The documentation guard refused a synthetic credential-address literal; the negative test now constructs that input. The nightly-exclusion assertion required the two new false-valued rows. All corrected checks subsequently passed. These are builder-owned candidate failures, not inherited failures.
+- All six required plant groups failed for their intended reasons; the first group exercised both cases. The service comparison and all other refusal branches of the changed function also received deletion plants. Every plant used the brief's saved-candidate fallback, `cmp` returned 0 for every restored file, and each restored test returned 0. `guard-sites.txt`, original plant logs and `proof.log` retain the evidence.
+- The unchanged-file comparison and `git diff --check` returned 0. `AGENTS.md` and `CLAUDE.md` remain byte-identical. The proposed change does not tick S2-T35 acceptance box 1. The lead still owes the single read of each new service, real-data replay for all three cases and their held expected values (memo section 5).
+- 48 affected test files passed, 1841 tests in their latest complete runs. The new round-trip file has 34 tests.
+
+Commands and real results follow; earlier nonzero results are retained. Log labels resolve under `.overnight/OUT/`.
+
+| Evidence label | Command | Exit | Last output line |
+|---|---|---|---|
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 21.11s |
+| `check-test_method_cache` | `uv run --locked python -m pytest custodian/tests/test_method_cache.py -q -p no:cacheprovider` | 0 | 9 passed in 2.32s |
+| `check-test_restricted_gis_service` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py -q -p no:cacheprovider` | 0 | 17 passed in 8.94s |
+| `check-test_restricted_expectation_guards` | `uv run --locked python -m pytest custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` | 1 | 1 failed, 82 passed in 29.28s |
+| `check-test_gis_boundaries_registered` | `uv run --locked python -m pytest custodian/tests/test_gis_boundaries_registered.py -q -p no:cacheprovider` | 0 | 7 passed in 1.27s |
+| `ruff-check` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `ruff-format-check` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `mypy` | `uv run --locked mypy` | 0 | Success: no issues found in 548 source files |
+| `docs` | `python3 scripts/check_docs.py` | 1 | checked 1472 text files, 186 Markdown files: 1 failure(s) |
+| `tree` | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+| `check-test_assembly_citations` | `uv run --locked python -m pytest custodian/tests/test_assembly_citations.py -q -p no:cacheprovider` | 0 | 12 passed in 0.70s |
+| `check-test_assembly_minwage` | `uv run --locked python -m pytest custodian/tests/test_assembly_minwage.py -q -p no:cacheprovider` | 0 | 4 passed in 0.69s |
+| `check-test_assembly_producers` | `uv run --locked python -m pytest custodian/tests/test_assembly_producers.py -q -p no:cacheprovider` | 0 | 43 passed in 27.97s |
+| `check-test_assembly_rows22b` | `uv run --locked python -m pytest custodian/tests/test_assembly_rows22b.py -q -p no:cacheprovider` | 0 | 1 passed in 1.12s |
+| `check-test_assembly_section10` | `uv run --locked python -m pytest custodian/tests/test_assembly_section10.py -q -p no:cacheprovider` | 0 | 44 passed in 3.80s |
+| `check-test_publicdata_registry` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py -q -p no:cacheprovider` | 1 | 1 failed, 82 passed in 67.67s (0:01:07) |
+| `check-test_registry_terms_record` | `uv run --locked python -m pytest custodian/tests/test_registry_terms_record.py -q -p no:cacheprovider` | 0 | 18 passed in 2.36s |
+| `check-test_s2_t19_registry` | `uv run --locked python -m pytest custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider` | 0 | 47 passed in 11.33s |
+| `check-test_citation_page_not_served` | `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -q -p no:cacheprovider` | 0 | 7 passed in 1.02s |
+| `check-test_source_completeness` | `uv run --locked python -m pytest custodian/tests/test_source_completeness.py -q -p no:cacheprovider` | 0 | 52 passed in 0.17s |
+| `check-test_assembly_section10_producers` | `uv run --locked python -m pytest custodian/tests/test_assembly_section10_producers.py -q -p no:cacheprovider` | 0 | 64 passed in 31.01s |
+| `check-test_restricted_expectation_guards` | `uv run --locked python -m pytest custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` | 0 | 83 passed in 30.65s |
+| `check-test_build_own_run` | `uv run --locked python -m pytest custodian/tests/test_build_own_run.py -q -p no:cacheprovider` | 0 | 76 passed in 12.04s |
+| `check-test_company_web_completeness` | `uv run --locked python -m pytest custodian/tests/test_company_web_completeness.py -q -p no:cacheprovider` | 0 | 11 passed in 3.90s |
+| `check-test_fc_register` | `uv run --locked python -m pytest custodian/tests/test_fc_register.py -q -p no:cacheprovider` | 0 | 33 passed in 5.15s |
+| `check-test_fc_register_inventory` | `uv run --locked python -m pytest custodian/tests/test_fc_register_inventory.py -q -p no:cacheprovider` | 0 | 11 passed in 2.04s |
+| `check-test_frame_muni_2025` | `uv run --locked python -m pytest custodian/tests/test_frame_muni_2025.py -q -p no:cacheprovider` | 0 | 23 passed in 1.65s |
+| `check-test_gatefix_evidence` | `uv run --locked python -m pytest custodian/tests/test_gatefix_evidence.py -q -p no:cacheprovider` | 0 | 15 passed in 0.68s |
+| `check-test_gis_paged` | `uv run --locked python -m pytest custodian/tests/test_gis_paged.py -q -p no:cacheprovider` | 0 | 20 passed in 3.03s |
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 22.11s |
+| `check-test_large_intake` | `uv run --locked python -m pytest custodian/tests/test_large_intake.py -q -p no:cacheprovider` | 0 | 73 passed in 4.29s |
+| `check-test_local_file_report` | `uv run --locked python -m pytest custodian/tests/test_local_file_report.py -q -p no:cacheprovider` | 0 | 6 passed in 1.89s |
+| `check-test_open_licence_commit_guard` | `uv run --locked python -m pytest custodian/tests/test_open_licence_commit_guard.py -q -p no:cacheprovider` | 0 | 5 passed in 0.80s |
+| `check-test_pinned_method_replays` | `uv run --locked python -m pytest custodian/tests/test_pinned_method_replays.py -q -p no:cacheprovider` | 0 | 14 passed in 6.22s |
+| `check-test_pinned_wilson` | `uv run --locked python -m pytest custodian/tests/test_pinned_wilson.py -q -p no:cacheprovider` | 0 | 40 passed in 19.55s |
+| `check-test_private_use_readers` | `uv run --locked python -m pytest custodian/tests/test_private_use_readers.py -q -p no:cacheprovider` | 0 | 40 passed in 0.43s |
+| `check-test_private_use_receipt` | `uv run --locked python -m pytest custodian/tests/test_private_use_receipt.py -q -p no:cacheprovider` | 0 | 24 passed in 0.07s |
+| `check-test_production_adapters` | `uv run --locked python -m pytest custodian/tests/test_production_adapters.py -q -p no:cacheprovider` | 0 | 17 passed in 1.08s |
+| `check-test_production_inventory` | `uv run --locked python -m pytest custodian/tests/test_production_inventory.py -q -p no:cacheprovider` | 0 | 28 passed in 0.31s |
+| `check-test_public_data_stage` | `uv run --locked python -m pytest custodian/tests/test_public_data_stage.py -q -p no:cacheprovider` | 0 | 13 passed in 0.85s |
+| `check-test_public_data_stage_survivors` | `uv run --locked python -m pytest custodian/tests/test_public_data_stage_survivors.py -q -p no:cacheprovider` | 0 | 6 passed in 0.18s |
+| `check-test_publicdata_behaviour` | `uv run --locked python -m pytest custodian/tests/test_publicdata_behaviour.py -q -p no:cacheprovider` | 0 | 48 passed in 8.53s |
+| `check-test_publicdata_buildings` | `uv run --locked python -m pytest custodian/tests/test_publicdata_buildings.py -q -p no:cacheprovider` | 0 | 87 passed in 21.88s |
+| `check-test_receipt_identity` | `uv run --locked python -m pytest custodian/tests/test_receipt_identity.py -q -p no:cacheprovider` | 0 | 42 passed in 0.52s |
+| `check-test_register_tables` | `uv run --locked python -m pytest custodian/tests/test_register_tables.py -q -p no:cacheprovider` | 0 | 283 passed in 17.33s |
+| `check-test_s2_t19_binding` | `uv run --locked python -m pytest custodian/tests/test_s2_t19_binding.py -q -p no:cacheprovider` | 0 | 21 passed in 1.02s |
+| `check-test_s2_t29_pages` | `uv run --locked python -m pytest custodian/tests/test_s2_t29_pages.py -q -p no:cacheprovider` | 0 | 37 passed in 3.53s |
+| `check-test_source_completeness_skipped_absence` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_skipped_absence.py -q -p no:cacheprovider` | 0 | 1 passed in 0.44s |
+| `check-test_source_completeness_survivors` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_survivors.py -q -p no:cacheprovider` | 0 | 58 passed in 0.10s |
+| `check-test_source_completeness_survivors_receipts` | `uv run --locked python -m pytest custodian/tests/test_source_completeness_survivors_receipts.py -q -p no:cacheprovider` | 0 | 47 passed in 0.08s |
+| `check-test_terms_fingerprint` | `uv run --locked python -m pytest custodian/tests/test_terms_fingerprint.py -q -p no:cacheprovider` | 0 | 6 passed in 4.15s |
+| `check-test_private_use_reissue` | `uv run --locked python -m pytest scripts/tests/test_private_use_reissue.py -q -p no:cacheprovider` | 0 | 80 passed in 12.00s |
+| `check-test_registry_declarations_reissue` | `uv run --locked python -m pytest scripts/tests/test_registry_declarations_reissue.py -q -p no:cacheprovider` | 0 | 46 passed in 15.35s |
+| `check-test_publicdata_registry` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py -q -p no:cacheprovider` | 0 | 83 passed in 70.41s (0:01:10) |
+| `check-test_registry_tables_reissue` | `uv run --locked python -m pytest scripts/tests/test_registry_tables_reissue.py -q -p no:cacheprovider` | 0 | 46 passed in 12.23s |
+| `docs-final` | `python3 scripts/check_docs.py` | 0 | checked 1472 text files, 186 Markdown files: OK |
+| `ruff-check-final` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `ruff-format-final` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `check-test_stac_item_rows` | `uv run --locked python -m pytest scripts/tests/test_stac_item_rows.py -q -p no:cacheprovider` | 0 | 59 passed in 15.49s |
+| `check-test_gis_case_round_trip` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 34 passed in 21.11s |
+| `check-test_gis_boundaries_registered` | `uv run --locked python -m pytest custodian/tests/test_gis_boundaries_registered.py -q -p no:cacheprovider` | 0 | 7 passed in 1.37s |
+| `plant-case-municipalities` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 1 | 1 failed in 0.61s |
+| `restore-case-municipalities` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 0 | 1 passed in 0.63s |
+| `plant-case-districts` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-DISTRICTS-gis_districts]' -q -p no:cacheprovider` | 1 | 1 failed in 0.68s |
+| `restore-case-districts` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-DISTRICTS-gis_districts]' -q -p no:cacheprovider` | 0 | 1 passed in 0.64s |
+| `plant-old-comparison` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay -q -p no:cacheprovider` | 1 | 3 failed in 1.15s |
+| `restore-old-comparison` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay -q -p no:cacheprovider` | 0 | 3 passed in 1.64s |
+| `plant-declaration` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 1 | 1 failed in 0.51s |
+| `restore-declaration` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_writer_to_replay[GIS-MUNICIPALITIES-gis_municipalities]' -q -p no:cacheprovider` | 0 | 1 passed in 0.61s |
+| `plant-task-and-registry` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 1 | 1 failed in 0.40s |
+| `restore-task-and-registry` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 0 | 1 passed in 0.36s |
+| `plant-pack` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 1 | 1 failed in 0.38s |
+| `restore-pack` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py::test_new_sources_have_pack_and_registry_rows -q -p no:cacheprovider` | 0 | 1 passed in 0.37s |
+| `plant-closed-list` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py::test_paged_layer_rows_state_their_layer_id -q -p no:cacheprovider` | 1 | 1 failed in 1.04s |
+| `restore-closed-list` | `uv run --locked python -m pytest custodian/tests/test_publicdata_registry.py::test_paged_layer_rows_state_their_layer_id -q -p no:cacheprovider` | 0 | 1 passed in 1.21s |
+| `plant-receipt-guard` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_written_receipt_refusals[bare-GIS-ZONES-gis_boundaries]' -q -p no:cacheprovider` | 1 | 1 failed in 0.73s |
+| `restore-receipt-guard` | `uv run --locked python -m pytest 'custodian/tests/test_gis_case_round_trip.py::test_written_receipt_refusals[bare-GIS-ZONES-gis_boundaries]' -q -p no:cacheprovider` | 0 | 1 passed in 0.94s |
+| `plant-selector-shape-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors5 -q -p no:cacheprovider` | 1 | 1 failed, 6 deselected in 0.54s |
+| `restore-selector-shape-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors5 -q -p no:cacheprovider` | 0 | 1 passed, 6 deselected in 0.41s |
+| `plant-selector-format-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors4 -q -p no:cacheprovider` | 1 | 1 failed, 6 deselected in 0.55s |
+| `restore-selector-format-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_selector_invalid -k selectors4 -q -p no:cacheprovider` | 0 | 1 passed, 6 deselected in 0.40s |
+| `plant-duplicate-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g4_duplicate_layer -q -p no:cacheprovider` | 1 | 1 failed in 0.53s |
+| `restore-duplicate-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g4_duplicate_layer -q -p no:cacheprovider` | 0 | 1 passed in 0.53s |
+| `plant-missing-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g3_missing_layer -q -p no:cacheprovider` | 1 | 1 failed in 0.58s |
+| `restore-missing-layer-guard` | `uv run --locked python -m pytest custodian/tests/test_restricted_gis_service.py::test_g3_missing_layer -q -p no:cacheprovider` | 0 | 1 passed in 0.57s |
+| `handoff-ruff` | `uv run --locked ruff check .` | 0 | All checks passed! |
+| `handoff-format` | `uv run --locked ruff format --check .` | 0 | 1092 files already formatted |
+| `handoff-mypy` | `uv run --locked mypy` | 0 | Success: no issues found in 548 source files |
+| `handoff-docs` | `python3 scripts/check_docs.py` | 0 | checked 1472 text files, 186 Markdown files: OK |
+| `handoff-tree` | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+Correction/additional verification: the final new test file additionally substitutes actual writer-produced invented bytes and URLs from another service under each correct key. Its run initially returned 1 (36 passed, 1 failed): the query-string property exceeded the unchanged 200 ms Hypothesis deadline while reparsing the whole registry twice per generated example. The test now loads the actual committed registry once outside the generator, varying only the query and retaining all receipt/snapshot validation, assertions, 15 examples and the deadline. This closes the cause by removing unrelated repeated I/O; no green rerun alone is used as closure. The corrected new-file run returned 0 with 37 passing tests. Original failure log: `.overnight/OUT/check-test_gis_case_round_trip-2.log`. The latest complete-file total is 1844 passed tests across 48 files, superseding the earlier count above. No unresolved random failure remains, and OPEN_ITEMS.md remains unchanged as required by this brief.
+
+| Additional evidence | Command | Exit | Last output line |
+|---|---|---|---|
+| `check-test_gis_case_round_trip-2.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 1 | 1 failed, 36 passed in 25.91s |
+| `check-test_gis_case_round_trip-3.log` | `uv run --locked python -m pytest custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider` | 0 | 37 passed in 23.32s |
+
+## Train S2-56 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T35 acceptance box 1 build and verdict | Commit `5006239f02a8` on base `d863a0936485`: the builder's patch `53c13ab6` (builder OpenAI gpt-6-astra via Codex at high effort) committed unchanged by the lead. Design: memo round 3, approved on the same bytes by Google Gemini 3.1 Pro and Moonshot Kimi K3 through Droid. Reader of the commit: Google Gemini 3.1 Pro through Droid APPROVED on a clean clone, return sha256 `f5e82c46f122`; its own plant (the query-string group of the receipt address removed) was red at `test_only_query_string_is_ignored` and green after the restore. The box is not ticked here: the lead-shell real-data step of the three GIS cases follows the merge. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-56` is based on main `d863a0936485` (pull request 221). Main is the first parent of the join; the join brings S2-T35 box 1 (`5006239f02a8`). File by file, all 16 changed files equal their approved blobs. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Move of train S2-56 onto main after train S2-55 merged (decision 0039) | Merge commit `a741e470` brings main `f30b17e41429a013cd1de4f0023186550370db27` (pull request 222) into `train/s2-56` at `6e65cf8a9ef738b951f7b1560c94e747e8c2f7b6`; merge base `d863a0936485aba0415286000702161644751de6`. Two files conflicted because both trains changed them. `PROGRESS.md`: both sides only append after the base's last line, so the result is main's file followed by this train's appended rows. `custodian/tests/test_citation_page_not_served.py`: keeps this train's added-rows block (the `expected_new_row` checks of the two new GIS rows) and adds main's citation-only locator lines (the `gis_locator` kind assertion). The merged tree `497265f6928cd11cefc0f6876bb6fb3dc613f17c` equals the tree of the resolution rehearsed before pull request 222 merged. Targeted run on the moved head: `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py custodian/tests/test_publicdata_registry.py custodian/tests/test_s2_t19_registry.py -q -p no:cacheprovider`, exit 0, 137 passed. The move changes a test file, so the moved head needs a new train confirmation by a maker other than the joiner, fresh hosted checks and a whole test with a fresh seed before merge. | Lead (Anthropic, Claude Opus 5.5) |
+
+
+## S2-T51LVL canonical imagery ladder — 2026-12-02
+
+Base commit: `f30b17e41429a013cd1de4f0023186550370db27`. Commit delivery uses
+the task patch fallback: staging exited 128 because the git index is read-only;
+the candidate patch, checksum, commit message and full command evidence are in
+`.overnight/OUT/`. No network, live source, operator root or release was used.
+Principal geospatial data engineer builder; strict-reviewer self-review persona.
+Different-maker review remains with the lead.
+
+The reader maps native levels by dimensionless resolution ratio to the canonical
+ladder and preserves its own refusal codes. The supervisor binds each date's
+returned levels and completion identity, passes its exact first metadata bytes
+and retrieval time to acquisition, and reports undeclared canonical levels.
+The release validator and operating safety controls are unchanged.
+Requirements: S2-T51 acceptance criterion 8; decision 0079 items 1, 3 and 6.
+
+Skills and equivalent brief rules: project-orientation reused existing fixtures;
+task-standards set the geospatial and strict-review personas; github-flow kept
+the task branch and supplied the read-only-index patch fallback; test-driven
+development recorded the six behaviour tests red before production changes;
+systematic debugging corrected new-test receipt/capture mocks; sanad-provenance
+bound bytes, digests and timestamps; dimensional-analysis kept metre-per-pixel
+resolutions separate from dimensionless ratios; property-based-testing generated
+canonical subsets; sharp-edges covered empty, duplicate, wrong-type and malformed
+metadata; spec-to-code-compliance matched activation/completeness wording;
+verification-before-completion and muhasabah-gate audit the actual evidence.
+
+Initial behaviour run: `uv run --locked python -m pytest
+custodian/tests/test_gis_snapshot_ladder.py -q -p no:cacheprovider`, exit 1,
+red at the reader refusal, return binding or exact refusal-code assertions;
+`.overnight/OUT/red-first.txt` records hashes and failure points. The first full
+regression run exited 1 (419 passed, four new-test failures); new-test corrections
+are recorded in `.overnight/OUT/changed-assertions.txt`. A focused intermediate
+run passed 13 tests, exit 0; expanded intermediate runs exited 1 for the new mock
+constructor error, then passed 25 tests, exit 0. No base assertion was removed.
+
+Required plants P1–P6: each baseline and restored run exited 0, each planted run
+exited 1 at its intended assertion; every restoration had `cmp` exit 0. P6 made
+both the new removed-level plant and existing all-dates test refuse incorrectly
+when only the level-set guard was deleted; the guard was restored unchanged.
+Additional isolated deletions cover native numbering, strict decrease, the cap,
+canonical uniqueness, metadata date/URL binding and completion identity; all
+failed their negative tests, then passed after byte-verified restoration.
+Commands, actual exits, traceback points and logs: `.overnight/OUT/proof.log`.
+All tests use invented metadata and geometry; no seed is used except Hypothesis'
+configured repository profile. Environment: provider none/default, UV_OFFLINE=1,
+TMPDIR under `.overnight/OUT/tmp`, repository locked dependencies.
+
+Final check exits are appended below after execution. The lead's diagnostic of
+eleven real services on the merged reader and the resumed lead-shell acquisition
+remain unproved and require the lead's live-service and operator-root access.
+
+Self-review added a red equal-cap case (exit 1, exact-code assertion) and moved
+cap cardinality validation before monotonicity; both guards remain. The focused
+ladder suite then passed 27 tests, exit 0. Final plants were repeated after this
+change with the same red/restored-green results. The existing completeness test
+also passed against the original HEAD reader/supervisor with the permitted
+canonical fixture, failed when only the base release level-set guard was deleted,
+and passed after restoration; candidate files were restored with `cmp` exit 0.
+The first full check pass before that correction was 436 passed, exit 0.
+
+Final checks (UV_OFFLINE=1; TMPDIR as above):
+
+- `uv run --locked python -m pytest custodian/tests/test_gis_snapshot.py custodian/tests/test_gis_snapshot_ladder.py custodian/tests/test_snapshot_refusals.py custodian/tests/test_landmark_snapshots.py custodian/tests/test_public_snapshots.py -q -p no:cacheprovider` — exit 0; last line: 442 passed, 200 warnings in 133.30s (0:02:13)
+- `uv run --locked ruff check .` — exit 0; last line: All checks passed!
+- `uv run --locked ruff format --check .` — exit 0; last line: 1095 files already formatted
+- `uv run --locked mypy` — exit 0; last line: Success: no issues found in 549 source files
+- `python3 scripts/check_docs.py` — exit 0; last line: checked 1475 text files, 186 Markdown files: OK
+- `python3 scripts/check_tree.py` — exit 0; last line: checked 8 rules: OK
+
+## Addition to the slice S2 gate record — 2026-12-02: entry E26, box S2-T20#8
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main, holding entry E25) |
+| Commits read | `c1f8dd36` (the code the heights step ran on) and `f30b17e4` (the readers' tree; no file under `publicdata/heights/` differs from `c1f8dd36`) |
+| Scope | Records only. It appends entry E26 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T20#8 (the amendment box of decision 0064 item 25), and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E26
+
+| Entry | What ran | Result |
+|---|---|---|
+| E26 (C-P4, TST-165; box S2-T20#8: "the hand list of landmark heights is built, each height with its cited source; GlobalBuildingAtlas is measured against the recorded heights, its terms read as a record (decision 0059), and its measured error recorded for its place in the height order (OI-310); the heights step cannot be skipped, with a planted skip refused") | (1) The lead wrote the landmark hand list into its held public cache with the reviewed `write_landmark_heights`, after the loader and receipt checks: one entry, whose excerpt a reader of another maker had checked against the held page bytes with the reviewed snapshot verifier before the write. (2) The lead ran the reviewed `build_heights` once, in its own shell, at `c1f8dd36`, with the registry from `load_registry()`, over the held cache's building table, into a new empty output folder. It exited 0. The manifest records `gba_calibration.state` `measured` with an empty `reason` and `pending`, the terms read on a date with the publisher's terms words, the measured error under `overall` and `by_class`, `order_status` `pending_owner_decision`, and an unchanged height order string. It names the hand list among its files with the digest of the written file. (3) On a separate clean clone at `f30b17e4`, the lead ran the whole heights test file (220 tests) before and after two plants, one at a time: the build's refusal of an omitted heights step removed, and a skipped source row made to stop the heights step. Each plant turned its named non-skip test (`test_a_planted_omitted_heights_step_refuses_the_build`; `test_a_planted_skip_on_gba_still_runs_the_heights_step`) red for its planted reason, was restored equal to the committed file (`cmp`) and passed again; the whole file passed before and after, and a control run with no plant passed. (4) Readers read value-free records only: key paths, counts, state and reason codes and digest prefixes, with every height, error value, address and landmark name masked. | Both readers approved the box with no finding. Elements (a) to (d) were each traced to the manifest and the code. The counts reconcile under the partition the code guarantees: recorded buildings = matched + no footprint + unusable height + recorded height unusable. Not shown by either reader, and not claimed here: a replay of the real run, full digests, whether the single matched pair is representative, and the owner's placement of GlobalBuildingAtlas in the height order (OI-310, carried to S3-T11 by decision 0146 item 4). No height, error value, address or landmark name is in this entry or in any packet. |
+
+The readers are of makers other than the lead's (Anthropic), who ran the step and the plants and wrote the packets.
+
+| Box | Reader | Packet | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `e6d585f8` | 11:05:22 on 2 Dec | REJECTED as blocked, with no check reviewed: the packet asked for a test run and a plant, which the read-only session could not perform, so the reader stopped. The next packet gave it the lead's runs to read instead |
+| S2-T20#8 | OpenAI GPT-6 Astra through Codex | `fcbae951` | 11:20:35 on 2 Dec | APPROVED, no finding |
+| S2-T20#8 | Moonshot Kimi K3.1 Pro through Devin | `d076b376` (the nine members of `fcbae951`, unchanged, and the lead's no-plant control run) | 11:28:43 on 2 Dec | APPROVED, no finding; it corrected the packet's statement of the count partition to the one above |
+
+- The measured error comes from one matched pair. Whether that is enough to place GlobalBuildingAtlas in the order is part of OI-310, not of this box.
+- No live fetch, no `build-public`, no audit and no release build ran for this entry.
+
+### State of the checklist rows after E26
+
+| Row | State at `f30b17e4` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E26 moves S2-T20#8 from the path to proven by receipt. The lanes stand at 27 path, 29 background, 24 after the final go-live, 0 open and 70 proven by receipt, of 150 |
+
+## Train S2-57 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T25 acceptance box 1 build and verdict | Commit `b14599ed3756` on base `f30b17e41429`: the builder's patch (builder OpenAI gpt-6.1-sol via Codex) committed unchanged by the lead after a lead check met every stated expectation (green run, ruff, format and the configured type check exit 0; each plant red at its named case; restores equal). Reader of the commit: Moonshot Kimi K3.1 Pro through Devin APPROVED, with two non-blocking findings (no negative test for the list-type refusal of `first_read_datasets`; 146 literal lines in one test function). The box is not ticked here; its criterion closes in its own gate record. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | S2-T25 box 1 follow-ups | Commit `d62e8dcac213` on `b14599ed3756` closes both non-blocking findings: a negative test of the list-type refusal and the first-read literals moved to named expectations, every assertion kept. Builder OpenAI gpt-6.1-sol via Codex; one test file changed. A lead check on the parent stated its nine expectations first and met them all (the guard deleted alone was red exactly at `test_dataset_list_type`, restore equal, green). Reader: Moonshot Kimi K3.1 Pro through Devin APPROVED, no findings. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | S2-T26 box 5 bindings, test fix and null-code guard | Chain `8f6d3e5a3d75` (portal and Comtrade bindings with the directive resolver), `390490313381` (pins the reviewed binding fields), `65ba9a95a9c8` (refuses an empty partner or product value before membership), `deda9e18dfeb` (refuses a null product code before membership). Builders: OpenAI gpt-6.1-sol via Codex for each. Readers: Moonshot Kimi K3.1 Pro through Devin APPROVED `8f6d3e5a3d75`; a second lens of the same maker named five test gaps, closed by `390490313381` and confirmed APPROVED; the reader of `65ba9a95a9c8` held it on a null product code, closed by `deda9e18dfeb` and APPROVED, with one non-blocking finding (whitespace-only values) carried to the next commit. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | S2-T26 box 5 whitespace-only values | Commit `fc1dd0f15db4` on `deda9e18dfeb`: the four empty-value guards of `portal_bindings` and `comtrade_bindings` now refuse whitespace-only values with their existing reasons. Builder OpenAI gpt-6.1-sol via Codex; its patch equals the lead's rehearsed change byte for byte; four new cases red first at their `pytest.raises`, each of four plants red alone at its own case, restores equal, seven trade test files 273 passed. Reader: Google Gemini 3.1 Pro through Droid APPROVED, no findings. The box is not ticked here; its criterion closes in its own gate record. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-57` is based on main `f30b17e41429` (pull request 222). Main is the first parent of each join, in this order: `1471eabde2f7` brings `b14599ed3756`, `6e727a8e4064` brings `d62e8dcac213`, `076d536cdb99` brings `deda9e18dfeb` (with its three ancestors), `e130bfa4370a` brings `fc1dd0f15db4`. No join conflicted. File by file, all 8 changed files equal their approved blobs: 6 from `d62e8dcac213` and 2 from `fc1dd0f15db4`. | Lead (Anthropic Opus 5.5) |
+
+## Addition to the slice S2 gate record — 2026-12-02: box S2-T26#10, catalogue evidence (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-02 (Qatar) |
+| Base | `f30b17e4` (main) |
+| Scope | Records only. It adds the approved exhibit [S2-T26 box 10 · Retained catalogue evidence](docs/gate/S2-T26-10-CATALOGUE-EVIDENCE-2026-12-02.md) and a dated line under S2-T26 in TASKS.md. It ticks no box, changes no earlier row, code, test or figure value, and moves no box between census lanes. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4 stays open.
+- Box S2-T26#10 (the amendment box of decision 0064 item 22) **stays open on the path**. The exhibit settles the wording of what the retained catalogue records establish and leave open for Comtrade, World Development Indicators, UNCTAD FDI, IMF World Economic Outlook and ILOSTAT Qatar. It confirms no export address beyond the one IMF card, no publisher byte bound and no live-build read.
+- What closes the box stays on the box itself: for each source, a publisher-stated export address where none is established, a publisher-stated byte size, and a receipt of a live build reading the source.
+
+### Readers of the exhibit
+
+An OpenAI model prepared the exhibit and its source extracts. The lead (Anthropic) compared every quoted line and matrix cell with the four source files before sealing. Each reader read only the exhibit and the extracts (`1cbc0a2a`, unchanged throughout).
+
+| Exhibit | Reader | Finished (Qatar) | Verdict |
+|---|---|---|---|
+| `064164f2` | Google Gemini 3.1 Pro through Factory Droid | 14:44:44 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `fbd8112a` | Moonshot Kimi K3 through Factory Droid | 15:14:45 on 2 Dec | REJECTED: two overstatements, corrected in the next exhibit |
+| `b3332144` | Moonshot Kimi K3 through Factory Droid | 15:38:16 on 2 Dec | APPROVED, no blocking finding |
+
+- Non-blocking note of the approving reader, carried with the box: the "What they leave open" cells of World Development Indicators, UNCTAD FDI and ILOSTAT Qatar name the export address and the byte bound, but not the live-build read, which the extracts leave open for every source. The bullet above records it for all five. The exhibit is kept as approved.
+- No live fetch, no `build-public`, no audit and no release build ran for this record.
+
+## S2-T35G1.b1 — GIS feature-count readiness and outstanding guards
+
+- Base commit: `eaf1f41d3e188cbc9a643fa31b8a58a40576ecf0`. Candidate delivered as a patch because `git add` exited 128: read-only index; no candidate commit exists. Commit message is supplied with the patch.
+- Builder persona: principal data-quality engineer; strict self-review persona: strict-reviewer. Independent different-maker review remains the lead's next step.
+- Scope: three per-case GIS statuses become ready; the two README passages match the confirmed feature-count grain and remaining outstanding set; one value-free test file pins inventory, README parity and GIS recipes/source keys. No expected values read or recorded.
+- Environment: offline workspace; provider none; TMPDIR under `.overnight/OUT/tmp`; no cache read; no seed applies to these metadata guards.
+- Skills: project-orientation reused the inventory/import pattern; task-standards constrained scope; test-driven-development equivalent used red-first assertions; sanad-provenance kept the grain claim attributed to the brief's lead confirmation; spec-to-code-compliance equivalent checked the two passages against inventory and the existing feature counter; verification-before-completion equivalent recorded commands and restores; github-flow used the prescribed patch fallback; strict-reviewer checked the four-file diff; muhasabah-gate checked evidence and unproved real-data work.
+- Red-first: new-file pytest exited 1, with t1 set equality at test_restricted_outstanding_set.py:10 and t3 status at its original line 53; t2 passed. Final formatter moves the t3 assertion to line 59.
+- Plant evidence and checks (full logs in the task output folder):
+
+```text
+RED command=new-file pytest exit=1
+p1 tests=['test_outstanding_set_is_pinned', 'test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p2 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p3 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+p4 tests=['test_readme_set_b_matches_outstanding'] red_exit=1 assertion_valid=True cmp=0 green_exit=0
+SUMMARY plants=4 not_assertion=0 cmp_nonzero=0 green_nonzero=0
+CHECK 0 command=uv run --locked python -m pytest custodian/tests/test_restricted_outstanding_set.py custodian/tests/test_restricted_expectation_guards.py custodian/tests/test_restricted_gis_service.py custodian/tests/test_gis_case_round_trip.py -q -p no:cacheprovider exit=0 last=140 passed in 74.03s (0:01:14)
+CHECK 1 command=uv run --locked ruff check . exit=0 last=All checks passed!
+CHECK 2 command=uv run --locked ruff format --check . exit=0 last=1096 files already formatted
+CHECK 3 command=uv run --locked mypy exit=0 last=Success: no issues found in 549 source files
+CHECK 4 command=python3 scripts/check_docs.py exit=0 last=checked 1476 text files, 186 Markdown files: OK
+CHECK 5 command=python3 scripts/check_tree.py exit=0 last=checked 8 rules: OK
+```
+
+- Not proved: the real-data run of the three GIS cases in the lead's shell against the audited cache, and the expected values held by the lead. TASKS.md and OPEN_ITEMS.md are unchanged; no acceptance box is closed.
+
+
+### S2-T25B6.b1 — Atlas dictionary publisher readings
+
+- Base commit: `b46e565432db1a76876d59fdcce42046fd12e959`. Candidate commit unavailable: `git add custodian/tests/test_atlas_dictionary_readings.py` exited 128 because Git metadata is read-only. Delivery is `.overnight/OUT/S2-T25B6.b1.patch`; its SHA-256 and the exact commit message are in the return artifacts. No push or merge.
+- Builder persona: principal public-data provenance engineer; strict self-review persona: strict-reviewer. Independent maker review and the S2-T25 acceptance-box decision remain with the lead.
+- Skills applied: project-orientation reused the existing readings helper and pinned configuration; task-standards constrained the work to quoted metadata; sanad-provenance copied dictionary cells from the supplied hash-checked extract and metadata from configuration; test-driven-development rules proved the three missing-record assertions red first; spec-to-code-compliance equivalent rules checked each requested addition against the brief; verification-before-completion rules required real check exits and isolated plants; github-flow preserved the branch and used the specified read-only-metadata patch fallback; strict-reviewer checked the exact scope; muhasabah-gate checked claims against logs and retained all unproved decisions.
+- Environment: offline (`UV_OFFLINE=1`), `TMPDIR` under `.overnight/OUT/tmp`; no seed or trade-value draw. `uv sync --managed-python --all-packages --locked --group engine` exit 0. Red-first pytest of the new test file exit 1: three assertion failures (missing page, missing fact, missing pending line), one activation guard passed; see `.overnight/OUT/red-first.log` for the pre-format assertion locations.
+- `uv run --locked python -m pytest` over the new file and the ten brief-listed rehearsal files, with `-q -p no:cacheprovider`: exit 0, 574 passed. Full command and output: `.overnight/OUT/check-tests.log` and the return report.
+- `uv run --locked ruff check .`: exit 0. `uv run --locked ruff format --check .`: exit 0, 1096 files already formatted. `uv run --locked mypy`: exit 0, no issues in 549 source files. `python3 scripts/check_docs.py`: exit 0. `python3 scripts/check_tree.py`: exit 0. `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q`: exit 0, 7 passed.
+- Plants p1 altered the dictionary hash, p2 substituted constant USD in the import sentence, p3 removed the missing-coverage pending line, p4 enabled reading activation, p5 altered only the appended HS revision in the registry note. Each exited 1 at its named assertion; each saved-candidate restore had `cmp` exit 0 and the named green run exited 0. `SUMMARY plants=5 not_assertion=0 cmp_nonzero=0 green_nonzero=0`. Commands, points and outputs: `.overnight/OUT/proof.log` and the plant logs.
+- Scope audit: exit 0; readings additions only, original facts/pages/pending unchanged, exact registry suffix, historical digest unchanged, configuration and task records unchanged. The initial ad hoc audit exited 1 because its digit regex counted substrings inside hashes; correcting that audit to bare-token matching required no candidate change. All nonzero exits remain recorded.
+- No inference of a Qatar key value, finished-measure selection or publisher missing-coverage rule. Atlas configuration and parsing are unchanged and activation stays off.
+
+## Train S2-58 records — 2026-12-02
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-02 | S2-T35 acceptance box 1 GIS cases | Commit `3884c9f6820c` on base `eaf1f41d3e18`: the builder's patch (builder OpenAI gpt-6.1-sol via Codex) committed unchanged by the lead; it sets the three GIS cases ready on the feature-count grain, aligns the two README passages with the remaining outstanding set B and adds one value-free guard test. Builder evidence: red first, four plants each red at its named assertion with restores equal, 140 passed in the named test files, ruff, format, type check, docs and tree checks exit 0. Before the build, the lead's shell ran the three GIS cases with the rule 44 data-test command against independent lead worksheets: 3 passed, one planted wrong expectation red at exactly its case, restore equal, 3 passed again (values kept local). Reader: Google Gemini 3.1 Pro through Droid APPROVED `3884c9f6820c`; its own plant (a swapped GIS source key) turned the outstanding-set test red and was restored. The box is not ticked here: the pins and records in the audited cache and the districts key question stay open. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | S2-T25 acceptance box 6 Atlas dictionary readings | Commit `c811c7c50755` on `b46e565432db`: the builder's patch (builder OpenAI gpt-6.1-sol via Codex) committed unchanged by the lead; it quotes the publisher dictionaries on HS revision, country keys and value units from a hash-checked extract and records the missing-coverage rule as not stated. Builder evidence: three missing-record assertions red first, five plants each red at its named assertion with restores equal, 574 passed in the new file and ten rehearsal files, ruff, format, type check, docs and tree checks exit 0. Reader: Google Gemini 3.1 Pro through Droid APPROVED `c811c7c50755`, every named test green and its own plant red and restored. Limits kept as the commit states them: no Qatar key value, finished-measure selection or publisher missing-coverage rule is inferred; Atlas configuration and parsing are unchanged and activation stays off. The box is not ticked here. | Lead (Anthropic Opus 5.5) |
+| 2026-12-02 | Train join identity | `train/s2-58` is based on `dbdc91d4f974`, the head of pull request 227 (train S2-57 moved onto main), under decision 0039; it merges after pull request 227. The base is the first parent of each join, in this order: `9bc2e90bcd59` brings `3884c9f6820c`, `aff9d1ad18f6` brings `c811c7c50755`. Each join conflicted in PROGRESS.md only, on appends: the base file is kept byte for byte, then the commit's own block. Of the 7 other changed files, 5 equal their approved blobs. The two differences forced by the join are `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py`: the base already carries main's later changes to both files, so the joined files are main's file plus the task's hunks, and the task's signed change lines are identical, by hash, to those of `c811c7c50755`. | Lead (Anthropic Opus 5.5) |
+
+## Addition to the slice S2 gate record — 2026-12-01: entry E27, identities carried by decision 0146
+
+| | |
+|---|---|
+| Date | 2026-12-01 (Qatar) |
+| Base | `59c0142d` (main) |
+| Commits read | `c1f8dd36`, and `20ea63ba` (the squash merge of pull request 204, which accepted decision 0146) |
+| Scope | Records only. This block lists the identities carried by decision 0146, their destinations and lanes, the comparison with OPEN_ITEMS.md and the identities that record leaves unchanged. It ticks no box and changes no earlier row, code, test, decision or open-item line. |
+
+- **Verdict of the gate: PENDING**, unchanged. Boxes S2-T10#1 to #4 stay open. This block is the listing required by [decision 0146](docs/decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) item 4; ticking is a separate step with its own readers.
+
+### Carried identities
+
+| Identity | Destination | Lane |
+|---|---|---|
+| OI-21 | S3-T11 | before the slice S3 gate |
+| OI-80 | S3-T11 | before the slice S3 gate |
+| OI-98 | S3-T11 | before the slice S3 gate |
+| OI-127 | S3-T11 | before the slice S3 gate |
+| OI-151 | S3-T11 | before the slice S3 gate |
+| OI-163 | S3-T11 | before the slice S3 gate |
+| OI-164 | S3-T11 | before the slice S3 gate |
+| OI-178 | S3-T11 | before the slice S3 gate |
+| OI-179 | S3-T11 | before the slice S3 gate |
+| OI-180 | S3-T11 | before the slice S3 gate |
+| OI-182 | S3-T11 | before the slice S3 gate |
+| OI-184 | S3-T11 | before the slice S3 gate |
+| OI-187 | S3-T11 | before the slice S3 gate |
+| OI-194 | S3-T11 | before the slice S3 gate |
+| OI-196 | S3-T11 | before the slice S3 gate |
+| OI-197 | S3-T11 | before the slice S3 gate |
+| OI-202 | S3-T11 | before the slice S3 gate |
+| OI-205 | S3-T11 | before the slice S3 gate |
+| OI-208 | S3-T11 | before the slice S3 gate |
+| OI-211 | S3-T11 | before the slice S3 gate |
+| OI-218 | S3-T11 | before the slice S3 gate |
+| OI-219 | S3-T11 | before the slice S3 gate |
+| OI-225 | S3-T11 | before the slice S3 gate |
+| OI-227 | S3-T11 | before the slice S3 gate |
+| OI-232 | S3-T11 | before the slice S3 gate |
+| OI-233 | S3-T11 | before the slice S3 gate |
+| OI-277 | S3-T11 | before the slice S3 gate |
+| OI-278 | S3-T11 | before the slice S3 gate |
+| OI-281 | S3-T11 | before the slice S3 gate |
+| OI-300 | S3-T11 | before the slice S3 gate |
+| OI-302 | S3-T11 | before the slice S3 gate |
+| OI-309 | S3-T11 | before the slice S3 gate |
+| OI-310 | S3-T11 | before the slice S3 gate |
+| OI-316 | S3-T11 | before the slice S3 gate |
+| OI-317 | S3-T11 | before the slice S3 gate |
+| OI-340 | S3-T11 | before the slice S3 gate |
+| OI-343 | S3-T11 | before the slice S3 gate |
+| OI-345 | S3-T11 | before the slice S3 gate |
+| OI-357 | S3-T11 | before the slice S3 gate |
+| OI-359 | S3-T11 | before the slice S3 gate |
+| OI-362 | S3-T11 | before the slice S3 gate |
+| OI-366 | S3-T11 | before the slice S3 gate |
+| OI-368 | S3-T11 | before the slice S3 gate |
+| OI-369 | S3-T11 | before the slice S3 gate |
+| OI-373 | S3-T11 | before the slice S3 gate |
+| OI-374 | S3-T11 | before the slice S3 gate |
+| OI-377 | S3-T11 | before the slice S3 gate |
+| OI-378 | S3-T11 | before the slice S3 gate |
+| OI-379 | S3-T11 | before the slice S3 gate |
+| OI-380 | S3-T11 | before the slice S3 gate |
+| OI-381 | S3-T11 | before the slice S3 gate |
+| OI-382 | S3-T11 | before the slice S3 gate |
+| OI-384 | S3-T11 | before the slice S3 gate |
+| OI-385 | S3-T11 | before the slice S3 gate |
+| OI-387 | S3-T11 | before the slice S3 gate |
+| OI-389 | S3-T11 | before the slice S3 gate |
+| OI-391 | S3-T11 | before the slice S3 gate |
+| OI-392 | S3-T11 | before the slice S3 gate |
+| OI-393 | S3-T11 | before the slice S3 gate |
+| OI-395 | S3-T11 | before the slice S3 gate |
+| OI-397 | S3-T11 | before the slice S3 gate |
+| OI-400 | S3-T11 | before the slice S3 gate |
+| OI-401 | S3-T11 | before the slice S3 gate |
+| OI-403 | S3-T11 | before the slice S3 gate |
+| OI-404 | S3-T11 | before the slice S3 gate |
+| OI-406 | S3-T11 | before the slice S3 gate |
+| OI-411 | S3-T11 | before the slice S3 gate |
+| OI-412 | S3-T11 | before the slice S3 gate |
+| OI-413 | S3-T11 | before the slice S3 gate |
+| OI-414 | S3-T11 | before the slice S3 gate |
+| OI-415 | S3-T11 | before the slice S3 gate |
+| OI-416 | S3-T11 | before the slice S3 gate |
+| OI-417 | S3-T11 | before the slice S3 gate |
+| OI-418 | S3-T11 | before the slice S3 gate |
+| OI-419 | S3-T11 | before the slice S3 gate |
+| OI-420 | S3-T11 | before the slice S3 gate |
+| OI-421 | S3-T11 | before the slice S3 gate |
+| OI-422 | S3-T11 | before the slice S3 gate |
+| OI-423 | S3-T11 | before the slice S3 gate |
+| OI-424 | S3-T11 | before the slice S3 gate |
+| OI-425 | S3-T11 | before the slice S3 gate |
+| OI-426 | S3-T11 | before the slice S3 gate |
+| OI-428 | S3-T11 | before the slice S3 gate |
+| OI-431 | S3-T11 | before the slice S3 gate |
+| OI-434 | S3-T11 | before the slice S3 gate |
+| PO-S2-22 | S3-T11 | before the slice S3 gate |
+| PO-S2-23 | S3-T11 | before the slice S3 gate |
+| PO-S2-38 | S3-T11 | before the slice S3 gate |
+| PO-S2-43 | S3-T11 | before the slice S3 gate |
+| PO-S2-45 | S3-T11 | before the slice S3 gate |
+| PO-S2-66 | S3-T11 | before the slice S3 gate |
+| PO-S2-73 | S3-T11 | before the slice S3 gate |
+| PO-S2-79 | S3-T11 | before the slice S3 gate |
+| PO-S2-80 | S3-T11 | before the slice S3 gate |
+| PO-S2-81 | S3-T11 | before the slice S3 gate |
+| PO-S2-82 | S3-T11 | before the slice S3 gate |
+| PO-S2-84 | S3-T11 | before the slice S3 gate |
+| PO-S2-89 | S3-T11 | before the slice S3 gate |
+| PO-S2-90 | S3-T11 | before the slice S3 gate |
+| PO-S2-92 | S3-T11 | before the slice S3 gate |
+| PO-S2-101 | S3-T11 | before the slice S3 gate |
+| PO-S2-102 | S3-T11 | before the slice S3 gate |
+| PO-S2-103 | S3-T11 | before the slice S3 gate |
+| PO-S2-105 | S3-T11 | before the slice S3 gate |
+| PO-S2-110 | S3-T11 | before the slice S3 gate |
+| PO-S2-121 | S3-T11 | before the slice S3 gate |
+| PO-S2-125 | S3-T11 | before the slice S3 gate |
+| PO-S2-126 | S3-T11 | before the slice S3 gate |
+| PO-S2-127 | S3-T11 | before the slice S3 gate |
+| PO-S2-128 | S3-T11 | before the slice S3 gate |
+| PO-S2-130 | S3-T11 | before the slice S3 gate |
+| PO-S2-131 | S3-T11 | before the slice S3 gate |
+| PO-S2-132 | S3-T11 | before the slice S3 gate |
+| PO-S2-134 | S3-T11 | before the slice S3 gate |
+| PO-S2-135 | S3-T11 | before the slice S3 gate |
+| PO-S2-136 | S3-T11 | before the slice S3 gate |
+| PO-S2-137 | S3-T11 | before the slice S3 gate |
+| PO-S2-138 | S3-T11 | before the slice S3 gate |
+| PO-S2-139 | S3-T11 | before the slice S3 gate |
+| PO-S2-140 | S3-T11 | before the slice S3 gate |
+| PO-S2-142 | S3-T11 | before the slice S3 gate |
+| PO-S2-143 | S3-T11 | before the slice S3 gate |
+| PO-S2-144 | S3-T11 | before the slice S3 gate |
+| PO-S2-145 | S3-T11 | before the slice S3 gate |
+| PO-S2-146 | S3-T11 | before the slice S3 gate |
+| PO-S2-147 | S3-T11 | before the slice S3 gate |
+| OI-206 | **ENHANCEMENT BACKLOG** | after final go-live |
+| OI-186 | S4-T02 | background S4 |
+| OI-190 | S4-T02 | background S4 |
+| OI-192 | S4-T02 | background S4 |
+| OI-193 | S4-T02 | background S4 |
+| OI-29 | S5-T06 | background S5 |
+| OI-170 | S5-T01 | background S5 |
+| OI-20 | S7-T01 | background S7 |
+| OI-353 | S11-T09 | background S11 |
+| OI-09 | S3-T10 | slice S3 path |
+| OI-371 | S3-T11 | before the slice S3 gate |
+| OI-372 | S3-T11 | before the slice S3 gate |
+| OI-390 | S3-T11 | before the slice S3 gate |
+| OI-402 | S3-T11 | before the slice S3 gate |
+| OI-409 | S3-T11 | before the slice S3 gate |
+| OI-354 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-355 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-356 | after-go-live company-web field-review seat of decision 0098 (S2-T48 boxes) | after go-live, with that seat |
+| OI-370 | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
+| OI-383 | S7-T09 (with S2-T13 boxes 6 and 7 under decision 0098) | background S7 |
+
+### Counts
+
+Computed from the E27 table by the builder's uncommitted comparison script (exit 0): 146 carried identities, equal to decision 0146 **Carry table**, Counts: 131 to S3-T11 before the slice S3 gate; 1 to S3-T10 on a slice S3 task's path; background before S4 4 (S4-T02), S5 2 (S5-T06 1, S5-T01 1), S7 3 (S7-T01 1, S7-T09 2), S11 1 (S11-T09); 3 to the after-go-live company-web field-review seat; 1 to **ENHANCEMENT BACKLOG** after final go-live. The ordered comparison gives 146 decision rows, 146 E27 rows, 146 equal, 0 only in the decision and 0 only in E27.
+
+### Comparison with `OPEN_ITEMS.md`
+
+On `59c0142d`, all 146 identities have entries, none is missing, and none has a latest state that conflicts with decision 0146. The comparison uses each identity's latest own state declaration; a line placed lower in the file does not govern over a later correction of the same identity, and a later cross-reference, inventory list or another identity's state is not a new declaration for this identity. For every identity the latest dated own declaration is its CARRIED line of 2026-12-01; every other state line of these identities is dated earlier, wherever it is placed. A carry records the destination only: it neither closes an item nor changes its TYPE or its earlier routing lines, which stay as the entries record them. The table below records each identity's state. Source: OPEN_ITEMS.md, the identities' own entries and appended reconciliation/state lines; the command's line-number evidence is retained with the build return.
+
+OI-227: its entry keeps TYPE OPEN. The closure line of 2026-11-23 in train S2-21 (`65f7b77c`), placed lower in `OPEN_ITEMS.md`, was not upheld: train S2-23 (`ea4a0098`, a descendant of `65f7b77c`) appended an investigation line to the entry keeping TYPE OPEN and recorded the correction in the PROGRESS.md corrections table (the confirming review found the mechanism shown to be possible, not shown to be the cause), and the entry's CARRIED line of 2026-12-01 carries it to S3-T11 under decision 0146 item 4. Its latest own state is CARRIED; there is no exception.
+
+| Identity | Found | Latest own state |
+|---|---|---|
+| OI-21 | yes | CARRIED |
+| OI-80 | yes | CARRIED |
+| OI-98 | yes | CARRIED |
+| OI-127 | yes | CARRIED |
+| OI-151 | yes | CARRIED |
+| OI-163 | yes | CARRIED |
+| OI-164 | yes | CARRIED |
+| OI-178 | yes | CARRIED |
+| OI-179 | yes | CARRIED |
+| OI-180 | yes | CARRIED |
+| OI-182 | yes | CARRIED |
+| OI-184 | yes | CARRIED |
+| OI-187 | yes | CARRIED |
+| OI-194 | yes | CARRIED |
+| OI-196 | yes | CARRIED |
+| OI-197 | yes | CARRIED |
+| OI-202 | yes | CARRIED |
+| OI-205 | yes | CARRIED |
+| OI-208 | yes | CARRIED |
+| OI-211 | yes | CARRIED |
+| OI-218 | yes | CARRIED |
+| OI-219 | yes | CARRIED |
+| OI-225 | yes | CARRIED |
+| OI-227 | yes | CARRIED |
+| OI-232 | yes | CARRIED |
+| OI-233 | yes | CARRIED |
+| OI-277 | yes | CARRIED |
+| OI-278 | yes | CARRIED |
+| OI-281 | yes | CARRIED |
+| OI-300 | yes | CARRIED |
+| OI-302 | yes | CARRIED |
+| OI-309 | yes | CARRIED |
+| OI-310 | yes | CARRIED |
+| OI-316 | yes | CARRIED |
+| OI-317 | yes | CARRIED |
+| OI-340 | yes | CARRIED |
+| OI-343 | yes | CARRIED |
+| OI-345 | yes | CARRIED |
+| OI-357 | yes | CARRIED |
+| OI-359 | yes | CARRIED |
+| OI-362 | yes | CARRIED |
+| OI-366 | yes | CARRIED |
+| OI-368 | yes | CARRIED |
+| OI-369 | yes | CARRIED |
+| OI-373 | yes | CARRIED |
+| OI-374 | yes | CARRIED |
+| OI-377 | yes | CARRIED |
+| OI-378 | yes | CARRIED |
+| OI-379 | yes | CARRIED |
+| OI-380 | yes | CARRIED |
+| OI-381 | yes | CARRIED |
+| OI-382 | yes | CARRIED |
+| OI-384 | yes | CARRIED |
+| OI-385 | yes | CARRIED |
+| OI-387 | yes | CARRIED |
+| OI-389 | yes | CARRIED |
+| OI-391 | yes | CARRIED |
+| OI-392 | yes | CARRIED |
+| OI-393 | yes | CARRIED |
+| OI-395 | yes | CARRIED |
+| OI-397 | yes | CARRIED |
+| OI-400 | yes | CARRIED |
+| OI-401 | yes | CARRIED |
+| OI-403 | yes | CARRIED |
+| OI-404 | yes | CARRIED |
+| OI-406 | yes | CARRIED |
+| OI-411 | yes | CARRIED |
+| OI-412 | yes | CARRIED |
+| OI-413 | yes | CARRIED |
+| OI-414 | yes | CARRIED |
+| OI-415 | yes | CARRIED |
+| OI-416 | yes | CARRIED |
+| OI-417 | yes | CARRIED |
+| OI-418 | yes | CARRIED |
+| OI-419 | yes | CARRIED |
+| OI-420 | yes | CARRIED |
+| OI-421 | yes | CARRIED |
+| OI-422 | yes | CARRIED |
+| OI-423 | yes | CARRIED |
+| OI-424 | yes | CARRIED |
+| OI-425 | yes | CARRIED |
+| OI-426 | yes | CARRIED |
+| OI-428 | yes | CARRIED |
+| OI-431 | yes | CARRIED |
+| OI-434 | yes | CARRIED |
+| PO-S2-22 | yes | CARRIED |
+| PO-S2-23 | yes | CARRIED |
+| PO-S2-38 | yes | CARRIED |
+| PO-S2-43 | yes | CARRIED |
+| PO-S2-45 | yes | CARRIED |
+| PO-S2-66 | yes | CARRIED |
+| PO-S2-73 | yes | CARRIED |
+| PO-S2-79 | yes | CARRIED |
+| PO-S2-80 | yes | CARRIED |
+| PO-S2-81 | yes | CARRIED |
+| PO-S2-82 | yes | CARRIED |
+| PO-S2-84 | yes | CARRIED |
+| PO-S2-89 | yes | CARRIED |
+| PO-S2-90 | yes | CARRIED |
+| PO-S2-92 | yes | CARRIED |
+| PO-S2-101 | yes | CARRIED |
+| PO-S2-102 | yes | CARRIED |
+| PO-S2-103 | yes | CARRIED |
+| PO-S2-105 | yes | CARRIED |
+| PO-S2-110 | yes | CARRIED |
+| PO-S2-121 | yes | CARRIED |
+| PO-S2-125 | yes | CARRIED |
+| PO-S2-126 | yes | CARRIED |
+| PO-S2-127 | yes | CARRIED |
+| PO-S2-128 | yes | CARRIED |
+| PO-S2-130 | yes | CARRIED |
+| PO-S2-131 | yes | CARRIED |
+| PO-S2-132 | yes | CARRIED |
+| PO-S2-134 | yes | CARRIED |
+| PO-S2-135 | yes | CARRIED |
+| PO-S2-136 | yes | CARRIED |
+| PO-S2-137 | yes | CARRIED |
+| PO-S2-138 | yes | CARRIED |
+| PO-S2-139 | yes | CARRIED |
+| PO-S2-140 | yes | CARRIED |
+| PO-S2-142 | yes | CARRIED |
+| PO-S2-143 | yes | CARRIED |
+| PO-S2-144 | yes | CARRIED |
+| PO-S2-145 | yes | CARRIED |
+| PO-S2-146 | yes | CARRIED |
+| PO-S2-147 | yes | CARRIED |
+| OI-206 | yes | CARRIED |
+| OI-186 | yes | CARRIED |
+| OI-190 | yes | CARRIED |
+| OI-192 | yes | CARRIED |
+| OI-193 | yes | CARRIED |
+| OI-29 | yes | CARRIED |
+| OI-170 | yes | CARRIED |
+| OI-20 | yes | CARRIED |
+| OI-353 | yes | CARRIED |
+| OI-09 | yes | CARRIED |
+| OI-371 | yes | CARRIED |
+| OI-372 | yes | CARRIED |
+| OI-390 | yes | CARRIED |
+| OI-402 | yes | CARRIED |
+| OI-409 | yes | CARRIED |
+| OI-354 | yes | CARRIED |
+| OI-355 | yes | CARRIED |
+| OI-356 | yes | CARRIED |
+| OI-370 | yes | CARRIED |
+| OI-383 | yes | CARRIED |
+
+### Not changed by this record
+
+This block leaves these 21 identities as they are in decision 0146 **Carry table**.
+
+| Identity | Route | Destination |
+|---|---|---|
+| OI-351 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-352 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-376 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-88 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-93 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-94 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-95 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-96 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-97 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-98 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-99 | MOVED (TST-168, follow-up review) | S3-T11 |
+| PO-S2-100 | MOVED (TST-168, follow-up review) | S3-T11 |
+| OI-361 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| OI-363 | CLOSED by a merged fix | commit `86e9f865`, pull request 158 |
+| OI-367 | CLOSED by a merged fix | commit `7ef9dc96`, pull request 112 |
+| OI-432 | CLOSED by a merged fix | commit `b6c283d5`, pull request 186 |
+| PO-S2-20 | CLOSED by a merged fix | commit `b380109f`, pull request 86 |
+| PO-S2-74 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| PO-S2-83 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| PO-S2-91 | CLOSED by a merged fix | commit `2c0b9a52`, pull request 111 |
+| OI-84 | EXCEPTED by decision 0064 | decision 0064 item 45 |
+
+### Correction to entry E21 (rule 38, appended)
+
+- Entry E21's verdict line says the carried items wait for the owner's decision on the proposed carry record; decision 0146 was accepted on 2026-12-01 and pull request 204 merged at `20ea63ba`, so that wait has ended; this block gives the listing of its item 4.
+
+### Build evidence
+
+The builder used the principal release-records engineer persona and strict-reviewer self-review persona; independent approval is still owed. Skills: project-orientation and task-standards scoped this append to the accepted record; sanad-provenance traced the cells to decision 0146; strict-reviewer checked ordered equality; verification-before-completion rules require real command exits; muhasabah-gate checked scope and the reported exception; github-flow kept the change as one reviewable patch. The records-compliance rule compared the listing with its specification. No application code or calculation changed; no seed is used.
+
+Commands in the workspace shell: the uncommitted comparison script exit 0 (comparison and OPEN_ITEMS.md evidence); `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0. The diff against `c1f8dd36` contains only this appended PROGRESS.md block. Git metadata is read-only: branch creation exited 128; the candidate is delivered as a patch for the lead to commit.
+
+### Lead correction of the OI-227 state (records only, before review)
+
+The builder's candidate labelled OI-227 CLOSED as an exception, reading the S2-21 closure line as the latest because it sits lowest in the file. The same file-order reading showed 21 other carried identities (OI-359, OI-362, OI-366, OI-372, OI-377, OI-378, OI-379, OI-382, OI-402, OI-403, OI-404, OI-406, OI-409, OI-411 to OI-415, PO-S2-22, PO-S2-81 and PO-S2-128) as OPEN or ROUTED from earlier-dated lines placed below their CARRIED lines; these are neither gate blockers nor closures. The lead corrected the comparison paragraph, the OI-227 paragraph and the 22 table rows to CARRIED, on Git evidence: `65f7b77c` added the S2-21 closure line; `ea4a0098` (train S2-23) appended the investigation line keeping TYPE OPEN and the PROGRESS.md correction row; both are ancestors of `c1f8dd36` (`git merge-base --is-ancestor` exit 0 for each pair); every one of the 146 identities carries its own CARRIED line of 2026-12-01 in `OPEN_ITEMS.md` (lead script, 146 of 146, none missing), and for the 22 corrected identities no other own line is dated 2026-12-01 (lead script). Identities, destinations, lanes and every other row are unchanged; the builder's build evidence above is kept as returned. The independent review reads this corrected head.
+
+### Move onto main
+
+Moved from `c1f8dd36` to `59c0142d`; gate verdict PENDING and boxes unchanged.
+
+- Original block line 2: replace its own entry label with `E-LEAD` to reserve the entry number for lead allocation.
+- Original block line 7: replace `c1f8dd36` with `59c0142d` to identify the current comparison base; the input files are unchanged.
+- Original block line 166: replace its own entry label with `E-LEAD` to reserve the entry number for lead allocation.
+- Original block line 170: replace `c1f8dd36` with `59c0142d` to identify the current comparison base; the input files are unchanged.
+- The source block has no closing lane table; no lane-count line changes. The latest main lane row remains in its earlier entry.
+- Lead integration: appended after the last line of main at `b8d801df` (train S2-57 merged after the build). `OPEN_ITEMS.md`, decision 0146 and `TASKS.md` are unchanged between `59c0142d` and `b8d801df` (`git diff --stat` empty), so the comparison on `59c0142d` holds unchanged. The lead allocated entry number E27, the next free number on main and in the open trains, in the heading and in the computed-from line; the two `E-LEAD` mentions above record the builder's placeholder.
+
+## S2-T23 criterion 2 at the S2 gate
+
+The approved task change entered main in PR 222. Its reviewed source and redirect lists contain the single Comtrade source host and no redirect hosts. Each request and redirect hop uses the allow-list. The dated publisher reading agrees with the production declaration. The negative cases exercised an unlisted host, and the review retained the red and restored results of all three plants.
+
+The independent Google product review and the subsequent Moonshot gate-record review cover different stages. The latter reviewed the five named repository blobs at merge f30b17e4 together with the dated source record, and returned APPROVED on 2 December. The lead recorded its disposition in L-3320 item 3. At 59c0142d the production guard and both Comtrade-specific test files are byte-identical to those blobs. The shared registry test and public-data document gained only unrelated GIS municipality and district entries. No new fetch or quota-policy activation was required. The closure covers only S2-T23 criterion 2.
+
+## S2-T06N5B.b4 venue citation registration — 2026-12-01
+
+Parent `c1f8dd36`. This commit registers two reviewed citation pages and does not tick the box. No fetch and no receipt.
+
+| Command | Exit | Last line |
+|---|---|---|
+| Red-first pytest of the new and updated tests, before the registry change | 1 | 5 failed, 12 passed |
+| `pytest` of `test_publicdata_registry.py`, `test_s2_t19_registry.py`, `test_trade_publisher_readings.py`, `test_places_flagship.py` | 0 | 214 passed |
+| `pytest` of every `custodian/tests` file named by `git grep -l` for allowlist, sources.yaml, s2_t29_sources or load_registry | 0 | 11486 passed, 193 warnings |
+| `pytest custodian/tests/test_citation_page_not_served.py` | 0 | 7 passed |
+| `ruff check .` and `ruff format --check .` | 0 | 1090 files already formatted |
+| `mypy` | 0 | Success: no issues found in 547 source files |
+| `python3 scripts/check_docs.py` | 0 | checked 1469 text files, 185 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+Plants p1 to p6 each went red for the planted assertion, then the file matched the candidate again (`cmp` 0) and the same test was green. The lines are in `.overnight/OUT/proof.log`.
+
+
+### S2-T25B6Q.b1 — publisher country dictionary Qatar key metadata
+
+Base commit: `01bbdd920072acb7b9cc7970e41bb3e7d9ef1d68`. Candidate commit: unavailable; `git add` exited 128 because the index is read-only. Deliver the scoped patch and commit message under `.overnight/OUT/`; no push or merge.
+Principal public-data provenance engineer; strict-reviewer self-audit. Project orientation reused the dictionary tests and historical digest restoration. Sanad provenance copied the two verified extract lines and pinned configuration metadata. Test-driven-development and verification-before-completion equivalent brief rules supplied red-first assertions and isolated plants. Spec compliance used exact-byte scope assertions (the prescribed delegated workflow could not start); muhasabah checks scope and remaining unproved claims. Independent different-maker review remains with the lead.
+Environment: offline managed Python workspace with engine group; TMPDIR under `.overnight/OUT/tmp`; no seed (metadata-only); no network or real cache fetch.
+Commands and real exits: input manifest sha256 check 0; `uv sync --managed-python --all-packages --locked --group engine` 0; red-first three new tests 1 (three expected assertion failures); scoped `uv run --locked ruff format` 0; initial six-file pytest 1 (one failure at registry parity after overlap with plants, invalid candidate evidence, retained); corrected sequential six-file pytest 0 (293 passed); isolated p1–p6 pytest red 1 each, saved-byte restore/cmp 0 each, green pytest 0 each. Initial p2 mutated the value too and was invalid; corrected p2 failed both required assertions and restored green. `uv run --locked python -m pytest custodian/tests/test_citation_page_not_served.py -p no:cacheprovider -q` 0 (7 passed); `uv run --locked ruff check .` 0; `uv run --locked ruff format --check .` 0; `uv run --locked mypy` 0; `python3 scripts/check_docs.py` 0; `python3 scripts/check_tree.py` 0; exact-byte scope audit 0; `git diff --check` 0. Logs: `.overnight/OUT/proof.log` and per-command logs. Checks use `-p no:cacheprovider`; no cache data read by this task. Corrections remain appended in proof.log and the alert.
+Activation, configured Qatar key, finished measure, missing-coverage rule, other dictionary rows and box acceptance remain open. No existing assertion, digest pin, parser, task status or open-item entry changed.
+
+## Train S2-60 records — 2026-12-03
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-03 | S2-T06 acceptance box 5 venue citation pages | Commit `371ac00ea5c2` on main `01bbdd920072`: the reviewed change `6ba141b0351a` (builder xAI through Cursor; approved by an OpenAI reviewer through Codex, 222 passed in six modules) joined onto main as `7451921e98f3`; the two count tests that main's own GIS rows also touched resolved by the lead in `49ac0be6fdc8` (main's value plus the two venue rows); one added test (builder OpenAI through Codex, committed unchanged by the lead) states the URL-removal case and adds the two whole-entry deletion cases. Delta read by a Moonshot Kimi reviewer through Devin: APPROVED, no finding; join proof equal for the five unchanged files, every main and reviewed assertion kept, registry rows 893 on main and 895 on the candidate, its own missing-entry plant red on exactly the two new parametrizations and green after restore, 279 passed in seven files. No box is ticked. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | S2-T25 acceptance box 6 Atlas country key reading | Commit `d80b69ec37d6` on main `01bbdd920072` (builder OpenAI through Codex, committed unchanged by the lead): quotes the publisher country dictionary's Qatar row as the country key. Reviewed by a Google Gemini reviewer through Droid: APPROVED. Activation, the finished measure and the missing-coverage rule stay open; no box is ticked. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | Train join identity | `train/s2-60` is based on main `01bbdd920072`. The base is the first parent of each join, in this order: `86b4963d` brings `371ac00ea5c2`, `95abac7a` brings `d80b69ec37d6`. The first join changes nothing beyond the task. The second conflicted in PROGRESS.md only, on appends: main's file is kept byte for byte, then the S2-T06 block, then the S2-T25 block (added lines hash-equal to the two blocks in order, no removed line). Of the other changed files, 7 equal their approved blobs (5 of S2-T06, 2 of S2-T25). The two differences forced by the join are `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py`, which both tasks change: each equals the clean three-way merge of the two approved blobs over main's, so each task's own change lines are carried unchanged. A dry join with the same tree passed the lead's check (exact unions, 416 passed). | Lead (Anthropic Opus 5.5) |
+
+## Train S2-61 records — 2026-12-03
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-03 | S2-T27 box 9 route R8b citation siblings and PDF admission frame | Commits `9be3f156` (build), `1a618652` and `4d6d7115` (fix rounds) and `230cd39b` (refusal cases from reviewed rows); builder OpenAI through Codex, each patch committed unchanged by the lead. On this train they are `91571bc8`, `bc8ae522`, `38588a28` and `3b305549`: the same trees and messages, re-created with the noreply identity because `9be3f156` carried a personal address (see the identity row). Reviewed on `4d6d7115` by a Google Gemini reader through Droid: APPROVED, advisory second lens. A Moonshot Kimi reader through Devin rejected `4d6d7115` on one finding (refusal cases built from a synthetic sibling); `230cd39b` answers it, and the same reader APPROVED that delta. The lead check of the whole branch at `4d6d7115` and of `230cd39b` ended with no failure (366 passed in eight registry test files; the removed source identity comparison is red exactly at its refusal case). No acceptance box is ticked by this line. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | Train join identity | `train/s2-61` is based on main `52f2f20f6b9d`, whose tree equals the head `f2d17000` of train S2-60 that it squash-merged. `1896be3d` brings `3b305549` with the tree of the approved join `a98f9014`; `f509c158` carries the reviewed one-line document 04 fix with the tree of `4f482a99`. The head tree equals that of `4f482a99`, so the move onto main changes no byte. The join forced four resolutions, each keeping both sides in full: `custodian/publicdata/sources.yaml`, `docs/04_PUBLIC_DATA_PACK.md`, `custodian/tests/test_citation_page_not_served.py` and `custodian/tests/test_publicdata_registry.py`. The join was read by a Moonshot Kimi reader through Devin, who found one defect in the document 04 row; a Google Gemini reader through Droid APPROVED the one-line fix. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | Member identity | The identity check before push refused the first train head because `9be3f156` named a personal address as author and committer; nothing was pushed. Each member was re-created by `git commit-tree` on its own tree with its own message and author date and the noreply identity: `9be3f156` to `91571bc8`, `1a618652` to `bc8ae522`, `4d6d7115` to `38588a28`, `230cd39b` to `3b305549`; each pair has equal trees, so every reviewed byte is unchanged. The join and the document 04 fix were re-created on the same trees. | Lead (Anthropic Opus 5.5) |
+
+## S2-T25 measure key records — 2026-12-03
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-03 | S2-T25 Atlas measure key under decision 0150 option B | Commit `a4048bf8ab23` on main `710b5fd25ec3` (builder OpenAI through Codex, its patch committed unchanged by the lead): one release row per configured source measure in both Atlas trade grains, `measure_key` added to both keys, the closed token list by grain (`export_value` and `import_value` for both, `global_market_share` for the country-product grain only), a repeated token or an empty unit refused, and the document 03 rows, key sentences, column list and option B paragraph in the same commit, because a documents-only change fails the two contract parity tests. Seven files changed, 348 lines added and 52 removed. Reviewed by a Moonshot Kimi reader through Devin, stakes high: APPROVED; the ten named test modules passed (669 tests, exit 0); four plants each red at the expected tests (the closed-list check, the grain restriction, the unit check, and a changed source column in the parser); the parity test file and both activation files unchanged; Atlas stays inactive and no complexity or relatedness comparator is named. One non-blocking finding concerns the review packet only (its digest command lacked `--full-index`); no product finding. Activation, the publisher mappings and the finished comparator stay open; no box is ticked. | Lead (Anthropic Opus 5.5) |
+| 2026-12-03 | S2-T25 measure-binding property deadline fix | Commit `d1eb84facad4` on `9d0449fd9572` (builder OpenAI through Codex, its patch committed unchanged by the lead): the whole test of the branch head failed one guard, `test_file_backed_properties_carry_no_deadline` in `scripts/tests/test_test_bootstrap.py`, because the new file-backed property `test_source_measure_column_binding_property` carried no `@settings(deadline=None)`. The fix adds that decorator and its import in `custodian/tests/test_atlas.py` (two lines changed); the property's strategy, body and assertions are unchanged. Reviewed by a Google Gemini reader through Droid: APPROVED, no findings; the guard, Atlas and parity test files passed (87 tests, exit 0); the decorator removed alone fails that guard at its assertion. | lead |
+| 2026-12-03 | S2-T25 review record limitation | The first read of `a4048bf8ab23` keeps its credit on the pre-use check of its sealed packet digest, made two seconds before the reader started; the separate check of the packet's five member files ran about three minutes after the start. The read is not repeated; from 2026-12-03 the member check is completed before each such read starts. | lead |
+
+
+## S2 completion records of six all-ticked tasks — 2026-12-03
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-03 | S2-T28 completion record | pull requests 82 and 111 carry the reviewed registry, listing and offline partition work recorded in PROGRESS.md, **S2-T28 - The public sources the advisor unblocked.**, and pull requests 206 and 211 carry the accepted byte spans and entry E22b. The live accident read stays with S2-T29 box 11 under decision 0098 item 5; this status line grants no slice-gate approval. | lead |
+| 2026-12-03 | S2-T37 completion record | pull requests 103, 108 and 111 carry the reviewed newest-release work recorded in PROGRESS.md, **S2-T37 — The newest dated release of the places copy at each refresh: task log**, and pull request 188 carries entry E10 confirming boxes 1, 2 and 4. Earlier snapshots and fixture guards are retained; this status line grants no slice-gate approval. | lead |
+| 2026-12-03 | S2-T39 completion record | pull requests 99, 104, 111 and 112 carry the reviewed investment-source work recorded in PROGRESS.md, **S2-P33 — daily cadence at 03:00 Asia/Qatar; municipality code list to the uncommitted cache (S2-T27, S2-T39)**, and pull requests 190 and 199 carry entries E11 and E17 confirming boxes 1 and 3, with decision 0108 accepted in pull request 207. This status line grants no slice-gate approval. | lead |
+| 2026-12-03 | S2-T42 completion record | pull request 103 carries the reviewed deadline fix and causal regression recorded in PROGRESS.md, **S2-T42 — Entry-module startup deadline, build evidence, 2026-11-19**, and **MERGE TRAIN S2-6 — Slice S2: task log**, with pull request 111 carrying reconciliation records and OI-323 now closed by the recorded confirmation, the whole test at the code-identical WORK commit and the hosted checks on the head whose tree equals the merge. This status line grants no slice-gate approval. | lead |
+| 2026-12-03 | S2-T49 completion record | pull request 111 carries the reviewed register contracts and egress guards recorded in PROGRESS.md, **S2-T49**, and pull requests 190 and 218 carry entries E11 and E25 confirming boxes 1 and 2. This status line grants no slice-gate approval. | lead |
+| 2026-12-03 | S2-T50 completion record | pull request 111 carries decision 0078 and the reviewed centred-median implementation recorded in PROGRESS.md, **S2-T50 — Card C2 bulk months by the centred 13-month median (2026-11-20)**, and pull request 198 carries entries E16a and E16b confirming the pinned real-cache tests and independent recomputation. Remaining method-inheritance/activity-class follow-up stays in its open-item lane; this status line grants no slice-gate approval. | lead |
+| 2026-12-03 | OI-323 closed | **MERGE TRAIN S2-6 — Slice S2: task log**, confirmation and whole-test row: another-maker APPROVED; seed 3601468863, exit 0, at WORK `0b91f66d`, which differs from head `05f4efc6` only in OPEN_ITEMS.md, PROGRESS.md and TASKS.md. Six required hosted checks passed on head `05f4efc6`, whose tree equals the tree of merge commit `aded6a4f71415fb383fb4f83e8b70094b0eeeb9a`; no fresh test or slice-gate approval is claimed. | lead |

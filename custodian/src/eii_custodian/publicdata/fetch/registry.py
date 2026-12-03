@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
+from hashlib import sha256
 from pathlib import Path
 
 import yaml
@@ -945,3 +947,57 @@ def _columns(value: object) -> tuple[tuple[str, str], ...]:
             raise RegistryError("unknown column type")
         found.append((name, kind))
     return tuple(found)
+
+
+# Document 04, Reference citation snapshots (S2-T27 R8b): closed parents.
+CITATION_PARENTS = (
+    "ref_min_wage",
+    "ref_wps_report",
+    "ref_expansion_method",
+    "ref_gov_hours",
+    "ref_friday_closure",
+    "ref_transit_hours",
+    "ref_summer_work",
+    "ref_truck_hours",
+    "ref_ramadan_public_hours",
+    "ref_ramadan_private_hours",
+    "ref_ramadan_transit_hours",
+    "ref_traffic_index",
+)
+
+
+def citation_sibling(parent_key: str, entries: Sequence[Entry]) -> Entry:
+    """Resolve one reviewed parent to exactly one URL-bound citation sibling."""
+    named = [row for row in entries if row.key.startswith(parent_key + "/page-")]
+    if parent_key not in CITATION_PARENTS or len(named) != 1:
+        raise RegistryError("sibling_count")
+    parent = next((row for row in entries if row.key == parent_key), None)
+    sibling = named[0]
+    if (
+        parent is None
+        or sibling.key
+        != parent_key + "/page-" + sha256(parent.url.encode()).hexdigest()
+        or sibling.url != parent.url
+        or sibling.source_id != parent.source_id
+    ):
+        raise RegistryError("sibling_mismatch")
+    return sibling
+
+
+def is_citation_sibling(entry: Entry) -> bool:
+    """Use the same resolution rule for the closed reference-page family."""
+    parent_key = next(
+        (key for key in CITATION_PARENTS if entry.key.startswith(key + "/page-")), None
+    )
+    if parent_key is None:
+        return False
+    sibling = citation_sibling(parent_key, load_registry())
+    if (entry.key, entry.url, entry.source_id) != (
+        sibling.key,
+        sibling.url,
+        sibling.source_id,
+    ):
+        raise RegistryError("sibling_mismatch")
+    if entry != sibling:
+        raise RegistryError("sibling_mismatch")
+    return True

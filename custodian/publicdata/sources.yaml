@@ -25865,7 +25865,7 @@ sources:
     licence_basis: owner_decision
     decision_record: '0026'
     fetch_host: services.gisqatar.org.qa
-    url: https://services.gisqatar.org.qa/server/rest/services/Vector/QARS_Custom_Locator/GeocodeServer
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/QARS_Custom_Locator/GeocodeServer?f=json
     terms_url: https://www.gisqatar.org.qa/ar/home
     terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
     terms_read_on: '2026-11-27'
@@ -28408,6 +28408,110 @@ sources:
     period_field: "sit=row;form=year_text;field=year"
     basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
 # END S2-T19 sources
+  - key: gis_municipalities
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: gis_municipalities
+    slug: ''
+    kind: paged_layer
+    title_en: MunicipalityA
+    publisher: national GIS centre
+    licence_id: "not_stated"
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: services.gisqatar.org.qa
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer
+    terms_url: https://www.gisqatar.org.qa/ar/home
+    terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
+    terms_read_on: '2026-11-27'
+    landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/MunicipalityA/MapServer
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns:
+    - name: MNCP_KEY
+      type: integer
+    - name: MNCP_NO
+      type: integer
+    - name: STARTDATE
+      type: integer
+    - name: ENDDATE
+      type: integer
+    - name: CODE
+      type: string
+    - name: ANAME
+      type: string
+    - name: ENAME
+      type: string
+    - name: SOURCE
+      type: integer
+    - name: RELIABLE
+      type: integer
+    - name: SHAPE
+      type: object
+    - name: SHAPE.AREA
+      type: number
+    - name: SHAPE.LEN
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    layer: 1
+    basis_note: 'Boundary polygons; kept fields from the service metadata read on 2026-11-17 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.'
+  - key: gis_districts
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: gis_districts
+    slug: ''
+    kind: paged_layer
+    title_en: DistrictsAr
+    publisher: national GIS centre
+    licence_id: "not_stated"
+    licence_basis: owner_decision
+    decision_record: '0026'
+    fetch_host: services.gisqatar.org.qa
+    url: https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer
+    terms_url: https://www.gisqatar.org.qa/ar/home
+    terms_words: © جميع الحقوق محفوظة 2024 @ CGIS Qatar
+    terms_read_on: '2026-11-27'
+    landing_url: https://services.gisqatar.org.qa/server/rest/services/Vector/DistrictsAr/MapServer
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns:
+    - name: DIST_KEY
+      type: integer
+    - name: DIST_NO
+      type: integer
+    - name: STARTDATE
+      type: integer
+    - name: ENDDATE
+      type: integer
+    - name: CODE
+      type: string
+    - name: ANAME
+      type: string
+    - name: ENAME
+      type: string
+    - name: SOURCE
+      type: integer
+    - name: RELIABLE
+      type: integer
+    - name: KEY_NO
+      type: number
+    - name: SHAPE
+      type: object
+    - name: SHAPE.AREA
+      type: number
+    - name: SHAPE.LEN
+      type: number
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    layer: 1
+    basis_note: 'Boundary polygons; kept fields from the service metadata read on 2026-11-17 without sign-in; EMP_NUM, GFCODE, GLOBALID and the service row id OBJECTID left out.'
 
 # S2-T20 — the two height sources of PUB-106 (decision 0023 item A2).
   - key: "bldg_3dglobfp/1636"
@@ -28651,7 +28755,7 @@ sources:
     terms_words: "\"The Atlas of Economic Complexity is a freely available public resource. Its data and tools are widely used in research, policy analysis, and applied projects. We encourage reuse and adaptation, provided that users cite the Atlas and underlying data sources appropriately.\" [...] \"Each downloadable data file includes specific citation requirements.\" [...] \"Atlas users can query data directly through our GraphQL API.\""
     terms_read_on: "2026-11-21"
     terms_watch: false
-    basis_note: "S2-P18, read 2026-11-20, and S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#atlas_complexity. Metadata readings only; activation remains unconfirmed for missing technical metadata. https://atlas.hks.harvard.edu/data-downloads body SHA-256 c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b. Exact words: Atlas trade values are reported in U.S. dollars (USD). HS 1992: data available from 1995 onward HS 2012: data available from 2012 onward HS 2022: data available from 2022 onward Each downloadable data file includes specific citation requirements. The Atlas of Economic Complexity is a freely available public resource. Its data and tools are widely used in research, policy analysis, and applied projects. We encourage reuse and adaptation, provided that users cite the Atlas and underlying data sources appropriately. Atlas users can query data directly through our GraphQL API. https://intl-atlas-downloads.s3.amazonaws.com/index.html body SHA-256 670fcb5e5f4dd5fe3b096f92289a1a701b0504e459b66bfb10f37c3c3aa08c2b. Exact words: The files are split into unilateral (country_product_year) and bilateral (country_partner_product_year) data at the four digit level. Since the bilateral data is much larger, it is split into years. The data is also provided in two different classification systems, HS representing the Harmonized System (revision 1992) and SITC representing the Standardized International Trade Classification (revision 2). country_hsproduct4digit_year.zip (412.14 MB) https://atlas.hks.harvard.edu/faq body SHA-256 e2acf8498c8d410f786ac0b3cbacfb8f110bb82c6389070553f52d7b0716fcf0. Exact words: The Atlas of Economic Complexity is a freely available public resource. https://dataverse.harvard.edu/api/dataverses/atlas/contents body SHA-256 08dc40ed5ce9d861caac4e2c0feaadb078ef6edc49b566b4e3c87889b928ffb1. Exact words: CC0 1.0. no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Current downloads and legacy index are distinct readings; no file vintage is selected and no version is inferred from a filename. Download-specific citation requirements remain to be recorded. Qatar key, rows, members, version selections, digits, exact byte bounds and native finished-measure schema remain unverified. Rounded MB display is not an exact byte count."
+    basis_note: "S2-P18, read 2026-11-20, and S2-P35 lead access reading 2026-11-21; review/trade_publisher_readings.yaml#atlas_complexity. Metadata readings only; activation remains unconfirmed for missing technical metadata. https://atlas.hks.harvard.edu/data-downloads body SHA-256 c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b. Exact words: Atlas trade values are reported in U.S. dollars (USD). HS 1992: data available from 1995 onward HS 2012: data available from 2012 onward HS 2022: data available from 2022 onward Each downloadable data file includes specific citation requirements. The Atlas of Economic Complexity is a freely available public resource. Its data and tools are widely used in research, policy analysis, and applied projects. We encourage reuse and adaptation, provided that users cite the Atlas and underlying data sources appropriately. Atlas users can query data directly through our GraphQL API. https://intl-atlas-downloads.s3.amazonaws.com/index.html body SHA-256 670fcb5e5f4dd5fe3b096f92289a1a701b0504e459b66bfb10f37c3c3aa08c2b. Exact words: The files are split into unilateral (country_product_year) and bilateral (country_partner_product_year) data at the four digit level. Since the bilateral data is much larger, it is split into years. The data is also provided in two different classification systems, HS representing the Harmonized System (revision 1992) and SITC representing the Standardized International Trade Classification (revision 2). country_hsproduct4digit_year.zip (412.14 MB) https://atlas.hks.harvard.edu/faq body SHA-256 e2acf8498c8d410f786ac0b3cbacfb8f110bb82c6389070553f52d7b0716fcf0. Exact words: The Atlas of Economic Complexity is a freely available public resource. https://dataverse.harvard.edu/api/dataverses/atlas/contents body SHA-256 08dc40ed5ce9d861caac4e2c0feaadb078ef6edc49b566b4e3c87889b928ffb1. Exact words: CC0 1.0. no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Current downloads and legacy index are distinct readings; no file vintage is selected and no version is inferred from a filename. Download-specific citation requirements remain to be recorded. Qatar key, rows, members, version selections, digits, exact byte bounds and native finished-measure schema remain unverified. Rounded MB display is not an exact byte count. https://dataverse.harvard.edu/api/access/datafile/13685113 body SHA-256 c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1. Exact words: Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of ISO 3166-1 alpha-3 codes. Augmented version of UN M49 codes. Values correspond to identical countries as country ID field. Product IDs are valid only within their classification. The same product IDs are used in different classifications to refer to different products. Export value in current USD Import value in current USD https://dataverse.harvard.edu/api/access/datafile/13438091 body SHA-256 3116dbe1bd202c8d57132174de26e52a454393b0af1a5ca3fcfc2381cc9363b9. Exact words: Product code using HS 1992 Augmented version of UN M49 codes. Augmented version of ISO 3166-1 alpha-3 codes. https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
     landing_url: "https://atlas.hks.harvard.edu/data-downloads"
     nightly_live_fetch: true
     public_splits: []
@@ -31860,6 +31964,497 @@ sources:
     reconciliation: none
     skip_reason: ''
     extension: html
+  - key: showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    source_id: showcase_visit_qatar
+    slug: ''
+    kind: public_page
+    title_en: Venue citation page
+    publisher: Visit Qatar / Qatar Tourism
+    licence_id: not_stated
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: visitqatar.com
+    url: https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    landing_url: https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    terms_url: https://visitqatar.com/intl-en/legal/terms-and-conditions
+    terms_words: reproduce any Content from our Website(s) without our express written permission,
+    terms_read_on: '2026-12-01'
+    basis_note: The publisher's published conditions are recorded as read and are not an unrestricted licence.
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    period_first: ''
+    period_last: ''
+    period_field: ''
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+  - key: showcase_place_vendome/page-e3d379e46455b0a40eb815bd0ca521530378fbb3de79facd8ddeb8971a7cfd81
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    source_id: showcase_place_vendome
+    slug: ''
+    kind: public_page
+    title_en: Venue citation page
+    publisher: Place Vendôme / United Developers
+    licence_id: not_stated
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: placevendomeqatar.com
+    url: https://placevendomeqatar.com/dine/category/restaurants
+    landing_url: https://placevendomeqatar.com/dine/category/restaurants
+    terms_url: https://placevendomeqatar.com/terms
+    terms_words: 'The material may not be copied, modified, reproduced, downloaded or distributed in any way, in whole or in part, without the express prior written permission of Place Vendôme,'
+    terms_read_on: '2026-12-01'
+    basis_note: The publisher's published conditions are recorded as read and are not an unrestricted licence.
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    period_first: ''
+    period_last: ''
+    period_field: ''
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+  # S2-T27 R8b reference citation snapshots (dry run).
+  - key: ref_min_wage/page-e55d859e6a853b4ec03e59cb29c1488c405a1e9135cf291071913c5ac2dbf07b
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_min_wage
+    slug: ''
+    kind: public_page
+    title_en: Qatar minimum wage (Law No. 17 of 2020), reference page, citation snapshot
+    publisher: International Labour Organization
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: www.ilo.org
+    url: https://www.ilo.org/resource/news/qatar-adopts-non-discriminatory-minimum-wage
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://www.ilo.org/resource/news/qatar-adopts-non-discriminatory-minimum-wage
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_wps_report/page-4c51b616dd041abab71583d3393df30a315ca6ed56232057c30ecaf1530bb934
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_wps_report
+    slug: ''
+    kind: https_file
+    title_en: Wage Protection Systems in the Gulf Cooperation Council Countries, November 2025, citation snapshot
+    publisher: International Labour Organization
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: www.ilo.org
+    url: https://www.ilo.org/sites/default/files/2025-11/ILO_Beirut_Wage-Protection_Report_R10.pdf
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://www.ilo.org/sites/default/files/2025-11/ILO_Beirut_Wage-Protection_Report_R10.pdf
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: pdf
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_expansion_method/page-a7bebae20a50d5e8fdaf58a1db92fdf7bec961072d79e3a6353126bd2a16aee0
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_expansion_method
+    slug: ''
+    kind: https_file
+    title_en: Mobility study methodology v3, citation snapshot
+    publisher: Spanish Ministry of Transport
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: ropenspain.github.io
+    url: https://ropenspain.github.io/spanishoddata/codebooks/mitma_-_estudio_movilidad_covid-19_informe_metodologico_v3_en.pdf
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://ropenspain.github.io/spanishoddata/codebooks/mitma_-_estudio_movilidad_covid-19_informe_metodologico_v3_en.pdf
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: pdf
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_gov_hours
+    slug: ''
+    kind: public_page
+    title_en: Flexible working system for the government sector, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: thepeninsulaqatar.com
+    url: https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_friday_closure
+    slug: ''
+    kind: public_page
+    title_en: Services exempted from closure during Friday prayers, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: thepeninsulaqatar.com
+    url: https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_transit_hours
+    slug: ''
+    kind: public_page
+    title_en: Metro and tram service hours from 1 January, citation snapshot
+    publisher: Qatar Tribune
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: qatar-tribune.com
+    url: https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_summer_work
+    slug: ''
+    kind: public_page
+    title_en: Regulated outdoor summer working hours from 1 June, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: www.thepeninsulaqatar.com
+    url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_truck_hours
+    slug: ''
+    kind: public_page
+    title_en: Restriction on trucks and large buses within Doha, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: thepeninsulaqatar.com
+    url: https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_ramadan_public_hours
+    slug: ''
+    kind: public_page
+    title_en: Reduced public-sector hours during Ramadan, citation snapshot
+    publisher: Qatar News Agency
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: qna.org.qa
+    url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    terms_url: https://qna.org.qa/en/pages/terms-of-use
+    terms_words: '"All contents of the Qatar News Agency Web Site are: All rights reserved for Qatar News Agency © 2021 and/or its suppliers. All rights reserved."'
+    terms_read_on: '2026-11-19'
+    landing_url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_ramadan_private_hours
+    slug: ''
+    kind: public_page
+    title_en: Ramadan working hours for the private sector, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: s.thepeninsula.qa
+    url: https://s.thepeninsula.qa/article/14/02/2026/ministry-of-labour-announces-ramadan-working-hours-for-private-sector
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://s.thepeninsula.qa/article/14/02/2026/ministry-of-labour-announces-ramadan-working-hours-for-private-sector
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_ramadan_transit_hours
+    slug: ''
+    kind: public_page
+    title_en: Metro and tram Ramadan hours, citation snapshot
+    publisher: The Peninsula
+    licence_id: unconfirmed
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: s.thepeninsula.qa
+    url: https://s.thepeninsula.qa/article/17/02/2026/doha-metro-and-lusail-tram-announce-operating-hours-in-ramadan
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://s.thepeninsula.qa/article/17/02/2026/doha-metro-and-lusail-tram-announce-operating-hours-in-ramadan
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
+  - key: ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24
+    source_id: ref_traffic_index
+    slug: ''
+    kind: public_page
+    title_en: Doha Traffic Index 2025, citation snapshot
+    publisher: TomTom
+    licence_id: proprietary
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: www.tomtom.com
+    url: https://www.tomtom.com/traffic-index/city/doha/
+    terms_url: ''
+    terms_words: terms to be read
+    terms_read_on: '2026-11-14'
+    landing_url: https://www.tomtom.com/traffic-index/city/doha/
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    reconciliation: none
+    skip_reason: ''
+    extension: html
+    basis_note: Document 04 S2-T27 reference citation snapshots; decision 0064 item 24.
+    period_first: ''
+    period_last: ''
+    period_field: ''
 
 forecast_series:
   - key: licence_issues

@@ -106,6 +106,8 @@ GIS_TERMS_KEYS = frozenset(
     {
         "gis_address",
         "gis_boundaries",
+        "gis_municipalities",
+        "gis_districts",
         "gis_context",
         "gis_imagery_history",
         "gis_land_price",
@@ -242,6 +244,15 @@ def test_exact_hosts_and_pack_list():
         "www.cepii.fr",
     }
     added = {
+        # S2-T27 R8b: exact reviewed reference-page hosts.
+        "www.ilo.org",
+        "ropenspain.github.io",
+        "thepeninsulaqatar.com",
+        "www.thepeninsulaqatar.com",
+        "s.thepeninsula.qa",
+        "qatar-tribune.com",
+        "qna.org.qa",
+        "www.tomtom.com",
         # S2-T23: Comtrade first-read source host.
         "comtradeapi.un.org",
         # S2-T25: Atlas first-read hosts.

@@ -19,9 +19,9 @@ WORKFLOW_DIR = ROOT / ".github/workflows"
 WORKFLOW_NAMES = frozenset({"ci.yml", "docs.yml", "sandbox.yml"})
 # A workflow file change changes its pin in the same commit, so it is seen in review.
 PINNED_SHA256 = {
-    "ci.yml": "014acaf31efd1e5523705456879bf0a06dbace3327f869e23235314433ecfdc0",
+    "ci.yml": "909f30b98e10b9acf0afbc704d60a53853699d2f0c423b005856c34089c2596d",
     "docs.yml": "9c3ed0f74b8106e6797d5d010f9da20d4166d52a6f693d195a9920d0e95727a6",
-    "sandbox.yml": "e33d0f21d42874da8d944d65b3824fff44ceaba4f17a538e06df9d8c087852e3",
+    "sandbox.yml": "f747e9b6be8f9ffc1404f54a4b3566ab7487c102630b9ed94004822bae2dd8eb",
 }
 PILOT_WORKFLOW = "mutation-pilot.yml"
 PILOT_SHA256 = "3db8ef97ad71b00cb936e205d7390b21560dc362d4e8500081081fad8193179d"
@@ -31,6 +31,7 @@ RULES = (
     "required-jobs",
     "required-steps",
     "no-weakeners",
+    "bubblewrap-timeout",
     "pilot-workflow",
 )
 REQUIRED_CHECKS: tuple[tuple[str, str, str], ...] = (
@@ -78,7 +79,7 @@ def _norm_step(step: object) -> tuple[object, ...]:
         return ("uses", name, _strip_action_ref(str(step["uses"])), items)
     if "run" in step:
         wd = step.get("working-directory")
-        return ("run", name, str(step["run"]).strip(), wd)
+        return ("run", name, str(step["run"]).strip(), wd, step.get("timeout-minutes"))
     return ("unknown", name, tuple(sorted(step.items())))
 
 
@@ -366,6 +367,35 @@ def check_no_weakeners(raw_texts: dict[str, str]) -> list[str]:
     return problems
 
 
+def check_bubblewrap_timeout(workflows: dict[str, Any]) -> list[str]:
+    """Bound each bubblewrap package-install step to an integer minute limit."""
+    problems: list[str] = []
+    for filename, document in workflows.items():
+        if not isinstance(document, dict):
+            continue
+        jobs = document.get("jobs")
+        if not isinstance(jobs, dict):
+            continue
+        for job_id, job in jobs.items():
+            if not isinstance(job, dict):
+                continue
+            for step in job.get("steps") or []:
+                normal = _norm_step(step)
+                if normal[0] != "run" or not re.search(
+                    r"\bapt-get\s+install\b[^;&|\n]*\bbubblewrap\b", str(normal[2])
+                ):
+                    continue
+                label = f"{filename}: job {job_id} step {normal[1]}"
+                timeout = normal[4]
+                if isinstance(step, dict) and "timeout-minutes" not in step:
+                    problems.append(f"{label}: missing timeout-minutes")
+                elif type(timeout) is not int or timeout < 1 or timeout > 15:
+                    problems.append(
+                        f"{label}: timeout-minutes must be an integer from 1 to 15"
+                    )
+    return problems
+
+
 def check_pilot_workflow(workflows_dir: Path) -> list[str]:
     """Separate dispatch-only contract; never changes the required workflows."""
     path = workflows_dir / PILOT_WORKFLOW
@@ -476,6 +506,8 @@ def rule_problems(
         return check_required_jobs(workflows)
     if rule == "required-steps":
         return [*pinned, *check_required_steps(workflows, ref)]
+    if rule == "bubblewrap-timeout":
+        return check_bubblewrap_timeout(workflows)
     if rule == "no-weakeners":
         return check_no_weakeners(raw_texts)
     return [f"unknown rule {rule!r}"]

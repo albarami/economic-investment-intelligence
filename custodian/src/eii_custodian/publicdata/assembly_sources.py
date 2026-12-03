@@ -121,6 +121,8 @@ PACK_IDENTITIES: dict[str, tuple[str, ...]] = {
     "fdi_stats": (),
     "gis_address": (),
     "gis_boundaries": (),
+    "gis_municipalities": (),
+    "gis_districts": (),
     "gis_context": (),
     "gis_imagery_history": (),
     "gis_land_price": (),
@@ -799,6 +801,66 @@ BLDG_OVT_KEYS: tuple[str, ...] = (
 )
 
 SOURCE_COMPONENTS: dict[str, frozenset[str]] = {
+    "ref_min_wage": frozenset(
+        (
+            "ref_min_wage/page-e55d859e6a853b4ec03e59cb29c1488c405a1e9135cf291071913c5ac2dbf07b",
+        )
+    ),
+    "ref_wps_report": frozenset(
+        (
+            "ref_wps_report/page-4c51b616dd041abab71583d3393df30a315ca6ed56232057c30ecaf1530bb934",
+        )
+    ),
+    "ref_expansion_method": frozenset(
+        (
+            "ref_expansion_method/page-a7bebae20a50d5e8fdaf58a1db92fdf7bec961072d79e3a6353126bd2a16aee0",
+        )
+    ),
+    "ref_gov_hours": frozenset(
+        (
+            "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
+        )
+    ),
+    "ref_friday_closure": frozenset(
+        (
+            "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
+        )
+    ),
+    "ref_transit_hours": frozenset(
+        (
+            "ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d",
+        )
+    ),
+    "ref_summer_work": frozenset(
+        (
+            "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+        )
+    ),
+    "ref_truck_hours": frozenset(
+        (
+            "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
+        )
+    ),
+    "ref_ramadan_public_hours": frozenset(
+        (
+            "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+        )
+    ),
+    "ref_ramadan_private_hours": frozenset(
+        (
+            "ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5",
+        )
+    ),
+    "ref_ramadan_transit_hours": frozenset(
+        (
+            "ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28",
+        )
+    ),
+    "ref_traffic_index": frozenset(
+        (
+            "ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973",
+        )
+    ),
     "bldg_3dglobfp": frozenset(("bldg_3dglobfp/1636", "bldg_3dglobfp/1639")),
     "bldg_gba": frozenset(
         (

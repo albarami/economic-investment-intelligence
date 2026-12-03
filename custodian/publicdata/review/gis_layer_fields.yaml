@@ -213,6 +213,49 @@ sources:
           - {name: SHAPE.AREA, esri_type: esriFieldTypeDouble}
           - {name: SHAPE.LEN, esri_type: esriFieldTypeDouble}
           - {name: ZONENO_AR, esri_type: esriFieldTypeSmallInteger}
+  # Service metadata read on 2026-11-17 without sign-in.
+  gis_municipalities:
+    layers:
+      - service_path: /server/rest/services/Vector/MunicipalityA/MapServer
+        layer_id: 1
+        layer_name: Municipality
+        geometry: polygon
+        page_limit: 2000
+        fields:
+          - {name: MNCP_KEY, esri_type: esriFieldTypeInteger}
+          - {name: MNCP_NO, esri_type: esriFieldTypeInteger}
+          - {name: STARTDATE, esri_type: esriFieldTypeDate}
+          - {name: ENDDATE, esri_type: esriFieldTypeDate}
+          - {name: CODE, esri_type: esriFieldTypeString}
+          - {name: ANAME, esri_type: esriFieldTypeString}
+          - {name: ENAME, esri_type: esriFieldTypeString}
+          - {name: SOURCE, esri_type: esriFieldTypeInteger}
+          - {name: RELIABLE, esri_type: esriFieldTypeInteger}
+          - {name: SHAPE, esri_type: esriFieldTypeGeometry}
+          - {name: SHAPE.AREA, esri_type: esriFieldTypeDouble}
+          - {name: SHAPE.LEN, esri_type: esriFieldTypeDouble}
+  # Service metadata read on 2026-11-17 without sign-in.
+  gis_districts:
+    layers:
+      - service_path: /server/rest/services/Vector/DistrictsAr/MapServer
+        layer_id: 1
+        layer_name: Landplan District Area
+        geometry: polygon
+        page_limit: 1000
+        fields:
+          - {name: DIST_KEY, esri_type: esriFieldTypeInteger}
+          - {name: DIST_NO, esri_type: esriFieldTypeInteger}
+          - {name: STARTDATE, esri_type: esriFieldTypeDate}
+          - {name: ENDDATE, esri_type: esriFieldTypeDate}
+          - {name: CODE, esri_type: esriFieldTypeString}
+          - {name: ANAME, esri_type: esriFieldTypeString}
+          - {name: ENAME, esri_type: esriFieldTypeString}
+          - {name: SOURCE, esri_type: esriFieldTypeInteger}
+          - {name: RELIABLE, esri_type: esriFieldTypeInteger}
+          - {name: KEY_NO, esri_type: esriFieldTypeDouble}
+          - {name: SHAPE, esri_type: esriFieldTypeGeometry}
+          - {name: SHAPE.AREA, esri_type: esriFieldTypeDouble}
+          - {name: SHAPE.LEN, esri_type: esriFieldTypeDouble}
   gis_context:
     layers:
       - service_path: /server/rest/services/Vector/ROADFlowlnA/MapServer

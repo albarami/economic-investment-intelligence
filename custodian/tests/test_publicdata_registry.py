@@ -136,7 +136,12 @@ def test_registry_holds_every_required_input_and_no_traffic_row() -> None:
         assert all("/" in entry.key and entry.slug for entry in found)
     assert sum(FAMILY_COUNTS.values()) == 77
     citations = [entry for entry in entries if entry.source_id in CITATIONS]
-    assert all(entry.kind == "citation_only" for entry in citations)
+    for entry in citations:
+        if entry.key == entry.source_id:
+            assert entry.kind == "citation_only"
+        else:
+            assert entry == registry_module.citation_sibling(entry.source_id, entries)
+            assert not entry.release_tables
     assert all(entry.nightly_live_fetch is False for entry in citations)
 
 
@@ -371,6 +376,8 @@ LAYER_IDS = {
     "gis_poi_comm": 0,
     "gis_context": 0,
     "gis_boundaries": 0,
+    "gis_municipalities": 1,
+    "gis_districts": 1,
     "gis_imagery_history": None,
 }
 
@@ -1033,10 +1040,26 @@ def test_registry_counts_follow_decision_0026() -> None:
     stac_item_count = sum(
         key.startswith("bldg_ovt/stac-part-") for key in BLDG_OVT_KEYS
     )
+    # The + 4 after stac_item_count: two GIS rows on main and S2-T06's two venue citation pages.
     assert (
         len(entries)
-        == 285 + 4 + 4 + 8 + 1 + 1 + 1 + 2 + 4 + 1 - 3 + 1 + 70 + stac_item_count
-    )  # Main adds the second GBA file; S2-P53-cit adds 70 citation pages.
+        == 285
+        + 4
+        + 4
+        + 8
+        + 1
+        + 1
+        + 1
+        + 2
+        + 4
+        + 1
+        - 3
+        + 1
+        + 70
+        + stac_item_count
+        + 4
+        + 12
+    )  # S2-T27 R8b adds twelve siblings; main adds the second GBA file; S2-P53-cit adds 70 citation pages.
     assert not any(entry.licence_basis == "none_stated" for entry in entries)
     owners = [entry for entry in entries if entry.licence_basis == "owner_decision"]
     # S2-T28 moves exactly these advisor-confirmed CC BY rows to dataset basis.
@@ -1044,8 +1067,9 @@ def test_registry_counts_follow_decision_0026() -> None:
     # S2-T21 part B records the two benchmark families' read portal terms.
     # S2-P29 round B: supplied lead page reading records "Licence: Etalab 2.0".
     # S2-P35 moves Gravity and Atlas to dataset basis on the lead's readings.
+    # S2-T06: two owner-decision venue citation pages.
     assert (
-        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51
+        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12
     )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages.
     assert {
         entry.key
@@ -1244,6 +1268,19 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         } | BANNED_SOURCE_IDS
 
     expected = {
+        # S2-T27 R8b: fetched citation siblings are nightly-ineligible.
+        "ref_min_wage",
+        "ref_wps_report",
+        "ref_expansion_method",
+        "ref_gov_hours",
+        "ref_friday_closure",
+        "ref_transit_hours",
+        "ref_summer_work",
+        "ref_truck_hours",
+        "ref_ramadan_public_hours",
+        "ref_ramadan_private_hours",
+        "ref_ramadan_transit_hours",
+        "ref_traffic_index",
         # No refetch: frequency remains unconfirmed.
         "gis_locator",
         "company_web",
@@ -1253,6 +1290,8 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         "bldg_3dglobfp",
         "bldg_wsf3d",
         "gis_imagery_history",
+        "gis_municipalities",
+        "gis_districts",
         "tenders_pub",
         "worldpop_qat_agesex",
         "busy_besttime",
@@ -1285,6 +1324,9 @@ def test_baci_registry_pending_and_nightly_policy() -> None:
         "landmark_werner_sobek_ag",
         "landmark_wikiarquitectura",
         "landmark_wikipedia",
+        # S2-T06: venue citation pages are not nightly fetches.
+        "showcase_place_vendome",
+        "showcase_visit_qatar",
     }
     assert exclusions(entries) == expected
     planted = [
@@ -1359,3 +1401,67 @@ def test_bldg_ovt_closed_keys_equal_registry_in_both_directions() -> None:
     assert len(BLDG_OVT_KEYS) == len(set(BLDG_OVT_KEYS))
     assert frozenset(BLDG_OVT_KEYS) == expected, "bldg_ovt_closed_keys"
     assert SOURCE_COMPONENTS["bldg_ovt"] == expected, "bldg_ovt_component_keys"
+
+
+_OPERATOR_LISTING = "https://placevendomeqatar.com/dine/category/restaurants"
+_OPERATOR_TERMS = "https://placevendomeqatar.com/terms"
+
+
+@pytest.mark.parametrize("url", [_OPERATOR_LISTING, _OPERATOR_TERMS])
+def test_operator_exact_urls_are_approved(url: str) -> None:
+    """S2-T06 approves the operator dining listing and its terms page only."""
+    decision = approve(url)
+    assert decision.ok is True
+    assert decision.reason == ""
+    assert decision.host == "placevendomeqatar.com"
+    assert decision.scheme == "https"
+
+
+@pytest.mark.parametrize(
+    ("url", "reason"),
+    [
+        ("https://placevendomeqatar.com/", "host_refused"),
+        ("https://placevendomeqatar.com/dine", "host_refused"),
+        ("https://placevendomeqatar.com/dine/category/restaurants/", "host_refused"),
+        (
+            "https://placevendomeqatar.com/dine/category/restaurants/sasso",
+            "host_refused",
+        ),
+        (
+            "https://www.placevendomeqatar.com/dine/category/restaurants",
+            "host_refused",
+        ),
+        (
+            "https://placevendomeqatar.com:8443/dine/category/restaurants",
+            "host_refused",
+        ),
+        (
+            "https://placevendomeqatar.com/dine/category/restaurants?lang=en",
+            "host_refused",
+        ),
+        (
+            "https://placevendomeqatar.com/dine/category/restaurants#menu",
+            "url_secret_refused",
+        ),
+        (
+            "http://placevendomeqatar.com/dine/category/restaurants",
+            "scheme_refused",
+        ),
+        (
+            "https://invented:@placevendomeqatar.com/dine/category/restaurants",
+            "url_secret_refused",
+        ),
+        (
+            "https://placevendomeqatar.com/dine/category/Restaurants",
+            "host_refused",
+        ),
+        ("https://example.invalid/dine/category/restaurants", "host_refused"),
+    ],
+)
+def test_operator_urls_outside_the_two_exact_pages_are_refused(
+    url: str, reason: str
+) -> None:
+    """A different path, host, port, query, scheme or credential stays refused."""
+    decision = approve(url)
+    assert decision.ok is False
+    assert decision.reason == reason

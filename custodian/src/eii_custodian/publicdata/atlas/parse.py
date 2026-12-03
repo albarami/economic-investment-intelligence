@@ -20,6 +20,7 @@ from eii_custodian.publicdata.fetch.decimals import DecimalRefusal, read_measure
 from .config import (
     COUNTRY_TABLES,
     GRAIN_TABLES,
+    MEASURE_NAMES,
     PRODUCT_TABLES,
     SOURCE_ID,
     AtlasError,
@@ -131,8 +132,15 @@ def _parse_one(
     within(path.stat().st_size, download.archive_bytes, "archive_bytes")
     grain = download.grain
     require(grain in GRAIN_TABLES, "rebuild_refused")
-    measure = config.measures[0]
-    require(measure.name == "finished_measure", "measure_fields")
+    require(
+        bool(config.measures)
+        and all(
+            measure.name in set().union(*MEASURE_NAMES.values())
+            for measure in config.measures
+        ),
+        "measure_fields",
+    )
+    measures = tuple(m for m in config.measures if m.name in MEASURE_NAMES[grain])
     with ZipFile(path) as zipped:
         receipts, hashes = _inventory(zipped, download)
         countries: set[str] = set()
@@ -211,7 +219,7 @@ def _parse_one(
             "rows"
         ] = product_count
         require(config.qatar_key in countries, "qatar_key")
-        raw = selected = 0
+        raw = selected = written = 0
         seen: set[tuple[str, ...]] = set()
         by_year: dict[int, dict[str, object]] = {}
         excluded_years: dict[int, int] = {}
@@ -238,7 +246,10 @@ def _parse_one(
                     trade_key = (row["year"], reporter_code, partner_code, product)
                 require(trade_key not in seen, "duplicate_trade_key")
                 seen.add(trade_key)
-                text, status = _measure(row["finished_measure"], measure)
+                values = [
+                    (measure, *_measure(row[measure.name], measure))
+                    for measure in measures
+                ]
                 raw += 1
                 require(
                     raw <= data_member.rows[1] and raw <= download.raw_rows[1],
@@ -266,25 +277,28 @@ def _parse_one(
                 )
                 if not keep:
                     continue
-                record: dict[str, object] = {
-                    "source_id": SOURCE_ID,
-                    "source_version": config.source_version,
-                    "grain": grain,
-                    "hs_revision": config.hs_revision,
-                    "hs_detail": HS_DETAIL,
-                    "year": year,
-                    "product_code": product,
-                    "finished_measure": text,
-                    "measure_unit": measure.unit,
-                    "measure_status": status,
-                    "member_sha256": hashes[data_member.name],
-                }
-                if grain == "country_product_year":
-                    record["country_code"] = country_code
-                else:
-                    record["reporter_code"] = reporter_code
-                    record["partner_code"] = partner_code
-                target.write(json.dumps(record, sort_keys=True) + "\n")
+                for measure, text, status in values:
+                    record: dict[str, object] = {
+                        "source_id": SOURCE_ID,
+                        "source_version": config.source_version,
+                        "grain": grain,
+                        "hs_revision": config.hs_revision,
+                        "hs_detail": HS_DETAIL,
+                        "year": year,
+                        "product_code": product,
+                        "measure_key": measure.name,
+                        "finished_measure": text,
+                        "measure_unit": measure.unit,
+                        "measure_status": status,
+                        "member_sha256": hashes[data_member.name],
+                    }
+                    if grain == "country_product_year":
+                        record["country_code"] = country_code
+                    else:
+                        record["reporter_code"] = reporter_code
+                        record["partner_code"] = partner_code
+                    target.write(json.dumps(record, sort_keys=True) + "\n")
+                    written += 1
                 selected += 1
                 bucket["selected"] = int(str(bucket["selected"])) + 1
                 bucket["products"].add(product)
@@ -349,7 +363,7 @@ def _parse_one(
                 },
                 data_table: {
                     "sha256": file_hash(output / f"{data_table}.jsonl"),
-                    "rows": selected,
+                    "rows": written,
                 },
             },
         }

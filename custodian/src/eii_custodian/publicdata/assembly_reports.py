@@ -240,6 +240,7 @@ TEXT_FIELDS = frozenset(
         "quantity_status",
         "value_status",
         "measure_status",
+        "measure_key",
         "measure_unit",
         "value_unit",
         "quantity_unit",
