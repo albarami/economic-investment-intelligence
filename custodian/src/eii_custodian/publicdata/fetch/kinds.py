@@ -25,6 +25,7 @@ from eii_custodian.publicdata.fetch.registry import (
     COLLECTED_FAMILIES,
     Entry,
     RegistryError,
+    is_citation_sibling,
     undeclared_public_split,
 )
 from eii_custodian.publicdata.fetch.terms_text import terms_text_sha256
@@ -36,6 +37,7 @@ from eii_custodian.publicdata.fetch.transport import (
     Response,
     Transport,
     TransportFault,
+    metadata_limit,
     public_address,
 )
 
@@ -647,9 +649,35 @@ def _file(entry: Entry, reader: Read) -> Prepared:
     the final address ever reach the receipt, the manifest, a check's error
     text or the log, and `hops` are never stored anywhere.
     """
-    response, failure = _call(entry, entry.url, reader)
+    from .page_requests import page_requests
+
+    citation_pdf = is_citation_sibling(entry) and entry.extension == "pdf"
+    if citation_pdf:
+        with page_requests((entry.url,), {}), metadata_limit(64 * 1024 * 1024):
+            response, failure = _call(entry, entry.url, reader)
+    else:
+        response, failure = _call(entry, entry.url, reader)
     if failure is not None or response is None:
         return _failed(entry, failure)
+    if citation_pdf:
+        reason = (
+            "blocked_host"
+            if response.hops or response.final_url != entry.url
+            else "http_status"
+            if response.status != 200
+            else "metadata_bytes"
+            if len(response.body) > 64 * 1024 * 1024
+            else "pdf_content"
+            if not response.body.startswith(b"%PDF-")
+            else ""
+        )
+        if reason:
+            return _failed(
+                entry,
+                AttemptFailure(
+                    1, entry.url, reason, "citation PDF", "invalid response"
+                ),
+            )
     final = public_address(response.final_url)
     if (
         entry.extension == "json"
