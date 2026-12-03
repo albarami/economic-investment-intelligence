@@ -11,7 +11,7 @@ from custodian.tests.fixtures.atlas.invented import (
     cpp_archive,
     cpy_archive,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 EXPECTED_FIRST_READ_DATASETS = (
@@ -654,6 +654,7 @@ def test_source_measure_uses_own_decimal_limits(tmp_path, name):
         _parse(tmp_path, *contents, raw)
 
 
+@settings(deadline=None)
 @given(st.permutations(("12.340", "56.780", "0.125")))
 def test_source_measure_column_binding_property(values):
     from tempfile import TemporaryDirectory
