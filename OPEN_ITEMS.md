@@ -7788,3 +7788,12 @@ These lines record the routes that need no owner decision among the slice S2 ite
 
 - FOLLOW-UP (2026-12-03), OI-439: S2-OI439.b1, the commit titled `test(comtrade): OI-439 completeness tests shown red on their planted removals, string-key guard (slice S2, S2-T24)`, awaiting a different-maker read; BLOCKED on the exact max-only cap plant’s no-max TypeErrors versus the required assertion-or-refusal red evidence (`.overnight/OUT/note5-exact-max-alone.log`). The item stays open until merged.
 - FOLLOW-UP correction, OI-439: git refused the final add and commit (read-only index, exit 128); S2-OI439.b1 is delivered as `.overnight/OUT/S2-OI439.b1.patch` with its SHA-256 sidecar, awaiting the lead’s commit and a different-maker read. No candidate commit exists; the preceding title names its intended commit. The exact cap-plant evidence blocker remains.
+
+## OI-440 — S2-T23 box 4: per-call tier binding, daily reset and quota scope of the free Comtrade budgets
+
+- TYPE: OPEN.
+- RAISED BY: `docs/gate/S2-T23-4-FREE-BUDGETS.md`, **The three fields** and **Result**, recorded 2026-12-04.
+- CONCERNS: S2-T23, box 4, free daily/per-call budgets recorded without keys.
+- WHY: per-call tier binding, daily reset and its time zone, and quota scope remain unresolved after the 2026-12-03 UTC reading retained in `.overnight/IN/exhibits/comtrade-subscriptions-reading-2026-12-04.md`, **Daily reset (and its time zone)** and **Quota scope**. The per-call sentence's row label is established but its account-type column is not; reset words are absent on this page; quotas are stated per account type only, without the counting scope. The tracked `trade_publisher_readings.yaml`, `un_comtrade.pending`, and OPEN_ITEMS.md, **S2-P18 review corrections — 2026-11-20**, keep these fields open.
+- NEEDED: a publisher statement of each of per-call tier binding, daily reset and its time zone, and quota scope, read and retained by the lead with its source identity. No inferred value or HTML-order column binding substitutes for that evidence.
+- NEEDED BY: the slice S2 gate.
