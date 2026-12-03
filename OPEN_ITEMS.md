@@ -7741,3 +7741,11 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - Status: OPEN. Raised by the independent review of S2-T29 criterion 16 on 2026-12-02.
 - Finding: `match_register` and `double_space_only` in `custodian/src/eii_custodian/publicdata/fetch/award_checks.py` each construct the same registration-to-names index. The reader classified the duplication as non-blocking for the matching method.
 - Close when: a reviewed change extracts the common index and both callers use it. Preserve the handling of empty and ambiguous registration numbers, the name-consistency check, the unmatched counts and the double-space-only diagnostic. Run the existing matching and diagnostic tests and record their results.
+
+## OI-436 — Watch the hosted bubblewrap install hang
+
+- TYPE: OPEN — random hosted failure under project rule 39, recorded 2026-12-03.
+- OBSERVED: on pull request 231, the `python-custodian-1` leg hung for 65 minutes at `Install bubblewrap and AppArmor profiles`; sibling legs took about 20 seconds. The lead cancelled the hung job and its rerun passed; that rerun does not close the failure.
+- CHEAP EARLIER CHECK: the bubblewrap package-install steps of `ci.yml` and `sandbox.yml` now fail after 15 minutes, held by the workflow timeout rule and its negative tests; no retry or softened failure is added.
+- OWNER: the lead.
+- NEEDED: keep open until the lead observes a timed-out install step fail visibly or two weeks pass without another hang, whichever comes first.
