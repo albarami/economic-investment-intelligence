@@ -58474,3 +58474,20 @@ Moved from `c1f8dd36` to `59c0142d`; gate verdict PENDING and boxes unchanged.
 The approved task change entered main in PR 222. Its reviewed source and redirect lists contain the single Comtrade source host and no redirect hosts. Each request and redirect hop uses the allow-list. The dated publisher reading agrees with the production declaration. The negative cases exercised an unlisted host, and the review retained the red and restored results of all three plants.
 
 The independent Google product review and the subsequent Moonshot gate-record review cover different stages. The latter reviewed the five named repository blobs at merge f30b17e4 together with the dated source record, and returned APPROVED on 2 December. The lead recorded its disposition in L-3320 item 3. At 59c0142d the production guard and both Comtrade-specific test files are byte-identical to those blobs. The shared registry test and public-data document gained only unrelated GIS municipality and district entries. No new fetch or quota-policy activation was required. The closure covers only S2-T23 criterion 2.
+
+## S2-T06N5B.b4 venue citation registration — 2026-12-01
+
+Parent `c1f8dd36`. This commit registers two reviewed citation pages and does not tick the box. No fetch and no receipt.
+
+| Command | Exit | Last line |
+|---|---|---|
+| Red-first pytest of the new and updated tests, before the registry change | 1 | 5 failed, 12 passed |
+| `pytest` of `test_publicdata_registry.py`, `test_s2_t19_registry.py`, `test_trade_publisher_readings.py`, `test_places_flagship.py` | 0 | 214 passed |
+| `pytest` of every `custodian/tests` file named by `git grep -l` for allowlist, sources.yaml, s2_t29_sources or load_registry | 0 | 11486 passed, 193 warnings |
+| `pytest custodian/tests/test_citation_page_not_served.py` | 0 | 7 passed |
+| `ruff check .` and `ruff format --check .` | 0 | 1090 files already formatted |
+| `mypy` | 0 | Success: no issues found in 547 source files |
+| `python3 scripts/check_docs.py` | 0 | checked 1469 text files, 185 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+Plants p1 to p6 each went red for the planted assertion, then the file matched the candidate again (`cmp` 0) and the same test was green. The lines are in `.overnight/OUT/proof.log`.

@@ -2312,6 +2312,42 @@ sources:
     hold: null
     max_bytes: 8388608
     shape: {}
+  showcase_visit_qatar/page-31e08ad6b5dd36afe18f7b632dfcdd666150f8ce46b38f3f2ea13f84803b3bce:
+    version: 2
+    kind: citation_snapshot
+    url: https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    reviewed_urls:
+    - https://visitqatar.com/intl-en/things-to-do/shopping/malls/place-vendome
+    - https://visitqatar.com/intl-en/legal/terms-and-conditions
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    hold: null
+    max_bytes: 8388608
+    shape: {}
+  showcase_place_vendome/page-e3d379e46455b0a40eb815bd0ca521530378fbb3de79facd8ddeb8971a7cfd81:
+    version: 2
+    kind: citation_snapshot
+    url: https://placevendomeqatar.com/dine/category/restaurants
+    reviewed_urls:
+    - https://placevendomeqatar.com/dine/category/restaurants
+    - https://placevendomeqatar.com/terms
+    columns: []
+    as_of: retrieval_date
+    publisher_date: null
+    period_fields: []
+    bounds_basis: unconfirmed
+    bounds_reason: Citation snapshot; no parsed rows or statistical bounds.
+    pins: []
+    evidence: Document 04 venue citation page; the publisher's published conditions are recorded as read and are not an unrestricted licence.
+    hold: null
+    max_bytes: 8388608
+    shape: {}
 
 host_pins:
 - *id010
