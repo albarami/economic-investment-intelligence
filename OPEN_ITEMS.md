@@ -7750,3 +7750,5 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: the bubblewrap package-install steps of `ci.yml` and `sandbox.yml` now fail after 15 minutes, held by the workflow timeout rule and its negative tests; no retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until the lead observes a timed-out install step fail visibly or two weeks pass without another hang, whichever comes first.
+- OBSERVED AGAIN (2026-12-03): the `web-unit` leg hung about 150 minutes (05:28 to 07:58 UTC) at `Install bubblewrap and AppArmor profiles` and was cancelled on a head predating the step timeout (its `ci.yml` has no step `timeout-minutes`, while main has 15); this second hang is not a visibly timed-out failure, closes nothing and restarts the two-week alternative from 3 December, so 17 December 2026 is the earliest date it can be met.
+- CARRY (2026-12-03): proposed in decision 0151 to S3-T11; open until that record is accepted and merged; the closing check above is unchanged.
