@@ -50,6 +50,7 @@ class CountryProduct:
     year: int
     country_code: str
     product_code: str
+    measure_key: str
     finished_measure: str | None
     measure_unit: str
     measure_status: str
@@ -67,6 +68,7 @@ class CountryPartnerProduct:
     reporter_code: str
     partner_code: str
     product_code: str
+    measure_key: str
     finished_measure: str | None
     measure_unit: str
     measure_status: str
