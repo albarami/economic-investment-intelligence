@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+import pytest
 from custodian.tests.singles_entries import dcool_entry
 from custodian.tests.test_dcool import _names, _row
 from custodian.tests.test_gis_layers import _grid, _point
@@ -11,7 +12,10 @@ from custodian.tests.test_production_adapters import context
 from custodian.tests.test_source_completeness import entry, receipt
 
 from eii_custodian.publicdata.assembly_reports import draw_tables
+from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.frame.build import FrameResult
+from eii_custodian.publicdata.gis import layers as gis
+from eii_custodian.publicdata.property.price_as_of import as_of_from_receipt
 from eii_custodian.publicdata.review.cache_fixture import write_cached
 from eii_custodian.publicdata.singles.dcool import parse_dcool
 
@@ -100,3 +104,98 @@ def test_district_cooling_branch_binds_its_table_rows_and_entry_key(
     )
     record = json.loads((tmp_path / "assembly/gis_property_singles.json").read_text())
     assert record["source_tables"][row.key] == ["pub_district_cooling"]
+
+
+_GIS_TABLES = (
+    ("gis_address", "pub_address_point"),
+    ("gis_parcels", "pub_parcel"),
+    ("gis_zoning", "pub_zoning"),
+    ("gis_rail", "pub_rail_plan"),
+    ("gis_phcc", "pub_health_centre"),
+    ("gis_poi_comm", "pub_poi_comm"),
+    ("gis_land_price", "pub_land_price"),
+)
+
+
+def _lineage_layers(source):
+    from custodian.tests.test_gis_layers import _load, _square
+
+    if source == "gis_address":
+        return [{"features": [_load("qars_features.json")[0]]}]
+    if source == "gis_parcels":
+        return [{"features": [_load("parcel_ring.json")]}]
+    attributes = {
+        "gis_zoning": {"ZONING": "SYN-C", "CODE": 2, "RULEID": 5},
+        "gis_rail": {"STATION_NAME_ENGLISH": "SYN STATION"},
+        "gis_phcc": {"HC_NAME": "SYN CENTRE"},
+        "gis_poi_comm": {
+            "ENAME": "SYN SHOP",
+            "ZONE_NO": 7,
+            "STREET_NO": 12,
+            "BUILDING_NO": 3,
+        },
+        "gis_land_price": {
+            "DIST_NO": 14,
+            "District_No": 14,
+            "ResidentialPrices": "1",
+            "ResidentialCityCenter": "1",
+            "ResidentialPriceFlats": "1",
+            "ResidentialPriceVillas": "1",
+            "CommercialPrices": "1",
+        },
+    }[source]
+    layer = {
+        "layer_name": {
+            "gis_zoning": "Zoning",
+            "gis_rail": "QRAIL.Metro_Stations",
+            "gis_phcc": "PHCC.PHCC_LOCATION_2026",
+        }.get(source, ""),
+        "features": [
+            {
+                "attributes": attributes,
+                "geometry": _square()
+                if source in {"gis_zoning", "gis_land_price"}
+                else _point(10.25, 20.5),
+            }
+        ],
+    }
+    if source == "gis_rail":
+        layer["layer_id"] = 2
+    if source == "gis_phcc":
+        layer["geometry"] = "point"
+    return [layer]
+
+
+@pytest.mark.parametrize(
+    ("source", "table"), _GIS_TABLES, ids=[s for s, _ in _GIS_TABLES]
+)
+def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, table):
+    row = next(row for row in load_registry() if row.source_id == source)
+    layers = _lineage_layers(source)
+    digest = write_cached(tmp_path, row, json.dumps({"layers": layers}).encode()).stem
+    build = context(tmp_path, (row,))
+    build.selected = {row.key: digest}
+    decoy = entry(source="invented_decoy")
+    build.receipts = {row.key: receipt(row), decoy.key: receipt(decoy)}
+    grid = _grid(10.25, 20.5)
+    build.frame_result = FrameResult({"grid_cell": grid}, [], {})
+    features = [feature for layer in layers for feature in layer["features"]]
+    build.gis_property_singles()
+    expected = {
+        "gis_address": lambda: gis.address_rows(features, grid),
+        "gis_parcels": lambda: gis.parcel_rows(features),
+        "gis_zoning": lambda: gis.zoning_rows(layers),
+        "gis_rail": lambda: gis.rail_rows(layers),
+        "gis_phcc": lambda: list(gis.health_rows(layers).rows),
+        "gis_poi_comm": lambda: gis.poi_rows(features, grid),
+        "gis_land_price": lambda: gis.land_price_rows(
+            features, row.url, as_of=as_of_from_receipt(build.receipts[row.key])
+        ),
+    }[source]()
+    assert table in build.tables
+    assert build.tables[table]
+    assert build.tables[table] == expected
+    assert build.table_sources[table] == {row.key}
+    assert build.source_tables[row.key] == [table]
+    assert decoy.key not in build.table_sources[table]
+    assert table not in build.source_tables.get(decoy.key, [])

@@ -262,3 +262,51 @@ def test_two_family_assembly_keeps_cells_and_lineage(tmp_path):
         ]
         assert set(cells) == {own}
         assert other not in cells
+
+
+_LINEAGE_FAMILIES = (
+    "completions_ext",
+    "coverage_ext",
+    "fdi_stats",
+    "hotel_ext",
+    "jobseekers",
+    "price_ext",
+    "survey_ext",
+    "talent_ext",
+    "trade_ext",
+    "utilities_ext",
+)
+
+
+@pytest.mark.parametrize("source", _LINEAGE_FAMILIES)
+def test_each_family_assembly_binds_its_cells_and_entry_key(tmp_path, source):
+    from custodian.tests.test_source_completeness import (
+        entry as invented_entry,
+    )
+    from custodian.tests.test_source_completeness import (
+        receipt,
+    )
+
+    assert len(_LINEAGE_FAMILIES) == len(COLLECTED_FAMILIES)
+    assert _LINEAGE_FAMILIES == tuple(sorted(COLLECTED_FAMILIES))
+    entry = next(row for row in load_registry() if row.source_id == source)
+    raw = {
+        name: "2020-01-01" if kind == "string" else 17 for name, kind in entry.columns
+    }
+    digest = write_cached(tmp_path, entry, json.dumps([raw]).encode()).stem
+    build = context(tmp_path, (entry,))
+    build.selected = {entry.key: digest}
+    decoy = invented_entry(source="invented_decoy")
+    build.receipts[decoy.key] = receipt(decoy)
+    build.frame_result = FrameResult({"grid_cell": []}, [], {}, {})
+    build.gis_property_singles()
+    table = family_table_name(source)
+    assert table in build.tables
+    rows = build.tables[table]
+    assert rows
+    assert {row["source_key"] for row in rows} == {entry.key}
+    assert {row["sha256"] for row in rows} == {digest}
+    assert build.table_sources[table] == {entry.key}
+    assert build.source_tables[entry.key] == [table]
+    assert decoy.key not in build.table_sources[table]
+    assert table not in build.source_tables.get(decoy.key, [])
