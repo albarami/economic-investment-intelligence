@@ -946,7 +946,7 @@ class Production:
             names.append("pub_wage_table")
         produced = {}
         row_sources = {}
-        by_source = {entry.source_id: entry for entry in self.entries}
+        by_source = series_sources(self.entries)
         for name in names:
             relative = "series/internal/" + name + ".json"
             path = local(self.cache, relative)
@@ -1262,3 +1262,14 @@ class Production:
         from .assembly_reports import write_reports
 
         return write_reports(self)
+
+
+def series_sources(entries: Sequence[Entry]) -> dict[str, Entry]:
+    """Pin citation series lineage to parent rows; retain other last-row wins."""
+    from .assembly_sources import CITATIONS
+
+    return {
+        entry.source_id: entry
+        for entry in entries
+        if entry.source_id not in CITATIONS or entry.key == entry.source_id
+    }

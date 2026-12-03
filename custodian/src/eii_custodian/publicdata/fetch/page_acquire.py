@@ -19,7 +19,7 @@ from .page_requests import PIN_HOSTS, check_target, page_context, page_requests
 from .page_schema import SCHOOL_FIELDS, json_body, path, period, scalar, typed, validate
 from .page_shapes import page_end, parse
 from .receipts import sha256_hex, sidecar_for
-from .registry import LICENCE_BASES, Entry
+from .registry import LICENCE_BASES, Entry, is_citation_sibling
 from .snapshots import Snapshot, SnapshotError, publish_snapshot, read_snapshot, utc
 from .terms_text import terms_text_sha256
 from .transport import Response, Transport, metadata_limit
@@ -199,6 +199,7 @@ def fetch(
     inputs: list[tuple[Response, str, bytes, str]] = []
     shape = review["shape"]
     base_frame = tuple(review["reviewed_urls"])
+    citation_sibling = is_citation_sibling(entry)
 
     def _read(
         url: str,
@@ -210,6 +211,8 @@ def fetch(
         frame = base_frame + extra
         if url not in frame or not approve(url).ok:
             raise ShapeError("blocked_host")
+        if citation_sibling:
+            frame = (url,)
         captured = False
         with (
             page_requests(frame, pins),
@@ -231,6 +234,8 @@ def fetch(
             # Security checks precede obstacle classification, so a valid
             # capture cannot rescue a refused redirect, pin or oversized body.
             if response is not None:
+                if citation_sibling and (response.final_url != url or response.hops):
+                    raise ShapeError("blocked_host")
                 for target in (*response.hops, response.final_url):
                     check_target(target)
                     if host_of(target) in PIN_HOSTS:

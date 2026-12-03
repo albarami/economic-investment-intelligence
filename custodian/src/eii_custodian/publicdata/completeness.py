@@ -20,7 +20,11 @@ from eii_custodian.publicdata.fetch.registry import (
     _SKIP_LICENCE,
     _SKIP_TERMS,
     Entry,
+    RegistryError,
+    citation_sibling,
 )
+
+from .assembly_sources import CITATIONS
 
 REGISTER_IDS = frozenset({"biz_register", "fc_register"})
 # family_period_bounds writes this shape and no other note for published_label.
@@ -394,7 +398,20 @@ def check(
             # A closed component family can have a named parent or consist
             # wholly of independently inventoried leaf sources. Unknown,
             # jointly omitted and duplicated rows still fail below.
-            if actual_keys not in (expected_components, expected_components | {source}):
+            if source in CITATIONS:
+                try:
+                    sibling = citation_sibling(source, entries)
+                except RegistryError:
+                    fail(source, "source_completeness: component keys")
+                else:
+                    if sibling.key not in expected_components:
+                        fail(source, "source_completeness: component keys")
+            allowed_keys = (
+                (expected_components | {source},)
+                if source in CITATIONS
+                else (expected_components, expected_components | {source})
+            )
+            if actual_keys not in allowed_keys:
                 fail(source, "source_completeness: component keys")
             if expected_components - actual_keys or (
                 rows and (len(rows) != 1 or rows[0].key != source)
