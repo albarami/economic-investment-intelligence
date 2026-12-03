@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted, 2026-12-03, option A, at the reviewed head eb8ab893, by the owner's advisor and observer jointly under the owner's delegation of 2026-12-02 to decide and approve; another maker approved this record's text at that head. See **Acceptance** |
+| Status | Accepted, 2026-12-03, option A, at the reviewed head eb8ab893, signed by the owner's advisor and observer jointly under the owner's delegation of 2026-12-02 to decide and approve; another maker approved this record's text at that head. See **Acceptance** |
 | Date | 2026-12-01 |
 | Owner | The owner |
 | Amends | Nothing; acceptance makes the refusals of option A required checks before a Comtrade answer is used (see **Consequences**) |
@@ -11,8 +11,9 @@
 
 ## Acceptance
 
-Option A is accepted on 2026-12-03 at the reviewed head eb8ab893. Option B
-is not taken. The acceptance:
+Option A is accepted on 2026-12-03 at the reviewed head eb8ab893, in a
+decision signed by both the owner's advisor and observer. Option B is not
+taken. The acceptance:
 
 - makes the eight refusals of option A, in their stated order, required
   checks before a Comtrade answer is used, and records a passing pair,
@@ -25,6 +26,8 @@ is not taken. The acceptance:
   invented fixtures for each refusal and the control, each guard removed
   alone and restored, then a different-maker review and the lead's
   offline replay on held answers, with counts kept in the lead's shell.
+- acquires nothing new: the replay reuses the held answers, and no
+  duplicate acquisition is made.
 
 ## Context
 
