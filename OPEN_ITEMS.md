@@ -7759,6 +7759,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FINDING: the scope line of `docs/gate/S2-T21-1-CREDIT-TRACE.md` says the change holds only the two test files of its base, while the change also holds the note itself.
 - OWNER: the lead. Due with the next S2 records change.
 - CLOSE WHEN: the scope line names the two test files of the base and the note itself, read by a maker other than the writer.
+- FOLLOW-UP (2026-12-04): on branch `s2l2/t10-oi437-438-b1`, the scope line now names the two base test files and the note itself. OI-437 stays open until a different maker reads the change.
 
 ## OI-438 — S2-T21 credit trace: the parcels row should name its missing mounted consumer
 
@@ -7766,6 +7767,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FINDING: the `gis_parcels` row of `docs/gate/S2-T21-1-CREDIT-TRACE.md` should name its missing mounted consumer in the web application entry, as the other rows do.
 - OWNER: the lead. Due with the next S2 records change.
 - CLOSE WHEN: the row names the missing mounted consumer, read by a maker other than the writer.
+- FOLLOW-UP (2026-12-04): on branch `s2l2/t10-oi437-438-b1`, the `gis_parcels` row now names the missing mounted consumer at `web/src/app/App.tsx`, function `App`. OI-438 stays open until a different maker reads the change.
 
 ## OI-439 — Seven test notes on the decision 0149 completeness check
 
