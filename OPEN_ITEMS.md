@@ -7781,3 +7781,6 @@ These lines record the routes that need no owner decision among the slice S2 ite
   7. Same pair as note 1: setting that pair's `count_answer` to `{"count": True, "COUNT": 4}` makes the order discriminate.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: one follow-up round that adds the tests of notes 1, 2 and 4 to 7, each shown red on its planted removal, and applies note 3's `isinstance` guard with its own test. Close when that round is merged.
+
+- FOLLOW-UP (2026-12-03), OI-439: S2-OI439.b1, the commit titled `test(comtrade): OI-439 completeness tests shown red on their planted removals, string-key guard (slice S2, S2-T24)`, awaiting a different-maker read; BLOCKED on the exact max-only cap plant’s no-max TypeErrors versus the required assertion-or-refusal red evidence (`.overnight/OUT/note5-exact-max-alone.log`). The item stays open until merged.
+- FOLLOW-UP correction, OI-439: git refused the final add and commit (read-only index, exit 128); S2-OI439.b1 is delivered as `.overnight/OUT/S2-OI439.b1.patch` with its SHA-256 sidecar, awaiting the lead’s commit and a different-maker read. No candidate commit exists; the preceding title names its intended commit. The exact cap-plant evidence blocker remains.
