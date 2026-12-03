@@ -110,6 +110,7 @@ jobs:
       - name: Sync the locked environment with the engine group
         run: uv sync --managed-python --all-packages --locked --group engine
       - name: Install bubblewrap and AppArmor profiles
+        timeout-minutes: 15
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles
       - name: Print runner facts
         run: uv run --locked python scripts/ci_sandbox.py facts
@@ -157,6 +158,7 @@ jobs:
       - name: Sync the locked environment with the engine group
         run: uv sync --managed-python --all-packages --locked --group engine
       - name: Install bubblewrap and AppArmor profiles
+        timeout-minutes: 15
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles
       - name: Print runner facts
         run: uv run --locked python scripts/ci_sandbox.py facts
