@@ -304,7 +304,9 @@ def test_stored_terms_date_preserved_even_without_hits(read_on, hits):
     assert all(candidate.terms_read_on == read_on for candidate in result.candidates)
 
 
-@pytest.mark.parametrize("read_on", ["bad-date", "2026-02-30", "", None, 17])
+@pytest.mark.parametrize(
+    "read_on", ["bad-date", "2026-02-30", "", None, 17, "2026" + "1204", "2026-W49-4"]
+)
 @pytest.mark.parametrize("hits", [True, False])
 def test_stored_terms_date_refused_at_lineage_level(read_on, hits):
     with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
@@ -340,3 +342,11 @@ def test_stored_lineage_closed_on_both_shapes(extended, hits):
 def test_stored_terms_calendar_date_domain(read_on):
     result = stored_search({"terms_read_on": read_on.isoformat()})
     assert result.candidates[0].terms_read_on == read_on.isoformat()
+
+
+@pytest.mark.parametrize("read_on", ["2026" + "1204", "2026-W49-4"])
+def test_address_row_refuses_non_calendar_terms_date(read_on):
+    from dataclasses import replace
+
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        replace(row(), terms_read_on=read_on)

@@ -27,6 +27,20 @@ class AddressRefusal(ValueError):
     """Fixed reason; never echo a typed address or a result."""
 
 
+def _validate_terms_read_on(value: object) -> None:
+    if value == "pending":
+        return
+    if (
+        not isinstance(value, str)
+        or re.fullmatch(r"\A\d{4}-\d{2}-\d{2}\Z", value) is None
+    ):
+        raise AddressRefusal("release_lineage_refused")
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        raise AddressRefusal("release_lineage_refused") from None
+
+
 @dataclass(frozen=True)
 class AddressQuery:
     zone: str
@@ -73,10 +87,9 @@ class AddressRow:
         AddressQuery(self.zone_number, self.street_number, self.building_number)
         try:
             date.fromisoformat(self.retrieved_on)
-            if self.terms_read_on != "pending":
-                date.fromisoformat(self.terms_read_on)
         except (ValueError, TypeError):
             raise AddressRefusal("release_lineage_refused") from None
+        _validate_terms_read_on(self.terms_read_on)
         if self.source_url != SOURCE_URL:
             raise AddressRefusal("release_lineage_refused")
         if (
@@ -203,11 +216,7 @@ class StoredAddressSearch:
         if set(self.lineage) not in (expected, expected | {"terms_read_on"}):
             raise AddressRefusal("release_lineage_refused")
         terms_read_on = self.lineage.get("terms_read_on", "pending")
-        try:
-            if terms_read_on != "pending":
-                date.fromisoformat(terms_read_on)
-        except (ValueError, TypeError):
-            raise AddressRefusal("release_lineage_refused") from None
+        _validate_terms_read_on(terms_read_on)
         for value in values:
             if (
                 len(value) != 7
