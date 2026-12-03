@@ -2956,6 +2956,8 @@ Records points of the review, applied here:
 
 - ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
 
+- UPDATE (2026-12-04, S2-T25 box 10): **CARRIED**. The [URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md), **Gravity**, **Atlas of complexity**, **Live build** and **Result**, maps publisher metadata to configuration, enforcement and refusing tests under decision 0064 item 22. Gravity has a publisher-derived archive bound and recorded first read; Atlas still needs confirmed activation and the ordinary live build read. Atlas remains unconfirmed with pending bound origin and zero download archive bounds. S2-T25 box 10 stays unticked; OI-309 stays CARRIED to S3-T11 under decision 0146 item 4.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
