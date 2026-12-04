@@ -7817,3 +7817,13 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## OI-464 — S2-T35: the H2 case has no recoverable recipe; moved after go-live by decision 0153
+
+- TYPE: OPEN — owner decision applied, item carried; recorded 2026-12-04.
+- OBSERVED: H2 is case `H2` of `custodian/data_tests/restricted_cases.py`, for accidents by zone in S2-T35's first box. Its original calculation's period, hour predicate, denominator, weighting and partition-to-snapshot binding cannot be recovered from any authorised record. The bounded trace (2026-12-03, 01:13 to 01:18 Qatar time) and the remaining-receipt check (2026-12-04) are exhausted (lead ruling L-3632 items 2 to 4). The case fails as `H2:awaiting_expectation`, never as a pass, skip or xfail.
+- OPTIONS put to the owner (L-3632 item 5): (a) supply or authorise an original calculation and assembly receipt; (b) authorise a new, documented recipe as a fresh method under a decision record, with the gate consequence stated; (c) withdraw or defer H2 from the S2 gate with its own record.
+- DECIDED: the owner chose option (c) on 2026-12-04 at 10:32: "Move H2 after go-live". [Decision 0153](docs/decisions/0153-s2-t35-case-h2-moved-after-go-live.md) moves the case, word for word, to document 14 **ENHANCEMENT BACKLOG**, "Work moved by decision 0153". This item travels with it and stays OPEN; the move closes nothing.
+- CARRIED QUESTION (L-3632 item 6): the note in document 05 section 16 says the accident hour field "is never used" and H2 uses the zone field only, while `custodian/data_tests/README.md` lists an "hour predicate" among the missing elements. This question is answered before the recipe is built.
+- OWNER: the lead delivery role for the lead's data tests, after go-live (decision 0153 item 5).
+- NEEDED: either the five elements, confirmed from an authorised receipt (option (a)) or from an owner-authorised recipe (option (b)), and implemented with invented-input tests and a planted wrong expected value; then the case passes against its held expectation in the lead's shell. Until then the case keeps failing as `H2:awaiting_expectation`.
