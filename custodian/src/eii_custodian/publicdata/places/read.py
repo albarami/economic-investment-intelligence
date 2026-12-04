@@ -10,8 +10,9 @@ import json
 import math
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from decimal import ROUND_CEILING, ROUND_HALF_EVEN, Context, Decimal, InvalidOperation
+from hashlib import sha256
 from pathlib import Path
 from typing import Any, cast
 
@@ -660,3 +661,73 @@ def _property_empty(value: object) -> bool:
     if value is None:
         return True
     return isinstance(value, str) and value.strip() == ""
+
+
+def _stream_value(value: object) -> object:
+    """Type-tagged canonical tree, preserving all decoded fields and map values."""
+    if isinstance(value, (ReadPlace, RecordLevel)):
+        return [
+            type(value).__name__,
+            [
+                [field.name, _stream_value(getattr(value, field.name))]
+                for field in fields(value)
+            ],
+        ]
+    if isinstance(value, Mapping):
+        pairs = [
+            [_stream_value(key), _stream_value(item)] for key, item in value.items()
+        ]
+        return ["mapping", sorted(pairs, key=lambda pair: repr(pair[0]))]
+    if isinstance(value, (list, tuple)):
+        return [type(value).__name__, [_stream_value(item) for item in value]]
+    return [type(value).__name__, repr(value)]
+
+
+def _stream_bytes(row: ReadPlace) -> bytes:
+    """One canonical row followed by an unambiguous record separator."""
+    return (
+        json.dumps(_stream_value(row), ensure_ascii=True, separators=(",", ":")).encode(
+            "utf-8"
+        )
+        + b"\n"
+    )
+
+
+def stream_place_file(
+    path: Path,
+    arabic_tag: str,
+    frame_box: tuple[float, float, float, float] | None = None,
+    *,
+    project: Callable[[ReadPlace], Any] | None = None,
+) -> Iterator[Any]:
+    """Validate the whole file before yielding any row, without retaining rows.
+
+    A change between passes refuses at the end of pass two. Callers must consume
+    fully before publishing anything; the review tool does so inside load_inputs.
+    """
+    arabic_tag = _require_tag(arabic_tag)
+    first = sha256()
+    first_count = 0
+
+    def decode(raw: Sequence[object]) -> ReadPlace:
+        nonlocal first_count
+        row = _place_row(raw, arabic_tag)
+        first.update(_stream_bytes(row))
+        first_count += 1
+        return row
+
+    # Reuse the exact raw/decode/deferred/swap precedence. The retention callback
+    # keeps the validator's file-local container empty throughout this pass.
+    for _ in _validated_rows(
+        path, _PLACE_COLUMNS, decode, frame_box, lambda _row: False
+    ):
+        pass
+    second = sha256()
+    second_count = 0
+    for raw in _source_rows(path, _PLACE_COLUMNS):
+        row = _place_row(raw, arabic_tag)
+        second.update(_stream_bytes(row))
+        second_count += 1
+        yield row if project is None else project(row)
+    if second_count != first_count or second.digest() != first.digest():
+        raise PlacesError("changed_between_passes")
