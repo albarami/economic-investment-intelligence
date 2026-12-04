@@ -899,7 +899,7 @@ def run_build(
                                 "admitted capture",
                                 "NO_DATA",
                             )
-                            break
+                            continue
                     lines.append(
                         skip_line(
                             entry.source_id,

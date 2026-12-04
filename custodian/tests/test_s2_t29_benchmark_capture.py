@@ -159,6 +159,31 @@ def test_u6_other_pending_source_unchanged(tmp_path, lookup):
     lookup.assert_not_called()
 
 
+def test_u7_refused_capture_keeps_later_lines(tmp_path, lookup):
+    p = replace(pin(), host="www.data.gov.qa")
+    cache = tmp_path / "data" / "public_cache"
+    intake(cache, p, intermediate_sha256="0" * 64)
+    outcome = run_build(
+        (
+            replace(registry("wb_wdi"), landing_url=URL),
+            replace(registry("unctad_fdi"), landing_url=URL),
+        ),
+        lambda _: pytest.fail("transport called"),
+        cache,
+        lambda: STAMP,
+        lambda _: None,
+        benchmark_capture_pins={"wb_wdi": p},
+    )
+    fail = "FAIL wb_wdi benchmark_capture_refused expected=admitted capture observed=NO_DATA"
+    skip = "SKIP unctad_fdi benchmark_metadata_unconfirmed"
+    assert fail in outcome.lines
+    assert skip in outcome.lines
+    assert outcome.lines.index(fail) < outcome.lines.index(skip)
+    assert outcome.failure.check == "benchmark_capture_refused"
+    assert outcome.failure.source_id == "wb_wdi"
+    assert not list((cache / "wb_wdi" / "held").rglob("*"))
+
+
 def confirmed(tmp_path, send, *, pins=True):
     p = replace(
         policy("wb_wdi"),
