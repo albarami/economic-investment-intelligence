@@ -598,6 +598,14 @@ sources:
       body_sha256: 56a723bc4c6398d3ca791fc57e7e274390f1c18b0afa92d556596d29bfa51c54
       reading: no_relevant_fact
       sentences: []
+    - id: unctad_mfe_robots
+      url: https://unctadstat-mfe.unctad.org/robots.txt
+      read_on: '2026-12-03'
+      status: 200
+      complete_body: false
+      body_sha256: ''
+      reading: app_shell
+      sentences: []
     facts:
       licence:
         confirmed: true
@@ -629,6 +637,7 @@ sources:
       and row/byte bounds remain unverified.
     - Portal-level free access and licence statements do not establish selected FDI coverage. The indicators-explained
       page describes concentration and CPI, not the selected FDI metadata.
+    - The UNCTAD configuration body's DataViewerModule remoteEntry line names unctadstat-mfe.unctad.org for the data viewer. On 2026-12-03 its robots.txt answered with a script-only HTML page; robots rules were unreadable, so remoteEntry.js was not requested.
     activation: false
   imf_weo:
     publisher: International Monetary Fund (unverified identity lead)
@@ -649,11 +658,28 @@ sources:
       body_sha256: 0960c90de58264215f9f460704e79fe238e880a53df626e81227400059647c2b
       reading: http_error
       sentences: []
+    - id: imf_api_portal_robots
+      url: https://portal.api.imf.org/robots.txt
+      read_on: '2026-12-03'
+      status: 404
+      complete_body: false
+      body_sha256: ''
+      reading: http_error
+      sentences: []
+    - id: imf_api_portal
+      url: https://portal.api.imf.org/apis
+      read_on: '2026-12-03'
+      status: 302
+      complete_body: false
+      body_sha256: ''
+      reading: incomplete
+      sentences: []
     facts: {}
     pending:
     - Dataset and database documentation pages returned HTTP 403; no challenge was bypassed.
     - Identity remains a lead; vintage, Qatar coverage, historical/forecast boundaries, terms, tier, schema
       and bounds remain unverified.
+    - The IMF WEO dataset page's API link names portal.api.imf.org. On 2026-12-03 the API portal had no robots file (HTTP 404), and its /apis page returned HTTP 302 to its own /signin path; the redirect was not followed and no body was kept.
     activation: false
   ilostat_qat:
     publisher: International Labour Organization (unverified identity lead)

@@ -748,3 +748,71 @@ def test_gravity_documentation_facts_quote_retained_sentences():
     )
     assert record["activation"] is False
     check_source(record)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            "unctad_fdi",
+            {
+                "id": "unctad_mfe_robots",
+                "url": "https://unctadstat-mfe.unctad.org/robots.txt",
+                "read_on": "2026-12-03",
+                "status": 200,
+                "complete_body": False,
+                "body_sha256": "",
+                "reading": "app_shell",
+                "sentences": [],
+            },
+        ),
+        (
+            "imf_weo",
+            {
+                "id": "imf_api_portal_robots",
+                "url": "https://portal.api.imf.org/robots.txt",
+                "read_on": "2026-12-03",
+                "status": 404,
+                "complete_body": False,
+                "body_sha256": "",
+                "reading": "http_error",
+                "sentences": [],
+            },
+        ),
+        (
+            "imf_weo",
+            {
+                "id": "imf_api_portal",
+                "url": "https://portal.api.imf.org/apis",
+                "read_on": "2026-12-03",
+                "status": 302,
+                "complete_body": False,
+                "body_sha256": "",
+                "reading": "incomplete",
+                "sentences": [],
+            },
+        ),
+    ],
+)
+def test_unread_host_records_match_lead_receipts(source, expected):
+    record = readings()["sources"][source]
+    assert [page for page in record["pages"] if page["id"] == expected["id"]] == [
+        expected
+    ]
+    check_source(record)
+
+
+@pytest.mark.parametrize("host", ["unctadstat-mfe.unctad.org", "portal.api.imf.org"])
+@pytest.mark.parametrize(
+    ("template", "reason"),
+    [
+        ("https://{host}/invented-metadata", "host_refused"),
+        ("https://{host}.invented.invalid/metadata", "host_refused"),
+        ("http://{host}/invented-metadata", "scheme_refused"),
+        ("https://{host}/metadata?key=invented", "query_key_refused"),
+    ],
+)
+def test_pub03_refuses_unread_publisher_hosts(host, template, reason):
+    decision = approve(template.format(host=host))
+    assert decision.ok is False
+    assert decision.reason == reason
