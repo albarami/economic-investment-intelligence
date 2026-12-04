@@ -6,7 +6,7 @@
 | Date | 2026-12-04 |
 | Owner | The owner |
 | Decided by | The owner's choice of 2026-12-04 10:32, quoted below, of option (c) in the question of lead ruling L-3632 item 5; written row by row under lead ruling L-3792 item 3; independent readers from other makers judge the wording |
-| Amends | [document 14](../14_IMPLEMENTATION_PLAN.md): the status row and **ENHANCEMENT BACKLOG** (a new sub-heading and its one row); [TASKS.md](../../TASKS.md): S2-T35 (the first box gains one sentence marking the H2 case as moved, with the box's words kept) and S2-T10 (one exclusion line); [OPEN_ITEMS.md](../../OPEN_ITEMS.md): new item OI-464; [custodian/data_tests/README.md](../../custodian/data_tests/README.md): one sentence after the H2 paragraph and the note on the H2 entry of the outstanding set; document 12 TST-168 and TST-280 and document 14 PLN-32, for slice S2 only and for exactly two identities, the H2 constituent of S2-T35's first box and OI-464: each counts as an item a decision record names as moved, although this record moves one case of a box rather than a whole criterion and decision 0098 does not name it (item 8; no line of document 12 is edited, and document 14 gains only the status row and the backlog row); the gate working papers, rows C-P4 and C-P5, which are not tracked (C-P4's evidence gains one clause and its moved-items sentence is replaced; C-P5 gains one sentence; items 6 and 7) |
+| Amends | [document 14](../14_IMPLEMENTATION_PLAN.md): the status row and **ENHANCEMENT BACKLOG** (a new sub-heading and its one row); [TASKS.md](../../TASKS.md): S2-T35 (the first box gains one sentence marking the H2 case as moved, with the box's words kept) and S2-T10 (one exclusion line); [OPEN_ITEMS.md](../../OPEN_ITEMS.md): new item OI-464; [custodian/data_tests/README.md](../../custodian/data_tests/README.md): one sentence after the H2 paragraph and the note on the H2 entry of the outstanding set; document 12 TST-168 and TST-280 and document 14 PLN-32, for slice S2 only and for exactly two identities, the H2 constituent of S2-T35's first box and OI-464: each counts as an item a decision record names as moved, although this record moves one case of a box rather than a whole criterion and decision 0098 does not name it (item 8; no line of document 12 is edited, and document 14 gains only the status row, the sub-heading and the backlog row); the gate working papers, rows C-P4 and C-P5, which are not tracked (C-P4's evidence gains one clause and its moved-items sentence is replaced; C-P5 gains two sentences; items 6 and 7) |
 | Does not amend | [document 05](../05_SYNTHETIC_WORLD_AND_SIMULATION.md) section 16 "Validation scorecard" (the row of hold-out H2, its tolerance and its note), SYN-61 and SYN-62; the words of document 12 TST-165 to TST-169 and TST-280 and of document 14 PLN-32 (item 8 amends only how TST-168 and TST-280 count the two identities it names, for slice S2); document 15 REV-33 and REV-41; decisions 0055, 0085, 0098, 0113, 0146 and 0151; AGENTS.md and CLAUDE.md; any code or test |
 | Purpose | Record the owner's deferral of the H2 case of S2-T35's first box from the slice S2 gate to after go-live, word for word, the way decision 0085 item 2 moved S2-T44 criterion 1, with its open item kept open and the case still failing |
 | Read first | TASKS.md S2-T35; [decision 0085](0085-the-slice-s2-gate-wording-under-the-slow-work-rule.md) items 2, 4, 5, 6 and 8; document 14 PLN-32; `custodian/data_tests/README.md`; document 05 section 16 |
@@ -76,21 +76,21 @@ source without an open licence, and the owner's words of 10:32 are those words.
 6. **Checklist row C-P4** (gate checklist, section 4 "Preconditions of any slice gate"). Two changes to the
    evidence words of decision 0085 item 4, for slice S2 only:
    - After "moved word for word to the after-go-live list by decision 0085 with its open items and its row in
-     document 14 **ENHANCEMENT BACKLOG**" this clause is added: "; or, for one named case of a box, moved word
+     document 14 **ENHANCEMENT BACKLOG**" this clause is added: ", or, for one named case of a box, moved word
      for word by decision 0153: the H2 case of S2-T35's first box, with OI-464 and its row, the rest of that
      box ticked or carried on its own evidence". No other case of a box is admitted by it.
    - The sentence "Moved at this gate: S2-T44 criterion 1 only." becomes: "Moved at this gate: S2-T44
      criterion 1 (decision 0085 item 2) and the H2 case of S2-T35's first box (decision 0153)."
    The check and the rest of the row keep their words, including any wording a later record added.
-7. **Checklist row C-P5** (same section). One sentence is added after the decision 0085 item 5 words: "Carried
+7. **Checklist row C-P5** (same section). Two sentences are added after the decision 0085 item 5 words: "Carried
    open by decision 0153, with its entry line: OI-464 (moved with the H2 case of S2-T35's first box). No other
-   item is carried by that record." The rest of the row keeps its words.
+   item is carried by decision 0153." The rest of the row keeps its words.
 8. **How the slice S2 gate counts the move.** At slice S2, TST-168 names decision 0098 **Box carry ledger** and
    its item 5 as "the only additional carries", and TST-280 speaks of a criterion moved word for word; neither
    names one case of a box. For slice S2 only, as decision 0146 item 4 amended the counting of TST-168 and TST-280
    for its named carries and decision 0151 item 4 for OI-436, this record amends that counting for exactly two
    identities: the H2 constituent of S2-T35's first box and OI-464. Only once this record is merged and confirmed
-   on main, the H2 constituent is excluded from the task-completion condition of TST-165 and OI-464 from the
+   on main is the H2 constituent excluded from the task-completion condition of TST-165 and OI-464 from the
    open-item closure condition of TST-168, as TST-280 excludes a moved criterion and the open items its record
    names. Every other constituent of S2-T35's first box, and every other item, check and condition of TST-165 to
    TST-169 and TST-280, stays as written. No line of document 12 or document 15 is edited: REV-33 and REV-41
@@ -112,7 +112,7 @@ source without an open licence, and the owner's words of 10:32 are those words.
 | Open items | OI-319, OI-341 and PO-S2-129, existing, kept OPEN | OI-464, new, entered OPEN |
 | State while moved | No standing failing test | The case stays in the inventory and keeps failing as `H2:awaiting_expectation` in the lead's shell |
 | Where it goes | ENHANCEMENT BACKLOG, "Slow work moved by decision 0085" | ENHANCEMENT BACKLOG, "Work moved by decision 0153" |
-| Gate rows | C-P4 and C-P5 named; TST-168, TST-280, REV-33 and REV-41 reworded | C-P4's evidence gains one clause naming the single moved case and its moved-items sentence is replaced; C-P5 gains one sentence; the counting of TST-168 and TST-280 is amended for slice S2 and these two identities only (item 8), as decisions 0146 and 0151 did, with no line of documents 12 or 15 edited |
+| Gate rows | C-P4 and C-P5 named; TST-168, TST-280, REV-33 and REV-41 reworded | C-P4's evidence gains one clause naming the single moved case and its moved-items sentence is replaced; C-P5 gains two sentences; the counting of TST-168 and TST-280 is amended for slice S2 and these two identities only (item 8), as decisions 0146 and 0151 did, with no line of documents 12 or 15 edited |
 | S2-T10 | Exclusion line | Exclusion line |
 | Owner role and release | Lead delivery role; after go-live | Lead delivery role for the lead's data tests; after go-live |
 | Ticked or closed | Nothing | Nothing |
