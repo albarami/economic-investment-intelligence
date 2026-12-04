@@ -18,6 +18,8 @@ QATAR_REPORTER = "QAT"
 PARSER_METHOD = "comtrade.parse"
 PARSER_VERSION = "1"
 SCHEMA_VERSION = 1
+NOT_STATED_BASIS = "not_stated_by_publisher"
+NOT_STATED_WORDS = "not stated by the publisher"
 CALENDAR_DAY = "calendar_day"
 KEYED_SLOT = "keyed_slot"
 PERIOD_YEAR_LENGTH = 4
@@ -62,7 +64,7 @@ POLICY_FIELDS = frozenset(
         "count_bounds",
         "expected_last_periods",
         "schema_reviewed",
-        "classification_revision",
+        "classification_revisions",
         "measure_units",
         "value_precision",
         "value_scale",
@@ -134,11 +136,11 @@ class EndpointTemplate:
 
 @dataclass(frozen=True)
 class ResponseSchema:
-    """Invented or lead-reviewed field names. Values are strings, never computed."""
+    """Reviewed field names; a null truncation reader means explicitly not stated."""
 
     record_array: str
     count_field: str
-    truncation_field: str
+    truncation_field: str | None
     error_field: str
     reporter_field: str
     partner_field: str
@@ -202,7 +204,7 @@ class Policy:
     count_bounds: CountBounds
     expected_last_periods: tuple[str, ...]
     schema_reviewed: bool
-    classification_revision: str
+    classification_revisions: tuple[str, ...]
     measure_units: tuple[tuple[str, str], ...]
     value_precision: int
     value_scale: int
@@ -240,7 +242,7 @@ class Descriptor:
     period: str
     flow_code: str
     chapter: str
-    classification_revision: str
+    classification_revisions: tuple[str, ...]
     subdivision: tuple[tuple[str, str], ...] = ()
 
     def endpoint_id(self) -> str:
@@ -255,7 +257,7 @@ class Descriptor:
             self.period,
             self.flow_code,
             self.chapter,
-            self.classification_revision,
+            _dump(self.classification_revisions).decode("utf-8"),
         )
         extra = ",".join(f"{name}={value}" for name, value in self.subdivision)
         return "/".join(parts) + ("/" + extra if extra else "")
@@ -269,7 +271,6 @@ class Descriptor:
             ("partner", self.partner_code),
             ("period", self.period),
             ("reporter", self.reporter_code),
-            ("revision", self.classification_revision),
             ("role", self.series_role),
         )
         return base + tuple(sorted(self.subdivision))
@@ -514,12 +515,14 @@ def _descriptor_holds(descriptor: Descriptor, secret: str) -> bool:
         descriptor.period,
         descriptor.flow_code,
         descriptor.chapter,
-        descriptor.classification_revision,
     )
     extra = tuple(name for name, _value in descriptor.subdivision) + tuple(
         value for _name, value in descriptor.subdivision
     )
-    return any(_text_holds(part, secret) for part in parts + extra)
+    return any(
+        _text_holds(part, secret)
+        for part in parts + descriptor.classification_revisions + extra
+    )
 
 
 def policy_sha256(policy: Policy) -> str:
@@ -535,7 +538,7 @@ def selection_sha256(policy: Policy) -> str:
         "frequencies": list(policy.frequencies),
         "partners": list(policy.mirror_partner_keys),
         "periods": list(policy.periods),
-        "revision": policy.classification_revision,
+        "revisions": list(policy.classification_revisions),
         "reporter": policy.reporter_key,
     }
     return sha256_hex(_dump(payload))
@@ -618,7 +621,7 @@ def _activated(raw: Mapping[object, object]) -> Policy:
         count_bounds=bounds,
         expected_last_periods=_expected_periods(raw.get("expected_last_periods")),
         schema_reviewed=_reviewed(raw.get("schema_reviewed")),
-        classification_revision=_text_value(raw, "classification_revision"),
+        classification_revisions=_revisions(raw.get("classification_revisions")),
         measure_units=measures,
         value_precision=precision,
         value_scale=scale,
@@ -707,11 +710,29 @@ def _templates(value: object) -> tuple[EndpointTemplate, ...]:
     return tuple(found)
 
 
+def _revisions(value: object) -> tuple[str, ...]:
+    found = _plain_list(value, "classification_revisions")
+    if not found:
+        raise PolicyError("classification_revisions")
+    return tuple(sorted(found))
+
+
+def _truncation_field(value: object) -> str | None:
+    if isinstance(value, str) and value != "":
+        return value
+    if value == {"basis": NOT_STATED_BASIS}:
+        return None
+    raise PolicyError("truncation_basis_invalid")
+
+
 def _schema(value: object) -> ResponseSchema:
+    if isinstance(value, dict) and "truncation_field" not in value:
+        raise PolicyError("truncation_basis_missing")
     if not isinstance(value, dict) or set(value) != SCHEMA_FIELDS:
         raise PolicyError("response_schema")
+    truncation_field = _truncation_field(value["truncation_field"])
     texts: dict[str, str] = {}
-    for name in SCHEMA_FIELDS:
+    for name in SCHEMA_FIELDS - {"truncation_field"}:
         item = value.get(name)
         if not isinstance(item, str) or item == "":
             raise PolicyError("response_schema")
@@ -719,7 +740,7 @@ def _schema(value: object) -> ResponseSchema:
     return ResponseSchema(
         record_array=texts["record_array"],
         count_field=texts["count_field"],
-        truncation_field=texts["truncation_field"],
+        truncation_field=truncation_field,
         error_field=texts["error_field"],
         reporter_field=texts["reporter_field"],
         partner_field=texts["partner_field"],
@@ -872,7 +893,7 @@ def _policy_payload(policy: Policy) -> dict[str, object]:
         "access_tier": policy.access_tier,
         "allowed_redirect_hosts": list(policy.allowed_redirect_hosts),
         "chapters": list(policy.chapters),
-        "classification_revision": policy.classification_revision,
+        "classification_revisions": list(policy.classification_revisions),
         "count_bounds": {
             "maximum": policy.count_bounds.maximum,
             "minimum": policy.count_bounds.minimum,
@@ -925,7 +946,11 @@ def _policy_payload(policy: Policy) -> dict[str, object]:
             "reporter_field": schema.reporter_field,
             "revision_field": schema.revision_field,
             "transport_field": schema.transport_field,
-            "truncation_field": schema.truncation_field,
+            "truncation_field": (
+                {"basis": NOT_STATED_BASIS}
+                if schema.truncation_field is None
+                else schema.truncation_field
+            ),
             "valuation_field": schema.valuation_field,
             "value_field": schema.value_field,
         },

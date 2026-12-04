@@ -182,8 +182,10 @@ def fetch(
     if review["kind"] == "refusal":
         shape = review["shape"]
         utc(shape["observed_utc"])
-        record_failure(cache, entry, shape["observed_utc"], shape["reason"])
-        raise ShapeError(shape["reason"])
+        refusal = ShapeError(shape["reason"])
+        refusal.owner_choice = "setup_or_spend"
+        record_failure(cache, entry, shape["observed_utc"], refusal)
+        raise refusal
     if review["hold"] is not None:
         raise ShapeError(review["hold"])
     if review["max_bytes"] is None:
@@ -246,10 +248,7 @@ def fetch(
                     raise ShapeError("http_status")
                 if len(response.body) > review["max_bytes"]:
                     raise ShapeError("metadata_bytes")
-            enabled = (
-                entry.source_id == "schools_private_directory"
-                and url != entry.terms_url
-            )
+            enabled = entry.kind == "public_page" and url != entry.terms_url
             # L-1615: on a citation page a password field, not the "sign in"
             # link word, marks the wall; citation refusal words use visible
             # text only (S2-P82), and other kinds keep the raw word scan. The
@@ -280,9 +279,13 @@ def fetch(
                     status,
                 )
                 if not enabled or not can_capture:
-                    raise ShapeError(
+                    terminal = ShapeError(
                         "unavailable" if obstacle_reason else reason or "access_failed"
                     )
+                    if obstacle_reason == "credentials":
+                        terminal.owner_choice = "setup_or_spend"
+                    terminal.capture_decision = obstacle_reason == "credentials"
+                    raise terminal
                 pin = pins.get(host_of(url))
                 capture = (
                     certificate_pins.load_capture(
@@ -292,10 +295,22 @@ def fetch(
                     else None
                 )
                 if capture is None:
-                    raise ShapeError(reason or "access_failed")
+                    absent = ShapeError(
+                        ("unavailable" if obstacle_reason else "access_failed")
+                        if entry.source_id == "schools_private_directory"
+                        else "unavailable"
+                        if obstacle_reason
+                        else reason or "access_failed"
+                    )
+                    if pin is not None:
+                        absent.capture_route = "tried_absent"
+                    absent.capture_decision = True
+                    raise absent
                 response, evidence = certificate_pins.admit_capture(capture, url)
                 response = replace(response, evidence={"capture": evidence})
                 captured = True
+                if review["kind"] == "citation_snapshot":
+                    root = _form_secret_tree(response.body)
             if captured:
                 for target in (*response.hops, response.final_url):
                     check_target(target)
@@ -329,11 +344,22 @@ def fetch(
         try:
             return _read(url, extension, extra=extra, projection=projection)
         except (ShapeError, PinError, SnapshotError) as exc:
-            if (
+            if url != entry.terms_url and (
                 entry.source_id == "schools_private_directory"
-                and url != entry.terms_url
+                or (
+                    entry.kind == "public_page"
+                    and getattr(exc, "capture_decision", False)
+                )
             ):
-                record_failure(cache, entry, stamp, str(exc))
+                record_failure(
+                    cache,
+                    entry,
+                    stamp,
+                    exc
+                    if getattr(exc, "capture_route", None)
+                    or getattr(exc, "owner_choice", None)
+                    else str(exc),
+                )
             raise
 
     rows: list[dict[str, object]] = []
@@ -351,7 +377,7 @@ def fetch(
                 inputs.append((response, "json", response.body, "fc_company_pane@v1"))
                 rows.extend(fragment(response.body)["rows"])
         except (ShapeError, PinError, SnapshotError) as exc:
-            record_failure(cache, entry, stamp, str(exc))
+            record_failure(cache, entry, stamp, exc)
             if isinstance(exc, SnapshotError):
                 raise ShapeError(str(exc)) from None
             raise

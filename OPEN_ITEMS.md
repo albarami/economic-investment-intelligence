@@ -2958,6 +2958,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-12-04, S2-T25 box 10): **CARRIED**. The [URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md), **Gravity**, **Atlas of complexity**, **Live build** and **Result**, maps publisher metadata to configuration, enforcement and refusing tests under decision 0064 item 22. Gravity has a publisher-derived archive bound and recorded first read; Atlas still needs confirmed activation and the ordinary live build read. Atlas remains unconfirmed with pending bound origin and zero download archive bounds. S2-T25 box 10 stays unticked; OI-309 stays CARRIED to S3-T11 under decision 0146 item 4.
 
+- UPDATE (2026-12-04, S2L2-T29N19.b1r5): public-page capture intake preserves the per-page absence reason under L-3670 item 2, including unavailable for non-school obstacle bodies, and records tried_absent only after a pinned load_capture lookup returns nothing. Login refusals remain setup_or_spend and never read behind a login. The captured citation tree and accepted L-3683 item 2 K1 proof remain. Round 5 fixes the two standing access-barrier failures, six Ruff diagnostics and four mypy diagnostics; the focused suite (378 tests), broad suite (973 tests), Ruff check/format, mypy, docs and tree checks all exit 0 (PROGRESS.md, **S2L2-T29N19.b1r5 — v2 absence reason, truthful capture route and clean checks**). Under L-3661 items 1 to 3, `wb_wdi`, `imf_weo` and `ilostat_qat` go to S2L2-T29N19.b2 after this build merges; box #19 stays open until both builds merge. Independent review and merge remain due. No live acquisition is established.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
@@ -8005,6 +8007,79 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CARRIED QUESTION (L-3632 item 6): in document 05 section 16 the H2 row of the table names the accident records "zone field only" and the note under the table says the accident hour field "is never used", while `custodian/data_tests/README.md` lists an "hour predicate" among the missing elements. This question is answered before the recipe is built.
 - OWNER: the lead delivery role for the lead's data tests, after go-live (decision 0153 item 5).
 - NEEDED: either the five elements, confirmed from an authorised receipt (option (a)) or from an owner-authorised recipe (option (b)), and implemented with invented-input tests and a planted wrong expected value; then the case passes against its held expectation in the lead's shell. Until then the case keeps failing as `H2:awaiting_expectation`.
+
+- S2L2-T29N19.b1r6 blocked correction (2026-12-04): round-5 readers found the v1 obstacle reason still regresses. Before production edits, required school no-pin absence cases refused at the mandatory pin guard (certificate_chain_incomplete), so the round stopped for lead clarification; see PROGRESS.md, **S2L2-T29N19.b1r6 — school no-pin acceptance conflict**. No box tick, live acquisition, completed fix or approval claimed. L-3661 b2 and merge obligations remain open.
+
+2026-12-04 — S2L2-T29N19.b1r7 correction to round 6: the missing-pin school acceptance conflict was justified and is superseded by the pinned-only SCHOOL matrix of the revised brief. The candidate restores v1 HTTP-200 obstacle absence to `unavailable` for school and non-school pages, retains school transport absence as `access_failed`, and proves missing-pin refusal before transport and pinned-credentials refusal. No pin protection changes. Box S2-T29 #19 remains unticked until b1 and b2 merge (L-3661); different-maker review and lead source-by-source receipt work remain due. Evidence: PROGRESS.md heading S2L2-T29N19.b1r7.
+
+## S2-T10 second-lead dispositions (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. REMAINING (1): the gate lead's append of the dated disposition and pointer to the final S2 gate record, confirmed by a reader of another maker. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, **PO-S2-R8D-02 — winning dated closure pointer and superseding correction (2026-11-24, records only)**, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The remaining clause stays with the gate lead.
+- PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The two remaining clauses stay with the original lead.
+- PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+
+## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r9 (Moonshot through Abacus) approved `df034d93` with this note.
+- OBSERVED: `custodian/tests/test_s2_t29_capture_before_skip.py` has no case for a valid capture with `access="visitor"` whose stored body is itself an obstacle page.
+- OWNER: lead 2, in the next S2-T29 box 19 build round (b2).
+- NEEDED: one invented case that asserts `PageError("unavailable")` and that no body is stored. NEEDED BY: the slice S2 gate.
+
+## OI-467 — S2-T29 box 19: the lead's full-suite receipt times carry no time zone
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r10 (Alibaba through Abacus) approved `df034d93` with this note.
+- OBSERVED: the start and end lines of the lead's full-suite receipt (`full.meta`) for `df034d93` carry no time zone.
+- OWNER: lead 2.
+- NEEDED: the receipt writer states the time zone on both lines, and the next receipt shows it. NEEDED BY: the slice S2 gate.
+
+## OI-468 — S2-T23 box 1: no fetch-level test drives a marker policy through the limit branches
+
+- TYPE: OPEN — coverage remainder of finding F1 of read rv1k, kept by L-3820 item 3, recorded 2026-12-04 (train S2-70). Read rv3q (Alibaba) approved `fed27a1c` and repeated it as a non-blocking note.
+- OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
+- OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
+- NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.
+
+## OI-471 — S2-T25 box 6: non-blocking reader notes on the field comparison for Gravity and the Atlas
+
+- TYPE: OPEN — non-blocking reader notes, recorded 2026-12-04 (train S2-72). Each reader approved its round with these notes.
+- OBSERVED: reader S2-T25ATL6.b1.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) on `6e4d6eb4`: (1) the quoted fragment "Growth Lab code" in the record is not a stored sentence; (2) the Atlas guard test does not cover the lead paragraph of section 2. Reader S2-T25ATL6.b2.rv1q (the same maker) on `9412df35`: (3) the Gravity rows of section 2 and the claim map use double quotes around words that are not stored sentences; (4) the two `value_unit` strings of **Inferred detail found** are quoted differently from their twin rows in the claim map; (5) a label in the builder's return was imprecise (no file change follows from it).
+- OWNER: lead 1.
+- NEEDED: notes 1 to 4 are fixed in a records round of `docs/gate/S2-T25-6-FIELD-COMPARISON.md` and its tests, with the quotation guard shown red on a planted unstored quotation, read by a maker other than the builder's; note 5 is closed by this line. NEEDED BY: the slice S2 gate.
+
+## OI-472 — Whole-test clones: untracked `.overnight/` copied into the hooks test tree
+
+- TYPE: OPEN — environment failure under project rule 39, recorded 2026-12-04 (train S2-72).
+- OBSERVED: the lead's intake whole test of `6e4d6eb4` (seed 1138292879, in a plain clone) failed 8 tests in `scripts/tests/test_hooks_commit.py` with `dirname: command not found` from the copied pre-commit hook. The lead's environment helper writes `.overnight/tmp` inside the clone, the clone's `.git/info/exclude` lacked `.overnight/`, and the hooks test copies untracked files into its tree, where the tree check refuses them. The same suite passed in the other whole-test clones, which exclude that folder. No candidate file is involved.
+- OWNER: lead 1.
+- NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
+
+## OI-479 — Random failure: the generated invalid-layer property exceeded the per-example deadline under load; the deadline guard did not see it
+
+- ID: OI-479
+- TYPE: RANDOM FAILURE (project rule 39)
+- WHAT HAPPENED: A whole-test run of a candidate whose tree holds `custodian/tests/test_restricted_gis_service.py` byte-equal to this base ran `./eii test --seed 3775301212`. Suite python-custodian-4 reported 1 failed and 4786 passed. The failure was `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer`: `hypothesis.errors.DeadlineExceeded: Test took 235.76ms, which exceeds the deadline of 200.00ms`, failing case `check(layer='a-cccb_')`, seed `3775301212`. Four whole tests ran together, and the one-minute load average read about 13. Every other test of that run passed.
+- CAUSE: The per-example deadline of the `eii` profile measures wall time, and one example's `local.replay` over the cached files exceeded it while the machine was loaded. The property checks the error code, not time. The OI-409 guard did not name the property because it reached the files through a captured fixture and a local object's method.
+- WHAT CHANGED: `deadline_violations` now also counts as file work a `@given` function that references a `FILE_FIXTURES` name as a free name in its body, and a `@given` function defined inside a function that takes a `FILE_FIXTURES` name as an argument. The new test is `scripts/tests/test_test_bootstrap.py::test_deadline_guard_captured_fixture`. With only that widening, on this base, the guard named exactly `custodian/tests/test_restricted_gis_service.py::check:120`. The only `@given` test in that GIS file is the inner `check` of `test_generated_invalid_layer`; each example is one `local.replay` over the cached service files, and its decorator is now `@settings(max_examples=20, deadline=None)`. Controlled-load readings of this one test, not a suite result, from `/proc/loadavg`: on the base, load averages before `32.27 25.78 20.34` and after `32.32 26.00 20.47`, exit 0, pytest `1 passed in 6.68s`; Hypothesis printed the statistics heading and no per-example runtime lines. On the candidate, load averages before `33.81 31.35 25.43` and after `34.63 31.62 25.58`, exit 0, pytest `1 passed in 5.72s`, and the statistics heading was again empty.
+- ROUTES THE GUARD STILL DOES NOT SEE: calls into imported production code; `os.path.*` and other calls through a dotted module (`os.path.exists`, `xml.etree...`); a file call reached through a variable or getattr (`f = open; f(...)`); helpers in another module; a method called through anything but self or cls, when that call neither passes a captured `FILE_FIXTURES` name nor sits in a `@given` function defined inside a function that takes one; `importlib`/`__import__` loads; file work in a strategy, fixture or setUp rather than in the decorated body; relative imports; names of the closed lists not given here.
+- CLOSED BY: the guard widened to the route that missed this property and the deadline change of this entry, not a re-run.
+
+## OI-477 — Random failure: the GIS service deadline test recurred in the merge-result whole tests WT-S68 and WT-S69
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-74).
+- OBSERVED: `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer` failed with Hypothesis `DeadlineExceeded` in suite `python-custodian-4` of two more lead whole tests on 2026-12-04, neither of which changes that test: WT-S68 (the stacked merge result of pull request 246, seed 1333551826), 226.58 ms against the 200 ms deadline, and WT-S69 (the stacked merge result of pull request 250, seed 2285872241), 220.90 ms against the 200 ms deadline. Each run's `python-custodian-4` otherwise passed (4810 passed, 1 failed). The part rerun of WT-S68's `python-custodian-4` on the same seed passed (4811 passed, 0 failed, ruling L-3864 item 4); that rerun closes nothing. The same failure is recorded as OI-479 (round S2-FLAKEGIS.b2) and, by train S2-73b (pull request 253), as OI-473.
+- CAUSE: as OI-479: the per-example deadline measures wall time, and one example exceeded it while several whole tests shared the machine. The test checks an error code, not speed.
+- WHAT CHANGES IT: round S2-FLAKEGIS.b2, joined in this train, removes the per-example deadline of that property (`@settings(max_examples=20, deadline=None)`, example count unchanged) and widens the deadline guard of `scripts/tests/test_test_bootstrap.py`.
+- OWNER: lead 1.
+- NEEDED: stays open until a lead whole test run after S2-FLAKEGIS.b2 merges shows `python-custodian-4` with this test passing; a green re-run alone does not close it, and a repeat after that merge is debugged, not rerun. NEEDED BY: the slice S2 gate.
+
+## OI-478 — Random failure: suite wall-clock timeouts of the custodian suites under contention
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-74).
+- OBSERVED: three lead whole tests on 2026-12-04, run while several whole tests shared the machine, each had a custodian suite killed at its 1800 s wall-clock limit with its counts unavailable. WT-S68 (seed 1333551826): `python-custodian-5` at 2895.3 s (160.8% of the limit); in the same run `python-custodian-2` passed at 1794.1 s (99.7%). WT-FLAKEGIS (head `60e3503cdbda300d34786fd9ed8c7c1547e6dbae`, seed 4082662131): `python-custodian-2` at 1800.1 s (100.0%) and `python-custodian-5` at 1955.7 s (108.6%). WT-S69 (seed 2285872241): `python-custodian-5` at 4970.3 s (276.1%); in the same run `python-custodian-2` passed at 1789.0 s (99.4%). Part reruns on the same seeds under ruling L-3864 item 4 passed: WT-S68 `python-custodian-5` 4468 passed, 0 failed in 1744.6 s; WT-FLAKEGIS `python-custodian-2` (WT-FGP2) 3506 passed, 0 failed in 1476.9 s, and `python-custodian-5` (WT-FGP5) 4468 passed, 0 failed in 1611.9 s, each against the 3600 s rerun limit.
+- CAUSE: by the lead's ruling under observer 1806 item 4 (a timeout is a lead ruling, never a code verdict): the suite limits under contention; no test of those suites was seen to fail. The shard timeout of OI-475 (train S2-73b, pull request 253) is the same class.
+- OWNER: lead 1.
+- NEEDED: round S2-SUITELIM sets the suite limits against measured durations under load, with its planted cases, read by a maker other than its builder's; a green part rerun alone does not close this item, and a repeat is measured against the limit, not rerun away. NEEDED BY: the slice S2 gate.
 
 ## S2L2-T06N4.r1 — full custodian check pending after worker time limit
 
