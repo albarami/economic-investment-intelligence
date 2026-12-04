@@ -7828,3 +7828,24 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The two remaining clauses stay with the original lead.
 - PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
 - E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+
+## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r9 (Moonshot through Abacus) approved `df034d93` with this note.
+- OBSERVED: `custodian/tests/test_s2_t29_capture_before_skip.py` has no case for a valid capture with `access="visitor"` whose stored body is itself an obstacle page.
+- OWNER: lead 2, in the next S2-T29 box 19 build round (b2).
+- NEEDED: one invented case that asserts `PageError("unavailable")` and that no body is stored. NEEDED BY: the slice S2 gate.
+
+## OI-467 — S2-T29 box 19: the lead's full-suite receipt times carry no time zone
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r10 (Alibaba through Abacus) approved `df034d93` with this note.
+- OBSERVED: the start and end lines of the lead's full-suite receipt (`full.meta`) for `df034d93` carry no time zone.
+- OWNER: lead 2.
+- NEEDED: the receipt writer states the time zone on both lines, and the next receipt shows it. NEEDED BY: the slice S2 gate.
+
+## OI-468 — S2-T23 box 1: no fetch-level test drives a marker policy through the limit branches
+
+- TYPE: OPEN — coverage remainder of finding F1 of read rv1k, kept by L-3820 item 3, recorded 2026-12-04 (train S2-70). Read rv3q (Alibaba) approved `fed27a1c` and repeated it as a non-blocking note.
+- OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
+- OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
+- NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.
