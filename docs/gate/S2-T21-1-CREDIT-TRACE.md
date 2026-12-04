@@ -142,7 +142,12 @@ limits. No code or tests changed, so no TDD or guard plant is applicable.
 
 The S2 assembly handoff now preserves `terms_words` and `terms_read_on` from
 each selected source's own verified receipt in `Production.record`'s
-`source_chain`; `Production.table` retains the actual contributing child keys.
+`source_chain` for source-bearing phase records, including
+`gis_property_singles.json`. The frozen `draw.json` and `draw_values.json`
+envelopes keep their historical source-chain field set without the terms
+fields; `draw_review_values.json` also stays byte-identical (L-3753 item 3).
+Terms reach the handoff through the phase record rather than a draw envelope;
+`Production.table` retains the actual contributing child keys.
 The structured-address reader accepts the optional released `terms_read_on`
 and validates it before iterating results, including an empty result. Legacy
 lineage without that field retains `pending`. Document 03's `source_registry`

@@ -181,7 +181,7 @@ class Production:
     def record(self, phase: str, value: object) -> dict[str, str]:
         if not isinstance(value, dict):
             raise AssemblyError("assembly_output_invalid")
-        fields = (
+        fields: tuple[str, ...] = (
             "source_id",
             "publisher",
             "licence_id",
@@ -189,9 +189,11 @@ class Production:
             "retrieved_utc",
             "sha256",
             "fetch_url",
-            "terms_words",
-            "terms_read_on",
         )
+        # Terms travel with the source-bearing phase records. The frozen draw
+        # envelopes keep their historical source-chain bytes (L-3753 item 3).
+        if phase not in {"draw", "draw_values"}:
+            fields += ("terms_words", "terms_read_on")
         chain = {
             key: {
                 field: released_licence_id(receipt, "")
