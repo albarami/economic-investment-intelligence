@@ -458,12 +458,12 @@ _BOX4_DAILY_RESET = "daily reset and its time zone"
 _BOX4_QUOTA_SCOPE = "quota scope"
 _BOX4_RETAINED_HEADING = "Retained reading (the only evidence used)"
 _BOX4_FIELDS_HEADING = "The three fields, narrowed"
-_BOX4_CITATION_LINK = re.compile(r"\[[^\]]*\]\(docs/gate/S2-T23-4-NARROWING\.md\)")
+_BOX4_CITATION_LINK = re.compile(r"\[[^\]]*\]\(([^)]*)\)")
 _BOX4_CITATION_STANDALONE = re.compile(
-    r"(?<![A-Za-z0-9._/\-])"
-    r"docs/gate/S2-T23-4-NARROWING\.md"
-    r"(?![A-Za-z0-9_/\-])"
-    r"(?!\.[A-Za-z0-9._/\-])"
+    r"(?:(?<=^)|(?<=[\s(`]))"
+    + re.escape(_BOX4_NARROWING_CITATION)
+    + r"(?=$|[\s)`]|[.,;:](?:[ \t]|$))",
+    re.MULTILINE,
 )
 _BOX4_RETRIEVED_LINE = re.compile(r"^- Retrieved: `([^`]*)`", re.MULTILINE)
 _BOX4_RETRIEVED_VALUE = re.compile(
@@ -472,6 +472,11 @@ _BOX4_RETRIEVED_VALUE = re.compile(
 )
 _BOX4_BODY_LINE = re.compile(r"^- Body SHA-256: `([^`]*)`", re.MULTILINE)
 _BOX4_BODY_VALUE = re.compile(r"[0-9a-f]{64}")
+_BOX4_CLOCK = re.compile(
+    r"T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?"
+    r"(?:Z|([+-])(\d{2})(?::(\d{2})|(\d{2})))\Z"
+)
+_BOX4_DELIMITER_CELL = re.compile(r":?-{3,}:?")
 _INVENTED_RETRIEVED = "2099-01-01T00:00:00+0000"
 _INVENTED_BODY_SHA256 = "a" * 64
 _BOX4_EXTRA_RECORDED = "Inferred 9 calls."
@@ -483,27 +488,80 @@ def _box4_refuse(code: str) -> None:
 
 
 def _box4_citation_ok(task: str) -> bool:
-    if _BOX4_CITATION_LINK.search(task) is not None:
-        return True
-    return _BOX4_CITATION_STANDALONE.search(task) is not None
+    for match in _BOX4_CITATION_LINK.finditer(task):
+        if match.group(1) == _BOX4_NARROWING_CITATION:
+            return True
+    masked = _BOX4_CITATION_LINK.sub(" ", task)
+    return _BOX4_CITATION_STANDALONE.search(masked) is not None
+
+
+def _box4_heading(line: str) -> tuple[int, str] | None:
+    """Return an ATX level and text when the line has zero to three spaces."""
+    if len(line) - len(line.lstrip(" ")) > 3:
+        return None
+    body = line.lstrip(" ")
+    marks = 0
+    for char in body:
+        if char != "#":
+            break
+        marks += 1
+    if marks < 1 or marks > 6:
+        return None
+    rest = body[marks:]
+    if rest == "":
+        return marks, ""
+    if rest[0] not in " \t":
+        return None
+    return marks, rest[1:].strip()
+
+
+def _box4_ends_section(line: str) -> bool:
+    found = _box4_heading(line)
+    if found is None:
+        return False
+    level, _text = found
+    return level == 1 or level == 2
 
 
 def _box4_section(text: str, heading: str) -> str | None:
     lines = text.splitlines()
     start: int | None = None
-    marker = f"## {heading}"
     for index, line in enumerate(lines):
-        if line.strip() == marker:
+        found = _box4_heading(line)
+        if found is not None and found[0] == 2 and found[1] == heading:
             start = index + 1
             break
     if start is None:
         return None
     end = len(lines)
     for index in range(start, len(lines)):
-        if lines[index].startswith("## "):
+        if _box4_ends_section(lines[index]):
             end = index
             break
     return "\n".join(lines[start:end])
+
+
+def _box4_clock_ok(value: str) -> bool:
+    """Validate the time and the offset of one whole retrieved value."""
+    if "T" not in value:
+        return True
+    found = _BOX4_CLOCK.fullmatch(value[value.index("T") :])
+    if found is None:
+        return False
+    hour = int(found.group(1))
+    minute = int(found.group(2))
+    second = int(found.group(3))
+    if hour > 23 or minute > 59 or second > 59:
+        return False
+    if found.group(4) is None:
+        return True
+    offset_hour_text = found.group(5)
+    minute_text = found.group(6)
+    if minute_text is None:
+        minute_text = found.group(7)
+    if offset_hour_text is None or minute_text is None:
+        return False
+    return int(offset_hour_text) <= 23 and int(minute_text) <= 59
 
 
 def _box4_date_value_ok(value: str) -> bool:
@@ -514,7 +572,7 @@ def _box4_date_value_ok(value: str) -> bool:
         date.fromisoformat(found.group(1))
     except ValueError:
         return False
-    return True
+    return _box4_clock_ok(found.group(0))
 
 
 def _box4_retrieved_ok(section: str) -> bool:
@@ -532,20 +590,47 @@ def _box4_body_hash_ok(section: str) -> bool:
 
 
 def _box4_cells(line: str) -> list[str]:
-    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+    text = line.strip()
+    if text.startswith("|"):
+        text = text[1:]
+    if text.endswith("|"):
+        text = text[:-1]
+    return [cell.strip() for cell in text.split("|")]
+
+
+def _box4_table_lines(section: str) -> list[str]:
+    lines = section.splitlines()
+    indexes = [
+        index for index, line in enumerate(lines) if line.lstrip(" \t").startswith("|")
+    ]
+    if not indexes:
+        return []
+    previous = indexes[0]
+    for current in indexes[1:]:
+        if current != previous + 1:
+            _box4_refuse("box4_fields_table")
+        previous = current
+    return [lines[index] for index in indexes]
 
 
 def _box4_recorded_rows(section: str) -> list[tuple[str, str]]:
     """Return field and recorded-value cells from the one narrowed table."""
-    table = [line for line in section.splitlines() if line.startswith("|")]
+    table = _box4_table_lines(section)
     if len(table) < 2:
         _box4_refuse("box4_fields_table")
     header = _box4_cells(table[0])
     if "Field" not in header or "Recorded value" not in header:
         _box4_refuse("box4_fields_table")
+    if header.count("Field") != 1 or header.count("Recorded value") != 1:
+        _box4_refuse("box4_fields_table")
     field_index = header.index("Field")
     value_index = header.index("Recorded value")
     width = len(header)
+    delimiter = _box4_cells(table[1])
+    if len(delimiter) != width or any(
+        _BOX4_DELIMITER_CELL.fullmatch(cell) is None for cell in delimiter
+    ):
+        _box4_refuse("box4_fields_table")
     rows: list[tuple[str, str]] = []
     for line in table[2:]:
         cells = _box4_cells(line)
@@ -635,12 +720,25 @@ def _box4_markdown_note() -> str:
 
 
 def _box4_both_task() -> str:
+    """Open and ticked together, with a valid citation and both old phrases."""
     return (
         f"- Acceptance criteria: {_BOX4_OPEN}\n"
         f"- Also listed: {_BOX4_TICKED}\n"
+        f"{_box4_standalone_note()}\n"
         f"{_BOX4_UNVERIFIED}\n"
         f"{_BOX4_STAYS_OPEN}\n"
     )
+
+
+def _box4_neither_task() -> str:
+    """A valid cited tick with only the acceptance checkbox line removed."""
+    cited = _box4_ticked_task(_box4_standalone_note())
+    kept = [
+        line
+        for line in cited.splitlines()
+        if _BOX4_OPEN not in line and _BOX4_TICKED not in line
+    ]
+    return "\n".join(kept) + "\n"
 
 
 def _box4_field_lines(
@@ -727,9 +825,9 @@ def _box4_form_case(case: str) -> tuple[str, str | None] | None:
     if case == "open_without_stays_open_phrase":
         return _box4_open_task(unverified=True, stays_open=False), None
     if case == "neither_form":
-        return "invented section with no acceptance box\n", None
+        return _box4_neither_task(), _box4_record()
     if case == "both_forms":
-        return _box4_both_task(), None
+        return _box4_both_task(), _box4_record()
     return None
 
 
@@ -743,6 +841,12 @@ def _box4_citation_case(case: str) -> tuple[str, str | None] | None:
         "citation_trailing_letter": f"See {_BOX4_NARROWING_CITATION}x.",
         "citation_trailing_digit": f"See {_BOX4_NARROWING_CITATION}1.",
         "citation_longer_prefix": f"See prefix/{_BOX4_NARROWING_CITATION}.",
+        "citation_link_encoded_suffix": (
+            f"[invented]({_BOX4_NARROWING_CITATION}%2Ebak)"
+        ),
+        "citation_link_literal_suffix": (f"[invented]({_BOX4_NARROWING_CITATION}.bak)"),
+        "citation_standalone_encoded_suffix": (f"See {_BOX4_NARROWING_CITATION}%2Ebak"),
+        "citation_link_encloses_path": (f"[invented](see {_BOX4_NARROWING_CITATION})"),
     }
     note = notes.get(case)
     if note is None:
@@ -837,12 +941,156 @@ def _box4_record_case(case: str) -> tuple[str, str | None] | None:
     return None
 
 
+def _box4_clock_case(case: str) -> tuple[str, str | None] | None:
+    stamps = {
+        "date_hour_25": "2099-01-01T25:00:00Z",
+        "date_minute_60": "2099-01-01T00:60:00Z",
+        "date_second_60": "2099-01-01T00:00:60Z",
+        "date_offset_plus_99_99": "2099-01-01T00:00:00+99:99",
+        "date_offset_plus_2400": "2099-01-01T00:00:00+2400",
+        "date_offset_hhmm_minutes_60": "2099-01-01T00:00:00+0060",
+    }
+    stamp = stamps.get(case)
+    if stamp is None:
+        return None
+    return _box4_cited(_box4_record(retrieved=stamp))
+
+
+def _box4_without_line(record: str, line: str) -> list[str]:
+    return [item for item in record.splitlines() if item != line]
+
+
+def _box4_hash_after(heading_line: str) -> str:
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    lines = _box4_without_line(_box4_record(), hash_line)
+    rebuilt: list[str] = []
+    fields = f"## {_BOX4_FIELDS_HEADING}"
+    for line in lines:
+        if line == fields:
+            rebuilt.append(heading_line)
+            rebuilt.append(hash_line)
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
+def _box4_retrieved_after_h1() -> str:
+    retrieved = f"- Retrieved: `{_INVENTED_RETRIEVED}`"
+    lines = _box4_without_line(_box4_record(), retrieved)
+    rebuilt: list[str] = []
+    fields = f"## {_BOX4_FIELDS_HEADING}"
+    for line in lines:
+        if line == fields:
+            rebuilt.append("# Invented other section")
+            rebuilt.append(retrieved)
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
+def _box4_table_after_h1() -> str:
+    rebuilt: list[str] = []
+    inserted = False
+    for line in _box4_record().splitlines():
+        if not inserted and line.startswith("|"):
+            rebuilt.append("# Invented other section")
+            inserted = True
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
+def _box4_bound_case(case: str) -> tuple[str, str | None] | None:
+    if case == "hash_only_after_h1":
+        return _box4_cited(_box4_hash_after("# Invented other section"))
+    if case == "hash_only_after_indented_h2":
+        return _box4_cited(_box4_hash_after(" ## Invented other section"))
+    if case == "retrieved_only_after_h1":
+        return _box4_cited(_box4_retrieved_after_h1())
+    if case == "fields_table_only_after_h1":
+        return _box4_cited(_box4_table_after_h1())
+    return None
+
+
+def _box4_reordered_rows(*recorded: str) -> list[str]:
+    names = (
+        "Per-call tier binding",
+        "Daily reset and its time zone",
+        "Quota scope (invented parenthesis)",
+    )
+    return [
+        f"| {name} | invented | {value} |"
+        for name, value in zip(names, recorded, strict=True)
+    ]
+
+
+def _box4_table_case(case: str) -> tuple[str, str | None] | None:
+    stated = _BOX4_NOT_STATED
+    inferred = _BOX4_EXTRA_RECORDED
+    if case == "table_duplicate_recorded_header":
+        header = "| Field | Recorded value | Recorded value |"
+        rows = [
+            f"| Per-call tier binding | {stated} | {inferred} |",
+            f"| Daily reset and its time zone | {stated} | {inferred} |",
+            f"| Quota scope (invented parenthesis) | {stated} | {inferred} |",
+        ]
+        return _box4_cited(_box4_record(table=_box4_table(rows, header=header)))
+    if case == "table_duplicate_field_header":
+        header = "| Field | Recorded value | Field |"
+        return _box4_cited(
+            _box4_record(table=_box4_table(_box4_field_lines(), header=header))
+        )
+    if case == "table_indented_inferred_row":
+        lines = _box4_table(_box4_field_lines())
+        lines.append(f" | Field | {inferred} | invented |")
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_delimiter_replaced_by_data":
+        lines = _box4_table(_box4_field_lines())
+        lines[1] = f"| Field | {inferred} | invented |"
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_delimiter_wrong_width":
+        lines = _box4_table(_box4_field_lines())
+        lines[1] = "|---|---|"
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_row_two_trailing_pipes":
+        lines = _box4_table([*_box4_field_lines(), f"| Extra | {stated} | invented ||"])
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_row_long":
+        lines = _box4_table(
+            [*_box4_field_lines(), f"| Extra | {stated} | invented | more |"]
+        )
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_second_block":
+        lines = _box4_table(_box4_field_lines())
+        lines.extend(["", f"| Extra | {stated} | invented |"])
+        return _box4_cited(_box4_record(table=lines))
+    header = "| Field | Evidence | Recorded value |"
+    if case == "table_reordered_accepted":
+        rows = _box4_reordered_rows(stated, stated, stated)
+        return _box4_cited(_box4_record(table=_box4_table(rows, header=header)))
+    single = {
+        "table_reordered_per_call_only": 0,
+        "table_reordered_daily_reset_only": 1,
+        "table_reordered_quota_scope_only": 2,
+    }
+    index = single.get(case)
+    if index is None:
+        return None
+    values = [stated, stated, stated]
+    values[index] = inferred
+    rows = _box4_reordered_rows(*values)
+    return _box4_cited(_box4_record(table=_box4_table(rows, header=header)))
+
+
 def _box4_invented(case: str) -> tuple[str, str | None]:
     found = _box4_form_case(case)
     if found is None:
         found = _box4_citation_case(case)
     if found is None:
         found = _box4_record_case(case)
+    if found is None:
+        found = _box4_clock_case(case)
+    if found is None:
+        found = _box4_bound_case(case)
+    if found is None:
+        found = _box4_table_case(case)
     if found is None:
         raise AssertionError("box4_unknown_case")
     return found
@@ -923,6 +1171,26 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             id="citation_longer_prefix",
         ),
         pytest.param(
+            "citation_link_encoded_suffix",
+            "box4_ticked_without_citation",
+            id="citation_link_encoded_suffix",
+        ),
+        pytest.param(
+            "citation_link_literal_suffix",
+            "box4_ticked_without_citation",
+            id="citation_link_literal_suffix",
+        ),
+        pytest.param(
+            "citation_standalone_encoded_suffix",
+            "box4_ticked_without_citation",
+            id="citation_standalone_encoded_suffix",
+        ),
+        pytest.param(
+            "citation_link_encloses_path",
+            "box4_ticked_without_citation",
+            id="citation_link_encloses_path",
+        ),
+        pytest.param(
             "missing_per_call_row", "box4_field_row", id="missing_per_call_row"
         ),
         pytest.param(
@@ -955,6 +1223,24 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             "box4_missing_date",
             id="date_impossible_calendar",
         ),
+        pytest.param("date_hour_25", "box4_missing_date", id="date_hour_25"),
+        pytest.param("date_minute_60", "box4_missing_date", id="date_minute_60"),
+        pytest.param("date_second_60", "box4_missing_date", id="date_second_60"),
+        pytest.param(
+            "date_offset_plus_99_99",
+            "box4_missing_date",
+            id="date_offset_plus_99_99",
+        ),
+        pytest.param(
+            "date_offset_plus_2400",
+            "box4_missing_date",
+            id="date_offset_plus_2400",
+        ),
+        pytest.param(
+            "date_offset_hhmm_minutes_60",
+            "box4_missing_date",
+            id="date_offset_hhmm_minutes_60",
+        ),
         pytest.param(
             "retrieved_label_retrieved_on",
             "box4_missing_date",
@@ -979,6 +1265,22 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
         pytest.param("hash_63_characters", "box4_hash", id="hash_63_characters"),
         pytest.param("hash_65_characters", "box4_hash", id="hash_65_characters"),
         pytest.param("hash_uppercase", "box4_hash", id="hash_uppercase"),
+        pytest.param("hash_only_after_h1", "box4_hash", id="hash_only_after_h1"),
+        pytest.param(
+            "hash_only_after_indented_h2",
+            "box4_hash",
+            id="hash_only_after_indented_h2",
+        ),
+        pytest.param(
+            "retrieved_only_after_h1",
+            "box4_missing_date",
+            id="retrieved_only_after_h1",
+        ),
+        pytest.param(
+            "fields_table_only_after_h1",
+            "box4_fields_table",
+            id="fields_table_only_after_h1",
+        ),
         pytest.param(
             "table_columns_reordered",
             "box4_field_row",
@@ -990,6 +1292,58 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             id="table_header_like_data_row",
         ),
         pytest.param("table_row_short", "box4_table_row", id="table_row_short"),
+        pytest.param(
+            "table_duplicate_recorded_header",
+            "box4_fields_table",
+            id="table_duplicate_recorded_header",
+        ),
+        pytest.param(
+            "table_duplicate_field_header",
+            "box4_fields_table",
+            id="table_duplicate_field_header",
+        ),
+        pytest.param(
+            "table_indented_inferred_row",
+            "box4_extra_value",
+            id="table_indented_inferred_row",
+        ),
+        pytest.param(
+            "table_delimiter_replaced_by_data",
+            "box4_fields_table",
+            id="table_delimiter_replaced_by_data",
+        ),
+        pytest.param(
+            "table_delimiter_wrong_width",
+            "box4_fields_table",
+            id="table_delimiter_wrong_width",
+        ),
+        pytest.param(
+            "table_row_two_trailing_pipes",
+            "box4_table_row",
+            id="table_row_two_trailing_pipes",
+        ),
+        pytest.param("table_row_long", "box4_table_row", id="table_row_long"),
+        pytest.param(
+            "table_second_block",
+            "box4_fields_table",
+            id="table_second_block",
+        ),
+        pytest.param("table_reordered_accepted", None, id="table_reordered_accepted"),
+        pytest.param(
+            "table_reordered_per_call_only",
+            "box4_field_row",
+            id="table_reordered_per_call_only",
+        ),
+        pytest.param(
+            "table_reordered_daily_reset_only",
+            "box4_field_row",
+            id="table_reordered_daily_reset_only",
+        ),
+        pytest.param(
+            "table_reordered_quota_scope_only",
+            "box4_field_row",
+            id="table_reordered_quota_scope_only",
+        ),
         pytest.param(
             "fields_table_missing",
             "box4_fields_table",
@@ -1004,6 +1358,7 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
     ],
 )
 def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
+    """Example-based cases for the box-4 guard."""
     task, record = _box4_invented(case)
     if code is None:
         _check_box4(task, record)
