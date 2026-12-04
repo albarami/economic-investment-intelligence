@@ -2956,6 +2956,8 @@ Records points of the review, applied here:
 
 - ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
 
+- UPDATE (2026-12-04, S2-T25 box 10): **CARRIED**. The [URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md), **Gravity**, **Atlas of complexity**, **Live build** and **Result**, maps publisher metadata to configuration, enforcement and refusing tests under decision 0064 item 22. Gravity has a publisher-derived archive bound and recorded first read; Atlas still needs confirmed activation and the ordinary live build read. Atlas remains unconfirmed with pending bound origin and zero download archive bounds. S2-T25 box 10 stays unticked; OI-309 stays CARRIED to S3-T11 under decision 0146 item 4.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
@@ -7993,3 +7995,13 @@ These lines record the routes that need no owner decision among the slice S2 ite
 
 - Correction to the earlier blocked builder entry: round S2-COKEPIN.b2 adds the three missing review classes; focused suite now 367 passed, exit 0. Replacement closed-range plant (b) and plants (c)/(d) each fail only the expected assertions, restore with cmp exit 0 and return to 75 passed. Evidence: `.overnight/OUT/RETURN.md` and `.overnight/OUT/commands.jsonl`. Earlier evidence remains unchanged.
 - Still pending with the lead: different-maker review, held-export/real-cache replay, source-byte/value equivalence checks and acquisition resume. This invented-fixture round establishes none of those outcomes, and grants no release or task acceptance.
+
+## OI-464 — S2-T35: the H2 case has no recoverable recipe; moved after go-live by decision 0153
+
+- TYPE: OPEN — owner decision applied, item carried; recorded 2026-12-04.
+- OBSERVED: H2 is case `H2` of `custodian/data_tests/restricted_cases.py`, for accidents by zone in S2-T35's first box. Its original calculation's period, hour predicate, denominator, weighting and partition-to-snapshot binding cannot be recovered from any authorised record. The bounded trace (2026-12-03, 01:13 to 01:18 Qatar time) and the remaining-receipt check (2026-12-04) are exhausted (lead ruling L-3632 items 2 to 4). The case fails as `H2:awaiting_expectation`, never as a pass, skip or xfail.
+- OPTIONS put to the owner (L-3632 item 5): (a) supply or authorise an original calculation and assembly receipt; (b) authorise a new, documented recipe as a fresh method under a decision record, with the gate consequence stated; (c) withdraw or defer H2 from the S2 gate with its own record.
+- DECIDED: the owner chose option (c) on 2026-12-04 at 10:32: "Move H2 after go-live". [Decision 0153](docs/decisions/0153-s2-t35-case-h2-moved-after-go-live.md) moves the case, word for word, to document 14 **ENHANCEMENT BACKLOG**, "Work moved by decision 0153". This item travels with it and stays OPEN; the move closes nothing.
+- CARRIED QUESTION (L-3632 item 6): in document 05 section 16 the H2 row of the table names the accident records "zone field only" and the note under the table says the accident hour field "is never used", while `custodian/data_tests/README.md` lists an "hour predicate" among the missing elements. This question is answered before the recipe is built.
+- OWNER: the lead delivery role for the lead's data tests, after go-live (decision 0153 item 5).
+- NEEDED: either the five elements, confirmed from an authorised receipt (option (a)) or from an owner-authorised recipe (option (b)), and implemented with invented-input tests and a planted wrong expected value; then the case passes against its held expectation in the lead's shell. Until then the case keeps failing as `H2:awaiting_expectation`.
