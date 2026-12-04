@@ -13,7 +13,7 @@
 ## The box
 
 TASKS.md, **S2-T23 — Comtrade registry and free-plan fetch**, criterion 4,
-as supplied verbatim in `.overnight/IN/box.md`:
+as supplied verbatim in the brief:
 
 ```text
 [ ] free daily/per-call budgets recorded without keys
@@ -54,7 +54,7 @@ read on 2026-11-20; their identities and body hashes remain in
 ## Reading of 2026-12-03 UTC
 
 Source for this section only: the lead's exhibit
-`.overnight/IN/exhibits/comtrade-subscriptions-reading-2026-12-04.md`,
+(value-free, retained by the lead outside the repository),
 **S2-T23 #4: Comtrade subscriptions page, daily reset and quota scope (lead 1 shell, value-free exhibit)**,
 opening acquisition record and **Quota scope**. The underlying body is lead-only
 and was not read here. No network request was made for this record.
@@ -122,7 +122,7 @@ not apply. Actual command exits and last lines are recorded below after executio
 | `git diff --stat 46aebfd88caab7b291472c585f534213e0c05174` | 0 | `2 files changed, 137 insertions(+)` |
 
 The diff command uses a temporary index and object directory under
-`.overnight/tmp/`, with the repository objects as read-only alternates, so the
+a temporary directory outside the repository, with the repository objects as read-only alternates, so the
 new file is included without writing repository Git metadata. An initial
 intent-to-add failed on the read-only object database; an initial relative
 alternate-object path also failed. Both are disclosed in the task return.
