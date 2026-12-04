@@ -7803,6 +7803,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - WHY: per-call tier binding, daily reset and its time zone, and quota scope remain unresolved after the 2026-12-03 UTC reading retained in the lead's exhibit, **Daily reset (and its time zone)** and **Quota scope**. The per-call sentence's row label is established but its account-type column is not; reset words are absent on this page; quotas are stated per account type only, without the counting scope. The tracked `trade_publisher_readings.yaml`, `un_comtrade.pending`, and OPEN_ITEMS.md, **S2-P18 review corrections — 2026-11-20**, keep these fields open.
 - NEEDED: a publisher statement of each of per-call tier binding, daily reset and its time zone, and quota scope, read and retained by the lead with its source identity. No inferred value or HTML-order column binding substitutes for that evidence.
 - NEEDED BY: the slice S2 gate.
+- CLOSED (narrowed), 2026-12-04, train S2-71, under the owner's decisions of 2026-12-04, item 3, and [the narrowing record of S2-T23 criterion 4](docs/gate/S2-T23-4-NARROWING.md). Per-call tier binding, daily reset and its time zone, and quota scope are each recorded as "not stated on the publisher's public page". The record cites the retained reading of `https://uncomtrade.org/docs/subscriptions/`, retrieved 2026-12-03 UTC, body SHA-256 `b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403`. No value is inferred and no column is bound by HTML order. A later publisher statement of any field reopens that field. See PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-04: entry E28, box S2-T23#4**.
 
 ## OI-442 — S2-T27: the wood manufacturing row declares a production-value field that nothing releases
 
@@ -7852,3 +7853,11 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
 - OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
 - NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.
+- CLOSES on the merge of train S2-71, 2026-12-04: the round S2-T23N4.b5 (`62a3e815`) adds `custodian/tests/test_comtrade_marker_limits.py`, whose fetch-level cases drive a marker policy and its named-field twin below, at and over the limit, each with its asserted outcome; readers S2-T23N4.b5.rv1k (Moonshot) and S2-T23N4.b5.rv1q (Alibaba) approved it. The one remaining note of rv1q is OI-470.
+
+## OI-470 — S2-T23: the marker-path tests do not pin `truncation_basis` beside `fetch_finished`
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-71). Reader S2-T23N4.b5.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) approved `62a3e815` with this note.
+- OBSERVED: in `custodian/tests/test_comtrade_marker_limits.py`, the finished-manifest and receipt assertions of the marker path check `fetch_finished` but not its companion key `truncation_basis`.
+- OWNER: lead 1.
+- NEEDED: the marker-path finished-manifest and receipt assertions also assert `truncation_basis`, with a planted removal of that key shown red, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.

@@ -658,3 +658,16 @@ The evidence in PROGRESS.md, **S2-T23 criterion 2 at the S2 gate**, moves S2-T23
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 71 |
 | total | 150 |
+
+## Addition, 2026-12-04: entry E28
+
+Entry E28 of the slice S2 gate record in PROGRESS.md proves S2-T23#4 by the free budgets already recorded, the narrowing record of its three unresolved fields under the owner's decisions of 2026-12-04 item 3, and the approvals of two readers of other makers on the marker-path record-limit round `62a3e815`. It moves from the path to proven by receipt. Every other entry keeps its lane.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 25 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 72 |
+| total | 150 |
