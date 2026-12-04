@@ -7815,3 +7815,10 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## S2-T10 second-lead dispositions (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. ALL CLAUSES MET OR NOT VALID. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in the same ledger section. The two remaining clauses stay with the original lead.
+- PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
