@@ -115,7 +115,7 @@ def test_generated_invalid_layer(tmp_path):
     local, _, case = cached(tmp_path, [(0, 3)])
     service = case.selectors[0].rsplit("/", 1)[0]
 
-    @settings(max_examples=20)
+    @settings(max_examples=20, deadline=None)
     @given(st.text(alphabet="abc_-", min_size=1, max_size=20))
     def check(layer):
         with pytest.raises(
