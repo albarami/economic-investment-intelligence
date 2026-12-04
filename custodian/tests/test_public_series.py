@@ -967,7 +967,10 @@ def test_mapping_targets_are_contract_columns_or_explicit_gaps() -> None:
             if column.startswith("UNRESOLVED:"):
                 assert column.split(":")[1] in {"municipality_code", "origin_iso3"}
             elif column.startswith("EVIDENCE_ONLY:"):
-                assert column == "EVIDENCE_ONLY:activity_name_ar"
+                assert column == "EVIDENCE_ONLY:activity_name_ar" or (
+                    source in {"lic_cancelled", "lic_issued"}
+                    and column == "EVIDENCE_ONLY:municipality_en"
+                )
             else:
                 assert column.split(":")[0] in allowed[table]
 
@@ -1069,12 +1072,13 @@ def test_missing_frame_output_refuses_even_with_matching_numbers(
         "lic_cancelled",
         [
             {
-                "sn_llg": "2020",
-                "shhr_llg": 7,
+                "municipality": "Invented municipality",
+                "year": "2020",
+                "month": 7,
                 "lbldy": "invented-municipality",
-                "rmz_lnsht_ltjry": "invented-code",
+                "business_activity_code": "invented-code",
                 "sm_lnsht_ltjry": "invented-activity",
-                "dd_lrkhs_lmlg": 3,
+                "number_of_canceled_certificates": 3,
             }
         ],
     )
@@ -1521,7 +1525,7 @@ def test_r3_remaining_numeric_checks_do_not_claim_basket_or_spine_review():
         "net_formation_built": "false",
     }
     # A present restaurant code must be counted, not reported as the zero anchor.
-    issued = {**fixtures["lic_issued"][0], "rmz_lnsht_ltjry": "5610101"}
+    issued = {**fixtures["lic_issued"][0], "business_activity_code": "5610101"}
     assert (
         compute_checks({"lic_issued": [issued]})["PUB-69"]["restaurant_source_rows"]
         == "1"
@@ -1635,8 +1639,8 @@ def test_production_column_absent_from_confirmed_mapping():
 @pytest.mark.parametrize(
     "source,year,month,reason",
     [
-        ("lic_cancelled", "bad", None, "lic_cancelled sn_llg: four digits required"),
-        ("lic_cancelled", None, 13, "lic_cancelled shhr_llg: integer month required"),
+        ("lic_cancelled", "bad", None, "lic_cancelled year: four digits required"),
+        ("lic_cancelled", None, 13, "lic_cancelled month: integer month required"),
         (
             "transit_monthly",
             "bad",
@@ -1811,12 +1815,13 @@ def names_review(tmp_path: Path, monkeypatch, rows) -> Path:
 
 def cancelled_row(spelling: str, **changes) -> dict[str, object]:
     return {
-        "sn_llg": "2020",
-        "shhr_llg": 7,
+        "municipality": "Invented municipality",
+        "year": "2020",
+        "month": 7,
         "lbldy": spelling,
-        "rmz_lnsht_ltjry": "invented-code",
+        "business_activity_code": "invented-code",
         "sm_lnsht_ltjry": "نشاط تجريبي",
-        "dd_lrkhs_lmlg": 3,
+        "number_of_canceled_certificates": 3,
         **changes,
     }
 
@@ -1949,7 +1954,7 @@ def test_series_refusal_words_are_one_closed_tuple():
         (
             "lic_cancelled",
             "PUB-68",
-            [cancelled_row(INVENTED_FRAME_NAME, sn_llg="2010")],
+            [cancelled_row(INVENTED_FRAME_NAME, year="2010")],
         ),
     ],
 )

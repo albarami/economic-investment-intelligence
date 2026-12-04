@@ -440,8 +440,180 @@ def _glfill_confirmed(row) -> bool:
     )
 
 
+PORTAL_REVIEWED_FIELDS = {
+    "lic_cancelled": {
+        "columns": [
+            {"name": "municipality", "type": "string"},
+            {"name": "year", "type": "string"},
+            {"name": "month", "type": "integer"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "business_activity_code", "type": "string"},
+            {"name": "sm_lnsht_ltjry", "type": "string"},
+            {"name": "number_of_canceled_certificates", "type": "integer"},
+        ]
+    },
+    "lic_issued": {
+        "columns": [
+            {"name": "municipality", "type": "string"},
+            {"name": "year", "type": "string"},
+            {"name": "month", "type": "integer"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "business_activity_code", "type": "string"},
+            {"name": "sm_lnsht_ltjry", "type": "string"},
+            {"name": "number_of_issued_certificates", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "nw_ltrkhys", "type": "string"},
+            {"name": "indicator", "type": "string"},
+            {"name": "lbyn", "type": "string"},
+            {"name": "value", "type": "number"},
+        ]
+    },
+    "mfg_industry/manufacture-of-leather-and-related-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "nw_ltrkhys", "type": "string"},
+            {"name": "indicator", "type": "string"},
+            {"name": "lbyn", "type": "string"},
+            {"name": "value", "type": "number"},
+        ]
+    },
+    "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "nw_ltrkhys", "type": "string"},
+            {"name": "number_of_firms", "type": "integer"},
+            {"name": "investment_million_qatari_riyals", "type": "number"},
+            {"name": "number_of_labour", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-manufacture-of-wood-and-of-products-of-wood-and-cork-except-furniture-manufacture": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "nw_ltrkhys", "type": "string"},
+            {"name": "number_of_firms", "type": "integer"},
+            {"name": "investment_million_qatari_riyals", "type": "number"},
+            {"name": "number_of_labour", "type": "integer"},
+            {"name": "value_of_production_million_qatari_riyals", "type": "number"},
+        ]
+    },
+    "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "nw_ltrkhys", "type": "string"},
+            {"name": "indicator", "type": "string"},
+            {"name": "lbyn", "type": "string"},
+            {"name": "value", "type": "number"},
+        ]
+    },
+    "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "fy_t_l_mr_blsnwt", "type": "string"},
+            {"name": "age_groups_in_years", "type": "string"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "municipality", "type": "string"},
+            {"name": "value", "type": "number"},
+        ],
+        "period_field": "sit=row;form=year_text;field=year",
+    },
+}
+
+PORTAL_BASE_FIELDS = {
+    "lic_cancelled": {
+        "columns": [
+            {"name": "sn_llg", "type": "string"},
+            {"name": "shhr_llg", "type": "integer"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "rmz_lnsht_ltjry", "type": "string"},
+            {"name": "sm_lnsht_ltjry", "type": "string"},
+            {"name": "dd_lrkhs_lmlg", "type": "integer"},
+        ]
+    },
+    "lic_issued": {
+        "columns": [
+            {"name": "sn_lsdr", "type": "integer"},
+            {"name": "shhr_lsdr", "type": "integer"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "rmz_lnsht_ltjry", "type": "string"},
+            {"name": "sm_lnsht_ltjry", "type": "string"},
+            {"name": "dd_lrkhs_lsdr", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "no_of_firms", "type": "integer"},
+            {"name": "investment_qar_mil", "type": "number"},
+            {"name": "no_of_labour", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-leather-and-related-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "no_of_firms", "type": "integer"},
+            {"name": "investment_qar_mil", "type": "number"},
+            {"name": "no_of_labour", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "no_of_firms", "type": "integer"},
+            {"name": "investment_qar_mil", "type": "number"},
+            {"name": "no_of_labour", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-manufacture-of-wood-and-of-products-of-wood-and-cork-except-furniture-manufacture": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "no_of_firms", "type": "integer"},
+            {"name": "investment_qar_mil", "type": "number"},
+            {"name": "no_of_labour", "type": "integer"},
+        ]
+    },
+    "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "columns": [
+            {"name": "year", "type": "string"},
+            {"name": "license_type", "type": "string"},
+            {"name": "no_of_firms", "type": "integer"},
+            {"name": "investment_qar_mil", "type": "number"},
+            {"name": "no_of_labour", "type": "integer"},
+        ]
+    },
+    "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
+        "columns": [
+            {"name": "years", "type": "string"},
+            {"name": "fy_t_l_mr_blsnwt", "type": "string"},
+            {"name": "age_groups_in_years", "type": "string"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "municipality", "type": "string"},
+            {"name": "value", "type": "number"},
+        ],
+        "period_field": "sit=row;form=year_text;field=years",
+    },
+}
+
+
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
+    for row in rows:
+        if row["key"] in PORTAL_REVIEWED_FIELDS:
+            expected = PORTAL_REVIEWED_FIELDS[row["key"]]
+            assert {field: row[field] for field in expected} == expected
+            row.update(PORTAL_BASE_FIELDS[row["key"]])
     from custodian.tests.test_gis_case_round_trip import NEW_METADATA, expected_new_row
 
     venues = [row for row in rows if row["key"] in VENUE_ROWS]

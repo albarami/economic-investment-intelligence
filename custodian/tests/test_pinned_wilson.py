@@ -59,12 +59,13 @@ def active_rows(stock_parts=(20, 8)):
 
 def cancellation(municipality, year, month, count, activity=ACTIVITY):
     return {
-        "sn_llg": year,
-        "shhr_llg": month,
+        "municipality": "Invented municipality",
+        "year": year,
+        "month": month,
         "lbldy": municipality,
-        "rmz_lnsht_ltjry": activity,
+        "business_activity_code": activity,
         "sm_lnsht_ltjry": "نشاط تجريبي",
-        "dd_lrkhs_lmlg": count,
+        "number_of_canceled_certificates": count,
     }
 
 

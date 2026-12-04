@@ -60,10 +60,10 @@ def test_independent_wilson_paths_and_arithmetic(tmp_path):
         [
             {
                 "lbldy": "invented_muni",
-                "rmz_lnsht_ltjry": "invented_activity",
-                "sn_llg": "2024",
-                "shhr_llg": m,
-                "dd_lrkhs_lmlg": 1,
+                "business_activity_code": "invented_activity",
+                "year": "2024",
+                "month": m,
+                "number_of_canceled_certificates": 1,
             }
             for m in range(1, 7)
         ],

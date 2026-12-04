@@ -92,6 +92,8 @@ def licence_row(feed: str, **logical: object) -> dict[str, object]:
         "municipality": "municipality_code",
     }
     row: dict[str, object] = {}
+    if feed in {"lic_cancelled", "lic_issued"}:
+        row["municipality"] = "Invented municipality"
     year_name, month_name = (
         _period_fields(feed) if feed == "lic_cancelled" else ("", "")
     )

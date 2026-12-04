@@ -533,8 +533,8 @@ def c2_national_totals(rows, chain):
     counts: dict[str, D] = {}
     undated = D(0)
     for row in rows:
-        period = source_period("lic_cancelled", row["sn_llg"], row["shhr_llg"])
-        value = D(str(row["dd_lrkhs_lmlg"]))
+        period = source_period("lic_cancelled", row["year"], row["month"])
+        value = D(str(row["number_of_canceled_certificates"]))
         if period is None:
             undated += value
         else:
@@ -575,11 +575,14 @@ def c2_municipal_churn(
     year_months = {f"{year}-{m:02}" for m in range(1, 13)}
     local_counts: dict[str, D] = {}
     for row in cancelled_rows:
-        if row["lbldy"] == municipality_ar and row["rmz_lnsht_ltjry"] == activity_code:
-            period = source_period("lic_cancelled", row["sn_llg"], row["shhr_llg"])
+        if (
+            row["lbldy"] == municipality_ar
+            and row["business_activity_code"] == activity_code
+        ):
+            period = source_period("lic_cancelled", row["year"], row["month"])
             if period in year_months:
                 local_counts[period] = local_counts.get(period, D(0)) + D(
-                    str(row["dd_lrkhs_lmlg"])
+                    str(row["number_of_canceled_certificates"])
                 )
     cancelled_total = sum(local_counts.values(), D(0))
     geography = f"municipality:{slug}"
@@ -947,7 +950,7 @@ def c2_class_members(isic_class: str) -> tuple[str, ...]:
 def isic_5610_check(active_rows, active_chain, cancelled_rows, cancelled_chain):
     members = set(c2_class_members("5610"))
     class_cancelled = [
-        row for row in cancelled_rows if row["rmz_lnsht_ltjry"] in members
+        row for row in cancelled_rows if row["business_activity_code"] in members
     ]
     _, dated, undated, national_months = c2_national_totals(
         cancelled_rows, cancelled_chain

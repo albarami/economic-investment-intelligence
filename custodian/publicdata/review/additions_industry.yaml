@@ -383,6 +383,57 @@ schemas:
         indicator: labour
         integral: true
         unit: to_be_confirmed
+  a3:
+    layout: licence
+    licence_field: license_type
+    licence_ar: nw_ltrkhys
+    licence_types:
+      - "Industrial License"
+      - "Industrial Registration"
+    fields:
+      - year
+      - license_type
+      - nw_ltrkhys
+      - number_of_firms
+      - investment_million_qatari_riyals
+      - number_of_labour
+      - value_of_production_million_qatari_riyals
+    evidence_only:
+      value_of_production_million_qatari_riyals: number
+    measures:
+      - field: number_of_firms
+        indicator: firms
+        integral: true
+        unit: to_be_confirmed
+      - field: investment_million_qatari_riyals
+        indicator: investment
+        integral: false
+        unit: qar_million
+      - field: number_of_labour
+        indicator: labour
+        integral: true
+        unit: to_be_confirmed
+  c:
+    layout: licence_long
+    licence_field: license_type
+    licence_ar: nw_ltrkhys
+    licence_types:
+      - "Industrial License"
+      - "Industrial Registration"
+    fields: [year, license_type, nw_ltrkhys, indicator, lbyn, value]
+    measures:
+      - field: "Investment (Million Qatari Riyals)"
+        indicator: investment
+        integral: false
+        unit: qar_million
+      - field: "Number of Firms"
+        indicator: firms
+        integral: true
+        unit: to_be_confirmed
+      - field: "Number of Labourers"
+        indicator: labour
+        integral: true
+        unit: to_be_confirmed
   b:
     layout: licence
     licence_field: license_type
@@ -557,7 +608,7 @@ slugs:
     schema: b
   manufacture-of-coke-and-refined-petroleum-products:
     family: mfg_industry
-    schema: b
+    schema: c
   manufacture-of-electrical-equipment:
     family: mfg_industry
     schema: b
@@ -566,13 +617,13 @@ slugs:
     schema: b
   manufacture-of-leather-and-related-products:
     family: mfg_industry
-    schema: b
+    schema: c
   manufacture-of-machinery-and-equipment-nec:
     family: mfg_industry
-    schema: b
+    schema: a1
   manufacture-of-manufacture-of-wood-and-of-products-of-wood-and-cork-except-furniture-manufacture:
     family: mfg_industry
-    schema: b
+    schema: a3
   manufacture-of-other-non-metallic-mineral-products:
     family: mfg_industry
     schema: b
@@ -581,7 +632,7 @@ slugs:
     schema: b
   manufacture-of-paper-and-paper-products:
     family: mfg_industry
-    schema: b
+    schema: c
   manufacture-of-wearing-apparel:
     family: mfg_industry
     schema: b

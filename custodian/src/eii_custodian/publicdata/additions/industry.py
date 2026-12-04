@@ -108,6 +108,8 @@ def parse_manufacturing(
     layout = spec.get("layout")
     if layout == "licence":
         return _licence(entry, raw, receipt, spec)
+    if layout == "licence_long":
+        return _licence_long(entry, raw, receipt, spec)
     if layout == "products":
         return _products(entry, raw, receipt, spec)
     raise AdditionError("slug_unmapped")
@@ -232,6 +234,10 @@ def _licence(
     rows: list[dict[str, object]] = []
     for source in raw:
         _own_fields(source, allowed)
+        evidence = spec.get("evidence_only", {})
+        if isinstance(evidence, dict):
+            for field in evidence:
+                _number(source[field], integral=False, places=_SCALE_MANUFACTURING)
         period = parse_period_value(source.get("year"), "year_text")
         licence = require_closed(
             _text(source, _name(spec, "licence_field")),
@@ -267,6 +273,51 @@ def _licence(
                 )
             )
     return _finish(entry, raw, "pub_manufacturing", rows, counts, (), _MFG_KEY)
+
+
+def _licence_long(
+    entry: Entry,
+    raw: list[dict[str, object]],
+    receipt: Mapping[str, object],
+    spec: Mapping[str, object],
+) -> FamilyParse:
+    """Pivot the reviewed indicator labels without changing their units."""
+    allowed = _string_set(spec.get("fields"))
+    licences = _string_set(spec.get("licence_types"))
+    measures = {_name_of(item, "field"): item for item in _measures(spec)}
+    groups: dict[tuple[str, str], dict[str, object]] = {}
+    for source in raw:
+        _own_fields(source, allowed)
+        period = parse_period_value(source.get("year"), "year_text")
+        licence = require_closed(
+            _text(source, "license_type"), licences, "unknown_licence_type"
+        )
+        _text(source, "nw_ltrkhys", "arabic_twin_missing")
+        _text(source, "lbyn", "arabic_twin_missing")
+        label = _text(source, "indicator", "indicator_unknown")
+        if label not in measures:
+            raise AdditionError("indicator_unknown")
+        group = groups.setdefault((period, licence), {})
+        if label in group:
+            raise AdditionError("indicator_duplicate")
+        group[label] = source["value"]
+    wide: list[dict[str, object]] = []
+    for (period, licence), values in groups.items():
+        if set(values) != set(measures):
+            raise AdditionError("indicator_missing")
+        wide.append(dict(values, year=period, license_type=licence))
+    wide_spec = dict(spec, fields=["year", "license_type", *measures])
+    wide_spec.pop("licence_ar", None)
+    parsed = _licence(entry, wide, receipt, wide_spec)
+    return _finish(
+        entry,
+        raw,
+        "pub_manufacturing",
+        list(parsed.rows),
+        {item.reason: item.count for item in parsed.coverage},
+        (),
+        _MFG_KEY,
+    )
 
 
 def _products(

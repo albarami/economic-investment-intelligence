@@ -159,6 +159,7 @@ def real_feed_row(feed: str, row: Mapping[str, object]) -> dict[str, object]:
     if municipality not in built:
         built[municipality] = _INVENTED_MUNICIPALITY
     if feed == "lic_cancelled":
+        built.setdefault("municipality", "Invented municipality")
         year_name, month_name = _period_names(feed)
         if year_name not in built:
             built[year_name] = _INVENTED_YEAR
