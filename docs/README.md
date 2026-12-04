@@ -183,6 +183,7 @@
 | [0151](decisions/0151-oi-436-carried-to-s3-t11.md) | Carry OI-436 to S3-T11 with its owner, evidence and unchanged closing check, listed as carried at the S2 gate and never as closed | Proposed 2026-12-03; option A or B |
 | [0152](decisions/0152-atlas-finished-files-as-plain-csv.md) | Atlas finished files read as the publisher's plain CSV files: option A, one download per publisher file bound by publisher bytes and MD5 with a lead-counted row bound and four named refusals; option B, archive contract kept and Atlas left pending; option A accepted, without activation | Accepted, 2026-12-04, option A |
 | [0153](decisions/0153-s2-t35-case-h2-moved-after-go-live.md) | The H2 case of S2-T35's first box moves word for word to the enhancement backlog with OI-464 open; the case keeps failing as awaiting_expectation; C-P4 and C-P5 name it; no code or test changes | Accepted 2026-12-04, owner's option (c) |
+| [0154](decisions/0154-s2-t21-visible-credit-moved-to-s3.md) | The visible-credit constituent of S2-T21's first box moves word for word to S3-T24, with render boxes in S3-T09, S3-T12 and S3-T14, a release-write box in S3-T02 and plants P1 to P9; the S2 constituents stay and still owe their own evidence | Accepted, 2026-12-04, option A |
 
 ## Identifiers and change control
 
