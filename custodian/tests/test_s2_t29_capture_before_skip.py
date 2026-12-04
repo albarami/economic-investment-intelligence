@@ -446,3 +446,42 @@ def prepared_school_absence(tmp_path, monkeypatch, version):
         dec["pins"] = [{"host": p.host}]
         row = entry(dec, "schools_private_directory")
     return row, dec, p, body
+
+
+def test_v2_non_school_failed_transport_keeps_unreachable(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 2, False)
+    lookup = Mock(return_value=None)
+    monkeypatch.setattr(certs, "load_capture", lookup)
+
+    def send(url):
+        raise TransportFault("unreachable", url)
+
+    with pytest.raises(PageError, match=r"^unreachable$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    lookup.assert_called_once()
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unreachable"
+    assert record["capture_route"] == "tried_absent"
+
+
+def test_v2_school_terminal_failed_transport_keeps_unreachable(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    row, dec, p, _ = prepared_school_absence(tmp_path, monkeypatch, 2)
+    row = replace(row, terms_url=row.url)
+    lookup = Mock(return_value=None)
+    monkeypatch.setattr(certs, "load_capture", lookup)
+
+    def send(url):
+        raise TransportFault("unreachable", url)
+
+    with pytest.raises(PageError, match=r"^unreachable$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    lookup.assert_not_called()
+    assert not (tmp_path / row.key / "failures").exists()
