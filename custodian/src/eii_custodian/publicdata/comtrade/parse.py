@@ -72,7 +72,7 @@ class ParsedBody:
 
     rows: tuple[TradeRow, ...]
     raw_count: int
-    truncated: bool
+    truncated: bool | None
     error_text: str
 
 
@@ -100,9 +100,11 @@ def parse_body(
         raise ParseError("short_total")
     if counted != len(records):
         raise ParseError("short_total")
-    truncated = loaded.get(schema.truncation_field)
-    if not isinstance(truncated, bool):
-        raise ParseError("truncation_flag")
+    truncated = None
+    if schema.truncation_field is not None:
+        truncated = loaded.get(schema.truncation_field)
+        if not isinstance(truncated, bool):
+            raise ParseError("truncation_flag")
     rows: list[TradeRow] = []
     seen: set[tuple[str, ...]] = set()
     for record in records:
@@ -161,7 +163,7 @@ def _rows_for(
     product = _required_text(record, schema.product_field)
     _product_member(policy, descriptor, product)
     revision = _required_text(record, schema.revision_field)
-    if revision != descriptor.classification_revision:
+    if revision not in descriptor.classification_revisions:
         raise ParseError("selection_membership")
     classification = _required_text(record, schema.classification_field)
     customs = _required_text(record, schema.customs_field)

@@ -2999,8 +2999,8 @@ sources:
     period_field: "sit=row;form=year_text;field=year"
     period_first: "2019"
     period_last: "2025"
-    row_count_min: 14
-    row_count_max: 14
+    row_count_min: 42
+    row_count_max: 42
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
@@ -3253,8 +3253,8 @@ sources:
     period_field: "sit=row;form=year_text;field=year"
     period_first: "2019"
     period_last: "2025"
-    row_count_min: 14
-    row_count_max: 14
+    row_count_min: 42
+    row_count_max: 42
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
@@ -3505,12 +3505,12 @@ sources:
       - name: "lbyn"
         type: "string"
       - name: "value"
-        type: "number"
+        type: "integer"
     period_field: "sit=row;form=year_text;field=year"
     period_first: "2019"
     period_last: "2025"
-    row_count_min: 14
-    row_count_max: 14
+    row_count_min: 42
+    row_count_max: 42
     reconciliation: "none"
     skip_reason: ""
     extension: "json"

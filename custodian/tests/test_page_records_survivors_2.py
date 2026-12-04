@@ -64,16 +64,16 @@ def run(row, transport, cache, sleep=lambda _: None, **options):
     )
 
 
-def failure_record(cache, row, reason):
-    expected = json.dumps(
-        {
-            "source_id": row.source_id,
-            "attempted_utc": STAMP,
-            "reason": reason,
-            "coverage": "NO_DATA",
-        },
-        sort_keys=True,
-    ).encode()
+def failure_record(cache, row, reason, *, capture_route=None):
+    body = {
+        "source_id": row.source_id,
+        "attempted_utc": STAMP,
+        "reason": reason,
+        "coverage": "NO_DATA",
+    }
+    if capture_route is not None:
+        body["capture_route"] = capture_route
+    expected = json.dumps(body, sort_keys=True).encode()
     snapshot = read_snapshot(
         cache / row.key / "failures", hashlib.sha256(expected).hexdigest()
     )
@@ -238,7 +238,7 @@ def test_school_without_capture_refused_as_access_failed(tmp_path, invented_cert
     row = school_row()
     with pytest.raises(PageError, match=exact("access_failed")):
         run(row, unreachable, tmp_path, pin=pin)
-    failure_record(tmp_path, row, "access_failed")
+    failure_record(tmp_path, row, "access_failed", capture_route="tried_absent")
 
 
 def test_school_supplied_capture_untyped_error_recorded(tmp_path, invented_certs):

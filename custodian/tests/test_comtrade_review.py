@@ -83,7 +83,7 @@ def _record(descriptor: object) -> dict[str, object]:
         "qty": None,
         "flag": "",
         "classificationCode": "HS-A",
-        "classificationRevision": descriptor.classification_revision,
+        "classificationRevision": descriptor.classification_revisions[0],
         "aggregationLevel": 2,
         "customsCode": "customs-invented",
         "transportCode": "mode-invented",
@@ -784,7 +784,7 @@ def test_policy_hash_changes_every_semantic_field() -> None:
             {"count_bounds": {"minimum": 1, "maximum": 63}},
             {"expected_last_periods": ["2098"]},
             {"schema_reviewed": False},
-            {"classification_revision": "HS-OTHER"},
+            {"classification_revisions": ["HS-OTHER"]},
             {
                 "measure_units": [
                     {"measure": "trade_value", "unit": "YYY"},

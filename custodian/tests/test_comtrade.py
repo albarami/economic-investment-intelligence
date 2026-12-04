@@ -890,7 +890,7 @@ def test_parser_refuses_a_number_a_short_total_and_extra_scale() -> None:
         "qty": None,
         "flag": "",
         "classificationCode": "HS-INVENTED",
-        "classificationRevision": descriptor.classification_revision,
+        "classificationRevision": descriptor.classification_revisions[0],
         "aggregationLevel": 2,
         "customsCode": "customs-invented",
         "transportCode": "mode-invented",
