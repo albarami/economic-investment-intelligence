@@ -181,6 +181,8 @@ def open_https(
     legacy_chain_sha256: str | None = None,
 ) -> Response:
     """Open one HTTPS URL with the standard library. Redirects are checked first."""
+    from ..baci.config import BACI_PAGE_URL
+    from ..baci.config import safe_url as baci_safe_url
     from ..company_web.scope import active as company_active
     from .certificate_pins import PinError, browser_agent, current_pin, verified_context
     from .page_requests import (
@@ -191,6 +193,10 @@ def open_https(
         page_context,
     )
 
+    # Only this call's exact reviewed BACI selector bridges the query refusal.
+    baci_page = (
+        url in (reviewed_urls or ()) and url == BACI_PAGE_URL and baci_safe_url(url)
+    )
     check_target(url)
     if company_active() and (
         token or headers or isinstance(url, (KeyedRequest, PagePostback))
@@ -214,9 +220,16 @@ def open_https(
         ssl_context = page_context(host_of(url), ssl_context)
     elif pin is not None:
         ssl_context = verified_context(host_of(url), pin, context=ssl_context)
-    if not _request_allowed(url) or (
-        reviewed_urls is not None
-        and (url not in reviewed_urls or not _reviewed_allowed(url))
+    if (
+        not _request_allowed(url)
+        or (url == BACI_PAGE_URL and not baci_page)
+        or (
+            reviewed_urls is not None
+            and (
+                url not in reviewed_urls
+                or (not _reviewed_allowed(url) and not baci_page)
+            )
+        )
     ):
         raise TransportFault("blocked_host", url)
     if ssl_context is not None and (
@@ -297,7 +310,13 @@ def open_https(
             status = getattr(response, "status", None)
             if (company_active() and not _request_allowed(final)) or (
                 reviewed_urls is not None
-                and (final not in reviewed_urls or not _reviewed_allowed(final))
+                and (
+                    final not in reviewed_urls
+                    or (
+                        not _reviewed_allowed(final)
+                        and not (baci_page and final == url)
+                    )
+                )
             ):
                 raise TransportFault("blocked_host", "")
             etag = response.headers.get("ETag")

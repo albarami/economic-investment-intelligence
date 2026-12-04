@@ -7982,3 +7982,14 @@ These lines record the routes that need no owner decision among the slice S2 ite
   3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
+
+## S2-T27 — blocked long manufacturing count/unit builder return (2026-12-03)
+
+- Plant (b) of the build brief widens leather to an open range already refused by the registry before test collection completes. The brief forbids collection errors as proof. Lead action: specify an isolated in-test registry-load refusal as the expected plant outcome, with the existing closed-range guard retained. No approval or gate relaxation is inferred. Evidence: `.overnight/OUT/plant-b.log`, restored control `.overnight/OUT/plant-b-restore.log` and `.overnight/ALERT.md`.
+- Builder defect: appended source-review rows lack the `mismatch` classification expected by the unchanged MEPI test. A resumed build must add a suitable non-MEPI classification without rewriting that test, then run the full focused suite. Current suite is 366 passed / 1 failed; it is not green.
+- Pending: valid plant (b), plants (c) and (d), coverage-only duplicate deletion proof, different-maker review, and the lead's held-export/real-cache replay and acquisition resume. No data-backed equivalence or successful release is established here.
+
+## S2-T27 — long manufacturing builder follow-up (2026-12-03)
+
+- Correction to the earlier blocked builder entry: round S2-COKEPIN.b2 adds the three missing review classes; focused suite now 367 passed, exit 0. Replacement closed-range plant (b) and plants (c)/(d) each fail only the expected assertions, restore with cmp exit 0 and return to 75 passed. Evidence: `.overnight/OUT/RETURN.md` and `.overnight/OUT/commands.jsonl`. Earlier evidence remains unchanged.
+- Still pending with the lead: different-maker review, held-export/real-cache replay, source-byte/value equivalence checks and acquisition resume. This invented-fixture round establishes none of those outcomes, and grants no release or task acceptance.
