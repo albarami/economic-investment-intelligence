@@ -40,13 +40,13 @@ def api():
 
 def fixture(bodies=BODIES):
     raw = configuration()
-    raw.update(confirmed=False, bound_origin="pending")
+    raw.update(confirmed=False, row_bound_origin="pending")
     base = Config.from_mapping(raw)
     files = tuple(
         SimpleNamespace(
             name=f"invented-{i}.csv",
             role="grain" if i < 2 else "country_dictionary",
-            grain=base.downloads[min(i, 1)].grain,
+            grain=base.downloads[min(i, 1)].kind,
             url=f"https://dataverse.harvard.edu/api/access/datafile/{i + 1}",
             bytes=len(body),
             md5=md5(body).hexdigest(),
@@ -57,7 +57,7 @@ def fixture(bodies=BODIES):
         )
         for i, body in enumerate(bodies)
     )
-    cfg = SimpleNamespace(**vars(base))
+    cfg = SimpleNamespace(**vars(base), bound_origin=base.bound_origin)
     cfg.first_read_files = files
     cfg.first_read_storage_host = HOST
     cfg.reviewed_urls = (*base.reviewed_urls, *(item.url for item in files))

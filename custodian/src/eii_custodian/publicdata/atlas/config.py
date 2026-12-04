@@ -10,10 +10,10 @@ from typing import Any, cast
 
 import yaml
 
-from eii_custodian.publicdata.fetch.allowlist import reviewed_url
+from eii_custodian.publicdata.fetch.allowlist import ALLOWED_HOSTS, reviewed_url
 from eii_custodian.publicdata.fetch.decimals import is_zero_token
 
-METHOD = "eii_custodian.publicdata.atlas.parse.parse_archives@v1"
+METHOD = "eii_custodian.publicdata.atlas.parse.parse_files@v1"
 SOURCE_ID = "atlas_complexity"
 FINISHED = ("country_product_year", "country_partner_product_year")
 TABLES = (
@@ -157,115 +157,159 @@ class Measure:
 
 
 @dataclass(frozen=True)
-class Member:
+class Download:
     name: str
     kind: str
-    year: int | None
-    bytes: tuple[int, int]
+    grains: tuple[str, ...]
+    url: str
+    bytes: int
+    md5: str
+    observed_sha256: str
     rows: tuple[int, int]
-    sha256: str
+    rows_counted_on: str
     columns: dict[str, str]
     header: tuple[str, ...]
 
     @classmethod
-    def load(cls, value: object, *, measure_names: set[str]) -> Member:
+    def load(
+        cls,
+        value: object,
+        *,
+        confirmed: bool,
+        measures: tuple[Measure, ...],
+        row_origin: str,
+    ) -> Download:
+        if row_origin == "lead_counted":
+            require(
+                isinstance(value, dict)
+                and {"observed_sha256", "rows_counted_on"} <= set(value)
+                and isinstance(value["observed_sha256"], str)
+                and isinstance(value["rows_counted_on"], str),
+                "row_bound_origin",
+            )
         row = mapping(value, {field.name for field in fields(cls)})
         name, kind = text(row["name"]), text(row["kind"])
         require(re.fullmatch(r"[A-Za-z0-9_-]+\.csv", name) is not None, "member_name")
         require(kind != "rebuild", "rebuild_refused")
         require(kind in SCHEMAS, "member_kind")
-        require(row["year"] is None, "member_year")
-        columns = row["columns"]
-        require(isinstance(columns, dict), "member_schema")
-        mapped = {
-            text(key): text(item)
-            for key, item in cast(dict[object, object], columns).items()
-        }
-        schema = SCHEMAS[kind] | (measure_names if kind in FINISHED else set())
-        require(
-            set(mapped.values()) == schema
-            and len(mapped) == len(schema)
-            and (
-                kind not in FINISHED
-                or all(mapped.get(name) == name for name in measure_names)
-            ),
-            "member_schema",
-        )
-        header = strings(row["header"])
-        require(
-            set(header) == set(mapped) and len(header) == len(mapped), "member_schema"
-        )
-        checksum = text(row["sha256"], empty=True)
-        require(not checksum or digest_ok(checksum), "member_checksum")
+        span = bounds(row["rows"])
+        checksum = text(row["observed_sha256"], empty=True)
+        counted_on = text(row["rows_counted_on"], empty=True)
+        if row_origin == "lead_counted":
+            require(span[0] == span[1], "row_bound_origin")
+            require(digest_ok(checksum), "row_bound_origin")
+            require(dated(counted_on), "row_bound_origin")
+        else:
+            require(not counted_on or dated(counted_on), "row_bound_origin")
+        md5 = text(row["md5"], empty=True)
+        require(re.fullmatch(r"[a-f0-9]{32}", md5) is not None, "file_checksum")
+        require(digest_ok(checksum), "file_checksum")
+        size = integer(row["bytes"])  # publisher bytes, never a row count
+        require(size > 0, "configuration_count")
+        columns, header = _columns(row, kind, measures, confirmed)
         return cls(
             name,
             kind,
-            None,
-            bounds(row["bytes"]),
-            bounds(row["rows"]),
+            strings(row["grains"]),
+            text(row["url"], empty=not confirmed),
+            size,
+            md5,
             checksum,
-            mapped,
+            span,
+            counted_on,
+            columns,
             header,
         )
 
 
-@dataclass(frozen=True)
-class Download:
-    grain: str
-    url: str
-    archive_bytes: tuple[int, int]
-    raw_rows: tuple[int, int]
-    member_count: tuple[int, int]
-    publisher_sha256: str
-    members: tuple[Member, ...]
+def _columns(
+    row: dict[str, object], kind: str, measures: tuple[Measure, ...], confirmed: bool
+) -> tuple[dict[str, str], tuple[str, ...]]:
+    columns = row["columns"]
+    require(isinstance(columns, dict), "member_schema")
+    mapped = {
+        text(key): text(item)
+        for key, item in cast(dict[object, object], columns).items()
+    }
+    header = strings(row["header"])
+    if not confirmed and not mapped and not header:
+        return mapped, header
+    measure_names = {
+        m.name for m in measures if kind in FINISHED and m.name in MEASURE_NAMES[kind]
+    }
+    schema = SCHEMAS[kind] | measure_names
+    require(
+        set(mapped.values()) == schema
+        and len(mapped) == len(schema)
+        and all(mapped.get(name) == name for name in measure_names),
+        "member_schema",
+    )
+    require(set(header) == set(mapped) and len(header) == len(mapped), "member_schema")
+    return mapped, header
 
-    @classmethod
-    def load(
-        cls, value: object, *, confirmed: bool, measures: tuple[Measure, ...]
-    ) -> Download:
-        row = mapping(value, {field.name for field in fields(cls)})
-        grain = text(row["grain"])
-        require(grain in FINISHED, "rebuild_refused")
-        members_value = row["members"]
-        require(isinstance(members_value, list), "configuration_type")
-        measure_names = {m.name for m in measures if m.name in MEASURE_NAMES[grain]}
-        members = tuple(
-            Member.load(item, measure_names=measure_names)
-            for item in cast(list[object], members_value)
+
+def download_set(
+    downloads: tuple[Download, ...], first: tuple[FirstReadFile, ...]
+) -> None:
+    """Exactly the reviewed parseable files, with one dictionary pair per grain."""
+    parseable = tuple(
+        item
+        for item in first
+        if item.role in {"grain", "country_dictionary", "product_dictionary"}
+    )
+    reviewed = {item.name: item for item in parseable}
+    require(
+        len(downloads) == len(reviewed) == len(parseable) == 7
+        and len({d.name for d in downloads}) == len(downloads),
+        "download_order",
+    )
+    require(len({d.url for d in downloads}) == len(downloads), "download_url")
+    for item in downloads:
+        source = reviewed.get(item.name)
+        require(source is not None, "first_read_identity_mismatch")
+        if source is not None:
+            require(
+                (item.url, item.bytes, item.md5, item.observed_sha256)
+                == (source.url, source.bytes, source.md5, source.observed_sha256),
+                "first_read_identity_mismatch",
+            )
+    require({d.name for d in downloads} == set(reviewed), "download_order")
+    require(
+        {d.kind for d in downloads if d.kind in FINISHED} == set(FINISHED),
+        "finished_grain",
+    )
+    for item in downloads:
+        source = reviewed[item.name]
+        expected_kind = (
+            source.grain
+            if source.role == "grain"
+            else source.role.removesuffix("_dictionary")
         )
-        result = cls(
-            grain,
-            text(row["url"], empty=not confirmed),
-            bounds(row["archive_bytes"]),
-            bounds(row["raw_rows"]),
-            bounds(row["member_count"]),
-            text(row["publisher_sha256"], empty=True),
-            members,
+        require(item.kind == expected_kind, "finished_grain")
+        require(
+            bool(item.grains)
+            and len(set(item.grains)) == len(item.grains)
+            and set(item.grains) <= set(FINISHED)
+            and (item.kind not in FINISHED or item.grains == (item.kind,)),
+            "finished_grain",
         )
-        if confirmed:
+    for grain in FINISHED:
+        for kind in ("country", "product"):
             require(
-                result.member_count[0] <= len(members) <= result.member_count[1],
-                "member_count",
+                sum(d.kind == kind and grain in d.grains for d in downloads) == 1,
+                "dictionaries",
             )
-            require(
-                sum(member.kind == "country" for member in members) == 1, "dictionaries"
-            )
-            require(
-                sum(member.kind == "product" for member in members) == 1, "dictionaries"
-            )
-            require(
-                sum(member.kind == grain for member in members) == 1, "finished_grain"
-            )
-            require(
-                len({member.name for member in members}) == len(members), "inventory"
-            )
-            require(
-                len(members) == 3
-                and {member.kind for member in members}
-                == {"country", "product", grain},
-                "finished_grain",
-            )
-        return result
+
+
+def _row_sums(config: Config) -> None:
+    """Exact lead-counted data rows: dictionary rows do not enter grain totals."""
+    if config.row_bound_origin != "lead_counted":
+        return
+    for grain in FINISHED:
+        count = sum(d.rows[0] for d in config.downloads if d.kind == grain)
+        require(config.grain_rows[grain] == (count, count), "row_sum")
+    count = sum(d.rows[0] for d in config.downloads if d.kind in FINISHED)
+    require(config.raw_rows == (count, count), "row_sum")
 
 
 def dated(value: object, *, instant: bool = False) -> bool:
@@ -372,7 +416,8 @@ class Config:
     source_version: str
     access: str
     confirmed: bool
-    bound_origin: str
+    byte_bound_origin: str
+    row_bound_origin: str
     finished_only: bool
     reviewed_urls: tuple[str, ...]
     first_read_storage_host: str
@@ -393,8 +438,14 @@ class Config:
     period_last: int
     year_selection: str
     raw_rows: tuple[int, int]
+    grain_rows: dict[str, tuple[int, int]]
     measures: tuple[Measure, ...]
     downloads: tuple[Download, ...]
+
+    @property
+    def bound_origin(self) -> str:
+        """Pending-only first_read API; not a serialized configuration field."""
+        return self.row_bound_origin
 
     @classmethod
     def from_mapping(cls, value: object) -> Config:
@@ -434,7 +485,12 @@ class Config:
         downloads_value = row["downloads"]
         require(isinstance(downloads_value, list), "configuration_type")
         downloads = tuple(
-            Download.load(item, confirmed=confirmed, measures=measures)
+            Download.load(
+                item,
+                confirmed=confirmed,
+                measures=measures,
+                row_origin=text(row["row_bound_origin"]),
+            )
             for item in cast(list[object], downloads_value)
         )
         kw: dict[str, object] = {
@@ -450,6 +506,10 @@ class Config:
             "period_first": integer(row["period_first"]),
             "period_last": integer(row["period_last"]),
             "raw_rows": bounds(row["raw_rows"]),
+            "grain_rows": {
+                grain: bounds(span)
+                for grain, span in mapping(row["grain_rows"], set(FINISHED)).items()
+            },
             "reviewed_urls": strings(row["reviewed_urls"]),
         }
         for name in (
@@ -457,7 +517,8 @@ class Config:
             "method_version",
             "source_version",
             "access",
-            "bound_origin",
+            "byte_bound_origin",
+            "row_bound_origin",
             "publisher",
             "page",
             "page_sha256",
@@ -478,19 +539,31 @@ class Config:
         require(result.access in _ACCESS, "access_state")
         require(result.publisher_mapping == "pending", "publisher_mapping")
         require(
-            result.bound_origin in {"pending", "assumption", "source_evidence"},
+            result.byte_bound_origin in {"pending", "assumption", "source_evidence"},
             "bounds_origin",
+        )
+        require(
+            result.row_bound_origin in {"pending", "assumption", "lead_counted"},
+            "row_bound_origin",
         )
         require(1 <= result.country_width and 1 <= result.product_width, "code_width")
         require(1 <= result.period_first <= result.period_last <= 9999, "period_bounds")
         require(
             result.year_selection in {"pending", "native", "narrower"}, "year_selection"
         )
-        require(
-            tuple(item.grain for item in result.downloads) == FINISHED, "download_order"
-        )
+        download_set(result.downloads, result.first_read_files)
+        _row_sums(result)
         if result.confirmed:
-            require(result.bound_origin != "pending", "bounds_unconfirmed")
+            require(
+                not result.first_read_storage_host
+                or result.first_read_storage_host in ALLOWED_HOSTS,
+                "blocked_host",
+            )
+            require(
+                result.byte_bound_origin != "pending"
+                and result.row_bound_origin != "pending",
+                "bounds_unconfirmed",
+            )
             require(result.year_selection != "pending", "year_selection")
             require(result.access != "unconfirmed", "access_state")
             require(digest_ok(result.page_sha256), "page_hash")
@@ -505,17 +578,6 @@ class Config:
                     for item in result.downloads
                 ),
                 "blocked_host",
-            )
-            require(
-                len({item.url for item in result.downloads}) == len(result.downloads),
-                "download_url",
-            )
-            require(
-                all(
-                    not item.publisher_sha256 or digest_ok(item.publisher_sha256)
-                    for item in result.downloads
-                ),
-                "archive_checksum",
             )
         return result
 

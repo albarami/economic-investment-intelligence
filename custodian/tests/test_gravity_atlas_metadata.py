@@ -24,7 +24,7 @@ def test_metadata_acquisition_bound(source, phase, case, tmp_path, monkeypatch):
     limit = (
         raw["archive_bytes"][1]
         if source == "gravity"
-        else max(d["archive_bytes"][1] for d in raw["downloads"])
+        else max(d["bytes"] for d in raw["downloads"])
     )
     payload = b"x" * (limit if case == "exact" else limit + 1)
     page = payload if phase == "page" else b"Invented publisher page"

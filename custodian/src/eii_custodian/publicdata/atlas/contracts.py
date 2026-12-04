@@ -25,7 +25,7 @@ from .config import (
     require,
 )
 from .fetch import _entry_check
-from .parse import file_hash, parse_archives
+from .parse import file_hash, parse_files, verify_file
 
 
 def same_key_kind(left: str, right: str, width: int) -> bool:
@@ -82,6 +82,7 @@ class Country:
     grain: str
     country_code: str
     source_name: str
+    member_sha256: str
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,7 @@ class Product:
     hs_revision: str
     product_code: str
     source_description: str
+    member_sha256: str
 
 
 @dataclass(frozen=True)
@@ -117,7 +119,7 @@ def _lines(directory: Path, digest: str) -> list[dict[str, object]]:
 
 
 def read_selected(cache: Path, selected: str) -> Release:
-    """Revalidate both finished archives and every output before returning rows."""
+    """Revalidate all reviewed plain files and every output before returning rows."""
     require(digest_ok(selected), "selected_manifest")
     directory = cache / SOURCE_ID
     try:
@@ -154,31 +156,41 @@ def read_selected(cache: Path, selected: str) -> Release:
             parsed_clock.strftime("%Y-%m-%dT%H:%M:%SZ") == retrieved,
             "retrieval_date",
         )
-        archives = manifest["archives"]
+        files = manifest["files"]
         require(
-            isinstance(archives, dict) and set(archives) == set(FINISHED),
-            "archive_hash",
+            isinstance(files, dict)
+            and set(files) == {d.name for d in config.downloads},
+            "file_hash",
         )
         paths: dict[str, Path] = {}
-        for grain in FINISHED:
-            item = archives[grain]
+        for download in config.downloads:
+            item = files[download.name]
             digest = item["sha256"]
-            require(digest_ok(digest), "archive_hash")
-            archive = directory / f"{digest}.zip"
-            require(file_hash(archive) == digest, "archive_hash")
-            require(archive.stat().st_size == item["bytes"], "archive_bytes")
-            download = next(item for item in config.downloads if item.grain == grain)
+            require(digest_ok(digest), "file_hash")
+            path = directory / f"{digest}.csv"
+            require(file_hash(path) == digest, "file_hash")
+            require(digest == download.observed_sha256, "file_checksum")
             require(
-                not download.publisher_sha256 or download.publisher_sha256 == digest,
-                "archive_checksum",
+                path.stat().st_size == item["bytes"] == download.bytes, "file_bytes"
             )
+            require(item["md5"] == download.md5, "file_md5")
+            verify_file(path, download)
             require(
-                item["host"] in {host_of(url) for url in config.reviewed_urls},
+                item["url"] == download.url
+                and (
+                    item["host"] == host_of(download.url)
+                    or (
+                        bool(config.first_read_storage_host)
+                        and item["host"] == config.first_read_storage_host
+                    )
+                ),
                 "source_chain",
             )
-            paths[grain] = archive
-        primary = archives[FINISHED[0]]["sha256"]
-        require(receipt["sha256"] == primary, "archive_hash")
+            paths[download.name] = path
+        primary_download = next(d for d in config.downloads if d.kind == FINISHED[0])
+        primary_file = files[primary_download.name]
+        primary = primary_file["sha256"]
+        require(receipt["sha256"] == primary, "file_hash")
         require(
             receipt["publisher"] == config.publisher
             and receipt["landing_url"] == config.page
@@ -191,11 +203,11 @@ def read_selected(cache: Path, selected: str) -> Release:
             receipt["terms_sha256"] is None or digest_ok(receipt["terms_sha256"]),
             "terms_fingerprint",
         )
-        final_host = archives[FINISHED[0]]["host"]
+        final_host = primary_file["host"]
         expected = sidecar_for(
             entry,
             digest=primary,
-            nbytes=archives[FINISHED[0]]["bytes"],
+            nbytes=primary_file["bytes"],
             fetch_url=entry.url,
             fetch_host=final_host,
             retrieved_utc=retrieved,
@@ -206,7 +218,7 @@ def read_selected(cache: Path, selected: str) -> Release:
         )
         require(receipt == expected, "source_chain")
         with tempfile.TemporaryDirectory(prefix=".verify-", dir=directory) as temporary:
-            parsed = parse_archives(paths, config, Path(temporary))
+            parsed = parse_files(paths, config, Path(temporary))
             for key in parsed:
                 require(parsed[key] == manifest[key], "manifest_content")
         outputs = manifest["outputs"]

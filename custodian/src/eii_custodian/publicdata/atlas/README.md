@@ -1,21 +1,33 @@
 # Atlas finished-file source
 
-S2-T25 implements `eii_custodian.publicdata.atlas.parse.parse_archives@v1`.
+S2-T25 implements `eii_custodian.publicdata.atlas.parse.parse_files@v1`.
 S2-P18 records dated publisher readings in
 `custodian/publicdata/review/trade_publisher_readings.yaml`, linked by the registry.
 The current download page and legacy index have different classification/history
 statements; neither establishes a selected file vintage or native measure mapping.
 The dataset page and legacy index hosts remain outside PUB-03; a page reading
 never admits a fetch host.
-File-specific licence, Qatar key, schema and exact member/count/byte bounds remain pending; a rounded
-MB label is not an exact byte bound. `confirmed: false` and `bound_origin: pending`
-keep downloads inactive for missing technical metadata. Pending terms alone
-refuse nothing under decision 0059.
+The publisher byte sizes, MD5 values, reviewed URLs and observed SHA-256
+identities are copied from the committed first-read inventory into seven
+plain-file downloads. A rounded MB label is not an exact byte bound.
+`confirmed: false`, `source_version: ""`, empty mappings and pending row bounds
+keep release acquisition inactive. Pending terms alone refuse nothing under
+decision 0059.
 
-The configuration names two finished downloads, in order:
-`country_product_year`, then `country_partner_product_year`. A rebuild member,
-a rebuild grain, or `finished_only: false` is refused. The two downloads keep
-separate country and product dictionaries. No concordance is inferred.
+Under accepted decision 0152 option A items 1 to 6, each entry names one CSV
+file. One serves the country-product grain, four form the partner-grain union,
+and the shared country and product dictionaries serve both grains. Each grain
+keeps separate dictionary release tables. A rebuild kind or
+`finished_only: false` is refused. No concordance is inferred.
+
+`byte_bound_origin: source_evidence` identifies exact publisher bytes.
+`row_bound_origin` admits `pending`, `assumption` and `lead_counted`, never
+`source_evidence`. Only the lead counts verified bytes after size and MD5
+checks. A `lead_counted` bound is an equal-endpoint inclusive pair with the
+file's observed SHA-256 and an ISO count date, never a publisher row count.
+The grain bounds sum their data files; `raw_rows` sums both grains, excluding
+dictionaries. Counted rows never populate registry row-count bounds. All row
+bounds remain zero and pending until the lead records them.
 
 ASSUMPTION from invented fixtures, pending the lead: the finished measure
 allows 12 total digits and 6 fractional digits and may be signed. A declared
@@ -24,20 +36,29 @@ a country-product row for the configured key and both directions of a
 country-partner-product row, after every row has been validated. A narrower
 year selection records the excluded coverage.
 
+Acquisition reuses the first-read bounded stream and redirect validation:
+at most one HTTPS redirect to the configured storage host, or a direct answer
+from the reviewed URL's own host. Each staged file keeps its reviewed name.
+Received bytes must equal the publisher size exactly, and their MD5 must match
+the publisher checksum. The observed SHA-256 must match the held-copy identity.
+ZIP local-file, empty-archive and spanned signatures refuse before CSV parsing,
+regardless of name or media type. Every row is validated before selection;
+per-file, per-grain union and total row bounds are checked.
+
 Completion is published last in the caller's uncommitted `atlas_complexity`
-cache. Both archive hashes are bound in the manifest. Registration or a paid
-tier fetches nothing.
+cache. Each file is published as `<observed SHA-256>.csv`; the `files` manifest
+map records its observed SHA-256, publisher MD5 and bytes, reviewed URL and final
+host. The country-product file supplies the primary receipt; every other file
+gets its own acquisition receipt. Registration or a paid tier fetches nothing.
 
-Review repairs (S2-T25): the declared final period must be present even for a
-narrower selection; other years remain in excluded coverage. Metadata and terms
-acquisition reads at most the configured archive upper bound plus one byte,
-then refuses overflow. Upstream exception context is suppressed at conversion.
-The manifest records the actual final host; the reader checks that host against
-this source's reviewed addresses and reconstructs the receipt with it.
-Each finished download has unique member names and exactly one country, one
-product and one own-grain member. The reader rechecks each configured publisher
-checksum as well as both archives' stored hashes, sizes and final hosts.
-
+An interrupted write leaves the previous complete manifest readable. Metadata
+and terms acquisition reads at most the largest configured publisher file size
+plus one byte, then refuses overflow. Upstream exception context is suppressed
+at conversion. `contracts.read_selected` rechecks the selected manifest, each
+file's stored and observed hashes, exact size, MD5, reviewed URL and final host,
+then reconstructs the receipt and reparses every file and output. Every release
+row's `member_sha256` names the observed plain-file hash supplying that row,
+including dictionary rows. It is never a publisher SHA-256.
 
 The pending-only first-read stage admits the reviewed Dataverse file identities
 (address, publisher-declared byte count and MD5) without reading the page.
