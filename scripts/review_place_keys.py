@@ -71,8 +71,9 @@ import shutil
 import sys
 import tempfile
 import unicodedata
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+from decimal import Decimal
 from pathlib import Path
 
 import yaml
@@ -102,8 +103,8 @@ from eii_custodian.publicdata.places.read import (
     decode_wkb,
     load_boundary_buildings,
     read_building_file,
-    read_place_file,
     require_receipt,
+    stream_place_file,
 )
 from eii_custodian.publicdata.places.review import (
     DISTRICT_SOURCE,
@@ -143,6 +144,18 @@ class ReviewError(Exception):
         super().__init__(reason)
 
 
+@dataclass(frozen=True, slots=True)
+class SlimPlace:
+    """Only the place fields used after the fully consumed input reads."""
+
+    place_id: str
+    name: str
+    name_ar: str | None
+    category: str
+    lon: Decimal
+    lat: Decimal
+
+
 @dataclass(frozen=True)
 class Inputs:
     """The receipted places, every receipted footprint and the inside ids.
@@ -151,7 +164,7 @@ class Inputs:
     closed reason). named holds each named footprint's own names, as stored.
     """
 
-    places: tuple[ReadPlace, ...]
+    places: tuple[SlimPlace | ReadPlace, ...]
     buildings: tuple[ReadBuilding, ...]
     inside: frozenset[str]
     fates: Mapping[str, str]
@@ -191,8 +204,8 @@ def candidate_names(spec: Mapping[str, object]) -> frozenset[str]:
 
 
 def matching_places(
-    names: frozenset[str], places: Sequence[ReadPlace]
-) -> list[ReadPlace]:
+    names: frozenset[str], places: Sequence[ReadPlace | SlimPlace]
+) -> list[ReadPlace | SlimPlace]:
     """Places whose primary or Arabic-tag name equals one candidate name."""
     found = []
     for place in places:
@@ -381,9 +394,11 @@ def building_names(paths: Sequence[Path]) -> dict[str, frozenset[str]]:
 
 
 def place_fates(
-    places: Sequence[ReadPlace],
+    places: Sequence[ReadPlace] | Callable[[], Iterator[ReadPlace]],
     boundary: BaseGeometry,
     licences: Sequence[tuple[str, str]],
+    *,
+    points: Callable[[], Iterator[tuple[Decimal, Decimal]]] | None = None,
 ) -> dict[str, str]:
     """Each place's outcome under the build's own ``_keep`` and duplicate rule.
 
@@ -392,13 +407,17 @@ def place_fates(
     place's own fine cell stands in, so ``no_cell`` is not evaluated. No
     showcase area exists yet, so ``inside`` is empty.
     """
+    fresh = places if callable(places) else lambda: iter(places)
+    coordinates = (
+        points() if points is not None else ((raw.lon, raw.lat) for raw in fresh())
+    )
     stored = frozenset(
-        h3.str_to_int(h3.latlng_to_cell(float(raw.lat), float(raw.lon), 9))
-        for raw in places
+        h3.str_to_int(h3.latlng_to_cell(float(lat), float(lon), 9))
+        for lon, lat in coordinates
     )
     fates: dict[str, str] = {}
     kept = []
-    for raw in places:
+    for raw in fresh():
         excluded: dict[str, int] = {}
         place = _keep(raw, boundary, stored, licences, {}, excluded, [])
         if place is None:
@@ -563,8 +582,23 @@ def load_inputs(
     inside, _receipts, _outside = load_boundary_buildings(paths, receipts, boundary)
     every = tuple(row for item in paths for row in read_building_file(item))
     named = building_names(paths)
-    places = read_place_file(path, tag)
-    fates = place_fates(places, boundary, licences)
+    places = tuple(
+        stream_place_file(
+            path,
+            tag,
+            project=lambda row: SlimPlace(
+                row.place_id, row.name, row.name_ar, row.category, row.lon, row.lat
+            ),
+        )
+    )
+    fates = place_fates(
+        lambda: stream_place_file(path, tag),
+        boundary,
+        licences,
+        points=lambda: stream_place_file(
+            path, tag, project=lambda row: (row.lon, row.lat)
+        ),
+    )
     ids = frozenset(row.building_id for row in inside)
     return Inputs(places, every, ids, fates, named)
 

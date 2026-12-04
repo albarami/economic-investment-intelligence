@@ -7815,3 +7815,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## S2L2-T06N4.r1 — full custodian check pending after worker time limit
+
+- OPEN (2026-12-04): the streaming-reader candidate on base `7ea7c4fca59eee34b4add3a170de89726d39ee67` completed focused tests, places tests, required plants and static checks. Its full `uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q` remained unfinished within the brief one-hour budget; the worker stopped only its native checker execution, session exit 130, with no complete suite result or counts. Evidence: `.overnight/OUT/full-suite-interruption.json` and `check-custodian.log`. Owner: lead 2. Close only after the same full command completes on the candidate with its real result and the required other-maker review; allow a longer run rather than altering any gate. S2-T06 box 4 stays open for the later approved lead-shell rerun under L-3743 item 4.
