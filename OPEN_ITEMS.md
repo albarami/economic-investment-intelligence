@@ -7851,3 +7851,10 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - NEEDED: the shard's duration under load is measured against its timeout on the next whole tests; a repeat is debugged, not rerun. A green rerun does not close this item. NEEDED BY: the slice S2 gate.
 
 - FOLLOW-UP (2026-12-04, train S2-73), OI-472: the intake whole test named there is the lead's run WT-T25ATL6b; its diagnosis is in the lead's evidence file `WT-T25ATL6b-HOOKS-DIAG.md`. The class fix, the clone equipping step adding `.overnight/` to the clone's exclude file before any run, stays owed by lead 1; this line closes nothing.
+
+## S2-T10 second-lead dispositions (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. ALL CLAUSES MET OR NOT VALID. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in the same ledger section. The two remaining clauses stay with the original lead.
+- PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
