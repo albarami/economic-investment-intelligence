@@ -447,12 +447,223 @@ def test_page_reading_is_independent_of_fetch_permission(monkeypatch, source):
     check_source(readings()["sources"][source])
 
 
-def test_comtrade_partial_budgets_leave_acceptance_open():
+_BOX4_OPEN = "[ ] free daily/per-call budgets recorded without keys"
+_BOX4_TICKED = "[x] free daily/per-call budgets recorded without keys"
+_BOX4_UNVERIFIED = "tier binding, reset rule and quota scope remain unverified"
+_BOX4_STAYS_OPEN = "criterion 4 stays open"
+_BOX4_NARROWING_CITATION = "docs/gate/S2-T23-4-NARROWING.md"
+_BOX4_NOT_STATED = "Not stated on the publisher's public page."
+_BOX4_PER_CALL = "per-call tier binding"
+_BOX4_DAILY_RESET = "daily reset and its time zone"
+_BOX4_QUOTA_SCOPE = "quota scope"
+_BOX4_RETRIEVED = re.compile(
+    r"Retrieved:\s*`?"
+    r"(\d{4}-\d{2}-\d{2}"
+    r"(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?"
+    r"(?:Z|[+-]\d{4}|[+-]\d{2}:\d{2}))?)"
+)
+_BOX4_BODY_SHA256 = re.compile(
+    r"SHA-256[^0-9a-fA-F]{0,16}([a-f0-9]{64})(?![0-9a-f])",
+    re.IGNORECASE,
+)
+_INVENTED_RETRIEVED = "2099-01-01T00:00:00+0000"
+_INVENTED_BODY_SHA256 = "a" * 64
+_BOX4_EXTRA_RECORDED = "Inferred 9 calls."
+_BOX4_SHORT_HASH = "b" * 63
+
+
+def _box4_refuse(code: str) -> None:
+    raise AssertionError(code)
+
+
+def _box4_recorded_rows(record: str) -> list[tuple[str, str]]:
+    """Return field and recorded-value cells from three-column tables."""
+    rows: list[tuple[str, str]] = []
+    for line in record.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        field, value = cells[0], cells[1]
+        if not field or set(field) <= {"-", ":"}:
+            continue
+        if field.casefold() == "field" or value.casefold() == "recorded value":
+            continue
+        rows.append((field, value))
+    return rows
+
+
+def _box4_field_cell(field: str, name: str) -> bool:
+    folded = field.casefold()
+    if name == _BOX4_QUOTA_SCOPE:
+        return (
+            folded == name
+            or folded.startswith(f"{name} ")
+            or folded.startswith(f"{name}(")
+        )
+    return folded == name
+
+
+def _box4_recorded_value(rows: list[tuple[str, str]], name: str) -> str | None:
+    for field, value in rows:
+        if _box4_field_cell(field, name):
+            return value
+    return None
+
+
+def _check_box4(task: str, record: str | None) -> None:
+    """Accept an open box with the old wording, or a tick with the narrowing record."""
+    open_box = _BOX4_OPEN in task
+    ticked_box = _BOX4_TICKED in task
+    if open_box and ticked_box:
+        _box4_refuse("box4_both_forms")
+    if not open_box and not ticked_box:
+        _box4_refuse("box4_neither_form")
+    if open_box:
+        if _BOX4_UNVERIFIED not in task or _BOX4_STAYS_OPEN not in task:
+            _box4_refuse("box4_open_without_wording")
+        return
+    if _BOX4_NARROWING_CITATION not in task:
+        _box4_refuse("box4_ticked_without_citation")
+    text = "" if record is None else record
+    rows = _box4_recorded_rows(text)
+    per_call_value = _box4_recorded_value(rows, _BOX4_PER_CALL)
+    if per_call_value != _BOX4_NOT_STATED:
+        _box4_refuse("box4_field_row")
+    daily_reset_value = _box4_recorded_value(rows, _BOX4_DAILY_RESET)
+    if daily_reset_value != _BOX4_NOT_STATED:
+        _box4_refuse("box4_field_row")
+    quota_scope_value = _box4_recorded_value(rows, _BOX4_QUOTA_SCOPE)
+    if quota_scope_value != _BOX4_NOT_STATED:
+        _box4_refuse("box4_field_row")
+    if _BOX4_RETRIEVED.search(text) is None:
+        _box4_refuse("box4_missing_date")
+    if _BOX4_BODY_SHA256.search(text) is None:
+        _box4_refuse("box4_hash")
+    for _field, value in rows:
+        if value != _BOX4_NOT_STATED:
+            _box4_refuse("box4_extra_value")
+
+
+def _box4_open_task(*, wording: bool) -> str:
+    lines = [f"- Acceptance criteria: {_BOX4_OPEN}"]
+    if wording:
+        lines.append(_BOX4_UNVERIFIED)
+        lines.append(_BOX4_STAYS_OPEN)
+    return "\n".join(lines) + "\n"
+
+
+def _box4_ticked_task(*, cite: bool) -> str:
+    if cite:
+        note = f"See {_BOX4_NARROWING_CITATION}."
+    else:
+        note = "See the invented note."
+    return f"- Acceptance criteria: {_BOX4_TICKED}\n{note}\n"
+
+
+def _box4_both_task() -> str:
+    return (
+        f"- Acceptance criteria: {_BOX4_OPEN}\n"
+        f"- Also listed: {_BOX4_TICKED}\n"
+        f"{_BOX4_UNVERIFIED}\n"
+        f"{_BOX4_STAYS_OPEN}\n"
+    )
+
+
+def _box4_invented_record(
+    *,
+    include_quota: bool,
+    extra: str | None,
+    retrieved: str | None,
+    body_hash: str | None,
+) -> str:
+    lines = [
+        "| Field | Recorded value | Evidence |",
+        "|---|---|---|",
+        f"| Per-call tier binding | {_BOX4_NOT_STATED} | invented |",
+        f"| Daily reset and its time zone | {_BOX4_NOT_STATED} | invented |",
+    ]
+    if include_quota:
+        lines.append(
+            "| Quota scope (per key, account, user or IP address) | "
+            f"{_BOX4_NOT_STATED} | invented |"
+        )
+    if extra is not None:
+        lines.append(f"| Invented extra field | {extra} | invented |")
+    if retrieved is not None:
+        lines.append(f"Retrieved: `{retrieved}`")
+    if body_hash is not None:
+        lines.append(f"Body SHA-256: `{body_hash}`")
+    return "\n".join(lines) + "\n"
+
+
+def _box4_invented(case: str) -> tuple[str, str | None]:
+    if case == "open_control":
+        return _box4_open_task(wording=True), None
+    if case == "open_without_wording":
+        return _box4_open_task(wording=False), None
+    if case == "neither_form":
+        return "invented section with no acceptance box\n", None
+    if case == "both_forms":
+        return _box4_both_task(), None
+    cite = case != "ticked_without_citation"
+    record = _box4_invented_record(
+        include_quota=case != "field_row",
+        extra=_BOX4_EXTRA_RECORDED if case == "extra_value" else None,
+        retrieved=None if case == "missing_date" else _INVENTED_RETRIEVED,
+        body_hash=(
+            _BOX4_SHORT_HASH
+            if case == "missing_or_malformed_hash"
+            else _INVENTED_BODY_SHA256
+        ),
+    )
+    return _box4_ticked_task(cite=cite), record
+
+
+def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
     task = (ROOT / "TASKS.md").read_text().split("### S2-T23 —", 1)[1]
     task = task.split("### ", 1)[0]
-    assert "[ ] free daily/per-call budgets recorded without keys" in task
-    assert "tier binding, reset rule and quota scope remain unverified" in task
-    assert "criterion 4 stays open" in task
+    record = None
+    if _BOX4_TICKED in task:
+        record = (ROOT / "docs/gate/S2-T23-4-NARROWING.md").read_text()
+    _check_box4(task, record)
+
+
+@pytest.mark.parametrize(
+    ("case", "code"),
+    [
+        pytest.param("open_control", None, id="open_control"),
+        pytest.param("ticked_control", None, id="ticked_control"),
+        pytest.param("both_forms", r"^box4_both_forms", id="both_forms"),
+        pytest.param("neither_form", r"^box4_neither_form", id="neither_form"),
+        pytest.param(
+            "open_without_wording",
+            r"^box4_open_without_wording",
+            id="open_without_wording",
+        ),
+        pytest.param(
+            "ticked_without_citation",
+            r"^box4_ticked_without_citation",
+            id="ticked_without_citation",
+        ),
+        pytest.param("field_row", r"^box4_field_row", id="field_row"),
+        pytest.param("missing_date", r"^box4_missing_date", id="missing_date"),
+        pytest.param(
+            "missing_or_malformed_hash",
+            r"^box4_hash",
+            id="missing_or_malformed_hash",
+        ),
+        pytest.param("extra_value", r"^box4_extra_value", id="extra_value"),
+    ],
+)
+def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
+    task, record = _box4_invented(case)
+    if code is None:
+        _check_box4(task, record)
+        return
+    with pytest.raises(AssertionError, match=code):
+        _check_box4(task, record)
 
 
 def test_comtrade_partial_budgets_do_not_claim_api_tiers():
