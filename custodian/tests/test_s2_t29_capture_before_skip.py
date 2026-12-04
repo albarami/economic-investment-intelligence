@@ -94,7 +94,7 @@ def test_absent_capture_records_tried_absent_and_the_source(
     tmp_path, monkeypatch, version
 ):
     row, dec, p, _ = prepared(tmp_path, monkeypatch, version, False)
-    with pytest.raises(PageError, match="http_status|access_failed"):
+    with pytest.raises(PageError, match="^http_status$"):
         fetch_page(
             row,
             refused,
@@ -105,7 +105,7 @@ def test_absent_capture_records_tried_absent_and_the_source(
             pin=p,
         )
     record = failure_record(tmp_path, row)
-    assert record["reason"] == ("http_status" if version == 2 else "access_failed")
+    assert record["reason"] == "http_status"
     assert record["capture_route"] == "tried_absent"
     assert record["source_id"] == SOURCE
     assert record["attempted_utc"] == STAMP
