@@ -7815,3 +7815,170 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## OI-444 — Lead unit and log checks: an unavailable unit lookup reads as "gone", and the log check reads the whole log
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:14 on 2026-12-04, ruling L-3781 item 6 applied the hourly advisor notes of 08:12 and 08:13. By source inspection, `check_unit` reports an empty or failed unit query as success ("gone"), so an unavailable unit lookup cannot be told from a confirmed inactive unit; `check_log` materializes the whole log to read its last non-blank line. No wrong release has been observed: this is an unproved failure mode.
+- IMPACT: a unit whose state could not be read may be taken as finished, and a release step could follow that reading; the whole-log read grows with the log.
+- OWNER: lead 1, through a builder at the next method review, with an independent reviewer who checks the unavailable-lookup case.
+- NEEDED: `check_unit` tells an unavailable lookup from a confirmed inactive unit, shown red on a planted failed query; the log check reads only the tail it needs. Close when both are installed with their reviewed tests.
+
+## OI-445 — Pair seal: the second reader's seal does not copy the first reader's unmasked rulings record
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:11 on 2026-12-04, sealing the LTFIX.b1 reader pair (rv1g and rv1k): in the pair seal script and its copies, the PAIR_REF branch copies the first reader's served rulings file but not its unmasked rulings record, so prep's digit-mask check on the second reader fails with "DIGIT MASK RECORD MISMATCH". It was worked around for rv1k by copying rv1g's record; the two served rulings files were byte-equal. The same hand copy was needed at 09:14 for T46.b5.pr1k, after the same refusal (record seeded from pr1b's), and at 09:17 for HELDLABEL.inst5c rv1k (record seeded from rv1g's). The lead's name for the item was LT-SEALPAIRORIG.
+- IMPACT: every pair seal stops on its second reader until the record is copied by hand, a step outside the sealed procedure.
+- OWNER: lead 1.
+- NEEDED: in the PAIR_REF branch, also copy the reference job's unmasked rulings record to the second job's, with a planted pair seal as the test. Close when installed with that test.
+
+## OI-446 — v4 freshness check holds on a receipt that shares only a file basename
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:25 on 2026-12-04, after the advisor's MATCH of 08:24 for the LTFIX.b1 readers rv1g and rv1k, the v4 freshness check held both because the receipt of an unrelated lead verification named a helper script with the same basename as one of the pair's served inputs. The two files differ in path and hash, so the hold was false. It was not overridden: helper basenames were made unique, STATE was refreshed, both readers were resealed at 08:27 and compared again.
+- IMPACT: unrelated work can stale a sealed set, costing a STATE refresh, a reseal, a new comparison and a later start.
+- OWNER: lead 1. The fix is owner-adopted under observer 0828 conditions 1 to 8 (ruling L-3786 item 1(b)): a candidate round on a copy of the comparator that matches inputs by path identity (RCPTPATH.b1, builder xAI through Cursor, with one blind confirmer outside OpenAI and xAI) was sealed at 09:08 and is in progress; nothing is installed before that confirmation.
+- NEEDED: v4 matches receipt inputs by path and hash, not by basename. Close when the candidate is confirmed and installed with a planted basename-collision case.
+
+## OI-447 — Waiter seat count misses another waiter's claim that has no marker yet
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:38 on 2026-12-04, the waiters of RW2DIFF.cf1 and RW2DIFF.cf2 both counted three Droid seat markers before cf1's marker existed, so both started on the same single opening at 08:38:12. The cf2 launcher was refused at the four-seat Droid cap ("4 jobs are already running on droid"), exit 2, with no native worker, no status and no verdict; its claim was kept as dead.
+- IMPACT: one start lost; through OI-448 it also spent cf2's one-shot slot, so a distinct successor job had to be sealed.
+- OWNER: lead 1.
+- NEEDED: the seat count before a start counts native workers and unstarted claims across both leads, as the Codex B fence already does, with a planted two-waiter case. Close when installed with that case.
+
+## OI-448 — A no-native cap refusal still consumes the one-shot slot marker
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, RW2DIFF.cf2's launcher bound at 08:38:12 and wrote its slot marker, then the worker launcher refused at the Droid cap with no native worker. On the next MATCH, at 08:43:36, the launcher refused at bind ("slot ... already used by this job"), exit 9. The same pattern was logged at 03:19 the same day for the two ROLEJOIN.cf1 readers: bound, single-use markers written, refused at the cap. Under ruling L-3786 item 3 the original job and slot stay refused, and the distinct successor RW2DIFF.cf2b, with its own unspent slot, ran and returned APPROVED at 09:01.
+- IMPACT: a job that never reached a model cannot retry; each such refusal costs a successor name, a reseal and a new MATCH.
+- OWNER: lead 1.
+- NEEDED: a lead decision on the launch order, so that a refusal before any native worker starts leaves the slot unspent, or a recorded successor rule; a planted cap-refusal case as its test. The spent-slot rules are otherwise unchanged.
+
+## OI-449 — v4 own-family holds after a sibling's or predecessor's return
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the v4 freshness check held RW2DIFF.cf2 at 08:41 and 08:42 because its sibling cf1's receipt was "of this job's own family"; T46.b5.pr1b at 08:50 and 08:51 on its own earlier attempt's receipt; and T46.b5.pr1k at 09:13 on the receipt of its first-pass reader pr1b (09:02:17). The same hold was logged at 04:12 for CODENAME.b1 rv1g on its sibling rv1k's receipt. Each needed a lead STATE refresh and a reseal (ruling L-3783 item 1).
+- IMPACT: the second reader of a pair, or a second pass, waits for a STATE refresh and a reseal after the first returns: start delay, no wrong start.
+- OWNER: lead 1.
+- NEEDED: a rule, decided by the lead with the observer, for when a same-family receipt of a sibling or predecessor stales a sealed set (observer 0340 item 1 keeps a same-box receipt binding); if the rule changes, the tool change carries planted cases.
+
+## OI-450 — /tmp inode exhaustion from full suites with their test temporary folders under /tmp
+
+- TYPE: OPEN — operating fault of the lead tooling in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: from about 08:44 on 2026-12-04, /tmp (tmpfs, 1,048,576 inodes) had no free inode: three lead-check custodian suites of lead 2, run without TMPDIR on the project disk, held about 1.04 million entries in their pytest temporary folders. Every shell start of both leads failed. The runs were already void; lead 1 stopped them for safety at 08:49:32 by exact unit name, left their logs and exit records untouched, and moved, not deleted, their temporary folders to the run folder on disk as evidence (ruling L-3786 item 2). WT-TRAIN66 had TMPDIR on the project disk and showed no ENOSPC line.
+- IMPACT: both leads lost their shells until the folders were moved; the three void runs had to be retried.
+- OWNER: lead 1 for the rule; lead 2 for its recovery runs.
+- RULE: from 08:53, every lead-check or full-suite launch sets TMPDIR to a per-run folder on the project disk, and a launch without it is not started (ruling L-3786 item 2; observer 0858 decision B, as the lead states it: its text was not found in the log). Lead 2's new launchers refuse a TMPDIR under /tmp or on tmpfs (ruling L-3788 item 1).
+- NEEDED: close when every full-suite launch template refuses a missing or tmpfs TMPDIR, shown by a planted case.
+
+## OI-451 — A stale rules RE-READ stamp after an owner-rules append refuses a bind
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, at 08:12 the binds of the LTFIX.b1 readers rv1g and rv1k were refused by `held_check` on the 07:01 RE-READ stamp, which predated the 08:12 change of the owner's rules; at 08:46:44 the bind of T46.b5.pr1b was refused on the 08:18 stamp, which predated the 08:44 append. The same refusal was logged at 04:11 for CODENAME.b1 rv1k. No native worker and no model call in any of them; pr1b's one-use marker was not consumed, because `held_check` runs first. Recovery at 08:16 and 08:50: a truthful RE-READ stamp, the claims kept as dead, the same sets re-armed.
+- IMPACT: the refusal is correct and fails closed; the cost is lost starts after each owner-rules change and a hand recovery.
+- OWNER: lead 1.
+- NEEDED: the lead's RE-READ stamp follows each owner-rules append before any MATCH is answered, or a waiter checks the stamp before it claims, without weakening `held_check`; a planted stale-stamp case as its test.
+
+## OI-452 — DRIFTIDLE.b1 reader rv1k: five non-blocking notes
+
+- TYPE: OPEN — non-blocking reader notes on lead tooling outside the product; not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the blind reader DRIFTIDLE.b1.rv1k (Moonshot kimi-k3 through Droid) APPROVED the DRIFTIDLE.b1 candidate with five non-blocking notes: a path sort, a negative age, two plant-prediction undercounts and a directory creation in a test (ruling L-3787 item 2, 09:04). The other reader, rv1g (Google), APPROVED with no finding. The exact lines of each note: not found in the log.
+- IMPACT: none blocks (owner entry 19). The changed file belongs to the advisor's governor tooling, so its install went to the advisor (ruling L-3788 item 3).
+- OWNER: lead 1 for this record; any fix goes to the file's owner, the advisor, as the install did.
+- NEEDED: one follow-up round on the five notes with a reader of another maker, or a recorded reason for each note left as is.
+
+## OI-453 — RW2DIFF.cf2b: two non-blocking notes on the worker launcher
+
+- TYPE: OPEN — non-blocking reader notes on lead tooling outside the product; not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:01 on 2026-12-04 the blind reader RW2DIFF.cf2b (Moonshot kimi-k3 through Droid) APPROVED the side-by-side diff of the two worker launchers' Codex protections, with two non-blocking notes: the probe mode's fifth argument is not validated, and an externally set `EII_GOV_REDIRECTED` can override a lead-set `EII_CODEX_LOGIN`, never beyond the two fixed login folders (ruling L-3787 item 1).
+- IMPACT: neither blocks (owner entry 19); new Codex starts were released.
+- OWNER: lead 1, as builder items.
+- NEEDED: validate the probe mode's fifth argument, and fix and test the precedence between the inherited redirect flag and the lead-set login, each with a planted case and a reader of another maker.
+
+## OI-454 — Seal-prep check false positives: REPLACES-API on non-API text, and forbidden-read names counted as inputs
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, sealing LTFIX.b2 (09:06:44) and RCPTPATH.b1 (09:08:37), prep refused on brief wording six times; each refusal was fixed in the brief body, and no check changed. Two were false positives of a check: REPLACES-API fired on non-API text (a text substitution), and the input check read the file names of a forbidden-reads line as inputs (ruling L-3788 item 4).
+- IMPACT: wording rewrites and delay at seal, and a pull to reword a brief away from its plain meaning to pass a check.
+- OWNER: lead 1, as builder items for the check owners.
+- NEEDED: REPLACES-API fires only on API text, and the input check skips names listed as forbidden reads; each fix keeps a planted true positive red.
+
+## OI-455 — A lead-1 helper made a verification clone under the disk floor
+
+- TYPE: OPEN — operating slip in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: logged at 09:21 on 2026-12-04: a lead-1 helper made the verification clone for the RW3LOGIN.b1 lead verify at about 58 GB free, under the disk floor of ruling L-3744 item 3 (64,424,509,440 bytes). Earlier the same day, at about 06:03 to 06:05, another helper made two small clones (about 2 MB together) at 58 GB free before it learned of the floor.
+- IMPACT: a clone under the floor takes space that the floor keeps for running jobs and whole tests.
+- OWNER: lead 1.
+- NEEDED: every helper brief names the floor, and the helper reads free space before any clone and refuses below it. Close when the helper brief template carries that check.
+
+## OI-456 — Possible boundary touch: a helper's search over run-folder markdown may have matched under the private folder
+
+- TYPE: OPEN — possible boundary touch (project rule 13), still open. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: logged at 09:21 on 2026-12-04: a lead-1 helper ran one search over the run folder's markdown files whose pattern may have matched files under the run folder's private subfolder. It printed nothing. Whether any file there was opened or read: not found in the log.
+- IMPACT: a possible read of an off-limits folder; nothing was printed.
+- OWNER: lead 1.
+- NEEDED: helper searches exclude the private subfolder explicitly; the lead rules whether the touch is reported to the owner. Close on that ruling.
+
+## OI-457 — A reader was sealed before the lead's full suite on the candidate
+
+- TYPE: OPEN — operating slip in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 a lead-1 helper sealed the reader RW3LOGIN.b1.rv1g and its waiter was armed at 09:18, before the lead's full run-folder suite had run on the exact candidate, against ruling L-3769 item 3. It was caught and held: the waiter was stopped by exact pid at 09:21:11, before any MATCH or claim; the lead check ran green at 09:23:36 (equal failure-name sets on base and candidate, the new tests passing); the waiter was re-armed at 09:23 on the same sealed set.
+- IMPACT: none on the result; a reader could have started on a candidate that the full suite had not yet checked.
+- OWNER: lead 1.
+- NEEDED: the reader seal refuses without a green lead-check receipt for the exact candidate, with a planted case.
+
+## OI-458 — A STATE step text citing a new ruling changes a second-pass reader's packet
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:16 on 2026-12-04, seal 3 of the second-pass reader T46.b5.pr1k stopped with "pair manifest differs after prep": the refreshed STATE step named ruling L-3788, the generated brief tail copied that into the brief, and prep appended the L-3788 excerpt to the served rulings file, so the manifest no longer equalled the first-pass reader pr1b's. The served files were restored by byte copy. At 09:17 the HELDLABEL.inst5c readers' manifest changed for the same cause, for both readers alike.
+- IMPACT: after a new ruling, a second-pass reader cannot be sealed on a packet identical to the first reader's without another STATE refresh.
+- WORKAROUND: at 09:18 the lead refreshed STATE with a step text that cites no new ruling.
+- OWNER: lead 1.
+- NEEDED: a decision whether a pair's served rulings excerpt is fixed at the first reader's seal, whatever later STATE step text says, with a planted case.
+
+## OI-459 — A lead-1 helper hung for 95 minutes on an unreturned tool call
+
+- TYPE: OPEN — operating fault in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the lead-1 helper repairing the RETCHAN installer had no result for its last tool call (an installer rewrite) from 07:46 to 09:21; the installer on disk was unchanged since 06:18, so the rewrite never landed. It was stopped as hung at 09:21:56 and resumed from its own transcript (ruling L-3789 item 3). Nothing was installed, and the live tools were untouched.
+- IMPACT: 95 minutes of that helper and of the RETCHAN repair were lost before the hang was seen.
+- OWNER: lead 1.
+- NEEDED: the lead checks the age of each helper's last tool result at its regular audit and stops a helper whose call has had no result for longer than a limit that the lead sets.
+
+## OI-460 — S2-T21 box 1 structured-address reader: two notes of the independent read
+
+- NUMBER: written as OI-440 on the task branch (commit bc1d22e8); renumbered OI-460 at the train S2-67 join, because main already holds OI-440 for S2-T23 box 4.
+- TYPE: OPEN — non-blocking notes of the independent read S2L2-T21B.rr7 (Moonshot through Droid), which APPROVED the terms handoff on 2026-12-04 together with S2L2-T21B.rr6 (Google through Droid); recorded under ruling L-3696 item 7.
+- OBSERVED:
+  1. In `product/src/eii_product/api/address_search.py`, `StoredAddressSearch.search` makes its bounded store read before the lineage closed-set and terms-date checks, so a refused lineage still costs one bounded read. The order comes from the base; the brief's criterion (refusal before the row loop, zero hits covered) is met. Hardening only: move the checks ahead of the read.
+  2. In `product/tests/test_structured_address.py`, `test_stored_terms_date_preserved_even_without_hits` asserts `all(...)` over zero rows when `hits` is false, so that case asserts nothing; the zero-hit refusal is covered by the `hits=False` case of the refusal test. Cosmetic.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: a later S2-T21 round that moves the checks ahead of the store read with a test that shows no read on a refused lineage, and replaces or removes the empty-rows assertion. Close when that round is merged.
+
+## OI-461 — The void full log of the S2L2-T21B.b5 lead suite was overwritten by its retry
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:04:41 the recovery run of the S2L2-T21B.b5 full custodian suite on `aea4057c` started with the same launcher path as the void attempt of 08:21, which had been stopped at 08:49:47 after the temporary-folder exhaustion of 08:44. The launcher's truncating redirect emptied the void attempt's full log before it was preserved. Its meta, run, time and wait records are kept with their hashes.
+- CAUSE: the launcher truncates its log at start, and preserving the void log was not a precondition of the launch.
+- IMPACT: evidence of a void run only; a void run counts for nothing (ruling L-3788 item 1).
+- RESOLUTION: the second-attempt launchers write to a new folder and refuse to start if it exists, take an exclusive temporary folder that is never cleared, and preserve void logs with hashes before any start. Kept for the record.
+- OWNER: lead 2.
+
+## OI-462 — A reader generator cleared the served exhibits of a finished reader slot
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04.
+- OBSERVED: preparing the round-5 readers of S2L2-T21B, lead 2's reader generator used the finished round-4 reader slot S2L2-T21B.rr7 as its exhibit source and cleared that slot's four served exhibits.
+- IMPACT: none on a verdict: the four files are kept in lead 2's own copies with equal hashes, and the round-4 verdict is kept with the results.
+- RESOLUTION: the generator now takes its exhibits from those kept copies, never from a finished reader slot. Kept for the record.
+- OWNER: lead 2.
+
+## OI-463 — S2-T21 box 1 part B round 5: three evidence notes of the read S2L2-T21B.rr9
+
+- TYPE: OPEN — non-blocking evidence-hygiene notes of S2L2-T21B.rr9 (Moonshot through Droid), which APPROVED `aea4057c` on 2026-12-04 together with S2L2-T21B.rr8 (Google through Droid); accepted with no change.
+- OBSERVED:
+  1. The builder's frozen-unchanged log is empty.
+  2. The planted-regression restorations state a `cmp` exit 0 without a kept log of that comparison.
+  3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
