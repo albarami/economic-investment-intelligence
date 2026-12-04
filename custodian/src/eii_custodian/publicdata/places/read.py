@@ -704,7 +704,11 @@ def stream_place_file(
 
     A change between passes refuses at the end of pass two. Callers must consume
     fully before publishing anything; the review tool does so inside load_inputs.
+    Read or decode failures in pass two refuse changed_between_passes; projection
+    and consumer errors propagate unchanged.
     """
+    from collections.abc import Generator
+
     arabic_tag = _require_tag(arabic_tag)
     first = sha256()
     first_count = 0
@@ -724,10 +728,24 @@ def stream_place_file(
         pass
     second = sha256()
     second_count = 0
-    for raw in _source_rows(path, _PLACE_COLUMNS):
-        row = _place_row(raw, arabic_tag)
-        second.update(_stream_bytes(row))
-        second_count += 1
-        yield row if project is None else project(row)
+    source = None
+    try:
+        while True:
+            try:
+                if source is None:
+                    source = _source_rows(path, _PLACE_COLUMNS)
+                try:
+                    raw = next(source)
+                except StopIteration:
+                    break
+                row = _place_row(raw, arabic_tag)
+                second.update(_stream_bytes(row))
+                second_count += 1
+            except Exception as exc:
+                raise PlacesError("changed_between_passes") from exc
+            yield row if project is None else project(row)
+    finally:
+        if isinstance(source, Generator):
+            source.close()
     if second_count != first_count or second.digest() != first.digest():
         raise PlacesError("changed_between_passes")
