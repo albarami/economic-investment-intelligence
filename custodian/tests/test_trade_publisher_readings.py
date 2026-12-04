@@ -511,6 +511,16 @@ def _box4_link_label_end(text: str, open_at: int) -> int | None:
         if text[pos] == "\\" and pos + 1 < len(text):
             pos += 2
             continue
+        if text[pos] == "`":
+            run = re.match(r"`+", text[pos:])
+            assert run is not None
+            marker = run.group()
+            close = re.search(r"(?<!`)" + marker + r"(?!`)", text[pos + len(marker) :])
+            if close is not None:
+                pos += len(marker) + close.end()
+                continue
+            pos += len(marker)
+            continue
         if text[pos] == "[":
             level += 1
         elif text[pos] == "]":
@@ -712,7 +722,7 @@ def _box4_list_item(body: str) -> bool:
     digits = 0
     while digits < len(body) and body[digits] in "0123456789":
         digits += 1
-    if digits == 0 or digits >= len(body) or body[digits] not in ".)":
+    if not 1 <= digits <= 9 or digits >= len(body) or body[digits] not in ".)":
         return False
     rest = body[digits + 1 :]
     return rest == "" or rest[0] in " \t"
@@ -733,20 +743,23 @@ def _box4_thematic(body: str) -> bool:
     return count >= 3
 
 
-def _box4_setext_paragraph(line: str) -> bool:
-    """True when line can be the text of a setext heading."""
-    if line.strip(" \t") == "":
-        return False
-    if len(line) - len(line.lstrip(" ")) > 3:
-        return False
+def _box4_setext_paragraph(line: str, *, continuing: bool = False) -> bool:
+    """Whether a line starts or continues text above a setext underline."""
     body = line.lstrip(" ")
-    if body[0] in "#>":
+    if not body.strip(" \t") or body.startswith(">"):
         return False
-    if body.startswith("```") or body.startswith("~~~"):
+    if _box4_heading(line) is not None or _box4_thematic(body):
         return False
-    if _box4_list_item(body) or _box4_thematic(body):
+    if re.match(r"^ {0,3}(`{3,}|~{3,})", line):
         return False
-    return True
+    if _box4_list_item(body):
+        # Only an ordered item starting at 1 interrupts a paragraph.
+        return (
+            continuing
+            and re.match(r"[0-9]{1,9}[.)][ \t]+\S", body) is not None
+            and re.match(r"1[.)](?:[ \t]|$)", body) is None
+        )
+    return continuing or len(line) - len(body) <= 3
 
 
 def _box4_underline_level(line: str) -> int | None:
@@ -768,17 +781,116 @@ def _box4_underline_level(line: str) -> int | None:
 
 
 def _box4_setext_level(lines: list[str], index: int) -> int | None:
-    """Level when lines[index] is the first line of a setext heading."""
-    if index + 1 >= len(lines):
-        return None
+    """Level when index starts the whole paragraph ending at an underline."""
     if not _box4_setext_paragraph(lines[index]):
         return None
-    return _box4_underline_level(lines[index + 1])
+    cursor = index + 1
+    while cursor < len(lines):
+        level = _box4_underline_level(lines[cursor])
+        if level is not None:
+            return level
+        if not _box4_setext_paragraph(lines[cursor], continuing=True):
+            return None
+        cursor += 1
+    return None
+
+
+def _box4_html_end(line: str, *, paragraph: bool) -> str | None:
+    """HTML block end expression; empty means blank-line termination."""
+    body = line.lstrip(" ")
+    if len(line) - len(body) > 3:
+        return None
+    raw = re.match(r"<(script|pre|style|textarea)(?:[ \t>]|$)", body, re.I)
+    if raw:
+        return r"</" + raw.group(1) + r"[ \t]*>"
+    for opener, end in (("<!--", "-->"), ("<?", r"\?>"), ("<![CDATA[", r"\]\]>")):
+        if body.startswith(opener):
+            return end
+    if re.match(r"<![A-Z]", body):
+        return ">"
+    tags = (
+        "address|article|aside|base|basefont|blockquote|body|caption|center|col|"
+        "colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|"
+        "footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|"
+        "li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|"
+        "search|section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul"
+    )
+    if re.match(r"</?(?:" + tags + r")(?:[ \t/>]|$)", body, re.I):
+        return ""
+    # Type 7 cannot interrupt a paragraph. Refuse ambiguous tag forms by
+    # masking the complete block, rather than treating its contents as evidence.
+    if not paragraph and re.fullmatch(r"</?[A-Za-z][^<>]*>[ \t]*", body):
+        return ""
+    return None
+
+
+def _box4_visible_lines(text: str) -> list[str]:
+    """Mask code and HTML, preserving line positions and block boundaries."""
+    visible: list[str] = []
+    fence: tuple[str, int] | None = None
+    html_end: str | None = None
+    indented = False
+    paragraph = False
+    for line in text.splitlines():
+        blank = not line.strip(" \t")
+        body = line.lstrip(" ")
+        indent = len(line) - len(body)
+        if fence is not None:
+            close = re.fullmatch(r" {0,3}(" + re.escape(fence[0]) + r"+)[ \t]*", line)
+            if close and len(close.group(1)) >= fence[1]:
+                fence = None
+            visible.append("")
+            continue
+        if html_end is not None:
+            if (html_end == "" and blank) or (
+                html_end and re.search(html_end, line, re.I)
+            ):
+                html_end = None
+            visible.append("")
+            continue
+        if indented and (blank or indent >= 4 or line.startswith("\t")):
+            visible.append("")
+            continue
+        indented = False
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
+            fence = (opening.group(1)[0], len(opening.group(1)))
+            visible.append("")
+            paragraph = False
+            continue
+        html_end = _box4_html_end(line, paragraph=paragraph)
+        if html_end is not None:
+            if html_end and re.search(html_end, line, re.I):
+                html_end = None
+            visible.append("")
+            paragraph = False
+            continue
+        if not paragraph and not blank and (indent >= 4 or line.startswith("\t")):
+            indented = True
+            visible.append("")
+            continue
+        visible.append(line)
+        paragraph = not blank and _box4_setext_paragraph(line, continuing=paragraph)
+    return visible
+
+
+def _box4_heading_lines(lines: list[str]) -> list[str]:
+    """Exclude actual tables from setext paragraph candidates."""
+    headings = lines.copy()
+    index = 0
+    while index + 1 < len(lines):
+        if _box4_dash_kind(lines[index], lines[index + 1]) != "no":
+            _block, end = _box4_take_table(lines, index)
+            headings[index:end] = [""] * (end - index)
+            index = end
+        else:
+            index += 1
+    return headings
 
 
 def _box4_section_bounds(text: str, heading: str) -> tuple[int, int, int] | None:
     """Heading line, first content line and the line where the section ends."""
-    lines = text.splitlines()
+    lines = _box4_heading_lines(_box4_visible_lines(text))
     heading_line: int | None = None
     content = 0
     for index, line in enumerate(lines):
@@ -788,7 +900,12 @@ def _box4_section_bounds(text: str, heading: str) -> tuple[int, int, int] | None
             content = index + 1
             break
         setext = _box4_setext_level(lines, index)
-        if setext == 2 and lines[index].strip() == heading:
+        if (
+            setext == 2
+            and lines[index].strip() == heading
+            and index + 1 < len(lines)
+            and _box4_underline_level(lines[index + 1]) == 2
+        ):
             heading_line = index
             content = index + 2
             break
@@ -810,7 +927,7 @@ def _box4_section(text: str, heading: str) -> str | None:
     if bounds is None:
         return None
     _heading_line, content, end = bounds
-    return "\n".join(text.splitlines()[content:end])
+    return "\n".join(_box4_visible_lines(text)[content:end])
 
 
 def _box4_clock_ok(value: str) -> bool:
@@ -862,20 +979,36 @@ def _box4_body_hash_ok(section: str) -> bool:
 
 
 def _box4_cells(line: str) -> list[str]:
+    """Split GFM cells, consuming the backslash that escapes a literal pipe."""
     text = line.strip()
     if text.startswith("|"):
         text = text[1:]
-    if text.endswith("|"):
+    if text.endswith("|") and not _box4_escaped(text, len(text) - 1):
         text = text[:-1]
-    return [cell.strip() for cell in text.split("|")]
+    cells: list[str] = []
+    start = 0
+    for pos, char in enumerate(text):
+        if char == "|" and not _box4_escaped(text, pos):
+            cells.append(text[start:pos].strip().replace("\\|", "|"))
+            start = pos + 1
+    cells.append(text[start:].strip().replace("\\|", "|"))
+    return cells
+
+
+def _box4_table_indent(line: str) -> bool:
+    return len(line) - len(line.lstrip(" ")) <= 3 and not line.lstrip(" ").startswith(
+        "\t"
+    )
 
 
 def _box4_opens_with_pipe(line: str) -> bool:
-    return line.lstrip(" \t").startswith("|")
+    return _box4_table_indent(line) and line.lstrip(" ").startswith("|")
 
 
 def _box4_dash_kind(header: str, delim: str) -> str:
     """Classify a header and the following line as a GitHub delimiter."""
+    if not _box4_table_indent(header) or not _box4_table_indent(delim):
+        return "no"
     if "|" not in header:
         return "no"
     header_cells = _box4_cells(header)
@@ -889,27 +1022,14 @@ def _box4_dash_kind(header: str, delim: str) -> str:
     return "valid"
 
 
-def _box4_keeps_inner_pipe_row(line: str) -> bool:
-    """Keep a row that has a pipe but no leading pipe."""
-    return True
-
-
-def _box4_continues_without_pipe(line: str) -> bool:
-    """A pipe-less line is still a row of the open table."""
-    return True
-
-
 def _box4_next_row(line: str) -> bool:
-    if line.strip(" \t") == "":
+    if not line.strip(" \t") or not _box4_table_indent(line):
         return False
-    if _box4_ends_section(line):
+    if _box4_heading(line) is not None:
         return False
-    if line.startswith(" ") and not _box4_opens_with_pipe(line):
+    body = line.lstrip(" ")
+    if body.startswith(">") or _box4_list_item(body) or _box4_thematic(body):
         return False
-    if "|" in line and not _box4_opens_with_pipe(line):
-        return _box4_keeps_inner_pipe_row(line)
-    if "|" not in line:
-        return _box4_continues_without_pipe(line)
     return True
 
 
@@ -1354,9 +1474,10 @@ def _box4_table_after_h1() -> str:
     return "\n".join(rebuilt) + "\n"
 
 
-def _box4_hash_after_setext(underline: str) -> str:
+def _box4_hash_after_setext(
+    underline: str, heading: str = "Invented other section"
+) -> str:
     """Place the only body hash after one setext heading."""
-    heading = "Invented other section"
     hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
     lines = _box4_without_line(_box4_record(), hash_line)
     rebuilt: list[str] = []
@@ -1525,6 +1646,119 @@ def _box4_table_case(case: str) -> tuple[str, str | None] | None:
     return _box4_cited(_box4_record(table=_box4_table(rows, header=header)))
 
 
+# FINDINGS ids name the final-byte examples of round b6.
+_BOX4_ROUND_HEADINGS = {
+    "S1_hash_after_hash_without_space": ("====", "#invented"),
+    "S2_hash_after_non_one_list_continuation": (
+        "====",
+        "Invented other section\n2) invented",
+    ),
+    "S3_hash_after_seven_hashes": ("----", "####### invented"),
+    "M1_hash_after_ten_digits_parenthesis": ("====", "1234567890) invented"),
+    "M2_hash_after_ten_digits_period": ("====", "1234567890. invented"),
+    "M3_hash_after_multiline_ten_digits": (
+        "----",
+        "Invented other\n1234567890) invented",
+    ),
+    "MC1_nine_digit_list_is_not_heading": ("====", "123456789) invented"),
+}
+_BOX4_ROUND_NOTES = {
+    "L1_label_single_code_span_other_destination": "[a `]` b](<x docs/gate/S2-T23-4-NARROWING.md >)",
+    "L2_label_double_code_span_other_destination": "[a ``]`` b](<x docs/gate/S2-T23-4-NARROWING.md >)",
+    "L3_label_code_contains_apparent_link": "[a `](docs/gate/S2-T23-4-NARROWING.md)` b](other)",
+    "LC1_label_code_exact_destination": "See [a `]` b](docs/gate/S2-T23-4-NARROWING.md).",
+}
+
+
+def _box4_round_table(case: str) -> list[str] | None:
+    table = _box4_table(_box4_field_lines())
+    appended = {
+        "T1_two_space_row_without_leading_pipe": "  Field | Inferred 9 calls. | invented",
+        "T2_three_space_row_without_leading_pipe": "   Extra | Inferred 9 calls. | invented",
+        "T3_escaped_pipe_hides_short_row": "| Invented \\| Not stated on the publisher's public page. | Inferred 9 calls. |",
+        "IC4_four_space_line_is_not_row": "    Field | Inferred 9 calls. | invented",
+    }
+    if case in appended:
+        return [*table, appended[case]]
+    if case == "T4_second_table_escaped_header_pipe":
+        return [
+            *table,
+            "",
+            "Field | Recorded value | Evidence \\| note",
+            "---|---|---",
+            "Per-call tier binding | Inferred 9 calls. | invented",
+        ]
+    if case == "C1_escaped_pipe_in_evidence":
+        table[2] = table[2].replace("invented |", "invented \\| note |")
+        return table
+    indents = {
+        "IC1_one_space_table": 1,
+        "IC2_two_space_table": 2,
+        "IC3_three_space_table": 3,
+        "I1_four_space_table_after_notes": 4,
+        "I2_four_space_table_after_blank": 4,
+    }
+    if case in indents:
+        table = [" " * indents[case] + line for line in table]
+        return ["", *table] if case.startswith("I2_") else table
+    if case in ("I3_four_space_header_and_rows", "I4_four_space_header_only"):
+        table[0] = "    " + table[0]
+        if case.startswith("I3_"):
+            table[2:] = ["    " + line for line in table[2:]]
+        return ["", *table]
+    return None
+
+
+def _box4_round_blocks(case: str) -> str | None:
+    record = _box4_record()
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    retrieved = f"- Retrieved: `{_INVENTED_RETRIEVED}`"
+    retained = f"## {_BOX4_RETAINED_HEADING}"
+    fields = f"## {_BOX4_FIELDS_HEADING}"
+    wrappers = {
+        "K1_fenced_retained_decoy": ("```", "```"),
+        "K2_tilde_retained_decoy": ("~~~", "~~~"),
+        "K3_html_retained_decoy": ("<div>", "</div>"),
+    }
+    if case in wrappers:
+        opening, closing = wrappers[case]
+        decoy = "\n".join((opening, retained, retrieved, hash_line, closing, "", ""))
+        return decoy + _box4_record(body_hash=None)
+    wrappers = {
+        "K4_fenced_hash": ("```", "```"),
+        "K5_html_hash": ("\n<div>", "</div>"),
+        "K6_comment_hash": ("\n<!--", "-->"),
+    }
+    if case in wrappers:
+        opening, closing = wrappers[case]
+        return record.replace(hash_line, "\n".join((opening, hash_line, closing)))
+    if case == "K7_fenced_retrieved":
+        return record.replace(retrieved, "\n".join(("```", retrieved, "```")))
+    table = "\n".join(_box4_table(_box4_field_lines())) + "\n"
+    if case == "K8_fenced_table":
+        return record.replace(table, "```\n" + table + "\n```\n")
+    if case == "K9_html_table":
+        return record.replace(table, "\n<div>\n" + table)
+    if case == "K10_fenced_fields_decoy":
+        before, after = record.split(fields, 1)
+        actual = (fields + after).replace(_BOX4_NOT_STATED, _BOX4_EXTRA_RECORDED, 1)
+        return before + "```\n" + fields + after + "\n```\n\n" + actual
+    return None
+
+
+def _box4_round_case(case: str) -> tuple[str, str | None] | None:
+    if case in _BOX4_ROUND_HEADINGS:
+        underline, heading = _BOX4_ROUND_HEADINGS[case]
+        return _box4_cited(_box4_hash_after_setext(underline, heading))
+    if case in _BOX4_ROUND_NOTES:
+        return _box4_cited(_box4_record(), note=_BOX4_ROUND_NOTES[case])
+    table = _box4_round_table(case)
+    if table is not None:
+        return _box4_cited(_box4_record(table=table))
+    record = _box4_round_blocks(case)
+    return None if record is None else _box4_cited(record)
+
+
 def _box4_invented(case: str) -> tuple[str, str | None]:
     found = _box4_form_case(case)
     if found is None:
@@ -1537,6 +1771,8 @@ def _box4_invented(case: str) -> tuple[str, str | None]:
         found = _box4_bound_case(case)
     if found is None:
         found = _box4_table_case(case)
+    if found is None:
+        found = _box4_round_case(case)
     if found is None:
         raise AssertionError("box4_unknown_case")
     return found
@@ -1901,6 +2137,128 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             id="fields_header_without_names",
         ),
         pytest.param("extra_value", "box4_extra_value", id="extra_value"),
+        pytest.param(
+            "S1_hash_after_hash_without_space",
+            "box4_hash",
+            id="S1_hash_after_hash_without_space",
+        ),
+        pytest.param(
+            "S2_hash_after_non_one_list_continuation",
+            "box4_hash",
+            id="S2_hash_after_non_one_list_continuation",
+        ),
+        pytest.param(
+            "S3_hash_after_seven_hashes", "box4_hash", id="S3_hash_after_seven_hashes"
+        ),
+        pytest.param(
+            "M1_hash_after_ten_digits_parenthesis",
+            "box4_hash",
+            id="M1_hash_after_ten_digits_parenthesis",
+        ),
+        pytest.param(
+            "M2_hash_after_ten_digits_period",
+            "box4_hash",
+            id="M2_hash_after_ten_digits_period",
+        ),
+        pytest.param(
+            "M3_hash_after_multiline_ten_digits",
+            "box4_hash",
+            id="M3_hash_after_multiline_ten_digits",
+        ),
+        pytest.param(
+            "MC1_nine_digit_list_is_not_heading",
+            None,
+            id="MC1_nine_digit_list_is_not_heading",
+        ),
+        pytest.param(
+            "L1_label_single_code_span_other_destination",
+            "box4_ticked_without_citation",
+            id="L1_label_single_code_span_other_destination",
+        ),
+        pytest.param(
+            "L2_label_double_code_span_other_destination",
+            "box4_ticked_without_citation",
+            id="L2_label_double_code_span_other_destination",
+        ),
+        pytest.param(
+            "L3_label_code_contains_apparent_link",
+            "box4_ticked_without_citation",
+            id="L3_label_code_contains_apparent_link",
+        ),
+        pytest.param(
+            "LC1_label_code_exact_destination",
+            None,
+            id="LC1_label_code_exact_destination",
+        ),
+        pytest.param(
+            "T1_two_space_row_without_leading_pipe",
+            "box4_extra_value",
+            id="T1_two_space_row_without_leading_pipe",
+        ),
+        pytest.param(
+            "T2_three_space_row_without_leading_pipe",
+            "box4_extra_value",
+            id="T2_three_space_row_without_leading_pipe",
+        ),
+        pytest.param(
+            "T3_escaped_pipe_hides_short_row",
+            "box4_table_row",
+            id="T3_escaped_pipe_hides_short_row",
+        ),
+        pytest.param(
+            "T4_second_table_escaped_header_pipe",
+            "box4_fields_table",
+            id="T4_second_table_escaped_header_pipe",
+        ),
+        pytest.param(
+            "C1_escaped_pipe_in_evidence", None, id="C1_escaped_pipe_in_evidence"
+        ),
+        pytest.param(
+            "I1_four_space_table_after_notes",
+            "box4_fields_table",
+            id="I1_four_space_table_after_notes",
+        ),
+        pytest.param(
+            "I2_four_space_table_after_blank",
+            "box4_fields_table",
+            id="I2_four_space_table_after_blank",
+        ),
+        pytest.param(
+            "I3_four_space_header_and_rows",
+            "box4_fields_table",
+            id="I3_four_space_header_and_rows",
+        ),
+        pytest.param(
+            "I4_four_space_header_only",
+            "box4_fields_table",
+            id="I4_four_space_header_only",
+        ),
+        pytest.param("IC1_one_space_table", None, id="IC1_one_space_table"),
+        pytest.param("IC2_two_space_table", None, id="IC2_two_space_table"),
+        pytest.param("IC3_three_space_table", None, id="IC3_three_space_table"),
+        pytest.param(
+            "IC4_four_space_line_is_not_row", None, id="IC4_four_space_line_is_not_row"
+        ),
+        pytest.param(
+            "K1_fenced_retained_decoy", "box4_hash", id="K1_fenced_retained_decoy"
+        ),
+        pytest.param(
+            "K2_tilde_retained_decoy", "box4_hash", id="K2_tilde_retained_decoy"
+        ),
+        pytest.param(
+            "K3_html_retained_decoy", "box4_hash", id="K3_html_retained_decoy"
+        ),
+        pytest.param("K4_fenced_hash", "box4_hash", id="K4_fenced_hash"),
+        pytest.param("K5_html_hash", "box4_hash", id="K5_html_hash"),
+        pytest.param("K6_comment_hash", "box4_hash", id="K6_comment_hash"),
+        pytest.param(
+            "K7_fenced_retrieved", "box4_missing_date", id="K7_fenced_retrieved"
+        ),
+        pytest.param("K8_fenced_table", "box4_fields_table", id="K8_fenced_table"),
+        pytest.param("K9_html_table", "box4_fields_table", id="K9_html_table"),
+        pytest.param(
+            "K10_fenced_fields_decoy", "box4_field_row", id="K10_fenced_fields_decoy"
+        ),
     ],
 )
 def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
@@ -1912,6 +2270,81 @@ def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
     with pytest.raises(AssertionError) as excinfo:
         _check_box4(task, record)
     assert str(excinfo.value) == code
+
+
+def test_box4_S4_setext_section_ends_before_whole_paragraph() -> None:
+    record = _box4_hash_after_setext("====", "Invented other\nsection")
+    task, _record = _box4_cited(record)
+    with pytest.raises(AssertionError) as excinfo:
+        _check_box4(task, record)
+    assert str(excinfo.value) == "box4_hash"
+    assert _box4_section(record, _BOX4_RETAINED_HEADING) == (
+        f"- Publisher: invented.\n- Retrieved: `{_INVENTED_RETRIEVED}`\n"
+    )
+
+
+def test_box4_generated_code_span_and_cell_invariants() -> None:
+    """Bounded generators: label code and escaped evidence cannot change meaning."""
+    for width in range(1, 7):
+        ticks = "`" * width
+        label = f"invented {ticks}](other){ticks} label"
+        for destination in (_BOX4_NARROWING_CITATION, "other"):
+            task, record = _box4_cited(_box4_record(), note=f"[{label}]({destination})")
+            if destination == _BOX4_NARROWING_CITATION:
+                _check_box4(task, record)
+            else:
+                with pytest.raises(AssertionError) as excinfo:
+                    _check_box4(task, record)
+                assert str(excinfo.value) == "box4_ticked_without_citation"
+        for indent in range(4):
+            evidence = "invented" + "\\| note" * width
+            rows = [
+                line.replace("invented |", evidence + " |")
+                for line in _box4_field_lines()
+            ]
+            table = [" " * indent + line for line in _box4_table(rows)]
+            _check_box4(*_box4_cited(_box4_record(table=table)))
+
+
+def test_box4_generated_blocks_hide_evidence_and_end_correctly() -> None:
+    """All HTML block families, both fences and indented code hide decoys."""
+    wrappers = [
+        ("<script>", "</script>"),
+        ("<pre>", "</pre>"),
+        ("<style>", "</style>"),
+        ("<textarea>", "</textarea>"),
+        ("<!--", "-->"),
+        ("<?invented", "?>"),
+        ("<!INVENTED", ">"),
+        ("<![CDATA[", "]]>"),
+        ("<div>", "</div>"),
+        ('<invented-tag data-note="text">', "</invented-tag>"),
+        ("```", "```"),
+        ("~~~~", "~~~~~"),
+    ]
+    for opening, closing in wrappers:
+        decoy = (
+            opening
+            + "\n"
+            + _box4_record().replace("\n\n", "\n")
+            + "\n"
+            + closing
+            + "\n\n"
+        )
+        # The decoy cannot supply its headings, date, hash or valid table.
+        for record, code in (
+            (_box4_record(body_hash=None), "box4_hash"),
+            (_box4_record(retrieved=None), "box4_missing_date"),
+            (_box4_record(include_table=False), "box4_fields_table"),
+        ):
+            with pytest.raises(AssertionError) as excinfo:
+                _check_box4(*_box4_cited(decoy + record))
+            assert str(excinfo.value) == code
+        _check_box4(*_box4_cited(decoy + _box4_record()))
+    indented = "\n".join("    " + line for line in _box4_record().splitlines())
+    with pytest.raises(AssertionError) as excinfo:
+        _check_box4(*_box4_cited(indented + "\n\n" + _box4_record(body_hash=None)))
+    assert str(excinfo.value) == "box4_hash"
 
 
 def test_comtrade_partial_budgets_do_not_claim_api_tiers():
