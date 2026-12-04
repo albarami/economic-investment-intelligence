@@ -229,14 +229,18 @@ def test_atlas_hosts_and_binding(tmp_path: Path, monkeypatch) -> None:
         observed.append(reviewed_urls)
         return metadata(url)
 
-    def chunks(url, *, reviewed_urls):
+    def chunks(url, *, reviewed_urls, storage_host, publisher_bytes):
         observed.append(reviewed_urls)
+        assert storage_host == config.first_read_storage_host
+        assert publisher_bytes[url] == next(
+            item.bytes for item in config.downloads if item.url == url
+        )
         return stream(url)
 
     monkeypatch.setattr(build_public, "load_registry", lambda: (entry(),))
     monkeypatch.setattr(build_public, "load_atlas_config", lambda: config)
     monkeypatch.setattr(build_public, "open_https", byte)
-    monkeypatch.setattr(build_public, "open_https_stream", chunks)
+    monkeypatch.setattr(build_public, "open_atlas_storage_stream", chunks)
     assert build_public.run(tmp_path / "bind", {}, [], sleep=lambda _: None) == 1
     assert (
         "snapshot_selection_invalid"

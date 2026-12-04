@@ -37,8 +37,10 @@ country-partner-product row, after every row has been validated. A narrower
 year selection records the excluded coverage.
 
 Acquisition reuses the first-read bounded stream and redirect validation:
-at most one HTTPS redirect to the configured storage host, or a direct answer
-from the reviewed URL's own host. Each staged file keeps its reviewed name.
+the normal build reads each Atlas file through one reviewed hop to the
+configured storage host, bounded at the reader, with no signed address kept,
+or a direct answer from the reviewed URL's own host. Each staged file keeps
+its reviewed name.
 Received bytes must equal the publisher size exactly, and their MD5 must match
 the publisher checksum. The observed SHA-256 must match the held-copy identity.
 ZIP local-file, empty-archive and spanned signatures refuse before CSV parsing,

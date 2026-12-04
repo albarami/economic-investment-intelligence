@@ -7,6 +7,7 @@ import json
 import tempfile
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -58,6 +59,17 @@ class Result:
 
 def _refuse(reason: str) -> NoReturn:
     raise AtlasError(reason) from None
+
+
+_DROPPED_FINAL_URL: ContextVar[str] = ContextVar("atlas_dropped_final_url", default="")
+
+
+def _published_url(reviewed: str) -> str:
+    """Records keep the reviewed URL. The observed storage address is dropped."""
+    dropped = _DROPPED_FINAL_URL.get()
+    _DROPPED_FINAL_URL.set("")
+    del dropped
+    return reviewed
 
 
 def _reviewed(url: str, config: Config) -> None:
@@ -175,6 +187,7 @@ def _download(
     @contextmanager
     def checked(address: str) -> Iterator[StreamResponse]:
         with transport(address) as response:
+            _DROPPED_FINAL_URL.set(response.final_url)
             storage = (
                 config.first_read_storage_host
                 if response.hops
@@ -262,10 +275,11 @@ def fetch_atlas(
             for download in config.downloads:
                 target = stage / download.name
                 found = _download(download, config, stream_transport, target, sleep)
+                reviewed = _published_url(download.url)
                 files[download.name] = {
                     **verify_file(target, download),
                     "host": found,
-                    "url": download.url,
+                    "url": reviewed,
                 }
                 paths[download.name] = target
             parsed = parse_files(paths, config, stage)
