@@ -7815,3 +7815,17 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## OI-471 — S2-T25 box 6: non-blocking reader notes on the field comparison for Gravity and the Atlas
+
+- TYPE: OPEN — non-blocking reader notes, recorded 2026-12-04 (train S2-72). Each reader approved its round with these notes.
+- OBSERVED: reader S2-T25ATL6.b1.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) on `6e4d6eb4`: (1) the quoted fragment "Growth Lab code" in the record is not a stored sentence; (2) the Atlas guard test does not cover the lead paragraph of section 2. Reader S2-T25ATL6.b2.rv1q (the same maker) on `9412df35`: (3) the Gravity rows of section 2 and the claim map use double quotes around words that are not stored sentences; (4) the two `value_unit` strings of **Inferred detail found** are quoted differently from their twin rows in the claim map; (5) a label in the builder's return was imprecise (no file change follows from it).
+- OWNER: lead 1.
+- NEEDED: notes 1 to 4 are fixed in a records round of `docs/gate/S2-T25-6-FIELD-COMPARISON.md` and its tests, with the quotation guard shown red on a planted unstored quotation, read by a maker other than the builder's; note 5 is closed by this line. NEEDED BY: the slice S2 gate.
+
+## OI-472 — Whole-test clones: untracked `.overnight/` copied into the hooks test tree
+
+- TYPE: OPEN — environment failure under project rule 39, recorded 2026-12-04 (train S2-72).
+- OBSERVED: the lead's intake whole test of `6e4d6eb4` (seed 1138292879, in a plain clone) failed 8 tests in `scripts/tests/test_hooks_commit.py` with `dirname: command not found` from the copied pre-commit hook. The lead's environment helper writes `.overnight/tmp` inside the clone, the clone's `.git/info/exclude` lacked `.overnight/`, and the hooks test copies untracked files into its tree, where the tree check refuses them. The same suite passed in the other whole-test clones, which exclude that folder. No candidate file is involved.
+- OWNER: lead 1.
+- NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
