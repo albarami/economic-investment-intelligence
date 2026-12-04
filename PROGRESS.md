@@ -59314,3 +59314,10 @@ Commands for the required checks (pytest rows share `PYTHONPATH=$PWD/.overnight/
 - `git diff --exit-code caf1cd9b -- custodian/src/eii_custodian/publicdata/fetch/seam.py custodian/tests/test_publicdata_registry.py custodian/tests/test_draw_contract_columns.py custodian/tests/test_restricted_gis_service.py scripts/commands/build_public.py` — exit 0 (`byte-scope`).
 - `git diff --exit-code caf1cd9b -- custodian/tests :!custodian/tests/test_atlas_transport_policy.py` — exit 0 (`byte-tests`).
 - `git grep -nE urllib\.request|http\.client|urlopen|socket\.create_connection -- custodian/src/eii_custodian/publicdata/atlas` — exit 1 (`tokens`).
+
+### S2L2-T25OA.b7 records fix, 2026-12-04: the lead full-suite command and seed (L-3884 item 2)
+
+The b7 reader r4 found one non-blocking gap: the lead full-suite record of c73e31aa did not state its command or its seed. This entry appends both from that run's own record. Earlier rows stay unchanged.
+- Command, run from the worktree root at head c73e31aa40e6ab9cd2d2414406bbb114680bb274 with TMPDIR on the worktree disk: `UV_OFFLINE=1 uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q`. The project addopts also apply: `--import-mode=importlib --hypothesis-profile=eii -p no:cacheprovider -m "not nightly"`.
+- Run: start 2026-12-04 18:11:01 Qatar, end 19:51:33 Qatar, exit 0, 22493 passed, 202 warnings, 6028.07 s, inside a memory-capped unit (3G high, 4G max).
+- Seed: no `--hypothesis-seed` was passed. The root conftest's `pytest_configure` therefore set the seed to `int(time.time())` at configuration, that is, the Unix second at which the run started (2026-12-04 18:11:01 to 18:11:59 Qatar). The run used `-q`, which suppresses the report header, so the `eii seed=` line was not printed and the exact value is not recoverable from the record. A rerun to reproduce it would need `--hypothesis-seed` within that minute. Later lead full suites of lane 2 pass an explicit `--hypothesis-seed`.
