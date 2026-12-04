@@ -58998,3 +58998,55 @@ Final evidence correction for this new row: an isolated missing-`fetch_finished`
 | 2026-12-04 | S2-T10 second-lead dispositions | Lane 2's records chain, base `c906661d`, round 1 `44069dc8` (xAI Grok through Cursor), round 2 `d649af4b` and round 3 `4b091d9dc98e9d8c88b7c7b249cdd9b5bb9bccfe` (OpenAI through Codex), picked with `-x` as `b461b72b`, `1eeba759` and `d78ee09a`. Reads of `4b091d9d`: S2L2-T10CL.rv5 (Moonshot Kimi K3.1 Pro through Abacus, exit 0, 1543 s, finished 15:04:24, result prefix `5d24f830`) APPROVED with one non-blocking note (an extra blank line at the end of `docs/gate/S2-T10-RECON-2026-12-04.md`); S2L2-T10CL.rv7 (MiniMax M3 through Droid, exit 0, 276 s, finished 14:54:37, result prefix `d08d674a`) APPROVED, no finding. Both echoed their manifests exactly (checker exit 0). Not counted: rv6 (its echo was invented) and rv4 (maker not verified). | lead |
 | 2026-12-04 | Train join identity | `train/s2-70` is based on main `c906661d639aaadf9ee832d7d27b2c35e2266d4c`. Trains S2-67, S2-68 and S2-69 are not in its base; they merge first, and this train then moves onto the new main under decision 0039 item 2. The join proof (`.overnight/tmp/join_proof.S2-70.sh`, form of the Train S2-69 proof) compares each pick with its original, file by file, on the sha256 of the added and removed lines of each diff (`-U0`): 74 file changes SAME and 0 DIFF; every pick carries the `-x` trailer and keeps its original file list. Against the three approved tips, 24 file entries are blob-identical; `OPEN_ITEMS.md`, `PROGRESS.md` and `TASKS.md` (the T29 tip), `PROGRESS.md` (the T23 tip) and `OPEN_ITEMS.md` (the T10 tip) differ only by lines of main or of another member, and no line of a tip is lost. For each of the 27 changed files, the base-to-last-pick diff equals the three members' approved diffs line for line. Every code and test file equals its approved tip byte for byte. The one difference forced by the join is a records difference in this records commit: the extra blank line at the end of `docs/gate/S2-T10-RECON-2026-12-04.md` is removed (reader rv5's note), and `git diff --check` is clean on that file. | lead |
 | 2026-12-04 | Box status | No box is ticked by this train. S2-T29 box 19 stays open: these rounds record that, under L-3661, it waits for the b2 build (`wb_wdi`, `imf_weo`, `ilostat_qat`) and the lead's source-by-source route attempts. S2-T23 box 1 stays open: the evidence packet of 14:01 found its kinds 3 and 4 not met. S2-T10 boxes 1 and 2 stay open: the joined record, `docs/gate/S2-T10-RECON-2026-12-04.md`, **Effect on S2-T10 boxes #1 and #2**, says both stay not proved. The box census is unchanged. | lead |
+
+## Train S2-72 — 2026-12-04: S2-T25 box 6, both halves joined
+
+| | |
+|---|---|
+| Date | 2026-12-04 (Qatar) |
+| Base | main `65c174e5d53d4b046570f66ca7c80a996f374de8` (pull request 247) |
+| Joined by | lead 1 (Anthropic) |
+| Merge order | after trains S2-67 to S2-71 (pull requests 245, 246, 250, 248 and 249); entry E28 of train S2-71 precedes entry E29 below |
+
+| Pick on this branch | Source commit | Task round | Builder | Patch identity |
+|---|---|---|---|---|
+| `8fe83359` | `8affc5ac` | S2L2-T25R7.b1, Gravity half | xAI Grok 4.7 high through Cursor | same (`git patch-id --stable`) |
+| `369ce431` | `88928232ed88` | S2L2-T25R7.b2, Gravity half | xAI Grok 4.7 high through Cursor | same |
+| `857f4aa3` | `6e4d6eb4` | S2-T25ATL6.b1, Atlas half | OpenAI GPT-6.1 Sol through Codex | same |
+| `3c1d18f1` | `9412df35` | S2-T25ATL6.b2, Atlas half | OpenAI GPT-6.1 Sol through Codex | same |
+
+The four picks applied with no conflict, and each has the same patch identity as its source. No difference was forced by the join. The tree of the last pick differs from `9412df35` only by pull request 247 (decision 0154 and its TASKS.md lines), which is on the base.
+
+| Half | Reader | Candidate | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| Gravity | OpenAI GPT-6 Astra through Codex (S2L2-T25R7.rv3) | `88928232ed88` | 13:56 on 4 Dec | APPROVED; round-1 findings F1 to F3 closed |
+| Gravity | Moonshot Kimi K3.1 Pro through Abacus (S2L2-T25R7.rv4) | `88928232ed88` | 14:20 on 4 Dec | APPROVED, no finding |
+| Atlas | Moonshot Kimi K3.1 Pro through Abacus (S2-T25ATL6.b2.rv1k) | `9412df35` | 15:58:46 on 4 Dec | APPROVED, no finding; manifest echo exact |
+| Atlas | Alibaba Qwen3.8 Max Thinking through Abacus (S2-T25ATL6.b2.rv1q) | `9412df35` | 16:04:00 on 4 Dec | APPROVED, three non-blocking notes (OI-471); manifest echo exact |
+
+Each reader is of a maker other than its half's builder. The two Atlas readers each read the whole Atlas part, not only the b2 change. The b1 reads of `6e4d6eb4` do not count: one was REJECTED on unstored quotations, fixed by b2, and the other echoed no manifest line. Its two notes are also in OI-471. The lead's intake whole test of `6e4d6eb4` failed 8 hooks tests in a clone environment (OI-472). The fresh-seed whole test on the exact merge result of this train is still owed before merge.
+
+## Addition to the slice S2 gate record — 2026-12-04: entry E29, box S2-T25#6
+
+| | |
+|---|---|
+| Date | 2026-12-04 (Qatar) |
+| Base | main `65c174e5` (pull request 247), with train S2-71 (entry E28) to merge first |
+| Commits read | `88928232ed88` (Gravity half) and `9412df35` (Atlas half), each read by both of its readers above; the cells record is in this records commit |
+| Scope | Records only. It appends entry E29 to the slice S2 gate record above. It adds [the cells record of S2-T25 criterion 6](docs/gate/S2-T25-6-CELLS.md) and a dated pointer at the end of [the field comparison](docs/gate/S2-T25-6-FIELD-COMPARISON.md). It ticks the TASKS.md box S2-T25#6 with a dated line and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no earlier row, code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E29
+
+| Entry | What ran | Result |
+|---|---|---|
+| E29 (C-P4, TST-165; box S2-T25#6: "HS revision, country keys, units and missing coverage recorded without inferred detail") | (1) The field comparison records each cell of both sources with its mark: Gravity units are publisher words and Observed; the Atlas HS revision, the Atlas country scheme and the Atlas units of `export_value` and `import_value` are Observed; Atlas missing coverage is recorded as not stated. (2) Its **Result** left five cells open. The observer decided them for the owner on 2026-12-04, 16:47 Qatar, under the owner's delegation. The Gravity country key closes on the publisher's sentence "becomes country_id_o when referring to the origin and country_id_d when referring to the destination" (page `gravity_documentation`, read 2026-11-29, body SHA-256 `98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53`). The Gravity HS revision, the Gravity missing-cell token and the role of the Atlas `country_id` are recorded as not stated on the publisher's public page, each with its retained reading, date and hash. (3) The Atlas units by version: current USD is stated for version 18 of `doi:10.7910/DVN/T4CHWJ` (page `atlas_hs92_dictionary`, read 2026-11-29, body SHA-256 `c8cbf90b676b3f9417d265751dde6f8e8c7f698f56ca521f038e5ebd91a331a1`). No file is selected (`atlas.yaml` keeps `source_version` empty and pending, OI-309), so the cell is not version 18 alone, and every other version is recorded as not stated. | Every cell of criterion 6 is a publisher sentence, an observation already recorded, or an explicit unknown with its reading. No inferred value is added. The strings listed under **Inferred detail found** are not the record of any cell. `gravity.yaml`, `atlas.yaml`, the readings file, the registry and every test are unchanged; Atlas stays inactive and `global_market_share` stays withheld under decision 0150. A later publisher statement of any not-stated cell reopens it, and cell 5 is read again when a version is selected. No live fetch, key, `build-public` or release build ran for this entry. |
+
+The cells record itself is read by the train confirmation reader of another maker of this pull request.
+
+### State of the checklist rows after E29
+
+| Row | State at the head of train S2-72 | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E29 moves S2-T25#6 from the path to proven by receipt. With E28, the lanes stand at 24 path, 29 background, 24 after the final go-live, 0 open and 73 proven by receipt, of 150 |

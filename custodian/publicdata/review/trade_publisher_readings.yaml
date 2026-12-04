@@ -240,11 +240,21 @@ sources:
         value: associates each country_id with the corresponding ISO3 country codes
         page: gravity_documentation
         sentence: associates each country_id with the corresponding ISO3 country codes
+      country_id_construction:
+        confirmed: true
+        value: which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country
+        page: gravity_documentation
+        sentence: which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country
       distance_unit:
         confirmed: true
-        value: population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral
+        value: in km
         page: gravity_documentation
         sentence: population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral
+      distance_rounding:
+        confirmed: true
+        value: rounded to the nearest km
+        page: gravity_documentation
+        sentence: All final distance measures are rounded to the nearest km.
       gdp_unit:
         confirmed: true
         value: current thousands US$
@@ -255,8 +265,13 @@ sources:
         value: when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations
         page: gravity_documentation
         sentence: when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations
+      geodist_missing:
+        confirmed: true
+        value: Some countries are missing from Geodist and therefore have missing values for the corresponding variables.
+        page: gravity_documentation
+        sentence: Some countries are missing from Geodist and therefore have missing values for the corresponding variables.
     pending:
-    - The HS revision is an absence (no publisher sentence states one). The Qatar row is observed in the lead's shell and is not a publisher sentence. The publisher does not name a missing-cell token. Schema, rows, members, year selection, digits and exact bounds remain unverified.
+    - "The HS revision is Inferred: the publisher states none for the Gravity variables, HS appears only as BACI's nomenclature in section 8.3, and not_applicable is the lead's Inferred reading (L-3627 item 2). The Qatar row and the `_o`/`_d` suffixes are Observed in the lead's shell and are not publisher sentences. The publisher names no missing-cell token, and empty fields seen in the lead's shell are Observed. Schema, rows, members, year selection, digits and exact bounds remain unverified."
     - Document 04's former presentation.asp URL returned HTTP 404 on 2026-11-21; the live
       bdd_modele_item.asp page above supersedes it for access, version and licence.
     activation: false
