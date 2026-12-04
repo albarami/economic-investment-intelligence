@@ -7945,3 +7945,13 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - IMPACT: 95 minutes of that helper and of the RETCHAN repair were lost before the hang was seen.
 - OWNER: lead 1.
 - NEEDED: the lead checks the age of each helper's last tool result at its regular audit and stops a helper whose call has had no result for longer than a limit that the lead sets.
+
+## OI-460 — S2-T21 box 1 structured-address reader: two notes of the independent read
+
+- NUMBER: written as OI-440 on the task branch (commit bc1d22e8); renumbered OI-460 at the train S2-67 join, because main already holds OI-440 for S2-T23 box 4.
+- TYPE: OPEN — non-blocking notes of the independent read S2L2-T21B.rr7 (Moonshot through Droid), which APPROVED the terms handoff on 2026-12-04 together with S2L2-T21B.rr6 (Google through Droid); recorded under ruling L-3696 item 7.
+- OBSERVED:
+  1. In `product/src/eii_product/api/address_search.py`, `StoredAddressSearch.search` makes its bounded store read before the lineage closed-set and terms-date checks, so a refused lineage still costs one bounded read. The order comes from the base; the brief's criterion (refusal before the row loop, zero hits covered) is met. Hardening only: move the checks ahead of the read.
+  2. In `product/tests/test_structured_address.py`, `test_stored_terms_date_preserved_even_without_hits` asserts `all(...)` over zero rows when `hits` is false, so that case asserts nothing; the zero-hit refusal is covered by the `hits=False` case of the refusal test. Cosmetic.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: a later S2-T21 round that moves the checks ahead of the store read with a test that shows no read on a refused lineage, and replaces or removes the empty-rows assertion. Close when that round is merged.
