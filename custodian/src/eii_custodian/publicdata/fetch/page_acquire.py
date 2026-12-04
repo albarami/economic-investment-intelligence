@@ -300,8 +300,6 @@ def fetch(
                 response, evidence = certificate_pins.admit_capture(capture, url)
                 response = replace(response, evidence={"capture": evidence})
                 captured = True
-                if review["kind"] == "citation_snapshot":
-                    root = _form_secret_tree(response.body)
             if captured:
                 for target in (*response.hops, response.final_url):
                     check_target(target)

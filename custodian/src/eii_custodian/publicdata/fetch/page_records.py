@@ -354,9 +354,11 @@ def fetch_page(
                 exc.owner_choice = "setup_or_spend"
                 record_failure(cache, entry, stamp, exc)
             raise exc
+        tried_absent = False
         if capture is None and pin is not None:
             try:
                 capture = load_capture(cache, entry.source_id, pin)
+                tried_absent = capture is None
             except (PinError, SnapshotError) as exc:
                 record_failure(cache, entry, stamp, exc)
                 raise PageError(str(exc)) from None
@@ -364,8 +366,13 @@ def fetch_page(
                 record_failure(cache, entry, stamp, "capture_evidence_missing")
                 raise PageError("capture_evidence_missing") from None
         if capture is None:
-            absent = PageError("access_failed")
-            absent.capture_route = "tried_absent"
+            absent = PageError(
+                "access_failed"
+                if entry.source_id == "schools_private_directory"
+                else reason or "access_failed"
+            )
+            if tried_absent:
+                absent.capture_route = "tried_absent"
             record_failure(cache, entry, stamp, absent)
             raise absent
         try:

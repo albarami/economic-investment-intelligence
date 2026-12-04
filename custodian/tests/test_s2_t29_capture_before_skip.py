@@ -149,3 +149,40 @@ def test_sign_in_lists_setup_or_spend_and_does_not_read(tmp_path, monkeypatch, k
     assert record["reason"] == reason
     assert record["owner_choice"] == "setup_or_spend"
     assert "capture_route" not in record
+
+
+@pytest.mark.parametrize("with_pin", [True, False])
+def test_v1_non_school_absence_preserves_transport_reason(
+    tmp_path, monkeypatch, with_pin
+):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_records.load_capture", missing
+    )
+
+    def unreachable(url):
+        raise TransportFault("unreachable", url)
+
+    with pytest.raises(PageError, match="^unreachable$"):
+        fetch_page(
+            row,
+            unreachable,
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p if with_pin else None,
+        )
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unreachable"
+    assert bool(calls) is with_pin
+    if with_pin:
+        assert record["capture_route"] == "tried_absent"
+    else:
+        assert "capture_route" not in record
