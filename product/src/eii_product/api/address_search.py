@@ -89,11 +89,26 @@ class AddressRow:
         except (ValueError, TypeError):
             raise AddressRefusal("release_lineage_refused") from None
         _validate_terms_read_on(self.terms_read_on)
+        if any(
+            not isinstance(value, str)
+            for value in (
+                self.feature_key,
+                self.source_id,
+                self.source_sha256,
+                self.licence_basis,
+                self.decision_record,
+                self.publisher,
+                self.terms_words,
+                self.source_url,
+                self.licence_id,
+            )
+        ):
+            raise AddressRefusal("release_lineage_refused")
         if self.source_url != SOURCE_URL:
             raise AddressRefusal("release_lineage_refused")
-        if (
-            self.building_subtype is not None
-            and _NUMBER.fullmatch(self.building_subtype) is None
+        if self.building_subtype is not None and (
+            not isinstance(self.building_subtype, str)
+            or _NUMBER.fullmatch(self.building_subtype) is None
         ):
             raise AddressRefusal("release_row_refused")
         if (

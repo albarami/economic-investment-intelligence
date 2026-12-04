@@ -374,3 +374,88 @@ def test_address_row_refuses_non_calendar_terms_date(read_on):
 
     with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
         replace(row(), terms_read_on=read_on)
+
+
+class ForgedTextObject:
+    """Invented non-text value that impersonates valid text operations."""
+
+    def __eq__(self, other):
+        return True
+
+    def __ne__(self, other):
+        return False
+
+    def startswith(self, prefix):
+        return True
+
+    def __bool__(self):
+        return True
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "feature_key",
+        "source_id",
+        "source_sha256",
+        "licence_basis",
+        "decision_record",
+        "publisher",
+        "terms_words",
+        "source_url",
+        "licence_id",
+    ],
+)
+def test_address_row_refuses_forged_lineage_text(field):
+    from dataclasses import replace
+
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        replace(row(), **{field: ForgedTextObject()})
+
+
+def test_address_row_refuses_non_text_building_subtype():
+    from dataclasses import replace
+
+    with pytest.raises(AddressRefusal, match=r"^release_row_refused$"):
+        replace(row(), building_subtype=ForgedTextObject())
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "source_id",
+        "source_sha256",
+        "licence_basis",
+        "decision_record",
+        "publisher",
+        "terms_words",
+    ],
+)
+def test_stored_row_refuses_forged_lineage_text(field):
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        stored_search({field: ForgedTextObject()})
+
+
+@given(
+    st.sampled_from(
+        (
+            "feature_key",
+            "source_id",
+            "source_sha256",
+            "licence_basis",
+            "decision_record",
+            "publisher",
+            "terms_words",
+            "source_url",
+            "licence_id",
+        )
+    ),
+    st.one_of(
+        st.none(), st.booleans(), st.integers(), st.binary(), st.lists(st.text())
+    ),
+)
+def test_address_row_refuses_non_text_lineage_domain(field, value):
+    from dataclasses import replace
+
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        replace(row(), **{field: value})
