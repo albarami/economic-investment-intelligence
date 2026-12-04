@@ -83,7 +83,12 @@ def assemble(
         loaded = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise SafeRefusal("manifest_unreadable", _bare(policy), "assemble") from exc
-    if not isinstance(loaded, dict) or loaded.get("complete") is not True:
+    finished_key = (
+        "fetch_finished"
+        if policy.response_schema.truncation_field is None
+        else "complete"
+    )
+    if not isinstance(loaded, dict) or loaded.get(finished_key) is not True:
         raise SafeRefusal("manifest_incomplete", _bare(policy), "assemble")
     if loaded.get("source_id") != SOURCE_ID:
         raise SafeRefusal("lineage_missing", _bare(policy), "assemble")

@@ -237,7 +237,8 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
             """
         dimension_missing duplicate_key duplicate_member measure_missing
         metadata_unreadable product_membership provider_error schema_retyped
-        selection_membership short_total truncation_flag unit_mapping value_overflow
+        selection_membership short_total truncation_flag truncation_basis_missing
+        truncation_basis_invalid classification_revisions unit_mapping value_overflow
         value_type
     """.split()
         ),
@@ -282,7 +283,8 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         manifest_incomplete manifest_missing manifest_unreadable measure_missing
         metadata_unreadable parser_identity policy_changed product_membership
         provider_error receipt_count receipt_hash receipt_missing schema_retyped
-        selection_changed selection_membership short_total truncation_flag unit_mapping
+        selection_changed selection_membership short_total truncation_flag truncation_basis_missing
+        truncation_basis_invalid classification_revisions unit_mapping
         value_overflow value_type
     """.split()
         ),

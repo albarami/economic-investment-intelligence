@@ -2958,6 +2958,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-12-04, S2-T25 box 10): **CARRIED**. The [URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md), **Gravity**, **Atlas of complexity**, **Live build** and **Result**, maps publisher metadata to configuration, enforcement and refusing tests under decision 0064 item 22. Gravity has a publisher-derived archive bound and recorded first read; Atlas still needs confirmed activation and the ordinary live build read. Atlas remains unconfirmed with pending bound origin and zero download archive bounds. S2-T25 box 10 stays unticked; OI-309 stays CARRIED to S3-T11 under decision 0146 item 4.
 
+- UPDATE (2026-12-04, S2L2-T29N19.b1r5): public-page capture intake preserves the per-page absence reason under L-3670 item 2, including unavailable for non-school obstacle bodies, and records tried_absent only after a pinned load_capture lookup returns nothing. Login refusals remain setup_or_spend and never read behind a login. The captured citation tree and accepted L-3683 item 2 K1 proof remain. Round 5 fixes the two standing access-barrier failures, six Ruff diagnostics and four mypy diagnostics; the focused suite (378 tests), broad suite (973 tests), Ruff check/format, mypy, docs and tree checks all exit 0 (PROGRESS.md, **S2L2-T29N19.b1r5 — v2 absence reason, truthful capture route and clean checks**). Under L-3661 items 1 to 3, `wb_wdi`, `imf_weo` and `ilostat_qat` go to S2L2-T29N19.b2 after this build merges; box #19 stays open until both builds merge. Independent review and merge remain due. No live acquisition is established.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
@@ -8005,3 +8007,35 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CARRIED QUESTION (L-3632 item 6): in document 05 section 16 the H2 row of the table names the accident records "zone field only" and the note under the table says the accident hour field "is never used", while `custodian/data_tests/README.md` lists an "hour predicate" among the missing elements. This question is answered before the recipe is built.
 - OWNER: the lead delivery role for the lead's data tests, after go-live (decision 0153 item 5).
 - NEEDED: either the five elements, confirmed from an authorised receipt (option (a)) or from an owner-authorised recipe (option (b)), and implemented with invented-input tests and a planted wrong expected value; then the case passes against its held expectation in the lead's shell. Until then the case keeps failing as `H2:awaiting_expectation`.
+
+- S2L2-T29N19.b1r6 blocked correction (2026-12-04): round-5 readers found the v1 obstacle reason still regresses. Before production edits, required school no-pin absence cases refused at the mandatory pin guard (certificate_chain_incomplete), so the round stopped for lead clarification; see PROGRESS.md, **S2L2-T29N19.b1r6 — school no-pin acceptance conflict**. No box tick, live acquisition, completed fix or approval claimed. L-3661 b2 and merge obligations remain open.
+
+2026-12-04 — S2L2-T29N19.b1r7 correction to round 6: the missing-pin school acceptance conflict was justified and is superseded by the pinned-only SCHOOL matrix of the revised brief. The candidate restores v1 HTTP-200 obstacle absence to `unavailable` for school and non-school pages, retains school transport absence as `access_failed`, and proves missing-pin refusal before transport and pinned-credentials refusal. No pin protection changes. Box S2-T29 #19 remains unticked until b1 and b2 merge (L-3661); different-maker review and lead source-by-source receipt work remain due. Evidence: PROGRESS.md heading S2L2-T29N19.b1r7.
+
+## S2-T10 second-lead dispositions (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. REMAINING (1): the gate lead's append of the dated disposition and pointer to the final S2 gate record, confirmed by a reader of another maker. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, **PO-S2-R8D-02 — winning dated closure pointer and superseding correction (2026-11-24, records only)**, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The remaining clause stays with the gate lead.
+- PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The two remaining clauses stay with the original lead.
+- PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+
+## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r9 (Moonshot through Abacus) approved `df034d93` with this note.
+- OBSERVED: `custodian/tests/test_s2_t29_capture_before_skip.py` has no case for a valid capture with `access="visitor"` whose stored body is itself an obstacle page.
+- OWNER: lead 2, in the next S2-T29 box 19 build round (b2).
+- NEEDED: one invented case that asserts `PageError("unavailable")` and that no body is stored. NEEDED BY: the slice S2 gate.
+
+## OI-467 — S2-T29 box 19: the lead's full-suite receipt times carry no time zone
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r10 (Alibaba through Abacus) approved `df034d93` with this note.
+- OBSERVED: the start and end lines of the lead's full-suite receipt (`full.meta`) for `df034d93` carry no time zone.
+- OWNER: lead 2.
+- NEEDED: the receipt writer states the time zone on both lines, and the next receipt shows it. NEEDED BY: the slice S2 gate.
+
+## OI-468 — S2-T23 box 1: no fetch-level test drives a marker policy through the limit branches
+
+- TYPE: OPEN — coverage remainder of finding F1 of read rv1k, kept by L-3820 item 3, recorded 2026-12-04 (train S2-70). Read rv3q (Alibaba) approved `fed27a1c` and repeated it as a non-blocking note.
+- OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
+- OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
+- NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.

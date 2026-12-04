@@ -50,7 +50,7 @@ class Partition:
             period=self.period,
             flow_code=self.flow_code,
             chapter=self.chapter,
-            classification_revision=policy.classification_revision,
+            classification_revisions=policy.classification_revisions,
             subdivision=self.subdivision,
         )
 

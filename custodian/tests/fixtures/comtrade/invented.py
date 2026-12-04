@@ -91,7 +91,7 @@ def policy_document(**overrides: object) -> dict[str, object]:
         },
         "count_bounds": {"minimum": 1, "maximum": 64},
         "schema_reviewed": True,
-        "classification_revision": REVISION,
+        "classification_revisions": [REVISION],
         "measure_units": [
             {"measure": "trade_value", "unit": "XXX"},
             {"measure": "net_weight", "unit": "invented-mass"},
@@ -192,7 +192,7 @@ def body_for(
                 "qty": None,
                 "flag": "",
                 "classificationCode": "HS-INVENTED",
-                "classificationRevision": query.get("revision", REVISION),
+                "classificationRevision": REVISION,
                 "aggregationLevel": 2 + index,
                 "customsCode": "customs-invented",
                 "transportCode": "mode-invented",

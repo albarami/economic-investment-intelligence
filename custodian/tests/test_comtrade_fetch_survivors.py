@@ -171,7 +171,6 @@ def _url(role: str, *, api: str = "keyed", flow: str = FLOW, product: str = "") 
         ("partner", partner),
         ("period", PERIOD),
         ("reporter", reporter),
-        ("revision", REVISION),
         ("role", role),
     ]
     if product:
@@ -187,7 +186,7 @@ def _endpoint(role: str, *, api: str = "keyed", product: str = "") -> str:
         reporter, partner = "QAT", "ZZA"
     base = (
         f"{api}/data/{role}/{reporter}/{partner}/annual/{PERIOD}/{FLOW}/"
-        f"{CHAPTER}/{REVISION}"
+        f'{CHAPTER}/["{REVISION}"]'
     )
     if product:
         return base + f"/product={product}"
