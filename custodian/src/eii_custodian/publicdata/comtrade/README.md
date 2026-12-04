@@ -17,7 +17,7 @@ None. Field names are now measured from the held answers; the mapping stays unre
 
 ## Limits
 
-Budgets and record caps are fields of `comtrade_policy`, not constants in code. A response whose count equals the cap is split again on the next subdivision field. An indivisible exact cap is unresolved truncation and does not write a complete manifest. The secondary slot is used only after the primary daily counter reaches the recorded allowance and the exhaustion signal is `calls_reached`. There is no Deliver, Bulk or Async family, and the run returns instead of sleeping into the next day. Resume reads `data/public_cache/un_comtrade/state.json`.
+Budgets and record caps are fields of `comtrade_policy`, not constants in code. A response whose count equals the cap is split again on the next subdivision field. An indivisible exact cap is unresolved truncation and does not write a finished manifest. The secondary slot is used only after the primary daily counter reaches the recorded allowance and the exhaustion signal is `calls_reached`. There is no Deliver, Bulk or Async family, and the run returns instead of sleeping into the next day. Resume reads `data/public_cache/un_comtrade/state.json`.
 
 ## Credentials
 
