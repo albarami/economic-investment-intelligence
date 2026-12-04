@@ -24,8 +24,14 @@ from eii_custodian.publicdata.baci.fetch import fetch_baci
 from eii_custodian.publicdata.benchmarks.config import Policy as BenchmarkPolicy
 from eii_custodian.publicdata.benchmarks.config import load_policies
 from eii_custodian.publicdata.benchmarks.contracts import TABLES as BENCHMARK_TABLES
-from eii_custodian.publicdata.benchmarks.fetch import fetch_benchmark, owner_obstacle
+from eii_custodian.publicdata.benchmarks.fetch import (
+    CAPTURE_BEFORE_SKIP,
+    capture_before_skip,
+    fetch_benchmark,
+    owner_obstacle,
+)
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
+from eii_custodian.publicdata.fetch.certificate_pins import Pin
 from eii_custodian.publicdata.fetch.fingerprint import CodeRoots
 from eii_custodian.publicdata.fetch.kinds import (
     TERMS_HOST_UNLISTED,
@@ -520,6 +526,7 @@ def _seeded_assembly(
     token: str,
     key_name: str,
     benchmark_policies: dict[str, BenchmarkPolicy] | None,
+    benchmark_capture_pins: Mapping[str, Pin] | None,
     benchmark_stream: StreamTransport | None,
     reconciliation_selection: Selection | None,
     environ: Mapping[str, str] | None,
@@ -591,6 +598,7 @@ def _seeded_assembly(
             token=token,
             key_name=key_name,
             benchmark_policies=benchmark_policies,
+            benchmark_capture_pins=benchmark_capture_pins,
             benchmark_stream=benchmark_stream,
             environ=environ,
             large_stream=large_stream,
@@ -733,6 +741,7 @@ def run_build(
     additions_frame: Path | None = None,
     additions_output: Path | None = None,
     benchmark_policies: dict[str, BenchmarkPolicy] | None = None,
+    benchmark_capture_pins: Mapping[str, Pin] | None = None,
     benchmark_stream: StreamTransport | None = None,
     reconciliation_selection: Selection | None = None,
     environ: Mapping[str, str] | None = None,
@@ -777,6 +786,7 @@ def run_build(
             token=token,
             key_name=key_name,
             benchmark_policies=benchmark_policies,
+            benchmark_capture_pins=benchmark_capture_pins,
             benchmark_stream=benchmark_stream,
             reconciliation_selection=reconciliation_selection,
             environ=environ,
@@ -863,17 +873,66 @@ def run_build(
                     else load_policies()
                 )
                 policy = policies[entry.source_id]
+                pins = benchmark_capture_pins or {}
                 if not policy.confirmed:
+                    route = None
+                    if entry.source_id in CAPTURE_BEFORE_SKIP:
+                        try:
+                            route = capture_before_skip(
+                                entry, cache, clock, pins.get(entry.source_id)
+                            )
+                        except ValueError:
+                            lines.append(
+                                fail_line(
+                                    entry.source_id,
+                                    "",
+                                    "benchmark_capture_refused",
+                                    "admitted capture",
+                                    "NO_DATA",
+                                )
+                            )
+                            failure = FetchFailure(
+                                1,
+                                entry.source_id,
+                                "",
+                                "benchmark_capture_refused",
+                                "admitted capture",
+                                "NO_DATA",
+                            )
+                            break
                     lines.append(
-                        skip_line(entry.source_id, "benchmark_metadata_unconfirmed")
+                        skip_line(
+                            entry.source_id,
+                            "benchmark_metadata_unconfirmed",
+                            capture_route=route,
+                        )
                     )
                     continue
                 obstacle = owner_obstacle(policy)
                 if obstacle is not None:
                     benchmark_obstacles.append(obstacle)
-                benchmark_result = fetch_benchmark(
-                    entry, policy, transport, benchmark_stream, cache, clock, sleep
-                )
+                try:
+                    benchmark_result = fetch_benchmark(
+                        entry,
+                        policy,
+                        transport,
+                        benchmark_stream,
+                        cache,
+                        clock,
+                        sleep,
+                        pin=pins.get(entry.source_id),
+                    )
+                except ValueError as exc:
+                    if getattr(exc, "capture_route", None) != "tried_absent":
+                        raise
+                    lines.append(
+                        skip_line(
+                            entry.source_id,
+                            str(exc).split(" ", 1)[1],
+                            capture_route="tried_absent",
+                        )
+                    )
+                    continue
                 if _run is not None:
                     try:
                         _run.note(entry)

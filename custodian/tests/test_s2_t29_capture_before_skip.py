@@ -554,3 +554,25 @@ def test_non_school_status_guard_writes_no_failure_record(tmp_path, monkeypatch)
             row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
         )
     assert not any((tmp_path / row.key / "failures").rglob("*"))
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_w1_captured_wall_is_not_stored(tmp_path, monkeypatch, version):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, version, True)
+    folder = tmp_path / "intake" / SOURCE
+    body = b"<html><body><p>robot check</p></body></html>"
+    (folder / "body.html").write_bytes(body)
+    receipt = json.loads((folder / "capture.json").read_text())
+    receipt["sha256"] = hashlib.sha256(body).hexdigest()
+    (folder / "capture.json").write_text(json.dumps(receipt))
+    with pytest.raises(PageError, match=r"^unavailable$"):
+        fetch_page(
+            row,
+            refused,
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p,
+        )
+    assert all(path.name == "failures" for path in (tmp_path / row.key).glob("*"))
