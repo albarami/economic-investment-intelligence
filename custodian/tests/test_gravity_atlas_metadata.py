@@ -75,6 +75,22 @@ def test_metadata_acquisition_bound(source, phase, case, tmp_path, monkeypatch):
     monkeypatch.setattr(
         command, "open_https_stream", lambda url, **kwargs: m.fixture.stream(url)
     )
+    if source == "atlas" and case == "exact":
+
+        def atlas_stream(url, *, reviewed_urls, storage_host, publisher_bytes):
+            assert reviewed_urls == config.reviewed_urls
+            assert url in reviewed_urls
+            assert storage_host == config.first_read_storage_host
+            assert publisher_bytes[url] == next(
+                item.bytes for item in config.downloads if item.url == url
+            )
+            return m.fixture.stream(url)
+
+        def forbidden_shared_stream(url, *, reviewed_urls):
+            raise AssertionError("Atlas file bytes reached open_https_stream")
+
+        monkeypatch.setattr(command, "open_atlas_storage_stream", atlas_stream)
+        monkeypatch.setattr(command, "open_https_stream", forbidden_shared_stream)
     code = command.run(tmp_path, {}, [], sleep=lambda _: None)
     assert all(size == limit + 1 for _, size in reads)
     assert len(reads) == len(closed)
