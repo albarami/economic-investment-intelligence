@@ -284,6 +284,7 @@ def fetch(
                     )
                     if obstacle_reason == "credentials":
                         terminal.owner_choice = "setup_or_spend"
+                    terminal.capture_decision = reason != "blocked_host"
                     raise terminal
                 pin = pins.get(host_of(url))
                 capture = (
@@ -303,6 +304,7 @@ def fetch(
                     )
                     if pin is not None:
                         absent.capture_route = "tried_absent"
+                    absent.capture_decision = True
                     raise absent
                 response, evidence = certificate_pins.admit_capture(capture, url)
                 response = replace(response, evidence={"capture": evidence})
@@ -342,7 +344,13 @@ def fetch(
         try:
             return _read(url, extension, extra=extra, projection=projection)
         except (ShapeError, PinError, SnapshotError) as exc:
-            if entry.kind == "public_page" and url != entry.terms_url:
+            if url != entry.terms_url and (
+                entry.source_id == "schools_private_directory"
+                or (
+                    entry.kind == "public_page"
+                    and getattr(exc, "capture_decision", False)
+                )
+            ):
                 record_failure(
                     cache,
                     entry,

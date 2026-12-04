@@ -485,3 +485,44 @@ def test_v2_school_terminal_failed_transport_keeps_unreachable(tmp_path, monkeyp
         )
     lookup.assert_not_called()
     assert not (tmp_path / row.key / "failures").exists()
+
+
+def test_non_school_redirect_guard_writes_no_failure_record(tmp_path, monkeypatch):
+    from http.client import HTTPMessage
+    from urllib.request import Request
+
+    from eii_custodian.publicdata.fetch import transport as wire
+
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 2, False)
+
+    def send(url):
+        return wire._redirect_guard([])().redirect_request(
+            Request(url), None, 302, "SYN", HTTPMessage(), row.terms_url
+        )
+
+    with pytest.raises(PageError, match=r"^blocked_host$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    assert not any((tmp_path / row.key / "failures").rglob("*"))
+
+
+def test_school_redirect_guard_keeps_failure_record(tmp_path, monkeypatch):
+    from http.client import HTTPMessage
+    from urllib.request import Request
+
+    from eii_custodian.publicdata.fetch import transport as wire
+
+    row, dec, p, _ = prepared_school_absence(tmp_path, monkeypatch, 2)
+
+    def send(url):
+        return wire._redirect_guard([])().redirect_request(
+            Request(url), None, 302, "SYN", HTTPMessage(), url + "/SYN-unreviewed"
+        )
+
+    with pytest.raises(PageError, match=r"^blocked_host$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "blocked_host"
