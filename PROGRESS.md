@@ -59529,3 +59529,34 @@ Skills applied: project-orientation found the existing seam; task-standards fixe
 | 2026-12-05 | Tests on the test change | The same 21 custodian test files (pytest, the test file included): exit 0, 2475 passed, 0 failed. `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` exit 0 with these rows | lead |
 | 2026-12-05 | Open row settled | The open row above (the stub assertion) is settled under the lead's step c ruling: the test change is its own commit, apart from the fill commit. No box is ticked; boxes 13 and 14 stay open for the capped keyed run | lead |
 | 2026-12-05 | Records | The four rows above restate, in a records-only commit, the rows the test commit appended on this branch: the same test, plant and test facts, with the authority cited by its content. No row of the fill commit or earlier is changed | lead |
+
+## Train S2-79 — 2026-12-05: S2-T16 step c, the U7 fill of the venue review list, the crosswalk and the request credit fields (S2-U7FILL.c2)
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | the head of train S2-78 `d7117edcdfa6cc6bddd688dde918b12dc8f55bf8` (pull request 257), itself stacked on the head of train S2-76 `46991c4dffe073e94c2bbce49dcbc468de94458b` (pull request 256), directly on main `9897aad185381613ae23c1fcef0460d3c938fac9`; this branch merges after pull requests 256 and 257 and is moved onto the new main after they merge (decision 0039) |
+| Member | S2-U7FILL.c2 (S2-T16 step c), branch `s2-t16-u7-fill`, approved head `478d495e86f96521309c027c19132a38e9a55777` on main `9897aad185381613ae23c1fcef0460d3c938fac9` (three commits: fill, test change, records) |
+| Joined by | lead 1 (Anthropic) |
+| Merge order | after pull request 257 |
+
+| Pick on this branch | Source commit | Round | Builder |
+|---|---|---|---|
+| `a989747ea1c382a5dcbf1aca1d4fc2f041d3f4f9` | `7d681aa9df9d4b94d32101eaa658f8670ece6883` | fill: the approved filler's three output files written unchanged (`busy_besttime_venues.csv`, `venue_busyness_crosswalk.csv`, `busy_besttime_requests.yaml`) and the fill's records rows | lead 1's helper (Anthropic) ran the approved tools unchanged |
+| `5ccb9c1ade9343cea7f3df8bf23d0d059d6f7992` | `b54b48c9f7f562213b6bc1588b6f419243f2a647` | test change: `test_besttime_committed_reviews_are_filled` replaces the stub assertion; the stub refusal is kept as an invented case | lead 1's helper (Anthropic) |
+| `6f59616ed18fc20f59f01cd2d971cc0d4f1f364f` | `478d495e86f96521309c027c19132a38e9a55777` | records only: the test commit's rows restated by content | lead 1's helper (Anthropic) |
+
+| Read | Maker | Candidate | Verdict | Counted |
+|---|---|---|---|---|
+| S2-U7FILL.c2.rva | MiniMax M3 through Factory Droid | `478d495e` from `9897aad1` (fill, test change and records together) | APPROVED, no blocking finding; echo exact (two lines, none bad). Its reply names its own maker as Anthropic; the served model is MiniMax M3 by launcher, unit and usage record, so the read counts as MiniMax | yes |
+| S2-U7FILL.c2.rvb | Moonshot Kimi K3.1 Pro through Abacus | `478d495e` from `9897aad1` | APPROVED, no findings; echo exact (two lines, none bad) | no, supplemental |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Approval cover | The fill, the test change and the records commit were made by lead 1's helper (Anthropic), which ran the approved extractor and filler unchanged. The counted read is of MiniMax, a maker other than the writer and the joiner; the supplemental read is of Moonshot. Both read the three commits together on one served packet. This train adds no read. | lead |
+| 2026-12-05 | Lead tests | On the test commit `b54b48c9`: the 21 custodian test files that read the review files or the busyness code, pytest, exit 0, 2475 passed, 0 failed; the plant of the new test failed as expected (exit 1) and passed again after the byte-equal restore. The full custodian suite was not run on the task head; it runs in this train's merge-result whole test (lead ruling L-3922 item 3). | lead |
+| 2026-12-05 | Train join identity | `train/s2-79` is based on the train S2-78 head `d7117edc`; the three picks carry the `-x` trailer and keep their source file lists. Per file, the added and removed lines (`-U0`) of each pick equal its source's, and the net change of each file equals the approved range `9897aad1..478d495e` (join proof `join_proof.TRAIN-S2-79.sh`). The four custodian files have the approved head's blobs. | lead |
+| 2026-12-05 | Forced resolution | Since `9897aad1`, trains S2-76 and S2-78 appended records to the end of `PROGRESS.md`. The pick of `7d681aa9` met an end-of-file conflict there; it was resolved by keeping the base file whole and appending the member's own 24 added lines after it, byte for byte. No code or test file needed a resolution; the picks of `b54b48c9` and `478d495e` applied clean. | lead |
+| 2026-12-05 | Open item numbers | The member adds no open item and this records commit adds none; `OPEN_ITEMS.md` and `TASKS.md` are unchanged. | lead |
+| 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it includes the full custodian suite and is not part of this records commit. | lead |
+| 2026-12-05 | Box status | No box is ticked by this train. S2-T16 boxes 13 and 14 stay open for the lead's capped keyed run and its scheduled refresh. | lead |
