@@ -14,7 +14,7 @@
 
 The owner's standing words, quoted exactly. On 2026-11-23 08:22: “i say tihs again those ime limtis we chose if it is affecting my develpmented enhance them.” On 2026-12-04 17:57: “why our limit is holding us back alothugh i told you our made up rules if they are affecting us we can adjust”. The choice of method and of the values below is the lead's, applying those words. It is not a choice attributed to the owner.
 
-On 2026-12-04 the build machine ran up to seven whole tests at once on 32 cores. Six whole tests failed only because a custodian part reached its 1,800-second limit: `python-custodian-2` twice and `python-custodian-5` four times. A timed-out run is only a lower bound, 1,800.1 seconds. The slowest run that finished that day:
+On 2026-12-04 the build machine ran up to seven whole tests at once on 32 cores. Six whole-test runs recorded a custodian-part timeout at the 1,800-second limit: `python-custodian-2` twice and `python-custodian-5` four times. Two of those runs also recorded failures in finished suites. The reported timeout durations were 1,800.0 or 1,800.1 seconds; they are censored observations, not finished-run durations. The slowest run that finished that day:
 
 | Suite | Slowest finished run (s) | Twice that run (s) |
 |---|---:|---:|
