@@ -59406,3 +59406,50 @@ Skills applied: project-orientation found the existing seam; task-standards fixe
 - Handoff: local b5 proof and named checks complete; required outside-builder-family delta read, lead full-suite/hosted checks, merges and lead source-by-source route dispositions remain due. Box 19 stays unticked and off a closing train pending b5 review; OI-466 closes only on merge and OI-469 remains open.
 - Post-record checks: `python3 scripts/check_docs.py` exit 0, 1502 text files and 199 Markdown files; `python3 scripts/check_tree.py` exit 0, 8 rules. UTC 2026-12-04T17:11:37.564155+00:00 and 2026-12-04T17:11:40.079670+00:00; evidence `.overnight/OUT/docs-final.log` and `.overnight/OUT/tree-final.log`. Append-only prefix and unchanged OI-467 verified by script.
 - Ancillary diagnostic: a progress `tail` exited 1 because the scheduled build-resume log had not yet been created; this was no test failure and changed no gate. Evidence `.overnight/OUT/diagnostics.md`.
+
+## Train S2-76 — 2026-12-05: S2-SUITELIM.b2 (suite limits under shared load), S2-T25 box 1 decision 0152 option A, S2-T29 box 19 round b5
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `9897aad185381613ae23c1fcef0460d3c938fac9` (pull request 255, train S2-75) |
+| Members | S2-SUITELIM.b2, approved tip `65995f1373a3ec69694704f1f5ae85d48cca7e0a` on `65c174e5d53d4b046570f66ca7c80a996f374de8` (three commits); S2-T25 box 1 decision 0152 option A (S2L2-T25OA), branch `s2l2/t25-0152-option-a-b1`, approved tip `c73e31aa40e6ab9cd2d2414406bbb114680bb274` with the records commit `f95a3dbc9adbb6748c7301c527f6d07e3e5c7094` on `4f0abd3f32763c3252440d49477ade7ef054226d` (five commits); S2-T29 box 19 (S2L2-T29N19), approved tip `f538704b80b6b690ffde016c30a33989642b802b` on `deffef397f7340205f2673f8f09bdce264fd675b` (four commits). `git cherry` lists all twelve as not on main. The seventeen commits from `65c174e5` to `deffef39` under S2L2-T29N19 are train S2-70, on main as squash `d224a4247540b8d5e71c9da4ec353c3c9d5fdf22`: the same 27 files, and per file the same sorted added and removed lines, so they are not picked again. |
+| Joined by | lead 1 (Anthropic) |
+| Merge order | right after pull request 255 (merged), ahead of pull requests 249 and 253; a train that merges earlier moves this branch onto the new main under decision 0039. |
+
+| Pick on this branch | Source commit | Round | Builder |
+|---|---|---|---|
+| `830720946d2262b9aa994ed0a3e6f53ac5686006` | `8cf01a7058796f93988b67468275650745a6bc94` | S2-SUITELIM.b1, suite limits survive shared-machine load and a hung suite is still killed (decision 0156) | xAI Grok 4.7 high through Cursor |
+| `3fea0597479db490df5929a8945fe99c92af5042` | `ef57411d53f82a5eae0d1502f95abb3a5f44faf7` | S2-SUITELIM.b2, the idle-hang test checks its limit after both death checks | xAI Grok 4.7 high through Cursor |
+| `0a3f0ecfb78a4fb4e98f7a3c2829d0bb3d42c567` | `65995f1373a3ec69694704f1f5ae85d48cca7e0a` | S2-SUITELIM.b2 records: OI-46 limits marked historical, the reader's exact fixes | lead 1 (records only) |
+| `52da6ec53d1b69fef1f2251ecfdf983b75871943` | `ae8b2adb84a8964623d60606d8ee99ae3867f1d8` | S2L2-T25OA.b1r, decision 0152 option A plain files | OpenAI GPT-6.1 Sol through Codex |
+| `25c05217946fa383344807fde339b57626056945` | `01347fc6c03670d12f0e9faefeec3ea9c73adcbb` | S2L2-T25OA.b2, Atlas-only storage hop at the build-public seam | xAI Grok 4.7 high through Cursor |
+| `8fde316d90b300e6a07f767be42f1a72172824b5` | `caf1cd9b3c5bbf40d1828904dc99ebeae16600c0` | S2L2-T25OA.b3, three Atlas rows retargeted onto the storage seam | OpenAI GPT-6.1 Sol through Codex |
+| `dfc771ead5e7da32f7f940754128bddd6adbe10d` | `c73e31aa40e6ab9cd2d2414406bbb114680bb274` | S2L2-T25OA.b7, transport-owned checked stream for the Atlas storage hop (rounds b5 and b6 changed no file) | OpenAI GPT-6.1 Sol through Codex |
+| `5e0c5fc73de179236c2334f3a6a3c01e5f8dff51` | `f95a3dbc9adbb6748c7301c527f6d07e3e5c7094` | S2L2-T25OA.b7 records: the lead full-suite command and seed | lead 2 (records only) |
+| `132790ea7127e080b335eadda254de15d538957c` | `1b602971f8eb742c6b08bef97526af3ddc1b20a2` | S2L2-T29N19.b2, benchmark capture route, round 1 | OpenAI GPT-6.1 Sol through Codex |
+| `2389d0cf122e7b1cd708fc47aa9885878dffffdd` | `d8fcbf7b5e9291e1493347c9c5f0a148bde33f13` | S2L2-T29N19.b3, three blocker fixes | OpenAI GPT-6.1 Sol through Codex |
+| `4256b813502200373c278b7a1241df575f9540ed` | `29a80e6303e2e2810f3078e85a2d92922aef8552` | S2L2-T29N19.b4, candidate proof records | OpenAI GPT-6.1 Sol through Codex |
+| `203e15f728ce8e8ea98f0bbbc59e88b9c370efa0` | `f538704b80b6b690ffde016c30a33989642b802b` | S2L2-T29N19.b5, a refused capture keeps the later lines | OpenAI GPT-6.1 Sol through Codex |
+
+| Read | Maker | Candidate | Verdict | Counted |
+|---|---|---|---|---|
+| S2-SUITELIM.b2.rv1x | OpenAI GPT-6 Astra through Codex (banner verified) | `ef57411d`, the whole candidate from `65c174e5` | REJECTED only on B1, a records finding (OI-46 limits stated as current); runner change, kill path, timing correction and pin evidence otherwise satisfy the checks; echo exact | yes: a records-only finding never rejects, and its exact fixes B1, N1 and N2 are applied verbatim in `65995f13` |
+| S2-SUITELIM.b2.rv2k | Moonshot Kimi K3.1 Pro | `ef57411d` | supplemental | no: not counted by the lead's ruling on its echo |
+| S2L2-T25OA.r1 | MiniMax M3 through Factory Droid | `c73e31aa` (b7) | APPROVED; echo exact; item 9 SOUND | yes, approval 1 of b7 |
+| S2L2-T25OA.r4 | Moonshot Kimi K3.1 Pro through Abacus (banner `KIMI_K3_1_PRO` verified) | `c73e31aa` (b7) | APPROVED; echo check exit 0, echoed 2, flagged 0; one non-blocking finding (the full-suite record lacked its command and seed), answered by `f95a3dbc` | yes, approval 2 of b7 |
+| S2L2-T25OA.r3 | — | `c73e31aa` | — | no: void, replaced by r4 |
+| S2L2-T29N19.r11 | MiniMax M3 through Factory Droid | `29a80e63` (b4) | APPROVED | yes, approval 1 of b4 |
+| S2L2-T29N19.r12 | DeepSeek V4.1 Flash through Factory Droid | `29a80e63` (b4), blind, the same packet | APPROVED | yes, approval 2 of b4, in place of the void r15 |
+| S2L2-T29N19.r16 | MiniMax M3 through Factory Droid | delta `29a80e63..f538704b` (b5) | APPROVED; echo check echoed 2, flagged 0, first and last lines missing 0 | yes, for the bytes of b5 |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Approval cover per member | Every member's counted reads are of makers other than its builders and the joiner (Anthropic): S2-SUITELIM.b2 was built by xAI and read by OpenAI; S2L2-T25OA b7 was built by OpenAI and read by MiniMax and Moonshot; S2L2-T29N19 b4 and b5 were built by OpenAI and read by MiniMax and DeepSeek. Each member keeps its own counted reads; this train adds none. | lead |
+| 2026-12-05 | Lead full suites | S2L2-T25OA b7: the lead's full custodian suite on `c73e31aa`, exit 0, 22493 passed (command and seed in the b7 records fix above). S2L2-T29N19 b5: the lead's full custodian suite on `f538704b`, exit 0, 22474 passed, no FAILED or ERROR line. S2-SUITELIM.b2: no whole test with a fresh seed on its own candidate is on record; the lead's whole test of this train's merge result, owed before merge, covers its code. | lead |
+| 2026-12-05 | Reader note of S2L2-T29N19.r16 | Informational, not blocking: a later handler that uses `break` in the same loop could overwrite the recorded failure. No change in this train. | lead |
+| 2026-12-05 | Train join identity | `train/s2-76` is based on main `9897aad1`; the twelve picks carry the `-x` trailer and keep their source file lists. Per file, the added and removed lines (`-U0`) of each pick equal its source's, and per member the net change of each file over its picks equals its approved range (join proof `join_proof.TRAIN-S2-76.sh`). The patch identity (`git patch-id --stable`) of nine picks equals the source's; for the picks of `8cf01a70`, `c73e31aa` and `1b602971` it differs only by context lines. | lead |
+| 2026-12-05 | Forced resolutions | Main had appended train S2-75's sections to the ends of `PROGRESS.md` and `OPEN_ITEMS.md` since the members' bases. Four records files met an end-of-file conflict: `PROGRESS.md` in the picks of `8cf01a70`, `c73e31aa` and `1b602971`, and `OPEN_ITEMS.md` (OI-469) in the pick of `1b602971`. Each was resolved by keeping main's file whole and appending the member's own added lines after it, byte for byte, as the lead ruled; the one mid-file line of `1b602971` in `OPEN_ITEMS.md` merged without conflict. No code or test file needed a resolution. | lead |
+| 2026-12-05 | Open item numbers | The members add OI-469 and OI-476 (S2L2-T29N19). Neither is defined on main `9897aad1` (highest OI-480) or on the open slice S2 train branches. This records commit adds no open item. | lead |
+| 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it is not part of this records commit. | lead |
+| 2026-12-05 | Box status | No box is ticked by this train. S2-T25 box 1 and S2-T29 box 19 stay open until their own closing steps; `TASKS.md` is unchanged. | lead |
