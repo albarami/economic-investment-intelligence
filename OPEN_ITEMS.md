@@ -8080,3 +8080,23 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CAUSE: by the lead's ruling under observer 1806 item 4 (a timeout is a lead ruling, never a code verdict): the suite limits under contention; no test of those suites was seen to fail. The shard timeout of OI-475 (train S2-73b, pull request 253) is the same class.
 - OWNER: lead 1.
 - NEEDED: round S2-SUITELIM sets the suite limits against measured durations under load, with its planted cases, read by a maker other than its builder's; a green part rerun alone does not close this item, and a repeat is measured against the limit, not rerun away. NEEDED BY: the slice S2 gate.
+
+## S2L2-T06N4.r1 — full custodian check pending after worker time limit
+
+- OPEN (2026-12-04): the streaming-reader candidate on base `7ea7c4fca59eee34b4add3a170de89726d39ee67` completed focused tests, places tests, required plants and static checks. Its full `uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q` remained unfinished within the brief one-hour budget; the worker stopped only its native checker execution, session exit 130, with no complete suite result or counts. Evidence: `.overnight/OUT/full-suite-interruption.json` and `check-custodian.log`. Owner: lead 2. Close only after the same full command completes on the candidate with its real result and the required other-maker review; allow a longer run rather than altering any gate. S2-T06 box 4 stays open for the later approved lead-shell rerun under L-3743 item 4.
+
+
+## S2L2-T06N4.r2 — accepted stream exposure limit and closed-reason inventory
+
+- ACCEPTED LIMIT (2026-12-04), rr4 observation 1 under spec section 1 E: pass two yields before its final count/digest comparison, so a caller that publishes incrementally could emit rows from a changed file. The review tool is safe for this limit because `load_inputs` consumes the reader fully before it publishes anything. Separate stream invocations are not an atomic snapshot; no receipt-recheck change is made in this round.
+- Spec B.1 and B.2 applied: `changed_between_passes` is in the `PlacesError` named-reason set; the inventory row is omitted because it would change the approved payload hash pinned by `test_refusal_inventory_matches_approved_payload`. That existing test, its pin and the fixture stay unchanged. The reader is used only by the review tool, never by assembly stages. PL7 has no existing observer: all 1455 assembly-refusal tests pass with the word removed and with it restored (both exit 0, cmp 0); the focused and places suites also pass with the word present. B.3 was not triggered. Evidence: `.overnight/OUT/r2/PL7-red.log`, `PL7-green.log`, `focused-final.log`, `places-final.log` and their JSON receipts. A future inventory change needs a separately approved payload update.
+- Owner: lead 2 for the later committed-candidate full check and different-maker reviews. This entry closes no r1 item, changes no task box and claims no real-input result.
+
+- CLOSED (2026-12-04, train S2-75), S2L2-T06N4.r1 full custodian check: the same full command completed on the committed candidate `05227cd4`, which carries r1 and r2, with exit 0, 22326 passed and 4 subtests passed (lead 2's run, admitted under ruling L-3852 item 1), and again on `5618969a`, which adds r3, with exit 0 and 22326 passed (S2L2-T06N4.r3-full, ruling L-3769). Two readers of other makers approved r1 and r2 (S2L2-T06N4.rr7, MiniMax; S2L2-T06N4.rr8, Moonshot) and one approved r3 (S2L2-T06N4.rr9, MiniMax). S2-T06 box 4 stays open for the lead's real places run (PUB-57) and its gate entry.
+
+## OI-480 — S2-T06 box 4: a scripts test resolves its custodian import under `python -P` only through another file's path insert
+
+- TYPE: OPEN — non-blocking reader point, recorded 2026-12-04 (train S2-75).
+- OBSERVED: reader S2L2-T06N4.rr9 (MiniMax M3 through Factory Droid) approved round r3 and noted one pre-existing point outside r3's allowed edit set: `scripts/tests/test_review_place_keys.py` imports the custodian test fixtures with `importlib.import_module`, and under `python -P` that import resolves only because `scripts/tests/custodian_tests_support.py`, collected earlier, puts the repository root on `sys.path` first. A single-file `python -P` collection of the first file therefore fails, while the whole python-guards folder collects.
+- OWNER: lead 1.
+- NEEDED: a background round after train S2-75 merges makes `scripts/tests/test_review_place_keys.py` insert the repository root itself before that import, in the same shape as `scripts/tests/custodian_tests_support.py`, with a red-first single-file `python -P` collection, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
