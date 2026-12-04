@@ -128,3 +128,88 @@ def test_p_generated_oracle(plan):
         assert tuple(
             stream(Path("syn-unused"), "ar", project=lambda row: replace(row, wkb=b""))
         ) == tuple(replace(row, wkb=b"") for row in expected)
+
+
+def test_r2_duplicate_parity(tmp_path):
+    path = tmp_path / "syn.parquet"
+    write_places(path, [place_row(place_id=key) for key in ("SYN-A", "SYN-A", "SYN-B")])
+    expected = tuple(read.iter_place_file(path, "ar"))
+    assert tuple(stream(path, "ar")) == expected
+    assert [row.place_id for row in expected] == ["SYN-A", "SYN-A", "SYN-B"]
+
+
+@pytest.mark.parametrize("fault", ["schema", "missing", "file", "midstream", "decode"])
+def test_r2_second_pass_failure(tmp_path, monkeypatch, fault):
+    import duckdb
+
+    path = tmp_path / "syn.parquet"
+    rows = [place_row(place_id="SYN-A"), place_row(place_id="SYN-B")]
+    write_places(path, rows)
+    source = read._source_rows
+    calls = 0
+    original = []
+    seen = []
+    sentinel = RuntimeError("SYN interrupted source")
+
+    def changing(path, names):
+        nonlocal calls
+        calls += 1
+        try:
+            if calls == 2:
+                if fault == "file":
+                    path.write_bytes(b"SYN not parquet")
+                elif fault != "midstream":
+                    write_places(
+                        path,
+                        [place_row(place_id="" if fault == "decode" else "SYN-A")],
+                        schema_version="syn-wrong" if fault == "schema" else "2.0.0",
+                        drop=("confidence",) if fault == "missing" else (),
+                    )
+            for raw in source(path, names):
+                yield raw
+                if calls == 2 and fault == "midstream":
+                    raise sentinel
+        except Exception as exc:
+            original.append(exc)
+            raise
+
+    monkeypatch.setattr(read, "_source_rows", changing)
+    with pytest.raises(Exception) as actual:
+        for row in stream(path, "ar"):
+            seen.append(row)
+    assert type(actual.value) is PlacesError
+    assert actual.value.args == ("changed_between_passes",)
+    cause = actual.value.__cause__
+    assert isinstance(
+        cause,
+        duckdb.Error
+        if fault == "file"
+        else RuntimeError
+        if fault == "midstream"
+        else PlacesError,
+    )
+    if fault != "decode":
+        assert cause is original[-1]
+    else:
+        assert cause.args == ("place_id",)
+    assert calls == 2
+    assert len(seen) == (1 if fault == "midstream" else 0)
+
+
+@pytest.mark.parametrize("mode", ["project", "consumer"])
+def test_r2_caller_exception_propagates(tmp_path, mode):
+    path = tmp_path / "syn.parquet"
+    write_places(path, [place_row()])
+    sentinel = RuntimeError("SYN caller exception")
+
+    def project(row):
+        raise sentinel
+
+    iterator = stream(path, "ar", project=project if mode == "project" else None)
+    with pytest.raises(RuntimeError) as actual:
+        if mode == "consumer":
+            next(iterator)
+            iterator.throw(sentinel)
+        else:
+            next(iterator)
+    assert actual.value is sentinel

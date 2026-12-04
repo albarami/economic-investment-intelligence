@@ -217,3 +217,48 @@ class StreamWorld(World):
                     self.run_tool(*argv), (2, "REFUSED changed_between_passes\n")
                 )
             self.assertEqual(self.bytes(), before)
+
+    def test_r2_main_never_publishes_failed_read(self):
+        from custodian.tests.fixtures.places.invented import place_row, write_places
+
+        self.world()
+        source = read._source_rows
+        for fault in ("schema", "decode"):
+            for argv in ((), ("--check",)):
+                with self.subTest(fault=fault, argv=argv):
+                    calls = 0
+                    originals = {}
+
+                    def changing(path, names, fault=fault, originals=originals):
+                        nonlocal calls
+                        if names == read._PLACE_COLUMNS:
+                            calls += 1
+                            if calls == 2:
+                                originals[path] = path.read_bytes()
+                                write_places(
+                                    path,
+                                    [
+                                        place_row(
+                                            place_id=""
+                                            if fault == "decode"
+                                            else "SYN-A"
+                                        )
+                                    ],
+                                    schema_version="syn-wrong"
+                                    if fault == "schema"
+                                    else "2.0.0",
+                                )
+                        yield from source(path, names)
+
+                    before = self.bytes()
+                    try:
+                        with patch.object(read, "_source_rows", changing):
+                            self.assertEqual(
+                                self.run_tool(*argv),
+                                (2, "REFUSED changed_between_passes\n"),
+                            )
+                        self.assertEqual(calls, 2)
+                        self.assertEqual(self.bytes(), before)
+                    finally:
+                        for path, body in originals.items():
+                            path.write_bytes(body)

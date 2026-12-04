@@ -245,7 +245,7 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
             """
         arabic_tag arabic_tag_missing attribution_header attribution_row axis_range
         axis_swapped bad_check_date building_duplicate building_id category_header
-        category_row caveat_missing census_lineage crs decision_fields
+        category_row caveat_missing census_lineage changed_between_passes crs decision_fields
         duplicate_category duplicate_place_date duplicate_token evidence_mismatch failed_candidate
         footprint_missing frame_boundary_missing frame_refused fsq_licence_missing
         geometry_not_bytes geometry_type geometry_wkb hand_edited link_form loader
