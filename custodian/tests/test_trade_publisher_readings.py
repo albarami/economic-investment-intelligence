@@ -717,7 +717,7 @@ def _box4_ends_section(line: str) -> bool:
 
 def _box4_list_item(body: str) -> bool:
     """True when body opens a CommonMark list item."""
-    if body.startswith(("- ", "* ", "+ ")):
+    if re.match(r"[-*+](?:[ \t]|$)", body):
         return True
     digits = 0
     while digits < len(body) and body[digits] in "0123456789":
@@ -831,8 +831,12 @@ def _box4_visible_lines(text: str) -> list[str]:
     html_end: str | None = None
     indented = False
     paragraph = False
+    list_context = False
+    previous_blank = False
     for line in text.splitlines():
         blank = not line.strip(" \t")
+        follows_blank = previous_blank
+        previous_blank = blank
         body = line.lstrip(" ")
         indent = len(line) - len(body)
         if fence is not None:
@@ -852,20 +856,38 @@ def _box4_visible_lines(text: str) -> list[str]:
             visible.append("")
             continue
         indented = False
+        item = indent <= 3 and _box4_list_item(body)
+        # Deliberately retain the container until a column-zero non-item
+        # follows a blank. Hidden block contents cannot open a container.
+        if follows_blank and not blank and indent == 0 and not item:
+            list_context = False
+        list_context = list_context or item
+        if list_context and _box4_ends_section(body):
+            visible.append(body)
+            paragraph = False
+            continue
         opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
         if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
             fence = (opening.group(1)[0], len(opening.group(1)))
             visible.append("")
             paragraph = False
             continue
-        html_end = _box4_html_end(line, paragraph=paragraph)
+        html_end = _box4_html_end(line, paragraph=paragraph or list_context)
         if html_end is not None:
+            # An interrupting HTML block in a retained container has an
+            # ambiguous end here; refuse instead of masking a later heading.
+            if list_context:
+                _box4_refuse("box4_hash")
             if html_end and re.search(html_end, line, re.I):
                 html_end = None
             visible.append("")
             paragraph = False
             continue
-        if not paragraph and not blank and (indent >= 4 or line.startswith("\t")):
+        if (
+            not (paragraph or list_context)
+            and not blank
+            and (indent >= 4 or line.startswith("\t"))
+        ):
             indented = True
             visible.append("")
             continue
@@ -891,26 +913,23 @@ def _box4_heading_lines(lines: list[str]) -> list[str]:
 def _box4_section_bounds(text: str, heading: str) -> tuple[int, int, int] | None:
     """Heading line, first content line and the line where the section ends."""
     lines = _box4_heading_lines(_box4_visible_lines(text))
-    heading_line: int | None = None
-    content = 0
+    matches: list[tuple[int, int]] = []
     for index, line in enumerate(lines):
         found = _box4_heading(line)
         if found is not None and found[0] == 2 and found[1] == heading:
-            heading_line = index
-            content = index + 1
-            break
-        setext = _box4_setext_level(lines, index)
-        if (
-            setext == 2
+            matches.append((index, index + 1))
+        elif (
+            _box4_setext_level(lines, index) == 2
             and lines[index].strip() == heading
             and index + 1 < len(lines)
             and _box4_underline_level(lines[index + 1]) == 2
         ):
-            heading_line = index
-            content = index + 2
-            break
-    if heading_line is None:
+            matches.append((index, index + 2))
+    if heading == _BOX4_RETAINED_HEADING and len(matches) > 1:
+        _box4_refuse("box4_retained_section")
+    if not matches:
         return None
+    heading_line, content = matches[0]
     end = len(lines)
     for index in range(content, len(lines)):
         if _box4_ends_section(lines[index]):
@@ -983,12 +1002,12 @@ def _box4_cells(line: str) -> list[str]:
     text = line.strip()
     if text.startswith("|"):
         text = text[1:]
-    if text.endswith("|") and not _box4_escaped(text, len(text) - 1):
+    if text.endswith("|") and not text.endswith("\\|"):
         text = text[:-1]
     cells: list[str] = []
     start = 0
     for pos, char in enumerate(text):
-        if char == "|" and not _box4_escaped(text, pos):
+        if char == "|" and (pos == 0 or text[pos - 1] != "\\"):
             cells.append(text[start:pos].strip().replace("\\|", "|"))
             start = pos + 1
     cells.append(text[start:].strip().replace("\\|", "|"))
@@ -1759,6 +1778,74 @@ def _box4_round_case(case: str) -> tuple[str, str | None] | None:
     return None if record is None else _box4_cited(record)
 
 
+# Round b7: sealed list-container, table-pipe and duplicate-heading cases.
+_BOX4_LIST_CONTEXT = {
+    "N1_type7_after_list_item_hides_heading": "<invented-tag>\n## Invented other\n\n",
+    "N2_four_space_heading_after_list_item": "    ## Invented other\n",
+    "N3_blank_then_four_space_heading_in_item": "\n    ## Invented other\n",
+    "N4_blank_then_five_space_heading_in_item": "\n     ## Invented other\n",
+    "N5_continuation_then_four_space_heading": "  invented continuation\n    ## Invented other\n",
+    "N6_two_space_type7_after_list_item": "  <invented-tag>\n## Invented other\n\n",
+    "N7_blank_then_two_space_type7_in_item": "\n  <invented-tag>\n## Invented other\n\n",
+    "N8_ordered_item_then_four_space_heading": "1. invented\n    ## Invented other\n",
+    "N9_ordered_item_then_type7": "1. invented\n<invented-tag>\n## Invented other\n\n",
+    "N10_blank_then_four_space_h1_in_item": "\n    # Invented other\n",
+    "N11_star_item_then_four_space_heading": "* invented\n    ## Invented other\n",
+    "NR1_continuation_then_type7_kept_refusal": "  invented continuation\n<invented-tag>\n## Invented other\n\n",
+    "NC1_blank_then_column0_type7_control": "\n<invented-tag>\n## Invented other\n\n",
+}
+_BOX4_PIPE_RUNS = {
+    "D1_second_table_double_backslash_header": 2,
+    "D2_second_table_four_backslash_header": 4,
+    "DK1_second_table_three_backslash_header_kept": 3,
+}
+
+
+def _box4_round7_case(case: str) -> tuple[str, str | None] | None:
+    record = _box4_record()
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    retrieved = f"- Retrieved: `{_INVENTED_RETRIEVED}`"
+    retained = f"## {_BOX4_RETAINED_HEADING}"
+    if case in _BOX4_LIST_CONTEXT:
+        return _box4_cited(
+            record.replace(hash_line, _BOX4_LIST_CONTEXT[case] + hash_line)
+        )
+    if case in _BOX4_PIPE_RUNS:
+        slashes = "\\" * _BOX4_PIPE_RUNS[case]
+        return _box4_cited(
+            record + "\nField | Recorded value | Evidence " + slashes + "| note\n"
+            "---|---|---\nPer-call tier binding | Inferred 9 calls. | invented\n"
+        )
+    if case == "D3_row_double_backslash_pipe_hides_short_row":
+        return _box4_cited(
+            record
+            + "| Invented "
+            + "\\" * 2
+            + "| "
+            + _BOX4_NOT_STATED
+            + " | Inferred 9 calls. |\n"
+        )
+    if case == "DC1_evidence_cell_double_backslash_pipe":
+        return _box4_cited(
+            record.replace("invented |", "invented " + "\\" * 2 + "| note |", 1)
+        )
+    if case == "R1_nested_retained_heading_first":
+        prefix = "\n".join(
+            ("- Invented note.", "", "  " + retained, retrieved, hash_line, "", "")
+        )
+        return _box4_cited(prefix + _box4_record(body_hash=None))
+    if case == "R2_two_top_level_retained_first_with_hash":
+        return _box4_cited("\n".join((retained, retrieved, hash_line, "", "")) + record)
+    if case == "R3_two_top_level_retained_only_second_with_hash":
+        return _box4_cited("\n".join((retained, retrieved, "", "")) + record)
+    if case == "R4_nested_retained_heading_after_fields":
+        suffix = "\n".join(
+            ("", "- Invented note.", "", "  " + retained, retrieved, hash_line, "")
+        )
+        return _box4_cited(record + suffix)
+    return None
+
+
 def _box4_invented(case: str) -> tuple[str, str | None]:
     found = _box4_form_case(case)
     if found is None:
@@ -1773,6 +1860,8 @@ def _box4_invented(case: str) -> tuple[str, str | None]:
         found = _box4_table_case(case)
     if found is None:
         found = _box4_round_case(case)
+    if found is None:
+        found = _box4_round7_case(case)
     if found is None:
         raise AssertionError("box4_unknown_case")
     return found
@@ -2259,6 +2348,114 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
         pytest.param(
             "K10_fenced_fields_decoy", "box4_field_row", id="K10_fenced_fields_decoy"
         ),
+        pytest.param(
+            "N1_type7_after_list_item_hides_heading",
+            "box4_hash",
+            id="N1_type7_after_list_item_hides_heading",
+        ),
+        pytest.param(
+            "N2_four_space_heading_after_list_item",
+            "box4_hash",
+            id="N2_four_space_heading_after_list_item",
+        ),
+        pytest.param(
+            "N3_blank_then_four_space_heading_in_item",
+            "box4_hash",
+            id="N3_blank_then_four_space_heading_in_item",
+        ),
+        pytest.param(
+            "N4_blank_then_five_space_heading_in_item",
+            "box4_hash",
+            id="N4_blank_then_five_space_heading_in_item",
+        ),
+        pytest.param(
+            "N5_continuation_then_four_space_heading",
+            "box4_hash",
+            id="N5_continuation_then_four_space_heading",
+        ),
+        pytest.param(
+            "N6_two_space_type7_after_list_item",
+            "box4_hash",
+            id="N6_two_space_type7_after_list_item",
+        ),
+        pytest.param(
+            "N7_blank_then_two_space_type7_in_item",
+            "box4_hash",
+            id="N7_blank_then_two_space_type7_in_item",
+        ),
+        pytest.param(
+            "N8_ordered_item_then_four_space_heading",
+            "box4_hash",
+            id="N8_ordered_item_then_four_space_heading",
+        ),
+        pytest.param(
+            "N9_ordered_item_then_type7", "box4_hash", id="N9_ordered_item_then_type7"
+        ),
+        pytest.param(
+            "N10_blank_then_four_space_h1_in_item",
+            "box4_hash",
+            id="N10_blank_then_four_space_h1_in_item",
+        ),
+        pytest.param(
+            "N11_star_item_then_four_space_heading",
+            "box4_hash",
+            id="N11_star_item_then_four_space_heading",
+        ),
+        pytest.param(
+            "NR1_continuation_then_type7_kept_refusal",
+            "box4_hash",
+            id="NR1_continuation_then_type7_kept_refusal",
+        ),
+        pytest.param(
+            "NC1_blank_then_column0_type7_control",
+            None,
+            id="NC1_blank_then_column0_type7_control",
+        ),
+        pytest.param(
+            "D1_second_table_double_backslash_header",
+            "box4_fields_table",
+            id="D1_second_table_double_backslash_header",
+        ),
+        pytest.param(
+            "D2_second_table_four_backslash_header",
+            "box4_fields_table",
+            id="D2_second_table_four_backslash_header",
+        ),
+        pytest.param(
+            "D3_row_double_backslash_pipe_hides_short_row",
+            "box4_table_row",
+            id="D3_row_double_backslash_pipe_hides_short_row",
+        ),
+        pytest.param(
+            "DK1_second_table_three_backslash_header_kept",
+            "box4_fields_table",
+            id="DK1_second_table_three_backslash_header_kept",
+        ),
+        pytest.param(
+            "DC1_evidence_cell_double_backslash_pipe",
+            None,
+            id="DC1_evidence_cell_double_backslash_pipe",
+        ),
+        pytest.param(
+            "R1_nested_retained_heading_first",
+            "box4_retained_section",
+            id="R1_nested_retained_heading_first",
+        ),
+        pytest.param(
+            "R2_two_top_level_retained_first_with_hash",
+            "box4_retained_section",
+            id="R2_two_top_level_retained_first_with_hash",
+        ),
+        pytest.param(
+            "R3_two_top_level_retained_only_second_with_hash",
+            "box4_retained_section",
+            id="R3_two_top_level_retained_only_second_with_hash",
+        ),
+        pytest.param(
+            "R4_nested_retained_heading_after_fields",
+            "box4_retained_section",
+            id="R4_nested_retained_heading_after_fields",
+        ),
     ],
 )
 def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
@@ -2345,6 +2542,47 @@ def test_box4_generated_blocks_hide_evidence_and_end_correctly() -> None:
     with pytest.raises(AssertionError) as excinfo:
         _check_box4(*_box4_cited(indented + "\n\n" + _box4_record(body_hash=None)))
     assert str(excinfo.value) == "box4_hash"
+
+
+def test_box4_generated_list_context_and_pipe_runs() -> None:
+    """Retained containers cannot hide a section end; pipe runs stay cell text."""
+    record = _box4_record()
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    for marker in ("-", "*", "+", "1.", "1)", "123456789."):
+        for separator in (" ", "\t", ""):
+            item = marker + separator + ("invented" if separator else "")
+            for gap in ("", "\n", "  invented continuation\n"):
+                for heading in ("    # Invented end", "     ## Invented end"):
+                    changed = record.replace(
+                        hash_line, item + "\n" + gap + heading + "\n" + hash_line
+                    )
+                    with pytest.raises(AssertionError) as excinfo:
+                        _check_box4(*_box4_cited(changed))
+                    assert str(excinfo.value) == "box4_hash"
+            # Types 1 through 6 can interrupt a paragraph. Their container
+            # boundary is ambiguous to this small guard, so it refuses.
+            for opening in (
+                "<pre>",
+                "<!--",
+                "<?invented",
+                "<!INVENTED",
+                "<![CDATA[",
+                "<div>",
+            ):
+                changed = record.replace(
+                    hash_line, item + "\n" + opening + "\n" + hash_line
+                )
+                with pytest.raises(AssertionError) as excinfo:
+                    _check_box4(*_box4_cited(changed))
+                assert str(excinfo.value) == "box4_hash"
+    for run in range(1, 7):
+        for indent in range(4):
+            rows = [
+                line.replace("invented |", "invented " + "\\" * run + "| note |")
+                for line in _box4_field_lines()
+            ]
+            table = [" " * indent + line for line in _box4_table(rows)]
+            _check_box4(*_box4_cited(_box4_record(table=table)))
 
 
 def test_comtrade_partial_budgets_do_not_claim_api_tiers():
