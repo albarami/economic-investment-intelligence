@@ -872,12 +872,11 @@ def _box4_visible_lines(text: str) -> list[str]:
             visible.append("")
             paragraph = False
             continue
-        html_end = _box4_html_end(line, paragraph=paragraph or list_context)
+        # List context is not a paragraph; any HTML start there is ambiguous.
+        if list_context and _box4_html_end(line, paragraph=False) is not None:
+            _box4_refuse("box4_hash")
+        html_end = _box4_html_end(line, paragraph=paragraph)
         if html_end is not None:
-            # An interrupting HTML block in a retained container has an
-            # ambiguous end here; refuse instead of masking a later heading.
-            if list_context:
-                _box4_refuse("box4_hash")
             if html_end and re.search(html_end, line, re.I):
                 html_end = None
             visible.append("")
@@ -1846,6 +1845,35 @@ def _box4_round7_case(case: str) -> tuple[str, str | None] | None:
     return None
 
 
+# Round b8: sealed HTML starts after closed list items and plant controls.
+_BOX4_ROUND8_HASH_PREFIXES = {
+    "X1_blank_one_space_type7_hides_hash": "\n <invented-tag>\n",
+    "X3_ordered_blank_two_space_type7_hides_hash": "1. invented\n\n  <invented-tag>\n",
+    "X8_fence_closes_list_then_type7_hides_hash": "```\ninvented\n```\n<invented-tag>\n",
+    "X9_thematic_break_then_type7_hides_hash": "___\n<invented-tag>\n",
+    "X6_type6_in_item_hides_heading": "  <div>\n## Invented other\n\n",
+    "XM1_empty_dash_item_after_closed_list_then_indented_heading": "\nInvented paragraph.\n\n-\n    ## Invented other\n",
+}
+
+
+def _box4_round8_case(case: str) -> tuple[str, str | None] | None:
+    record = _box4_record()
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    retrieved = f"- Retrieved: `{_INVENTED_RETRIEVED}`"
+    if case in _BOX4_ROUND8_HASH_PREFIXES:
+        return _box4_cited(
+            record.replace(hash_line, _BOX4_ROUND8_HASH_PREFIXES[case] + hash_line)
+        )
+    if case == "X4_blank_one_space_type7_hides_date":
+        return _box4_cited(record.replace(retrieved, "\n <invented-tag>\n" + retrieved))
+    if case == "X7_second_retained_setext_after_fields":
+        suffix = "\n".join(
+            ("", _BOX4_RETAINED_HEADING, "---", retrieved, hash_line, "")
+        )
+        return _box4_cited(record + suffix)
+    return None
+
+
 def _box4_invented(case: str) -> tuple[str, str | None]:
     found = _box4_form_case(case)
     if found is None:
@@ -1862,6 +1890,8 @@ def _box4_invented(case: str) -> tuple[str, str | None]:
         found = _box4_round_case(case)
     if found is None:
         found = _box4_round7_case(case)
+    if found is None:
+        found = _box4_round8_case(case)
     if found is None:
         raise AssertionError("box4_unknown_case")
     return found
@@ -2456,6 +2486,46 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             "box4_retained_section",
             id="R4_nested_retained_heading_after_fields",
         ),
+        pytest.param(
+            "X1_blank_one_space_type7_hides_hash",
+            "box4_hash",
+            id="X1_blank_one_space_type7_hides_hash",
+        ),
+        pytest.param(
+            "X3_ordered_blank_two_space_type7_hides_hash",
+            "box4_hash",
+            id="X3_ordered_blank_two_space_type7_hides_hash",
+        ),
+        pytest.param(
+            "X4_blank_one_space_type7_hides_date",
+            "box4_hash",
+            id="X4_blank_one_space_type7_hides_date",
+        ),
+        pytest.param(
+            "X8_fence_closes_list_then_type7_hides_hash",
+            "box4_hash",
+            id="X8_fence_closes_list_then_type7_hides_hash",
+        ),
+        pytest.param(
+            "X9_thematic_break_then_type7_hides_hash",
+            "box4_hash",
+            id="X9_thematic_break_then_type7_hides_hash",
+        ),
+        pytest.param(
+            "X6_type6_in_item_hides_heading",
+            "box4_hash",
+            id="X6_type6_in_item_hides_heading",
+        ),
+        pytest.param(
+            "XM1_empty_dash_item_after_closed_list_then_indented_heading",
+            "box4_hash",
+            id="XM1_empty_dash_item_after_closed_list_then_indented_heading",
+        ),
+        pytest.param(
+            "X7_second_retained_setext_after_fields",
+            "box4_retained_section",
+            id="X7_second_retained_setext_after_fields",
+        ),
     ],
 )
 def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
@@ -2467,6 +2537,10 @@ def test_box4_guard_on_invented_texts(case: str, code: str | None) -> None:
     with pytest.raises(AssertionError) as excinfo:
         _check_box4(task, record)
     assert str(excinfo.value) == code
+
+
+def test_box4_P7_trailing_pipe_after_two_backslashes() -> None:
+    assert _box4_cells("| a | b " + "\\" * 2 + "|") == ["a", "b " + "\\|"]
 
 
 def test_box4_S4_setext_section_ends_before_whole_paragraph() -> None:
