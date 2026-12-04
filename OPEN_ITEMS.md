@@ -7955,3 +7955,30 @@ These lines record the routes that need no owner decision among the slice S2 ite
   2. In `product/tests/test_structured_address.py`, `test_stored_terms_date_preserved_even_without_hits` asserts `all(...)` over zero rows when `hits` is false, so that case asserts nothing; the zero-hit refusal is covered by the `hits=False` case of the refusal test. Cosmetic.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: a later S2-T21 round that moves the checks ahead of the store read with a test that shows no read on a refused lineage, and replaces or removes the empty-rows assertion. Close when that round is merged.
+
+## OI-461 — The void full log of the S2L2-T21B.b5 lead suite was overwritten by its retry
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:04:41 the recovery run of the S2L2-T21B.b5 full custodian suite on `aea4057c` started with the same launcher path as the void attempt of 08:21, which had been stopped at 08:49:47 after the temporary-folder exhaustion of 08:44. The launcher's truncating redirect emptied the void attempt's full log before it was preserved. Its meta, run, time and wait records are kept with their hashes.
+- CAUSE: the launcher truncates its log at start, and preserving the void log was not a precondition of the launch.
+- IMPACT: evidence of a void run only; a void run counts for nothing (ruling L-3788 item 1).
+- RESOLUTION: the second-attempt launchers write to a new folder and refuse to start if it exists, take an exclusive temporary folder that is never cleared, and preserve void logs with hashes before any start. Kept for the record.
+- OWNER: lead 2.
+
+## OI-462 — A reader generator cleared the served exhibits of a finished reader slot
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04.
+- OBSERVED: preparing the round-5 readers of S2L2-T21B, lead 2's reader generator used the finished round-4 reader slot S2L2-T21B.rr7 as its exhibit source and cleared that slot's four served exhibits.
+- IMPACT: none on a verdict: the four files are kept in lead 2's own copies with equal hashes, and the round-4 verdict is kept with the results.
+- RESOLUTION: the generator now takes its exhibits from those kept copies, never from a finished reader slot. Kept for the record.
+- OWNER: lead 2.
+
+## OI-463 — S2-T21 box 1 part B round 5: three evidence notes of the read S2L2-T21B.rr9
+
+- TYPE: OPEN — non-blocking evidence-hygiene notes of S2L2-T21B.rr9 (Moonshot through Droid), which APPROVED `aea4057c` on 2026-12-04 together with S2L2-T21B.rr8 (Google through Droid); accepted with no change.
+- OBSERVED:
+  1. The builder's frozen-unchanged log is empty.
+  2. The planted-regression restorations state a `cmp` exit 0 without a kept log of that comparison.
+  3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
