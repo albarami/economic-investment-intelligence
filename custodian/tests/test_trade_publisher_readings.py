@@ -757,13 +757,24 @@ GRAVITY_DOC_FACTS = (
 )
 GRAVITY_FIELD_STATES = (
     ("HS revision", "Inferred"),
-    ("Country key (scheme and the Qatar row)", "publisher words; Observed"),
+    ("Country key (scheme and the Qatar row)", "Observed"),
     ("Units of each released measure", "publisher words; Observed"),
     ("Missing coverage", "publisher words; Observed; no token named"),
 )
+GRAVITY_ITEM_LETTERS = {
+    "HS revision": "a",
+    "Country key (scheme and the Qatar row)": "b",
+    "Units of each released measure": "c",
+    "Missing coverage": "d",
+}
 GRAVITY_ANCHORS = {
     "HS revision": ("section 8.3",),
-    "Country key (scheme and the Qatar row)": ("`_o`/`_d`",),
+    "Country key (scheme and the Qatar row)": (
+        "`_o`/`_d`",
+        "section 1",
+        "section 3",
+        "L-3813",
+    ),
     "Units of each released measure": (
         "section 4.2",
         "section 4.4.4",
@@ -820,6 +831,46 @@ def anchor_present(text: str, anchor: str) -> bool:
         return True
 
 
+def stated_mark_parts(stated: str) -> tuple[tuple[str, str], ...]:
+    """Split a stated cell at each mark head, keeping the head with its part."""
+    heads = ("Publisher words: ", "Observed: ", "Inferred: ")
+    found: list[tuple[int, str]] = []
+    for head in heads:
+        remainder = stated
+        skipped = len("")
+        while head in remainder:
+            index = remainder.find(head)
+            found.append((skipped + index, head.removesuffix(": ")))
+            step = index + len(head)
+            skipped += step
+            remainder = remainder[step:]
+    ordered = tuple(sorted(found))
+    if not ordered:
+        return ()
+    one = len(("",))
+    ends = (*(index for index, _mark in ordered[one:]), len(stated))
+    return tuple(
+        (mark, stated[index:end])
+        for (index, mark), end in zip(ordered, ends, strict=True)
+    )
+
+
+def claim_map_rows(document: str) -> tuple[tuple[str, str, str], ...]:
+    """Return claim, kind and the full line for each claim-map data row."""
+    _head, section = document.split("## Claim map", maxsplit=len(("",)))
+    section, _tail = section.split("\n## ", maxsplit=len(("",)))
+    rows: list[tuple[str, str, str]] = []
+    for line in section.splitlines():
+        if not line.startswith("| ") or line.startswith("| Claim "):
+            continue
+        if line.startswith("|---"):
+            continue
+        cells = [cell.strip() for cell in line.split("|")]
+        _empty, claim, kind, _evidence, *_rest = cells
+        rows.append((claim, kind, line))
+    return tuple(rows)
+
+
 def check_gravity_page_fact_values(record: dict[str, Any]) -> None:
     """Documentation-page values stay inside their sentences."""
     page = next(
@@ -833,7 +884,9 @@ def check_gravity_page_fact_values(record: dict[str, Any]) -> None:
     for fact in record["facts"].values():
         assert GRAVITY_PARAPHRASE not in fact["value"]
     for bullet in record["pending"]:
-        assert GRAVITY_PARAPHRASE not in bullet
+        assert GRAVITY_PARAPHRASE not in bullet, (
+            "pending text holds the unit paraphrase"
+        )
 
 
 def gravity_documentation_sentences(record: dict[str, Any]) -> tuple[str, ...]:
@@ -936,3 +989,90 @@ def test_gravity_pending_bullet_names_inferred_and_observed() -> None:
     assert "Inferred" in bullet
     assert "Observed" in bullet
     assert "names no missing-cell token" in bullet
+
+
+def test_gravity_marked_parts_name_their_ruling_letter() -> None:
+    """Each field-comparison mark-led part names its own L-3627 item 2 letter."""
+    rows = gravity_field_rows(FIELD_COMPARISON.read_text())
+    lacking: list[str] = []
+    country_heads: tuple[str, ...] = ()
+    country_stated = ""
+    for row in rows:
+        letter = GRAVITY_ITEM_LETTERS[row.field]
+        citation = f"L-3627 item 2 ({letter})"
+        parts = stated_mark_parts(row.stated)
+        for mark, text in parts:
+            if citation not in text:
+                lacking.append(f"{row.field} / {mark}")
+        if row.field == "Country key (scheme and the Qatar row)":
+            country_heads = tuple(mark for mark, _text in parts)
+            country_stated = row.stated
+    problems: list[str] = []
+    if lacking:
+        problems.append("parts lack their letter: " + "; ".join(lacking))
+    if country_heads != ("Observed",):
+        problems.append("country-key heads are " + ", ".join(country_heads))
+    if "L-3813" not in country_stated:
+        problems.append("country-key lacks L-3813")
+    assert problems == []
+
+
+def test_gravity_country_key_is_observed_in_prose_and_claim_map() -> None:
+    """Scheme and construction claims stay Observed, with no publisher-words mark."""
+    document = FIELD_COMPARISON.read_text()
+    item = next(
+        line
+        for line in document.splitlines()
+        if line.startswith("2. Gravity, country key.")
+    )
+    result = next(
+        line
+        for line in document.splitlines()
+        if line.startswith("- Gravity, country key:")
+    )
+    named = [
+        (claim, kind, line)
+        for claim, kind, line in claim_map_rows(document)
+        if "country_id_scheme" in claim or "country_id_construction" in claim
+    ]
+    problems: list[str] = []
+    for label, text in (("section 3 item 2", item), ("result", result)):
+        if "L-3813" not in text:
+            problems.append(f"{label} lacks L-3813")
+        if "L-3627 item 2 (b)" not in text:
+            problems.append(f"{label} lacks L-3627 item 2 (b)")
+        if "publisher words" in text.lower():
+            problems.append(f"{label} says publisher words")
+    expected_prefixes = (
+        "Fact country_id_scheme quotes",
+        "Fact country_id_construction quotes",
+        "Section 3 item 2: fact country_id_scheme quotes",
+        "Section 3 item 2, construction half:",
+    )
+    claims = tuple(claim for claim, _kind, _line in named)
+    for prefix in expected_prefixes:
+        if not any(claim.startswith(prefix) for claim in claims):
+            problems.append("missing claim " + prefix)
+    for claim, kind, line in named:
+        if kind != "Observed":
+            problems.append(f"kind {kind} for {claim}")
+        if "L-3813" not in line:
+            problems.append(f"no L-3813 in {claim}")
+        if "L-3627 item 2 (b)" not in line:
+            problems.append(f"no L-3627 item 2 (b) in {claim}")
+        if "publisher words" in line.lower():
+            problems.append(f"publisher words in {claim}")
+    assert problems == []
+
+
+def test_gravity_pending_text_rejects_the_unit_paraphrase() -> None:
+    """Pending text alone refuses the unit paraphrase; facts stay the record's."""
+    record = readings()["sources"]["cepii_gravity"]
+    control = deepcopy(record)
+    check_gravity_page_fact_values(control)
+    planted = deepcopy(record)
+    first, *rest = planted["pending"]
+    planted["pending"] = [first + " current " + GRAVITY_PARAPHRASE, *rest]
+    assert planted["facts"] == record["facts"]
+    with pytest.raises(AssertionError, match="pending text holds the unit paraphrase"):
+        check_gravity_page_fact_values(planted)
