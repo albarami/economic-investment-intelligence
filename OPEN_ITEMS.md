@@ -7815,3 +7815,51 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## S2L2-T06N4.r1 — full custodian check pending after worker time limit
+
+- OPEN (2026-12-04): the streaming-reader candidate on base `7ea7c4fca59eee34b4add3a170de89726d39ee67` completed focused tests, places tests, required plants and static checks. Its full `uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q` remained unfinished within the brief one-hour budget; the worker stopped only its native checker execution, session exit 130, with no complete suite result or counts. Evidence: `.overnight/OUT/full-suite-interruption.json` and `check-custodian.log`. Owner: lead 2. Close only after the same full command completes on the candidate with its real result and the required other-maker review; allow a longer run rather than altering any gate. S2-T06 box 4 stays open for the later approved lead-shell rerun under L-3743 item 4.
+
+
+## S2L2-T06N4.r2 — accepted stream exposure limit and closed-reason inventory
+
+- ACCEPTED LIMIT (2026-12-04), rr4 observation 1 under spec section 1 E: pass two yields before its final count/digest comparison, so a caller that publishes incrementally could emit rows from a changed file. The review tool is safe for this limit because `load_inputs` consumes the reader fully before it publishes anything. Separate stream invocations are not an atomic snapshot; no receipt-recheck change is made in this round.
+- Spec B.1 and B.2 applied: `changed_between_passes` is in the `PlacesError` named-reason set; the inventory row is omitted because it would change the approved payload hash pinned by `test_refusal_inventory_matches_approved_payload`. That existing test, its pin and the fixture stay unchanged. The reader is used only by the review tool, never by assembly stages. PL7 has no existing observer: all 1455 assembly-refusal tests pass with the word removed and with it restored (both exit 0, cmp 0); the focused and places suites also pass with the word present. B.3 was not triggered. Evidence: `.overnight/OUT/r2/PL7-red.log`, `PL7-green.log`, `focused-final.log`, `places-final.log` and their JSON receipts. A future inventory change needs a separately approved payload update.
+- Owner: lead 2 for the later committed-candidate full check and different-maker reviews. This entry closes no r1 item, changes no task box and claims no real-input result.
+
+- CLOSED (2026-12-04, train S2-73), S2L2-T06N4.r1 full custodian check: the same full command completed on the committed candidate `05227cd4`, which carries r1 and r2, with exit 0, 22326 passed and 4 subtests passed (lead 2's run, admitted under ruling L-3852 item 1), and two readers of other makers approved it (S2L2-T06N4.rr7, MiniMax; S2L2-T06N4.rr8, Moonshot). S2-T06 box 4 stays open for the lead's real places run.
+
+## OI-473 — Random failure: the GIS service deadline test
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-73).
+- OBSERVED: `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer` failed with Hypothesis `DeadlineExceeded` (over its 200 ms deadline) in three runs on 2026-12-04, none touching that test: the lead's whole test of the S2-T26 box 3 merge result (235.76 ms, with four whole tests running); the hosted `custodian-4` leg of pull request 249 (train S2-71, head `ff01cf95`); and lead 2's full custodian suite on `caf1cd9b` (253.33 ms, then 198.18 ms on its replay). The subject of the test is its error code, not its speed.
+- OWNER: lead 1.
+- NEEDED: the root fix of round S2-FLAKEGIS (`deadline=None` on that test's settings, example count unchanged) merges with its S2-T26 box 3 entry. A green rerun does not close this item; it closes when that fix is on main and no repeat is seen. NEEDED BY: the slice S2 gate.
+
+## OI-474 — S2-FLAKEGIS: non-blocking reader notes on the guard of file-fixture tests
+
+- TYPE: OPEN — non-blocking reader notes under ruling L-3851, recorded 2026-12-04 (train S2-73).
+- OBSERVED: reader S2-FLAKEGIS.b2.rv2x (OpenAI GPT-6 Astra through Codex) approved with three notes. (B1) `_takes_file_fixture` in `scripts/tests/test_test_bootstrap.py` does not read `args.vararg` or `args.kwarg`, so its rule (b) does not see a test that takes `*tmp_path` or `**tmp_path`; pytest never injects a fixture through these, so no real test reaches this case. (N1) The record's "not seen" wording overstates what is unseen. (N2) The PROGRESS addendum lacks the words "captured only".
+- OWNER: lead 1.
+- NEEDED: a background round after the S2-T26 box 3 entry merges adds `vararg` and `kwarg` to the guard with red-first cases and their `deadline=None` controls, and fixes N1 and N2 in an appended correction, read by a maker other than the builder's. NEEDED BY: 2026-12-05 12:00 Qatar.
+
+## OI-475 — Random failure: shard timeout in the first merge-result whole test of train S2-69
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-73).
+- OBSERVED: the lead's first, unstacked merge-result whole test of train S2-69 (head `13e29e929635874f382322ae4cc40c9182f78ba3`, seed 1528788297) exited 1 at 15:44 Qatar after 9320 s, because shard `python-custodian-5` reached its 1800 s timeout; several whole tests shared the machine. The stacked whole test of the moved head is a separate run and is watched for the same shard.
+- OWNER: lead 1.
+- NEEDED: the shard's duration under load is measured against its timeout on the next whole tests; a repeat is debugged, not rerun. A green rerun does not close this item. NEEDED BY: the slice S2 gate.
+
+- FOLLOW-UP (2026-12-04, train S2-73), OI-472: the intake whole test named there is the lead's run WT-T25ATL6b; its diagnosis is in the lead's evidence file `WT-T25ATL6b-HOOKS-DIAG.md`. The class fix, the clone equipping step adding `.overnight/` to the clone's exclude file before any run, stays owed by lead 1; this line closes nothing.
+
+## S2-T10 second-lead dispositions (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. REMAINING (1): the gate lead's append of the dated disposition and pointer to the final S2 gate record, confirmed by a reader of another maker. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, **PO-S2-R8D-02 — winning dated closure pointer and superseding correction (2026-11-24, records only)**, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The remaining clause stays with the gate lead.
+- PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The two remaining clauses stay with the original lead.
+- PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+
+## S2-T10 gate-lead records (2026-12-04)
+
+- PO-S2-R8D-02 — 2026-12-04. The gate lead's dated disposition and pointer are appended to the S2 gate record: PROGRESS.md **Addition to the slice S2 gate record — 2026-12-04: S2-T10 records, PO-S2-R8D-02 pointer and PO-S2-51 (no box ticked)**. The item closes when a reader of another maker confirms that line. L6's separate verification of the bound local sign-off stays with the original lead.
+- PO-S2-51 — 2026-12-04. Supersedes the second lead's REMAINING (2) for this item only. The audited-commit clause is settled by the gate lead's reading of the retained E8 log: `test_pinned_c1` PASSED. Source and unit are bound by document 07 **C1 Licence density and location quotient**, **Inputs**. The census-exclusion phrase of R8 is not a clause of the NEEDED line and no held request states it: out of scope under REV-42. CLOSED on its NEEDED clauses once a reader of a maker other than this line's writer confirms it. See the same PROGRESS.md addition.
