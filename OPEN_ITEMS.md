@@ -7746,6 +7746,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - Status: OPEN. Raised by the independent review of S2-T29 criterion 16 on 2026-12-02.
 - Finding: `match_register` and `double_space_only` in `custodian/src/eii_custodian/publicdata/fetch/award_checks.py` each construct the same registration-to-names index. The reader classified the duplication as non-blocking for the matching method.
 - Close when: a reviewed change extracts the common index and both callers use it. Preserve the handling of empty and ambiguous registration numbers, the name-consistency check, the unmatched counts and the double-space-only diagnostic. Run the existing matching and diagnostic tests and record their results.
+- FOLLOW-UP (2026-12-04): on branch s2l2/t29n16-shared-index, registration_index in fetch/award_checks.py builds the registration-to-names index once and match_register and double_space_only each call it; outputs unchanged (a property test against the base bodies, and the eight matching and diagnostic test files rerun with equal pass counts, given in the commit body). It stays open until a reader of another maker reads the change.
 
 ## OI-436 — Watch the hosted bubblewrap install hang
 
