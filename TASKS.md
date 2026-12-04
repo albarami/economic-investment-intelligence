@@ -2674,3 +2674,5 @@ Candidate loader refusals for an empty company table and a current source withou
 ## S2-T49 evidence update — S2-REGNONEMPTY.b1a (2026-11-28)
 
 Continuation preserves the b1 candidate exactly. The lead corrected the orchestration exclusion; the unchanged document check passes. Focused tests pass (283); broader register/assembly/completeness tests pass (8572, 12375 deselected); static and tree checks pass. Original red-first and plant evidence still covers unchanged code/test bytes. See PROGRESS.md **S2-REGNONEMPTY.b1a**. Different-maker review and existing release/gate obligations remain pending; no box is ticked.
+
+- S2L2-T29N19.b1r6 blocked correction (2026-12-04): round-5 readers found the v1 obstacle reason still regresses. Before production edits, required school no-pin absence cases refused at the mandatory pin guard (certificate_chain_incomplete), so the round stopped for lead clarification; see PROGRESS.md, **S2L2-T29N19.b1r6 — school no-pin acceptance conflict**. No box tick, live acquisition, completed fix or approval claimed. L-3661 b2 and merge obligations remain open.

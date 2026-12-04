@@ -192,3 +192,113 @@ def test_non_school_absence_preserves_transport_reason(
         assert record["capture_route"] == "tried_absent"
     else:
         assert "capture_route" not in record
+
+
+@pytest.mark.parametrize("school", [False, True], ids=["non_school", "school"])
+@pytest.mark.parametrize("body", [b"paywall", b"robot check"])
+@pytest.mark.parametrize("with_pin", [True, False])
+def test_v1_obstacle_absence_keeps_unavailable(
+    tmp_path, monkeypatch, school, body, with_pin
+):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
+    if school:
+        row = replace(row, source_id="schools_private_directory")
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_records.load_capture", missing
+    )
+    with pytest.raises(PageError) as raised:
+        fetch_page(
+            row,
+            lambda url: Response(url, body, (), status=200),
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p if with_pin else None,
+        )
+    assert str(raised.value) == "unavailable"
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unavailable"
+    assert bool(calls) is with_pin
+    if with_pin:
+        assert record["capture_route"] == "tried_absent"
+    else:
+        assert "capture_route" not in record
+
+
+@pytest.mark.parametrize("with_pin", [True, False])
+def test_v1_school_transport_absence_keeps_access_failed(tmp_path, monkeypatch, with_pin):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
+    row = replace(row, source_id="schools_private_directory")
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_records.load_capture", missing
+    )
+
+    def unreachable(url):
+        raise TransportFault("unreachable", url)
+
+    with pytest.raises(PageError) as raised:
+        fetch_page(
+            row,
+            unreachable,
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p if with_pin else None,
+        )
+    assert str(raised.value) == "access_failed"
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "access_failed"
+    assert bool(calls) is with_pin
+    if with_pin:
+        assert record["capture_route"] == "tried_absent"
+    else:
+        assert "capture_route" not in record
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_pinned_credentials_never_load_capture(tmp_path, monkeypatch, version):
+    from unittest.mock import patch
+
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, version, False)
+    if version == 2:
+        from custodian.tests.test_s2_t29_live_shapes import embedded
+
+        dec, _, _ = embedded()
+        dec["pins"] = [{"host": p.host}]
+        row = entry(dec)
+    target = (
+        "eii_custodian.publicdata.fetch.page_records.load_capture"
+        if version == 1
+        else "eii_custodian.publicdata.fetch.certificate_pins.load_capture"
+    )
+    with patch(target, return_value=None) as load:
+        with pytest.raises(PageError) as raised:
+            fetch_page(
+                row,
+                lambda url: Response(url, b"sign in", (), status=200),
+                tmp_path,
+                lambda: STAMP,
+                lambda _: None,
+                declaration=dec,
+                pin=p,
+            )
+        load.assert_not_called()
+    assert str(raised.value) == "unavailable"
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unavailable"
+    assert record["owner_choice"] == "setup_or_spend"
+    assert "capture_route" not in record
