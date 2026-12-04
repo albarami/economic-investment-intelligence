@@ -341,3 +341,108 @@ def test_v1_school_missing_pin_refuses_before_transport(tmp_path, monkeypatch):
     send.assert_not_called()
     lookup.assert_not_called()
     assert not (tmp_path / row.key / "failures").exists()
+
+
+@pytest.mark.parametrize("body", [b"paywall", b"robot check"])
+def test_v2_school_obstacle_absence_keeps_unavailable(tmp_path, monkeypatch, body):
+    row, dec, p, _ = prepared_school_absence(tmp_path, monkeypatch, 2)
+    row = replace(row, source_id="schools_private_directory")
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(certs, "load_capture", missing)
+    with pytest.raises(PageError) as raised:
+        fetch_page(
+            row,
+            lambda url: Response(url, body, (), status=200),
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p,
+        )
+    assert str(raised.value) == "unavailable"
+    assert len(calls) == 1
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unavailable"
+    assert record["capture_route"] == "tried_absent"
+
+
+def test_v2_school_transport_absence_keeps_access_failed(tmp_path, monkeypatch):
+    row, dec, p, _ = prepared_school_absence(tmp_path, monkeypatch, 2)
+    row = replace(row, source_id="schools_private_directory")
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(certs, "load_capture", missing)
+
+    def unreachable(url):
+        raise TransportFault("unreachable", url)
+
+    with pytest.raises(PageError) as raised:
+        fetch_page(
+            row,
+            unreachable,
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p,
+        )
+    assert str(raised.value) == "access_failed"
+    assert len(calls) == 1
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "access_failed"
+    assert record["capture_route"] == "tried_absent"
+
+
+@pytest.mark.parametrize(
+    ("body", "reason"),
+    [
+        (b"paywall", "unavailable"),
+        (b"robot check", "unavailable"),
+        (None, "access_failed"),
+    ],
+)
+def test_school_absence_reason_and_route_parity(tmp_path, monkeypatch, body, reason):
+    outcomes = []
+    for version in (1, 2):
+        row, dec, p, _ = prepared_school_absence(tmp_path, monkeypatch, version)
+        row = replace(row, source_id="schools_private_directory")
+
+        def send(url):
+            if body is None:
+                raise TransportFault("unreachable", url)
+            return Response(url, body, (), status=200)
+
+        with pytest.raises(PageError) as raised:
+            fetch_page(
+                row,
+                send,
+                tmp_path / f"v{version}",
+                lambda: STAMP,
+                lambda _: None,
+                declaration=dec,
+                pin=p,
+            )
+        assert str(raised.value) == reason
+        record = failure_record(tmp_path / f"v{version}", row)
+        outcomes.append((str(raised.value), record["capture_route"]))
+    assert outcomes == [(reason, "tried_absent"), (reason, "tried_absent")]
+
+
+def prepared_school_absence(tmp_path, monkeypatch, version):
+    row, dec, p, body = prepared(tmp_path, monkeypatch, version, False)
+    if version == 2:
+        from custodian.tests.test_s2_t29_live_acquire import school
+
+        dec, _ = school()
+        dec["pins"] = [{"host": p.host}]
+        row = entry(dec, "schools_private_directory")
+    return row, dec, p, body

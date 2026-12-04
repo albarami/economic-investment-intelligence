@@ -295,7 +295,7 @@ def fetch(
                 )
                 if capture is None:
                     absent = ShapeError(
-                        reason or "access_failed"
+                        ("unavailable" if obstacle_reason else "access_failed")
                         if entry.source_id == "schools_private_directory"
                         else "unavailable"
                         if obstacle_reason
