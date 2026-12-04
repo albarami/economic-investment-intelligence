@@ -58631,3 +58631,38 @@ Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, an
     - REV-42 line: the census-exclusion phrase is not a clause of the NEEDED line of OPEN_ITEMS.md **PO-S2-51 — Card C1: its two unprinted denominators and its data test**, and no held request states such a scope (the recon's PO-S2-51 rows found it in no other file). It is out of scope for this item. If a census-exclusion scope is later requested, the R8 round's writer states it as a new item, checked by a reader of another maker.
     - The original lead's disposition of this item, with the same REV-42 line, was read on 2026-12-04 by a blind reader of another maker (MiniMax), which accepted the row (lead ruling L-3850).
   - PO-S2-51 is therefore CLOSED on its NEEDED clauses, (1) and (2) met and (3) NOT VALID under **S2-D113 fx1 — carries of decision 0113 (2026-11-25)**, with the R8 phrase out of scope under REV-42. This line holds once a reader of a maker other than its writer confirms it.
+
+## Train S2-73b — 2026-12-04: S2-T10 records (PO-S2-R8D-02 and PO-S2-51), train S2-73 re-formed without the S2-T06 box 4 repair
+
+| | |
+|---|---|
+| Date | 2026-12-04 (Qatar) |
+| Base | main `65c174e5d53d4b046570f66ca7c80a996f374de8` (pull request 247) |
+| Member | branch `s2l1/t10-records-b1`, approved tip `1e12e5d44554dbc3e4f05492c55cbb4cab4460b2` on main `65c174e5`, five commits, records only |
+| Joined by | lead 1 (Anthropic) |
+| Replaces | train S2-73 (pull request 252, head `f58e9ea1`), superseded; its member S2L2-T06N4 left the train (see the row "Train S2-73 superseded") |
+| Merge order | after trains S2-67 to S2-72 (pull requests 245, 246, 250, 248, 251 and 249); this train then moves onto the new main under decision 0039 |
+
+| Pick on this branch | Source commit | Same change as | Round | Writer |
+|---|---|---|---|---|
+| `75ec47240e2ee9710686542409a858be964af750` | `617ccf29` | `44069dc8` (`git patch-id --stable` equal) | S2L2-T10CL.b1, second-lead dispositions | xAI Grok through Cursor |
+| `4434256cb9d913e6405c841377f991bcf874d35e` | `1700acfc` | `d649af4b` (patch identity equal) | S2L2-T10CL.b2, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `44f6f158eac3133535f864f1b045934c30f5276c` | `e6809c43` | `4b091d9d` (patch identity equal) | S2L2-T10CL.b3, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `edf9604e619db90aa1569b88fbb6f7ba52c79b5f` | `a4d20dd8` | `fc3b2f86` (patch identity equal) and `63c79f4e` (same added lines) | S2-T10 box 1, OI-286 hosted merge-check record of pull request 89 | lead 1 (Anthropic) |
+| `814df027c17d68774568e6d6ea3d4eb6399e2e66` | `1e12e5d4` | itself | S2-T10 gate-lead records, PO-S2-R8D-02 pointer and PO-S2-51 superseding line | lead 1 (Anthropic) |
+
+| Read | Maker | Candidate | Verdict |
+|---|---|---|---|
+| S2L2-T10CL.rv5 | Moonshot Kimi K3.1 Pro through Abacus | `4b091d9d` (rounds b1 to b3) | APPROVED, one non-blocking note: `docs/gate/S2-T10-RECON-2026-12-04.md` ends with one extra blank line |
+| S2L2-T10CL.rv7 | MiniMax M3 through Factory Droid | `4b091d9d` (rounds b1 to b3) | APPROVED, no finding |
+| S2-T10L1.rv3m | MiniMax M3 through Factory Droid | `63c79f4e` (the OI-286 record) | APPROVED; the record confirmed by a maker other than its writer |
+| S2-T10REC.b1.rv1p | MiniMax M3 through Factory Droid | `1e12e5d4` (the gate-lead records commit) | APPROVED at 17:50:16 on 4 Dec, no finding; manifest echo exact |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-04 | Train join identity | `train/s2-73b` is based on main `65c174e5`, the base of the approved tip. The five picks carry the `-x` trailer, keep their original file lists and applied without conflict; each pick's patch identity (`git patch-id --stable`) equals its source's, and per file its added and removed lines (`-U0`) equal the source's: 8 file changes SAME and 0 DIFF. Before this records commit the branch tree equals the tree of the approved tip `1e12e5d4` (`1569fb04`), so all three member files are blob-identical to the tip; the net change of each over the train range equals its approved range. No difference was forced by the join. | lead |
+| 2026-12-04 | Box status | No box is ticked. S2-T10 boxes 1 and 2 stay open until their remaining items are closed. | lead |
+| 2026-12-04 | Reader note | The extra blank line at the end of `docs/gate/S2-T10-RECON-2026-12-04.md` (S2L2-T10CL.rv5, non-blocking) is joined unchanged with the approved bytes; the one-byte fix goes with the next records change of that file. | lead |
+| 2026-12-04 | Train S2-73 superseded | Train S2-73 (pull request 252) joined S2L2-T06N4.r1 and r2 (approved tip `05227cd4`) and this member. Its hosted checks on head `f58e9ea1` failed at test collection in six jobs (the five `python-custodian` suite legs and the sandbox proof): `custodian/tests/test_places_stream_tool.py` imports `scripts.tests.test_review_place_keys`, and `scripts` is not an importable package there (`ModuleNotFoundError`). That file is blob-identical to the approved tip `05227cd4`, so the defect is the member's own. By the lead's ruling the S2-T06 box 4 repair left the train and returns to lead 2 for a fix round; pull request 252 is superseded by this train and is neither merged nor reused. Its confirmer TRAIN-S2-73.cf1 never started (its waiter exited on a memory admission refusal before any claim, and the advisor withdrew its MATCH): NOT STARTED, withdrawn, not a counted read. This train gets its own confirmer. | lead |
+| 2026-12-04 | Open items | OI-473 (the GIS service deadline random failure and its recurrences, rule 39), OI-474 (the FLAKEGIS round's non-blocking reader notes, ruling L-3851), OI-475 (the shard timeout of the first merge-result whole test of train S2-69, rule 39), one follow-up line under OI-472 and one dated line routing the S2-T06 box 4 repair back to lead 2. | lead |
+| 2026-12-04 | Train S2-69 confirmer notes (appended correction) | TRAIN-S2-69.cf1b (Moonshot through Devin) APPROVED the moved head `eb4933ef` of train S2-69 with two non-blocking records notes, answered here; no earlier row is edited. (N1) Train S2-69, row "S2-T35 box 1, decision 0153": the reads also include S2-H2REC.cf3 (OpenAI GPT-6 Astra through Codex, blind), APPROVED `4d5ad4d7` on 2026-12-04 at 14:39 Qatar. (N2) Train S2-69, row "Train join identity": the sentence on the five blob-identical file entries describes the last pick; the records commit of that train itself adds one `TASKS.md` line. | lead |
