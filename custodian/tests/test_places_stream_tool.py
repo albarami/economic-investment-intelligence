@@ -7,7 +7,7 @@ import sys
 from collections.abc import Mapping
 from unittest.mock import patch
 
-from scripts.tests.test_review_place_keys import (
+from test_review_place_keys import (
     BOUNDARY,
     FLAGSHIP,
     GAZETTEER,
