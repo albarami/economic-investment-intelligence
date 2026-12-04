@@ -44,7 +44,7 @@ This operation must use each contributing source key, not an arbitrary receipt.
 | Source key / existing family selector | Release table | Visitor consumer showing credit | Exact missing call and HEAD evidence |
 |---|---|---|---|
 | `gis_address` | `pub_address_point` | none | Mount a structured-address result credit in `web/src/app/App.tsx:2`, render credit from the selected address source, and supply its actual terms date. `StoredAddressSearch.search`, `product/src/eii_product/api/address_search.py:194`, accepts publisher/basis/terms words but excludes `terms_read_on`; `AddressRow` defaults that date to `pending` at :70; `structured` returns JSON at :238, not a rendered credit. Writer binding: `custodian/src/eii_custodian/publicdata/assembly_layers.py:75` and :115. |
-| `gis_parcels` | `pub_parcel` | none | Read this table's lineage and render credit in the mounted source component; parser/table binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:79`, write at :115. No reader for this table is registered by `product/src/eii_product/api/app.py:22`. |
+| `gis_parcels` | `pub_parcel` | none | Read this table's lineage and render credit in the mounted source component; parser/table binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:79`, write at :115. No reader for this table is registered by `product/src/eii_product/api/app.py:22`; missing mounted consumer at `web/src/app/App.tsx:2`. |
 | `gis_zoning` | `pub_zoning` | none | Read this table's lineage and render credit; binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:80`, write at :115; missing mounted consumer at `web/src/app/App.tsx:2`. |
 | `gis_rail` | `pub_rail_plan` | none | Read this table's lineage and render credit; binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:81`, write at :115; missing mounted consumer at `web/src/app/App.tsx:2`. |
 | `gis_phcc` | `pub_health_centre` | none | Read this table's lineage and render credit; binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:82`, write at :115; missing mounted consumer at `web/src/app/App.tsx:2`. |
@@ -95,8 +95,10 @@ make `web/src/app/App.tsx:2` render a credit. The change at this HEAD relative
 to the card's main baseline is lineage evidence in
 `custodian/tests/test_assembly_layers.py:172` (seven GIS branches, assertions
 at :198) and `custodian/tests/test_s2_t19_family_tables.py:282` (ten families,
-assertions at :307). `git diff 7945b16b HEAD --stat` contains only those two
-test files. There is no production display change to cite.
+assertions at :307). The change covers those two base test files,
+`custodian/tests/test_assembly_layers.py` and
+`custodian/tests/test_s2_t19_family_tables.py`, and this note,
+`docs/gate/S2-T21-1-CREDIT-TRACE.md`. There is no production display change to cite.
 
 ## Remaining change and limits
 

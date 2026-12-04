@@ -7759,6 +7759,8 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FINDING: the scope line of `docs/gate/S2-T21-1-CREDIT-TRACE.md` says the change holds only the two test files of its base, while the change also holds the note itself.
 - OWNER: the lead. Due with the next S2 records change.
 - CLOSE WHEN: the scope line names the two test files of the base and the note itself, read by a maker other than the writer.
+- FOLLOW-UP (2026-12-04): on branch `s2l2/t10-oi437-438-b1`, the scope line now names the two base test files and the note itself. OI-437 stays open until a different maker reads the change.
+- CLOSED (2026-12-04, train S2-64, the lead), OI-437: its CLOSE WHEN is met. The scope line of `docs/gate/S2-T21-1-CREDIT-TRACE.md` names the two base test files and the note itself in commit `b14ab84e` of branch `s2l2/t10-oi437-438-b1` (builder OpenAI through Codex). Two readers of other makers each read that exact commit in review mode, and both returned APPROVED with no finding: xAI grok-4.7-high through Cursor (job S2L2-T10OI437.rr3) and Google gemini-3.1-pro-preview through Droid (job S2L2-T10OI437.rr4). See PROGRESS.md, **Train S2-64**.
 
 ## OI-438 — S2-T21 credit trace: the parcels row should name its missing mounted consumer
 
@@ -7766,6 +7768,8 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FINDING: the `gis_parcels` row of `docs/gate/S2-T21-1-CREDIT-TRACE.md` should name its missing mounted consumer in the web application entry, as the other rows do.
 - OWNER: the lead. Due with the next S2 records change.
 - CLOSE WHEN: the row names the missing mounted consumer, read by a maker other than the writer.
+- FOLLOW-UP (2026-12-04): on branch `s2l2/t10-oi437-438-b1`, the `gis_parcels` row now names the missing mounted consumer at `web/src/app/App.tsx:2`. OI-438 stays open until a different maker reads the change.
+- CLOSED (2026-12-04, train S2-64, the lead), OI-438: its CLOSE WHEN is met. In commit `b14ab84e`, the `gis_parcels` row names the missing mounted consumer at `web/src/app/App.tsx:2`, in the same form as the neighbouring rows. The same two review-mode reads approved it with no finding: S2L2-T10OI437.rr3 (xAI through Cursor) and S2L2-T10OI437.rr4 (Google through Droid). See PROGRESS.md, **Train S2-64**.
 
 ## OI-439 — Seven test notes on the decision 0149 completeness check
 
