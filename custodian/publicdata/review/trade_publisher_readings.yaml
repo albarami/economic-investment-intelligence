@@ -519,6 +519,61 @@ sources:
       body_sha256: ba986b7b6818cfa0bfc794f09e7a129760fbbbaf53ce4e44112393890b34a8b3
       reading: http_error
       sentences: []
+    - id: wdi_api_source_r1204
+      url: https://api.worldbank.org/v2/sources/2?format=json
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 7196c4bf58e63a75c4576fef063b0fd96cba99c118f9c112dadc4afbbd2a0476
+      reading: read
+      sentences:
+      - '"lastupdated":"2026-11-11","name":"World Development Indicators","code":"WDI"'
+    - id: wdi_api_indicators_r1204
+      url: https://api.worldbank.org/v2/sources/2/indicators?format=json&per_page=1
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: cfffd017de18f737f6fcb25b9a871b27e609b19508f323726ce1d3b0c1c4a6a6
+      reading: read
+      sentences:
+      - '"per_page":"1","total":1498'
+    - id: wdi_api_qatar_r1204
+      url: https://api.worldbank.org/v2/country/QAT?format=json
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: cf824d96a396cd8c76f5a1dc1c20211ad26104a48e23d6dff9e5cea5794a9fc0
+      reading: read
+      sentences:
+      - '"id":"QAT","iso2Code":"QA","name":"Qatar"'
+    - id: wdi_api_concepts_r1204
+      url: https://api.worldbank.org/v2/sources/2/concepts?format=json
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: fd5e02ceb61666467ad28cb6559314ee502ed17d848396edd0ae860bf6fb9661
+      reading: read
+      sentences:
+      - '"concept":[{"id":"Country","value":"Country"},{"id":"Series","value":"Series"},{"id":"Time","value":"Time"}]'
+    - id: wdi_catalog_r1204
+      url: https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 06dfa1dbb32c6538cae394a2388da788edba29d46aa041871411d484a7158c4c
+      reading: read
+      sentences:
+      - 'Version : 132 (Latest)'
+      - Metadata last updated on Nov 18, 2026
+      - '"url":"https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip","ext_url":null,"website_url":null,"distribution_description":null,"distribution_format":"zip","distribution_size":"282495540","is_directory":false,"is_large_dataset":null,"file_name":"WDI_CSV_2026_11_11.zip"'
+    - id: wdi_catalog_api_r1204
+      url: https://datacatalogapi.worldbank.org/ddhxext/DatasetView?dataset_unique_id=0037712
+      read_on: '2026-12-04'
+      status: 429
+      complete_body: true
+      body_sha256: 35297ec90cabf699a5e9150edfa5afd16fc561446f047b2720d92d78eb76a939
+      reading: http_error
+      sentences: []
     facts:
       dataset:
         confirmed: true
@@ -547,11 +602,38 @@ sources:
         sentence: Some datasets and indicators are provided by third parties, and may not be redistributed
           or reused without the consent of the original data provider, or may be subject to terms and
           conditions that are different from those described above.
+      api_dimensions:
+        confirmed: true
+        page: wdi_api_concepts_r1204
+        sentence: '"concept":[{"id":"Country","value":"Country"},{"id":"Series","value":"Series"},{"id":"Time","value":"Time"}]'
+        value: Country, Series and Time; API concepts, not the native columns of the CSV file
+      api_indicator_count:
+        confirmed: true
+        page: wdi_api_indicators_r1204
+        sentence: '"per_page":"1","total":1498'
+        value: 1498 indicators in API source 2; not a row count
+      api_last_updated:
+        confirmed: true
+        page: wdi_api_source_r1204
+        sentence: '"lastupdated":"2026-11-11","name":"World Development Indicators","code":"WDI"'
+        value: 2026-11-11; API source 2 metadata, not a selected file vintage
+      export_file:
+        confirmed: true
+        page: wdi_catalog_r1204
+        sentence: '"url":"https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip","ext_url":null,"website_url":null,"distribution_description":null,"distribution_format":"zip","distribution_size":"282495540","is_directory":false,"is_large_dataset":null,"file_name":"WDI_CSV_2026_11_11.zip"'
+        value: https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip, 282495540 bytes; the catalog's own distribution record of the CSV file
+      qatar_key:
+        confirmed: true
+        page: wdi_api_qatar_r1204
+        sentence: '"id":"QAT","iso2Code":"QA","name":"Qatar"'
+        value: QAT
     pending:
     - Qatar country page returned HTTP 403. Country key, selected indicators/history, status boundaries,
       units and native schema remain unverified.
     - Catalog metadata version does not establish selected data vintage, raw row counts or download byte
       bounds.
+    - '2026-12-04: the export address and byte ceiling are the data catalog''s own distribution record of WDI_CSV_2026_11_11.zip; that address was not requested, so its redirect behaviour is unread and every redirect stays refused. As a lead observation only, databank.worldbank.org/data/download/WDI_CSV.zip answered HEAD with 301 to databankfiles.worldbank.org, which answered HEAD 200 with content-length 282495540 and last-modified Mon, 16 Nov 2026 01:08:49 GMT; the catalog''s lower-case WDI_csv.zip link answered 404 after the same redirect. Neither host is admitted.'
+    - '2026-12-04: the catalog API answered HTTP 429 three times. The file was not downloaded: its native columns, raw row counts and the Qatar series inside it remain unread.'
     activation: false
   unctad_fdi:
     publisher: UNCTAD
@@ -606,6 +688,31 @@ sources:
       body_sha256: ''
       reading: app_shell
       sentences: []
+    - id: unctad_fdi_viewer_r1204
+      url: https://unctadstat.unctad.org/datacentre/dataviewer/US.FdiFlowsStock
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 8b495b3ca985ad14604e1a7dd333a7d81afa0c3ac85ee27ca76987523356ab8a
+      reading: app_shell
+      sentences: []
+    - id: unctad_fdi_reportinfo_r1204
+      url: https://unctadstat.unctad.org/datacentre/reportInfo/US.FdiFlowsStock
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 90bdbc9bc615f35e1333184212d468093a728c441264098bba7f531ff9af4c89
+      reading: app_shell
+      sentences: []
+    - id: unctad_config_r1204
+      url: https://unctadstat.unctad.org/datacentre/config/config.js
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: fff9cd936711f7f24b19e4b1a320af1e35c5aa8c2410eb0d80375a026e06411c
+      reading: read
+      sentences:
+      - 'STATS_API: "https://unctadstat-api.unctad.org"'
     facts:
       licence:
         confirmed: true
@@ -632,12 +739,18 @@ sources:
         sentence: FDI inflows and outflows comprise capital provided (either directly or through other
           related enterprises) by a foreign direct investor to a FDI enterprise, or capital received by
           a foreign direct investor from a FDI enterprise.
+      stats_api_host:
+        confirmed: true
+        page: unctad_config_r1204
+        sentence: 'STATS_API: "https://unctadstat-api.unctad.org"'
+        value: unctadstat-api.unctad.org, named as STATS_API by the data centre's configuration body; not a stated export address
     pending:
     - Selected FDI dataset/version, Qatar key, years, units, historical/estimate/forecast flags, schema
       and row/byte bounds remain unverified.
     - Portal-level free access and licence statements do not establish selected FDI coverage. The indicators-explained
       page describes concentration and CPI, not the selected FDI metadata.
     - The UNCTAD configuration body's DataViewerModule remoteEntry line names unctadstat-mfe.unctad.org for the data viewer. On 2026-12-03 its robots.txt answered with a script-only HTML page; robots rules were unreadable, so remoteEntry.js was not requested.
+    - '2026-12-04: the FDI data viewer and report-information addresses returned script-only pages. https://unctadstat-api.unctad.org/bulkdownload/US.FdiFlowsStock/US_FdiFlowsStock answered HEAD with 403 and a one-byte range request with HTTP 200 and the whole body, 656158 bytes, 7z, SHA-256 306004458e84c64f25723632e89db2d5d95dd658deaf674932df3e701646ba48, removed unopened. No retained publisher page states this address, so no URL, byte ceiling or host is recorded; version, schema, Qatar coverage and row counts remain unread.'
     activation: false
   imf_weo:
     publisher: International Monetary Fund (unverified identity lead)
@@ -674,12 +787,49 @@ sources:
       body_sha256: ''
       reading: incomplete
       sentences: []
-    facts: {}
+    - id: weo_data_portal_r1204
+      url: https://data.imf.org/en/datasets/IMF.RES:WEO
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: ac6ad4419488cf5e9a65468b1570dedb297b81a4e93333c8909286633c5f3760
+      reading: read
+      sentences:
+      - October 2026 World Economic Outlook.
+      - Data are available from 1980 to the present, and projections for most data series are provided for the next five years.
+    - id: weo_all_xlsx_r1204
+      url: https://data.imf.org/-/media/iData/External-Storage/Documents/0FA3DC49A04D446E9D69DBEB29979E1C/en/WEOOct2026all.xlsx
+      read_on: '2026-12-04'
+      status: 403
+      complete_body: false
+      body_sha256: ''
+      reading: http_error
+      sentences: []
+    - id: imf_terms_r1204
+      url: https://www.imf.org/en/About/copyright-and-terms
+      read_on: '2026-12-04'
+      status: 403
+      complete_body: true
+      body_sha256: 7e809c268491e6016ee499af04c14d753f6139141137e69d6f4c538f99544242
+      reading: http_error
+      sentences: []
+    facts:
+      coverage_boundary:
+        confirmed: true
+        page: weo_data_portal_r1204
+        sentence: Data are available from 1980 to the present, and projections for most data series are provided for the next five years.
+        value: data from 1980 to the present; projections for most series for the next five years
+      release:
+        confirmed: true
+        page: weo_data_portal_r1204
+        sentence: October 2026 World Economic Outlook.
+        value: October 2026
     pending:
     - Dataset and database documentation pages returned HTTP 403; no challenge was bypassed.
     - Identity remains a lead; vintage, Qatar coverage, historical/forecast boundaries, terms, tier, schema
       and bounds remain unverified.
     - The IMF WEO dataset page's API link names portal.api.imf.org. On 2026-12-03 the API portal had no robots file (HTTP 404), and its /apis page returned HTTP 302 to its own /signin path; the redirect was not followed and no body was kept.
+    - '2026-12-04: the all-countries workbook WEOOct2026all.xlsx on data.imf.org answered HEAD and a range request with HTTP 403, so no byte size is read and no URL, byte ceiling or host is recorded. The copyright page answered 403; licence words remain unread. The robots address of api.imf.org answered 502 twice and that host was not requested further. Schema, Qatar coverage and row counts remain unread.'
     activation: false
   ilostat_qat:
     publisher: International Labour Organization (unverified identity lead)
@@ -708,10 +858,67 @@ sources:
       body_sha256: ''
       reading: incomplete
       sentences: []
-    facts: {}
+    - id: ilostat_ref_area_r1204
+      url: https://rplumber.ilo.org/metadata/toc/ref_area?lang=en&format=.csv
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 4d951f11bb0e67e41ded90221a8dd7c9be3c304c8c527035bc40ff973f55975d
+      reading: read
+      sentences:
+      - '"QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200,'
+    - id: ilostat_api_r1204
+      url: https://rplumber.ilo.org/openapi.json
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 7333df6f0920a9cef495af5685e8ec2eb9043b48b0d63b3e41c72c8f3c14bce7
+      reading: read
+      sentences:
+      - '"title": "ILOSTAT API"'
+      - '"version": "1.1.0"'
+    - id: ilo_rights_r1204
+      url: https://www.ilo.org/rights-and-permissions
+      read_on: '2026-12-04'
+      status: 200
+      complete_body: true
+      body_sha256: 2b080e12cbe55eeb03700c0f19676f4079a78ca48bc6c40e58f11dcac2f510ed
+      reading: read
+      sentences:
+      - As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence.
+    - id: ilostat_home_r1204
+      url: https://ilostat.ilo.org/
+      read_on: '2026-12-04'
+      status: 403
+      complete_body: true
+      body_sha256: 09dcdf59ec2d5a111d9d713455ed36187d10ce12c955a8c00089fe4b76b20135
+      reading: http_error
+      sentences: []
+    facts:
+      api_version:
+        confirmed: true
+        page: ilostat_api_r1204
+        sentence: '"version": "1.1.0"'
+        value: ILOSTAT API 1.1.0
+      data_licence:
+        confirmed: true
+        page: ilo_rights_r1204
+        sentence: As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence.
+        value: Creative Commons CC BY 4.0 for databases and datasets as of 3 May 2023
+      qatar_annual_records:
+        confirmed: true
+        page: ilostat_ref_area_r1204
+        sentence: '"QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200,'
+        value: 102823 records (102876 in all) across 200 indicators; table-of-contents counts, not a selected series
+      qatar_annual_series:
+        confirmed: true
+        page: ilostat_ref_area_r1204
+        sentence: '"QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200,'
+        value: QAT annual, 1986 to 2030, last update 30/11/2026 07:10:16; this reading does not classify the years after its date
     pending:
     - Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host
       and was not followed.
     - Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain
       unverified; unavailable without substitution.
+    - '2026-12-04: ilostat.ilo.org answered 403; the publisher API host rplumber.ilo.org served its table of contents and API description. The selected Qatar series are not established, so no URL, byte ceiling or host is recorded.'
     activation: false
