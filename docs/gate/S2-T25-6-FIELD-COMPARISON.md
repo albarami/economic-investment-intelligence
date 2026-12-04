@@ -86,10 +86,47 @@ These strings state a revision, scheme, unit, scope, identity or column binding 
 - The same section names Atlas column `source_id`. No sentence of the two dictionary pages contains that token.
 - The same section names Atlas column `member_sha256`. No sentence of the two dictionary pages contains that token.
 - The same section names Atlas column `reporter_code`. No sentence of the two dictionary pages contains that token.
+- The same section names Atlas column `partner_code`. No sentence of the two dictionary pages contains that token.
 - The same section names dictionary column `source_name`. No sentence of the two dictionary pages contains that token.
 - The same section names dictionary column `source_description`. No sentence of the two dictionary pages contains that token.
 
-Facts compared and not listed above, because a retained sentence states the claim: `licence` ("CC0 1.0"); `legacy_grains`, `legacy_classifications` and `legacy_published_size` (page `atlas_index`); `hs_1992_history`, `hs_2012_history` and `hs_2022_history` (page `atlas`). Those legacy and history sentences are not on the two dictionary pages.
+**Stated on another retained page, not on the two dictionary pages**
+
+One bullet for each Atlas fact whose page is neither `atlas_hs92_dictionary` nor `atlas_classification_dictionary`, other than the facts already listed above. Neither dictionary page states that claim, scope or year span.
+
+- Fact `licence`, page `atlas_dataverse`, sentence "CC0 1.0". Neither dictionary page states that claim, scope or year span.
+- Fact `legacy_grains`, page `atlas_index`, sentence "The files are split into unilateral (country_product_year) and bilateral (country_partner_product_year) data at the four digit level. Since the bilateral data is much larger, it is split into years." Neither dictionary page states that claim, scope or year span.
+- Fact `legacy_classifications`, page `atlas_index`, sentence "The data is also provided in two different classification systems, HS representing the Harmonized System (revision 1992) and SITC representing the Standardized International Trade Classification (revision 2)." Neither dictionary page states that claim, scope or year span.
+- Fact `legacy_published_size`, page `atlas_index`, sentence "country_hsproduct4digit_year.zip (412.14 MB)". Neither dictionary page states that claim, scope or year span.
+- Fact `hs_1992_history`, page `atlas`, sentence "HS 1992: data available from 1995 onward". Neither dictionary page states that claim, scope or year span.
+- Fact `hs_2012_history`, page `atlas`, sentence "HS 2012: data available from 2012 onward". Neither dictionary page states that claim, scope or year span.
+- Fact `hs_2022_history`, page `atlas`, sentence "HS 2022: data available from 2022 onward". Neither dictionary page states that claim, scope or year span.
+
+**Outcome of every Atlas fact**
+
+No Atlas fact has the outcome stated on a dictionary page. Each fact whose sentence is on `atlas_hs92_dictionary` or `atlas_classification_dictionary` is inferred above, because its recorded value adds a column name or a scope the sentence does not state. Facts already inferred above stay inferred. The other facts are stated on another retained page. Each fact key appears once.
+
+| Fact | Outcome |
+|---|---|
+| `licence` | stated on another retained page |
+| `visitor_access` | inferred |
+| `value_unit` | inferred |
+| `legacy_grains` | stated on another retained page |
+| `legacy_classifications` | stated on another retained page |
+| `legacy_published_size` | stated on another retained page |
+| `hs_1992_history` | stated on another retained page |
+| `hs_2012_history` | stated on another retained page |
+| `hs_2022_history` | stated on another retained page |
+| `access_statement` | inferred |
+| `citation` | inferred |
+| `hs_revision` | inferred |
+| `country_key_numeric` | inferred |
+| `country_key_iso3` | inferred |
+| `partner_key_identity` | inferred |
+| `product_id_scope` | inferred |
+| `export_value_unit` | inferred |
+| `import_value_unit` | inferred |
+| `qatar_country_key` | inferred |
 
 ## Claim map
 
@@ -98,36 +135,47 @@ One row for every claim in a section 2 cell, and one row for every numbered item
 | Claim | Kind | Evidence |
 |---|---|---|
 | No sentence on page gravity_documentation states an HS revision for the Gravity variables, and not_applicable is an inferred reading of that absence. | INFERRED | The page's sentences are in trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. None states a Gravity HS revision. The SITC sentence is a different nomenclature. gravity.yaml key hs_revision. |
-| The page retains "in the first revision of the SITC product nomenclature". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "in the first revision of the SITC product nomenclature". No fact key. |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "in the first revision of the SITC product nomenclature". |
 | Fact country_id_scheme quotes "associates each country_id with the corresponding ISO3 country codes". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact country_id_scheme. Sentence: "associates each country_id with the corresponding ISO3 country codes". |
-| The page retains "which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country". |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "which combines a country's alphabetic ISO3 code with a number identifying potential territorial transformations of the country". |
 | The Qatar row has country_id QAT and iso3 QAT. | OBSERVED | gravity_locators.md, section "2. Country key", reading time 2026-12-04 01:2x Qatar. Not a publisher sentence. |
 | gravity.yaml maps country_id to country_code, country_id_o to origin_code and country_id_d to destination_code, and qatar_key is QAT. | APPLICATION | gravity.yaml keys qatar_key, publisher_mapping, and the member column maps. |
 | Fact distance_unit quotes the harmonic-mean sentence that says "in km, bilateral". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact distance_unit. Sentence: "population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral". |
-| The page retains "All final distance measures are rounded to the nearest km." | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "All final distance measures are rounded to the nearest km." |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "All final distance measures are rounded to the nearest km." |
 | The variable list of section 1 gives no unit for distw_harmonic. | OBSERVED | gravity_locators.md, section "3. Units", reading time 2026-12-04 01:2x Qatar. |
 | Fact gdp_unit quotes "current thousands US$". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact gdp_unit. Sentence: "current thousands US$". |
-| The page retains "GDP (current thousands US$)". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "GDP (current thousands US$)". |
-| The page retains "gdp: GDP, in current thousands US$ (source WDI / Barbieri), unilateral". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "gdp: GDP, in current thousands US$ (source WDI / Barbieri), unilateral". |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "GDP (current thousands US$)". |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "gdp: GDP, in current thousands US$ (source WDI / Barbieri), unilateral". |
 | gravity.yaml uses km and current thousands US$ for the released measures. | APPLICATION | gravity.yaml measures distance, gdp_origin and gdp_destination; the same words in document 03, Gravity and Atlas columns and source chain (S2-T25), and the gravity README. |
 | Fact missing_country quotes the sentence that variables are set to missing. | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact missing_country. Sentence: "when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations". |
-| The page retains "Some countries are missing from Geodist and therefore have missing values for the corresponding variables." | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation. Sentence: "Some countries are missing from Geodist and therefore have missing values for the corresponding variables." |
+| the readings file stores this literal sentence on page gravity_documentation | APPLICATION | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, sentences. Sentence: "Some countries are missing from Geodist and therefore have missing values for the corresponding variables." |
 | No retained sentence names a missing-cell token. | INFERRED | Page gravity_documentation's sentences name no such token. The pending bullet records that absence. |
 | A missing cell in the lead's shell is an empty field. | OBSERVED | gravity_locators.md, section "4. Missing coverage", reading time 2026-12-04 01:2x Qatar. |
 | Missing partners are recorded and are not zeros. | APPLICATION | Document 04, Gravity pending identity and coverage (S2-T25); gravity README; gravity.parse keys missing_partners and missing_cells "absence is not zero". |
-| "Product code using HS 1992" is the retained HS sentence on both dictionary pages. | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, pages atlas_hs92_dictionary and atlas_classification_dictionary, fact hs_revision. Sentence: "Product code using HS 1992". |
-| The page atlas retains the three HS year-history sentences, and they are not a selected-file revision. | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas. Sentences: "HS 1992: data available from 1995 onward", "HS 2012: data available from 2012 onward", "HS 2022: data available from 2022 onward". |
-| "Augmented version of UN M49 codes." and "Augmented version of ISO 3166-1 alpha-3 codes." are retained. | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, pages atlas_hs92_dictionary and atlas_classification_dictionary. Facts country_key_numeric and country_key_iso3 use the HS92 copies. |
-| The country dictionary retains its header sentence and the Qatar row sentence. | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_country_dictionary. Sentences: "country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country" and "634,QAT,Qatar,Qatar,True,False". Fact qatar_country_key quotes the row. |
-| "Export value in current USD" and "Import value in current USD" are retained. | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, facts export_value_unit and import_value_unit. |
+| Fact hs_revision quotes "Product code using HS 1992". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact hs_revision. Sentence: "Product code using HS 1992". |
+| the readings file stores this literal sentence on page atlas_classification_dictionary | APPLICATION | trade_publisher_readings.yaml, source atlas_complexity, page atlas_classification_dictionary, sentences. Sentence: "Product code using HS 1992". |
+| Fact hs_1992_history quotes "HS 1992: data available from 1995 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_1992_history. Sentence: "HS 1992: data available from 1995 onward". |
+| Fact hs_2012_history quotes "HS 2012: data available from 2012 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_2012_history. Sentence: "HS 2012: data available from 2012 onward". |
+| Fact hs_2022_history quotes "HS 2022: data available from 2022 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_2022_history. Sentence: "HS 2022: data available from 2022 onward". |
+| The three HS year-history sentences are not a selected-file revision. | INFERRED | atlas.yaml key hs_revision is empty. Each history sentence is its own fact on page atlas. |
+| Fact country_key_numeric quotes "Augmented version of UN M49 codes." | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact country_key_numeric. Sentence: "Augmented version of UN M49 codes." |
+| Fact country_key_iso3 quotes "Augmented version of ISO 3166-1 alpha-3 codes." | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact country_key_iso3. Sentence: "Augmented version of ISO 3166-1 alpha-3 codes." |
+| the readings file stores this literal sentence on page atlas_classification_dictionary | APPLICATION | trade_publisher_readings.yaml, source atlas_complexity, page atlas_classification_dictionary, sentences. Sentence: "Augmented version of UN M49 codes." |
+| the readings file stores this literal sentence on page atlas_classification_dictionary | APPLICATION | trade_publisher_readings.yaml, source atlas_complexity, page atlas_classification_dictionary, sentences. Sentence: "Augmented version of ISO 3166-1 alpha-3 codes." |
+| Fact partner_key_identity quotes "Augmented version of UN M49 codes. Values correspond to identical countries as country ID field." | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact partner_key_identity. Sentence: "Augmented version of UN M49 codes. Values correspond to identical countries as country ID field." |
+| the readings file stores this literal sentence on page atlas_country_dictionary | APPLICATION | trade_publisher_readings.yaml, source atlas_complexity, page atlas_country_dictionary, sentences. Sentence: "country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country". |
+| Fact qatar_country_key quotes "634,QAT,Qatar,Qatar,True,False". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_country_dictionary, fact qatar_country_key. Sentence: "634,QAT,Qatar,Qatar,True,False". |
+| Fact export_value_unit quotes "Export value in current USD". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact export_value_unit. Sentence: "Export value in current USD". |
+| Fact import_value_unit quotes "Import value in current USD". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_hs92_dictionary, fact import_value_unit. Sentence: "Import value in current USD". |
 | global_market_share has no unit sentence on the retained Atlas pages. | INFERRED | Neither dictionary page, nor page atlas, has a sentence that names global_market_share. Decision 0150 withholds it. atlas.yaml measures is empty. |
 | The two dictionary pages state no missing-coverage rule. | INFERRED | Their sentences were compared; none states such a rule. The pending bullet records that absence. Test test_missing_coverage_is_recorded_as_not_stated. |
-| Section 3 item 1: not_applicable is an inferred absence, and no sentence states a Gravity HS revision. | INFERRED | Same evidence as the HS cell. No fact key. The SITC sentence is the retained row above, and it is not this claim. |
-| Section 3 item 2: fact country_id_scheme quotes "associates each country_id with the corresponding ISO3 country codes". | RETAINED | Fact country_id_scheme, page gravity_documentation. The Qatar half of this item is the next row. |
+| Section 3 item 1: not_applicable is an inferred absence, and no sentence states a Gravity HS revision. | INFERRED | Same evidence as the HS cell. No fact key. The SITC sentence is the APPLICATION row above, and it is not this claim. |
+| Section 3 item 2: fact country_id_scheme quotes "associates each country_id with the corresponding ISO3 country codes". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact country_id_scheme. Sentence: "associates each country_id with the corresponding ISO3 country codes". The Qatar half of this item is the next row. |
 | Section 3 item 2, Qatar half: country_id QAT and iso3 QAT are observed. | OBSERVED | gravity_locators.md, section "2. Country key", reading time 2026-12-04 01:2x Qatar. |
-| Section 3 item 3: the km sentence and "current thousands US$" are retained. | RETAINED | Facts distance_unit and gdp_unit, page gravity_documentation. The configuration half is the next row. |
+| Section 3 item 3, distance: fact distance_unit quotes "population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact distance_unit. Sentence: "population-weighted average distance between the most populated cities of each country, harmonic mean, in km, bilateral". |
+| Section 3 item 3, GDP: fact gdp_unit quotes "current thousands US$". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact gdp_unit. Sentence: "current thousands US$". The configuration half is the next row. |
 | Section 3 item 3, configuration half: gdp_origin and gdp_destination use current thousands US$. | APPLICATION | gravity.yaml measures. |
-| Section 3 item 4: fact missing_country quotes the sentence that variables are set to missing. | RETAINED | Fact missing_country, page gravity_documentation. The token and the empty field are the next two rows. |
+| Section 3 item 4: fact missing_country quotes "when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations". | RETAINED | trade_publisher_readings.yaml, source cepii_gravity, page gravity_documentation, fact missing_country. Sentence: "when either the destination or the origin country do not exist, variables are set to missing, and dummy variables allow to easily identify these observations". The token and the empty field are the next two rows. |
 | Section 3 item 4, token half: no retained sentence names a missing-cell token. | INFERRED | Page gravity_documentation, as above. |
 | Section 3 item 4, empty-field half: the empty field is the lead's observation. | OBSERVED | gravity_locators.md, section "4. Missing coverage", reading time 2026-12-04 01:2x Qatar. |
 | hs_revision value not_applicable is not a publisher sentence. | INFERRED | Section 3 bullet. gravity.yaml key hs_revision. No sentence says not_applicable. |
@@ -159,16 +207,33 @@ One row for every claim in a section 2 cell, and one row for every numbered item
 | Document 03 names source_id, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
 | Document 03 names member_sha256, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
 | Document 03 names reporter_code, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
+| Document 03 names partner_code, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
 | Document 03 names source_name, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
 | Document 03 names source_description, and no dictionary sentence contains that token. | INFERRED | Section 3 bullet. Same two pages. |
+| Stated on another retained page: fact licence quotes "CC0 1.0". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_dataverse, fact licence. Sentence: "CC0 1.0". |
+| Stated on another retained page: fact legacy_grains quotes "The files are split into unilateral (country_product_year) and bilateral (country_partner_product_year) data at the four digit level. Since the bilateral data is much larger, it is split into years." | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_index, fact legacy_grains. Sentence: "The files are split into unilateral (country_product_year) and bilateral (country_partner_product_year) data at the four digit level. Since the bilateral data is much larger, it is split into years." |
+| Stated on another retained page: fact legacy_classifications quotes "The data is also provided in two different classification systems, HS representing the Harmonized System (revision 1992) and SITC representing the Standardized International Trade Classification (revision 2)." | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_index, fact legacy_classifications. Sentence: "The data is also provided in two different classification systems, HS representing the Harmonized System (revision 1992) and SITC representing the Standardized International Trade Classification (revision 2)." |
+| Stated on another retained page: fact legacy_published_size quotes "country_hsproduct4digit_year.zip (412.14 MB)". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas_index, fact legacy_published_size. Sentence: "country_hsproduct4digit_year.zip (412.14 MB)". |
+| Stated on another retained page: fact hs_1992_history quotes "HS 1992: data available from 1995 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_1992_history. Sentence: "HS 1992: data available from 1995 onward". |
+| Stated on another retained page: fact hs_2012_history quotes "HS 2012: data available from 2012 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_2012_history. Sentence: "HS 2012: data available from 2012 onward". |
+| Stated on another retained page: fact hs_2022_history quotes "HS 2022: data available from 2022 onward". | RETAINED | trade_publisher_readings.yaml, source atlas_complexity, page atlas, fact hs_2022_history. Sentence: "HS 2022: data available from 2022 onward". |
 
 ## Result
 
 The box stays open. This note does not tick it.
 
-Still open: Gravity HS revision, because `not_applicable` is inferred. Gravity country key, for the Qatar row, which is observed and is not a publisher sentence, and for the column maps, which the retained sentence does not name. Gravity missing coverage, for the missing-cell token, which no sentence names, and for the empty-field observation. Atlas HS revision, country key and units, for the column glosses in section 3, including the partner-key binding and `global_market_share`, which no sentence names.
+Cells of box #6:
 
-Not what keeps the box open by itself: the Gravity country_id scheme, the Gravity distance and GDP units, and the Gravity missing-country rule, which are retained sentences. Atlas export and import units are retained sentences. Atlas missing coverage is recorded as not stated.
+- Gravity, HS revision: open. `not_applicable` is inferred. The readings file stores "in the first revision of the SITC product nomenclature" on page `gravity_documentation`, and no fact quotes that sentence. No sentence on that page states an HS revision for the Gravity variables.
+- Gravity, country key: open. Fact `country_id_scheme` quotes "associates each country_id with the corresponding ISO3 country codes". The Qatar row is observed and is not a publisher sentence. The column maps are application. The readings file stores the territorial-transformation sentence on page `gravity_documentation`, and no fact quotes it.
+- Gravity, units: not open by itself. Facts `distance_unit` and `gdp_unit` quote the retained unit sentences. The rounding sentence and the two longer GDP sentences are stored on page `gravity_documentation`, and no fact quotes them.
+- Gravity, missing coverage: open. Fact `missing_country` quotes the retained missing-country sentence. No sentence names a missing-cell token. The empty field is the lead's observation. The Geodist sentence is stored on page `gravity_documentation`, and no fact quotes it.
+- Atlas, HS revision: open. Fact `hs_revision` quotes "Product code using HS 1992" on page `atlas_hs92_dictionary`. The same sentence is stored on page `atlas_classification_dictionary`, and no fact cites that page for it. The fact value adds `product_hs92_code`, which the sentence does not state. Facts `hs_1992_history`, `hs_2012_history` and `hs_2022_history` quote their sentences on page `atlas`, not on the two dictionary pages. Those histories are not a selected-file revision.
+- Atlas, country key: open. Facts `country_key_numeric`, `country_key_iso3` and `partner_key_identity` quote their sentences on page `atlas_hs92_dictionary`. The classification dictionary stores the M49 and ISO sentences, and no fact cites that page for them. Fact `qatar_country_key` quotes "634,QAT,Qatar,Qatar,True,False". The header sentence is stored on page `atlas_country_dictionary`, and no fact quotes it. The partner-key binding, the column glosses and the joined Qatar value are inferred.
+- Atlas, units: open. Facts `export_value_unit` and `import_value_unit` quote their sentences on page `atlas_hs92_dictionary`. Their values add column names the sentences do not state. `global_market_share` is not named by a sentence on either dictionary page. Fact `value_unit` adds a vintage-specific mapping the retained sentence does not state.
+- Atlas, missing coverage: recorded as not stated. The two dictionary pages state no missing-coverage rule. This cell is not what keeps the box open by itself.
+
+Also recorded, and not a close of those cells: facts `licence`, `legacy_grains`, `legacy_classifications` and `legacy_published_size` are stated on another retained page, not on the two dictionary pages. Facts `visitor_access`, `access_statement` and `citation` are inferred in section 3.
 
 The box is not met.
 
@@ -176,4 +241,8 @@ The box is not met.
 
 No acceptance box is ticked. TASKS.md and PROGRESS.md are unchanged.
 
-This round adds page `gravity_documentation` and four facts to the Gravity readings, narrows the Gravity pending bullet, quotes that page in the `cepii_gravity` basis note, and sets the GDP unit string to `current thousands US$` in `gravity.yaml`, the gravity README and document 03. It adds the assumption note under OI-309. Atlas stays inactive (`confirmed: false`, `measures` empty). `global_market_share` stays withheld. No data figure is copied from a row. No unit, revision or coverage is decided here beyond the retained sentences and the inferred list above.
+This round changes only this comparison record. Each RETAINED claim-map row is one fact and one sentence, with evidence naming `trade_publisher_readings.yaml`, the source key, the page id and the fact key. A page sentence that no fact quotes is an APPLICATION row: the readings file stores that literal sentence on that page. Joined rows are split, including the M49 and ISO sentences, the three HS year histories, the country-dictionary header and Qatar row, the export and import sentences, and section 3 item 3. Fact `partner_key_identity` has its own RETAINED row. The inferred partner-key binding stays inferred.
+
+Atlas facts whose page is neither dictionary page, and which were not already inferred above, are listed as stated on another retained page. The outcome names every Atlas fact once: inferred, or stated on another retained page. No Atlas fact is only stated on a dictionary page, because each dictionary-page fact's value adds a column name or a scope the sentence does not state. Document 03's Atlas column `partner_code` is named with the other columns: no sentence of the two dictionary pages contains that token.
+
+This round does not change the readings file, `gravity.yaml`, `atlas.yaml`, the registry, a test or any other document. It adds no new figure, row count or cell value; a quotation is a sentence the readings file already stores. Atlas stays inactive (`confirmed: false`, `measures` empty). `global_market_share` stays withheld. No unit, revision or coverage is decided here beyond the retained sentences and the lists above.
