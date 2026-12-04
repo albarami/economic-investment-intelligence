@@ -751,6 +751,29 @@ Historical leads recorded for decision 0040; current readings are in **Publisher
 
 Comtrade fetches use only the free plan (500 daily calls; 100,000 records per keyed call; 500 per no-key Public API call), the header `Ocp-Apim-Subscription-Key` and environment variables `COMTRADE_PRIMARY_API_KEY` and `COMTRADE_SECONDARY_API_KEY`. The lead alone executes keyed fetches; automated tests and CI use invented recorded responses with no network or key. Split by year, flow and chapter and split again at the exact count limit. Track daily calls and spread large pulls over days; secondary only after the primary's daily limit. No Deliver, Bulk or Async; an unmet free-plan table becomes an owner open item with gap size and plan price. No key or keyed address appears in a receipt, log, fixture, error or document. Read Comtrade terms before committing any values (decision 0040 items 1, 2 and 8). An offline first-read stage admits only reviewed identities of the held answers and measures their fields while policy and response mapping remain unreviewed. It keeps verified bodies, receipts and a first-read record through the existing receipt helpers, makes no request and publishes no manifest, table, selection, coverage file or ledger.
 
+#### Comtrade truncation basis and admitted revisions (S2-T23)
+
+The closed policy requires `response_schema.truncation_field`: either a non-empty
+name of a boolean field, retaining the named-field checks, or exactly
+`{basis: not_stated_by_publisher}`. An absent key refuses with
+`truncation_basis_missing`; an empty, wrongly typed or unknown marker refuses with
+`truncation_basis_invalid`. The marker reads no truncation field and treats no
+other answer field as one. Its child receipts and manifest record
+`truncation_basis: "not stated by the publisher"`. Its manifest records only
+`fetch_finished: true`, never `complete`; this records completion of the fetch
+work, with no claim that the answer is complete. Count validation remains
+separate. Decision 0149 **Limits** and **Option B** remain unchanged.
+
+The policy's `classification_revisions` is a closed, non-empty, duplicate-free
+list, stored in sorted order and bound into the descriptor identity and selection
+hash. The endpoint template retains its classification-family path; admitted
+revisions do not become a request selector. Each row must belong to the admitted
+set or refuse with `selection_membership`. Each admitted row retains its own
+revision in the full key through receipt-backed assembly and
+`pub_comtrade_trade`; no conversion, mapping, comparison, summing or deduplication
+across revisions occurs. The source policy remains unconfirmed; this offline
+parser change activates nothing and closes no S2-T23 acceptance box.
+
 S2-T26 compares portal imports, Comtrade reporter/mirror and BACI by partner and year, preserving each published figure with its source, period, unit and valuation basis; gaps and known causes are recorded, never averaged into a replacement figure. BACI/Comtrade supply exports and partners first, Gravity/Atlas model context next, then benchmarks. Registration or a paid tier for a new download is an owner open item, not a workaround. Decision 0034, PUB-11 and PUB-12 keep unlicensed values out of the repository and existing registry flags unchanged; confirmed open licences permit only the use and attribution they state. The registry `reconciliation` field of the trade sources is `none`, because PUB-74 gives `open` only to sources touched by R1 or R2, and the comparison record is `pub_trade_reconciliation`.
 
 The held-table usage inventory is decision 0040, **Held public tables and their use**: every registry key and every section 2.1 family has its fetch state and declared consumer. It is not an inventory of cache contents. Public Qatari shares, compatible mean pay and source size classes lead private calibration where they publish the same target; only the unprovided detail comes from private calibration. S4-T11/T12 own the comparison and source-category checks; private values never enter a report.

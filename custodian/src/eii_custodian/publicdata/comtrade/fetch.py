@@ -26,6 +26,7 @@ from eii_custodian.publicdata.comtrade.partition import (
     subdivide,
 )
 from eii_custodian.publicdata.comtrade.policy import (
+    NOT_STATED_WORDS,
     PARSER_METHOD,
     PARSER_VERSION,
     SOURCE_ID,
@@ -510,6 +511,11 @@ def _store_child(
             "policy_sha256": policy_sha256(policy),
             "evidence_sha256": policy.evidence_sha256,
             "source_version": policy.version,
+            **(
+                {"truncation_basis": NOT_STATED_WORDS}
+                if policy.response_schema.truncation_field is None
+                else {}
+            ),
             "partition_key": partition.key(),
             "parent_key": partition.parent_key,
             "api_class": api_class,
@@ -597,7 +603,11 @@ def _write_manifest(
         children.append({"key": key, "receipt_sha256": receipt_sha, "sha256": body_sha})
     payload = {
         "children": children,
-        "complete": True,
+        **(
+            {"fetch_finished": True, "truncation_basis": NOT_STATED_WORDS}
+            if policy.response_schema.truncation_field is None
+            else {"complete": True}
+        ),
         "gap_cells": len(missing),
         "missing": list(missing),
         "parser_method": PARSER_METHOD,

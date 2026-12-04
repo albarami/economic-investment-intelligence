@@ -447,7 +447,7 @@ def test_school_failure_receipt(tmp_path):
         raise TransportFault("unreachable", url)
 
     refused(
-        "unreachable",
+        "access_failed",
         lambda: run(
             tmp_path, dec, b"", row=entry(dec, "schools_private_directory"), send=send
         ),
@@ -457,7 +457,7 @@ def test_school_failure_receipt(tmp_path):
     ]
     assert any(
         r.get("attempted_utc") == "2024-02-03T00:00:00Z"
-        and r.get("reason") == "unreachable"
+        and r.get("reason") == "access_failed"
         for r in records
     )
 
