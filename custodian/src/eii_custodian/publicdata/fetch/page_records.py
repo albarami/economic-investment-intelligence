@@ -367,8 +367,10 @@ def fetch_page(
                 raise PageError("capture_evidence_missing") from None
         if capture is None:
             absent = PageError(
-                "access_failed"
+                ("unavailable" if obstacle_reason else "access_failed")
                 if entry.source_id == "schools_private_directory"
+                else "unavailable"
+                if obstacle_reason
                 else reason or "access_failed"
             )
             if tried_absent:

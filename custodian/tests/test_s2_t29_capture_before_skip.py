@@ -194,15 +194,10 @@ def test_non_school_absence_preserves_transport_reason(
         assert "capture_route" not in record
 
 
-@pytest.mark.parametrize("school", [False, True], ids=["non_school", "school"])
 @pytest.mark.parametrize("body", [b"paywall", b"robot check"])
 @pytest.mark.parametrize("with_pin", [True, False])
-def test_v1_obstacle_absence_keeps_unavailable(
-    tmp_path, monkeypatch, school, body, with_pin
-):
+def test_v1_obstacle_absence_keeps_unavailable(tmp_path, monkeypatch, body, with_pin):
     row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
-    if school:
-        row = replace(row, source_id="schools_private_directory")
     calls = []
 
     def missing(*args, **kwargs):
@@ -232,8 +227,38 @@ def test_v1_obstacle_absence_keeps_unavailable(
         assert "capture_route" not in record
 
 
-@pytest.mark.parametrize("with_pin", [True, False])
-def test_v1_school_transport_absence_keeps_access_failed(tmp_path, monkeypatch, with_pin):
+@pytest.mark.parametrize("body", [b"paywall", b"robot check"])
+def test_v1_school_obstacle_absence_keeps_unavailable(tmp_path, monkeypatch, body):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
+    row = replace(row, source_id="schools_private_directory")
+    calls = []
+
+    def missing(*args, **kwargs):
+        calls.append(args)
+        return None
+
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_records.load_capture", missing
+    )
+
+    with pytest.raises(PageError) as raised:
+        fetch_page(
+            row,
+            lambda url: Response(url, body, (), status=200),
+            tmp_path,
+            lambda: STAMP,
+            lambda _: None,
+            declaration=dec,
+            pin=p,
+        )
+    assert str(raised.value) == "unavailable"
+    record = failure_record(tmp_path, row)
+    assert record["reason"] == "unavailable"
+    assert len(calls) == 1
+    assert record["capture_route"] == "tried_absent"
+
+
+def test_v1_school_transport_absence_keeps_access_failed(tmp_path, monkeypatch):
     row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
     row = replace(row, source_id="schools_private_directory")
     calls = []
@@ -257,16 +282,13 @@ def test_v1_school_transport_absence_keeps_access_failed(tmp_path, monkeypatch, 
             lambda: STAMP,
             lambda _: None,
             declaration=dec,
-            pin=p if with_pin else None,
+            pin=p,
         )
     assert str(raised.value) == "access_failed"
     record = failure_record(tmp_path, row)
     assert record["reason"] == "access_failed"
-    assert bool(calls) is with_pin
-    if with_pin:
-        assert record["capture_route"] == "tried_absent"
-    else:
-        assert "capture_route" not in record
+    assert len(calls) == 1
+    assert record["capture_route"] == "tried_absent"
 
 
 @pytest.mark.parametrize("version", [1, 2])
@@ -302,3 +324,20 @@ def test_pinned_credentials_never_load_capture(tmp_path, monkeypatch, version):
     assert record["reason"] == "unavailable"
     assert record["owner_choice"] == "setup_or_spend"
     assert "capture_route" not in record
+
+
+def test_v1_school_missing_pin_refuses_before_transport(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    row, dec, _, _ = prepared(tmp_path, monkeypatch, 1, False)
+    row = replace(row, source_id="schools_private_directory")
+    send = Mock(return_value=Response(URL, b"paywall", (), status=200))
+    lookup = Mock(return_value=None)
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.page_records.load_capture", lookup
+    )
+    with pytest.raises(certs.PinError, match=r"^certificate_chain_incomplete$"):
+        fetch_page(row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec)
+    send.assert_not_called()
+    lookup.assert_not_called()
+    assert not (tmp_path / row.key / "failures").exists()
