@@ -4666,12 +4666,12 @@ reason = "For all byte strings, Python resolves UTF-8 and utf-8 to the identical
 
 [[survivors]]
 module = "custodian/src/eii_custodian/publicdata/fetch/award_checks.py"
-mutation = "--- src/eii_custodian/publicdata/fetch/award_checks.py\n+++ src/eii_custodian/publicdata/fetch/award_checks.py\n@@ -13,7 +13,7 @@\n     matched = 0\n     for row in rows:\n         registration = row.get(profile[\"registration\"], \"\")\n-        names = by_registration.get(registration, [])\n+        names = by_registration.get(registration, None)\n         name = normalise_name(row.get(profile[\"company\"], \"\"))\n         reason = \"registration_unmatched\"\n         if registration.strip() and names:"
+mutation = "--- src/eii_custodian/publicdata/fetch/award_checks.py\n+++ src/eii_custodian/publicdata/fetch/award_checks.py\n@@ -9,7 +9,7 @@\n     matched = 0\n     for row in rows:\n         registration = row.get(profile[\"registration\"], \"\")\n-        names = by_registration.get(registration, [])\n+        names = by_registration.get(registration, None)\n         name = normalise_name(row.get(profile[\"company\"], \"\"))\n         reason = \"registration_unmatched\"\n         if registration.strip() and names:"
 reason = "For an absent registration the default names value is only tested for truthiness, so both the original empty list and None skip the matching branch and produce the same unmatched report; a present key is unchanged."
 
 [[survivors]]
 module = "custodian/src/eii_custodian/publicdata/fetch/award_checks.py"
-mutation = "--- src/eii_custodian/publicdata/fetch/award_checks.py\n+++ src/eii_custodian/publicdata/fetch/award_checks.py\n@@ -13,7 +13,7 @@\n     matched = 0\n     for row in rows:\n         registration = row.get(profile[\"registration\"], \"\")\n-        names = by_registration.get(registration, [])\n+        names = by_registration.get(registration, )\n         name = normalise_name(row.get(profile[\"company\"], \"\"))\n         reason = \"registration_unmatched\"\n         if registration.strip() and names:"
+mutation = "--- src/eii_custodian/publicdata/fetch/award_checks.py\n+++ src/eii_custodian/publicdata/fetch/award_checks.py\n@@ -9,7 +9,7 @@\n     matched = 0\n     for row in rows:\n         registration = row.get(profile[\"registration\"], \"\")\n-        names = by_registration.get(registration, [])\n+        names = by_registration.get(registration, )\n         name = normalise_name(row.get(profile[\"company\"], \"\"))\n         reason = \"registration_unmatched\"\n         if registration.strip() and names:"
 reason = "For an absent registration the default names value is only tested for truthiness, so both the original empty list and None skip the matching branch and produce the same unmatched report; a present key is unchanged."
 
 [[survivors]]
