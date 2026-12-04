@@ -912,16 +912,28 @@ def run_build(
                 if obstacle is not None:
                     benchmark_obstacles.append(obstacle)
                 try:
-                    benchmark_result = fetch_benchmark(
-                        entry,
-                        policy,
-                        transport,
-                        benchmark_stream,
-                        cache,
-                        clock,
-                        sleep,
-                        pin=pins.get(entry.source_id),
-                    )
+                    benchmark_pin = pins.get(entry.source_id)
+                    if benchmark_pin is None:
+                        benchmark_result = fetch_benchmark(
+                            entry,
+                            policy,
+                            transport,
+                            benchmark_stream,
+                            cache,
+                            clock,
+                            sleep,
+                        )
+                    else:
+                        benchmark_result = fetch_benchmark(
+                            entry,
+                            policy,
+                            transport,
+                            benchmark_stream,
+                            cache,
+                            clock,
+                            sleep,
+                            pin=benchmark_pin,
+                        )
                 except ValueError as exc:
                     if getattr(exc, "capture_route", None) != "tried_absent":
                         raise

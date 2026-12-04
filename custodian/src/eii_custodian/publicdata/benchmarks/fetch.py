@@ -89,7 +89,7 @@ def _fetch_benchmark(
 
         nonlocal absent, attempted
         try:
-            response = metadata(url)
+            live_response = metadata(url)
         except TransportFault as exc:
             if not eligible(exc.kind, exc.status):
                 raise
@@ -97,15 +97,16 @@ def _fetch_benchmark(
         else:
             # Validate the original response before deciding whether its wall
             # permits a capture. A host or size refusal is always terminal.
-            for address in (*response.hops, response.final_url):
+            for address in (*live_response.hops, live_response.final_url):
                 review(address)
-            if len(response.body) > policy.bytes[1]:
+            if len(live_response.body) > policy.bytes[1]:
                 refuse("metadata_bytes")
-            reason = obstacle(response.body)
+            reason = obstacle(live_response.body)
             if reason != "refusal_body":
                 if reason == "credentials":
                     refuse("access_obstacle")
-                return response
+                return live_response
+            response = live_response
         if not attempted:
             attempted = True
             assert pin is not None

@@ -106,12 +106,14 @@ def test_u2_present_capture_is_held(tmp_path, lookup):
 
 def test_u3_no_pin_never_looks(tmp_path, lookup):
     intake(tmp_path / "data" / "public_cache", replace(pin(), host="www.data.gov.qa"))
-    outcome, _ = pending(tmp_path, benchmark_capture_pins={})
-    assert (
-        "SKIP wb_wdi benchmark_metadata_unconfirmed capture_route=no_pinned_host"
-        in outcome.lines
-    )
-    lookup.assert_not_called()
+    try:
+        outcome, _ = pending(tmp_path, benchmark_capture_pins={})
+        assert (
+            "SKIP wb_wdi benchmark_metadata_unconfirmed capture_route=no_pinned_host"
+            in outcome.lines
+        )
+    finally:
+        lookup.assert_not_called()
 
 
 def test_u4_shipped_closed_list(tmp_path, lookup):

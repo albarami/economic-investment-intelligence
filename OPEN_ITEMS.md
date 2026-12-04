@@ -8027,7 +8027,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: `custodian/tests/test_s2_t29_capture_before_skip.py` has no case for a valid capture with `access="visitor"` whose stored body is itself an obstacle page.
 - OWNER: lead 2, in the next S2-T29 box 19 build round (b2).
 - NEEDED: one invented case that asserts `PageError("unavailable")` and that no body is stored. NEEDED BY: the slice S2 gate.
-- 2026-12-04, S2L2-T29N19.b2 candidate: W1 (`test_w1_captured_wall_is_not_stored`, versions 1 and 2) is base-green; P9 and P10 each fail at its unavailable assertion after the named guard deletion, restore with cmp 0 and pass again. OI-466 closes only when this coverage merges; b2 currently remains blocked on a different plant (P2).
+- 2026-12-04, S2L2-T29N19.b2 candidate: W1 (`test_w1_captured_wall_is_not_stored`, versions 1 and 2) is base-green; P9 and P10 each fail at its unavailable assertion after the named guard deletion, restore with cmp 0 and pass again. OI-466 closes only when this coverage merges; b3 currently remains blocked on the binding P2 assertion message (L-3842 item 2).
 
 ## OI-467 — S2-T29 box 19: the lead's full-suite receipt times carry no time zone
 
@@ -8110,4 +8110,4 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - TYPE: OPEN — lead-owned source configuration, recorded 2026-12-04 by S2L2-T29N19.b2.
 - OWNER: lead 1.
 - OBSERVED: wb_wdi, imf_weo and ilostat_qat have no pinned host. The candidate's shipped-row test U4 records `capture_route=no_pinned_host` for each; it never claims a lookup without a pin.
-- NEEDED: lead 1 reviews host pinning as an allow-list change under L-3673 item 4. This candidate leaves sources.yaml unchanged. The candidate is not merged and remains blocked on P2; this item asserts no live acquisition or completed route attempt.
+- NEEDED: lead 1 reviews host pinning as an allow-list change under L-3673 item 4. This candidate leaves sources.yaml unchanged. The candidate is not merged and b3 remains blocked on the binding P2 assertion message (L-3842 item 2); this item asserts no live acquisition or completed route attempt.
