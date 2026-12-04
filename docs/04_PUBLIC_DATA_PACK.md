@@ -623,7 +623,9 @@ and the country and product dictionaries serving both grains. The publishing fil
 PUB-03 admits `dataverse.harvard.edu` for the exact reviewed first-read addresses
 and `dvn-cloud-iqss.s3.amazonaws.com` for their single HTTPS storage redirect only.
 The normal build reads each Atlas file through one reviewed hop to the configured
-storage host, bounded at the reader, with no signed address kept.
+storage host, bounded at the reader, with no signed address kept. The sole opener
+lives in `fetch/transport.py` (`open_checked_stream`); `atlas/storage_stream.py`
+supplies the Atlas redirect and bounded-response policies.
 The pending-only first read admits publisher-declared byte counts and MD5
 identities, measures plain CSV files offline and records only the redirect host.
 After every file passes, it keeps verified bytes, ordinary acquisition receipts

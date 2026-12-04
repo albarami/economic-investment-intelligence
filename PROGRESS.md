@@ -59209,3 +59209,108 @@ The cells record itself is read by the train confirmation reader of another make
 - Green state, the same command on this candidate, 2026-12-04T17:10:20Z to 2026-12-04T17:12:52Z, exit 0: 22 passed, 33 subtests passed in 150.48s. Collected 22. The idle-hang test passed.
 - Correction, 2026-12-04, lead 1 (a round-b2 reader's finding N1): the stable references of the five pin sites of the receipt above are `scripts/tests/test_custodian_parts.py::CustodianManifest::test_real_collection_is_an_exact_partition` (five 1,800 values versus five 3,600 values), `scripts/tests/test_runner_usage.py::RunnerUsage::test_real_table` (guard 3,600 versus 7,200; custodian values also differ), `scripts/tests/test_runner_usage.py::RunnerUsage::test_web_checks_limit_on_a_hosted_runner` (1,800 versus 1,942, six environment rows), `scripts/tests/test_runner_usage.py::RunnerUsage::test_custodian_limit_on_a_hosted_runner` (1,800 versus 3,600, five off-hosted rows) and `scripts/tests/test_runner_failures.py::RunnerFailures::test_custodian_part_launches_with_the_selected_limit` (`[1800]` versus `[3600]`). The line numbers in the receipt above are historical traceback locations. The receipt's command, times, counts and exits are unchanged.
 - Correction, 2026-12-04, lead 1 (a round-b2 reader's finding N2): the earlier narrative that six whole tests failed only because of a custodian-part timeout overstates the evidence. Six whole-test runs recorded a custodian-part timeout at the 1,800-second limit; two of them also recorded failures in finished suites; the reported timeout durations were 1,800.0 or 1,800.1 seconds and are censored observations. Decision 0156's Context states this; its maxima table and all limits are unchanged.
+
+
+## S2L2-T25OA.b7 — S2-T25 boxes 1 and 10 repair, 2026-12-04
+
+Base: `caf1cd9b3c5bbf40d1828904dc99ebeae16600c0`; uncommitted worker patch,
+no task box ticked. Scope and acceptance: L-3853 items 1–3, L-3810 items 1–5,
+and document 03 **Gravity and Atlas columns and source chain (S2-T25)**.
+Builder persona: senior Python network-security engineer for bounded public-source
+fetchers. Strict self-review persona: principal application-security reviewer.
+
+The Atlas wrapper retains its initial URL and publisher-size gates and supplies
+redirect and bounded-response callbacks to `fetch/transport.py::open_checked_stream`.
+Only the transport constructs the opener and request, handles redirects, removes
+Authorization and maps network errors. Every pre-existing transport byte is unchanged.
+The four Atlas dictionary Key cells in document 03 now list `member_sha256`, with
+the constant-file-hash/unique-code reason and decision 0152 item 5 anchor. The producer
+and existing tests are unchanged; Atlas README and document 04 identify the opener.
+
+Evidence is under `.overnight/OUT/b7/`; full commands, UTC start times, durations,
+real exit codes and harness summaries are in `runs.jsonl`; each pytest output
+records its actual Hypothesis seed. Environment: Linux, Python 3.14.6, pytest 9.2.0,
+`UV_OFFLINE=1`, `EII_DECISION_PROVIDER=none`, `PYTHONDONTWRITEBYTECODE=1`,
+network-guard plugin and workspace temporary root. No live fetch or full suite.
+
+Red first: `standing-red` at 2026-12-04T14:48:12.503905+00:00, exit 1, two expected assertion failures: `test_draw_contract_columns.py:303`
+(`pub_atlas_cpy_country`, missing `member_sha256`) and
+`test_publicdata_registry.py:825` (`storage_stream.py` opener hit).
+Test SHA-256: `custodian/tests/test_draw_contract_columns.py` = `658fbf2ac35dbaaa7c29876c95df55d9158a271ceedaae41bb1cd3784ecd1fe5`.
+Test SHA-256: `custodian/tests/test_publicdata_registry.py` = `054f0ce2ec0090f5b222adb41094a67478de4f043d69dd5e0a628d698c106e05`.
+The receipt was saved before production edits (`red-first.json`). Ten behaviour
+rows fail on the permissive entry-point skeleton and pass with the implementation;
+six coverage-only rows pass on original Atlas bytes and the candidate. Final-file
+receipts: `final-byte-skeleton-*`, `final-coverage-base`, `final-test-hash.txt`.
+Absence subassertions use isolated plants. Preliminary new-test attribute/error-shape
+mistakes and one lint ordering error were corrected with logs retained; the initial
+malformed-header deletion produced AttributeError, was not accepted as a plant, and
+was repeated at the explicit type assertion as `P-headers-assertion`. No standing
+test failed beyond the two assigned baseline defects.
+
+Plants: `P-seam`, `P-bypass-hop`, `P-contract`, `P-redirect-policy`,
+`P-response-policy`, `P-authorization-local`, `P-http-detail`,
+`P-unreachable-detail`, `P-headers-assertion`, `P-final`, `P-hop-count`,
+`P-storage-target`, and `P-precheck-{target,context,pin,signin}`: each exit 1
+at its named test assertion, restored with `cmp` exit 0, then exit 0.
+Full diffs, outcomes and restore evidence: `plants.jsonl`. The earlier broad
+Authorization plant is superseded by the new-helper-only plant. Overlapping
+final target/hop checks do not protect against sending a disallowed request;
+the pre-send tests independently assert request traces. No equivalent plant.
+
+Required checks (exit and actual terminal result):
+- `standing-green-complete`: exit 0; 2 passed in 0.28s; `standing-green-complete.out`; intercepted 0.
+- `family-trade`: exit 0; 1338 passed, 1 warning in 306.67s (0:05:06); `family-trade.out`; intercepted 0.
+- `family-registry`: exit 0; 470 passed in 267.66s (0:04:27); `family-registry.out`; intercepted 0.
+- `family-draw`: exit 0; 5 passed in 0.53s; `family-draw.out`; intercepted 0.
+- `family-contract`: exit 0; 23 passed, 22470 deselected in 26.41s; `family-contract.out`; intercepted 0.
+- `retarget-rows`: exit 0; 21 passed in 10.76s; `retarget-rows.out`; intercepted 0.
+- `new-file-final`: exit 0; 16 passed in 0.46s; `new-file-final.out`; intercepted 0.
+- `mypy`: exit 0; Success: no issues found in 552 source files; `mypy.out`.
+- `ruff`: exit 0; All checks passed!; `ruff.out`.
+- `format-check`: exit 0; 1110 files already formatted; `format-check.out`.
+- `docs`: exit 0; checked 1501 text files, 197 Markdown files: OK; `docs.out`.
+- `tree`: exit 0; checked 8 rules: OK; `tree.out`.
+- `byte-scope`: exit 0; empty diff; `byte-scope.out`.
+- `byte-tests`: exit 0; empty diff; `byte-tests.out`.
+- `byte-gravity-baci`: exit 0; empty diff; `byte-gravity-baci.out`.
+- `tokens`: exit 1; no output; expected absence; `tokens.out`.
+
+The harness self-check exits 0 and its no-install plant exits 1. All pytest
+sessions report intercepted 0 and raise_errors 0. Token grep exit 1 means no hit.
+Known GIS deadline failure: not encountered; its test and settings were untouched.
+The lead still owns the full-suite run and external-maker security review.
+
+Skills applied: project-orientation/task-standards found and reused the existing
+seam, callbacks and fixture; test-driven-development and verification-before-completion
+(equivalent brief rules) supplied baseline/skeleton reds, guard plants and real exits;
+receiving/requesting-code-review (equivalent brief rules) verified D1/D2 and prepared
+the uncommitted review patch; security-review (equivalent brief rules) and
+differential-review checked the host, hop, credential, byte and persistence boundary;
+spec-to-code-compliance tied the four dictionary contracts to their actual producer;
+sharp-edges added malformed-response and parent-added-Authorization cases;
+property-based-testing reused the existing storage-target generator in the family run;
+sanad-provenance bound claims to local receipts; github-flow kept a single scoped
+patch without commit/push; muhasabah-gate checked claims and outstanding lead gates.
+
+Commands for the required checks (pytest rows share `PYTHONPATH=$PWD/.overnight/IN/harness`,
+`EII_B4_NETGUARD_LOG=$PWD/.overnight/OUT/b7/<name>.jsonl`, and the offline environment above):
+
+- `uv run --locked python .overnight/IN/harness/eii_b4_netguard.py --selftest .overnight/OUT/b7/selftest.jsonl` — exit 0 (`selftest`).
+- `uv run --locked python .overnight/IN/harness/eii_b4_netguard.py --selftest .overnight/OUT/b7/selftest-plant.jsonl --no-install` — exit 1 (`selftest-plant`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py::test_native_emitted_columns_match_their_contracts custodian/tests/test_publicdata_registry.py::test_only_the_transport_module_opens_a_connection -v --tb=short -p no:cacheprovider` — exit 1 (`standing-red`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py::test_native_emitted_columns_match_their_contracts custodian/tests/test_publicdata_registry.py::test_only_the_transport_module_opens_a_connection -v --tb=short -p no:cacheprovider` — exit 0 (`standing-green-complete`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_atlas_transport_policy.py -v -p no:cacheprovider` — exit 0 (`new-file-final`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_atlas.py custodian/tests/test_atlas_dictionary_readings.py custodian/tests/test_atlas_fetch.py custodian/tests/test_atlas_first_read.py custodian/tests/test_atlas_plain_files.py custodian/tests/test_atlas_storage_hop.py custodian/tests/test_atlas_transport_policy.py custodian/tests/test_gravity.py custodian/tests/test_gravity_atlas_guards.py custodian/tests/test_gravity_atlas_metadata.py custodian/tests/test_gravity_atlas_review.py custodian/tests/test_gravity_fetch.py custodian/tests/test_gravity_first_read.py custodian/tests/test_gravity_reviewed_urls.py custodian/tests/test_baci.py custodian/tests/test_baci_archive_review.py custodian/tests/test_baci_config_survivors.py custodian/tests/test_baci_contracts_survivors.py custodian/tests/test_baci_fetch.py custodian/tests/test_baci_fetch_survivors.py custodian/tests/test_baci_first_read.py custodian/tests/test_baci_parse_survivors.py custodian/tests/test_baci_reviewed_urls.py custodian/tests/test_atlas_transport_policy.py custodian/tests/test_cdse_transport.py custodian/tests/test_fc_register_transport.py custodian/tests/test_investment_transport_charset.py custodian/tests/test_places_transport_etag.py custodian/tests/test_publicdata_besttime_transport.py custodian/tests/test_s2_t29_live_transport.py custodian/tests/test_s2_t29_transport.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-trade`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_publicdata_registry.py custodian/tests/test_assembly_producers.py custodian/tests/test_build_resume.py custodian/tests/test_citation_page_not_served.py custodian/tests/test_dat141_schema_scan.py custodian/tests/test_fetch_kinds_survivors_3.py custodian/tests/test_investment_build.py custodian/tests/test_page_records_survivors_2.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-registry`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-draw`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests -k 'contract and (atlas or gravity or baci)' -v --tb=short -p no:cacheprovider` — exit 0 (`family-contract`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_gravity_atlas_metadata.py::test_metadata_acquisition_bound custodian/tests/test_s2_t29_transport.py::test_build_public_joined_trade_bindings -v --tb=short -p no:cacheprovider` — exit 0 (`retarget-rows`).
+- `uv run --locked mypy` — exit 0 (`mypy`).
+- `uv run --locked ruff check .` — exit 0 (`ruff`).
+- `uv run --locked ruff format --check .` — exit 0 (`format-check`).
+- `python3 scripts/check_docs.py` — exit 0 (`docs`).
+- `python3 scripts/check_tree.py` — exit 0 (`tree`).
+- `git diff --exit-code caf1cd9b -- custodian/src/eii_custodian/publicdata/fetch/seam.py custodian/tests/test_publicdata_registry.py custodian/tests/test_draw_contract_columns.py custodian/tests/test_restricted_gis_service.py scripts/commands/build_public.py` — exit 0 (`byte-scope`).
+- `git diff --exit-code caf1cd9b -- custodian/tests :!custodian/tests/test_atlas_transport_policy.py` — exit 0 (`byte-tests`).
+- `git grep -nE urllib\.request|http\.client|urlopen|socket\.create_connection -- custodian/src/eii_custodian/publicdata/atlas` — exit 1 (`tokens`).

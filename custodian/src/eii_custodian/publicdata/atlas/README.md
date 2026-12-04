@@ -40,7 +40,9 @@ Acquisition reuses the first-read bounded stream and redirect validation:
 the normal build reads each Atlas file through one reviewed hop to the
 configured storage host, bounded at the reader, with no signed address kept,
 or a direct answer from the reviewed URL's own host. Each staged file keeps
-its reviewed name.
+its reviewed name. The connection is opened only in `fetch/transport.py` through
+`open_checked_stream`; `atlas/storage_stream.py` supplies the redirect and bounded
+response policies.
 Received bytes must equal the publisher size exactly, and their MD5 must match
 the publisher checksum. The observed SHA-256 must match the held-copy identity.
 ZIP local-file, empty-archive and spanned signatures refuse before CSV parsing,

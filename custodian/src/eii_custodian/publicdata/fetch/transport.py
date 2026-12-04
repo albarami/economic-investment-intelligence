@@ -792,3 +792,54 @@ def open_gis_snapshot(url: str) -> Response:
         raise
     except (OSError, urllib.error.URLError, HTTPException):
         raise TransportFault("unreachable", "") from None
+
+
+@contextmanager
+def open_checked_stream(
+    url: str,
+    *,
+    check_redirect: Callable[[str, str, tuple[str, ...]], None],
+    response_stream: Callable[[HTTPResponse, tuple[str, ...]], StreamResponse],
+) -> Iterator[StreamResponse]:
+    """Open a source-policy stream; callers gate the initial URL before entry."""
+    hops: list[str] = []
+    opener = urllib.request.build_opener(_checked_redirect_guard(hops, check_redirect))
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with opener.open(request, timeout=HTTP_TIMEOUT_S) as response:
+            yield response_stream(response, tuple(hops))
+    except urllib.error.HTTPError:
+        raise TransportFault("http", "") from None
+    except (urllib.error.URLError, OSError, HTTPException):
+        raise TransportFault("unreachable", "") from None
+
+
+def _checked_redirect_guard(
+    hops: list[str], check: Callable[[str, str, tuple[str, ...]], None]
+) -> type[urllib.request.HTTPRedirectHandler]:
+    """Apply the caller's target policy before constructing a redirected request."""
+
+    class _Guard(urllib.request.HTTPRedirectHandler):
+        def redirect_request(
+            self,
+            req: urllib.request.Request,
+            fp: IO[bytes],
+            code: int,
+            msg: str,
+            headers: HTTPMessage,
+            newurl: str,
+        ) -> urllib.request.Request | None:
+            raw = headers.get("Location")
+            check(newurl, raw if isinstance(raw, str) else "", tuple(hops))
+            hops.append(newurl)
+            redirected = urllib.request.HTTPRedirectHandler.redirect_request(
+                self, req, fp, code, msg, headers, newurl
+            )
+            if redirected is not None:
+                for fields in (redirected.headers, redirected.unredirected_hdrs):
+                    for name in tuple(fields):
+                        if name.lower() == "authorization":
+                            del fields[name]
+            return redirected
+
+    return _Guard

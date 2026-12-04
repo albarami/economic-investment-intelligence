@@ -7,23 +7,21 @@ plus one byte. A signed address is never placed in an exception detail.
 
 from __future__ import annotations
 
-import urllib.error
-import urllib.request
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
-from http.client import HTTPException, HTTPMessage
-from typing import IO, NoReturn
+from functools import partial
+from typing import NoReturn
 from urllib.parse import urlsplit
 
 from eii_custodian.publicdata.atlas.config import AtlasError
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.bounded import CHUNK_BYTES
 from eii_custodian.publicdata.fetch.transport import (
-    HTTP_TIMEOUT_S,
     SIGN_IN_HOST,
     StreamResponse,
     TransportFault,
     _stream_allowed,
+    open_checked_stream,
 )
 
 
@@ -87,43 +85,15 @@ def _redirect_precheck(url: str) -> None:
         raise TransportFault("credential_missing_or_not_accepted", "")
 
 
-def _strip_authorization(redirected: urllib.request.Request) -> None:
-    for fields in (redirected.headers, redirected.unredirected_hdrs):
-        for name in tuple(fields):
-            if name.lower() == "authorization":
-                del fields[name]
-
-
-def _storage_guard(
-    hops: list[str], storage_host: str
-) -> type[urllib.request.HTTPRedirectHandler]:
-    class _Guard(urllib.request.HTTPRedirectHandler):
-        def redirect_request(
-            self,
-            req: urllib.request.Request,
-            fp: IO[bytes],
-            code: int,
-            msg: str,
-            headers: HTTPMessage,
-            newurl: str,
-        ) -> urllib.request.Request | None:
-            _redirect_precheck(newurl)
-            if hops:
-                _block()
-            raw = headers.get("Location")
-            if storage_target_refusal(
-                newurl, storage_host, raw if isinstance(raw, str) else ""
-            ):
-                _block()
-            hops.append(newurl)
-            redirected = urllib.request.HTTPRedirectHandler.redirect_request(
-                self, req, fp, code, msg, headers, newurl
-            )
-            if redirected is not None:
-                _strip_authorization(redirected)
-            return redirected
-
-    return _Guard
+def _check_storage_redirect(
+    newurl: str, raw_location: str, hops: tuple[str, ...], *, storage_host: str
+) -> None:
+    """Atlas policy; the transport applies it before sending a hop."""
+    _redirect_precheck(newurl)
+    if hops:
+        _block()
+    if storage_target_refusal(newurl, storage_host, raw_location):
+        _block()
 
 
 def _publisher_bytes(url: str, publisher_bytes: Mapping[str, int]) -> int:
@@ -152,7 +122,9 @@ def _initial_gate(
     return _publisher_bytes(url, publisher_bytes)
 
 
-def _admit_final(url: str, final: str, hops: list[str], storage_host: str) -> None:
+def _admit_final(
+    url: str, final: str, hops: tuple[str, ...], storage_host: str
+) -> None:
     if not hops:
         if final != url:
             _block()
@@ -207,23 +179,28 @@ def open_atlas_storage_stream(
     an empty address.
     """
     size = _initial_gate(url, reviewed_urls, publisher_bytes)
-    hops: list[str] = []
-    opener = urllib.request.build_opener(_storage_guard(hops, storage_host))
-    request = urllib.request.Request(url, method="GET")
-    try:
-        with opener.open(request, timeout=HTTP_TIMEOUT_S) as response:
-            final = str(response.geturl())
-            _admit_final(url, final, hops, storage_host)
-            headers = getattr(response, "headers", None)
-            if not isinstance(headers, HTTPMessage) and not hasattr(headers, "get"):
-                raise TransportFault("http", "")
-            length = _declared_length(headers, size)
-            yield StreamResponse(
-                final, tuple(hops), length, _bounded_reads(response, size)
-            )
-    except (AtlasError, TransportFault):
-        raise
-    except urllib.error.HTTPError:
-        raise TransportFault("http", "") from None
-    except (urllib.error.URLError, OSError, HTTPException):
-        raise TransportFault("unreachable", "") from None
+    with open_checked_stream(
+        url,
+        check_redirect=partial(_check_storage_redirect, storage_host=storage_host),
+        response_stream=partial(
+            _storage_response, url=url, size=size, storage_host=storage_host
+        ),
+    ) as stream:
+        yield stream
+
+
+def _storage_response(
+    response: object,
+    hops: tuple[str, ...],
+    *,
+    url: str,
+    size: int,
+    storage_host: str,
+) -> StreamResponse:
+    final = str(response.geturl())  # type: ignore[attr-defined]
+    _admit_final(url, final, hops, storage_host)
+    headers = getattr(response, "headers", None)
+    if not hasattr(headers, "get"):
+        raise TransportFault("http", "")
+    length = _declared_length(headers, size)
+    return StreamResponse(final, hops, length, _bounded_reads(response, size))
