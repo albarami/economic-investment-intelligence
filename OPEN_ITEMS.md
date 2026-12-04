@@ -2954,6 +2954,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-11-20, S2-P18 publisher readings): LEFT OPEN. The current brief explicitly authorizes publisher-page GETs, superseding the earlier package no-network disposition above. Eight independent source records now retain page/error hashes, exact used sentences and pending technical fields in `custodian/publicdata/review/trade_publisher_readings.yaml`; successfully read metadata hosts have PUB-03 plants. No exact archive/member/row bound is invented from a rounded MB label. The live build record, other-six-row inventory and actual receipts cannot be supplied without the lead's live run. Source-record/host checks: initial red exit 1 (21 failed, 1 passed); implemented green exit 0 (22 passed), seed 7359124608. This is partial metadata evidence, not closure of OI-309 or of any live acceptance box.
 
+- ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
@@ -7752,6 +7754,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - NEEDED: keep open until the lead observes a timed-out install step fail visibly or two weeks pass without another hang, whichever comes first.
 - OBSERVED AGAIN (2026-12-03): the `web-unit` leg hung about 150 minutes (05:28 to 07:58 UTC) at `Install bubblewrap and AppArmor profiles` and was cancelled on a head predating the step timeout (its `ci.yml` has no step `timeout-minutes`, while main has 15); this second hang is not a visibly timed-out failure, closes nothing and restarts the two-week alternative from 3 December, so 17 December 2026 is the earliest date it can be met.
 - CARRY (2026-12-03): proposed in decision 0151 to S3-T11; open until that record is accepted and merged; the closing check above is unchanged.
+- OBSERVED AGAIN (2026-12-04): on pull request 243 (train S2-64, head `6da24339`), the `suite (python-core)` leg of the second attempt of its hosted run stalled at `Install bubblewrap and AppArmor profiles` during the package-index fetch (last index line 01:29:58 UTC) and the step's 15-minute timeout failed it visibly at 01:44:53 UTC; no test ran. The lead reran the failed jobs once on the same head with no change to a workflow, timeout or test. This is a random hosted failure under project rule 39 and a green rerun does not close it; whether it meets the closing check above is the lead's ruling, and this record closes nothing.
 
 ## OI-437 — S2-T21 credit trace: scope line names only two test files
 
@@ -7788,3 +7791,27 @@ These lines record the routes that need no owner decision among the slice S2 ite
 
 - FOLLOW-UP (2026-12-03), OI-439: S2-OI439.b1, the commit titled `test(comtrade): OI-439 completeness tests shown red on their planted removals, string-key guard (slice S2, S2-T24)`, awaiting a different-maker read; BLOCKED on the exact max-only cap plant’s no-max TypeErrors versus the required assertion-or-refusal red evidence (`.overnight/OUT/note5-exact-max-alone.log`). The item stays open until merged.
 - FOLLOW-UP correction, OI-439: git refused the final add and commit (read-only index, exit 128); S2-OI439.b1 is delivered as `.overnight/OUT/S2-OI439.b1.patch` with its SHA-256 sidecar, awaiting the lead’s commit and a different-maker read. No candidate commit exists; the preceding title names its intended commit. The exact cap-plant evidence blocker remains.
+
+## OI-440 — S2-T23 box 4: per-call tier binding, daily reset and quota scope of the free Comtrade budgets
+
+- TYPE: OPEN.
+- RAISED BY: `docs/gate/S2-T23-4-FREE-BUDGETS.md`, **The three fields** and **Result**, recorded 2026-12-04.
+- CONCERNS: S2-T23, box 4, free daily/per-call budgets recorded without keys.
+- WHY: per-call tier binding, daily reset and its time zone, and quota scope remain unresolved after the 2026-12-03 UTC reading retained in the lead's exhibit, **Daily reset (and its time zone)** and **Quota scope**. The per-call sentence's row label is established but its account-type column is not; reset words are absent on this page; quotas are stated per account type only, without the counting scope. The tracked `trade_publisher_readings.yaml`, `un_comtrade.pending`, and OPEN_ITEMS.md, **S2-P18 review corrections — 2026-11-20**, keep these fields open.
+- NEEDED: a publisher statement of each of per-call tier binding, daily reset and its time zone, and quota scope, read and retained by the lead with its source identity. No inferred value or HTML-order column binding substitutes for that evidence.
+- NEEDED BY: the slice S2 gate.
+
+## OI-442 — S2-T27: the wood manufacturing row declares a production-value field that nothing releases
+
+- TYPE: OPEN — explicit disposition of an unreleased public field, recorded 2026-12-04 (train S2-66). Two independent reads of S2-T27 at `375961c7` proposed this item as non-blocking: one by Moonshot through Devin, one by Google through Droid.
+- OBSERVED: the publisher's current shape of `mfg_industry/manufacture-of-manufacture-of-wood-and-of-products-of-wood-and-cork-except-furniture-manufacture` adds the field `value_of_production_million_qatari_riyals`. S2-T27 maps that slug to the new schema `a3` in `custodian/publicdata/review/additions_industry.yaml`, which is `a1` plus that field. The field is declared and shape-checked as evidence-only. No measure reads it, and no release table carries it. The other manufacturing rows have no such field.
+- OWNER: the lead.
+- NEEDED: a decision on whether production value becomes a released measure of the manufacturing additions. If it does, a builder round adds its mapping, unit, contract column and tests, with a reader of another maker. If it does not, the field stays evidence-only and this item closes with that reason. Until then, no screen, claim or method may use it.
+
+## OI-443 — Watch the hosted spike-browser install hang of the web-unit leg
+
+- TYPE: OPEN — random hosted failure under project rule 39, recorded 2026-12-04.
+- OBSERVED: on pull request 243 (train S2-64, head `6da24339`), the `suite (web-unit)` leg of the first attempt of its hosted run stayed at `Install the spike browser` from 00:23:53 to 01:28:56 UTC (about 65 minutes, no result); the leg's later steps never started. The lead cancelled the run once, which also failed the aggregate `tests` job, and reran it in full on the same head. A green rerun does not close this item.
+- CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
+- OWNER: the lead.
+- NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.

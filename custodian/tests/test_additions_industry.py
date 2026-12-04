@@ -890,9 +890,11 @@ def test_the_doubled_manufacture_prefix_is_the_table_code() -> None:
             {
                 "year": "2020",
                 "license_type": "Industrial License",
-                "no_of_firms": 2,
-                "investment_qar_mil": "1",
-                "no_of_labour": 2,
+                "nw_ltrkhys": "نشاط تجريبي",
+                "value_of_production_million_qatari_riyals": 9.5,
+                "number_of_firms": 2,
+                "investment_million_qatari_riyals": "1",
+                "number_of_labour": 2,
             }
         ],
         RECEIPT,

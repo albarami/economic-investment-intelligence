@@ -92,8 +92,8 @@ def test_missing_month_accepts_present_valid_year():
 @pytest.mark.parametrize(
     "year,month,literal",
     [
-        ("SYN", None, "lic_cancelled sn_llg: four digits required"),
-        (None, 0, "lic_cancelled shhr_llg: integer month required"),
+        ("SYN", None, "lic_cancelled year: four digits required"),
+        (None, 0, "lic_cancelled month: integer month required"),
     ],
 )
 def test_partial_date_whole_refusals(year, month, literal):

@@ -201,7 +201,8 @@ def test_c2_cancelled_chain_uses_the_current_card_version(tmp_path):
     row = {
         **cancellation("2020", 1, 7),
         "lbldy": "INVENTED municipality",
-        "rmz_lnsht_ltjry": "5610101",
+        "municipality": "Invented municipality",
+        "business_activity_code": "5610101",
         "sm_lnsht_ltjry": "INVENTED activity",
     }
     digest = _write_cached_source(tmp_path, "lic_cancelled", [row])

@@ -2,9 +2,11 @@
 
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 from custodian.tests.fixtures.grids.invented import entry, reseal_receipt, store
+from custodian.tests.repository_root import repository_root
 
 from eii_custodian.publicdata.fetch.allowlist import (
     ALLOWED_HOSTS,
@@ -14,7 +16,7 @@ from eii_custodian.publicdata.fetch.allowlist import (
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.grids.build import build_grids
 from eii_custodian.publicdata.grids.contracts import GridError
-from eii_custodian.publicdata.grids.weather import validate_weather
+from eii_custodian.publicdata.grids.weather import ATTRIBUTION, validate_weather
 
 
 def payload():
@@ -191,3 +193,30 @@ def test_weather_host_is_allow_listed():
     assert approve("https://archive-api.open-meteo.com/v1/archive").ok
     assert approve("https://open-meteo.com/en/terms").ok is False
     assert approve("https://api.open-meteo.com/v1/forecast").ok is False
+
+
+def test_pack_attribution_row_is_the_weather_constant():
+    """The pack's weather attribution row carries the emitted constant exactly."""
+    root = repository_root(Path(__file__))
+    pack = (root / "docs" / "04_PUBLIC_DATA_PACK.md").read_text(encoding="utf-8")
+    lines = pack.splitlines()
+    header = (
+        "| Licence | Sources | Text on screen and in exports (template) | Extra duty |"
+    )
+    start = lines.index(header)
+    table_rows = []
+    for line in lines[start + 1 :]:
+        if not line.startswith("|"):
+            break
+        table_rows.append(line)
+    matches = [
+        line
+        for line in table_rows
+        if line.startswith("| ") and "`weather_openmeteo`" in line.split("|")[2]
+    ]
+    assert len(matches) == 1
+    row = matches[0]
+    assert "recorded at the first fetch" not in row
+    assert row.split("|")[3].strip() == (
+        '"' + ATTRIBUTION + ' Retrieved {date}. Licensed under CC BY 4.0."'
+    )

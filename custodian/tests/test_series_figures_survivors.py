@@ -176,7 +176,7 @@ def test_present_restaurant_and_sparse_repeated_cancellations():
     active = dict(
         shapes["lic_active"][0], rmz_lnsht_ltjry="5610101", lbldy=FRAME[0].name_ar
     )
-    issued = dict(shapes["lic_issued"][0], rmz_lnsht_ltjry="5610101")
+    issued = dict(shapes["lic_issued"][0], business_activity_code="5610101")
     checks = figures.compute_checks(
         {"lic_active": [active], "lic_issued": [issued]},
         isic_classes=classes(),

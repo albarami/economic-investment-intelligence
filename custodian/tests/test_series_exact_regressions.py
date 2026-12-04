@@ -562,7 +562,7 @@ def test_missing_restaurant_size_refuses():
 
 
 def cancellation(year, month, count):
-    return dict(sn_llg=year, shhr_llg=month, dd_lrkhs_lmlg=count)
+    return dict(year=year, month=month, number_of_canceled_certificates=count)
 
 
 @pytest.mark.parametrize("year,month", [("2025", 6), ("2014", 12)])

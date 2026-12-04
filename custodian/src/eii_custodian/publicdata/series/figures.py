@@ -380,21 +380,20 @@ def contract_rows(
         elif source.startswith("lic_"):
             target, field = {
                 "lic_active": ("active_count", "dd_lrkhs_lnsht"),
-                "lic_cancelled": ("cancelled_count", "dd_lrkhs_lmlg"),
-                "lic_issued": ("issued_count", "dd_lrkhs_lsdr"),
+                "lic_cancelled": ("cancelled_count", "number_of_canceled_certificates"),
+                "lic_issued": ("issued_count", "number_of_issued_certificates"),
             }[source]
             # PUB-67 pins this snapshot; never use the publisher modified date.
             period = "2025-05"
             if source != "lic_active":
-                year, month = (
-                    ("sn_llg", "shhr_llg")
-                    if source == "lic_cancelled"
-                    else ("sn_lsdr", "shhr_lsdr")
-                )
-                period = source_period(source, row[year], row[month])
+                period = source_period(source, row["year"], row["month"])
             converted = {
                 "municipality_code": names.get(normalise_name(str(row["lbldy"]))),
-                "activity_code": row["rmz_lnsht_ltjry"],
+                "activity_code": row[
+                    "rmz_lnsht_ltjry"
+                    if source == "lic_active"
+                    else "business_activity_code"
+                ],
                 "period": period,
                 target: row[field],
             }
@@ -732,10 +731,12 @@ def compute_checks(
         issued = data["lic_issued"]
         converted = contract_rows("lic_issued", issued)
         checks["PUB-69"] = {
-            "sum_count": str(sum((int(str(r["dd_lrkhs_lsdr"])) for r in issued), 0)),
-            "distinct_codes": str(len({r["rmz_lnsht_ltjry"] for r in issued})),
+            "sum_count": str(
+                sum((int(str(r["number_of_issued_certificates"])) for r in issued), 0)
+            ),
+            "distinct_codes": str(len({r["business_activity_code"] for r in issued})),
             "restaurant_source_rows": str(
-                sum(r["rmz_lnsht_ltjry"] == "5610101" for r in issued)
+                sum(r["business_activity_code"] == "5610101" for r in issued)
             ),
             "restaurant_contract_rows": str(
                 sum(r["activity_code"] == "5610101" for r in converted)
@@ -746,14 +747,14 @@ def compute_checks(
     if "lic_cancelled" in data:
         cancellations: dict[str, Decimal] = {}
         for row in data["lic_cancelled"]:
-            year, month = row["sn_llg"], row["shhr_llg"]
+            year, month = row["year"], row["month"]
             period = source_period("lic_cancelled", year, month) or "UNDATED"
             if period != "UNDATED" and period not in C2_CALENDAR:
                 raise ValueError(
                     "lic_cancelled period outside the C2 calendar: " + period
                 )
             cancellations[period] = cancellations.get(period, ZERO) + Decimal(
-                str(row["dd_lrkhs_lmlg"])
+                str(row["number_of_canceled_certificates"])
             )
         undated = cancellations.pop("UNDATED", ZERO)
         dated = sum(cancellations.values(), ZERO)

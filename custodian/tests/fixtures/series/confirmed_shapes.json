@@ -9,46 +9,51 @@
   ],
   "lic_cancelled": [
     {
-      "sn_llg": null,
-      "shhr_llg": null,
       "lbldy": "بلدية تجريبية",
-      "rmz_lnsht_ltjry": "invented-code",
       "sm_lnsht_ltjry": "نشاط تجريبي",
-      "dd_lrkhs_lmlg": 2
+      "year": null,
+      "month": null,
+      "business_activity_code": "invented-code",
+      "number_of_canceled_certificates": 2,
+      "municipality": "Invented municipality"
     },
     {
-      "sn_llg": "2020",
-      "shhr_llg": 7,
       "lbldy": "بلدية تجريبية",
-      "rmz_lnsht_ltjry": "invented-code",
       "sm_lnsht_ltjry": "نشاط تجريبي",
-      "dd_lrkhs_lmlg": 3
+      "year": "2020",
+      "month": 7,
+      "business_activity_code": "invented-code",
+      "number_of_canceled_certificates": 3,
+      "municipality": "Invented municipality"
     },
     {
-      "sn_llg": "2022",
-      "shhr_llg": 6,
       "lbldy": "بلدية تجريبية",
-      "rmz_lnsht_ltjry": "invented-code",
       "sm_lnsht_ltjry": "نشاط تجريبي",
-      "dd_lrkhs_lmlg": 3
+      "year": "2022",
+      "month": 6,
+      "business_activity_code": "invented-code",
+      "number_of_canceled_certificates": 3,
+      "municipality": "Invented municipality"
     },
     {
-      "sn_llg": "2024",
-      "shhr_llg": 9,
       "lbldy": "بلدية تجريبية",
-      "rmz_lnsht_ltjry": "invented-code",
       "sm_lnsht_ltjry": "نشاط تجريبي",
-      "dd_lrkhs_lmlg": 3
+      "year": "2024",
+      "month": 9,
+      "business_activity_code": "invented-code",
+      "number_of_canceled_certificates": 3,
+      "municipality": "Invented municipality"
     }
   ],
   "lic_issued": [
     {
-      "sn_lsdr": 2025,
-      "shhr_lsdr": 5,
       "lbldy": "بلدية تجريبية",
-      "rmz_lnsht_ltjry": "invented-code",
       "sm_lnsht_ltjry": "نشاط تجريبي",
-      "dd_lrkhs_lsdr": 3
+      "year": "2025",
+      "month": 5,
+      "business_activity_code": "invented-code",
+      "number_of_issued_certificates": 3,
+      "municipality": "Invented municipality"
     }
   ],
   "cus_imp_2025": [

@@ -67,6 +67,18 @@ def schema_failure(
             for name in record:
                 if name not in declared:
                     return AttemptFailure(1, url, "extra_field", "declared", str(name))
+        if entry.source_id in {"lic_cancelled", "lic_issued"}:
+            legacy = {
+                "sn_llg",
+                "shhr_llg",
+                "sn_lsdr",
+                "shhr_lsdr",
+                "rmz_lnsht_ltjry",
+                "dd_lrkhs_lmlg",
+                "dd_lrkhs_lsdr",
+            }
+            for name in sorted(legacy.intersection(record)):
+                return AttemptFailure(1, url, "schema_missing", "current_shape", name)
         for name, kind in entry.columns:
             if (
                 kind == "geojson_feature_polygon"

@@ -1095,7 +1095,7 @@ record `grain`, `source_name` or `source_description`, and products also record
 
 The lead's first read of 2026-11-29 measured Gravity distance limits of
 `total_digits: 5` and `fractional_digits: 0`, in km; each GDP measure allows
-`total_digits: 14` and `fractional_digits: 3`, in current thousands of US dollars.
+`total_digits: 14` and `fractional_digits: 3`, in current thousands US$.
 The publisher documentation supplies the units; the first-read record and
 its documentation digest are recorded in the Gravity configuration.
 Gravity measures accept unsigned ASCII decimal text; each GDP measure declares

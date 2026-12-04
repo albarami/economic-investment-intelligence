@@ -44,21 +44,21 @@ def rows(path):
 def replay_wilson(active_path, cancelled_path, *, municipality, activity, period):
     period = tuple(period)
 
-    def selected(row):
-        return row["lbldy"] == municipality and row["rmz_lnsht_ltjry"] == activity
+    def selected(row, field="rmz_lnsht_ltjry"):
+        return row["lbldy"] == municipality and row[field] == activity
 
     active = [row for row in rows(active_path) if selected(row)]
     cancelled = [
         row
         for row in rows(cancelled_path)
         # An undated cancellation row (null year and month) is skipped.
-        if selected(row)
-        and row["sn_llg"] is not None
-        and row["shhr_llg"] is not None
-        and f"{row['sn_llg']}-{int(row['shhr_llg']):02}" in period
+        if selected(row, "business_activity_code")
+        and row["year"] is not None
+        and row["month"] is not None
+        and f"{row['year']}-{int(row['month']):02}" in period
     ]
     n = sum(row["dd_lrkhs_lnsht"] for row in active)
-    k = sum(row["dd_lrkhs_lmlg"] for row in cancelled)
+    k = sum(row["number_of_canceled_certificates"] for row in cancelled)
     if n <= 0 or k < 0 or k > n or not period:
         raise ValueError("wilson_counts_or_period")
     with localcontext() as context:

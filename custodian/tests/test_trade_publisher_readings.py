@@ -698,3 +698,53 @@ def test_pub03_rejects_unreviewed_comtrade_redirect(monkeypatch):
     )
     with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
         check_p18_fetch_host_delta()
+
+
+GRAVITY_DOC_URL = (
+    "https://www.cepii.fr/DATA_DOWNLOAD/gravity/doc/Gravity_documentation.pdf"
+)
+GRAVITY_DOC_SHA = "98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53"
+GRAVITY_DOC_FACTS = (
+    (
+        "country_id_scheme",
+        "associates each country_id with the corresponding ISO3 country codes",
+    ),
+    (
+        "distance_unit",
+        "population-weighted average distance between the most populated cities of "
+        "each country, harmonic mean, in km, bilateral",
+    ),
+    ("gdp_unit", "current thousands US$"),
+    (
+        "missing_country",
+        "when either the destination or the origin country do not exist, variables "
+        "are set to missing, and dummy variables allow to easily identify these "
+        "observations",
+    ),
+)
+
+
+def test_gravity_documentation_facts_quote_retained_sentences():
+    """The documentation page's four facts quote retained publisher sentences."""
+    record = readings()["sources"]["cepii_gravity"]
+    pages = [item for item in record["pages"] if item["id"] == "gravity_documentation"]
+    assert len(pages) == 1
+    page = pages[0]
+    assert page["url"] == GRAVITY_DOC_URL
+    assert page["read_on"] == "2026-11-29"
+    assert page["status"] == 200
+    assert page["complete_body"] is True
+    assert page["body_sha256"] == GRAVITY_DOC_SHA
+    assert page["reading"] == "read"
+    for key, sentence in GRAVITY_DOC_FACTS:
+        assert key in record["facts"]
+        fact = record["facts"][key]
+        assert fact["confirmed"] is True
+        assert fact["page"] == "gravity_documentation"
+        assert fact["sentence"] == sentence
+        assert fact["sentence"] in page["sentences"]
+    assert not any(
+        "Country keys, units, coverage" in item for item in record["pending"]
+    )
+    assert record["activation"] is False
+    check_source(record)

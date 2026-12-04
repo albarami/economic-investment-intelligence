@@ -71,10 +71,11 @@ def test_both_population_files_hold_a_text_year(tmp_path: Path) -> None:
     assert len(entries) == 2
     sexes: list[str] = []
     for entry in entries:
-        assert entry.period_field == "sit=row;form=year_text;field=years"
+        field = "year" if entry.slug.startswith("males-") else "years"
+        assert entry.period_field == "sit=row;form=year_text;field=" + field
         rule = parse_period_rule(entry.period_field)
         assert rule.form == "year_text"
-        assert rule.field == "years"
+        assert rule.field == field
         folder = tmp_path / entry.slug
         folder.mkdir()
         parsed = _parse(entry, [_population_age_sex_row(entry)], folder)
@@ -1165,7 +1166,7 @@ def _indicator_row(year: str, indicator: str, count: int) -> dict[str, object]:
 
 def _population_age_sex_row(entry: Entry) -> dict[str, object]:
     invented: dict[str, object] = {
-        "years": "2016",
+        "year" if entry.slug.startswith("males-") else "years": "2016",
         "fy_t_l_mr_blsnwt": "1 - 4",
         "age_groups_in_years": "1 - 4",
         "lbldy": "حي مخترع",

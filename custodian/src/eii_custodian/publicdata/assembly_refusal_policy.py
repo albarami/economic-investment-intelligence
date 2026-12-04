@@ -745,14 +745,14 @@ TEXT_REASONS: Mapping[type[Exception], tuple[tuple[re.Pattern[str], str], ...]] 
         pub_67_target_municipality_absent_or_ambiguous|PUB\-67\ target\ municipality\ absent\ or\ ambiguous
         table_identity_comes_from_the_source_registry|table\ identity\ comes\ from\ the\ source\ registry
         basis_of_use_must_match_covering_licence_basis|basis_of_use\ must\ match\ covering\ licence_basis
-        lic_cancelled_shhr_llg_integer_month_required|lic_cancelled\ shhr_llg:\ integer\ month\ required
+        lic_cancelled_month_integer_month_required|lic_cancelled\ month:\ integer\ month\ required
         shown_does_not_match_recorded_visitor_source|shown\ does\ not\ match\ recorded\ visitor\ source
         r1_needs_all_hotels_and_restaurants_tables|R1\ needs\ all\ hotels\-and\-restaurants\ tables
         match_list_length_differs_from_the_choices|match\ list\ length\ differs\ from\ the\ choices
         trade_reconciliation_selected_manifest_invalid|trade_reconciliation\ selected_manifest_invalid
         unknown_outcome_or_forbidden_licence_basis|unknown\ outcome\ or\ forbidden\ licence\ basis
         country_alias_invalid_unattributed_reason|country\ alias:\ invalid\ unattributed\ reason
-        lic_cancelled_sn_llg_four_digits_required|lic_cancelled\ sn_llg:\ four\ digits\ required
+        lic_cancelled_year_four_digits_required|lic_cancelled\ year:\ four\ digits\ required
         sec_hr_size_restaurant_size_rows_required|sec_hr_size:\ restaurant\ size\ rows\ required
         supporting_provenance_has_no_isic_classes|supporting\ provenance\ has\ no\ ISIC\ classes
         supporting_provenance_frame_inputs_differ|supporting\ provenance\ frame\ inputs\ differ

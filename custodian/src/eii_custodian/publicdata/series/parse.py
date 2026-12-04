@@ -108,20 +108,22 @@ FIELD_MAP: dict[str, dict[str, tuple[str, str]]] = {
         "dd_lrkhs_lnsht": ("pub_licence_active", "active_count"),
     },
     "lic_cancelled": {
-        "sn_llg": ("pub_licence_cancelled", "period"),
-        "shhr_llg": ("pub_licence_cancelled", "period"),
+        "year": ("pub_licence_cancelled", "period"),
+        "month": ("pub_licence_cancelled", "period"),
         "lbldy": ("pub_licence_cancelled", "municipality_code"),
-        "rmz_lnsht_ltjry": ("pub_licence_cancelled", "activity_code"),
+        "business_activity_code": ("pub_licence_cancelled", "activity_code"),
         "sm_lnsht_ltjry": ("pub_licence_cancelled", "EVIDENCE_ONLY:activity_name_ar"),
-        "dd_lrkhs_lmlg": ("pub_licence_cancelled", "cancelled_count"),
+        "number_of_canceled_certificates": ("pub_licence_cancelled", "cancelled_count"),
+        "municipality": ("pub_licence_cancelled", "EVIDENCE_ONLY:municipality_en"),
     },
     "lic_issued": {
-        "sn_lsdr": ("pub_licence_issued", "period"),
-        "shhr_lsdr": ("pub_licence_issued", "period"),
+        "year": ("pub_licence_issued", "period"),
+        "month": ("pub_licence_issued", "period"),
         "lbldy": ("pub_licence_issued", "municipality_code"),
-        "rmz_lnsht_ltjry": ("pub_licence_issued", "activity_code"),
+        "business_activity_code": ("pub_licence_issued", "activity_code"),
         "sm_lnsht_ltjry": ("pub_licence_issued", "EVIDENCE_ONLY:activity_name_ar"),
-        "dd_lrkhs_lsdr": ("pub_licence_issued", "issued_count"),
+        "number_of_issued_certificates": ("pub_licence_issued", "issued_count"),
+        "municipality": ("pub_licence_issued", "EVIDENCE_ONLY:municipality_en"),
     },
     "cus_imp_2025": {
         "year": ("pub_customs_import", "period"),
@@ -306,7 +308,7 @@ FIELD_MAP: dict[str, dict[str, tuple[str, str]]] = {
     },
 }
 NULLABLE = {
-    "lic_cancelled": ("sn_llg", "shhr_llg"),
+    "lic_cancelled": ("year", "month"),
     "cus_imp_2025": ("country_of_origin", "dwl_lmnsh"),
     "cus_imp_2019": ("dwl_lmnsh", "country_of_origin"),
 }
@@ -347,6 +349,16 @@ def confirmed_rows(
             }
             if not valid[kind]:
                 raise ValueError(entry.source_id + " field type: " + field)
+            if (
+                entry.source_id in {"lic_cancelled", "lic_issued"}
+                and field == "year"
+                and not (entry.source_id == "lic_cancelled" and value == "")
+            ):
+                if (
+                    not isinstance(value, str)
+                    or re.fullmatch(r"[0-9]{4}", value) is None
+                ):
+                    raise ValueError(entry.source_id + " year: four digits required")
     return [dict(row) for row in rows]
 
 
@@ -386,8 +398,8 @@ MONTH_FIELDS = {
     "transit_monthly": "month",
     "cus_imp_2025": "month",
     "cus_imp_2019": "lshhr_month",
-    "lic_cancelled": "shhr_llg",
-    "lic_issued": "shhr_lsdr",
+    "lic_cancelled": "month",
+    "lic_issued": "month",
     "cpi_group": "month",
 }
 
@@ -396,11 +408,11 @@ def source_period(source: str, year: object, month: object) -> str | None:
     """Source-specific forms confirmed by ruling L-203, R1; no guessed dates."""
     if source == "lic_cancelled" and (year in (None, "") or month is None):
         if year not in (None, "") and re.fullmatch(r"[0-9]{4}", str(year)) is None:
-            raise ValueError("lic_cancelled sn_llg: four digits required")
+            raise ValueError("lic_cancelled year: four digits required")
         if month is not None and (
             type(month) is not int or not 1 <= int(str(month)) <= 12
         ):
-            raise ValueError("lic_cancelled shhr_llg: integer month required")
+            raise ValueError("lic_cancelled month: integer month required")
         return None
     if re.fullmatch(r"[0-9]{4}", str(year)) is None:
         raise ValueError(source + " year: four digits required")

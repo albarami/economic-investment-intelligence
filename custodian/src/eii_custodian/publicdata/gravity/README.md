@@ -36,7 +36,7 @@ closed-schema validation.
 
 Measured distance limits are 5 total digits and 0 fractional digits, in km;
 each GDP measure allows 14 total digits and 3 fractional digits, in current
-thousands of US dollars. GDP declares a non-negative exponent form, expanded
+thousands US$. GDP declares a non-negative exponent form, expanded
 exactly and counted per measure before shared digit checks. Negative exponents
 fail. The empty field is the declared missing token and becomes null; a written
 zero stays present. Flags are configured tokens `0` and `1`, or declared missing.
