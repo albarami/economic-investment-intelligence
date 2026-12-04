@@ -58695,3 +58695,32 @@ Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, an
     - REV-42 line: the census-exclusion phrase is not a clause of the NEEDED line of OPEN_ITEMS.md **PO-S2-51 — Card C1: its two unprinted denominators and its data test**, and no held request states such a scope (the recon's PO-S2-51 rows found it in no other file). It is out of scope for this item. If a census-exclusion scope is later requested, the R8 round's writer states it as a new item, checked by a reader of another maker.
     - The original lead's disposition of this item, with the same REV-42 line, was read on 2026-12-04 by a blind reader of another maker (MiniMax), which accepted the row (lead ruling L-3850).
   - PO-S2-51 is therefore CLOSED on its NEEDED clauses, (1) and (2) met and (3) NOT VALID under **S2-D113 fx1 — carries of decision 0113 (2026-11-25)**, with the R8 phrase out of scope under REV-42. This line holds once a reader of a maker other than its writer confirms it.
+
+## Train S2-73, second member — 2026-12-04: S2-T10 records (PO-S2-R8D-02 and PO-S2-51), joined after the first records commit
+
+| | |
+|---|---|
+| Date | 2026-12-04 (Qatar) |
+| Member | branch `s2l1/t10-records-b1`, approved tip `1e12e5d44554dbc3e4f05492c55cbb4cab4460b2` on main `65c174e5`, five commits, records only |
+| Joined by | lead 1 (Anthropic), after the train's first records commit `c013909a` and before the confirmer is sealed |
+
+| Pick on this branch | Source commit | Same change as | Round | Writer |
+|---|---|---|---|---|
+| `0f456579bc51eee01d10dd4dd90d5ab0ed5f0177` | `617ccf29` | `44069dc8` (`git patch-id --stable` equal) | S2L2-T10CL.b1, second-lead dispositions | xAI Grok through Cursor |
+| `baa7f06c44f52aa47ec60260dc62aa8dd027f2b7` | `1700acfc` | `d649af4b` (patch identity equal) | S2L2-T10CL.b2, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `f0638d4ffa80260c990f4beca827de71c6a5b452` | `e6809c43` | `4b091d9d` (patch identity equal) | S2L2-T10CL.b3, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `9d427aa6e8ea718bda78d4dde5b1116abfb395b5` | `a4d20dd8` | `fc3b2f86` (patch identity equal) and `63c79f4e` (same added lines) | S2-T10 box 1, OI-286 hosted merge-check record of pull request 89 | lead 1 (Anthropic) |
+| `bfce51870cdea6c9c232f61e70db9c3758185122` | `1e12e5d4` | itself | S2-T10 gate-lead records, PO-S2-R8D-02 pointer and PO-S2-51 superseding line | lead 1 (Anthropic) |
+
+| Read | Maker | Candidate | Verdict |
+|---|---|---|---|
+| S2L2-T10CL.rv5 | Moonshot Kimi K3.1 Pro through Abacus | `4b091d9d` (rounds b1 to b3) | APPROVED, one non-blocking note: `docs/gate/S2-T10-RECON-2026-12-04.md` ends with one extra blank line |
+| S2L2-T10CL.rv7 | MiniMax M3 through Factory Droid | `4b091d9d` (rounds b1 to b3) | APPROVED, no finding |
+| S2-T10L1.rv3m | MiniMax M3 through Factory Droid | `63c79f4e` (the OI-286 record) | APPROVED; the record confirmed by a maker other than its writer |
+| S2-T10REC.b1.rv1p | MiniMax M3 through Factory Droid | `1e12e5d4` (the gate-lead records commit) | APPROVED at 17:50:16 on 4 Dec, no finding; manifest echo exact |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-04 | Train join identity, second member | The five picks carry the `-x` trailer and keep their original file lists. Per file, the added and removed lines (`-U0`) of each pick equal its source commit's: 8 file changes SAME and 0 DIFF, so with the first member 21 SAME and 0 DIFF in the train. Against the approved tip `1e12e5d4`, `docs/gate/S2-T10-RECON-2026-12-04.md` is blob-identical; `OPEN_ITEMS.md` and `PROGRESS.md` differ only by the first member's lines and the first records commit's lines, which sit before this member's appends (union of both sides in each of the two conflicts, both at the end of the file). The net change of each member's files over its train range equals its approved range. No difference was forced by the join. | lead |
+| 2026-12-04 | Box status | No box is ticked. S2-T10 boxes 1 and 2 stay open until their remaining items are closed. | lead |
+| 2026-12-04 | Reader note | The extra blank line at the end of `docs/gate/S2-T10-RECON-2026-12-04.md` (S2L2-T10CL.rv5, non-blocking) is joined unchanged with the approved bytes; the one-byte fix goes with the next records change of that file. | lead |
