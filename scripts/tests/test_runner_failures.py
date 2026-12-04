@@ -189,8 +189,8 @@ class RunnerFailures(unittest.TestCase):
         Coverage of the process-group kill the runner already has. The fixture
         suite goes through ``run_tests`` and the real ``launch``. Both block
         on sleep. The suite fails with ``FAIL timeout`` naming its small
-        limit, and both process ids are gone within that limit plus
-        ``_IDLE_HANG_MARGIN_S``.
+        limit, and both process ids are gone within the limit plus the
+        margin, measured after both death checks.
         """
         child_path = self.root / "fx" / "idle" / "child.txt"
         grand_path = self.root / "fx" / "idle" / "grand.txt"
@@ -239,11 +239,6 @@ class RunnerFailures(unittest.TestCase):
         )
         self.assertEqual(status, 1, out)
         self.assertIn("RESULT: FAILED", visible)
-        self.assertLess(
-            time.monotonic() - started,
-            _IDLE_HANG_LIMIT_S + _IDLE_HANG_MARGIN_S,
-            "the idle hang was not killed within the limit plus the margin",
-        )
         self.assertTrue(child_path.is_file(), "child pid file missing")
         self.assertTrue(grand_path.is_file(), "grandchild pid file missing")
         child_pid, child_group = _pid_and_group(child_path)
@@ -252,6 +247,11 @@ class RunnerFailures(unittest.TestCase):
         self.assertNotEqual(child_pid, grand_pid)
         self._await_dead(child_pid, 5)
         self._await_dead(grand_pid, 5)
+        self.assertLess(
+            time.monotonic() - started,
+            _IDLE_HANG_LIMIT_S + _IDLE_HANG_MARGIN_S,
+            "the idle hang was not killed within the limit plus the margin",
+        )
 
     def test_hosted_web_checks_timeout_prints_the_selected_limit(self) -> None:
         suite = run_tests.Suite("web-checks", "pytest", "web", (), 1800)

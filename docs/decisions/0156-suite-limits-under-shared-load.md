@@ -12,7 +12,7 @@
 
 ## Context
 
-The owner's standing words, quoted exactly. On 2026-11-23 08:22: “i say tihs again those ime limtis we chose if it is affecting my develpmented enhance them.” On 2026-12-04 17:57: “why our limit is holding us back alothough i told you our made up rules if they are affecting us we can adjust”. The choice of method and of the values below is the lead's, applying those words. It is not a choice attributed to the owner.
+The owner's standing words, quoted exactly. On 2026-11-23 08:22: “i say tihs again those ime limtis we chose if it is affecting my develpmented enhance them.” On 2026-12-04 17:57: “why our limit is holding us back alothugh i told you our made up rules if they are affecting us we can adjust”. The choice of method and of the values below is the lead's, applying those words. It is not a choice attributed to the owner.
 
 On 2026-12-04 the build machine ran up to seven whole tests at once on 32 cores. Six whole tests failed only because a custodian part reached its 1,800-second limit: `python-custodian-2` twice and `python-custodian-5` four times. A timed-out run is only a lower bound, 1,800.1 seconds. The slowest run that finished that day:
 
@@ -56,7 +56,7 @@ The limit stays a wall-clock limit on the existing `suite_timeout` path. `launch
 
 ## Tests
 
-- **The limit test.** The runner's table test pins 7,200 seconds for `python-guards`, 3,600 seconds for each custodian part, 1,942 seconds for `web-checks`, and 600 seconds for `python-core`, each product part and `web-unit`. A hosted-runner test checks six environment rows for the custodian parts. Only both hosted variables, with their exact values, select 2,400 seconds; every other row gives 3,600. The same six rows give `web-checks` 1,942 seconds, on a hosted runner and off it.
+- **The limit test.** `test_real_table` pins 7,200 s for `python-guards`, 600 s for `python-core`, 3,600 s for each of `python-custodian-1` to `python-custodian-5` and 600 s for each of `python-product-1` and `python-product-2`; `test_web_checks_limit_on_a_hosted_runner` pins 1,942 s for `web-checks`. A hosted-runner test checks six environment rows for the custodian parts. Only both hosted variables, with their exact values, select 2,400 seconds; every other row gives 3,600. The same six rows give `web-checks` 1,942 seconds, on a hosted runner and off it.
 - **The launch test.** A real custodian part launches with the limit of its runner, 2,400 seconds on a hosted runner and 3,600 elsewhere, and its `FAIL timeout` line and printed share name that limit.
 - **The idle hang.** One fixture suite, through the real suite path and the real `launch`, starts a grandchild in the same process group. Both then sleep. With a 10-second table limit the suite ends with `FAIL timeout` naming 10 seconds, the run counts as failed, and both process ids are gone within that limit plus a 30-second margin.
 - **The dedicated kill test.** It keeps its 10-second limit. The hosted planted case keeps its 3-second table limit and its 90-second hosted limit.

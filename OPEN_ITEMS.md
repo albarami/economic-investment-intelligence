@@ -1394,6 +1394,7 @@
 
 - ID: OI-158
 - TYPE: OPEN
+- UPDATE: 2026-12-04, the restoration target of 1,800 seconds for `web-checks` in this item is historical; [decision 0156](docs/decisions/0156-suite-limits-under-shared-load.md) sets 1,942 seconds for `web-checks` on every runner; the hosted 3,000-second exception stays removed; the item's other evidence and its status are unchanged.
 - NEEDED: Remove the hosted value of 3,000 s from `scripts/run_tests.py`, so that the limit of the suite `web-checks` is 1,800 s everywhere again, once task S1-T15 has made the suite fast enough on slow hosted runners.
 - WHY: [Decision 0027](docs/decisions/0027-hosted-web-checks-time-limit.md) allows the hosted value only as a stopgap. A wider limit finds a hanging run later.
 - DONE SO FAR: Task S1-T16 raises the limit on GitHub's hosted runner only, by the owner's decision of 2026-11-14. Task S1-T15 is in review with both parts (pull request 43): on four processors of the build machine the spike's browser run fell from 1,993 s to 1,294 s (one valid timing). Its criterion on the suite's time (under 1,200 s on four processors, measured twice) is not met; by the re-plan of 2026-11-14 recorded in `PROGRESS.md` under S1-T15 it is moved, unticked and word for word, to task S2-T10, and no further pass is made before the slice S1 gate. What is left of it is part of this item: a further shortening of the browser run that removes or weakens no test, and the second valid timing run.
