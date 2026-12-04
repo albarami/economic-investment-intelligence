@@ -11,6 +11,9 @@ from typing import Literal
 class ShapeError(ValueError):
     """Closed structural reason only, never document content."""
 
+    capture_route: str
+    owner_choice: str
+
 
 # These tags carry form credentials, redirects or the base address; a duplicate
 # attribute on them refuses even when first-wins parsing is selected.

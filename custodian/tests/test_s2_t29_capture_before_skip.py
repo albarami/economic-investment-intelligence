@@ -94,7 +94,7 @@ def test_absent_capture_records_tried_absent_and_the_source(
     tmp_path, monkeypatch, version
 ):
     row, dec, p, _ = prepared(tmp_path, monkeypatch, version, False)
-    with pytest.raises(PageError, match="^http_status$"):
+    with pytest.raises(PageError, match=r"^http_status$"):
         fetch_page(
             row,
             refused,
@@ -151,25 +151,31 @@ def test_sign_in_lists_setup_or_spend_and_does_not_read(tmp_path, monkeypatch, k
     assert "capture_route" not in record
 
 
+@pytest.mark.parametrize("version", [1, 2])
 @pytest.mark.parametrize("with_pin", [True, False])
-def test_v1_non_school_absence_preserves_transport_reason(
-    tmp_path, monkeypatch, with_pin
+def test_non_school_absence_preserves_transport_reason(
+    tmp_path, monkeypatch, with_pin, version
 ):
-    row, dec, p, _ = prepared(tmp_path, monkeypatch, 1, False)
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, version, False)
+    if version == 2 and not with_pin:
+        dec["pins"] = []
     calls = []
 
     def missing(*args, **kwargs):
         calls.append(args)
         return None
 
-    monkeypatch.setattr(
-        "eii_custodian.publicdata.fetch.page_records.load_capture", missing
-    )
+    if version == 1:
+        monkeypatch.setattr(
+            "eii_custodian.publicdata.fetch.page_records.load_capture", missing
+        )
+    else:
+        monkeypatch.setattr(certs, "load_capture", missing)
 
     def unreachable(url):
         raise TransportFault("unreachable", url)
 
-    with pytest.raises(PageError, match="^unreachable$"):
+    with pytest.raises(PageError, match=r"^unreachable$"):
         fetch_page(
             row,
             unreachable,

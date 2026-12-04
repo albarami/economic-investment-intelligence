@@ -347,13 +347,13 @@ def fetch_page(
         if not eligible(
             "http" if reason == "http_status" else reason or "access_failed", status
         ):
-            exc = PageError(
+            terminal = PageError(
                 "unavailable" if obstacle_reason else reason or "access_failed"
             )
             if obstacle_reason == "credentials":
-                exc.owner_choice = "setup_or_spend"
-                record_failure(cache, entry, stamp, exc)
-            raise exc
+                terminal.owner_choice = "setup_or_spend"
+                record_failure(cache, entry, stamp, terminal)
+            raise terminal
         tried_absent = False
         if capture is None and pin is not None:
             try:

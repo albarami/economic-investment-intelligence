@@ -183,7 +183,7 @@ def fetch(
         shape = review["shape"]
         utc(shape["observed_utc"])
         refusal = ShapeError(shape["reason"])
-        setattr(refusal, "owner_choice", "setup_or_spend")
+        refusal.owner_choice = "setup_or_spend"
         record_failure(cache, entry, shape["observed_utc"], refusal)
         raise refusal
     if review["hold"] is not None:
@@ -283,7 +283,7 @@ def fetch(
                         "unavailable" if obstacle_reason else reason or "access_failed"
                     )
                     if obstacle_reason == "credentials":
-                        setattr(terminal, "owner_choice", "setup_or_spend")
+                        terminal.owner_choice = "setup_or_spend"
                     raise terminal
                 pin = pins.get(host_of(url))
                 capture = (
@@ -294,8 +294,15 @@ def fetch(
                     else None
                 )
                 if capture is None:
-                    absent = ShapeError(reason or "access_failed")
-                    setattr(absent, "capture_route", "tried_absent")
+                    absent = ShapeError(
+                        reason or "access_failed"
+                        if entry.source_id == "schools_private_directory"
+                        else "unavailable"
+                        if obstacle_reason
+                        else reason or "access_failed"
+                    )
+                    if pin is not None:
+                        absent.capture_route = "tried_absent"
                     raise absent
                 response, evidence = certificate_pins.admit_capture(capture, url)
                 response = replace(response, evidence={"capture": evidence})

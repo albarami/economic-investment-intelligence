@@ -115,7 +115,7 @@ def pages(
                 )
                 if capture is None:
                     absent = ShapeError("access_failed")
-                    setattr(absent, "capture_route", "tried_absent")
+                    absent.capture_route = "tried_absent"
                     raise absent
                 response, evidence = admit_capture(capture, URL, identity=expected)
                 checked_response(response, maximum)
