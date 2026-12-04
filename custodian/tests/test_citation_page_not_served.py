@@ -478,6 +478,8 @@ PORTAL_REVIEWED_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
@@ -485,9 +487,11 @@ PORTAL_REVIEWED_FIELDS = {
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
             {"name": "value", "type": "number"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-leather-and-related-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
@@ -495,7 +499,7 @@ PORTAL_REVIEWED_FIELDS = {
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
             {"name": "value", "type": "number"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
         "columns": [
@@ -519,14 +523,16 @@ PORTAL_REVIEWED_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "nw_ltrkhys", "type": "string"},
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
-            {"name": "value", "type": "number"},
-        ]
+            {"name": "value", "type": "integer"},
+        ],
     },
     "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
         "columns": [
@@ -563,22 +569,26 @@ PORTAL_BASE_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-leather-and-related-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
         "columns": [
@@ -599,13 +609,15 @@ PORTAL_BASE_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
         "columns": [

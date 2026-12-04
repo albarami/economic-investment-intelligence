@@ -55,9 +55,17 @@ def manufacturing_rows(slug):
         return [
             dict(base, indicator=label, lbyn=ar, value=value)
             for label, value in (
-                ("Investment (Million Qatari Riyals)", 2.5),
-                ("Number of Firms", 3.0),
-                ("Number of Labourers", 7.0),
+                (
+                    "Investment (Qatari Riyals)"
+                    if slug == LONG[2]
+                    else "Investment (Million Qatari Riyals)",
+                    2 if slug == LONG[2] else 2.5,
+                ),
+                ("Number of Firms", 3 if slug == LONG[2] else 3.0),
+                (
+                    "Number of Labour" if slug == LONG[2] else "Number of Labourers",
+                    7 if slug == LONG[2] else 7.0,
+                ),
             )
         ]
     base.update(
@@ -74,7 +82,7 @@ def test_current_manufacturing_shape(slug):
         _entry("mfg_industry", slug), manufacturing_rows(slug), RECEIPT, _map(), {}
     )
     assert {row["indicator"]: row["value"] for row in result.rows} == {
-        "investment": Decimal("2.5"),
+        "investment": Decimal(2) if slug == LONG[2] else Decimal("2.5"),
         "firms": Decimal(3),
         "labour": Decimal(7),
     }

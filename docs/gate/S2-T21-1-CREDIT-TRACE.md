@@ -43,7 +43,7 @@ This operation must use each contributing source key, not an arbitrary receipt.
 
 | Source key / existing family selector | Release table | Visitor consumer showing credit | Exact missing call and HEAD evidence |
 |---|---|---|---|
-| `gis_address` | `pub_address_point` | none | Mount a structured-address result credit in `web/src/app/App.tsx:2`, render credit from the selected address source, and supply its actual terms date. `StoredAddressSearch.search`, `product/src/eii_product/api/address_search.py:194`, accepts publisher/basis/terms words but excludes `terms_read_on`; `AddressRow` defaults that date to `pending` at :70; `structured` returns JSON at :238, not a rendered credit. Writer binding: `custodian/src/eii_custodian/publicdata/assembly_layers.py:75` and :115. |
+| `gis_address` | `pub_address_point` | none | Mount a structured-address result credit in `web/src/app/App.tsx:2`, render credit from the selected address source, and supply its actual terms date. Base observation (`46aebfd8`; see **S2-T21 terms handoff follow-up**): `StoredAddressSearch.search`, `product/src/eii_product/api/address_search.py:194`, accepts publisher/basis/terms words but excludes `terms_read_on`; `AddressRow` defaults that date to `pending` at :70; `structured` returns JSON at :238, not a rendered credit. Writer binding: `custodian/src/eii_custodian/publicdata/assembly_layers.py:75` and :115. |
 | `gis_parcels` | `pub_parcel` | none | Read this table's lineage and render credit in the mounted source component; parser/table binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:79`, write at :115. No reader for this table is registered by `product/src/eii_product/api/app.py:22`; missing mounted consumer at `web/src/app/App.tsx:2`. |
 | `gis_zoning` | `pub_zoning` | none | Read this table's lineage and render credit; binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:80`, write at :115; missing mounted consumer at `web/src/app/App.tsx:2`. |
 | `gis_rail` | `pub_rail_plan` | none | Read this table's lineage and render credit; binding at `custodian/src/eii_custodian/publicdata/assembly_layers.py:81`, write at :115; missing mounted consumer at `web/src/app/App.tsx:2`. |
@@ -67,7 +67,8 @@ This operation must use each contributing source key, not an arbitrary receipt.
 The family table names above come from `family_table_name` at
 `custodian/src/eii_custodian/publicdata/singles/families.py:39`; cells carry
 source key, publisher and basis at :25 and :32, but no terms date in that
-dataclass. Assembly `record` copies a fixed source-chain field set at
+dataclass. Base observation (`46aebfd8`; see **S2-T21 terms handoff follow-up**):
+Assembly `record` copies a fixed source-chain field set at
 `custodian/src/eii_custodian/publicdata/assembly_adapters.py:184`, also without
 terms words/date. The future read therefore must obtain truthful released
 terms metadata; neither record alone proves the complete credit is available.
@@ -111,6 +112,7 @@ selection is used (`product/assistant/catalogue/components.yaml`). Preserve
 each source's publisher, basis, publisher words and terms-read date through
 that path, including the missing address terms date. Add the subsequent
 release-to-visible-credit proof using the existing lineage tests as inputs.
+Base observation (`46aebfd8`; see **S2-T21 terms handoff follow-up**):
 The current `source_registry` contract holds publisher words/date in document
 04, rather than separate released terms-word/date columns; any required
 release-contract change belongs in that integration, not an invented runtime
@@ -134,3 +136,23 @@ workflow is unavailable); verification-before-completion equivalent records
 the required actual exits in the return; strict-reviewer rejected API metadata
 as browser-display proof; muhasabah-gate retained the coverage and closure
 limits. No code or tests changed, so no TDD or guard plant is applicable.
+
+
+## S2-T21 terms handoff follow-up
+
+The S2 assembly handoff now preserves `terms_words` and `terms_read_on` from
+each selected source's own verified receipt in `Production.record`'s
+`source_chain` for source-bearing phase records, including
+`gis_property_singles.json`. The frozen `draw.json` and `draw_values.json`
+envelopes keep their historical source-chain field set without the terms
+fields; `draw_review_values.json` also stays byte-identical (L-3753 item 3).
+Terms reach the handoff through the phase record rather than a draw envelope;
+`Production.table` retains the actual contributing child keys.
+The structured-address reader accepts the optional released `terms_read_on`
+and validates it before iterating results, including an empty result. Legacy
+lineage without that field retains `pending`. Document 03's `source_registry`
+row now defines both final-release fields; DAT-85 distinguishes the assembly
+handoff from the final-release write owned by S3. These changes update the
+missing-field observations above; they provide no final release serialization,
+mounted transport integration or visible source credit. S2-T21 box one remains
+open; the S3 ownership and selected-release coverage limits above still apply.
