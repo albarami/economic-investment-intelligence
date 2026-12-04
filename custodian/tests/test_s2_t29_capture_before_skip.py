@@ -526,3 +526,31 @@ def test_school_redirect_guard_keeps_failure_record(tmp_path, monkeypatch):
         )
     record = failure_record(tmp_path, row)
     assert record["reason"] == "blocked_host"
+
+
+def test_non_school_size_guard_writes_no_failure_record(tmp_path, monkeypatch):
+    from eii_custodian.publicdata.fetch.transport import BodyTooLarge
+
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 2, False)
+
+    def send(url):
+        raise BodyTooLarge(url, 65536, "more than 65536")
+
+    with pytest.raises(PageError, match=r"^body_bytes$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    assert not any((tmp_path / row.key / "failures").rglob("*"))
+
+
+def test_non_school_status_guard_writes_no_failure_record(tmp_path, monkeypatch):
+    row, dec, p, _ = prepared(tmp_path, monkeypatch, 2, False)
+
+    def send(url):
+        raise TransportFault("http", url, 500)
+
+    with pytest.raises(PageError, match=r"^http_status$"):
+        fetch_page(
+            row, send, tmp_path, lambda: STAMP, lambda _: None, declaration=dec, pin=p
+        )
+    assert not any((tmp_path / row.key / "failures").rglob("*"))

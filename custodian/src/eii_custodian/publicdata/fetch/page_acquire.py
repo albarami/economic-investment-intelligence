@@ -284,7 +284,7 @@ def fetch(
                     )
                     if obstacle_reason == "credentials":
                         terminal.owner_choice = "setup_or_spend"
-                    terminal.capture_decision = reason != "blocked_host"
+                    terminal.capture_decision = obstacle_reason == "credentials"
                     raise terminal
                 pin = pins.get(host_of(url))
                 capture = (
