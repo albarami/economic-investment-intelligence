@@ -3,8 +3,10 @@
 import re
 import sys
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
@@ -704,28 +706,152 @@ GRAVITY_DOC_URL = (
     "https://www.cepii.fr/DATA_DOWNLOAD/gravity/doc/Gravity_documentation.pdf"
 )
 GRAVITY_DOC_SHA = "98af30f5d5a76a1cf2aca7fd6c796e69d88314df35caf5095337de7ae0c20b53"
+GRAVITY_PARAPHRASE = "thousands of US " + "dollars"
+RULING_ANCHOR = "L-3627 item 2"
+FIELD_COMPARISON = ROOT / "docs/gate/S2-T25-6-FIELD-COMPARISON.md"
 GRAVITY_DOC_FACTS = (
     (
         "country_id_scheme",
         "associates each country_id with the corresponding ISO3 country codes",
+        "associates each country_id with the corresponding ISO3 country codes",
+    ),
+    (
+        "country_id_construction",
+        "which combines a country's alphabetic ISO3 code with a number identifying "
+        "potential territorial transformations of the country",
+        "which combines a country's alphabetic ISO3 code with a number identifying "
+        "potential territorial transformations of the country",
     ),
     (
         "distance_unit",
+        "in km",
         "population-weighted average distance between the most populated cities of "
         "each country, harmonic mean, in km, bilateral",
     ),
-    ("gdp_unit", "current thousands US$"),
+    (
+        "distance_rounding",
+        "rounded to the nearest km",
+        "All final distance measures are rounded to the nearest km.",
+    ),
+    (
+        "gdp_unit",
+        "current thousands US$",
+        "current thousands US$",
+    ),
     (
         "missing_country",
         "when either the destination or the origin country do not exist, variables "
         "are set to missing, and dummy variables allow to easily identify these "
         "observations",
+        "when either the destination or the origin country do not exist, variables "
+        "are set to missing, and dummy variables allow to easily identify these "
+        "observations",
+    ),
+    (
+        "geodist_missing",
+        "Some countries are missing from Geodist and therefore have missing "
+        "values for the corresponding variables.",
+        "Some countries are missing from Geodist and therefore have missing "
+        "values for the corresponding variables.",
     ),
 )
+GRAVITY_FIELD_STATES = (
+    ("HS revision", "Inferred"),
+    ("Country key (scheme and the Qatar row)", "publisher words; Observed"),
+    ("Units of each released measure", "publisher words; Observed"),
+    ("Missing coverage", "publisher words; Observed; no token named"),
+)
+GRAVITY_ANCHORS = {
+    "HS revision": ("section 8.3",),
+    "Country key (scheme and the Qatar row)": ("`_o`/`_d`",),
+    "Units of each released measure": (
+        "section 4.2",
+        "section 4.4.4",
+        "variable list",
+        "section 6.1",
+    ),
+    "Missing coverage": (
+        "section 1",
+        "section 5.3",
+        "Appendix A.3",
+        "The publisher names no token.",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class GravityFieldRow:
+    """One Gravity row of the section 2 comparison table."""
+
+    field: str
+    stated: str
+    state: str
+
+
+def gravity_field_rows(document: str) -> tuple[GravityFieldRow, ...]:
+    """Return section 2 rows that start with the Gravity source cell."""
+    section = document.split("## 2. Field comparison", 1)[1]
+    section = section.split("\n## ", 1)[0]
+    rows: list[GravityFieldRow] = []
+    for line in section.splitlines():
+        if not line.startswith("| Gravity |"):
+            continue
+        cells = [cell.strip() for cell in line.split("|")]
+        _empty, source, field, stated, _where, state, _tail = cells
+        assert source == "Gravity"
+        rows.append(GravityFieldRow(field, stated, state))
+    return tuple(rows)
+
+
+def anchor_present(text: str, anchor: str) -> bool:
+    """True when anchor occurs and is not followed by a digit or by dot-digit."""
+    start = 0
+    while True:
+        index = text.find(anchor, start)
+        if index < 0:
+            return False
+        rest = text[index + len(anchor) :]
+        if rest[:1].isdigit():
+            start = index + 1
+            continue
+        if rest[:1] == "." and rest[1:2].isdigit():
+            start = index + 1
+            continue
+        return True
+
+
+def check_gravity_page_fact_values(record: dict[str, Any]) -> None:
+    """Documentation-page values stay inside their sentences."""
+    page = next(
+        item for item in record["pages"] if item["id"] == "gravity_documentation"
+    )
+    for fact in record["facts"].values():
+        if fact["page"] != "gravity_documentation":
+            continue
+        assert fact["value"] in fact["sentence"]
+        assert fact["sentence"] in page["sentences"]
+    for fact in record["facts"].values():
+        assert GRAVITY_PARAPHRASE not in fact["value"]
+    for bullet in record["pending"]:
+        assert GRAVITY_PARAPHRASE not in bullet
+
+
+def gravity_documentation_sentences(record: dict[str, Any]) -> tuple[str, ...]:
+    """Return the stored sentences of page gravity_documentation."""
+    page = next(
+        item for item in record["pages"] if item["id"] == "gravity_documentation"
+    )
+    return tuple(page["sentences"])
+
+
+def check_stated_quotes(stated: str, sentences: tuple[str, ...]) -> None:
+    """Each double-quoted string is inside a stored sentence."""
+    for quoted in re.findall(r'"([^"]*)"', stated):
+        assert any(quoted in sentence for sentence in sentences), quoted
 
 
 def test_gravity_documentation_facts_quote_retained_sentences():
-    """The documentation page's four facts quote retained publisher sentences."""
+    """The documentation page's seven facts quote retained publisher sentences."""
     record = readings()["sources"]["cepii_gravity"]
     pages = [item for item in record["pages"] if item["id"] == "gravity_documentation"]
     assert len(pages) == 1
@@ -736,15 +862,77 @@ def test_gravity_documentation_facts_quote_retained_sentences():
     assert page["complete_body"] is True
     assert page["body_sha256"] == GRAVITY_DOC_SHA
     assert page["reading"] == "read"
-    for key, sentence in GRAVITY_DOC_FACTS:
+    for key, value, sentence in GRAVITY_DOC_FACTS:
         assert key in record["facts"]
         fact = record["facts"][key]
         assert fact["confirmed"] is True
         assert fact["page"] == "gravity_documentation"
+        assert fact["value"] == value
         assert fact["sentence"] == sentence
+        assert fact["value"] in fact["sentence"]
         assert fact["sentence"] in page["sentences"]
     assert not any(
         "Country keys, units, coverage" in item for item in record["pending"]
     )
     assert record["activation"] is False
     check_source(record)
+
+
+def test_gravity_fact_values_are_sentence_substrings() -> None:
+    """Fact values stay inside stored sentences and reject the unit paraphrase."""
+    record = readings()["sources"]["cepii_gravity"]
+    check_gravity_page_fact_values(record)
+    planted = deepcopy(record)
+    planted["facts"]["gdp_unit"]["value"] = "current " + GRAVITY_PARAPHRASE
+    with pytest.raises(AssertionError):
+        check_gravity_page_fact_values(planted)
+
+
+def test_gravity_field_states_are_the_ruling_marks() -> None:
+    """The four Gravity State cells are the marks L-3627 item 2 assigns."""
+    rows = gravity_field_rows(FIELD_COMPARISON.read_text())
+    assert len(rows) == len(GRAVITY_FIELD_STATES)
+    for row, (field, state) in zip(rows, GRAVITY_FIELD_STATES, strict=True):
+        assert row.field == field
+        assert row.state == state
+
+
+def test_gravity_stated_cells_carry_ruling_anchors() -> None:
+    """Each Gravity stated cell names L-3627 item 2 and its section anchors."""
+    rows = gravity_field_rows(FIELD_COMPARISON.read_text())
+    for row in rows:
+        assert row.field in GRAVITY_ANCHORS
+        assert anchor_present(row.stated, RULING_ANCHOR)
+        for anchor in GRAVITY_ANCHORS[row.field]:
+            assert anchor_present(row.stated, anchor)
+    assert anchor_present("section 8.3", "section 8.3")
+    assert not anchor_present("section 8.31", "section 8.3")
+    assert not anchor_present("section 8.3.1", "section 8.3")
+    assert not anchor_present("section 10", "section 1")
+    assert not anchor_present("section 1.2", "section 1")
+    assert anchor_present("section 1,", "section 1")
+
+
+def test_gravity_stated_quotes_are_stored_sentences() -> None:
+    """Quoted Gravity words are stored sentences; a longer unit word fails."""
+    record = readings()["sources"]["cepii_gravity"]
+    sentences = gravity_documentation_sentences(record)
+    rows = gravity_field_rows(FIELD_COMPARISON.read_text())
+    for row in rows:
+        check_stated_quotes(row.stated, sentences)
+    units = next(
+        row.stated for row in rows if row.field == "Units of each released measure"
+    )
+    planted = units.replace("in km", "in kilometres", 1)
+    with pytest.raises(AssertionError):
+        check_stated_quotes(planted, sentences)
+
+
+def test_gravity_pending_bullet_names_inferred_and_observed() -> None:
+    """The first Gravity pending bullet records the ruling's marks."""
+    record = readings()["sources"]["cepii_gravity"]
+    bullet = record["pending"][0]
+    assert "section 8.3" in bullet
+    assert "Inferred" in bullet
+    assert "Observed" in bullet
+    assert "names no missing-cell token" in bullet
