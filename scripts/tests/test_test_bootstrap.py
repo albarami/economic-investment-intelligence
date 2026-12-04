@@ -739,6 +739,27 @@ class TestBootstrap(unittest.TestCase):
             deadline_violations(enclosed.replace("    @given(st.text())\n", deadline)),
             [],
         )
+        # Captured two levels down: the immediate parent takes no fixture, so
+        # only the free-name rule sees this property.
+        captured_only = (
+            "def test_outer(tmp_path):\n"
+            "    local = object()\n"
+            "    def run():\n"
+            "        @given(st.text())\n"
+            "        def check(layer):\n"
+            "            local.replay(tmp_path, layer)\n"
+            "        check()\n"
+            "    run()\n"
+        )
+        with self.subTest(rule="captured only"):
+            self.assertEqual(deadline_violations(captured_only), ["check:5"])
+        inner = "        @settings(deadline=None)\n        @given(st.text())\n"
+        self.assertEqual(
+            deadline_violations(
+                captured_only.replace("        @given(st.text())\n", inner)
+            ),
+            [],
+        )
         plain = (
             "def test_outer():\n"
             "    local = object()\n"
