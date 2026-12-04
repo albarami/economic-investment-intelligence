@@ -458,40 +458,222 @@ _BOX4_DAILY_RESET = "daily reset and its time zone"
 _BOX4_QUOTA_SCOPE = "quota scope"
 _BOX4_RETAINED_HEADING = "Retained reading (the only evidence used)"
 _BOX4_FIELDS_HEADING = "The three fields, narrowed"
-_BOX4_CITATION_LINK = re.compile(r"\[[^\]]*\]\(([^)]*)\)")
 _BOX4_CITATION_STANDALONE = re.compile(
     r"(?:(?<=^)|(?<=[\s(`]))"
     + re.escape(_BOX4_NARROWING_CITATION)
-    + r"(?=$|[\s)`]|[.,;:](?:[ \t]|$))",
+    + r"(?=$|[\s)`]|[.,;:](?:\s|$))",
     re.MULTILINE,
 )
 _BOX4_RETRIEVED_LINE = re.compile(r"^- Retrieved: `([^`]*)`", re.MULTILINE)
 _BOX4_RETRIEVED_VALUE = re.compile(
-    r"(\d{4}-\d{2}-\d{2})"
-    r"(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{4}|[+-]\d{2}:\d{2}))?"
+    r"([0-9]{4}-[0-9]{2}-[0-9]{2})"
+    r"(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?"
+    r"(?:Z|[+-][0-9]{4}|[+-][0-9]{2}:[0-9]{2}))?"
 )
 _BOX4_BODY_LINE = re.compile(r"^- Body SHA-256: `([^`]*)`", re.MULTILINE)
 _BOX4_BODY_VALUE = re.compile(r"[0-9a-f]{64}")
 _BOX4_CLOCK = re.compile(
-    r"T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?"
-    r"(?:Z|([+-])(\d{2})(?::(\d{2})|(\d{2})))\Z"
+    r"T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.[0-9]+)?"
+    r"(?:Z|([+-])([0-9]{2})(?::([0-9]{2})|([0-9]{2})))\Z"
 )
 _BOX4_DELIMITER_CELL = re.compile(r":?-{3,}:?")
+_BOX4_DASH_CELL = re.compile(r":?-+:?")
 _INVENTED_RETRIEVED = "2099-01-01T00:00:00+0000"
 _INVENTED_BODY_SHA256 = "a" * 64
 _BOX4_EXTRA_RECORDED = "Inferred 9 calls."
 _BOX4_SHORT_HASH = "b" * 63
+_BOX4_ARABIC_INDIC_HOUR = "2099-01-01T\u0662\u0663:\u0665\u0669:\u0665\u0669Z"
+_BOX4_FULLWIDTH_OFFSET = "2099-01-01T00:00:00+\uff10\uff13\uff10\uff10"
+_BOX4_NON_ASCII_FRACTION = "2099-01-01T00:00:00.\u0665Z"
+_BOX4_ARABIC_INDIC_YEAR = "\u0662\u0660\u0669\u0669-01-01"
+_BOX4_NO_BREAK_SPACE = "\u00a0"
 
 
 def _box4_refuse(code: str) -> None:
     raise AssertionError(code)
 
 
+def _box4_escaped(text: str, pos: int) -> bool:
+    """True when a backslash immediately escapes the character at pos."""
+    slashes = 0
+    cursor = pos - 1
+    while cursor >= 0 and text[cursor] == "\\":
+        slashes += 1
+        cursor -= 1
+    return slashes % 2 == 1
+
+
+def _box4_link_label_end(text: str, open_at: int) -> int | None:
+    """Index of the bracket that closes the label opened at open_at."""
+    level = 1
+    pos = open_at + 1
+    while pos < len(text):
+        if text[pos] == "\\" and pos + 1 < len(text):
+            pos += 2
+            continue
+        if text[pos] == "[":
+            level += 1
+        elif text[pos] == "]":
+            level -= 1
+            if level == 0:
+                return pos
+        pos += 1
+    return None
+
+
+def _box4_destination_at(text: str, pos: int) -> tuple[str, int] | None:
+    """Return the destination as written and the index after it.
+
+    A backslash escape is kept as written and does not close a parenthesis.
+    """
+    if pos >= len(text):
+        return None
+    if text[pos] == "<":
+        cursor = pos + 1
+        while cursor < len(text):
+            if text[cursor] == "\\" and cursor + 1 < len(text):
+                cursor += 2
+                continue
+            if text[cursor] in "<\n":
+                return None
+            if text[cursor] == ">":
+                return text[pos + 1 : cursor], cursor + 1
+            cursor += 1
+        return None
+    level = 0
+    cursor = pos
+    while cursor < len(text):
+        code = ord(text[cursor])
+        if code == 0x20 or code < 0x20 or code == 0x7F:
+            break
+        if text[cursor] == "\\" and cursor + 1 < len(text):
+            if text[cursor + 1] == " ":
+                break
+            cursor += 2
+            continue
+        if text[cursor] == "(":
+            level += 1
+            if level > 32:
+                return None
+        elif text[cursor] == ")":
+            if level == 0:
+                break
+            level -= 1
+        cursor += 1
+    if cursor == pos or level != 0:
+        return None
+    return text[pos:cursor], cursor
+
+
+def _box4_skip_ws(text: str, pos: int) -> int:
+    while pos < len(text) and text[pos] in " \t\n":
+        pos += 1
+    return pos
+
+
+def _box4_title_end(text: str, pos: int) -> int | None:
+    """Index after a closed title, or None when this is not one."""
+    if pos >= len(text) or text[pos] not in "\"'(":
+        return None
+    marker = ")" if text[pos] == "(" else text[pos]
+    cursor = pos + 1
+    while cursor < len(text):
+        if text[cursor] == "\\" and cursor + 1 < len(text):
+            cursor += 2
+            continue
+        if text[cursor] == "(" and marker == ")":
+            return None
+        if text[cursor] == marker:
+            return cursor + 1
+        cursor += 1
+    return None
+
+
+def _box4_loose_close(text: str, open_paren: int) -> int | None:
+    """Index after a closing parenthesis, allowing spaces inside.
+
+    A bracket pair whose destination has a space is not a link. Masking it
+    still stops the enclosed path from being read as a standalone citation.
+    """
+    if open_paren >= len(text) or text[open_paren] != "(":
+        return None
+    level = 1
+    cursor = open_paren + 1
+    while cursor < len(text):
+        if text[cursor] == "\\" and cursor + 1 < len(text):
+            cursor += 2
+            continue
+        if text[cursor] == "(":
+            level += 1
+        elif text[cursor] == ")":
+            level -= 1
+            if level == 0:
+                return cursor + 1
+        cursor += 1
+    return None
+
+
+def _box4_link_spans(text: str) -> list[tuple[str, str, int, int]]:
+    """Closed inline spans: kind, destination as written, start and end."""
+    spans: list[tuple[str, str, int, int]] = []
+    pos = 0
+    while pos < len(text):
+        if text[pos] != "[":
+            pos += 1
+            continue
+        start = pos
+        kind = "link"
+        if pos > 0 and text[pos - 1] == "!" and not _box4_escaped(text, pos - 1):
+            start = pos - 1
+            kind = "image"
+        label_end = _box4_link_label_end(text, pos)
+        if label_end is None:
+            pos += 1
+            continue
+        if label_end + 1 >= len(text) or text[label_end + 1] != "(":
+            pos += 1
+            continue
+        cursor = _box4_skip_ws(text, label_end + 2)
+        found = _box4_destination_at(text, cursor)
+        if found is None:
+            pos += 1
+            continue
+        destination, cursor = found
+        after_destination = cursor
+        cursor = _box4_skip_ws(text, cursor)
+        if cursor != after_destination:
+            title_end = _box4_title_end(text, cursor)
+            if title_end is not None:
+                cursor = _box4_skip_ws(text, title_end)
+        if cursor >= len(text) or text[cursor] != ")":
+            rejected = _box4_loose_close(text, label_end + 1)
+            if rejected is None:
+                pos += 1
+                continue
+            spans.append(("rejected", "", start, rejected))
+            pos = rejected
+            continue
+        spans.append((kind, destination, start, cursor + 1))
+        pos = cursor + 1
+    return spans
+
+
+def _box4_mask_spans(text: str) -> str:
+    masked = text
+    for _kind, _destination, start, end in reversed(_box4_link_spans(text)):
+        masked = masked[:start] + " " + masked[end:]
+    return masked
+
+
 def _box4_citation_ok(task: str) -> bool:
-    for match in _BOX4_CITATION_LINK.finditer(task):
-        if match.group(1) == _BOX4_NARROWING_CITATION:
+    for kind, destination, _start, _end in _box4_link_spans(task):
+        if kind == "rejected":
+            continue
+        if kind == "image":
+            continue
+        if destination == _BOX4_NARROWING_CITATION:
             return True
-    masked = _BOX4_CITATION_LINK.sub(" ", task)
+    masked = _box4_mask_spans(task)
     return _BOX4_CITATION_STANDALONE.search(masked) is not None
 
 
@@ -523,22 +705,112 @@ def _box4_ends_section(line: str) -> bool:
     return level == 1 or level == 2
 
 
-def _box4_section(text: str, heading: str) -> str | None:
+def _box4_list_item(body: str) -> bool:
+    """True when body opens a CommonMark list item."""
+    if body.startswith(("- ", "* ", "+ ")):
+        return True
+    digits = 0
+    while digits < len(body) and body[digits] in "0123456789":
+        digits += 1
+    if digits == 0 or digits >= len(body) or body[digits] not in ".)":
+        return False
+    rest = body[digits + 1 :]
+    return rest == "" or rest[0] in " \t"
+
+
+def _box4_thematic(body: str) -> bool:
+    """True when body is a thematic break of one marker."""
+    marker = ""
+    count = 0
+    for char in body:
+        if char in " \t":
+            continue
+        if marker == "":
+            marker = char
+        if char != marker or marker not in "-*_":
+            return False
+        count += 1
+    return count >= 3
+
+
+def _box4_setext_paragraph(line: str) -> bool:
+    """True when line can be the text of a setext heading."""
+    if line.strip(" \t") == "":
+        return False
+    if len(line) - len(line.lstrip(" ")) > 3:
+        return False
+    body = line.lstrip(" ")
+    if body[0] in "#>":
+        return False
+    if body.startswith("```") or body.startswith("~~~"):
+        return False
+    if _box4_list_item(body) or _box4_thematic(body):
+        return False
+    return True
+
+
+def _box4_underline_level(line: str) -> int | None:
+    """Return 1 for '=' or 2 for '-' when line is only that marker."""
+    if len(line) - len(line.lstrip(" ")) > 3:
+        return None
+    body = line.lstrip(" ")
+    if body == "" or body[0] not in "=-":
+        return None
+    marker = body[0]
+    index = 0
+    while index < len(body) and body[index] == marker:
+        index += 1
+    if index == 0 or body[index:].strip(" \t") != "":
+        return None
+    if marker == "-":
+        return 2  # setext level
+    return 1
+
+
+def _box4_setext_level(lines: list[str], index: int) -> int | None:
+    """Level when lines[index] is the first line of a setext heading."""
+    if index + 1 >= len(lines):
+        return None
+    if not _box4_setext_paragraph(lines[index]):
+        return None
+    return _box4_underline_level(lines[index + 1])
+
+
+def _box4_section_bounds(text: str, heading: str) -> tuple[int, int, int] | None:
+    """Heading line, first content line and the line where the section ends."""
     lines = text.splitlines()
-    start: int | None = None
+    heading_line: int | None = None
+    content = 0
     for index, line in enumerate(lines):
         found = _box4_heading(line)
         if found is not None and found[0] == 2 and found[1] == heading:
-            start = index + 1
+            heading_line = index
+            content = index + 1
             break
-    if start is None:
+        setext = _box4_setext_level(lines, index)
+        if setext == 2 and lines[index].strip() == heading:
+            heading_line = index
+            content = index + 2
+            break
+    if heading_line is None:
         return None
     end = len(lines)
-    for index in range(start, len(lines)):
+    for index in range(content, len(lines)):
         if _box4_ends_section(lines[index]):
             end = index
             break
-    return "\n".join(lines[start:end])
+        if _box4_setext_level(lines, index) in (1, 2):
+            end = index
+            break
+    return heading_line, content, end
+
+
+def _box4_section(text: str, heading: str) -> str | None:
+    bounds = _box4_section_bounds(text, heading)
+    if bounds is None:
+        return None
+    _heading_line, content, end = bounds
+    return "\n".join(text.splitlines()[content:end])
 
 
 def _box4_clock_ok(value: str) -> bool:
@@ -598,19 +870,85 @@ def _box4_cells(line: str) -> list[str]:
     return [cell.strip() for cell in text.split("|")]
 
 
+def _box4_opens_with_pipe(line: str) -> bool:
+    return line.lstrip(" \t").startswith("|")
+
+
+def _box4_dash_kind(header: str, delim: str) -> str:
+    """Classify a header and the following line as a GitHub delimiter."""
+    if "|" not in header:
+        return "no"
+    header_cells = _box4_cells(header)
+    delim_cells = _box4_cells(delim)
+    if len(header_cells) == 0 or len(header_cells) != len(delim_cells):
+        return "no"
+    if not all(_BOX4_DASH_CELL.fullmatch(cell) for cell in delim_cells):
+        return "no"
+    if any(_BOX4_DELIMITER_CELL.fullmatch(cell) is None for cell in delim_cells):
+        return "short"
+    return "valid"
+
+
+def _box4_keeps_inner_pipe_row(line: str) -> bool:
+    """Keep a row that has a pipe but no leading pipe."""
+    return True
+
+
+def _box4_continues_without_pipe(line: str) -> bool:
+    """A pipe-less line is still a row of the open table."""
+    return True
+
+
+def _box4_next_row(line: str) -> bool:
+    if line.strip(" \t") == "":
+        return False
+    if _box4_ends_section(line):
+        return False
+    if line.startswith(" ") and not _box4_opens_with_pipe(line):
+        return False
+    if "|" in line and not _box4_opens_with_pipe(line):
+        return _box4_keeps_inner_pipe_row(line)
+    if "|" not in line:
+        return _box4_continues_without_pipe(line)
+    return True
+
+
+def _box4_take_table(lines: list[str], index: int) -> tuple[list[str], int]:
+    block = [lines[index], lines[index + 1]]
+    cursor = index + 2
+    while cursor < len(lines) and _box4_next_row(lines[cursor]):
+        block.append(lines[cursor])
+        cursor += 1
+    return block, cursor
+
+
 def _box4_table_lines(section: str) -> list[str]:
     lines = section.splitlines()
-    indexes = [
-        index for index, line in enumerate(lines) if line.lstrip(" \t").startswith("|")
-    ]
-    if not indexes:
-        return []
-    previous = indexes[0]
-    for current in indexes[1:]:
-        if current != previous + 1:
+    tables: list[list[str]] = []
+    index = 0
+    while index < len(lines):
+        if index + 1 < len(lines):
+            kind = _box4_dash_kind(lines[index], lines[index + 1])
+            if kind == "short":
+                _box4_refuse("box4_fields_table")
+            if kind == "valid":
+                block, index = _box4_take_table(lines, index)
+                tables.append(block)
+                continue
+            if _box4_opens_with_pipe(lines[index]) and _box4_opens_with_pipe(
+                lines[index + 1]
+            ):
+                block, index = _box4_take_table(lines, index)
+                tables.append(block)
+                continue
+        if _box4_opens_with_pipe(lines[index]):
             _box4_refuse("box4_fields_table")
-        previous = current
-    return [lines[index] for index in indexes]
+        index += 1
+    if len(tables) > 1:
+        _box4_refuse("box4_fields_table")
+    if not tables:
+        return []
+    return tables[0]
 
 
 def _box4_recorded_rows(section: str) -> list[tuple[str, str]]:
@@ -847,6 +1185,21 @@ def _box4_citation_case(case: str) -> tuple[str, str | None] | None:
         "citation_link_literal_suffix": (f"[invented]({_BOX4_NARROWING_CITATION}.bak)"),
         "citation_standalone_encoded_suffix": (f"See {_BOX4_NARROWING_CITATION}%2Ebak"),
         "citation_link_encloses_path": (f"[invented](see {_BOX4_NARROWING_CITATION})"),
+        "citation_balanced_parentheses": (f"[invented](x(){_BOX4_NARROWING_CITATION})"),
+        "citation_escaped_parenthesis": (f"[invented](x\\){_BOX4_NARROWING_CITATION})"),
+        "citation_image": f"![invented]({_BOX4_NARROWING_CITATION})",
+        "citation_balanced_then_link": (
+            f"[other](x(y)z) [invented]({_BOX4_NARROWING_CITATION})"
+        ),
+        "citation_link_with_title": (
+            f'[invented]({_BOX4_NARROWING_CITATION} "invented title")'
+        ),
+        "citation_full_stop_nbsp": (
+            f"See {_BOX4_NARROWING_CITATION}.{_BOX4_NO_BREAK_SPACE}"
+        ),
+        "citation_suffix_bak_nbsp": (
+            f"See {_BOX4_NARROWING_CITATION}.bak{_BOX4_NO_BREAK_SPACE}"
+        ),
     }
     note = notes.get(case)
     if note is None:
@@ -949,6 +1302,10 @@ def _box4_clock_case(case: str) -> tuple[str, str | None] | None:
         "date_offset_plus_99_99": "2099-01-01T00:00:00+99:99",
         "date_offset_plus_2400": "2099-01-01T00:00:00+2400",
         "date_offset_hhmm_minutes_60": "2099-01-01T00:00:00+0060",
+        "date_arabic_indic_hour": _BOX4_ARABIC_INDIC_HOUR,
+        "date_fullwidth_offset": _BOX4_FULLWIDTH_OFFSET,
+        "date_non_ascii_fraction": _BOX4_NON_ASCII_FRACTION,
+        "date_arabic_indic_year": _BOX4_ARABIC_INDIC_YEAR,
     }
     stamp = stamps.get(case)
     if stamp is None:
@@ -997,6 +1354,50 @@ def _box4_table_after_h1() -> str:
     return "\n".join(rebuilt) + "\n"
 
 
+def _box4_hash_after_setext(underline: str) -> str:
+    """Place the only body hash after one setext heading."""
+    heading = "Invented other section"
+    hash_line = f"- Body SHA-256: `{_INVENTED_BODY_SHA256}`"
+    lines = _box4_without_line(_box4_record(), hash_line)
+    rebuilt: list[str] = []
+    fields = f"## {_BOX4_FIELDS_HEADING}"
+    for line in lines:
+        if line == fields:
+            rebuilt.append(heading)
+            rebuilt.append(underline)
+            rebuilt.append(hash_line)
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
+def _box4_retrieved_after_setext_h1() -> str:
+    """Place the only retrieved line after one setext level-1 heading."""
+    retrieved = f"- Retrieved: `{_INVENTED_RETRIEVED}`"
+    lines = _box4_without_line(_box4_record(), retrieved)
+    rebuilt: list[str] = []
+    fields = f"## {_BOX4_FIELDS_HEADING}"
+    for line in lines:
+        if line == fields:
+            rebuilt.append("Invented other section")
+            rebuilt.append("====")
+            rebuilt.append(retrieved)
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
+def _box4_table_after_setext_h1() -> str:
+    """Place the only fields table after one setext level-1 heading."""
+    rebuilt: list[str] = []
+    inserted = False
+    for line in _box4_record().splitlines():
+        if not inserted and line.startswith("|"):
+            rebuilt.append("Invented other section")
+            rebuilt.append("====")
+            inserted = True
+        rebuilt.append(line)
+    return "\n".join(rebuilt) + "\n"
+
+
 def _box4_bound_case(case: str) -> tuple[str, str | None] | None:
     if case == "hash_only_after_h1":
         return _box4_cited(_box4_hash_after("# Invented other section"))
@@ -1006,6 +1407,14 @@ def _box4_bound_case(case: str) -> tuple[str, str | None] | None:
         return _box4_cited(_box4_retrieved_after_h1())
     if case == "fields_table_only_after_h1":
         return _box4_cited(_box4_table_after_h1())
+    if case == "hash_only_after_setext_h1":
+        return _box4_cited(_box4_hash_after_setext("===="))
+    if case == "hash_only_after_setext_h2":
+        return _box4_cited(_box4_hash_after_setext("----"))
+    if case == "retrieved_only_after_setext_h1":
+        return _box4_cited(_box4_retrieved_after_setext_h1())
+    if case == "fields_table_only_after_setext_h1":
+        return _box4_cited(_box4_table_after_setext_h1())
     return None
 
 
@@ -1060,6 +1469,43 @@ def _box4_table_case(case: str) -> tuple[str, str | None] | None:
     if case == "table_second_block":
         lines = _box4_table(_box4_field_lines())
         lines.extend(["", f"| Extra | {stated} | invented |"])
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_appended_row_without_leading_pipe":
+        lines = _box4_table(_box4_field_lines())
+        lines.append(f"Field | {inferred} | invented")
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_data_rows_omit_outer_pipes":
+        open_rows = [
+            f"Per-call tier binding | {stated} | invented",
+            f"Daily reset and its time zone | {stated} | invented",
+            f"Quota scope (invented parenthesis) | {stated} | invented",
+        ]
+        return _box4_cited(_box4_record(table=_box4_table(open_rows)))
+    if case == "table_second_without_outer_pipes":
+        lines = _box4_table(_box4_field_lines())
+        lines.extend(
+            [
+                "",
+                "Field | Recorded value | Evidence",
+                "---|---|---",
+                f"Extra | {stated} | invented",
+            ]
+        )
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_second_one_dash_delimiter":
+        lines = _box4_table(_box4_field_lines())
+        lines.extend(
+            [
+                "",
+                "Field | Recorded value | Evidence",
+                "-|-|-",
+                f"Extra | {stated} | invented",
+            ]
+        )
+        return _box4_cited(_box4_record(table=lines))
+    if case == "table_pipeless_line_below":
+        lines = _box4_table(_box4_field_lines())
+        lines.append("invented pipe-less row")
         return _box4_cited(_box4_record(table=lines))
     header = "| Field | Evidence | Recorded value |"
     if case == "table_reordered_accepted":
@@ -1191,6 +1637,41 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             id="citation_link_encloses_path",
         ),
         pytest.param(
+            "citation_balanced_parentheses",
+            "box4_ticked_without_citation",
+            id="citation_balanced_parentheses",
+        ),
+        pytest.param(
+            "citation_escaped_parenthesis",
+            "box4_ticked_without_citation",
+            id="citation_escaped_parenthesis",
+        ),
+        pytest.param(
+            "citation_image",
+            "box4_ticked_without_citation",
+            id="citation_image",
+        ),
+        pytest.param(
+            "citation_balanced_then_link",
+            None,
+            id="citation_balanced_then_link",
+        ),
+        pytest.param(
+            "citation_link_with_title",
+            None,
+            id="citation_link_with_title",
+        ),
+        pytest.param(
+            "citation_full_stop_nbsp",
+            None,
+            id="citation_full_stop_nbsp",
+        ),
+        pytest.param(
+            "citation_suffix_bak_nbsp",
+            "box4_ticked_without_citation",
+            id="citation_suffix_bak_nbsp",
+        ),
+        pytest.param(
             "missing_per_call_row", "box4_field_row", id="missing_per_call_row"
         ),
         pytest.param(
@@ -1242,6 +1723,26 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             id="date_offset_hhmm_minutes_60",
         ),
         pytest.param(
+            "date_arabic_indic_hour",
+            "box4_missing_date",
+            id="date_arabic_indic_hour",
+        ),
+        pytest.param(
+            "date_fullwidth_offset",
+            "box4_missing_date",
+            id="date_fullwidth_offset",
+        ),
+        pytest.param(
+            "date_non_ascii_fraction",
+            "box4_missing_date",
+            id="date_non_ascii_fraction",
+        ),
+        pytest.param(
+            "date_arabic_indic_year",
+            "box4_missing_date",
+            id="date_arabic_indic_year",
+        ),
+        pytest.param(
             "retrieved_label_retrieved_on",
             "box4_missing_date",
             id="retrieved_label_retrieved_on",
@@ -1280,6 +1781,26 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             "fields_table_only_after_h1",
             "box4_fields_table",
             id="fields_table_only_after_h1",
+        ),
+        pytest.param(
+            "hash_only_after_setext_h1",
+            "box4_hash",
+            id="hash_only_after_setext_h1",
+        ),
+        pytest.param(
+            "hash_only_after_setext_h2",
+            "box4_hash",
+            id="hash_only_after_setext_h2",
+        ),
+        pytest.param(
+            "retrieved_only_after_setext_h1",
+            "box4_missing_date",
+            id="retrieved_only_after_setext_h1",
+        ),
+        pytest.param(
+            "fields_table_only_after_setext_h1",
+            "box4_fields_table",
+            id="fields_table_only_after_setext_h1",
         ),
         pytest.param(
             "table_columns_reordered",
@@ -1327,6 +1848,31 @@ def test_comtrade_box4_is_open_with_old_wording_or_ticked_with_narrowing():
             "table_second_block",
             "box4_fields_table",
             id="table_second_block",
+        ),
+        pytest.param(
+            "table_appended_row_without_leading_pipe",
+            "box4_extra_value",
+            id="table_appended_row_without_leading_pipe",
+        ),
+        pytest.param(
+            "table_data_rows_omit_outer_pipes",
+            None,
+            id="table_data_rows_omit_outer_pipes",
+        ),
+        pytest.param(
+            "table_second_without_outer_pipes",
+            "box4_fields_table",
+            id="table_second_without_outer_pipes",
+        ),
+        pytest.param(
+            "table_second_one_dash_delimiter",
+            "box4_fields_table",
+            id="table_second_one_dash_delimiter",
+        ),
+        pytest.param(
+            "table_pipeless_line_below",
+            "box4_table_row",
+            id="table_pipeless_line_below",
         ),
         pytest.param("table_reordered_accepted", None, id="table_reordered_accepted"),
         pytest.param(
