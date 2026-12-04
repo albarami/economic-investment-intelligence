@@ -10,6 +10,10 @@
 | Purpose | Stop a slow hosted or loaded runner from voiding a whole test run, while a hung custodian part is still stopped. |
 | Read first | AGENTS.md rules 12, 33, 36, 37 and 46; decisions 0027, 0086 and 0097; document 12 section 2.1 |
 
+## Amendment — decision 0156
+
+[Decision 0156](0156-suite-limits-under-shared-load.md) replaces the off-hosted limits in items 2 and 3 below. Each custodian part is 3,600 seconds off a hosted runner, `python-guards` is 7,200 seconds, and `web-checks` is 1,942 seconds. The hosted custodian limit of 2,400 seconds, the hosted job cap, the printed share and the green-hosted watch stay as written below. The text below remains historical.
+
 ## Context
 
 The owner's words, quoted exactly from the relayed note of 2026-11-23 08:22: “i say tihs again those ime limtis we chose if it is affecting my develpmented enhance them.” His earlier words of 2026-11-21 23:11 are quoted in decision 0086. The advisor read the evidence and decided to change the limits, not defend them.
