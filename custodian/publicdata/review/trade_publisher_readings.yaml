@@ -545,13 +545,16 @@ sources:
     pending:
     - Current downloads and legacy index are distinct readings; neither selects a file vintage, and no version
       is inferred from a filename. Download-specific citation requirements remain to be recorded.
-    - The configured Qatar key, the column mappings, the native finished-measure schema and the publisher
+    - The configured Qatar key and the column mappings are recorded in atlas.yaml with confirmed true
+      (records round of 2026-12-05, S2-T25 box 1, on the lead's dated attestation that every held copy equals
+      its committed first_read_files hash and header). The native finished-measure schema and the publisher
       mapping remain unverified. Rounded MB display is not an exact byte count.
     - The guestbook is a web-interface observation, not an obstacle on the anonymous API path.
     - The two publisher dictionaries state no rule for missing coverage; missing country, product or year rows and empty values are not recorded and not inferred.
     - The publisher's country dictionary gives one Qatar row; its country_id and country_iso3_code
-      are the Qatar country key. The configured Qatar key, the column mappings and the native
-      finished-measure schema remain unverified, and activation stays off.
+      are the Qatar country key. The configured Qatar key and the column mappings are recorded in
+      atlas.yaml with confirmed true (records round of 2026-12-05, S2-T25 box 1); the native
+      finished-measure schema remains unverified, and activation stays off.
     - 'Reading of 2026-12-05 (S2-T25 box 1, L-3905 item 2 step c): source_version 18 is the version of doi:10.7910/DVN/T4CHWJ
       whose dataset metadata, read on 2026-12-05 with the same body SHA-256 as the lead''s reading of 2026-11-29, lists the five grain
       files with the publisher bytes and MD5 recorded in atlas.yaml; the dictionaries keep version 12 of doi:10.7910/DVN/3BAL1O.

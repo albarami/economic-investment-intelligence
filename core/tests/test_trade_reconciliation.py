@@ -242,3 +242,261 @@ def test_annual_unknown_currency(currency):
             tuple(replace(row, currency=currency) for row in rows),
             output_id="invented-annual",
         )
+
+
+# Scope roll-up keeps exact native units and a complete leaf lineage.
+
+
+def scope_leaves():
+    return tuple(
+        replace(
+            figure(), input_id=f"invented-leaf-{i}", product_scope=code, value=value
+        )
+        for i, (code, value) in enumerate(
+            (("010101", "0.1"), ("010102", "0.2"), ("020101", "0.4"))
+        )
+    )
+
+
+def test_scope_rollup_exact_total_and_lineage():
+    from eii_core.calc.trade_reconciliation import comparison_figures
+
+    leaves = scope_leaves()
+    result = comparison_figures(
+        leaves, chapters={r.input_id: r.product_scope[:2] for r in leaves}
+    )
+    calculated = {r.product_scope: r for r in result if r.figure_kind == "calculated"}
+    assert {scope: r.value for scope, r in calculated.items()} == {
+        "01": "0.3",
+        "02": "0.4",
+        "TOTAL": "0.7",
+    }
+    assert calculated["TOTAL"].lineage == tuple(r.input_id for r in leaves)
+    assert calculated["01"].lineage == tuple(r.input_id for r in leaves[:2])
+    assert calculated["02"].lineage == (leaves[2].input_id,)
+    assert all(
+        r.unit == "invented-unit" and r.currency == "invented-currency"
+        for r in calculated.values()
+    )
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "partner",
+        "flow",
+        "year",
+        "periods",
+        "classification",
+        "hs_revision",
+        "coverage_key",
+        "currency",
+        "unit",
+        "scale",
+        "valuation_basis",
+        "source_id",
+        "source_version",
+        "role",
+    ],
+)
+@pytest.mark.parametrize("case", ["mismatch", "unknown"])
+def test_scope_compatibility(field, case):
+    from eii_core.calc.trade_reconciliation import scope_trade_sum
+
+    rows = scope_leaves()
+    chapters = {r.input_id: r.product_scope[:2] for r in rows}
+    assert (
+        scope_trade_sum(
+            rows, output_id="invented-total", scope="TOTAL", chapters=chapters
+        ).value
+        == "0.7"
+    )
+    if case == "unknown":
+        # Numeric/tuple fields have no UNKNOWN string sentinel; test their mismatch.
+        if field == "year":
+            changed = (replace(rows[0], year=2021), *rows[1:])
+        elif field == "periods":
+            changed = (replace(rows[0], periods=("2021",)), *rows[1:])
+        else:
+            changed = tuple(replace(r, **{field: "unknown"}) for r in rows)
+    else:
+        value = (
+            2021
+            if field == "year"
+            else ("2021",)
+            if field == "periods"
+            else "invented-other"
+        )
+        changed = (replace(rows[0], **{field: value}), *rows[1:])
+    with pytest.raises(ValueError, match=r"\Ascope_compatibility\Z"):
+        scope_trade_sum(
+            changed, output_id="invented-total", scope="TOTAL", chapters=chapters
+        )
+
+
+@pytest.mark.parametrize(
+    "case,reason",
+    [
+        ("empty", "scope_coverage"),
+        ("duplicate", "scope_coverage"),
+        ("missing", "scope_coverage"),
+        ("lineage", "scope_coverage"),
+        ("overlap", "scope_coverage"),
+        ("aggregate", "scope_leaf_required"),
+        ("total", "scope_leaf_required"),
+        ("unmapped", "scope_leaf_required"),
+        ("empty_chapter", "scope_leaf_required"),
+        ("wrong_chapter", "scope_leaf_required"),
+    ],
+)
+def test_scope_refusals(case, reason):
+    from eii_core.calc.trade_reconciliation import scope_trade_sum
+
+    rows = scope_leaves()
+    chapters = {r.input_id: r.product_scope[:2] for r in rows}
+    assert scope_trade_sum(
+        rows, output_id="invented-total", scope="TOTAL", chapters=chapters
+    )
+    scope = "TOTAL"
+    if case == "empty":
+        rows = ()
+    elif case == "duplicate":
+        rows = (*rows, rows[0])
+    elif case in {"missing", "lineage", "aggregate", "total"}:
+        changes = (
+            {"value": None}
+            if case == "missing"
+            else {"lineage": ()}
+            if case == "lineage"
+            else {"product_scope": "01" if case == "aggregate" else "TOTAL"}
+        )
+        rows = (replace(rows[0], **changes), *rows[1:])
+    elif case == "overlap":
+        rows = tuple(
+            replace(r, figure_kind="calculated", lineage=("invented-shared",))
+            for r in rows
+        )
+    elif case == "unmapped":
+        chapters.pop(rows[0].input_id)
+    elif case == "empty_chapter":
+        chapters[rows[0].input_id] = ""
+    else:
+        scope = "01"
+    with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
+        scope_trade_sum(
+            rows, output_id="invented-total", scope=scope, chapters=chapters
+        )
+
+
+@pytest.mark.parametrize("case", ["complete", "incomplete", "unknown"])
+def test_monthly_leaf_then_scope(case):
+    from eii_core.calc.trade_reconciliation import all_pairs, comparison_figures
+
+    rows = tuple(
+        replace(
+            r, input_id=f"{r.input_id}-month-{month}", periods=(f"2020-{month:02}",)
+        )
+        for r in scope_leaves()
+        for month in range(1, 13)
+    )
+    if case == "incomplete":
+        rows = rows[:-1]
+    elif case == "unknown":
+        rows = tuple(replace(r, hs_revision="unknown") for r in rows)
+    result = comparison_figures(
+        rows, chapters={r.input_id: r.product_scope[:2] for r in rows}
+    )
+    totals = [r for r in result if r.product_scope == "TOTAL"]
+    assert len(totals) == 1
+    total = totals[0]
+    if case == "complete":
+        assert total.value == "8.4"
+        assert total.periods == ("2020",)
+        assert set(total.lineage) == {r.input_id for r in rows}
+        assert len(total.lineage) == len(rows)
+    else:
+        assert total.value is None
+        pairs = all_pairs(
+            result,
+            (("invented-source", "reporter"), ("invented-other", "mirror")),
+            ("invented-partner",),
+            (2020,),
+            ("import",),
+            ("TOTAL", "02"),
+        )
+        assert all("incomplete_calendar" in p.mismatch_codes for p in pairs)
+
+
+def test_scope_permutation_property():
+    from hypothesis import given
+    from hypothesis import strategies as st
+
+    from eii_core.calc.trade_reconciliation import comparison_figures
+
+    leaves = scope_leaves()
+    chapters = {r.input_id: r.product_scope[:2] for r in leaves}
+    expected = {
+        r.product_scope: (r.value, r.lineage)
+        for r in comparison_figures(leaves, chapters=chapters)
+        if r.figure_kind == "calculated"
+    }
+
+    @given(st.permutations(leaves))
+    def invariant(rows):
+        actual = {
+            r.product_scope: (r.value, r.lineage)
+            for r in comparison_figures(tuple(rows), chapters=chapters)
+            if r.figure_kind == "calculated"
+        }
+        assert actual == expected
+
+    invariant()
+
+
+def test_scope_never_omits_mixed_calendar_leaf():
+    from eii_core.calc.trade_reconciliation import all_pairs, comparison_figures
+
+    leaves = scope_leaves()
+    rows = (
+        *leaves,
+        replace(leaves[0], input_id="invented-extra-month", periods=("2020-01",)),
+    )
+    result = comparison_figures(
+        rows, chapters={r.input_id: r.product_scope[:2] for r in rows}
+    )
+    total = next(r for r in result if r.product_scope == "TOTAL")
+    assert total.value is None
+    pairs = all_pairs(
+        result,
+        (("invented-source", "reporter"), ("invented-other", "mirror")),
+        ("invented-partner",),
+        (2020,),
+        ("import",),
+        ("TOTAL",),
+    )
+    assert pairs[0].mismatch_codes == ("missing_side", "incomplete_calendar")
+
+
+def test_scope_gap_retains_compatibility_reason():
+    from eii_core.calc.trade_reconciliation import all_pairs, comparison_figures
+
+    leaves = scope_leaves()
+    rows = (
+        leaves[0],
+        replace(leaves[1], currency="invented-other-currency"),
+        leaves[2],
+    )
+    result = comparison_figures(
+        rows, chapters={r.input_id: r.product_scope[:2] for r in rows}
+    )
+    total = next(r for r in result if r.product_scope == "TOTAL")
+    assert total.value is None
+    pairs = all_pairs(
+        result,
+        (("invented-source", "reporter"), ("invented-other", "mirror")),
+        ("invented-partner",),
+        (2020,),
+        ("import",),
+        ("TOTAL",),
+    )
+    assert pairs[0].mismatch_codes == ("missing_side", "scope_compatibility")

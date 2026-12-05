@@ -8166,6 +8166,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
 - NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.
+- UPDATE 2026-12-05 (S2L2-OI476.b1): the candidate replaces the assert with the closed refusal and adds the two guards. OI-476 closes when this merges.
 
 ## OI-481 — ASSUMPTION: S2-T26 chosen benchmark series
 
@@ -8281,6 +8282,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: two texts were kept unchanged by the Atlas records round: the pending sentence about the configured Qatar key and the column mappings under `atlas_complexity` in `custodian/publicdata/review/trade_publisher_readings.yaml`, and the document 03 sentence that Atlas file selections remain pending the lead. Both state less than the confirmed configuration now records, never more, so neither claims anything false.
 - OWNER: lead 2 (S2-T25).
 - NEEDED: one records round that brings both texts to the confirmed configuration after the S2-T25 box 1 proof shows the configured key and mappings on main; no code, test, bound or host changes. NEEDED BY: the S2-T25 box 1 tick.
+- UPDATE 2026-12-05 (S2L2-OI488.b1): both texts now state the confirmed configuration, and with them the third text of the same kind found by the search, in the Atlas package README. One expected string of `custodian/tests/test_atlas_dictionary_readings.py` follows the sentence it binds word for word (a forced test difference, red first); no code, bound, host, pin or registry change. OI-488 closes when this merges.
 
 ## OI-489 — S2-T27PGFIX.b1 reader note: a retired host in one test-isolation set
 

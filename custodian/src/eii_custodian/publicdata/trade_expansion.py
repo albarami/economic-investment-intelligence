@@ -11,7 +11,12 @@ from typing import Any, cast
 from eii_custodian.publicdata.baci import contracts as baci_contracts
 from eii_custodian.publicdata.benchmarks.config import digest_ok, require
 from eii_custodian.publicdata.comtrade.parse import TradeRow
-from eii_custodian.publicdata.trade_reconciliation import SOURCES, Binding, Selection
+from eii_custodian.publicdata.trade_reconciliation import (
+    SOURCES,
+    Binding,
+    Exclusion,
+    Selection,
+)
 
 COUNT_NAMES = frozenset(
     {
@@ -19,6 +24,8 @@ COUNT_NAMES = frozenset(
         "flow_not_selected",
         "origin_not_attributed",
         "published_aggregate",
+        "partner_not_selected",
+        "year_not_selected",
     }
 )
 
@@ -80,6 +87,68 @@ def baci_observations(
     )
 
 
+class BindingRows(tuple[Binding, ...]):
+    """Tuple-compatible bindings with a retained, typed exclusion ledger."""
+
+    exclusions: tuple[Exclusion, ...]
+
+    def __new__(
+        cls, bindings: Iterable[Binding], exclusions: Iterable[Exclusion]
+    ) -> BindingRows:
+        result = super().__new__(cls, bindings)
+        result.exclusions = tuple(exclusions)
+        return result
+
+    @property
+    def counts(self) -> list[dict[str, Any]]:
+        from eii_custodian.publicdata.trade_reconciliation import exclusion_counts
+
+        return exclusion_counts(self.exclusions)
+
+
+def _row_selection(
+    source: str,
+    role: str,
+    ordinal: int,
+    flow: str,
+    partner: str,
+    year: int,
+    code: str,
+    *,
+    partners: Sequence[str],
+    years: Sequence[int],
+    scopes: Sequence[str],
+    shape: ChapterShape | None,
+    partners_by_year: Mapping[PeriodKey, frozenset[str]] | None,
+) -> tuple[str, Exclusion | None]:
+    chapter = _chapter(code, shape) if shape is not None else ""
+    reason = (
+        "published_aggregate"
+        if shape is not None and chapter is None
+        else "partner_not_selected"
+        if partner not in partners
+        or (
+            partners_by_year is not None
+            and year in years
+            and partner not in partners_by_year.get((flow, year), frozenset())
+        )
+        else "year_not_selected"
+        if year not in years
+        else ""
+    )
+    if reason:
+        return "", Exclusion(source, role, str(ordinal), reason)
+    require(
+        code in scopes or (bool(chapter) and chapter in scopes),
+        f"{role if role in {'portal', 'baci'} else 'comtrade'}_binding_outside_selection",
+    )
+    return (
+        (chapter or "")
+        if code not in scopes or "TOTAL" in scopes or chapter in scopes
+        else ""
+    ), None
+
+
 def baci_bindings(
     release: baci_contracts.Release,
     *,
@@ -93,7 +162,9 @@ def baci_bindings(
     coverage_key: str,
     classification: str,
     evidence_sha256: str,
-) -> tuple[Binding, ...]:
+    chapter_shape: ChapterShape | None = None,
+    partners_by_year: Mapping[PeriodKey, frozenset[str]] | None = None,
+) -> BindingRows:
     """Bind every native row or refuse; classification and scale are caller-supplied."""
     require(
         bool(currency)
@@ -106,7 +177,12 @@ def baci_bindings(
     )
     countries = {row.country_code: row.iso3 for row in release.country}
     require(target_code in countries, "baci_target_not_in_dictionary")
+    require(
+        bool(partners) and bool(years) and bool(scopes),
+        "baci_binding_outside_selection",
+    )
     output = []
+    exclusions = []
     for ordinal, row in enumerate(release.trade):
         matched = [
             flow
@@ -114,19 +190,43 @@ def baci_bindings(
             if (row.importer_code if flow == "import" else row.exporter_code)
             == target_code
         ]
-        require(bool(matched), "baci_row_outside_target")
+        require(
+            target_code in {row.exporter_code, row.importer_code},
+            "baci_row_outside_target",
+        )
+        if not matched:
+            require(
+                row.exporter_code in countries and row.importer_code in countries,
+                "baci_partner_not_in_dictionary",
+            )
+            exclusions.append(
+                Exclusion("cepii_baci", "baci", str(ordinal), "flow_not_selected")
+            )
+            continue
         require(len(matched) <= 1, "baci_row_ambiguous_flow")
         for flow in matched:
             partner_code = row.exporter_code if flow == "import" else row.importer_code
             require(partner_code in countries, "baci_partner_not_in_dictionary")
             partner = countries.get(partner_code)
-            require(
-                partner is not None
-                and partner in partners
-                and row.year in years
-                and row.hs_code in scopes,
-                "baci_binding_outside_selection",
+            require(partner is not None, "baci_binding_outside_selection")
+            assert partner is not None
+            chapter, excluded = _row_selection(
+                "cepii_baci",
+                "baci",
+                ordinal,
+                flow,
+                partner,
+                row.year,
+                row.hs_code,
+                partners=partners,
+                years=years,
+                scopes=scopes,
+                shape=chapter_shape,
+                partners_by_year=partners_by_year,
             )
+            if excluded is not None:
+                exclusions.append(excluded)
+                continue
             output.append(
                 Binding(
                     source_id="cepii_baci",
@@ -145,9 +245,16 @@ def baci_bindings(
                     target_code=target_code,
                     partner_code=partner_code,
                     native_flow=flow,
+                    chapter=chapter,
+                    leaf_length=chapter_shape.leaf_length
+                    if chapter and chapter_shape is not None
+                    else 0,
+                    chapter_length=chapter_shape.chapter_length
+                    if chapter and chapter_shape is not None
+                    else 0,
                 )
             )
-    return tuple(output)
+    return BindingRows(output, exclusions)
 
 
 RoleKey = tuple[str, str]
@@ -440,6 +547,14 @@ def decode_expansion(body: bytes) -> Expansion:
     )
 
 
+def _reviewed_value(
+    row: Mapping[str, object], field: str, reviewed: str, *, alias: str = ""
+) -> str:
+    value = row.get(field, row.get(alias, reviewed) if alias else reviewed)
+    require(bool(reviewed) and value == reviewed, "portal_binding_" + field)
+    return reviewed
+
+
 def portal_bindings(
     rows: Sequence[Mapping[str, object]],
     *,
@@ -451,7 +566,13 @@ def portal_bindings(
     coverage_key: str,
     classification: str,
     evidence_sha256: str,
-) -> tuple[Binding, ...]:
+    currency: str = "",
+    hs_revision: str = "",
+    unit: str = "",
+    chapter_shape: ChapterShape | None = None,
+    partners_by_year: Mapping[PeriodKey, frozenset[str]] | None = None,
+    flows: Sequence[str] = ("import",),
+) -> BindingRows:
     """Preserve every portal ordinal, including refusal of unattributed rows."""
     require(
         bool(scale)
@@ -462,7 +583,12 @@ def portal_bindings(
         and digest_ok(evidence_sha256),
         "portal_binding_argument",
     )
+    require(
+        bool(partners) and bool(years) and bool(scopes),
+        "portal_binding_outside_selection",
+    )
     output = []
+    exclusions = []
     for ordinal, row in enumerate(rows):
         partner = row["origin_iso3"]
         require(
@@ -475,10 +601,33 @@ def portal_bindings(
             scope is not None and str(scope).strip() != "",
             "portal_binding_outside_selection",
         )
-        require(
-            partner in partners and year in years and scope in scopes,
-            "portal_binding_outside_selection",
+        if "import" not in flows:
+            exclusions.append(
+                Exclusion(source_id, "portal", str(ordinal), "flow_not_selected")
+            )
+            continue
+        chapter, excluded = _row_selection(
+            source_id,
+            "portal",
+            ordinal,
+            "import",
+            str(partner),
+            year,
+            str(scope),
+            partners=partners,
+            years=years,
+            scopes=scopes,
+            shape=chapter_shape,
+            partners_by_year=partners_by_year,
         )
+        if excluded is not None:
+            exclusions.append(excluded)
+            continue
+        row_currency = _reviewed_value(row, "currency", currency)
+        row_revision = _reviewed_value(
+            row, "hs_revision", hs_revision, alias="classification_revision"
+        )
+        row_unit = _reviewed_value(row, "unit", unit)
         output.append(
             Binding(
                 source_id=source_id,
@@ -489,18 +638,22 @@ def portal_bindings(
                 year=year,
                 product_scope=str(scope),
                 coverage_key=coverage_key,
-                currency=str(row.get("currency", "QAR")),
+                currency=row_currency,
                 scale=scale,
-                hs_revision=str(
-                    row.get(
-                        "hs_revision", row.get("classification_revision", "unknown")
-                    )
-                ),
+                hs_revision=row_revision,
                 classification=str(row.get("classification", classification)),
                 evidence_sha256=evidence_sha256,
+                chapter=chapter,
+                leaf_length=chapter_shape.leaf_length
+                if chapter and chapter_shape is not None
+                else 0,
+                chapter_length=chapter_shape.chapter_length
+                if chapter and chapter_shape is not None
+                else 0,
+                unit=row_unit,
             )
         )
-    return tuple(output)
+    return BindingRows(output, exclusions)
 
 
 def comtrade_bindings(
@@ -519,7 +672,10 @@ def comtrade_bindings(
     scale: str,
     coverage_key: str,
     evidence_sha256: str,
-) -> tuple[Binding, ...]:
+    chapter_shape: ChapterShape | None = None,
+    partners_by_year: Mapping[PeriodKey, frozenset[str]] | None = None,
+    flows: Sequence[str] | None = None,
+) -> BindingRows:
     """Bind all rows of one role in role-local order, without selecting rows away."""
     require(
         role in {"reporter", "mirror"}
@@ -529,7 +685,12 @@ def comtrade_bindings(
         and digest_ok(evidence_sha256),
         "comtrade_binding_argument",
     )
+    require(
+        bool(partners) and bool(years) and bool(scopes),
+        "comtrade_binding_outside_selection",
+    )
     output = []
+    exclusions = []
     for ordinal, row in enumerate(r for r in rows if r.series_role == role):
         endpoint, partner_code = (
             (row.reporter_code, row.partner_code)
@@ -546,6 +707,7 @@ def comtrade_bindings(
             partner is not None and partner.strip() != "",
             "comtrade_country_unmapped",
         )
+        assert partner is not None
         require(
             bool(hs_revision) and hs_revision == row.classification_revision,
             "comtrade_row_revision",
@@ -559,10 +721,28 @@ def comtrade_bindings(
             row.product_code is not None and row.product_code.strip() != "",
             "comtrade_binding_outside_selection",
         )
-        require(
-            partner in partners and year in years and row.product_code in scopes,
-            "comtrade_binding_outside_selection",
+        if flows is not None and flow not in flows:
+            exclusions.append(
+                Exclusion(row.source_id, role, str(ordinal), "flow_not_selected")
+            )
+            continue
+        chapter, excluded = _row_selection(
+            row.source_id,
+            role,
+            ordinal,
+            str(flow),
+            partner,
+            year,
+            row.product_code,
+            partners=partners,
+            years=years,
+            scopes=scopes,
+            shape=chapter_shape,
+            partners_by_year=partners_by_year,
         )
+        if excluded is not None:
+            exclusions.append(excluded)
+            continue
         output.append(
             Binding(
                 source_id=row.source_id,
@@ -581,9 +761,16 @@ def comtrade_bindings(
                 target_code=target_code,
                 partner_code=partner_code,
                 native_flow=row.flow_code,
+                chapter=chapter,
+                leaf_length=chapter_shape.leaf_length
+                if chapter and chapter_shape is not None
+                else 0,
+                chapter_length=chapter_shape.chapter_length
+                if chapter and chapter_shape is not None
+                else 0,
             )
         )
-    return tuple(output)
+    return BindingRows(output, exclusions)
 
 
 @dataclass(frozen=True)
@@ -596,6 +783,7 @@ class ReviewedSource:
     hs_revision: str
     classification: str
     currency: str
+    unit: str
     scale: str
     coverage_key: str
     evidence_sha256: str
@@ -625,9 +813,14 @@ def _source_bindings(
     rows: Any,
     review: ReviewedSource,
     selection: Mapping[str, Any],
-) -> tuple[Binding, ...]:
+    *,
+    chapter_shape: ChapterShape | None = None,
+    partners_by_year: Mapping[PeriodKey, frozenset[str]] | None = None,
+) -> BindingRows:
     source, role = key
     common = dict(
+        chapter_shape=chapter_shape,
+        partners_by_year=partners_by_year,
         partners=selection["partners"],
         years=selection["years"],
         scopes=selection["scopes"],
@@ -637,7 +830,15 @@ def _source_bindings(
         evidence_sha256=review.evidence_sha256,
     )
     if role == "portal":
-        return portal_bindings(rows, source_id=source, **common)
+        return portal_bindings(
+            rows,
+            flows=selection.get("flows", ("import",)),
+            source_id=source,
+            currency=review.currency,
+            hs_revision=review.hs_revision,
+            unit=review.unit,
+            **common,
+        )
     if role == "baci":
         return baci_bindings(
             rows,
@@ -648,6 +849,7 @@ def _source_bindings(
         )
     return comtrade_bindings(
         rows,
+        flows=selection.get("flows"),
         role=role,
         target_code=review.target_code,
         flow_map=review.flow_map,
@@ -694,15 +896,24 @@ def prepare_comparison(
         counts=counts,
     )
     expanded = expanded_selection(selection_mapping, expansion)
-    expanded["bindings"] = [
-        asdict(binding)
-        for item in selected.inputs
-        if item.selected_hash
-        for binding in _source_bindings(
+    batches = [
+        _source_bindings(
             (item.source_id, item.role),
             native[(item.source_id, item.role)],
             reviewed[(item.source_id, item.role)],
             expanded,
+            chapter_shape=chapter_shapes.get(
+                (item.source_id, reviewed[(item.source_id, item.role)].hs_revision)
+            ),
+            partners_by_year=expansion.partners_by_year
+            if "pending:all_common_partners_per_year" in selection_mapping["partners"]
+            else None,
         )
+        for item in selected.inputs
+        if item.selected_hash
+    ]
+    expanded["bindings"] = [asdict(binding) for batch in batches for binding in batch]
+    expanded["exclusions"] = [
+        asdict(excluded) for batch in batches for excluded in batch.exclusions
     ]
     return Selection.from_mapping(expanded)

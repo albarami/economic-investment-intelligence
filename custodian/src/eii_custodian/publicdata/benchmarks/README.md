@@ -85,3 +85,15 @@ tests. Decoder failures use the selected reader's fixed diagnostic. Reconciliati
 dispatch converts native Comtrade, BACI and decimal refusals to comparison_invalid
 with NO_DATA and still writes the build log. The ZIP content-length recheck stays:
 a corrupt member can have an admitted declared size but shorter readable content.
+
+The shared S2-T24/S2-T26 comparison binds native leaves under reviewed chapter
+shapes, retaining the leaf, chapter and shape lengths; explicit leaf-only selections
+keep their existing form. Every native row is bound or retained as an exclusion
+with source, role, row key and a closed reason, with per-reason counts in the
+comparison owner report when exclusions exist. Core annualises each leaf before
+summing compatible leaves separately to chapter and TOTAL with exact arithmetic
+and native leaf lineage; published aggregates never enter these sums. An incomplete
+or incompatible leaf keeps a gap rather than a partial annual total. Portal currency,
+revision and unit are reviewed independently, and UNKNOWN revisions still prevent
+aggregation. This invented-fixture repair closes no acceptance criterion or source
+activation; live reconciliation and valuation coverage remain unproved.
