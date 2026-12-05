@@ -339,7 +339,9 @@ def build_busyness(
     directory = cache / "busy_besttime"
     payload = json.dumps(manifest, sort_keys=True)
     assert_clean(
-        environ, {"body": body.decode(), "manifest": payload, "cache_name": digest}
+        environ,
+        {"body": body.decode(), "manifest": payload, "cache_name": digest},
+        ordinary_nonempty=bool(venues),
     )
     commit_pair(directory, digest, "jsonl", body, receipt)
     partial = directory / ".manifest.json.partial"

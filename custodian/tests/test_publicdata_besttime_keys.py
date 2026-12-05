@@ -13,6 +13,8 @@ import pytest
 from custodian.tests.test_production_adapters import context
 from custodian.tests.test_publicdata_besttime_build import run, setup
 from custodian.tests.test_publicdata_besttime_parse import encode, forecast, query
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.busyness.build import BuildInputError, build_busyness
@@ -39,7 +41,7 @@ def _clock() -> str:
 
 
 def _refuse(request: object) -> Response:
-    raise AssertionError(f"request sent {request}")
+    pytest.fail(f"request sent {request}")
 
 
 def _apply(env: dict[str, str], name: str, state: str) -> None:
@@ -127,12 +129,15 @@ def test_besttime_blank_keys_without_limit_are_absent(tmp_path) -> None:
     ],
 )
 def test_besttime_one_key_fails_closed(
-    tmp_path, private_state: str, public_state: str, limit: str | None
+    tmp_path, monkeypatch, private_state: str, public_state: str, limit: str | None
 ) -> None:
     """B4. Exactly one key fails before a request, with no key text."""
     from custodian.tests.support.fetch_build import run_build as support_run_build
 
     entry, review, cache, env = setup(tmp_path)
+    seen = _bind_fetch_review(monkeypatch, review)
+    sent = []
+    counts = _limit_counts(monkeypatch, sent)
     _apply(env, PRIVATE, private_state)
     _apply(env, PUBLIC, public_state)
     if limit is None:
@@ -143,6 +148,8 @@ def test_besttime_one_key_fails_closed(
     public = env.get(PUBLIC, "")
     with pytest.raises(BuildInputError, match=rf"^{INCOMPLETE}$") as caught:
         build_busyness(entry, _refuse, cache, _clock, env, review)
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
     text = str(caught.value)
     assert "BESTTIME_API_KEY" not in text
     if private.strip():
@@ -160,6 +167,8 @@ def test_besttime_one_key_fails_closed(
     )
     assert outcome.failure is not None
     assert outcome.failure.check == INCOMPLETE
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
     text = (cache / "build-log.json").read_text()
     if private.strip():
         assert private not in text
@@ -167,6 +176,20 @@ def test_besttime_one_key_fails_closed(
         assert public not in text
     assert "api_key_private=" not in text
     assert "api_key_public=" not in text
+
+    built = context(cache, (entry,))
+    built.review = _invented_review(review)
+    built.environ = env
+    built.transport = _refuse
+    with pytest.raises(BuildInputError, match=rf"^{INCOMPLETE}$"):
+        built.busyness()
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
+    _audit(cache, _registry_entries(), env, review)
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
+    assert seen
+    assert set(seen) == {review / VENUE_FILE}
 
 
 def test_besttime_keyed_manifest_and_log_match_the_base(tmp_path, monkeypatch) -> None:
@@ -370,15 +393,31 @@ def _bind_fetch_review(monkeypatch: pytest.MonkeyPatch, review: Path) -> list[Pa
 
     monkeypatch.setattr(fetch_build, "_review_dir", lambda: review)
     monkeypatch.setattr(busy_build, "REVIEW", review)
+    actual = busy_build.build_busyness
+
+    def builder(entry, transport, cache, clock, environ, _review_path=None):
+        return actual(entry, transport, cache, clock, environ, review)
+
+    monkeypatch.setattr(busy_build, "build_busyness", builder)
     monkeypatch.setattr(review_mod, "load_venues", wrapped)
     monkeypatch.setattr(busy_build, "load_venues", wrapped)
     return seen
 
 
-def _limit_counts(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
+def _limit_counts(
+    monkeypatch: pytest.MonkeyPatch, transport_calls: list[object] | None = None
+) -> dict[str, int]:
     import eii_custodian.publicdata.busyness.build as busy_build
 
     counts = {"limit": 0, "reserve": 0}
+    if transport_calls is not None:
+        real_transport = _refuse
+
+        def transport(request: object) -> Response:
+            transport_calls.append(request)
+            return real_transport(request)
+
+        monkeypatch.setattr(__name__ + "._refuse", transport)
     real_limit = busy_build.run_limit
     real_reserve = busy_build.CreditBudget.reserve
 
@@ -455,6 +494,16 @@ def _plant_held(
     cache: Path, entry: object, review: Path, env: dict[str, str], kind: str
 ) -> None:
     directory = cache / entry.key
+    if kind == "offline_verified":
+        from eii_custodian.publicdata.review.cache_fixture import write_cached
+
+        path = write_cached(cache, entry, b"", extension="jsonl", select=False)
+        (directory / "manifest.json").write_text(
+            json.dumps({"table": "pub_venue_busyness", "table_sha256": path.stem})
+            + "\n",
+            encoding="utf-8",
+        )
+        return
     if kind in {"verified", "partial"}:
         run(entry, review, cache, env)
         if kind == "partial":
@@ -481,11 +530,12 @@ def _fetch(
     env: dict[str, str],
     *,
     fetch_only: bool,
+    transport_calls: list[object] | None = None,
 ) -> tuple[object, list[Path], dict[str, int]]:
     from custodian.tests.support.fetch_build import run_build as support_run_build
 
     seen = _bind_fetch_review(monkeypatch, review)
-    counts = _limit_counts(monkeypatch)
+    counts = _limit_counts(monkeypatch, transport_calls)
     try:
         outcome = support_run_build(
             entries,
@@ -501,19 +551,28 @@ def _fetch(
     return outcome, seen, counts
 
 
+@pytest.mark.parametrize("fetch_only", [False, True])
 def test_besttime_single_space_keyless_fetch_and_assembly_record_absence(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, fetch_only: bool
 ) -> None:
     """B2. One space is absent through the fetch log, with no limit or reserve."""
     entry, review, cache, env = setup(tmp_path)
     env.pop(LIMIT)
     env[PRIVATE] = " "
     env[PUBLIC] = " "
+    sent = []
     outcome, seen, counts = _fetch(
-        monkeypatch, review, cache, (entry,), env, fetch_only=True
+        monkeypatch,
+        review,
+        cache,
+        (entry,),
+        env,
+        fetch_only=fetch_only,
+        transport_calls=sent,
     )
     assert outcome.failure is None
     assert f"SKIP {entry.key} {ABSENT}" in outcome.lines
+    assert sent == []
     assert counts == {"limit": 0, "reserve": 0}
     assert seen
     assert set(seen) == {review / VENUE_FILE}
@@ -525,8 +584,11 @@ def test_besttime_single_space_keyless_fetch_and_assembly_record_absence(
         "reason": ABSENT,
         "caveat": CAVEAT,
     } in audit["completeness"]
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
     built = context(cache, (entry,))
     built.review = _invented_review(review)
+    built.lines.extend(outcome.lines)
     built.environ = dict(env)
     built.transport = _refuse
     built.busyness()
@@ -534,20 +596,33 @@ def test_besttime_single_space_keyless_fetch_and_assembly_record_absence(
     assert record["coverage"] == COVERAGE
     assert record["manifests"] == {}
 
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
+    assert set(seen) == {review / VENUE_FILE}
 
+
+@pytest.mark.parametrize("present,blank", [(PRIVATE, PUBLIC), (PUBLIC, PRIVATE)])
 def test_besttime_single_space_one_key_dispatch_fails_before_later_entry(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, present: str, blank: str
 ) -> None:
     """Dispatch-only incomplete pair. A direct call must not be required."""
     entry, review, cache, env = setup(tmp_path)
     env.pop(LIMIT)
-    env[PRIVATE] = "SYN-private-key"
-    env[PUBLIC] = " "
+    env[present] = "SYN-private-key"
+    env[blank] = " "
+    sent = []
     outcome, seen, counts = _fetch(
-        monkeypatch, review, cache, (entry, _later(entry)), env, fetch_only=True
+        monkeypatch,
+        review,
+        cache,
+        (entry, _later(entry)),
+        env,
+        fetch_only=True,
+        transport_calls=sent,
     )
     assert outcome.failure is not None
     assert outcome.failure.check == INCOMPLETE
+    assert sent == []
     assert counts == {"limit": 0, "reserve": 0}
     assert all("SYN-later-source" not in line for line in outcome.lines)
     text = (cache / "build-log.json").read_text(encoding="utf-8")
@@ -562,6 +637,13 @@ def test_besttime_single_space_one_key_dispatch_fails_before_later_entry(
     built.transport = _refuse
     with pytest.raises(BuildInputError, match=rf"^{INCOMPLETE}$"):
         built.busyness()
+
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
+    _audit(cache, _registry_entries(), env, review)
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
+    assert set(seen) == {review / VENUE_FILE}
 
 
 def test_besttime_both_keys_defer_an_unreadable_venue_list(
@@ -729,3 +811,189 @@ def test_besttime_bootstrap_one_key_keeps_the_base_refusal(
     assert kept not in str(caught.value)
     assert INCOMPLETE not in str(caught.value)
     assert not (cache / "busy_besttime" / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("surface", ["dispatch", "assembly", "audit"])
+def test_besttime_skipped_entry_never_reads_venues(tmp_path, monkeypatch, surface):
+    """R5: an excluded BestTime row does not require a readable venue list."""
+    entry, review, cache, env = setup(tmp_path)
+    entry = replace(entry, skip_reason="SYN-excluded")
+    (review / VENUE_FILE).write_text("SYN-unreadable\n")
+    env = {}
+    seen = _bind_fetch_review(monkeypatch, review)
+    counts = _limit_counts(monkeypatch)
+    if surface == "dispatch":
+        outcome, seen, counts = _fetch(
+            monkeypatch, review, cache, (entry,), env, fetch_only=True
+        )
+        assert outcome.failure is None
+    elif surface == "assembly":
+        built = context(cache, (entry,))
+        built.review = _invented_review(review)
+        built.environ = env
+        built.transport = _refuse
+        built.busyness()
+        record = json.loads((cache / "assembly/busyness.json").read_text())
+        assert record["manifests"] == {}
+        assert record["tables"] == {}
+        assert "coverage" not in record
+    else:
+        entries = tuple(
+            entry if row.kind == "besttime" else row for row in _registry_entries()
+        )
+        _audit(cache, entries, env, review)
+    assert seen == []
+    assert counts == {"limit": 0, "reserve": 0}
+    assert not (cache / entry.key / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("surface", ["assembly", "audit", "verifier"])
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "missing",
+        "table_bytes",
+        "table_name",
+        "json",
+        "unicode",
+        "object",
+        "identity",
+        "snapshot",
+    ],
+)
+def test_besttime_invalidated_hold_refuses_stale_metadata(
+    tmp_path, monkeypatch, surface, damage
+):
+    """R1/R3: one changed retained input invalidates already populated metadata."""
+    from eii_custodian.publicdata.assembly_reports import gather_audit
+    from eii_custodian.publicdata.busyness.build import verified_besttime_hold
+
+    entry, review, cache, env = setup(tmp_path)
+    seen = _bind_fetch_review(monkeypatch, review)
+    counts = _limit_counts(monkeypatch)
+    _plant_held(cache, entry, review, env, "offline_verified")
+    built = context(cache, _registry_entries())
+    built.review = _invented_review(review)
+    built.environ = {}
+    built.transport = _refuse
+    first = gather_audit(built)
+    assert any(
+        row["id"] == entry.key and row["state"] == "in use"
+        for row in first["completeness"]
+    )
+    held = verified_besttime_hold(cache, entry.key)
+    assert held is not None
+    manifest = cache / entry.key / "manifest.json"
+    value = json.loads(manifest.read_text())
+    if damage == "missing":
+        manifest.unlink()
+    elif damage == "table_bytes":
+        held[1].path.write_bytes(b"SYN-corrupt")
+    elif damage == "table_name":
+        value["table"] = "SYN-other-table"
+        manifest.write_text(json.dumps(value))
+    elif damage == "json":
+        manifest.write_bytes(b"{")
+    elif damage == "unicode":
+        manifest.write_bytes(b"\xff")
+    elif damage == "object":
+        manifest.write_text("[]")
+    elif damage == "identity":
+        value["table_sha256"] = None
+        manifest.write_text(json.dumps(value))
+    elif damage == "snapshot":
+        held[1].receipt_path.unlink()
+    before = {
+        name: (cache / entry.key / name).read_bytes()
+        for name in _names(cache / entry.key)
+    }
+    if surface == "assembly":
+        built.entries = (entry,)
+        with pytest.raises(Exception) as refused:
+            built.busyness()
+        assert type(refused.value) is AssemblyError
+        assert str(refused.value) == "assembly_output_invalid"
+    elif surface == "verifier":
+        try:
+            observed = verified_besttime_hold(cache, entry.key)
+        except Exception as exc:
+            observed = exc
+        assert observed is None
+    else:
+        again = gather_audit(built)
+        rows = [row for row in again["completeness"] if row["id"] == entry.key]
+        assert any(
+            row.get("reason") == "source_receipt_missing: missing or invalid receipt"
+            for row in rows
+        )
+        assert not any(row["state"] == "in use" for row in rows)
+    assert {
+        name: (cache / entry.key / name).read_bytes()
+        for name in _names(cache / entry.key)
+    } == before
+    assert counts == {"limit": 0, "reserve": 0}
+    assert seen and set(seen) == {review / VENUE_FILE}
+
+
+@pytest.mark.parametrize("bootstrap", [False, True])
+@pytest.mark.parametrize("key", [PRIVATE, PUBLIC])
+def test_besttime_empty_single_space_keeps_base_scan(tmp_path, bootstrap, key):
+    """R6: empty ordinary and bootstrap outputs retain the original raw scan."""
+    entry, review, cache, _env = setup(tmp_path, 0)
+    env = {key: " "}
+    with pytest.raises(
+        ValueError,
+        match=r"^busy_besttime https://besttime\.app/api/v1/forecasts secret_in_output$",
+    ):
+        build_busyness(entry, _refuse, cache, _clock, env, review, bootstrap=bootstrap)
+    assert not (cache / entry.key / "manifest.json").exists()
+    assert not (cache / entry.key / "bootstrap-run.json").exists()
+
+
+@pytest.mark.parametrize(
+    "value", ["SYN-api_key_private=", "SYN-api_key_public=", " SYN-kept "]
+)
+def test_besttime_scan_keeps_nonblank_and_query_checks(value):
+    """R6: the scoped exception never changes present bytes or keyed addresses."""
+    from eii_custodian.publicdata.busyness.security import assert_clean
+
+    env = {PRIVATE: " SYN-kept "}
+    with pytest.raises(ValueError, match=r"secret_in_output$"):
+        assert_clean(env, value)
+
+
+@settings(database=None)
+@given(blank=st.text(alphabet=" \t\n\r", min_size=1, max_size=10))
+def test_besttime_default_credential_scan_preserves_raw_values(blank):
+    """R6: the default classifier preserves any nonempty raw value unchanged."""
+    from eii_custodian.publicdata.busyness.keys import credential_bytes
+
+    assert credential_bytes({PRIVATE: blank}) == (blank,)
+    present = blank + "SYN-kept" + blank
+    assert credential_bytes({PUBLIC: present}) == (present,)
+
+
+def test_besttime_dispatch_keeps_five_arguments(tmp_path, monkeypatch):
+    """R4: fixture plumbing belongs to the test, with the base dispatch shape."""
+    from custodian.tests.support.fetch_build import run_build as support_run_build
+
+    import eii_custodian.publicdata.busyness.build as busy
+
+    entry, review, cache, env = setup(tmp_path, 0)
+    seen = _bind_fetch_review(monkeypatch, review)
+    counts = _limit_counts(monkeypatch)
+    calls = []
+
+    def wrapped(*args):
+        calls.append(len(args))
+        assert len(args) == 5
+        return build_busyness(*args, review)
+
+    monkeypatch.setattr(busy, "build_busyness", wrapped)
+    outcome = support_run_build(
+        (entry,), _refuse, cache, _clock, lambda delay: None, environ=env
+    )
+    assert outcome.failure is None
+    assert calls == [5]
+    assert counts == {"limit": 0, "reserve": 0}
+    assert seen and set(seen) == {review / VENUE_FILE}

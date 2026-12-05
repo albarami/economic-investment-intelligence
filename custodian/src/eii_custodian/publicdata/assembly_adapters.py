@@ -1149,6 +1149,7 @@ class Production:
             if entry.kind == "besttime" and not entry.skip_reason
         ]
         keyless = False
+        venue_count = 0
         if eligible and not both_keys_present(self.environ):
             from .busyness.review import VENUE_FILE, load_venues
 
@@ -1203,7 +1204,7 @@ class Production:
             self.files[snapshot.path.relative_to(self.cache).as_posix()] = (
                 snapshot.sha256
             )
-        assert_clean(self.environ, self.lines)
+        assert_clean(self.environ, self.lines, ordinary_nonempty=venue_count > 0)
         recorded = {"manifests": results, "tables": tables}
         if skipped:
             recorded["coverage"] = BESTTIME_ABSENCE_COVERAGE

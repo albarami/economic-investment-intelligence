@@ -28,14 +28,18 @@ def both_keys_present(environ: Mapping[str, str]) -> bool:
     return key_present(environ, PRIVATE) and key_present(environ, PUBLIC)
 
 
-def credential_bytes(environ: Mapping[str, str]) -> tuple[str, ...]:
-    """Return raw bytes of logically present BestTime values.
+def credential_bytes(
+    environ: Mapping[str, str], *, ordinary_nonempty: bool = False
+) -> tuple[str, ...]:
+    """Keep raw nonempty values; normalize blanks only for the ordinary venue pass.
 
-    A blank value is absent and is not a secret-scan input. A present value
-    is returned unchanged, including any surrounding characters.
+    Every present value is returned unchanged, including surrounding characters.
+    Empty-list, bootstrap and handoff callers retain the base raw-value scan.
     """
     return tuple(
-        environ[name] for name in (PRIVATE, PUBLIC) if key_present(environ, name)
+        environ[name]
+        for name in (PRIVATE, PUBLIC)
+        if environ.get(name) and (not ordinary_nonempty or key_present(environ, name))
     )
 
 

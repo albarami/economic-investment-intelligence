@@ -729,7 +729,12 @@ def gather_audit(build: Production) -> dict[str, Any]:
                 )
                 if kinds:
                     held = verified_besttime_hold(build.cache, entry.key)
-                    if held is not None:
+                    if held is None:
+                        # Invalidate earlier verification: completeness must emit
+                        # its existing missing-evidence refusal for this hold.
+                        build.receipts.pop(entry.key, None)
+                        build.source_tables.pop(entry.key, None)
+                    else:
                         build.receipts[entry.key] = dict(held[1].sidecar)
                         build.source_tables[entry.key] = ["pub_venue_busyness"]
                     continue

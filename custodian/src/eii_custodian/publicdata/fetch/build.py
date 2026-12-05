@@ -864,6 +864,7 @@ def run_build(
     reused_times: dict[str, str] = {}
     lines: list[str] = _run.fetch_lines if _run is not None else []
     pending: list[Entry] = []
+    ordinary_nonempty = False
     terms: list[dict[str, object]] = []
     terms_attempts: list[dict[str, object]] = []
     benchmark_obstacles: list[dict[str, object]] = []
@@ -1212,7 +1213,7 @@ def run_build(
 
             mapping = environ if environ is not None else {}
             # Both keys keep the base order: venues are read in the later pass.
-            if not both_keys_present(mapping):
+            if not entry.skip_reason and not both_keys_present(mapping):
                 from eii_custodian.publicdata.busyness.review import (
                     VENUE_FILE,
                     load_venues,
@@ -1220,6 +1221,7 @@ def run_build(
 
                 try:
                     venue_count = len(load_venues(_review_dir() / VENUE_FILE))
+                    ordinary_nonempty = venue_count > 0
                 except (ValueError, OSError) as exc:
                     failure = _refuse_busyness(entry, environ, exc, lines)
                     break
@@ -1560,7 +1562,11 @@ def run_build(
             _archive_investment_attempts(
                 entries, investment_attempts, cache, clock, lines
             )
-        assert_clean(environ if environ is not None else {}, lines)
+        assert_clean(
+            environ if environ is not None else {},
+            lines,
+            ordinary_nonempty=ordinary_nonempty,
+        )
         _write_log(cache, lines, terms, terms_attempts)
         return BuildOutcome(
             tuple(lines),
@@ -1727,7 +1733,6 @@ def run_build(
                     cache,
                     clock,
                     environ if environ is not None else {},
-                    busy_build.REVIEW,
                 )
             except (ValueError, OSError) as exc:
                 failure = _refuse_busyness(entry, environ, exc, lines)
@@ -1735,7 +1740,11 @@ def run_build(
             lines.append(pass_line(entry.key, digest, "besttime.app"))
     from eii_custodian.publicdata.busyness.security import assert_clean
 
-    assert_clean(environ if environ is not None else {}, lines)
+    assert_clean(
+        environ if environ is not None else {},
+        lines,
+        ordinary_nonempty=ordinary_nonempty,
+    )
     _write_log(
         cache, lines, terms if failure is None else previous_terms, terms_attempts
     )

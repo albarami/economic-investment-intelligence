@@ -307,7 +307,7 @@ def test_besttime_dispatch_passes_environment(tmp_path, monkeypatch):
     entry, _review, cache, env = setup(tmp_path)
     seen = []
 
-    def reader(entry_arg, transport, cache_arg, clock, environ, _review_path=None):
+    def reader(entry_arg, transport, cache_arg, clock, environ):
         seen.append((entry_arg, cache_arg, environ))
         return "invented-digest"
 
@@ -448,7 +448,7 @@ def test_besttime_build_failure_names_missing_place(tmp_path, monkeypatch):
     monkeypatch.setattr(
         busy,
         "build_busyness",
-        lambda entry, transport, cache, clock, environ, _review_path=None: actual(
+        lambda entry, transport, cache, clock, environ: actual(
             entry, transport, cache, clock, environ, review
         ),
     )
@@ -527,6 +527,14 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
     from eii_custodian.publicdata.busyness import build as busy
 
     entry, review, cache, env = setup(tmp_path)
+    from custodian.tests.test_publicdata_besttime_keys import (
+        _bind_fetch_review,
+        _limit_counts,
+    )
+
+    seen = _bind_fetch_review(monkeypatch, review)
+    counts = _limit_counts(monkeypatch)
+    sent = []
     private = env["BESTTIME_API_KEY_PRIVATE"]
     public = env["BESTTIME_API_KEY_PUBLIC"]
     del env["BESTTIME_API_KEY_PRIVATE"]
@@ -534,13 +542,18 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
     monkeypatch.setattr(
         busy,
         "build_busyness",
-        lambda entry, transport, cache, clock, environ, _review_path=None: actual(
+        lambda entry, transport, cache, clock, environ: actual(
             entry, transport, cache, clock, environ, review
         ),
     )
+
+    def transport(req):
+        sent.append(req)
+        pytest.fail("sent")
+
     outcome = support_run_build(
         (entry,),
-        lambda req: pytest.fail("sent"),
+        transport,
         cache,
         lambda: "2026-11-16T00:00:00Z",
         lambda delay: None,
@@ -555,6 +568,12 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
     assert "BESTTIME_API_KEY" not in outcome.failure.check
     assert private not in outcome.failure.detail
     assert public not in outcome.failure.detail
+
+    assert seen
+    assert set(seen) == {review / "busy_besttime_venues.csv"}
+
+    assert sent == []
+    assert counts == {"limit": 0, "reserve": 0}
 
 
 def test_besttime_input_secret_is_not_logged(tmp_path, monkeypatch):
