@@ -1,4 +1,4 @@
-"""The reviewed WDI release-note host. Every other World Bank host stays refused."""
+"""The reviewed WDI release-note host. Unreviewed World Bank hosts stay refused."""
 
 import pytest
 
@@ -13,6 +13,7 @@ def test_wdi_release_note_page_is_approved():
     assert decision.ok is True
     assert decision.reason == ""
     assert decision.host == HOST
+    assert decision.scheme == "https"
 
 
 @pytest.mark.parametrize(
