@@ -6,7 +6,7 @@ import pytest
 from custodian.tests.test_publicdata_besttime_parse import encode, forecast, query
 from custodian.tests.test_publicdata_besttime_review import CROSSWALK, REQUESTS, VENUES
 
-from eii_custodian.publicdata.busyness.build import build_busyness
+from eii_custodian.publicdata.busyness.build import BuildInputError, build_busyness
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.fetch.transport import KeyedRequest, Response
 
@@ -187,7 +187,14 @@ def test_besttime_build_rows_metadata_and_receipt(tmp_path):
 def test_besttime_missing_environment_before_request(tmp_path, variable):
     entry, review, cache, env = setup(tmp_path)
     del env[variable]
-    with pytest.raises(ValueError, match=variable):
+    if variable == "EII_BESTTIME_RUN_CREDIT_LIMIT":
+        expected = pytest.raises(ValueError, match=variable)
+    else:
+        # One key is a closed pair failure. The text names neither key.
+        expected = pytest.raises(
+            BuildInputError, match=r"^besttime_key_pair_incomplete$"
+        )
+    with expected:
         build_busyness(
             entry,
             lambda req: pytest.fail("request sent"),
@@ -520,6 +527,8 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
     from eii_custodian.publicdata.busyness import build as busy
 
     entry, review, cache, env = setup(tmp_path)
+    private = env["BESTTIME_API_KEY_PRIVATE"]
+    public = env["BESTTIME_API_KEY_PUBLIC"]
     del env["BESTTIME_API_KEY_PRIVATE"]
     actual = busy.build_busyness
     monkeypatch.setattr(
@@ -538,8 +547,14 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
         environ=env,
     )
     assert outcome.failure is not None
-    assert outcome.failure.check == "BESTTIME_API_KEY_PRIVATE"
-    assert "api_key_public=" not in (cache / "build-log.json").read_text()
+    assert outcome.failure.check == "besttime_key_pair_incomplete"
+    text = (cache / "build-log.json").read_text()
+    assert "api_key_public=" not in text
+    assert private not in text
+    assert public not in text
+    assert "BESTTIME_API_KEY" not in outcome.failure.check
+    assert private not in outcome.failure.detail
+    assert public not in outcome.failure.detail
 
 
 def test_besttime_input_secret_is_not_logged(tmp_path, monkeypatch):

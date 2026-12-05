@@ -15,6 +15,11 @@ from eii_custodian.publicdata.busyness.handoff import (
     write_handoff,
     write_json,
 )
+from eii_custodian.publicdata.busyness.keys import (
+    BESTTIME_KEY_PAIR_INCOMPLETE,
+    ordinary_key_pair_incomplete,
+    ordinary_keyless_absence,
+)
 from eii_custodian.publicdata.busyness.parse import (
     FORECAST_URL,
     QUERY_URL,
@@ -135,6 +140,12 @@ def build_busyness(
     ):
         raise ValueError("busy_besttime registry mismatch")
     venues = load_venues(review / VENUE_FILE)
+    # Keys are decided before the credit limit is read. Callers that own the
+    # absence do not call this branch; it writes nothing if they do.
+    if ordinary_keyless_absence(environ, len(venues), bootstrap=bootstrap):
+        return ""
+    if ordinary_key_pair_incomplete(environ, len(venues), bootstrap=bootstrap):
+        raise BuildInputError(BESTTIME_KEY_PAIR_INCOMPLETE)
     budget = CreditBudget(run_limit(environ) if venues else 1)
     forecast_cost, query_cost = 1, 1
     if venues:

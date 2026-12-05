@@ -8217,3 +8217,10 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - CORRECTION: the allow-list adds only `www.qatar-tribune.com`. The parent and sibling `url` and `landing_url`, and the sibling `fetch_host`, are the www address. The sibling key is the SHA-256 of that url, `ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf`. The retired key `ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d` is not registered. This candidate does not fetch the live page and does not read a cache.
 - OWNER: lead, for review of this candidate.
 - REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.
+
+## OI-481 — Ordinary BestTime keyless absence and one-key closed failure
+
+- TYPE: recorded behaviour of S2-BUSYFIX.b1 (S2-T16, ruling L-3949 item 2), 2026-12-05.
+- OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys stay on the captured base digests. Bootstrap and an empty venue list keep the previous path. The caveat is the row's existing `relative_busyness_not_people`.
+- OWNER: lead 1.
+- NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.

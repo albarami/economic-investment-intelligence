@@ -1135,11 +1135,19 @@ class Production:
 
     def busyness(self) -> dict[str, str]:
         from .busyness.build import build_busyness
+        from .busyness.keys import BESTTIME_ABSENCE_COVERAGE, ordinary_keyless_absence
+        from .busyness.review import VENUE_FILE, load_venues
         from .busyness.security import assert_clean
 
+        venue_count = len(load_venues(self.review / VENUE_FILE))
+        keyless = ordinary_keyless_absence(self.environ, venue_count)
         results = {}
+        skipped = False
         for entry in self.entries:
             if entry.kind == "besttime" and not entry.skip_reason:
+                if keyless:
+                    skipped = True
+                    continue
                 results[entry.key] = build_busyness(
                     entry,
                     self.transport,
@@ -1173,7 +1181,10 @@ class Production:
                 snapshot.sha256
             )
         assert_clean(self.environ, self.lines)
-        return self.record("busyness", {"manifests": results, "tables": tables})
+        recorded = {"manifests": results, "tables": tables}
+        if skipped:
+            recorded["coverage"] = BESTTIME_ABSENCE_COVERAGE
+        return self.record("busyness", recorded)
 
     def method_pins(self) -> dict[str, str]:
         from .assembly_method_pins import (
