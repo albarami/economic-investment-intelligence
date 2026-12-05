@@ -8293,7 +8293,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 ## OI-490 — S2L2-CT0158.r4 reader note N1: the replay reader's URL shape guard admits a port
 
-- TYPE: non-blocking reader note of S2L2-CT0158.r4 (N1), recorded at the join of `08455bfe` on train S2-84 (branch `train/s2-84`), 2026-12-05.
+- TYPE: non-blocking reader note of S2L2-CT0158.r4 (N1), recorded at the join of `08455bfe7634f3e344ba391f0a97c74eb126c070` on train S2-84 (branch `train/s2-84`), 2026-12-05.
 - OBSERVED: `_selectors` in `custodian/src/eii_custodian/publicdata/comtrade/replay.py` refuses userinfo and a fragment in a retained request URL but not a port: a network location of the form host:port passes. The round's specification names scheme, path and query for this refusal and no port, so no refusal it names is missing; the reader makes no request and reads the URL only for its selectors. A fix must keep a non-numeric port inside the refusal path, because reading the port can raise.
 - OWNER: lead 2 (S2-T24 box 4).
 - NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.

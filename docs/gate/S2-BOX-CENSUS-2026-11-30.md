@@ -726,7 +726,7 @@ Entry E33 of the slice S2 gate record in PROGRESS.md proves S2-T25#1 on the Grav
 
 ## Addition, 2026-12-05: entry E34
 
-Entry E34 of the slice S2 gate record in PROGRESS.md proves S2-T27#9 (decision 0064 item 24) on the lead's ordinary live build of 2026-12-05 on main `ddd2f03b`: all 13 citation-only rows have dated, hashed snapshots, and each host came from a reviewed train. It moves from the path to proven by receipt. Every other entry keeps its lane. The table is counted from the table of entry E33, the last addition of this file before E34. The same run's assembly stop is not counted: it stays with S2-T21#1.
+Entry E34 of the slice S2 gate record in PROGRESS.md proves S2-T27#9 (decision 0064 item 24) on the lead's ordinary live build of 2026-12-05 on main `ddd2f03b40403310ea4c7a715f5d203d5c930934`: all 13 citation-only rows have dated, hashed snapshots, and each host came from a reviewed train. It moves from the path to proven by receipt. Every other entry keeps its lane. The table is counted from the table of entry E33, the last addition of this file before E34. The same run's assembly stop is not counted: it stays with S2-T21#1.
 
 | Lane | Boxes after this addition |
 |---|---|
