@@ -8131,3 +8131,10 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
 - NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.
+
+## OI-481 — Transit-hours reference page answers from www.qatar-tribune.com
+
+- TYPE: PENDING review of S2-T27TRIB.b1. The correction is in this candidate; merge is still due.
+- OBSERVED: lead live probe of 2026-12-05, no redirect followed. GET `https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1` answers HTTP 301 to `https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1`. GET of that www address answers HTTP 200 text/html with no redirect. The sibling of the bare url refused `blocked_host` because `www.qatar-tribune.com` was not on `ALLOWED_HOSTS`. That refusal of any other hop stays.
+- CORRECTION: the allow-list adds only `www.qatar-tribune.com`. The parent and sibling `url` and `landing_url`, and the sibling `fetch_host`, are the www address. The sibling key is the SHA-256 of that url, `ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf`. The retired key `ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d` is not registered. This candidate does not fetch the live page and does not read a cache.
+- OWNER: lead, for review of this candidate.
