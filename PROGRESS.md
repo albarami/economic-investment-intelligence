@@ -59453,3 +59453,50 @@ Skills applied: project-orientation found the existing seam; task-standards fixe
 | 2026-12-05 | Open item numbers | The members add OI-469 and OI-476 (S2L2-T29N19). Neither is defined on main `9897aad1` (highest OI-480) or on the open slice S2 train branches. This records commit adds no open item. | lead |
 | 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it is not part of this records commit. | lead |
 | 2026-12-05 | Box status | No box is ticked by this train. S2-T25 box 1 and S2-T29 box 19 stay open until their own closing steps; `TASKS.md` is unchanged. | lead |
+
+## S2-T25 — S2L2-GRAVPAGE.b4, reviewed Gravity transport records — 2026-12-04
+
+- S2L2-GRAVPAGE.b1 returned BLOCKED on the base evidence classification under spec.md, **Red first and the plants**.
+- The fix-b2 amendment, **Changes to spec.md section 3**, distinguishes behaviour, coverage-only and unreachable-on-base guard evidence.
+- S2L2-GRAVPAGE.b2 returned BLOCKED on the P2-alone prediction.
+- Ruling L-3882 corrects that prediction: the empty reviewed-group command path makes removal of the Gravity bridge membership conjunct red, while the direct-call outer membership guard remains defence in depth.
+- S2L2-GRAVPAGE.b3 returned BLOCKED on the known hook-install setup failure under umask 0002 (L-2076 item 3 and L-2742 item 2); its recorded unittest discovery was exit 1, 1246 tests and one failure, and its scripts pytest suite was exit 1, one failed and 1713 passed.
+- This records round, assigned by L-3879 item 1 and governed by fix-b4.md, **What b4 does (records only)**, reuses b3's production and test bytes unchanged and appends this entry only; S2-T25 source `cepii_gravity`, `open_https` and `test_command_reviewed_gravity_page` define its bounded scope.
+- Earlier b3 evidence, cited as counts and exits only: combined transport tests 26 passed, exit 0; filtered custodian selection 2984 passed, exit 0; mypy exit 0; final ruff exit 0; format exit 0; docs exit 0; tree exit 0; identity diff exit 0; every plant restoration comparison exit 0 and restored transport run 26 passed, exit 0.
+- Base/HEAD: `162c3e19aceb590d812b19ec616a6b81ca1607b8`; no candidate commit, task box or open item is added. Personas: senior Python network-security engineer; principal security reviewer (strict self-review only; independent different-maker review remains with the lead). No live source read or acquisition is claimed.
+- This round checks (exact commands and logs in `.overnight/OUT/checks.json`): `uv run --locked python -m pytest scripts/tests/test_build_public_gravity_transport.py scripts/tests/test_build_public_baci_transport.py -p no:cacheprovider -q`: exit 0; `bash -c 'umask 0022; uv run --locked python -m pytest scripts/tests/test_hooks_install.py -p no:cacheprovider -q'`: exit 0; `uv run --locked ruff check .`: exit 0; `uv run --locked ruff format --check .`: exit 0; `python3 scripts/check_docs.py`: exit 0; `python3 scripts/check_tree.py`: exit 0; `cmp AGENTS.md CLAUDE.md`: exit 0; `git diff --exit-code 162c3e19aceb590d812b19ec616a6b81ca1607b8 -- . ':!custodian/src/eii_custodian/publicdata/fetch/transport.py' ':!scripts/tests/test_build_public_gravity_transport.py' ':!PROGRESS.md'`: exit 0. Transport: 26 passed; hook installer under umask 0022: 11 passed; format: 1109 files; docs: 1504 text files and 201 Markdown files; tree: 8 rules.
+- Environment: locked existing Python environment, `UV_OFFLINE=1`, `PYTHONDONTWRITEBYTECODE=1`, workspace-local temporary and uv-cache paths; invented/stubbed transport inputs, no live acquisition, no world seed. The quiet tests did not emit a random seed; none is inferred. Skills: project-orientation reused the supplied work; task-standards enforced the named personas; spec-to-code-compliance equivalent rules checked records against the bounded diff; sanad-provenance tied evidence to commands and logs; github-flow preserved an uncommitted patch; verification-before-completion equivalent rules checked real exits and byte identity; muhasabah-gate checked scope and evidence before return.
+
+## Train S2-78 — 2026-12-05: S2L2-GRAVPAGE (reviewed Gravity page transport admission) and the S2-T25 box 10 records correction
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | the head of train S2-76 `46991c4dffe073e94c2bbce49dcbc468de94458b` (pull request 256), directly on main `9897aad185381613ae23c1fcef0460d3c938fac9`; this branch is stacked on pull request 256 and is moved onto the new main after it merges (decision 0039) |
+| Members | S2L2-GRAVPAGE, branch `s2l2/gravpage-b1`, approved tip `d3a60c2496a749223aae4f50b8039d43b6871453` on `162c3e19aceb590d812b19ec616a6b81ca1607b8` (one commit); S2-T25 box 10 records correction (S2L2-T25B10), branch `s2l2/t25-box10-bound-record-b1`, commit `071831f21ab85261ccadb087914380e51a5ceae8` on `45098ceaeb90bc59258f99d0b4882000cf108abf` (one commit, records only). `45098cea` itself is on main as train S2-69 (squash `162c3e19`): its file `docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md` has the same blob there, so it is not picked again. |
+| Joined by | lead 1 (Anthropic) |
+| Merge order | right after pull request 256, ahead of pull requests 249 and 253 (lead ruling L-3925) |
+
+| Pick on this branch | Source commit | Round | Builder |
+|---|---|---|---|
+| `3ff3ce6b3312fd53189738baa87eb90fce6d8d69` | `d3a60c2496a749223aae4f50b8039d43b6871453` | S2L2-GRAVPAGE.b4, `open_https` admits the reviewed Gravity page only through the reviewed-group command path; production and test bytes of b3, b4 adds the records entry | OpenAI GPT-6.1 Sol through Codex (rounds b1 to b4) |
+| `8a1babb3046c8f3f44df6f6ed32df0fe8165d5dd` | `071831f21ab85261ccadb087914380e51a5ceae8` | S2L2-T25B10 records correction, section "Correction (2026-12-05)" of the box 10 record | lead 2 (records only) |
+
+| Read | Maker | Candidate | Verdict | Counted |
+|---|---|---|---|---|
+| S2L2-GRAVPAGE.r1 | MiniMax M3 through Factory Droid, general lens | `d3a60c24` from `162c3e19` | APPROVED, no finding, no disagreement; echo exact | yes, approval 1 |
+| S2L2-GRAVPAGE.r2 | xAI Grok 4.7 high through Cursor, security lens | `d3a60c24` from `162c3e19` | APPROVED, no finding, no disagreement; echo exact; one non-blocking NOT VERIFIED sentence (the b4 return's `git diff --check` exit has no exhibit log) | yes, approval 2 |
+| S2L2-T25N10.r3 | Moonshot Kimi K3.1 Pro through Devin | `45098cea` | APPROVED, no finding | yes, approval 1 of `45098cea` (train S2-69 records) |
+| S2L2-T25N10.r4 | Google Gemini 3.1 Pro through Factory Droid | `45098cea` | APPROVED, no finding | yes, approval 2 of `45098cea` (train S2-69 records) |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Approval cover per member | S2L2-GRAVPAGE was built by OpenAI and read by MiniMax and xAI; the box 10 record `45098cea` was built by OpenAI and read by Moonshot and Google. Every counted read is of a maker other than the member's builder and the joiner (Anthropic). Each member keeps its own counted reads; this train adds none. | lead |
+| 2026-12-05 | Records-only move of the box 10 member | `071831f2` adds six lines to `docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md` and nothing else; the sha256 of its diff from `45098cea` is `385c83b5e3c8313a7646de8626cf957e75e4844b9019d095be8104a51f44c73c`. Under decision 0039 the approvals of `45098cea` stand with this diff attached. | lead |
+| 2026-12-05 | NOT VERIFIED sentence of S2L2-GRAVPAGE.r2 | A records-only remark; it never rejects (lead ruling L-3865). This train runs `git diff --check` itself over its whole range. | lead |
+| 2026-12-05 | Lead full suite | S2L2-GRAVPAGE: the lead's full suite on `d3a60c24` (unit `eii-lead-check-S2L2-GRAVPAGE.b4-full2`, umask 0022, hypothesis seed 1599403084), exit 0: custodian 22419 passed, scripts 1714 passed with 4728 subtests. | lead |
+| 2026-12-05 | Train join identity | `train/s2-78` is based on the train S2-76 head `46991c4d`; the two picks carry the `-x` trailer and keep their source file lists. Per file, the added and removed lines (`-U0`) of each pick equal its source's, and per member the net change of each file equals its approved range (join proof `join_proof.TRAIN-S2-78.sh`). | lead |
+| 2026-12-05 | Forced resolution | Since `162c3e19`, trains S2-74, S2-75 and S2-76 appended records to the end of `PROGRESS.md`. The pick of `d3a60c24` met an end-of-file conflict there; it was resolved by keeping the base file whole and appending the member's own 13 added lines after it, byte for byte. No code or test file needed a resolution; the box 10 pick applied clean. | lead |
+| 2026-12-05 | Open item numbers | Neither member nor this records commit adds an open item; `OPEN_ITEMS.md` and `TASKS.md` are unchanged. | lead |
+| 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it is not part of this records commit. | lead |
+| 2026-12-05 | Box status | No box is ticked by this train. S2-T25 box 10 stays open and OI-309 stays carried. | lead |

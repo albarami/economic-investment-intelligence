@@ -184,6 +184,8 @@ def open_https(
     from ..baci.config import BACI_PAGE_URL
     from ..baci.config import safe_url as baci_safe_url
     from ..company_web.scope import active as company_active
+    from ..gravity.config import GRAVITY_PAGE_URL
+    from ..gravity.config import safe_url as gravity_safe_url
     from .certificate_pins import PinError, browser_agent, current_pin, verified_context
     from .page_requests import (
         PIN_HOSTS,
@@ -193,9 +195,10 @@ def open_https(
         page_context,
     )
 
-    # Only this call's exact reviewed BACI selector bridges the query refusal.
-    baci_page = (
-        url in (reviewed_urls or ()) and url == BACI_PAGE_URL and baci_safe_url(url)
+    # Only this call's exact reviewed selectors bridge the query refusal.
+    selector_page = url in (reviewed_urls or ()) and (
+        (url == BACI_PAGE_URL and baci_safe_url(url))
+        or (url == GRAVITY_PAGE_URL and gravity_safe_url(url))
     )
     check_target(url)
     if company_active() and (
@@ -222,12 +225,12 @@ def open_https(
         ssl_context = verified_context(host_of(url), pin, context=ssl_context)
     if (
         not _request_allowed(url)
-        or (url == BACI_PAGE_URL and not baci_page)
+        or (url in (BACI_PAGE_URL, GRAVITY_PAGE_URL) and not selector_page)
         or (
             reviewed_urls is not None
             and (
                 url not in reviewed_urls
-                or (not _reviewed_allowed(url) and not baci_page)
+                or (not _reviewed_allowed(url) and not selector_page)
             )
         )
     ):
@@ -314,7 +317,7 @@ def open_https(
                     final not in reviewed_urls
                     or (
                         not _reviewed_allowed(final)
-                        and not (baci_page and final == url)
+                        and not (selector_page and final == url)
                     )
                 )
             ):

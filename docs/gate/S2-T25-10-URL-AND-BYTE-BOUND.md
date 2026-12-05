@@ -68,3 +68,9 @@ Atlas's tracked `first_read_files` record held-copy observations dated 2026-11-2
 The documentation and tree checks were run after adding this record and the OI-309 UPDATE; their final repeat after replacing this results placeholder is recorded in the return.
 
 Records only: no guard or test is added or changed, so red-first does not apply. Existing tests are verification of retained behaviour, not new behaviour or coverage-only tests introduced by this task.
+
+## Correction (2026-12-05)
+
+- **Gravity — MET**, under **Result**, refers to the lead's first read of 2026-11-29 only, the read recorded in `gravity.yaml`'s header and in the exhibit; it is not a read by the ordinary build.
+- The ordinary build refused Gravity at its page: `fetch.transport.open_https` refused the reviewed page URL, which carries a query string, as `blocked_host`, and assembly then stopped with `assembly_fetch_refused`. It keeps refusing on main until the reviewed-page bridge for the Gravity page in `open_https` (candidate `d3a60c2496a749223aae4f50b8039d43b6871453`, base `162c3e19aceb590d812b19ec616a6b81ca1607b8`) merges. Its tests are in `scripts/tests/test_build_public_gravity_transport.py`.
+- **Live build** and **Result** stand as corrected here. Box 10 stays unticked, and OI-309 stays CARRIED.
