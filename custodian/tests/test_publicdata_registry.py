@@ -236,10 +236,18 @@ def test_committed_registry_follows_decision_0026() -> None:
         if entry.kind == "register_file":
             # S2-T49: declarations contain no invented reading. Decision 0059
             # permits pending terms; the lead supplies the actual file receipt.
+            # S2-T21G1 records the business-register publisher reading. The
+            # financial-centre file stays pending, and neither file is fetched.
             assert entry.key in {"biz_register", "fc_register/file"}
-            assert entry.terms_words == _MARKER
-            assert entry.terms_read_on == "pending"
+            assert entry.fetch_host == ""
             assert entry.commit_allowed is False
+            if entry.key == "fc_register/file":
+                assert entry.terms_words == _MARKER
+                assert entry.terms_read_on == "pending"
+            else:
+                assert entry.terms_words.strip()
+                assert entry.terms_words not in {_MARKER, "pending"}
+                assert _DATE_TEXT.fullmatch(entry.terms_read_on)
         else:
             assert _DATE_TEXT.fullmatch(entry.terms_read_on)
 

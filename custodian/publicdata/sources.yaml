@@ -29404,17 +29404,17 @@ sources:
     slug: ""
     kind: "register_file"
     title_en: "Public business register file"
-    publisher: "Lead receipt required for public business register publisher"
+    publisher: "Ministry of Commerce and Industry (Qatar Business Map, https://businessmap.moci.gov.qa/)"
     licence_id: "pending"
     licence_basis: "owner_decision"
     decision_record: "0026"
     fetch_host: ""
     url: ""
     terms_url: ""
-    terms_words: "terms to be read"
-    terms_read_on: "pending"
-    basis_note: "Decision 0026; personal local use. Attribution and terms as read come from the lead's key-scoped file receipt."
-    landing_url: ""
+    terms_words: "Ministry of Commerce and Industry © 2026. All rights are reserved."
+    terms_read_on: "2026-12-05"
+    basis_note: "owner_decision under decision 0026 (personal, local use). no separate terms page published. Real use would need the publisher's written permission, so document 17 lists this source under PUB-12. This reading does not attest the endpoint of the historical capture or which terms applied on its date."
+    landing_url: "https://businessmap.moci.gov.qa/"
     nightly_live_fetch: false
     public_splits: [nationality]
     commit_allowed: false

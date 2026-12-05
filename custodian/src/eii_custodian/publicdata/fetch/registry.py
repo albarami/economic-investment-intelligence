@@ -484,13 +484,16 @@ def _entry(row: object) -> Entry:
             "biz_register": "biz_register",
             "fc_register": "fc_register/file",
         }
+        # The business-register row records a landing address. It is not a
+        # fetch: url, fetch_host and terms_url stay empty, and the other
+        # register file keeps an empty landing address.
+        address_fields: tuple[str, ...] = ("url", "fetch_host", "terms_url")
+        if row.get("key") != "biz_register":
+            address_fields = ("url", "fetch_host", "landing_url", "terms_url")
         if (
             row.get("key") != expected_keys.get(source_id)
             or source_id not in expected_keys
-            or any(
-                row.get(name) != ""
-                for name in ("url", "fetch_host", "landing_url", "terms_url")
-            )
+            or any(row.get(name) != "" for name in address_fields)
             or row.get("nightly_live_fetch") is not False
             or row.get("commit_allowed") is not False
             or row.get("skip_reason") != "lead_shell_file_input"

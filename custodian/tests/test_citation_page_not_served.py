@@ -913,6 +913,37 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     )
     assert transit["url"] == transit_www
     assert transit["landing_url"] == transit_www
+    # S2-T21G1: check the reviewed business-register reading, then restore
+    # only those fields so the historical row digest is unchanged.
+    biz = [item for item in rows if item["key"] == "biz_register"]
+    assert len(biz) == 1
+    biz_reviewed = {
+        "publisher": (
+            "Ministry of Commerce and Industry (Qatar Business Map, "
+            "https://businessmap.moci.gov.qa/)"
+        ),
+        "landing_url": "https://businessmap.moci.gov.qa/",
+        "terms_words": "Ministry of Commerce and Industry © 2026. All rights are reserved.",
+        "terms_read_on": "2026-12-05",
+        "basis_note": (
+            "owner_decision under decision 0026 (personal, local use). "
+            "no separate terms page published. Real use would need the "
+            "publisher's written permission, so document 17 lists this source "
+            "under PUB-12. This reading does not attest the endpoint of the "
+            "historical capture or which terms applied on its date."
+        ),
+    }
+    assert {field: biz[0][field] for field in biz_reviewed} == biz_reviewed
+    biz[0].update(
+        publisher="Lead receipt required for public business register publisher",
+        landing_url="",
+        terms_words="terms to be read",
+        terms_read_on="pending",
+        basis_note=(
+            "Decision 0026; personal local use. Attribution and terms as read "
+            "come from the lead's key-scoped file receipt."
+        ),
+    )
     restored = [
         {
             field: value

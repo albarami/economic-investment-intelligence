@@ -837,7 +837,11 @@ def test_registry_file_declarations_and_dispatch_are_closed():
     )
     for entry in local:
         assert not entry.nightly_live_fetch and not entry.commit_allowed
-        assert (entry.url, entry.fetch_host, entry.landing_url) == ("", "", "")
+        assert (entry.url, entry.fetch_host) == ("", "")
+        if entry.key == "biz_register":
+            assert entry.landing_url
+        else:
+            assert entry.landing_url == ""
         prepared = prepare(
             entry,
             lambda *a: pytest.fail("transport invoked"),

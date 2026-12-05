@@ -213,11 +213,15 @@ kept outside the repository and read only through its own setting, `EII_REGISTER
 `biz_register` and `EII_FC_REGISTER_FILE` for `fc_register`, by the lead's own shell (the world
 build run there included), the release build and the running product, each read-only. Neither file
 is ever committed, or put in a brief, a fixture, a worker tool's or a reviewer's hands; tests and continuous
-integration use an invented stand-in of the same shape (decision 0022 items 1 and 8). Their
-publisher citation, licence, retrieval date, hash and columns are recorded in `source_registry`
-when the file is first read (open questions below). Terms are recorded in the publisher's own words with the date read,
-without limiting version 1; any permission or licence needed for real use goes on document 17's
-single list (PUB-12).
+integration use an invented stand-in of the same shape (decision 0022 items 1 and 8).
+`biz_register`'s publisher, landing address and terms were read on 2026-12-05 and are recorded in
+`source_registry` and in the table below. The publisher's words are "Ministry of Commerce and
+Industry © 2026. All rights are reserved." no separate terms page published. This reading does not
+attest the endpoint of the historical capture or which terms applied on its date. The file's
+retrieval date, hash and columns are recorded in `source_registry` when the file is first read
+(open questions below). `fc_register` reuses the terms of READ-T36 R5 for its public pages; its
+file's terms stay unread until that file is first read. Terms do not limit version 1; permission
+for real use of `biz_register` is on document 17's single list (PUB-12).
 
 [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) adds the source ids after `fc_register`: the layers of the national GIS centre's public map
 service by service name, the two height sources, bank credit by activity, tenders, district
@@ -315,7 +319,7 @@ of the live traffic provider, it is listed for its terms, price and attribution,
 | `worldpop_qat_agesex` | WorldPop age and sex structures, 100 m grids, Qatar | WorldPop | inside `./eii build-public`; pages `https://hub.worldpop.org/project/categories?id=8` and `https://hub.worldpop.org/geodata/listing?id=138`, read 2026-11-12; host data.worldpop.org (S2-T14) | CC BY 4.0 (DOI 10.5258/SOTON/WP00841) |
 | `weather_openmeteo` | Open-Meteo historical weather, hourly | Open-Meteo | inside `./eii build-public`, into the public cache as a hashed file; documentation `https://open-meteo.com/en/docs/historical-weather-api`, terms `https://open-meteo.com/en/terms` and licence page `https://open-meteo.com/en/licence`, read 2026-11-12; host archive-api.open-meteo.com (S2-T14); location and variables to be recorded at the first fetch | free interface for non-commercial use (`licence_basis: provider_terms`); data CC BY 4.0, with the attribution the publisher asks for |
 | `un_comtrade` | UN Comtrade reporter imports and exports, and partner-mirror tables | United Nations Statistics Division | registry row `un_comtrade`; landing lead `https://uncomtrade.org/docs/un-comtrade-tools/`; documentation host uncomtrade.org and licence host comtradeplus.un.org remain reading-only under L-1270; PUB-03 admits the API source host `comtradeapi.un.org` for the reviewed first-read configuration only, with no redirect host (S2-T23) | "any copying, automated browsing or downloading, redistribution, publication, or commercial exploitation" [...] "is strictly prohibited without the prior written permission of the United Nations." [...] "Internal use, including the use of UN Comtrade data for the AI model"; read 2026-11-19; basis `provider_terms`; per-key evidence and hash in section 4, "S2-T21 part B terms readings". |
-| `biz_register` | Public establishment records of the public business register: each field its public card shows, person names excluded ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md)) | to be recorded in `source_registry` when the file is first read | not fetched: one file collected by the owner's advisor as a visitor's browser receives it, kept outside the repository and read only through `EII_REGISTER_FILE`; no fetcher for the register's site is in the repository (decision 0022 item 1) | publisher's terms in its own words with the date read, recorded when the file is first read; basis of use: the owner's decision for a personal, local project; permission needs for real use go on document 17's list (PUB-12) |
+| `biz_register` | Public establishment records of the public business register: each field its public card shows, person names excluded ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md)) | Ministry of Commerce and Industry (Qatar Business Map, https://businessmap.moci.gov.qa/). Landing address https://businessmap.moci.gov.qa/ | not fetched: one file collected by the owner's advisor as a visitor's browser receives it, kept outside the repository and read only through `EII_REGISTER_FILE`; no fetcher for the register's site is in the repository (decision 0022 item 1) | "Ministry of Commerce and Industry © 2026. All rights are reserved." no separate terms page published. Read 2026-12-05. This reading does not attest the endpoint of the historical capture or which terms applied on its date. Basis of use: the owner's decision for a personal, local project (owner_decision, decision 0026); permission for real use is on document 17's list (PUB-12) |
 | `fc_register` | Public company records of the financial centre's public register (S2-T36) | Qatar Financial Centre Authority (QFCA), READ-T36 R5 | `https://eservices.qfc.qa/qfcpublicregister/publicregister.aspx`, company-only cards through `./eii build-public`; reviewed pin, byte bound and live activation pending. The separate geocoded file still enters through `EII_FC_REGISTER_FILE` | Main-site terms `https://www.qfc.qa/en/terms-of-use/`, read 2026-11-19: “may only be used for personal viewing purposes”; “Any rights not expressly granted in these Terms are reserved.” The Site definition does not name the register host. `licence_id: none-stated`, basis `owner_decision`, decision 0026; terms are records under decision 0059; nothing fetched is committed |
 | `company_web` | Company-level name, address, website and activity from visitor-readable company pages, S2-T48 | Per-host publisher recorded on each uncommitted receipt | Lead-shell-only `./eii build-public --company-web`, with one reviewed keyless provider and a run-scoped, hash-pinned host manifest narrowed to each company’s exact addresses; [decision 0076](decisions/0076-company-web-pages-search-fetch-review-and-storage.md) | `terms to be read`, family metadata checked 2026-11-20; per-host dated publisher words and robots file, or verified "none found", stay cached; `licence_basis: owner_decision`, `decision_record: 0026`, nothing fetched committed; live provider verification and S2-T36 capture pending |
 | `gis_land_price` | Land pricing by district, 2026 guide prices (`LandPricing2026`: residential, city-centre residential, flats, villas and commercial) | national GIS centre | `https://services.gisqatar.org.qa/server/rest/services/Vector/LandPricing2026/MapServer`; layer `0`; additional layers and fields in the S2-T19 reading below | `terms to be read`, checked 2026-11-15; `owner_decision`, decision 0026 (PUB-12) |
@@ -2268,12 +2272,15 @@ slice S2.
   workers.
 - OPEN: a Public source that links a cancellation to its issue, so that a survival base rate has a
   denominator; until then it returns `NO_DATA` with reason key `no_denominator` (PUB-104).
-- OPEN (decision 0022): the publisher citation and page of `biz_register`
-  (AGENTS.md rule 5) are recorded when its file is first read. S2-T36 records the
-  financial-centre publisher and page above; its live receipt is still pending.
-- OPEN (decision 0022): each register's terms are recorded in the publisher's words with the date
-  read when its file is first read. The basis of use follows PUB-12; terms do not switch it off,
-  and permission needs for real use go on document 17's single list.
+- Recorded on 2026-12-05 (decision 0022; AGENTS.md rule 5): the publisher citation and landing
+  address of `biz_register` are in `source_registry` and in section 2.1. OPEN: the file's retrieval
+  date and SHA-256 are recorded when the file is first read. S2-T36 records the financial-centre
+  publisher and page above; its live receipt is still pending. `fc_register` reuses READ-T36 R5.
+- Recorded for `biz_register` on 2026-12-05: the publisher's words, the date read and the limit
+  sentence are in section 2.1, and permission for real use is on document 17's single list (PUB-12).
+  OPEN (decision 0022): `fc_register`'s file terms are recorded in the publisher's words with the
+  date read when that file is first read; its page terms remain READ-T36 R5. The basis of use
+  follows PUB-12; terms do not switch it off.
 - OPEN (decision 0022): the retrieval date and SHA-256 of the register file are recorded in
   `source_registry` when the file is first read; the file itself never enters the repository.
 - S2-T49 fixes metadata-only input declarations and the closed Public projection in
