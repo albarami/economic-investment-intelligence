@@ -160,12 +160,22 @@ def test_besttime_crosswalk_match_is_closed(tmp_path: Path) -> None:
         )
 
 
-def test_besttime_committed_reviews_are_unfilled() -> None:
+def test_besttime_committed_reviews_are_filled() -> None:
     root = Path(__file__).resolve().parents[1] / "publicdata/review"
-    assert load_venues(root / "busy_besttime_venues.csv") == ()
-    assert load_crosswalk(root / "venue_busyness_crosswalk.csv") == ()
+    venues = load_venues(root / "busy_besttime_venues.csv")
+    crosswalk = load_crosswalk(root / "venue_busyness_crosswalk.csv")
+    assert len(venues) == 2594
+    assert len(crosswalk) == 2594
+    assert [row["place_id"] for row in crosswalk] == [row["place_id"] for row in venues]
+    assert all(row["match"] == "pending" for row in crosswalk)
+    assert all(row["venue_key"] == "" for row in crosswalk)
+    assert load_requests(root / "busy_besttime_requests.yaml") == (2, 1)
+
+
+def test_besttime_unfilled_request_stub_refused(tmp_path: Path) -> None:
+    stub = "forecast_credits:\nquery_credits:\nsource_page:\nread_on:\n"
     with pytest.raises(ReviewError, match="forecast_credits"):
-        load_requests(root / "busy_besttime_requests.yaml")
+        load_requests(write(tmp_path, stub))
 
 
 def test_besttime_week_date_is_not_calendar_date(tmp_path: Path) -> None:
