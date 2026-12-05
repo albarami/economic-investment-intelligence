@@ -64,7 +64,7 @@
    | Reading | Date | SHA-256 |
    |---|---|---|
    | Tracked reading in `custodian/publicdata/review/trade_publisher_readings.yaml` | 2026-11-20 | `5ba69b23be248a928ceb2552832bf4e8e3e1343b13b86b5e17069203ab371692` |
-   | First-read evidence digest in `custodian/publicdata/comtrade_first_read.yaml` | API-page retrieval date not separately recorded in the cited file | `03d65817464f5fcd18266487d7a496eb3f512751c677ecbc8af5f3a062df1802` |
+   | First-read evidence digest in `custodian/publicdata/comtrade_first_read.yaml` | API-page retrieval date not separately recorded in the cited file. | `03d65817464f5fcd18266487d7a496eb3f512751c677ecbc8af5f3a062df1802` |
    | Held body, retrieved `2026-12-04T09:09:43Z`, status 200, 468494 bytes, unkeyed | 2026-12-04 | `87a106a072a56853f12e093da422213569443f19a2e21815384aa8997abfbbc4` |
 
    - The held body was found by the holdings lookup that the observer's terms require before any request. It is
