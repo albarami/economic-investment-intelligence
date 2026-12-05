@@ -79,9 +79,17 @@ def evidence_line(
     return f"EVIDENCE {key} {status}{suffix}"
 
 
-def skip_line(key: str, reason: str) -> str:
+def skip_line(key: str, reason: str, *, capture_route: str | None = None) -> str:
     """Return the skip line for a row that this task does not fetch."""
-    return f"SKIP {key} {reason}"
+    if capture_route is None:
+        return f"SKIP {key} {reason}"
+    if capture_route not in {
+        "tried_absent",
+        "no_pinned_host",
+        "captured_pending_confirmation",
+    }:
+        raise ValueError("unsafe_report")
+    return f"SKIP {key} {reason} capture_route={capture_route}"
 
 
 def pass_line(key: str, digest: str, host: str) -> str:

@@ -59191,3 +59191,265 @@ The cells record itself is read by the train confirmation reader of another make
 | 2026-12-04 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it is not part of this records commit. | lead |
 | 2026-12-04 | Box status | No box is ticked. S2-T06 box 4 stays open: it waits for the lead's real places run of the candidate check (PUB-57) and its gate entry. The S2-T06 delivery line already reads "in progress", so `TASKS.md` is unchanged. | lead |
 | 2026-12-04 | Open items | The r1 entry **S2L2-T06N4.r1 — full custodian check pending after worker time limit** is closed by a dated line; OI-480 records rr9's non-blocking import-path point, owner lead 1. | lead |
+
+## S2-SUITELIM — suite limits under shared-machine load (decision 0156)
+
+- 2026-12-04. Base `65c174e5d53d4b046570f66ca7c80a996f374de8`. Builder xAI through Cursor. `git commit` was refused because the author identity is empty, so this section is in the working tree for the lead to commit. Method A of decision 0156: the off-hosted wall-clock table becomes 7,200 seconds for `python-guards`, 3,600 seconds for each custodian part and 1,942 seconds for `web-checks`. The hosted custodian value stays 2,400 seconds. `launch` is unchanged. `UV_OFFLINE=1`. `EII_DECISION_PROVIDER=none`.
+- `timeout 1800 uv sync --managed-python --all-packages --locked --offline --group engine` exit 0.
+- Red-first, before the table change, `timeout 900 uv run --locked python -m pytest scripts/tests/test_runner_failures.py scripts/tests/test_runner_usage.py -vv --tb=short -p no:cacheprovider`, 2026-12-04T15:30:30Z to 2026-12-04T15:31:14Z, exit 1: 13 failed, 20 passed, 21 subtests passed in 42.84s. The idle-hang test passed. The pin tests failed on the old table values.
+- After the table change, the same two files, 2026-12-04T15:32:37Z to 2026-12-04T15:33:20Z, exit 0: 21 passed, 33 subtests passed in 42.31s.
+- Plants, each restored with `cmp` exit 0 and a green rerun: p1 skipped the process-group kill after the wait and the idle-hang test exited 1 in 90.90s; p2 made `suite_timeout` return 1,800 for the custodian parts and the custodian pin test exited 1; p3 removed the wall-clock wait and the idle-hang test exited 1 in 90.93s because the `FAIL timeout` line was absent.
+- Proof, fresh bytecode cache, `timeout 1800 uv run --locked python -m pytest scripts/tests/test_runner_failures.py scripts/tests/test_runner_usage.py scripts/tests/test_custodian_parts.py -q -p no:cacheprovider`, 2026-12-04T15:46:35Z to 2026-12-04T15:49:14Z, exit 0: 34 passed, 39 subtests passed in 157.41s. An earlier run of that command at 2026-12-04T15:42:29Z exited 1 because a bytecode cache written while the custodian table was temporarily the old value was newer than the restored source. The source was already the new table. That run is not the proof.
+- `timeout 1800 uv run --locked ruff check .` exit 0; `timeout 1800 uv run --locked ruff format --check .` exit 0 (1106 files already formatted); `timeout 1800 uv run --locked mypy` exit 0 (551 source files); `timeout 1800 python3 scripts/check_tree.py` exit 0 (8 rules); `timeout 1800 python3 scripts/check_docs.py` exit 0 (1500 text files, 200 Markdown files), re-run after this section.
+
+## S2-SUITELIM.b2 — red-first receipt of the five pin sites and the idle-hang timing
+
+- 2026-12-04. Base `65c174e5d53d4b046570f66ca7c80a996f374de8`. `base_is` `8cf01a7058796f93988b67468275650745a6bc94`. `UV_OFFLINE=1`. `EII_DECISION_PROVIDER=none`. Each run used a fresh empty bytecode cache.
+- Red state: `scripts/run_tests.py` saved, then replaced by `git show 65c174e5d53d4b046570f66ca7c80a996f374de8:scripts/run_tests.py`. `git diff --stat 65c174e5d53d4b046570f66ca7c80a996f374de8 -- . ':!scripts/tests' ':!*.md'` was empty. Command `timeout 1800 uv run --locked python -m pytest scripts/tests/test_custodian_parts.py::CustodianManifest::test_real_collection_is_an_exact_partition scripts/tests/test_runner_usage.py scripts/tests/test_runner_failures.py -vv --tb=short -p no:cacheprovider`, 2026-12-04T17:06:32Z to 2026-12-04T17:07:15Z, exit 1: 14 failed, 20 passed, 21 subtests passed in 42.39s. Collected 22. The idle-hang test passed. Every failure is an assertion: `test_real_collection_is_an_exact_partition` at `scripts/tests/test_custodian_parts.py:37` (1,800 against 3,600); `test_custodian_limit_on_a_hosted_runner` at `scripts/tests/test_runner_usage.py:243` (five off-hosted rows, 1,800 against 3,600); `test_real_table` at `scripts/tests/test_runner_usage.py:176` (`python-guards` 3,600 against 7,200, and the custodian rows in the same tuple); `test_web_checks_limit_on_a_hosted_runner` at `scripts/tests/test_runner_usage.py:211` (six rows, 1,800 against 1,942); `test_custodian_part_launches_with_the_selected_limit` at `scripts/tests/test_runner_failures.py:315` (the 3,600 row, `[1800]` against `[3600]`). The hosted custodian row of 2,400 did not fail. `scripts/run_tests.py` restored, `cmp` exit 0.
+- Green state, the same command on this candidate, 2026-12-04T17:10:20Z to 2026-12-04T17:12:52Z, exit 0: 22 passed, 33 subtests passed in 150.48s. Collected 22. The idle-hang test passed.
+- Correction, 2026-12-04, lead 1 (a round-b2 reader's finding N1): the stable references of the five pin sites of the receipt above are `scripts/tests/test_custodian_parts.py::CustodianManifest::test_real_collection_is_an_exact_partition` (five 1,800 values versus five 3,600 values), `scripts/tests/test_runner_usage.py::RunnerUsage::test_real_table` (guard 3,600 versus 7,200; custodian values also differ), `scripts/tests/test_runner_usage.py::RunnerUsage::test_web_checks_limit_on_a_hosted_runner` (1,800 versus 1,942, six environment rows), `scripts/tests/test_runner_usage.py::RunnerUsage::test_custodian_limit_on_a_hosted_runner` (1,800 versus 3,600, five off-hosted rows) and `scripts/tests/test_runner_failures.py::RunnerFailures::test_custodian_part_launches_with_the_selected_limit` (`[1800]` versus `[3600]`). The line numbers in the receipt above are historical traceback locations. The receipt's command, times, counts and exits are unchanged.
+- Correction, 2026-12-04, lead 1 (a round-b2 reader's finding N2): the earlier narrative that six whole tests failed only because of a custodian-part timeout overstates the evidence. Six whole-test runs recorded a custodian-part timeout at the 1,800-second limit; two of them also recorded failures in finished suites; the reported timeout durations were 1,800.0 or 1,800.1 seconds and are censored observations. Decision 0156's Context states this; its maxima table and all limits are unchanged.
+
+
+## S2L2-T25OA.b7 — S2-T25 boxes 1 and 10 repair, 2026-12-04
+
+Base: `caf1cd9b3c5bbf40d1828904dc99ebeae16600c0`; uncommitted worker patch,
+no task box ticked. Scope and acceptance: L-3853 items 1–3, L-3810 items 1–5,
+and document 03 **Gravity and Atlas columns and source chain (S2-T25)**.
+Builder persona: senior Python network-security engineer for bounded public-source
+fetchers. Strict self-review persona: principal application-security reviewer.
+
+The Atlas wrapper retains its initial URL and publisher-size gates and supplies
+redirect and bounded-response callbacks to `fetch/transport.py::open_checked_stream`.
+Only the transport constructs the opener and request, handles redirects, removes
+Authorization and maps network errors. Every pre-existing transport byte is unchanged.
+The four Atlas dictionary Key cells in document 03 now list `member_sha256`, with
+the constant-file-hash/unique-code reason and decision 0152 item 5 anchor. The producer
+and existing tests are unchanged; Atlas README and document 04 identify the opener.
+
+Evidence is under `.overnight/OUT/b7/`; full commands, UTC start times, durations,
+real exit codes and harness summaries are in `runs.jsonl`; each pytest output
+records its actual Hypothesis seed. Environment: Linux, Python 3.14.6, pytest 9.2.0,
+`UV_OFFLINE=1`, `EII_DECISION_PROVIDER=none`, `PYTHONDONTWRITEBYTECODE=1`,
+network-guard plugin and workspace temporary root. No live fetch or full suite.
+
+Red first: `standing-red` at 2026-12-04T14:48:12.503905+00:00, exit 1, two expected assertion failures: `test_draw_contract_columns.py:303`
+(`pub_atlas_cpy_country`, missing `member_sha256`) and
+`test_publicdata_registry.py:825` (`storage_stream.py` opener hit).
+Test SHA-256: `custodian/tests/test_draw_contract_columns.py` = `658fbf2ac35dbaaa7c29876c95df55d9158a271ceedaae41bb1cd3784ecd1fe5`.
+Test SHA-256: `custodian/tests/test_publicdata_registry.py` = `054f0ce2ec0090f5b222adb41094a67478de4f043d69dd5e0a628d698c106e05`.
+The receipt was saved before production edits (`red-first.json`). Ten behaviour
+rows fail on the permissive entry-point skeleton and pass with the implementation;
+six coverage-only rows pass on original Atlas bytes and the candidate. Final-file
+receipts: `final-byte-skeleton-*`, `final-coverage-base`, `final-test-hash.txt`.
+Absence subassertions use isolated plants. Preliminary new-test attribute/error-shape
+mistakes and one lint ordering error were corrected with logs retained; the initial
+malformed-header deletion produced AttributeError, was not accepted as a plant, and
+was repeated at the explicit type assertion as `P-headers-assertion`. No standing
+test failed beyond the two assigned baseline defects.
+
+Plants: `P-seam`, `P-bypass-hop`, `P-contract`, `P-redirect-policy`,
+`P-response-policy`, `P-authorization-local`, `P-http-detail`,
+`P-unreachable-detail`, `P-headers-assertion`, `P-final`, `P-hop-count`,
+`P-storage-target`, and `P-precheck-{target,context,pin,signin}`: each exit 1
+at its named test assertion, restored with `cmp` exit 0, then exit 0.
+Full diffs, outcomes and restore evidence: `plants.jsonl`. The earlier broad
+Authorization plant is superseded by the new-helper-only plant. Overlapping
+final target/hop checks do not protect against sending a disallowed request;
+the pre-send tests independently assert request traces. No equivalent plant.
+
+Required checks (exit and actual terminal result):
+- `standing-green-complete`: exit 0; 2 passed in 0.28s; `standing-green-complete.out`; intercepted 0.
+- `family-trade`: exit 0; 1338 passed, 1 warning in 306.67s (0:05:06); `family-trade.out`; intercepted 0.
+- `family-registry`: exit 0; 470 passed in 267.66s (0:04:27); `family-registry.out`; intercepted 0.
+- `family-draw`: exit 0; 5 passed in 0.53s; `family-draw.out`; intercepted 0.
+- `family-contract`: exit 0; 23 passed, 22470 deselected in 26.41s; `family-contract.out`; intercepted 0.
+- `retarget-rows`: exit 0; 21 passed in 10.76s; `retarget-rows.out`; intercepted 0.
+- `new-file-final`: exit 0; 16 passed in 0.46s; `new-file-final.out`; intercepted 0.
+- `mypy`: exit 0; Success: no issues found in 552 source files; `mypy.out`.
+- `ruff`: exit 0; All checks passed!; `ruff.out`.
+- `format-check`: exit 0; 1110 files already formatted; `format-check.out`.
+- `docs`: exit 0; checked 1501 text files, 197 Markdown files: OK; `docs.out`.
+- `tree`: exit 0; checked 8 rules: OK; `tree.out`.
+- `byte-scope`: exit 0; empty diff; `byte-scope.out`.
+- `byte-tests`: exit 0; empty diff; `byte-tests.out`.
+- `byte-gravity-baci`: exit 0; empty diff; `byte-gravity-baci.out`.
+- `tokens`: exit 1; no output; expected absence; `tokens.out`.
+
+The harness self-check exits 0 and its no-install plant exits 1. All pytest
+sessions report intercepted 0 and raise_errors 0. Token grep exit 1 means no hit.
+Known GIS deadline failure: not encountered; its test and settings were untouched.
+The lead still owns the full-suite run and external-maker security review.
+
+Skills applied: project-orientation/task-standards found and reused the existing
+seam, callbacks and fixture; test-driven-development and verification-before-completion
+(equivalent brief rules) supplied baseline/skeleton reds, guard plants and real exits;
+receiving/requesting-code-review (equivalent brief rules) verified D1/D2 and prepared
+the uncommitted review patch; security-review (equivalent brief rules) and
+differential-review checked the host, hop, credential, byte and persistence boundary;
+spec-to-code-compliance tied the four dictionary contracts to their actual producer;
+sharp-edges added malformed-response and parent-added-Authorization cases;
+property-based-testing reused the existing storage-target generator in the family run;
+sanad-provenance bound claims to local receipts; github-flow kept a single scoped
+patch without commit/push; muhasabah-gate checked claims and outstanding lead gates.
+
+Commands for the required checks (pytest rows share `PYTHONPATH=$PWD/.overnight/IN/harness`,
+`EII_B4_NETGUARD_LOG=$PWD/.overnight/OUT/b7/<name>.jsonl`, and the offline environment above):
+
+- `uv run --locked python .overnight/IN/harness/eii_b4_netguard.py --selftest .overnight/OUT/b7/selftest.jsonl` — exit 0 (`selftest`).
+- `uv run --locked python .overnight/IN/harness/eii_b4_netguard.py --selftest .overnight/OUT/b7/selftest-plant.jsonl --no-install` — exit 1 (`selftest-plant`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py::test_native_emitted_columns_match_their_contracts custodian/tests/test_publicdata_registry.py::test_only_the_transport_module_opens_a_connection -v --tb=short -p no:cacheprovider` — exit 1 (`standing-red`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py::test_native_emitted_columns_match_their_contracts custodian/tests/test_publicdata_registry.py::test_only_the_transport_module_opens_a_connection -v --tb=short -p no:cacheprovider` — exit 0 (`standing-green-complete`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_atlas_transport_policy.py -v -p no:cacheprovider` — exit 0 (`new-file-final`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_atlas.py custodian/tests/test_atlas_dictionary_readings.py custodian/tests/test_atlas_fetch.py custodian/tests/test_atlas_first_read.py custodian/tests/test_atlas_plain_files.py custodian/tests/test_atlas_storage_hop.py custodian/tests/test_atlas_transport_policy.py custodian/tests/test_gravity.py custodian/tests/test_gravity_atlas_guards.py custodian/tests/test_gravity_atlas_metadata.py custodian/tests/test_gravity_atlas_review.py custodian/tests/test_gravity_fetch.py custodian/tests/test_gravity_first_read.py custodian/tests/test_gravity_reviewed_urls.py custodian/tests/test_baci.py custodian/tests/test_baci_archive_review.py custodian/tests/test_baci_config_survivors.py custodian/tests/test_baci_contracts_survivors.py custodian/tests/test_baci_fetch.py custodian/tests/test_baci_fetch_survivors.py custodian/tests/test_baci_first_read.py custodian/tests/test_baci_parse_survivors.py custodian/tests/test_baci_reviewed_urls.py custodian/tests/test_atlas_transport_policy.py custodian/tests/test_cdse_transport.py custodian/tests/test_fc_register_transport.py custodian/tests/test_investment_transport_charset.py custodian/tests/test_places_transport_etag.py custodian/tests/test_publicdata_besttime_transport.py custodian/tests/test_s2_t29_live_transport.py custodian/tests/test_s2_t29_transport.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-trade`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_publicdata_registry.py custodian/tests/test_assembly_producers.py custodian/tests/test_build_resume.py custodian/tests/test_citation_page_not_served.py custodian/tests/test_dat141_schema_scan.py custodian/tests/test_fetch_kinds_survivors_3.py custodian/tests/test_investment_build.py custodian/tests/test_page_records_survivors_2.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-registry`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_draw_contract_columns.py -v --tb=short -p no:cacheprovider` — exit 0 (`family-draw`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests -k 'contract and (atlas or gravity or baci)' -v --tb=short -p no:cacheprovider` — exit 0 (`family-contract`).
+- `uv run --locked python -m pytest -p eii_b4_netguard custodian/tests/test_gravity_atlas_metadata.py::test_metadata_acquisition_bound custodian/tests/test_s2_t29_transport.py::test_build_public_joined_trade_bindings -v --tb=short -p no:cacheprovider` — exit 0 (`retarget-rows`).
+- `uv run --locked mypy` — exit 0 (`mypy`).
+- `uv run --locked ruff check .` — exit 0 (`ruff`).
+- `uv run --locked ruff format --check .` — exit 0 (`format-check`).
+- `python3 scripts/check_docs.py` — exit 0 (`docs`).
+- `python3 scripts/check_tree.py` — exit 0 (`tree`).
+- `git diff --exit-code caf1cd9b -- custodian/src/eii_custodian/publicdata/fetch/seam.py custodian/tests/test_publicdata_registry.py custodian/tests/test_draw_contract_columns.py custodian/tests/test_restricted_gis_service.py scripts/commands/build_public.py` — exit 0 (`byte-scope`).
+- `git diff --exit-code caf1cd9b -- custodian/tests :!custodian/tests/test_atlas_transport_policy.py` — exit 0 (`byte-tests`).
+- `git grep -nE urllib\.request|http\.client|urlopen|socket\.create_connection -- custodian/src/eii_custodian/publicdata/atlas` — exit 1 (`tokens`).
+
+### S2L2-T25OA.b7 records fix, 2026-12-04: the lead full-suite command and seed (L-3884 item 2)
+
+The b7 reader r4 found one non-blocking gap: the lead full-suite record of c73e31aa did not state its command or its seed. This entry appends both from that run's own record. Earlier rows stay unchanged.
+- Command, run from the worktree root at head c73e31aa40e6ab9cd2d2414406bbb114680bb274 with TMPDIR on the worktree disk: `UV_OFFLINE=1 uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q`. The project addopts also apply: `--import-mode=importlib --hypothesis-profile=eii -p no:cacheprovider -m "not nightly"`.
+- Run: start 2026-12-04 18:11:01 Qatar, end 19:51:33 Qatar, exit 0, 22493 passed, 202 warnings, 6028.07 s, inside a memory-capped unit (3G high, 4G max).
+- Seed: no `--hypothesis-seed` was passed. The root conftest's `pytest_configure` therefore set the seed to `int(time.time())` at configuration, that is, the Unix second at which the run started (2026-12-04 18:11:01 to 18:11:59 Qatar). The run used `-q`, which suppresses the report header, so the `eii seed=` line was not printed and the exact value is not recoverable from the record. A rerun to reproduce it would need `--hypothesis-seed` within that minute. Later lead full suites of lane 2 pass an explicit `--hypothesis-seed`.
+
+## S2L2-T29N19.b2 — blocked capture candidate
+
+2026-12-04, base `deffef397f7340205f2673f8f09bdce264fd675b`, uncommitted worker patch; no candidate commit or push. Builder persona: senior Python fetch-and-provenance engineer. Strict self-review persona: principal security reviewer; no independent-maker approval is claimed. Authority: S2-T29 box 19; L-3661 items 1 to 3; L-3673 items 2 to 5; governing input spec sections 2 to 5. The box remains unticked.
+
+The candidate reuses the capture intake and snapshot seam, adds the closed three-source pending route and confirmed metadata wrapper, holds unconfirmed captures outside manifests, and leaves registry, policy, owner-obstacle dict and existing capture/transport modules unchanged. W1 covers valid visitor captures containing a wall in both page versions; OI-466 remains open until merge. OI-469 records lead 1's unpinned-host work. No network, real cache, vault or private input was read. Fixed invented timestamps; no seed option used. Environment and exact test hashes are in the return evidence.
+
+Evidence under the worker's `.overnight/OUT/`:
+
+- Input verification: `sha256sum -c MANIFEST.sha256` from `.overnight/IN`, exit 0, all six entries OK.
+- Red-first: `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py custodian/tests/test_s2_t29_capture_before_skip.py -p no:cacheprovider -q`, initial exit 1 (15 failed, 37 passed), final-test dispatch refinement exit 1 (15 failed, 37 passed), final marker parameters exit 1 (17 failed, 37 passed). Missing seams raise the specified TypeError; U4 fails its exact skip-line assertion. C7 to C9 and W1 are base-green. `red-first.md` records hashes, UTC and file:line evidence; raw logs are retained.
+- Candidate same two-file command: initial exit 0, 52 passed; after marker coverage/fix exit 0, 54 passed. The additional paywall/sign-in cases first gave exit 1 (2 failed, 2 passed, 16 deselected), then passed. No earlier evidence is superseded silently.
+- Required twelve-file focused pytest command from the build brief: exit 0, 422 passed. This was before the two extra marker parameters and their wrapper correction; it is not a final-candidate focused pass.
+- P1 to P10: each run exits 1, saved-byte comparison exits 0, restored test exits 0. **Correction after manual log inspection: P2's red is inadmissible**, an AttributeError at `certificate_pins.py:340` rather than U3's assertion or a closed refusal. The runner checked exit codes only; those codes do not prove the gate. P1/P3/P4/P5/P6/P7/P8/P9/P10 fail at their named assertions; P9/P10 cover W1. Initial and final-test proof receipts are retained. The build stops BLOCKED under L-2432/L-2503; see `.overnight/ALERT.md` and `review-notes.md`.
+- `uv run --locked ruff check .`: initial exit 1, three lint findings (import order and two regex literals), fixed without suppression; rerun exit 0. `uv run --locked ruff format --check .`: exit 0, 1109 files already formatted. `uv run --locked mypy`: exit 1, five nullable-response errors in the new wrapper, 551 source files checked; unresolved at the plant stop. `python3 scripts/check_docs.py`: exit 0, 1502 text files/199 Markdown files; `python3 scripts/check_tree.py`: exit 0, eight rules. These precede this records append. `git diff --check` and `cmp AGENTS.md CLAUDE.md`: exit 0.
+
+Skills applied: project-orientation found the existing seam; task-standards fixed builder/reviewer roles; test-driven-development and executing-plans equivalent brief rules retained red-first and sequential plant restoration; sanad-provenance tied claims to raw logs; sharp-edges exposed the paywall/sign-in wrapper gaps; differential-review equivalent brief rules inspected the three production-file changes and retained admission guards; verification-before-completion equivalent rules rejected exit-only P2 evidence; muhasabah-gate disallows a DONE claim. Full completion, independent review and merge remain outstanding.
+
+- Family command, already running when the P2 stop was identified: `uv run --locked python -m pytest custodian/tests -k "benchmark or capture or page or report or fingerprint" -p no:cacheprovider -q`, exit 1: 1 failed, 2202 passed, 20270 deselected, 1 warning, 444.40 seconds. Standing failure: `custodian/tests/test_build_resume.py::test_note_journal_write_failure_is_named[benchmark]`, assertion at `custodian/tests/test_build_resume.py:940`, observed journal attempts `[False]`, expected `[False, True]`. The existing injected `fetch_benchmark` lambda accepts positional arguments only; unconditional `pin=` causes a caught TypeError before the completion write. This is an additional BLOCKED standing-test conflict; the test remains unchanged. No fingerprint digest baseline failed. The full log is `family.log`. No further implementation or test runs followed the stop.
+
+
+### S2L2-T29N19.b3 — three scoped fixes; blocked on the binding P2 message
+
+- Base candidate: `1b602971f8eb742c6b08bef97526af3ddc1b20a2`; red-first production base: `deffef397f7340205f2673f8f09bdce264fd675b`. No commit or push. Senior Python fetch-and-provenance engineer; self-review persona principal security reviewer. Independent different-maker review remains due.
+- F1 to F5 confirmed against the candidate and supplied b2 logs. Applied only the permitted U3 try/finally, the original seven-positional-argument call when no benchmark pin exists, and a separate successful transport-response variable. No standing test, pin, registry, baseline or configuration changed.
+- Input manifest verification from `.overnight/IN`: `sha256sum -c MANIFEST.sha256`, exit 0, every entry OK. Evidence lives in `.overnight/OUT/`.
+- Red-first: `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py custodian/tests/test_s2_t29_capture_before_skip.py -p no:cacheprovider -q`, on the named base production bytes, exit 1, 17 failed / 37 passed. UTC start 2026-12-04T13:21:35.073053+00:00; each of the three restored production files cmp 0. Every missing-seam error names its specified keyword; U4 fails its route assertion. Exact per-parameter quotes, test hashes and command: `red-first-b3.md`, `red-first-b3.json`, `base-tests-b3.log`. Two evidence-parser attempts exited 1 on the long pytest header; corrected parsing includes all 17 cases, without changing or rerunning a test.
+- Candidate identical two-file command exit 0, 54 passed (9.52 seconds), `head-tests.log`. U3 keeps every input and assertion, and its finally holds only `lookup.assert_not_called()`.
+- P1: red exit 1 at U6's unchanged-line assertion, saved-byte restore cmp 0, green exit 0 (one test). P2: red exit 1, restore cmp 0, green exit 0 (one test); `plants.tsv` gives UTC stamps. Read both red logs in full. P2 fires U3 finally at its named assertion with certificate_pins.py AttributeError context, but reports `Expected 'mock' to not have been called`, not the binding `Expected 'load_capture' to not have been called`. BLOCKED under fix-b3.md section 4 / L-3842 item 2; unchanged fixture is not authorized for edits. `.overnight/ALERT.md` records the mismatch and the evidence-helper line-number error. Smallest unblock: authorize the Mock name or accept its current label. No acceptance gate was bent.
+- P3 to P10, focused/family/resume suites, mypy, Ruff, docs/tree and byte-identity gates are NOT RUN in b3 because the binding P2 stop applies. No full custodian suite, network, real cache, vault or private input read; no seed option. Environment uses locked uv Python and invented fixtures only. Earlier b2 evidence remains unchanged and is not claimed as b3 verification.
+- Skills: project-orientation reused the existing benchmark capture seam; task-standards applied the brief personas; github-flow kept the patch uncommitted for the lead; sanad-provenance ties claims to raw logs; sharp-edges checked null-pin behavior without permitting capture; differential-review bounded the three edits without changing admission guards; muhasabah-gate rejects completion because P2's literal condition fails. Brief-equivalent TDD/executing-plans/receiving-code-review/verification rules supplied red-first, finding verification, isolated plants, byte restoration and immediate stop. No independent approval claimed.
+- Post-stop reporting checks (correction to the earlier NOT RUN statement for these checks only): `python3 scripts/check_docs.py` exit 0, 1502 text files / 199 Markdown files; `python3 scripts/check_tree.py` exit 0, eight rules; `git diff --check` and `cmp AGENTS.md CLAUDE.md` exit 0. Exhaustive `git diff --exit-code 1b602971f8eb742c6b08bef97526af3ddc1b20a2 -- <all tracked paths except the six permitted edit paths>` exit 0, empty diff; exact argument list in `unchanged-paths-command.json`. No subsequent plant or behavioural suite was run. Final docs/tree checks are repeated after this appended reporting correction.
+
+
+## S2L2-T29N19.b4 — completed candidate proof and checks
+
+- Date: 2026-12-04. Task: S2-T29 box 19; L-3842 items 1 and 2, read under L-3844 item 1. Candidate: `d8fcbf7b5e9291e1493347c9c5f0a148bde33f13`; behaviour base: `deffef397f7340205f2673f8f09bdce264fd675b`. No production or test fix needed; every such file stays byte-identical to the candidate. No commit or push by this worker.
+- Personas: senior Python fetch-and-provenance engineer; strict self-review: principal security reviewer. Skills: project-orientation reused the existing workflow; task-standards applied the named personas; github-flow kept a reviewable uncommitted patch; sanad-provenance bound claims to logs and hashes; sharp-edges checked absent-pin, terminal refusals and held-output isolation; differential-review verified the scoped b3 changes and unchanged b4 production; muhasabah-gate checked completion against actual evidence. Brief-equivalent TDD, executing-plans, receiving-code-review and verification-before-completion rules enforced base red, named assertion plants, saved-byte restoration and real exits.
+- Red first: exact two-file pytest command and test hashes in `.overnight/OUT/red-first-b4.md`; base run exit 1, 17 failed / 37 passed. Every missing-seam error names its specified keyword; U4 fails its route assertion. All three base-production substitutions restore with cmp 0. U1-U6, C1-C6 and R1 are behaviour tests; C7-C9 are controls; W1 is coverage-only, base green. Green assertions return values, calls or specific refusals, never call acceptance alone.
+- P3-P10: each named guard planted once alone, red exit 1, saved bytes restored cmp 0, green exit 0; `.overnight/OUT/plants.tsv` gives UTC times and individual logs. P6 has two failing/passing parameters; each other plant has one. Red sites: benchmark tests U1:78, U2:97, C2:235, C4:273, C5:283, R1:370; page W1:568 (both versions). P1/P2 reuse b3 evidence under the brief; P2's finally assertion at U3:116 retains AttributeError context and meets L-3844 item 1 without a fixture rename.
+- Check: `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py custodian/tests/test_s2_t29_capture_before_skip.py custodian/tests/test_benchmarks_fetch.py custodian/tests/test_benchmark_access.py custodian/tests/test_benchmark_native.py custodian/tests/test_gravity_atlas_metadata.py custodian/tests/test_baci_fetch.py custodian/tests/test_gravity_fetch.py custodian/tests/test_atlas_fetch.py custodian/tests/test_fetch_report_survivors.py custodian/tests/test_fc_register_capture.py custodian/tests/test_certificate_pins_survivors_1.py -p no:cacheprovider -q`: exit 0; 424 passed in 104.28s (0:01:44). UTC 2026-12-04T13:44:06.484598+00:00; evidence `.overnight/OUT/focused.log`.
+- Check: `uv run --locked python -m pytest custodian/tests -k benchmark or capture or page or report or fingerprint -p no:cacheprovider -q`: exit 0; 2203 passed, 20270 deselected, 1 warning in 432.94s (0:07:12). UTC 2026-12-04T13:45:51.450697+00:00; evidence `.overnight/OUT/family.log`.
+- Check: `uv run --locked python -m pytest custodian/tests/test_build_resume.py -p no:cacheprovider -q`: exit 0; 127 passed in 60.13s (0:01:00). UTC 2026-12-04T13:53:07.058309+00:00; evidence `.overnight/OUT/build_resume.log`.
+- Check: `uv run --locked mypy`: exit 0; Success: no issues found in 551 source files. UTC 2026-12-04T13:54:07.907813+00:00; evidence `.overnight/OUT/mypy.log`.
+- Check: `uv run --locked ruff check .`: exit 0; All checks passed!. UTC 2026-12-04T13:54:10.804598+00:00; evidence `.overnight/OUT/ruff.log`.
+- Check: `uv run --locked ruff format --check .`: exit 0; 1109 files already formatted. UTC 2026-12-04T13:54:10.895309+00:00; evidence `.overnight/OUT/format.log`.
+- Check: `python3 scripts/check_docs.py`: exit 0; checked 1502 text files, 199 Markdown files: OK. UTC 2026-12-04T13:54:10.984874+00:00; evidence `.overnight/OUT/docs.log`.
+- Check: `python3 scripts/check_tree.py`: exit 0; checked 8 rules: OK. UTC 2026-12-04T13:54:14.036069+00:00; evidence `.overnight/OUT/tree.log`.
+- Environment: uv 0.11.31, Python 3.14.6, Linux WSL2; `.overnight/OUT/environment.txt`. No seed override; existing invented fixtures and fixed clocks. No network acquisition, key/private input or real cache read. No full custodian suite: lead-owned on the committed candidate. The unchanged standing benchmark journal-failure case passes in the required suites.
+- Scope proof: exhaustive unchanged-path diff against the full candidate hash, excluding only PROGRESS.md, TASKS.md and OPEN_ITEMS.md, exits 0; exact argv in `.overnight/OUT/unchanged-paths-command.json`. AGENTS.md/CLAUDE.md cmp 0. Final docs/tree checks follow this record; no earlier evidence row is rewritten. Only blocked-status words of the candidate's own TASKS.md/OI-466/OI-469 lines change; OI-467 untouched.
+- Handoff: required candidate verification complete; independent-maker review, lead full-suite/hosted checks, both merges and live source route dispositions remain due. Box 19 stays unticked. OI-466 closes only on merge; OI-469 remains lead-owned. No live acquisition or completed box claimed.
+
+
+### S2L2-T29N19.b5 — refused-capture continuation
+
+- Task: S2-T29 box 19, decision 0064 item 28; L-3868 item 1, L-3865 item 2, L-3661 item 3 and L-3842 item 1. Base: `29a80e6303e2e2810f3078e85a2d92922aef8552`; no candidate commit (lead commits the patch). Senior Python fetch-and-provenance engineer; strict self-review persona principal security reviewer. Input manifest verified with exit 0.
+- Scope: only the refused-capture branch of `run_build` replaces `break` with `continue`; existing benchmark validation-failure handling and all admission, holding, manifest and release boundaries stay unchanged. Added behaviour test `test_u7_refused_capture_keeps_later_lines` reuses existing helpers, asserts exact FAIL then exact later SKIP, retains the refused source/check and checks held storage is empty. Existing functions, fixtures, constants and standing tests stay unchanged.
+- Red first: U7 on unchanged base production exits 1 at its SKIP assertion; after the single-statement fix exits 0. U5 (`test_u5_refused_capture`) exits 0 both before and after. Base, exact commands, UTC times, test SHA256 and assertion coordinates are in `.overnight/OUT/red-first-b5.md`; raw logs and `checks.jsonl` preserve the receipts. Behaviour test, not coverage-only.
+- Plant P11 puts the exact `break` back once: red exit 1 at U7's SKIP assertion, saved-byte restore cmp 0, restored green exit 0. Both red logs were read; no harness error accepted. Receipt: `.overnight/OUT/plants.tsv` and `P11-red.log`/`P11-green.log`. Reuse b4 proofs P1 to P10 without rerunning.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u5_refused_capture`: exit 0; 1 passed, 20 deselected in 1.08s; UTC 2026-12-04T17:01:45.522962+00:00; evidence `.overnight/OUT/base-u5.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u7_refused_capture_keeps_later_lines`: exit 1; 1 failed, 20 deselected in 3.69s; UTC 2026-12-04T17:01:50.380305+00:00; evidence `.overnight/OUT/base-u7.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u7_refused_capture_keeps_later_lines`: exit 0; 1 passed, 20 deselected in 0.94s; UTC 2026-12-04T17:02:03.201857+00:00; evidence `.overnight/OUT/green-u7.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u5_refused_capture`: exit 0; 1 passed, 20 deselected in 0.52s; UTC 2026-12-04T17:02:11.483071+00:00; evidence `.overnight/OUT/green-u5.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u7_refused_capture_keeps_later_lines`: exit 1; 1 failed, 20 deselected in 0.73s; UTC 2026-12-04T17:02:21.544993+00:00; evidence `.overnight/OUT/P11-red.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py -p no:cacheprovider -q -k test_u7_refused_capture_keeps_later_lines`: exit 0; 1 passed, 20 deselected in 0.70s; UTC 2026-12-04T17:02:22.709664+00:00; evidence `.overnight/OUT/P11-green.log`.
+- Check `uv run --locked mypy`: exit 0; Success: no issues found in 551 source files; UTC 2026-12-04T17:02:52.861418+00:00; evidence `.overnight/OUT/mypy.log`.
+- Check `uv run --locked ruff check .`: exit 0; All checks passed!; UTC 2026-12-04T17:02:55.235248+00:00; evidence `.overnight/OUT/ruff.log`.
+- Check `uv run --locked ruff format --check .`: exit 0; 1109 files already formatted; UTC 2026-12-04T17:02:55.345097+00:00; evidence `.overnight/OUT/format.log`.
+- Check `python3 scripts/check_docs.py`: exit 0; checked 1502 text files, 199 Markdown files: OK; UTC 2026-12-04T17:02:55.443604+00:00; evidence `.overnight/OUT/docs.log`.
+- Check `python3 scripts/check_tree.py`: exit 0; checked 8 rules: OK; UTC 2026-12-04T17:02:57.884385+00:00; evidence `.overnight/OUT/tree.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_s2_t29_benchmark_capture.py custodian/tests/test_s2_t29_capture_before_skip.py custodian/tests/test_benchmarks_fetch.py custodian/tests/test_benchmark_access.py custodian/tests/test_benchmark_native.py custodian/tests/test_gravity_atlas_metadata.py custodian/tests/test_baci_fetch.py custodian/tests/test_gravity_fetch.py custodian/tests/test_atlas_fetch.py custodian/tests/test_fetch_report_survivors.py custodian/tests/test_fc_register_capture.py custodian/tests/test_certificate_pins_survivors_1.py -p no:cacheprovider -q`: exit 0; 425 passed in 76.55s (0:01:16); UTC 2026-12-04T17:02:41.882683+00:00; evidence `.overnight/OUT/focused.log`.
+- Check `git diff --exit-code 29a80e6303e2e2810f3078e85a2d92922aef8552 -- . ':!custodian/src/eii_custodian/publicdata/fetch/build.py' ':!custodian/tests/test_s2_t29_benchmark_capture.py' ':!PROGRESS.md' ':!TASKS.md' ':!OPEN_ITEMS.md'`: exit 0; no output; UTC 2026-12-04T17:04:02.848716+00:00; evidence `.overnight/OUT/unchanged-paths.log`.
+- Check `cmp AGENTS.md CLAUDE.md`: exit 0; no output; UTC 2026-12-04T17:04:02.874878+00:00; evidence `.overnight/OUT/agents-identity.log`.
+- Check `uv run --locked python -m pytest custodian/tests -k 'benchmark or capture or page or report or fingerprint' -p no:cacheprovider -q`: exit 0; 2204 passed, 20270 deselected, 1 warning in 365.64s (0:06:05); UTC 2026-12-04T17:03:59.036162+00:00; evidence `.overnight/OUT/family.log`.
+- Check `uv run --locked python -m pytest custodian/tests/test_build_resume.py -p no:cacheprovider -q`: exit 0; 127 passed in 58.18s; UTC 2026-12-04T17:10:07.707259+00:00; evidence `.overnight/OUT/build_resume.log`.
+- Environment: `.overnight/OUT/environment.txt` records uv, Python and Linux WSL2 versions. No seed override; invented fixtures and fixed STAMP only. No network acquisition, real-cache/private input read, full custodian suite, commit or push. The unchanged `test_note_journal_write_failure_is_named[benchmark]` passes in the required family and build-resume suites.
+- Reader point (a), L-3868 item 1 and fix-b5 section 5: b4's return names its P4 target two lines early; the target is the `benchmark_metadata_unconfirmed` skip-line append following the refused-capture branch; that evidence file stays as written.
+- Reader point (b), same anchors: b4's PROGRESS plant bullet uses code coordinates and stays unchanged under append-only rules; from b5 on entries cite test names.
+- Reader point (c), same anchors: b3's evidence helper `run_plants.py` carries the withdrawn P2 literal; it is not used in b4 or b5.
+- Reader point (d), same anchors: `captured_metadata` holds an unreachable narrowing `assert pin is not None`, since its wrapper is used only with a pin; readers r12 and r15 graded it non-blocking; OI-476 assigns its closed-refusal replacement to lead 1 in a background round after box 19 merges, with no code change here.
+- Skills: project-orientation reused the existing seam; task-standards fixed the builder/reviewer personas; github-flow preserved the uncommitted lead-owned branch handoff; sanad-provenance tied every result to command logs; differential-review checked the control-flow delta and unchanged admission/release surface; muhasabah-gate checked scope and evidence. Equivalent test-driven-development, executing-plans, receiving-code-review, spec-to-code-compliance, requesting-code-review and verification-before-completion rules supplied the base-red proof, narrow fix and outside-maker review handoff; no unavailable workflow or independent approval is claimed.
+- Scope proof: `.overnight/OUT/scope-proof.txt` verifies existing test AST nodes and the exact production byte replacement; the exhaustive unchanged-path diff exits 0 and AGENTS.md/CLAUDE.md cmp exits 0. Only round-status words change in the candidate's TASKS.md, OI-466 and OI-469 lines; OI-467 stays unchanged. Docs/tree checks run again after this append.
+- Handoff: local b5 proof and named checks complete; required outside-builder-family delta read, lead full-suite/hosted checks, merges and lead source-by-source route dispositions remain due. Box 19 stays unticked and off a closing train pending b5 review; OI-466 closes only on merge and OI-469 remains open.
+- Post-record checks: `python3 scripts/check_docs.py` exit 0, 1502 text files and 199 Markdown files; `python3 scripts/check_tree.py` exit 0, 8 rules. UTC 2026-12-04T17:11:37.564155+00:00 and 2026-12-04T17:11:40.079670+00:00; evidence `.overnight/OUT/docs-final.log` and `.overnight/OUT/tree-final.log`. Append-only prefix and unchanged OI-467 verified by script.
+- Ancillary diagnostic: a progress `tail` exited 1 because the scheduled build-resume log had not yet been created; this was no test failure and changed no gate. Evidence `.overnight/OUT/diagnostics.md`.
+
+## Train S2-76 — 2026-12-05: S2-SUITELIM.b2 (suite limits under shared load), S2-T25 box 1 decision 0152 option A, S2-T29 box 19 round b5
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `9897aad185381613ae23c1fcef0460d3c938fac9` (pull request 255, train S2-75) |
+| Members | S2-SUITELIM.b2, approved tip `65995f1373a3ec69694704f1f5ae85d48cca7e0a` on `65c174e5d53d4b046570f66ca7c80a996f374de8` (three commits); S2-T25 box 1 decision 0152 option A (S2L2-T25OA), branch `s2l2/t25-0152-option-a-b1`, approved tip `c73e31aa40e6ab9cd2d2414406bbb114680bb274` with the records commit `f95a3dbc9adbb6748c7301c527f6d07e3e5c7094` on `4f0abd3f32763c3252440d49477ade7ef054226d` (five commits); S2-T29 box 19 (S2L2-T29N19), approved tip `f538704b80b6b690ffde016c30a33989642b802b` on `deffef397f7340205f2673f8f09bdce264fd675b` (four commits). `git cherry` lists all twelve as not on main. The seventeen commits from `65c174e5` to `deffef39` under S2L2-T29N19 are train S2-70, on main as squash `d224a4247540b8d5e71c9da4ec353c3c9d5fdf22`: the same 27 files, and per file the same sorted added and removed lines, so they are not picked again. |
+| Joined by | lead 1 (Anthropic) |
+| Merge order | right after pull request 255 (merged), ahead of pull requests 249 and 253; a train that merges earlier moves this branch onto the new main under decision 0039. |
+
+| Pick on this branch | Source commit | Round | Builder |
+|---|---|---|---|
+| `830720946d2262b9aa994ed0a3e6f53ac5686006` | `8cf01a7058796f93988b67468275650745a6bc94` | S2-SUITELIM.b1, suite limits survive shared-machine load and a hung suite is still killed (decision 0156) | xAI Grok 4.7 high through Cursor |
+| `3fea0597479db490df5929a8945fe99c92af5042` | `ef57411d53f82a5eae0d1502f95abb3a5f44faf7` | S2-SUITELIM.b2, the idle-hang test checks its limit after both death checks | xAI Grok 4.7 high through Cursor |
+| `0a3f0ecfb78a4fb4e98f7a3c2829d0bb3d42c567` | `65995f1373a3ec69694704f1f5ae85d48cca7e0a` | S2-SUITELIM.b2 records: OI-46 limits marked historical, the reader's exact fixes | lead 1 (records only) |
+| `52da6ec53d1b69fef1f2251ecfdf983b75871943` | `ae8b2adb84a8964623d60606d8ee99ae3867f1d8` | S2L2-T25OA.b1r, decision 0152 option A plain files | OpenAI GPT-6.1 Sol through Codex |
+| `25c05217946fa383344807fde339b57626056945` | `01347fc6c03670d12f0e9faefeec3ea9c73adcbb` | S2L2-T25OA.b2, Atlas-only storage hop at the build-public seam | xAI Grok 4.7 high through Cursor |
+| `8fde316d90b300e6a07f767be42f1a72172824b5` | `caf1cd9b3c5bbf40d1828904dc99ebeae16600c0` | S2L2-T25OA.b3, three Atlas rows retargeted onto the storage seam | OpenAI GPT-6.1 Sol through Codex |
+| `dfc771ead5e7da32f7f940754128bddd6adbe10d` | `c73e31aa40e6ab9cd2d2414406bbb114680bb274` | S2L2-T25OA.b7, transport-owned checked stream for the Atlas storage hop (rounds b5 and b6 changed no file) | OpenAI GPT-6.1 Sol through Codex |
+| `5e0c5fc73de179236c2334f3a6a3c01e5f8dff51` | `f95a3dbc9adbb6748c7301c527f6d07e3e5c7094` | S2L2-T25OA.b7 records: the lead full-suite command and seed | lead 2 (records only) |
+| `132790ea7127e080b335eadda254de15d538957c` | `1b602971f8eb742c6b08bef97526af3ddc1b20a2` | S2L2-T29N19.b2, benchmark capture route, round 1 | OpenAI GPT-6.1 Sol through Codex |
+| `2389d0cf122e7b1cd708fc47aa9885878dffffdd` | `d8fcbf7b5e9291e1493347c9c5f0a148bde33f13` | S2L2-T29N19.b3, three blocker fixes | OpenAI GPT-6.1 Sol through Codex |
+| `4256b813502200373c278b7a1241df575f9540ed` | `29a80e6303e2e2810f3078e85a2d92922aef8552` | S2L2-T29N19.b4, candidate proof records | OpenAI GPT-6.1 Sol through Codex |
+| `203e15f728ce8e8ea98f0bbbc59e88b9c370efa0` | `f538704b80b6b690ffde016c30a33989642b802b` | S2L2-T29N19.b5, a refused capture keeps the later lines | OpenAI GPT-6.1 Sol through Codex |
+
+| Read | Maker | Candidate | Verdict | Counted |
+|---|---|---|---|---|
+| S2-SUITELIM.b2.rv1x | OpenAI GPT-6 Astra through Codex (banner verified) | `ef57411d`, the whole candidate from `65c174e5` | REJECTED only on B1, a records finding (OI-46 limits stated as current); runner change, kill path, timing correction and pin evidence otherwise satisfy the checks; echo exact | yes: a records-only finding never rejects, and its exact fixes B1, N1 and N2 are applied verbatim in `65995f13` |
+| S2-SUITELIM.b2.rv2k | Moonshot Kimi K3.1 Pro | `ef57411d` | supplemental | no: not counted by the lead's ruling on its echo |
+| S2L2-T25OA.r1 | MiniMax M3 through Factory Droid | `c73e31aa` (b7) | APPROVED; echo exact; item 9 SOUND | yes, approval 1 of b7 |
+| S2L2-T25OA.r4 | Moonshot Kimi K3.1 Pro through Abacus (banner `KIMI_K3_1_PRO` verified) | `c73e31aa` (b7) | APPROVED; echo check exit 0, echoed 2, flagged 0; one non-blocking finding (the full-suite record lacked its command and seed), answered by `f95a3dbc` | yes, approval 2 of b7 |
+| S2L2-T25OA.r3 | — | `c73e31aa` | — | no: void, replaced by r4 |
+| S2L2-T29N19.r11 | MiniMax M3 through Factory Droid | `29a80e63` (b4) | APPROVED | yes, approval 1 of b4 |
+| S2L2-T29N19.r12 | DeepSeek V4.1 Flash through Factory Droid | `29a80e63` (b4), blind, the same packet | APPROVED | yes, approval 2 of b4, in place of the void r15 |
+| S2L2-T29N19.r16 | MiniMax M3 through Factory Droid | delta `29a80e63..f538704b` (b5) | APPROVED; echo check echoed 2, flagged 0, first and last lines missing 0 | yes, for the bytes of b5 |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Approval cover per member | Every member's counted reads are of makers other than its builders and the joiner (Anthropic): S2-SUITELIM.b2 was built by xAI and read by OpenAI; S2L2-T25OA b7 was built by OpenAI and read by MiniMax and Moonshot; S2L2-T29N19 b4 and b5 were built by OpenAI and read by MiniMax and DeepSeek. Each member keeps its own counted reads; this train adds none. | lead |
+| 2026-12-05 | Lead full suites | S2L2-T25OA b7: the lead's full custodian suite on `c73e31aa`, exit 0, 22493 passed (command and seed in the b7 records fix above). S2L2-T29N19 b5: the lead's full custodian suite on `f538704b`, exit 0, 22474 passed, no FAILED or ERROR line. S2-SUITELIM.b2: no whole test with a fresh seed on its own candidate is on record; the lead's whole test of this train's merge result, owed before merge, covers its code. | lead |
+| 2026-12-05 | Reader note of S2L2-T29N19.r16 | Informational, not blocking: a later handler that uses `break` in the same loop could overwrite the recorded failure. No change in this train. | lead |
+| 2026-12-05 | Train join identity | `train/s2-76` is based on main `9897aad1`; the twelve picks carry the `-x` trailer and keep their source file lists. Per file, the added and removed lines (`-U0`) of each pick equal its source's, and per member the net change of each file over its picks equals its approved range (join proof `join_proof.TRAIN-S2-76.sh`). The patch identity (`git patch-id --stable`) of nine picks equals the source's; for the picks of `8cf01a70`, `c73e31aa` and `1b602971` it differs only by context lines. | lead |
+| 2026-12-05 | Forced resolutions | Main had appended train S2-75's sections to the ends of `PROGRESS.md` and `OPEN_ITEMS.md` since the members' bases. Four records files met an end-of-file conflict: `PROGRESS.md` in the picks of `8cf01a70`, `c73e31aa` and `1b602971`, and `OPEN_ITEMS.md` (OI-469) in the pick of `1b602971`. Each was resolved by keeping main's file whole and appending the member's own added lines after it, byte for byte, as the lead ruled; the one mid-file line of `1b602971` in `OPEN_ITEMS.md` merged without conflict. No code or test file needed a resolution. | lead |
+| 2026-12-05 | Open item numbers | The members add OI-469 and OI-476 (S2L2-T29N19). Neither is defined on main `9897aad1` (highest OI-480) or on the open slice S2 train branches. This records commit adds no open item. | lead |
+| 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact merge result of this train is owed before merge (rule 33); it is not part of this records commit. | lead |
+| 2026-12-05 | Box status | No box is ticked by this train. S2-T25 box 1 and S2-T29 box 19 stay open until their own closing steps; `TASKS.md` is unchanged. | lead |

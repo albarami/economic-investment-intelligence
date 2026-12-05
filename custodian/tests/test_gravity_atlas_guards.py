@@ -64,12 +64,16 @@ CONFIG_PLANTS = [
 
 def set_field(raw, path, value, source):
     if path.startswith("member."):
-        raw = (
-            raw["members"][0]
-            if source == "gravity"
-            else raw["downloads"][0]["members"][0]
-        )
+        raw = raw["members"][0] if source == "gravity" else raw["downloads"][5]
         path = path.removeprefix("member.")
+    if source == "atlas":
+        path = (
+            path.replace("bound_origin", "byte_bound_origin").replace(
+                "sha256", "observed_sha256"
+            )
+            if path in {"bound_origin", "sha256"}
+            else path
+        )
     parts = path.split(".")
     for part in parts[:-1]:
         raw = raw[int(part)] if isinstance(raw, list) else raw[part]
@@ -82,10 +86,13 @@ def set_field(raw, path, value, source):
         (source, field, value, reason)
         for source in ("gravity", "atlas")
         for field, value, reason in CONFIG_PLANTS
-        if source != "gravity" or field != "country_width"
+        if (source != "gravity" or field != "country_width")
+        and (source != "atlas" or field != "member.year")
     ],
 )
 def test_config_plants(source, field, value, reason):
+    if source == "atlas" and reason == "member_checksum":
+        reason = "file_checksum"
     m = modules(source)
     raw = m.fixture.configuration()
     set_field(raw, field, value, source)
@@ -139,15 +146,15 @@ SPECIAL = [
     ("atlas", "finished_only", 1, "configuration_type"),
     ("atlas", "finished_only", False, "rebuild_refused"),
     ("atlas", "product_width", 0, "code_width"),
-    ("atlas", "downloads.0.grain", "wrong", "rebuild_refused"),
-    ("atlas", "downloads.0.members", "wrong", "configuration_type"),
-    ("atlas", "downloads.0.member_count", [0, 2], "member_count"),
-    ("atlas", "downloads.0.publisher_sha256", "wrong", "archive_checksum"),
+    ("atlas", "downloads.0.kind", "wrong", "member_kind"),
+    ("atlas", "downloads.0.grains", "wrong", "configuration_type"),
+    ("atlas", "downloads.0.rows", [False, 2], "configuration_count"),
+    ("atlas", "downloads.0.md5", "wrong", "file_checksum"),
     (
         "atlas",
         "downloads.0.url",
         "https://www.data.gov.qa/invented-unreviewed",
-        "blocked_host",
+        "first_read_identity_mismatch",
     ),
 ]
 
@@ -265,16 +272,25 @@ def test_fetch_plants(source, case, reason, tmp_path):
             config = replace(
                 config,
                 downloads=tuple(
-                    replace(d, publisher_sha256="a" * 64) for d in config.downloads
+                    replace(d, observed_sha256="a" * 64) for d in config.downloads
+                ),
+                first_read_files=tuple(
+                    replace(d, observed_sha256="a" * 64)
+                    for d in config.first_read_files
                 ),
             )
+            reason = "file_checksum"
     if case in {"version", "licence", "bounds"}:
         config = replace(
             config,
             **{
                 "version": {"source_version": ""},
                 "licence": {"licence_words": ""},
-                "bounds": {"bound_origin": "pending"},
+                "bounds": {
+                    "bound_origin"
+                    if source == "gravity"
+                    else "row_bound_origin": "pending"
+                },
             }[case],
         )
     with pytest.raises(
@@ -351,6 +367,8 @@ def test_reader_file_plants(source, case, reason, tmp_path):
     import json
 
     m = modules(source)
+    if source == "atlas" and case == "archive":
+        reason = "file_hash"
     result = acquire(source, tmp_path)
     selected = result.digest
     directory = tmp_path / m.config.SOURCE_ID
@@ -365,7 +383,9 @@ def test_reader_file_plants(source, case, reason, tmp_path):
     elif case == "structure":
         selected = rewrite(tmp_path, source, selected, lambda item: item.pop("receipt"))
     elif case == "archive":
-        next(directory.glob("*.zip")).write_bytes(b"invented corrupt archive")
+        next(directory.glob("*.zip" if source == "gravity" else "*.csv")).write_bytes(
+            b"invented corrupt archive"
+        )
     else:
         digest = next(iter(manifest["outputs"].values()))["sha256"]
         (directory / (digest + ".jsonl")).write_text("{}\n")
@@ -383,7 +403,7 @@ def parse_fixture(source, grain, tmp_path, change=None, config_change=None):
         if source == "gravity"
         else [deepcopy(m.fixture.CPY_MEMBERS), deepcopy(m.fixture.CPP_MEMBERS)]
     )
-    members = config.members if source == "gravity" else config.downloads[grain].members
+    members = config.members if source == "gravity" else atlas_members(config, grain)
     if change:
         change(member_sets[grain], members)
     if config_change:
@@ -394,17 +414,53 @@ def parse_fixture(source, grain, tmp_path, change=None, config_change=None):
         path = tmp_path / "invented.zip"
         path.write_bytes(m.fixture.archive(member_sets[0]))
         return parser.parse_archive(path, config, tmp_path / "out")
-    paths = {}
-    for download, content, zipper in zip(
-        config.downloads,
-        member_sets,
-        (m.fixture.cpy_archive, m.fixture.cpp_archive),
-        strict=True,
-    ):
-        path = tmp_path / (download.grain + ".zip")
-        path.write_bytes(zipper(content))
-        paths[download.grain] = path
-    return parser.parse_archives(paths, config, tmp_path / "out")
+    return atlas_parse_fixture(tmp_path, config, member_sets, grain)
+
+
+def atlas_members(config, grain):
+    """Logical fixture labels over one shared dictionary and a split grain."""
+    label = "cpy" if grain == 0 else "cpp"
+    return (
+        replace(config.downloads[5], name=f"invented-{label}-country.csv"),
+        replace(config.downloads[6], name=f"invented-{label}-product.csv"),
+        replace(config.downloads[grain], name=f"invented-{label}.csv"),
+    )
+
+
+def atlas_replace_members(config, grain, members):
+    downloads = list(config.downloads)
+    for index, member in zip((5, 6, grain), members, strict=True):
+        downloads[index] = replace(member, name=downloads[index].name)
+    return replace(config, downloads=tuple(downloads))
+
+
+def atlas_parse_fixture(tmp_path, config, member_sets, grain):
+    from hashlib import md5, sha256
+
+    from custodian.tests.fixtures.atlas.invented import plain_bodies, write_files
+
+    from eii_custodian.publicdata.atlas.parse import parse_files
+
+    expected = atlas_members(config, grain)
+    if any(member.name not in member_sets[grain] for member in expected):
+        return parse_files({}, config, tmp_path / "out")
+    bodies = plain_bodies(*member_sets)
+    original = plain_bodies()
+    downloads = []
+    paths = write_files(tmp_path, bodies)
+    for download in config.downloads:
+        body = bodies[download.name]
+        if body != original[download.name]:
+            download = replace(
+                download,
+                bytes=len(body),
+                md5=md5(body).hexdigest(),
+                observed_sha256=sha256(body).hexdigest(),
+            )
+        downloads.append(download)
+    return parse_files(
+        paths, replace(config, downloads=tuple(downloads)), tmp_path / "out"
+    )
 
 
 GRAINS = [("gravity", 0), ("atlas", 0), ("atlas", 1)]
@@ -430,6 +486,11 @@ GRAINS = [("gravity", 0), ("atlas", 0), ("atlas", 1)]
     ],
 )
 def test_parse_plants(source, grain, case, reason, tmp_path):
+    if source == "atlas":
+        reason = {
+            "inventory": "finished_grain",
+            "member_checksum": "file_checksum",
+        }.get(case, reason)
     m = modules(source)
 
     def change(content, members):
@@ -459,12 +520,18 @@ def test_parse_plants(source, grain, case, reason, tmp_path):
         if case == "missing_final":
             return replace(config, period_first=2090)
         if case == "member_checksum":
-            updated = (replace(members[0], sha256="a" * 64), *members[1:])
+            updated = (
+                replace(
+                    members[0],
+                    **{
+                        "sha256" if source == "gravity" else "observed_sha256": "a" * 64
+                    },
+                ),
+                *members[1:],
+            )
             if source == "gravity":
                 return replace(config, members=updated)
-            downloads = list(config.downloads)
-            downloads[grain] = replace(downloads[grain], members=updated)
-            return replace(config, downloads=tuple(downloads))
+            return atlas_replace_members(config, grain, updated)
         return config
 
     with pytest.raises(
@@ -474,9 +541,21 @@ def test_parse_plants(source, grain, case, reason, tmp_path):
     assert not list(tmp_path.rglob("*.manifest.json"))
 
 
-@pytest.mark.parametrize("source,grain", GRAINS)
 @pytest.mark.parametrize(
-    "bound", ["archive", "member_bytes", "member_count", "dictionary", "trade", "raw"]
+    "source,grain,bound",
+    [
+        (source, grain, bound)
+        for source, grain in GRAINS
+        for bound in [
+            "archive",
+            "member_bytes",
+            "member_count",
+            "dictionary",
+            "trade",
+            "raw",
+        ]
+        if source == "gravity" or bound in {"dictionary", "trade", "raw"}
+    ],
 )
 @pytest.mark.parametrize("edge", ["low", "high", "below", "above"])
 def test_numeric_edges(source, grain, bound, edge, tmp_path):
@@ -499,13 +578,23 @@ def test_numeric_edges(source, grain, bound, edge, tmp_path):
         }[edge]
 
     def update(config, members, content):
+        if source == "atlas":
+            if bound == "raw":
+                name = modules("atlas").config.FINISHED[grain]
+                return replace(
+                    config,
+                    grain_rows={
+                        **config.grain_rows,
+                        name: span(config.grain_rows[name][0]),
+                    },
+                )
+            updated = list(members)
+            index = -1 if bound == "trade" else 0
+            updated[index] = replace(updated[index], rows=span(updated[index].rows[0]))
+            return atlas_replace_members(config, grain, updated)
         target = config if source == "gravity" else config.downloads[grain]
         if bound == "archive":
-            zipper = (
-                m.fixture.archive
-                if source == "gravity"
-                else (m.fixture.cpy_archive, m.fixture.cpp_archive)[grain]
-            )
+            zipper = m.fixture.archive  # Atlas bounds were handled above.
             target = replace(target, archive_bytes=span(len(zipper(content))))
         elif bound == "member_count":
             target = replace(target, member_count=span(len(members)))
@@ -534,7 +623,7 @@ def test_numeric_edges(source, grain, bound, edge, tmp_path):
     if edge in {"low", "high"}:
         parse_fixture(source, grain, tmp_path, config_change=update)
     else:
-        if bound == "raw" and edge == "above":
+        if source == "gravity" and bound == "raw" and edge == "above":
             expected = "trade_count"
         with pytest.raises(
             getattr(m.config, source.capitalize() + "Error"),
@@ -579,15 +668,13 @@ def test_atlas_product_plants(grain, case, reason, tmp_path):
         updated[1] = replace(
             updated[1], rows=(2, 2) if case.endswith("low") else (0, 0)
         )
-        downloads = list(config.downloads)
-        downloads[grain] = replace(downloads[grain], members=tuple(updated))
-        return replace(config, downloads=tuple(downloads))
+        return atlas_replace_members(config, grain, tuple(updated))
 
     with pytest.raises(m.config.AtlasError, match=r"^" + reason + "$"):
         parse_fixture("atlas", grain, tmp_path, change, update)
 
 
-@pytest.mark.parametrize("source", ["gravity", "atlas"])
+@pytest.mark.parametrize("source", ["gravity"])
 def test_archive_integrity(source, tmp_path):
     m = modules(source)
 
@@ -604,7 +691,7 @@ def test_archive_integrity(source, tmp_path):
     assert not list(tmp_path.rglob("*.manifest.json"))
 
 
-@pytest.mark.parametrize("source", ["gravity", "atlas"])
+@pytest.mark.parametrize("source", ["gravity"])
 @pytest.mark.parametrize("case", ["running", "final", "consistency"])
 def test_member_stream_size_plants(source, case, tmp_path, monkeypatch):
     from io import BytesIO
@@ -638,16 +725,10 @@ def test_additional_configuration_inventory(source):
         with pytest.raises(error, match=r"^inventory$"):
             m.config.Config.from_mapping(raw)
     else:
-        for index, reason in (
-            (0, "dictionaries"),
-            (1, "dictionaries"),
-            (2, "finished_grain"),
-        ):
+        for index in (5, 6):
             raw = m.fixture.configuration()
-            download = raw["downloads"][0]
-            download["members"].pop(index)
-            download["member_count"] = [2, 2]
-            with pytest.raises(error, match=r"^" + reason + "$"):
+            raw["downloads"][index]["grains"] = [m.config.FINISHED[0]]
+            with pytest.raises(error, match=r"^dictionaries$"):
                 m.config.Config.from_mapping(raw)
         raw = m.fixture.configuration()
         raw["downloads"][1]["url"] = raw["downloads"][0]["url"]
@@ -670,6 +751,15 @@ def test_reader_archive_plants(source, case, tmp_path):
         else "archive_hash"
     )
 
+    if source == "atlas":
+        reason = (
+            "file_md5"
+            if case == "publisher_checksum"
+            else "source_chain"
+            if case == "final_host"
+            else "file_hash"
+        )
+
     def tamper(manifest):
         if case == "receipt_hash":
             manifest["receipt"]["sha256"] = "a" * 64
@@ -682,11 +772,11 @@ def test_reader_archive_plants(source, case, tmp_path):
                 manifest["archive_host"] = "unreviewed.invalid"
                 manifest["receipt"]["fetch_host"] = "unreviewed.invalid"
         else:
-            item = manifest["archives"][m.config.FINISHED[0]]
+            item = manifest["files"]["invented-cpy.csv"]
             if case == "hash_format":
                 item["sha256"] = "wrong"
             elif case == "publisher_checksum":
-                manifest["config"]["downloads"][0]["publisher_sha256"] = "a" * 64
+                item["md5"] = "a" * 32
             else:
                 item["host"] = "unreviewed.invalid"
 
@@ -697,23 +787,23 @@ def test_reader_archive_plants(source, case, tmp_path):
         m.contracts.read_selected(tmp_path, selected)
 
 
-@pytest.mark.parametrize("grain", [0, 1])
+@pytest.mark.parametrize("grain", range(7))
 @pytest.mark.parametrize(
     "case,reason",
-    [("bytes", "archive_bytes"), ("host", "source_chain"), ("hash", "archive_hash")],
+    [("bytes", "file_bytes"), ("host", "source_chain"), ("hash", "file_hash")],
 )
 def test_atlas_each_archive_reader(grain, case, reason, tmp_path):
     m = modules("atlas")
     result = acquire("atlas", tmp_path)
 
     def tamper(manifest):
-        item = manifest["archives"][m.config.FINISHED[grain]]
+        item = manifest["files"][manifest["config"]["downloads"][grain]["name"]]
         if case == "bytes":
             item["bytes"] += 1
         elif case == "host":
             item["host"] = "unreviewed.invalid"
         else:
-            (tmp_path / m.config.SOURCE_ID / (item["sha256"] + ".zip")).write_bytes(
+            (tmp_path / m.config.SOURCE_ID / (item["sha256"] + ".csv")).write_bytes(
                 b"wrong"
             )
 
@@ -724,7 +814,7 @@ def test_atlas_each_archive_reader(grain, case, reason, tmp_path):
 
 @pytest.mark.parametrize(
     "field,value,reason",
-    [("finished_only", False, "rebuild_refused"), ("archives", {}, "archive_hash")],
+    [("finished_only", False, "rebuild_refused"), ("files", {}, "file_hash")],
 )
 def test_atlas_reader_structure(field, value, reason, tmp_path):
     m = modules("atlas")
@@ -754,7 +844,8 @@ def test_atlas_entry_additional(case, reason, tmp_path):
     if case == "finished":
         config = replace(config, finished_only=False)
     elif case == "order":
-        config = replace(config, downloads=tuple(reversed(config.downloads)))
+        config = replace(config, downloads=config.downloads[:-1])
+        reason = "download_order"
     else:
         entry = replace(entry, url=m.fixture.CPP_URL)
     with pytest.raises(m.config.AtlasError, match=r"^" + reason + "$"):
@@ -794,18 +885,18 @@ def test_atlas_internal_contracts(case, tmp_path):
     m = modules("atlas")
     parser = importlib.import_module("eii_custodian.publicdata.atlas.parse")
     config = m.config.Config.from_mapping(m.fixture.configuration())
-    path = tmp_path / "invented.zip"
-    path.write_bytes(m.fixture.cpy_archive())
+    path = tmp_path / "invented.csv"
+    path.write_bytes(m.fixture.plain_bodies()["invented-cpy.csv"])
     if case == "output":
         with pytest.raises(m.config.AtlasError, match=r"^output_hash$"):
             m.contracts._lines(tmp_path, "wrong")
     elif case == "finished":
         with pytest.raises(m.config.AtlasError, match=r"^rebuild_refused$"):
-            parser.parse_archives({}, replace(config, finished_only=False), tmp_path)
+            parser.parse_files({}, replace(config, finished_only=False), tmp_path)
     else:
         download = config.downloads[0]
         if case == "grain":
-            download = replace(download, grain="wrong")
+            download = replace(download, kind="wrong")
         else:
             config = replace(
                 config, measures=(replace(config.measures[0], name="wrong"),)
@@ -816,7 +907,7 @@ def test_atlas_internal_contracts(case, tmp_path):
             + ("rebuild_refused" if case == "grain" else "measure_fields")
             + "$",
         ):
-            parser._parse_one(path, download, config, tmp_path)
+            parser._parse_grain({}, config, download.kind, tmp_path)
 
 
 @pytest.mark.parametrize("edge", ["low", "high", "below", "above"])
@@ -852,7 +943,7 @@ def test_earlier_guards_cover_redundant_sites(source, tmp_path):
         m.contracts.read_selected(tmp_path, selected)
 
 
-@pytest.mark.parametrize("source", ["gravity", "atlas"])
+@pytest.mark.parametrize("source", ["gravity"])
 def test_duplicate_zip_inventory(source, tmp_path):
     from io import BytesIO
     from zipfile import ZipFile
@@ -944,7 +1035,7 @@ def test_gravity_flag_paths():
         parser._flag("wrong", config)
 
 
-@pytest.mark.parametrize("source", ["gravity", "atlas"])
+@pytest.mark.parametrize("source", ["gravity"])
 @pytest.mark.parametrize("edge", ["low", "high", "below", "above"])
 def test_config_member_count_edges(source, edge):
     m = modules(source)
@@ -972,9 +1063,7 @@ def test_atlas_product_count_edges(grain, edge, tmp_path):
     def update(config, members, content):
         updated = list(members)
         updated[1] = replace(updated[1], rows=(1, 2) if edge == "low" else (0, 1))
-        downloads = list(config.downloads)
-        downloads[grain] = replace(downloads[grain], members=tuple(updated))
-        return replace(config, downloads=tuple(downloads))
+        return atlas_replace_members(config, grain, tuple(updated))
 
     parse_fixture("atlas", grain, tmp_path, config_change=update)
 

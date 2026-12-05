@@ -101,7 +101,7 @@ class RunnerUsage(unittest.TestCase):
         )
         self.assertEqual(tuple(names), expected)
         expected_python = (
-            ("python-guards", ("scripts/tests",), 3600),
+            ("python-guards", ("scripts/tests",), 7200),
             ("python-core", ("core/tests",), 600),
             (
                 "python-custodian-1",
@@ -112,7 +112,7 @@ class RunnerUsage(unittest.TestCase):
                     "--custodian-part",
                     "1",
                 ),
-                1800,
+                3600,
             ),
             (
                 "python-custodian-2",
@@ -123,7 +123,7 @@ class RunnerUsage(unittest.TestCase):
                     "--custodian-part",
                     "2",
                 ),
-                1800,
+                3600,
             ),
             (
                 "python-custodian-3",
@@ -134,7 +134,7 @@ class RunnerUsage(unittest.TestCase):
                     "--custodian-part",
                     "3",
                 ),
-                1800,
+                3600,
             ),
             (
                 "python-custodian-4",
@@ -145,7 +145,7 @@ class RunnerUsage(unittest.TestCase):
                     "--custodian-part",
                     "4",
                 ),
-                1800,
+                3600,
             ),
             (
                 "python-custodian-5",
@@ -156,7 +156,7 @@ class RunnerUsage(unittest.TestCase):
                     "--custodian-part",
                     "5",
                 ),
-                1800,
+                3600,
             ),
             *(
                 (
@@ -184,23 +184,23 @@ class RunnerUsage(unittest.TestCase):
 
     def test_web_checks_limit_on_a_hosted_runner(self) -> None:
         rows: tuple[tuple[dict[str, str], int], ...] = (
-            ({}, 1800),
+            ({}, 1942),
             (
                 {
                     "GITHUB_ACTIONS": "true",
                     "RUNNER_ENVIRONMENT": "github-hosted",
                 },
-                1800,
+                1942,
             ),
-            ({"GITHUB_ACTIONS": "true"}, 1800),
-            ({"RUNNER_ENVIRONMENT": "github-hosted"}, 1800),
+            ({"GITHUB_ACTIONS": "true"}, 1942),
+            ({"RUNNER_ENVIRONMENT": "github-hosted"}, 1942),
             (
                 {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "github-hosted"},
-                1800,
+                1942,
             ),
             (
                 {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"},
-                1800,
+                1942,
             ),
         )
         for environ, expected in rows:
@@ -208,7 +208,7 @@ class RunnerUsage(unittest.TestCase):
                 with patch.dict(os.environ, environ, clear=True):
                     for suite in run_tests.SUITES:
                         if suite.name == "web-checks":
-                            self.assertEqual(suite.timeout, 1800)
+                            self.assertEqual(suite.timeout, 1942)
                             self.assertEqual(
                                 run_tests.suite_timeout(suite, os.environ), expected
                             )
@@ -221,8 +221,9 @@ class RunnerUsage(unittest.TestCase):
                             )
 
     def test_custodian_limit_on_a_hosted_runner(self) -> None:
-        # Decision 0101: 2,400 s on a GitHub-hosted runner, 1,800 s everywhere
-        # else; only both hosted variables with their exact values select it.
+        # Decision 0156: 3,600 s off a hosted runner. Decision 0101 item 1 stays:
+        # 2,400 s on a GitHub-hosted runner, and only both hosted variables
+        # with their exact values select it.
         parts = [
             suite
             for suite in run_tests.SUITES
@@ -230,12 +231,12 @@ class RunnerUsage(unittest.TestCase):
         ]
         self.assertEqual(len(parts), 5)
         rows: tuple[tuple[dict[str, str], int], ...] = (
-            ({}, 1800),
+            ({}, 3600),
             ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}, 2400),
-            ({"GITHUB_ACTIONS": "true"}, 1800),
-            ({"RUNNER_ENVIRONMENT": "github-hosted"}, 1800),
-            ({"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "github-hosted"}, 1800),
-            ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}, 1800),
+            ({"GITHUB_ACTIONS": "true"}, 3600),
+            ({"RUNNER_ENVIRONMENT": "github-hosted"}, 3600),
+            ({"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "github-hosted"}, 3600),
+            ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "self-hosted"}, 3600),
         )
         for environ, expected in rows:
             with self.subTest(environ=environ):

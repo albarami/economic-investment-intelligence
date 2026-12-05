@@ -616,10 +616,16 @@ reading of 2026-11-21 records the data-downloads sentences as the terms,
 quoted in section 4, and the Dataverse API licence value "CC0 1.0"
 separately. Scope and access observations are in the registry basis note.
 Each download's specific citation requirement remains to be recorded. The row
-names two finished downloads, country-product-year and
-country-partner-product-year, and refuses a rebuild input. The publishing file vintage and native finished-measure schema remain pending.
+names two finished grains, country-product-year and
+country-partner-product-year, and refuses a rebuild input. The reader binds
+seven plain files: one country-product file, four partner-grain split files,
+and the country and product dictionaries serving both grains. The publishing file vintage and native finished-measure schema remain pending.
 PUB-03 admits `dataverse.harvard.edu` for the exact reviewed first-read addresses
 and `dvn-cloud-iqss.s3.amazonaws.com` for their single HTTPS storage redirect only.
+The normal build reads each Atlas file through one reviewed hop to the configured
+storage host, bounded at the reader, with no signed address kept. The sole opener
+lives in `fetch/transport.py` (`open_checked_stream`); `atlas/storage_stream.py`
+supplies the Atlas redirect and bounded-response policies.
 The pending-only first read admits publisher-declared byte counts and MD5
 identities, measures plain CSV files offline and records only the redirect host.
 After every file passes, it keeps verified bytes, ordinary acquisition receipts
@@ -635,8 +641,15 @@ from the lead's publisher metadata reading of 2026-11-29. Per-file observed
 SHA-256, retrieval date and header rows record observations of the held copies,
 not publisher values; the publisher's MD5 and byte size remain separate.
 Row bounds stay pending because the publisher's metadata gives no row count
-for these plain CSV files. `source_version` and confirmation stay with
-decision 0064 item 22 (OI-309).
+for these plain CSV files. Under accepted decision 0152 option A items 3 and 6,
+`byte_bound_origin: source_evidence` identifies the publisher's exact byte
+sizes; `row_bound_origin: pending` keeps row bounds inactive. Only the lead
+counts a verified file, after byte and MD5 verification, and records the exact
+inclusive pair with origin `lead_counted`, its observed SHA-256 and count date.
+The grain bounds sum the data files in each grain, and `raw_rows` sums both
+grains; dictionaries are counted separately. These lead counts are never
+publisher row counts and never populate the registry's row-count bounds.
+`source_version` and confirmation stay with decision 0064 item 22 (OI-309).
 
 #### Comtrade first-read source host (S2-T23)
 
@@ -1488,12 +1501,19 @@ lead work. No invented response proves those live acceptance criteria.
 #### Gravity and Atlas archive receipt (S2-T25)
 
 Each source has its own closed configuration and its own reviewed-address
-binding. Gravity binds one finished archive. Atlas binds the two finished
-downloads in order and refuses a rebuild member or a third grain. Inclusive
+binding. Gravity binds one finished archive. Inclusive
 bounds for the compressed file, each expanded member, the inventory count, the
 dictionaries and the raw rows are required before a confirmed configuration can
 activate. A missing bound is a closed-schema failure. Pending rows keep zero
-bounds and `bound_origin: pending`, which cannot activate a download. Digit
+bounds and `bound_origin: pending`, which cannot activate a download. Atlas instead binds each reviewed plain file's exact publisher byte size,
+publisher MD5 and observed SHA-256, with no archive. Its `files` manifest map
+is keyed by name. The country-product file supplies the primary receipt;
+every other file has its own receipt with its reviewed URL and final host.
+Byte-size mismatches on either side, wrong MD5, ZIP signatures in the body,
+missing split files and row-bound mismatches refuse. Pending Atlas row bounds
+and mappings do not activate it; `lead_counted` carries the verified file's
+observed hash and count date, separately from the publisher byte evidence
+(decision 0152 option A items 1 to 6). Digit
 limits in the configuration notes are an ASSUMPTION from invented fixtures.
 Completion is published last. An interrupted write leaves the previous complete
 manifest readable. Registration, a sign-in, a robot check or a paid tier

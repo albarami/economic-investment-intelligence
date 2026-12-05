@@ -167,8 +167,9 @@ def test_atlas_interrupt_keeps_the_complete_manifest(
     manifest = read_selected(fixture_cache, digest).manifest
     directory = fixture_cache / "atlas_complexity"
     expected = [
-        directory / f"{manifest['archives'][grain]['sha256']}.zip"
-        for grain in ("country_product_year", "country_partner_product_year")
+        directory / f"{item['sha256']}.csv"
+        for download in manifest["config"]["downloads"]
+        for item in [manifest["files"][download["name"]]]
     ]
     expected.extend(
         directory / f"{manifest['outputs'][table]['sha256']}.jsonl"
@@ -176,7 +177,7 @@ def test_atlas_interrupt_keeps_the_complete_manifest(
     )
     expected.append(directory / f"{digest}.manifest.json")
     original = fetch._publish
-    for boundary in range(1, 10):
+    for boundary in range(1, 15):
         seen = []
 
         def interrupted(source, destination, receipt, seen=seen, boundary=boundary):
@@ -190,7 +191,7 @@ def test_atlas_interrupt_keeps_the_complete_manifest(
             result = build(fixture_cache)
         assert len(seen) == boundary
         assert seen == expected[:boundary]
-        assert len(list((directory / "index").glob("*.json"))) == 9
+        assert len(list((directory / "index").glob("*.json"))) == 14
         assert result.failure is not None
         assert result.failure.check == "write_or_stream_failed"
         assert "invented-interruption" not in repr(result)
@@ -228,21 +229,21 @@ def test_atlas_hosts_and_binding(tmp_path: Path, monkeypatch) -> None:
         observed.append(reviewed_urls)
         return metadata(url)
 
-    def chunks(url, *, reviewed_urls):
+    def chunks(url, *, reviewed_urls, storage_host, publisher_bytes):
         observed.append(reviewed_urls)
+        assert storage_host == config.first_read_storage_host
+        assert publisher_bytes[url] == next(
+            item.bytes for item in config.downloads if item.url == url
+        )
         return stream(url)
 
     monkeypatch.setattr(build_public, "load_registry", lambda: (entry(),))
     monkeypatch.setattr(build_public, "load_atlas_config", lambda: config)
     monkeypatch.setattr(build_public, "open_https", byte)
-    monkeypatch.setattr(build_public, "open_https_stream", chunks)
+    monkeypatch.setattr(build_public, "open_atlas_storage_stream", chunks)
     assert build_public.run(tmp_path / "bind", {}, [], sleep=lambda _: None) == 1
     assert (
         "snapshot_selection_invalid"
         in (tmp_path / "bind" / "data/public_cache/build-log.json").read_text()
     )
-    assert observed == [
-        config.reviewed_urls,
-        config.reviewed_urls,
-        config.reviewed_urls,
-    ]
+    assert observed == [config.reviewed_urls] * (1 + len(config.downloads))

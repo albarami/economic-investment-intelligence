@@ -13,6 +13,7 @@ from earthdata_key import VARIABLE, earthdata_token
 from eii_custodian.publicdata.atlas.config import AtlasError
 from eii_custodian.publicdata.atlas.config import Config as AtlasConfig
 from eii_custodian.publicdata.atlas.config import load_config as load_atlas_config
+from eii_custodian.publicdata.atlas.storage_stream import open_atlas_storage_stream
 from eii_custodian.publicdata.baci.config import BaciError, Config, load_config
 from eii_custodian.publicdata.benchmarks.config import Policy as BenchmarkPolicy
 from eii_custodian.publicdata.benchmarks.config import load_policies
@@ -228,7 +229,12 @@ def run(
             groups.append(atlas_config.reviewed_urls)
             if atlas_bound is None:
                 atlas_bound = partial(
-                    open_https_stream, reviewed_urls=atlas_config.reviewed_urls
+                    open_atlas_storage_stream,
+                    reviewed_urls=atlas_config.reviewed_urls,
+                    storage_host=atlas_config.first_read_storage_host,
+                    publisher_bytes={
+                        item.url: item.bytes for item in atlas_config.downloads
+                    },
                 )
         if not tenders_only:
             try:

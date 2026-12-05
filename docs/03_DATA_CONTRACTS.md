@@ -597,6 +597,11 @@ that window, `YYYY-MM-DD/YYYY-MM-DD`. Public tables keep the source period: `YYY
 
 Writers are modules of `custodian/`; readers are modules of `product/` (`store` loads every table).
 
+The four Atlas dictionary keys list `member_sha256` to identify the plain file
+supplying the dictionary: its hash is constant for that source version and grain,
+and the dictionary code remains unique, as specified under
+**Gravity and Atlas columns and source chain (S2-T25)** and decision 0152 item 5.
+
 | Table | Class | Grain | Key | Written by | Read by (tools) |
 |---|---|---|---|---|---|
 | `grid_cell` | Frame | base cell | `cell` | `publicdata` | `make_area`, `area_evidence`, `compare_areas` |
@@ -693,10 +698,10 @@ Writers are modules of `custodian/`; readers are modules of `product/` (`store` 
 | `pub_gravity_country` | Public | source version × country | `source_version`, `country_code` | `publicdata` (publisher country mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_atlas_country_product_year` | Public | source version × HS revision × year × country × product × measure | `source_version`, `hs_revision`, `year`, `country_code`, `product_code`, `measure_key` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_atlas_country_partner_product_year` | Public | source version × HS revision × year × reporter × partner × product × measure | `source_version`, `hs_revision`, `year`, `reporter_code`, `partner_code`, `product_code`, `measure_key` | `publicdata` (finished download only; publisher country and product mappings pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_cpy_country` | Public | source version × country-product-year grain × country | `source_version`, `grain`, `country_code` | `publicdata` (the country dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_cpy_product` | Public | source version × country-product-year grain × HS revision × product | `source_version`, `grain`, `hs_revision`, `product_code` | `publicdata` (the product dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_cppy_country` | Public | source version × country-partner-product-year grain × country | `source_version`, `grain`, `country_code` | `publicdata` (the country dictionary of the finished country-partner-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
-| `pub_atlas_cppy_product` | Public | source version × country-partner-product-year grain × HS revision × product | `source_version`, `grain`, `hs_revision`, `product_code` | `publicdata` (the product dictionary of the finished country-partner-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_cpy_country` | Public | source version × country-product-year grain × country | `source_version`, `grain`, `country_code`, `member_sha256` | `publicdata` (the country dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_cpy_product` | Public | source version × country-product-year grain × HS revision × product | `source_version`, `grain`, `hs_revision`, `product_code`, `member_sha256` | `publicdata` (the product dictionary of the finished country-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_cppy_country` | Public | source version × country-partner-product-year grain × country | `source_version`, `grain`, `country_code`, `member_sha256` | `publicdata` (the country dictionary of the finished country-partner-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
+| `pub_atlas_cppy_product` | Public | source version × country-partner-product-year grain × HS revision × product | `source_version`, `grain`, `hs_revision`, `product_code`, `member_sha256` | `publicdata` (the product dictionary of the finished country-partner-product-year download; publisher mapping pending; no live source activated, decision 0040 items 3 and 4) | S2-T26 receives the separate series |
 | `pub_wdi_benchmark` | Public | source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis | `source_id`, `source_version`, `country_code`, `indicator_code`, `dimension_key`, `frequency`, `period`, `publisher_status`, `unit`, `currency`, `scale`, `price_basis` | `publicdata` (S2-T26 offline contract adapter, not a confirmed native publisher schema; mappings inactive) | source-geography Public context only; historical reads exclude publisher forecast and unclassified rows |
 | `pub_unctad_fdi_benchmark` | Public | source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis | `source_id`, `source_version`, `country_code`, `indicator_code`, `dimension_key`, `frequency`, `period`, `publisher_status`, `unit`, `currency`, `scale`, `price_basis` | `publicdata` (S2-T26 offline contract adapter, not a confirmed native publisher schema; mappings inactive) | source-geography Public context only; historical reads exclude publisher forecast and unclassified rows; no join or sum with announced projects |
 | `pub_weo_benchmark` | Public | source version × country × indicator × native dimension × frequency × period × publisher status × unit × currency × scale × price basis | `source_id`, `source_version`, `country_code`, `indicator_code`, `dimension_key`, `frequency`, `period`, `publisher_status`, `unit`, `currency`, `scale`, `price_basis` | `publicdata` (S2-T26 offline contract adapter, not a confirmed native publisher schema; mappings inactive) | source-geography Public context only; historical reads exclude publisher forecast and unclassified rows |
@@ -756,8 +761,9 @@ activated by these contracts (decision 0040 items 3 and 4).
 #### Gravity and Atlas table contracts (S2-T25)
 
 Selected manifests bind each archive's actual final host to that source's
-reviewed addresses. Gravity records `archive_host`; Atlas records `host` for
-each grain in `archives`. Readers reconstruct the receipt with the recorded
+reviewed addresses. Gravity records `archive_host`; Atlas records `host` and the reviewed `url`
+for each plain file in `files`, keyed by file name. Atlas binds the publisher's
+exact byte size and MD5 and the observed SHA-256 of each held copy. Readers reconstruct the receipt with the recorded
 final host and recheck every configured publisher checksum. The initial
 registry host still matches the initial download address.
 
@@ -767,10 +773,12 @@ keyed by `source_version`, `country_code`. `pub_atlas_country_product_year` is
 Public, keyed by `source_version`, `hs_revision`, `year`, `country_code`,
 `product_code`, `measure_key`. `pub_atlas_country_partner_product_year` is Public, keyed by
 `source_version`, `hs_revision`, `year`, `reporter_code`, `partner_code`,
-`product_code`, `measure_key`. Each finished Atlas download has its own country dictionary
+`product_code`, `measure_key`. Each finished Atlas grain has its own released country dictionary
 (`pub_atlas_cpy_country`, `pub_atlas_cppy_country`) and product dictionary
 (`pub_atlas_cpy_product`, `pub_atlas_cppy_product`), keyed with `grain` so the
-two files are not merged. Publisher country and product mappings stay
+two grains are not merged. Both grains read the same reviewed country and
+product files; the partner grain is the union of its reviewed split files.
+Publisher country and product mappings stay
 `pending`. These contracts do not activate a live source (decision 0040 items
 3 and 4). S2-T26 receives the separate series. Gravity inventory-only members are hashed and sized without CSV parsing, with their recorded row counts fixed by the pinned checksum; country keys admit the configured widths of three and five characters.
 
@@ -1091,7 +1099,11 @@ substitution among columns. A measure with no configured unit has no released ro
 
 Dictionary rows
 record `grain`, `source_name` or `source_description`, and products also record
-`product_code`. The fixture schema is not the publisher's schema.
+`product_code`. Every Atlas dictionary row also carries `member_sha256`.
+For Atlas, this column holds the observed SHA-256 of the plain file supplying
+the row: the dictionary file or the grain's own split file. Each plain file is
+its own member; this hash is never a publisher SHA-256. The fixture schema is
+not the publisher's schema.
 
 The lead's first read of 2026-11-29 measured Gravity distance limits of
 `total_digits: 5` and `fractional_digits: 0`, in km; each GDP measure allows
@@ -1111,11 +1123,14 @@ A narrower year selection records the excluded years; it does not fill them.
 
 `contracts.read_selected` verifies the selected manifest, every finished
 archive and every output hash, then reparses before returning typed tables.
+For Atlas it instead verifies every selected plain file's observed SHA-256,
+publisher byte size and MD5, final host and reviewed URL, reconstructs the
+receipt, and reparses the union before returning typed tables.
 `source_registry` uses `cepii_gravity` or `atlas_complexity`, kind
 `public_dataset`, publisher, page, licence, basis, retrieval date, selected
 manifest hash, false commit flag and attribution. Lineage binds to
 `eii_custodian.publicdata.gravity.parse.parse_archive@v1` or
-`eii_custodian.publicdata.atlas.parse.parse_archives@v1`. Input class is
+`eii_custodian.publicdata.atlas.parse.parse_files@v1`. Input class is
 `public`. Protected partition, measure, breakdown, family role and rules fields
 are null. No latest-file discovery is allowed. Gravity identity is recorded in
 its confirmed configuration; Atlas file selections remain pending the lead.

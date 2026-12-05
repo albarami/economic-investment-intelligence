@@ -8,8 +8,7 @@ from custodian.tests.fixtures.atlas.invented import (
     CPP_MEMBERS,
     CPY_MEMBERS,
     configuration,
-    cpp_archive,
-    cpy_archive,
+    parse_contents,
 )
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -159,19 +158,7 @@ EXPECTED_FIRST_READ_FILES = {
 def _parse(
     tmp_path: Path, cpy: dict[str, str], cpp: dict[str, str], raw: dict[str, object]
 ):
-    from eii_custodian.publicdata.atlas.config import Config
-    from eii_custodian.publicdata.atlas.parse import parse_archives
-
-    tmp_path.mkdir(parents=True, exist_ok=True)
-    cpy_path = tmp_path / "cpy.zip"
-    cpp_path = tmp_path / "cpp.zip"
-    cpy_path.write_bytes(cpy_archive(cpy))
-    cpp_path.write_bytes(cpp_archive(cpp))
-    return parse_archives(
-        {"country_product_year": cpy_path, "country_partner_product_year": cpp_path},
-        Config.from_mapping(raw),
-        tmp_path / "out",
-    )
+    return parse_contents(tmp_path, cpy, cpp, raw)
 
 
 def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
@@ -221,11 +208,13 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
     assert "guestbook" in pending.evidence
     assert "2026-11-21" in pending.attribution
     assert pending.year_selection == "pending"
-    assert all(item.url == "" for item in pending.downloads)
-    assert tuple(item.grain for item in pending.downloads) == (
+    assert all(item.url in pending.reviewed_urls for item in pending.downloads)
+    assert {item.kind for item in pending.downloads} == {
         "country_product_year",
         "country_partner_product_year",
-    )
+        "country",
+        "product",
+    }
     for key in ("finished_only", "downloads", "measures"):
         broken = deepcopy(raw)
         del broken[key]
@@ -235,12 +224,12 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
         Config.from_mapping({**raw, "finished_only": False})
     with pytest.raises(AtlasError, match="rebuild_refused"):
         changed = deepcopy(raw)
-        changed["downloads"][0]["members"][0]["kind"] = "rebuild"
+        changed["downloads"][0]["kind"] = "rebuild"
         Config.from_mapping(changed)
     with pytest.raises(AtlasError, match="configuration_fields"):
         Config.from_mapping({**raw, "concordance": "invented"})
     with pytest.raises(AtlasError, match="bounds_unconfirmed"):
-        Config.from_mapping({**raw, "bound_origin": "pending"})
+        Config.from_mapping({**raw, "row_bound_origin": "pending"})
 
 
 def test_atlas_selection_decimals_and_excluded_rows(tmp_path: Path) -> None:
@@ -281,12 +270,12 @@ def test_atlas_selection_decimals_and_excluded_rows(tmp_path: Path) -> None:
 
 def test_atlas_rejects_a_third_grain(tmp_path: Path) -> None:
     from eii_custodian.publicdata.atlas.config import AtlasError, Config
-    from eii_custodian.publicdata.atlas.parse import parse_archives
+    from eii_custodian.publicdata.atlas.parse import parse_files
 
     raw = configuration()
     with pytest.raises(AtlasError, match="finished_grain"):
-        parse_archives(
-            {"country_product_year": tmp_path / "missing.zip"},
+        parse_files(
+            {"country_product_year": tmp_path / "missing.csv"},
             Config.from_mapping(raw),
             tmp_path / "out",
         )
@@ -331,10 +320,10 @@ def _record_configuration():
             "licence_words": "Invented licence",
         }
     ]
-    raw["first_read_files"] = [
+    raw["first_read_files"] += [
         {
             "name": "invented.csv",
-            "role": "grain",
+            "role": "data_dictionary",
             "grain": "country_product_year",
             "url": "https://www.data.gov.qa/invented.csv",
             "bytes": 1,
@@ -353,7 +342,7 @@ def _refuse_record(group, key, value, reason):
 
     raw = _record_configuration()
     Config.from_mapping(raw)
-    raw[group][0][key] = value
+    raw[group][-1 if group == "first_read_files" else 0][key] = value
     with pytest.raises(AtlasError, match=f"^{reason}$"):
         Config.from_mapping(raw)
 
@@ -378,7 +367,8 @@ def test_dataset_identifier_segments():
     raw = _record_configuration()
     pid = "doi:10.0000/INVENTED/A"
     raw["first_read_datasets"][0]["pid"] = pid
-    raw["first_read_files"][0]["dataset"] = pid
+    for item in raw["first_read_files"]:
+        item["dataset"] = pid
     loaded = Config.from_mapping(raw)
     assert loaded.first_read_datasets[0].pid == pid
 
@@ -449,10 +439,10 @@ def test_record_dates_preserve_observations(day):
 
     raw = _record_configuration()
     stamp = day.isoformat()
-    raw["first_read_files"][0]["retrieved_on"] = stamp
+    raw["first_read_files"][-1]["retrieved_on"] = stamp
     raw["first_read_datasets"][0]["release_time"] = stamp + "T00:00:00Z"
     loaded = Config.from_mapping(raw)
-    assert loaded.first_read_files[0].retrieved_on == stamp
+    assert loaded.first_read_files[-1].retrieved_on == stamp
     assert loaded.first_read_datasets[0].release_time == stamp + "T00:00:00Z"
 
 
@@ -466,19 +456,23 @@ def _source_measures():
     ]
     contents = [dict(CPY_MEMBERS), dict(CPP_MEMBERS)]
     for index, content in enumerate(contents):
-        member = raw["downloads"][index]["members"][-1]
+        member = raw["downloads"][index]
         eligible = names if index == 0 else names[:2]
         old = member["header"][-1]
         member["header"][-1:] = eligible
         del member["columns"][old]
         member["columns"].update({name: name for name in eligible})
-        lines = content[member["name"]].splitlines()
+        name = "invented-cpy.csv" if index == 0 else "invented-cpp.csv"
+        lines = content[name].splitlines()
         lines[0] = ",".join(member["header"])
         for offset in range(1, len(lines)):
             fields = lines[offset].split(",")
             fields[-1:] = ["12.340", "56.780", "0.125"][: len(eligible)]
             lines[offset] = ",".join(fields)
-        content[member["name"]] = "\n".join(lines) + "\n"
+        content[name] = "\n".join(lines) + "\n"
+    for member in raw["downloads"][2:5]:
+        member["columns"] = dict(raw["downloads"][1]["columns"])
+        member["header"] = list(raw["downloads"][1]["header"])
     return raw, contents
 
 
@@ -584,7 +578,7 @@ def test_source_measure_header_refused(tmp_path, grain):
     from eii_custodian.publicdata.atlas.config import AtlasError
 
     raw, contents = _source_measures()
-    name = raw["downloads"][grain]["members"][-1]["name"]
+    name = "invented-cpy.csv" if grain == 0 else "invented-cpp.csv"
     contents[grain][name] = contents[grain][name].replace("import_value", "absent")
     with pytest.raises(AtlasError, match=r"^header$"):
         _parse(tmp_path, *contents, raw)
@@ -634,7 +628,7 @@ def test_source_measure_configured_header_required(grain):
     from eii_custodian.publicdata.atlas.config import AtlasError, Config
 
     raw, _ = _source_measures()
-    member = raw["downloads"][grain]["members"][-1]
+    member = raw["downloads"][grain]
     member["header"].remove("import_value")
     del member["columns"]["import_value"]
     with pytest.raises(AtlasError, match=r"^member_schema$"):
@@ -688,7 +682,7 @@ def test_source_measure_columns_cannot_be_substituted(mode):
     from eii_custodian.publicdata.atlas.config import AtlasError, Config
 
     raw, _ = _source_measures()
-    member = raw["downloads"][0]["members"][-1]
+    member = raw["downloads"][0]
     if mode == "alias":
         member["header"][member["header"].index("export_value")] = "alias"
         member["columns"]["alias"] = member["columns"].pop("export_value")
