@@ -59921,3 +59921,28 @@ Commands and real exits (UTC windows; full stdout retained under `.overnight/OUT
 
 | 2026-12-05 | Split from Train S2-80 | Train S2-80 (pull request 259, `1cc48dd7`) failed its whole test WT-S80B in python-custodian-1: 8 failures in `test_trade_publisher_readings.py` (r8b), caused by S2-T27TRIB.b1 alone (document 04 reviewed reference-page hosts still listed the bare host). Under rule 33 the train is split (L-3986): S2-T27TRIB leaves for its own fix round S2-T27TRIB.b2; the other four members and the decision 0157 item 6 alignment commit are rebuilt here from their source commits (the S2-T26WDI picks from the member's own commits, so no forced difference of that member remains). | lead |
 | 2026-12-05 | Decision 0157 item 6 | The lead commit after the picks aligns decision 0157 item 6 with decision 0156 on main (3,600 s per custodian part, 2,400 s hosted), as in Train S2-80 (L-3982); it is not a member pick. | lead |
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E32, box S2-T23#1
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `95e32e09`; pull request 261 holds entry E30 and branch `s2-t26n2-gate` holds entry E31 |
+| Basis | [Decision 0155](docs/decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) (option A-wide, the owner's choice of about 09:28, relayed by the observer's signed paper `observer-20261205-0928-OWNER-CHOSE-A-WIDE-T23-1-AND-VERSION-CONCURRENCE.md`, SHA-256 prefix `c7177149`; the paper's version concurrence is the signed interpretation of the version item) |
+| Scope | Records only. It appends entry E32 to the slice S2 gate record above, ticks the TASKS.md box S2-T23#1 with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E32
+
+| Entry | What ran | Result |
+|---|---|---|
+| E32 (box S2-T23#1: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded") | (1) Decision 0155 item 3 lists what stays in slice S2 with its evidence: publisher and licence words, dataset/page, retrieval date, hash and schema of the held read, count bounds as S2 holds them, the release-table contract, and the version. (2) Item 2 records the version as "not stated on the publisher's public page", with three hashed readings of the publisher's API page: the tracked reading of 2026-11-20 (`5ba69b23be24`), the first-read evidence digest (`03d65817464f`) and the held body retrieved 2026-12-04 (`87a106a072a5`); the held body was found by the holdings lookup, so no new request was made. (3) Reader S2-T23N1G.rv1 (codex gpt-6-astra) returned FACT 1: CONFIRMED and FACT 2: CONFIRMED for the two code facts of item 3 at `fde3aec9`, and **REJECTED** the records solely for two quotation mismatches; the lead fixed them in `5b9270df`. (4) Reader S2-T23N1G.rv2 (same maker class) returned **APPROVED** on the fix delta, with one non-blocking full stop, fixed in `81a604b7`. | Box S2-T23#1 is ticked on the publisher and held-read stage only. The moved selected stage (the partner and product expansion, policy activation with its inputs, the first selected export and its ordinary build) is not met; it lives unticked in S3-T11 and S3-T06 under decision 0155 and is never recorded as met here (item 3, last line). The version stays "not stated"; a later publisher statement reopens it. |
+
+Both readers were of the maker class codex (OpenAI), not the builder's maker. Results: `.overnight/results/S2-T23N1G.rv1.last.md` and `.overnight/results/S2-T23N1G.rv2.last.md`.
+
+### State of the checklist rows after E32
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E32 moves S2-T23#1 from the path to proven by receipt. The lanes stand at 23 path, 29 background, 24 after the final go-live, 0 open and 74 proven by receipt, of 150, counted from the census table of E29 (E30 and E31 add no census table) |
