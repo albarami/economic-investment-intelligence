@@ -223,17 +223,23 @@ def validate_check_receipt(receipt: Mapping[str, object]) -> None:
         raise AwardError("award_check_metadata_missing")
 
 
+def registration_index(registers: Sequence[Mapping[str, str]]) -> dict[str, list[str]]:
+    """Keep exact nonblank registration keys and every name in order, including ambiguity."""
+    by_registration: dict[str, list[str]] = {}
+    for company in registers:
+        registration = company.get("registration", "")
+        if registration.strip():
+            by_registration.setdefault(registration, []).append(company.get("name", ""))
+    return by_registration
+
+
 def match_register(
     rows: Sequence[Mapping[str, str]],
     profile: Mapping[str, Any],
     registers: Sequence[Mapping[str, str]],
 ) -> dict[str, object]:
     """No name-only join; ambiguous registrations and disagreements stay unmatched."""
-    by_registration: dict[str, list[str]] = {}
-    for company in registers:
-        registration = company.get("registration", "")
-        if registration.strip():
-            by_registration.setdefault(registration, []).append(company.get("name", ""))
+    by_registration = registration_index(registers)
     report: list[dict[str, object]] = []
     matched = 0
     for row in rows:
@@ -261,11 +267,7 @@ def double_space_only(
     pair. This counter still reads only unmatched names with one registration
     candidate; only a count is returned, never a name.
     """
-    by_registration: dict[str, list[str]] = {}
-    for company in registers:
-        registration = company.get("registration", "")
-        if registration.strip():
-            by_registration.setdefault(registration, []).append(company.get("name", ""))
+    by_registration = registration_index(registers)
     rows = match.get("rows")
     count = 0
     for item in rows if isinstance(rows, list) else ():

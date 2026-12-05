@@ -87,7 +87,11 @@ class _Accepted:
 
 @dataclass(frozen=True)
 class FetchResult:
-    """A finished or stopped run. failure is set whenever no complete manifest exists."""
+    """A finished or stopped run. failure is set whenever no finished manifest exists.
+
+    A finished manifest carries complete on the named-field path and
+    fetch_finished on the marker path.
+    """
 
     failure: SafeRefusal | None
     digest: str
@@ -117,7 +121,11 @@ def fetch_source(
     api_class: str = "keyed",
     requested_slot: str | None = None,
 ) -> FetchResult:
-    """Fetch one activated row through an injected opener. No complete manifest on failure."""
+    """Fetch one activated row through an injected opener. No finished manifest on failure.
+
+    A finished manifest carries complete on the named-field path and
+    fetch_finished on the marker path.
+    """
     del sleep
     policy = entry.comtrade_policy
     check = activation_check(

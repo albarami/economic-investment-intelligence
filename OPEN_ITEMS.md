@@ -7750,6 +7750,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - Status: OPEN. Raised by the independent review of S2-T29 criterion 16 on 2026-12-02.
 - Finding: `match_register` and `double_space_only` in `custodian/src/eii_custodian/publicdata/fetch/award_checks.py` each construct the same registration-to-names index. The reader classified the duplication as non-blocking for the matching method.
 - Close when: a reviewed change extracts the common index and both callers use it. Preserve the handling of empty and ambiguous registration numbers, the name-consistency check, the unmatched counts and the double-space-only diagnostic. Run the existing matching and diagnostic tests and record their results.
+- FOLLOW-UP (2026-12-04): on branch s2l2/t29n16-shared-index, registration_index in fetch/award_checks.py builds the registration-to-names index once and match_register and double_space_only each call it; outputs unchanged (a property test against the base bodies, and the eight matching and diagnostic test files rerun with equal pass counts, given in the commit body). It stays open until a reader of another maker reads the change.
 
 ## OI-436 — Watch the hosted bubblewrap install hang
 
@@ -7806,6 +7807,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - WHY: per-call tier binding, daily reset and its time zone, and quota scope remain unresolved after the 2026-12-03 UTC reading retained in the lead's exhibit, **Daily reset (and its time zone)** and **Quota scope**. The per-call sentence's row label is established but its account-type column is not; reset words are absent on this page; quotas are stated per account type only, without the counting scope. The tracked `trade_publisher_readings.yaml`, `un_comtrade.pending`, and OPEN_ITEMS.md, **S2-P18 review corrections — 2026-11-20**, keep these fields open.
 - NEEDED: a publisher statement of each of per-call tier binding, daily reset and its time zone, and quota scope, read and retained by the lead with its source identity. No inferred value or HTML-order column binding substitutes for that evidence.
 - NEEDED BY: the slice S2 gate.
+- CLOSED (narrowed), 2026-12-04, train S2-71, under the owner's decisions of 2026-12-04, item 3, and [the narrowing record of S2-T23 criterion 4](docs/gate/S2-T23-4-NARROWING.md). Per-call tier binding, daily reset and its time zone, and quota scope are each recorded as "not stated on the publisher's public page". The record cites the retained reading of `https://uncomtrade.org/docs/subscriptions/`, retrieved 2026-12-03 UTC, body SHA-256 `b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403`. No value is inferred and no column is bound by HTML order. A later publisher statement of any field reopens that field. See PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-04: entry E28, box S2-T23#4**.
 
 ## OI-442 — S2-T27: the wood manufacturing row declares a production-value field that nothing releases
 
@@ -8019,7 +8021,9 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - PO-S2-R8D-02 — 2026-12-04. REMAINING (1): the gate lead's append of the dated disposition and pointer to the final S2 gate record, confirmed by a reader of another maker. The winning pointer is the existing section in `custodian/publicdata/review/reconciliation_oi03.md`, **PO-S2-R8D-02 — winning dated closure pointer and superseding correction (2026-11-24, records only)**, and the dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The remaining clause stays with the gate lead.
 - PO-S2-51 — 2026-12-04. REMAINING (2): the requested source, unit and census-exclusion scope is unbound, and no record names `test_pinned_c1` on the audited commit. The print, the named earlier replay and the NOT VALID frame-table line are in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Dispositions of the second lead's rows (appended 2026-12-04)**. The two remaining clauses stay with the original lead.
 - PO-S2-P55-01 — 2026-12-04. ALL CLAUSES MET OR NOT VALID, with PUB-73 traced through PO-S2-P58-01 into the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- PO-S2-P55-01 — 2026-12-04, round 2. ALL CLAUSES MET OR NOT VALID. The two clauses that had no row of their own are met on this commit, and no existing row's state changes. The map is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
 - E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04, round 2. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading, agreeing with the existing row. The classification is in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
 
 ## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
 
@@ -8042,6 +8046,14 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
 - OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
 - NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.
+- CLOSES on the merge of train S2-71, 2026-12-04: the round S2-T23N4.b5 (`62a3e815`) adds `custodian/tests/test_comtrade_marker_limits.py`, whose fetch-level cases drive a marker policy and its named-field twin below, at and over the limit, each with its asserted outcome; readers S2-T23N4.b5.rv1k (Moonshot) and S2-T23N4.b5.rv1q (Alibaba) approved it. The one remaining note of rv1q is OI-470.
+
+## OI-470 — S2-T23: the marker-path tests do not pin `truncation_basis` beside `fetch_finished`
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-71). Reader S2-T23N4.b5.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) approved `62a3e815` with this note.
+- OBSERVED: in `custodian/tests/test_comtrade_marker_limits.py`, the finished-manifest and receipt assertions of the marker path check `fetch_finished` but not its companion key `truncation_basis`.
+- OWNER: lead 1.
+- NEEDED: the marker-path finished-manifest and receipt assertions also assert `truncation_basis`, with a planted removal of that key shown red, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
 
 ## OI-471 — S2-T25 box 6: non-blocking reader notes on the field comparison for Gravity and the Atlas
 
