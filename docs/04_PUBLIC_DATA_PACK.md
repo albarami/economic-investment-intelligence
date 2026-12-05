@@ -2402,6 +2402,8 @@ All retrieved 2026-11-11 unless stated.
 
 S2-T26 export-address lead reading (2026-12-04): The World Bank World Development Indicators data catalog page records the CSV file address https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip and states a distribution size of 282495540 bytes. The registry uses that address, its host `datacatalogfiles.worldbank.org` and exactly the stated size as its stream byte ceiling, with no margin. Only that host is admitted. The file address was not requested; its redirect behaviour is unread and no redirect host is admitted. The retained publisher reading is wdi_catalog_r1204 under Publisher metadata readings (S2-P18).
 
+S2-T26 ILOSTAT licence reading (2026-12-04): The rights-and-permissions page read on 2026-12-04 states: "As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence." The ILOSTAT registry row now records that page, that sentence and that date as its terms, with licence CC-BY-4.0 on portal terms. Its address and body SHA-256 are in the registry basis note and the publisher readings review. Publisher identity, the selected Qatar series, vintage, tier, schema and bounds remain unverified; no URL, byte ceiling or fetch host is recorded. The benchmark policy stays unconfirmed, and the source stays held, with no substitute.
+
 | Source | Identity lead from decision 0040 | Table | Verification |
 |---|---|---|---|
 | wb_wdi | World Bank, World Development Indicators | pub_wdi_benchmark | Pending independent page, Qatar coverage, native schema, version, terms and tier review |
@@ -2412,8 +2414,8 @@ S2-T26 export-address lead reading (2026-12-04): The World Bank World Developmen
 These inactive technical mappings have commit_allowed false. At registration
 their terms were pending, checked on 2026-11-16; that date was not a publisher
 retrieval. S2-T21 part B records World Bank and UNCTAD portal terms read on
-2026-11-19 in section 4, "S2-T21 part B terms readings"; IMF and ILOSTAT remain
-pending with their recorded reasons. S2-P18 independently records later dataset/documentation readings and eight metadata-host additions in **Publisher metadata readings (S2-P18)**; no download policy or data redirect is thereby confirmed.
+2026-11-19 in section 4, "S2-T21 part B terms readings"; IMF remains
+pending with its recorded reasons; the ILOSTAT registry terms follow the S2-T26 ILOSTAT licence reading above. S2-P18 independently records later dataset/documentation readings and eight metadata-host additions in **Publisher metadata readings (S2-P18)**; no download policy or data redirect is thereby confirmed.
 Native schemas, live receipts, selected-dataset terms and count/byte evidence
 remain lead-owned work.
 The offline adapter and its limitations are recorded in the benchmarks README.

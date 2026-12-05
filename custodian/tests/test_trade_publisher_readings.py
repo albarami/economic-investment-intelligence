@@ -3857,6 +3857,70 @@ def test_s2_t26_wdi_unsafe_export_addresses_are_refused(url, reason):
     assert decision.reason == reason
 
 
+def test_s2_t26_ilostat_registry_terms_carry_rights_reading(tmp_path):
+    from eii_custodian.publicdata.benchmarks.config import load_policies
+    from eii_custodian.publicdata.benchmarks.fetch import fetch_benchmark
+
+    record = readings()["sources"]["ilostat_qat"]
+    page = next(item for item in record["pages"] if item["id"] == "ilo_rights_r1204")
+    fact = record["facts"]["data_licence"]
+    assert page["reading"] == "read"
+    assert fact["page"] == page["id"]
+    assert fact["sentence"] in page["sentences"]
+
+    entries = load_registry()
+    entry = next(item for item in entries if item.key == "ilostat_qat")
+    assert (
+        entry.terms_url == page["url"] == "https://www.ilo.org/rights-and-permissions"
+    )
+    assert (
+        entry.terms_words
+        == fact["sentence"]
+        == (
+            "As of 3 May 2023, databases and datasets together with the "
+            "accompanying referential metadata are covered by the Creative Commons "
+            "CC BY 4.0 licence."
+        )
+    )
+    assert entry.terms_read_on == page["read_on"] == "2026-12-04"
+    assert entry.licence_id == "CC-BY-4.0"
+    assert any(
+        e.key not in SOURCES and e.licence_id == entry.licence_id for e in entries
+    )
+    assert entry.licence_basis == "portal_terms"
+    assert entry.decision_record == ""
+    assert entry.licence_url == ""
+    assert entry.url == ""
+    assert entry.fetch_host == ""
+    assert entry.stream_max_bytes is None
+    assert entry.skip_reason == "benchmark_metadata_unconfirmed"
+    assert entry.commit_allowed is False
+    assert (
+        entry.publisher
+        == "International Labour Organization (unverified identity lead)"
+        == record["publisher"]
+    )
+    policy = load_policies()["ilostat_qat"]
+    assert policy.confirmed is False
+    assert record["activation"] is False
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("unconfirmed benchmark invoked a transport or callback")
+
+    with pytest.raises(
+        ValueError, match=r"^ilostat_qat benchmark_metadata_unconfirmed$"
+    ):
+        fetch_benchmark(
+            entry,
+            policy,
+            forbidden,
+            forbidden,
+            tmp_path,
+            forbidden,
+            forbidden,
+        )
+
+
 @pytest.mark.parametrize(
     "host",
     [

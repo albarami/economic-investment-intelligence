@@ -646,7 +646,13 @@ T26_REVIEWED_FIELDS = {
         "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#imf_weo. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and database documentation pages returned HTTP 403; no challenge was bypassed. Identity remains a lead; vintage, Qatar coverage, historical/forecast boundaries, terms, tier, schema and bounds remain unverified. S2-T26 publisher readings, read 2026-12-04; https://data.imf.org/en/datasets/IMF.RES:WEO body SHA-256 ac6ad4419488cf5e9a65468b1570dedb297b81a4e93333c8909286633c5f3760. Exact words: October 2026 World Economic Outlook. Data are available from 1980 to the present, and projections for most data series are provided for the next five years.",
     },
     "ilostat_qat": {
-        "basis_note": 'S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#ilostat_qat. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host and was not followed. Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain unverified; unavailable without substitution. S2-T26 publisher readings, read 2026-12-04; https://rplumber.ilo.org/metadata/toc/ref_area?lang=en&format=.csv body SHA-256 4d951f11bb0e67e41ded90221a8dd7c9be3c304c8c527035bc40ff973f55975d. Exact words: "QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200, https://rplumber.ilo.org/openapi.json body SHA-256 7333df6f0920a9cef495af5685e8ec2eb9043b48b0d63b3e41c72c8f3c14bce7. Exact words: "title": "ILOSTAT API" "version": "1.1.0" https://www.ilo.org/rights-and-permissions body SHA-256 2b080e12cbe55eeb03700c0f19676f4079a78ca48bc6c40e58f11dcac2f510ed. Exact words: As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence.',
+        "basis_note": 'S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#ilostat_qat. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host and was not followed. Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain unverified; unavailable without substitution. S2-T26 publisher readings, read 2026-12-04; https://rplumber.ilo.org/metadata/toc/ref_area?lang=en&format=.csv body SHA-256 4d951f11bb0e67e41ded90221a8dd7c9be3c304c8c527035bc40ff973f55975d. Exact words: "QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200, https://rplumber.ilo.org/openapi.json body SHA-256 7333df6f0920a9cef495af5685e8ec2eb9043b48b0d63b3e41c72c8f3c14bce7. Exact words: "title": "ILOSTAT API" "version": "1.1.0" https://www.ilo.org/rights-and-permissions body SHA-256 2b080e12cbe55eeb03700c0f19676f4079a78ca48bc6c40e58f11dcac2f510ed. Exact words: As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence. S2-T26 licence fields, carried 2026-12-04 from the rights-and-permissions reading above: terms address, terms words and reading date of that page; licence CC-BY-4.0 on portal terms. Publisher identity, the selected Qatar series, vintage, tier, schema and bounds remain unverified; no URL, byte ceiling or fetch host is recorded; the hold above stands, without substitution.',
+        "terms_url": "https://www.ilo.org/rights-and-permissions",
+        "terms_words": "As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence.",
+        "terms_read_on": "2026-12-04",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "portal_terms",
+        "decision_record": "",
     },
 }
 
@@ -665,6 +671,12 @@ T26_BASE_FIELDS = {
     },
     "ilostat_qat": {
         "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#ilostat_qat. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host and was not followed. Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain unverified; unavailable without substitution.",
+        "terms_url": "",
+        "terms_words": "terms to be read",
+        "terms_read_on": "2026-11-16",
+        "licence_id": "unconfirmed",
+        "licence_basis": "owner_decision",
+        "decision_record": "0026",
     },
 }
 
