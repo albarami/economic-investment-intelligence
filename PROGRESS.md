@@ -59921,3 +59921,21 @@ Commands and real exits (UTC windows; full stdout retained under `.overnight/OUT
 
 | 2026-12-05 | Split from Train S2-80 | Train S2-80 (pull request 259, `1cc48dd7`) failed its whole test WT-S80B in python-custodian-1: 8 failures in `test_trade_publisher_readings.py` (r8b), caused by S2-T27TRIB.b1 alone (document 04 reviewed reference-page hosts still listed the bare host). Under rule 33 the train is split (L-3986): S2-T27TRIB leaves for its own fix round S2-T27TRIB.b2; the other four members and the decision 0157 item 6 alignment commit are rebuilt here from their source commits (the S2-T26WDI picks from the member's own commits, so no forced difference of that member remains). | lead |
 | 2026-12-05 | Decision 0157 item 6 | The lead commit after the picks aligns decision 0157 item 6 with decision 0156 on main (3,600 s per custodian part, 2,400 s hosted), as in Train S2-80 (L-3982); it is not a member pick. | lead |
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E31, box S2-T26#2
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `95e32e09` (pull request 260, train S2-80b); pull request 261 holds entry E30 and merges separately |
+| Scope | Records only. It appends entry E31 to the slice S2 gate record above, adds [the host evidence of S2-T26 criterion 2](docs/gate/S2-T26-2-HOSTS-2026-12-05.md), and ticks the TASKS.md box S2-T26#2 with a dated line. It changes no code, test, host list or figure value. The matching box-census addition is not in this change. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E31
+
+| Entry | What ran | Result |
+|---|---|---|
+| E31 (box S2-T26#2: "reviewed source and redirect hosts enter the allow-list") | The selected export or page hosts and recorded redirects of the four benchmark source keys were read from tracked records only (registry rows, the publisher readings review, document 04, no network request) and compared with `ALLOWED_HOSTS` in `custodian/src/eii_custodian/publicdata/fetch/allowlist.py` on `95e32e09`. | `wb_wdi`: MET. `datacatalogfiles.worldbank.org` (the one stated export host) and `datatopics.worldbank.org` (release note) are listed, with no redirect host (HEAD and GET with redirects off, HTTP 200, no Location header, read 2026-12-04); the hosts seen only on other addresses or pages stay refused. Pinned by `test_pub03_fetch_host_delta_matches_readings_and_fetch_configuration`, `test_s2_t26_wdi_catalog_export_address_is_approved`, `test_s2_t26_metadata_and_unreviewed_hosts_stay_refused` and `test_wdi_release_note_page_is_approved`. `unctad_fdi`, `imf_weo`: not applicable; no export address or redirect is reviewed, so no origin is owed (L-3996 item 5: recorded for S7-T25 as background; box 10 stays open). `ilostat_qat`: not applicable; unavailable under box 4. No source is missing and no host was added. |
+
+The host evidence is read by a reader of another maker: **pending**. This entry is not a gate approval until that reader returns.
