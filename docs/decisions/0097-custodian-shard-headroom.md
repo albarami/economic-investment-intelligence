@@ -12,6 +12,10 @@
 
 [Decision 0101](0101-custodian-part-hang-guard-and-suite-job-cap.md) replaces the 1,200-second custodian part limit and the 720-second hosted watch below: 2,400 seconds on a GitHub-hosted runner, 1,800 seconds everywhere else, and a split at a green hosted time above 1,680 seconds. The text below remains historical.
 
+## Amendment — decision 0157
+
+[Decision 0157](0157-custodian-parts-balanced-by-measured-time.md) replaces item 1's SHA-256 modulo 5 assignment: a committed module-to-part table assigns the measured modules, and a module the table lacks falls back to the SHA-256 of its repository-relative POSIX path modulo 7, plus one. The text below remains historical.
+
 ## Decision
 
 1. Use five named parts, `python-custodian-1` through `python-custodian-5`, by SHA-256 of the repository-relative POSIX module path modulo 5, plus one. New modules use the same rule. There is no duration table or exceptional module assignment.

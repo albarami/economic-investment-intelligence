@@ -71,6 +71,15 @@ class Policy:
     status_map: tuple[tuple[str, str, str], ...] = ()
     last_periods: tuple[tuple[str, str, str, str, str], ...] = ()
     members: tuple[tuple[str, int, int, int, int], ...] = ()
+    byte_order_mark: bool = False
+    member_columns: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    data_member: str = ""
+    period_columns: tuple[str, ...] = ()
+    reshape_keys: tuple[str, ...] = ()
+    series_member: str = ""
+    series_columns: tuple[str, ...] = ()
+    series_metadata: tuple[tuple[str, ...], ...] = ()
+    note_keys: tuple[tuple[str, ...], ...] = ()
 
     @classmethod
     def from_mapping(cls, data: Any) -> Policy:
@@ -98,11 +107,36 @@ class Policy:
             if name in converted:
                 require(isinstance(converted[name], (list, tuple)), "policy_schema")
                 converted[name] = tuple(tuple(v) for v in converted[name])
+        for name in ("period_columns", "series_columns"):
+            if name in converted:
+                require(isinstance(converted[name], (list, tuple)), "policy_schema")
+                require(
+                    all(isinstance(item, str) for item in converted[name]),
+                    "policy_schema",
+                )
+                converted[name] = tuple(converted[name])
+        if "reshape_keys" in converted:
+            require(
+                isinstance(converted["reshape_keys"], (list, tuple)),
+                "policy_schema",
+            )
+            converted["reshape_keys"] = tuple(converted["reshape_keys"])
+        for name in ("series_metadata", "note_keys"):
+            if name in converted:
+                converted[name] = _string_rows(converted[name])
+        if "member_columns" in converted:
+            converted["member_columns"] = _member_columns(converted["member_columns"])
+        for name in ("data_member", "series_member"):
+            if name in converted:
+                require(isinstance(converted[name], str), "policy_schema")
         result = cls(**converted)
         require(
-            type(result.confirmed) is bool and type(result.signed) is bool,
+            type(result.confirmed) is bool
+            and type(result.signed) is bool
+            and type(result.byte_order_mark) is bool,
             "policy_schema",
         )
+        _wide_member_shape(result)
         if not result.confirmed:
             require(not result.url and not result.reviewed_urls, "pending_urls")
             return result
@@ -167,7 +201,7 @@ class Policy:
         from .contracts import Benchmark
 
         require(not any(looks_numeric(v) for v in result.missing), "missing_tokens")
-        if result.native_columns:
+        if result.native_columns or result.data_member:
             derived = {
                 "receipt_sha256",
                 "source_row_key",
@@ -177,6 +211,27 @@ class Policy:
             targets = {
                 f.name for f in fields(Benchmark) if not f.name.endswith("_value")
             } - derived
+            if result.data_member:
+                data_header = dict(result.member_columns)[result.data_member]
+                mapped = tuple(
+                    column
+                    for column in data_header
+                    if column in set(result.column_map.values())
+                )
+                require(
+                    result.native_columns == mapped + result.reshape_keys,
+                    "native_schema",
+                )
+                require(
+                    result.column_map.get("period") == result.reshape_keys[0]
+                    and result.column_map.get("value") == result.reshape_keys[1],
+                    "native_schema",
+                )
+                require(
+                    "unit" not in result.column_map and "unit" not in result.constants,
+                    "native_schema",
+                )
+                targets -= {"unit"}
             require(
                 len(set(result.native_columns)) == len(result.native_columns),
                 "native_schema",
@@ -213,6 +268,23 @@ class Policy:
                 len({v[:4] for v in result.last_periods}) == len(result.last_periods),
                 "series_policy",
             )
+            if result.data_member:
+                require(
+                    set(result.periods) == set(result.period_columns), "series_policy"
+                )
+                require(
+                    all(len(item) == 5 for item in result.series_metadata),
+                    "series_policy",
+                )
+                codes = tuple(item[0] for item in result.series_metadata)
+                require(
+                    codes == result.indicators and len(set(codes)) == len(codes),
+                    "series_policy",
+                )
+                require(
+                    set(result.units) == {item[2] for item in result.series_metadata},
+                    "series_policy",
+                )
         for member in result.members:
             require(len(member) == 5, "member_policy")
             name, low_bytes, high_bytes, low_rows, high_rows = member
@@ -233,6 +305,103 @@ class Policy:
             len({v[0] for v in result.members}) == len(result.members), "member_policy"
         )
         return result
+
+
+def _string_rows(value: Any) -> tuple[tuple[str, ...], ...]:
+    require(isinstance(value, (list, tuple)), "policy_schema")
+    rows = []
+    for item in value:
+        require(isinstance(item, (list, tuple)), "policy_schema")
+        require(all(isinstance(part, str) for part in item), "policy_schema")
+        rows.append(tuple(item))
+    return tuple(rows)
+
+
+def _member_columns(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    require(isinstance(value, (list, tuple)), "policy_schema")
+    columns = []
+    for item in value:
+        require(isinstance(item, (list, tuple)) and len(item) == 2, "policy_schema")
+        name, header = item
+        require(isinstance(name, str), "policy_schema")
+        require(isinstance(header, (list, tuple)), "policy_schema")
+        columns.append((name, tuple(header)))
+    return tuple(columns)
+
+
+def _wide_member_shape(result: Policy) -> None:
+    """Check a wide export's member declarations. An empty data member stays unused."""
+    if not result.data_member:
+        require(
+            result.byte_order_mark is False
+            and result.member_columns == ()
+            and result.period_columns == ()
+            and result.reshape_keys == ()
+            and result.series_member == ""
+            and result.series_columns == ()
+            and result.series_metadata == ()
+            and result.note_keys == (),
+            "member_policy",
+        )
+        return
+    require(result.format == "csv", "member_policy")
+    require(bool(result.members), "member_policy")
+    member_names_list: list[str] = []
+    for member in result.members:
+        require(isinstance(member, tuple) and bool(member), "member_policy")
+        require(isinstance(member[0], str), "member_policy")
+        member_names_list.append(member[0])
+    member_names = tuple(member_names_list)
+    column_names = tuple(name for name, _header in result.member_columns)
+    require(column_names == member_names, "member_policy")
+    require(len(set(member_names)) == len(member_names), "member_policy")
+    headers = dict(result.member_columns)
+    for header in headers.values():
+        require(
+            bool(header)
+            and all(isinstance(column, str) and column for column in header)
+            and len(set(header)) == len(header),
+            "member_policy",
+        )
+    require(
+        result.data_member in headers and result.series_member in headers,
+        "member_policy",
+    )
+    require(result.data_member != result.series_member, "member_policy")
+    periods = result.period_columns
+    data_header = headers[result.data_member]
+    require(bool(periods) and len(set(periods)) == len(periods), "member_policy")
+    require(data_header[-len(periods) :] == periods, "member_policy")
+    keys = result.reshape_keys
+    require(
+        len(keys) == 2
+        and keys[0] != keys[1]
+        and all(isinstance(key, str) and key for key in keys)
+        and all(key not in data_header for key in keys),
+        "member_policy",
+    )
+    series_header = headers[result.series_member]
+    series_columns = result.series_columns
+    require(
+        len(series_columns) == 5
+        and len(set(series_columns)) == len(series_columns)
+        and all(column in series_header for column in series_columns),
+        "member_policy",
+    )
+    seen: set[str] = set()
+    for item in result.note_keys:
+        require(len(item) == 3, "member_policy")
+        note_name, country_col, series_col = item
+        require(
+            note_name in headers
+            and note_name not in {result.data_member, result.series_member}
+            and note_name not in seen,
+            "member_policy",
+        )
+        seen.add(note_name)
+        note_header = headers[note_name]
+        require(series_col in note_header, "member_policy")
+        require(country_col == "" or country_col in note_header, "member_policy")
 
 
 def load_policies(path: Path | None = None) -> dict[str, Policy]:

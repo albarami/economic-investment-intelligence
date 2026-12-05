@@ -2697,6 +2697,17 @@ to context on source geography: no join to synthetic records, worker/residence/
 company segmentation, protected combination or drawn-area apportionment; no
 UNCTAD join or sum with announced projects.
 
+A policy may declare each member's own header, in order, and one leading
+byte-order mark on every member. The data member is reshaped into one row per
+period column, the cell text unchanged, and an empty cell kept as
+source_missing. Every data record is checked, while only selected records
+become rows. The unit, name, periodicity and licence come from the series
+member and are compared, not chosen. A note for a selected series refuses
+until a later round attaches notes. A cell in the publisher's exponent form
+is read as an exact decimal, never through a float and never rounded, and is
+handed on in its exact fixed-point form. wb_wdi stays unconfirmed for want of
+a dataset page with a stable hash.
+
 The offline comparison release has two typed collections: pub_trade_comparison_input
 (ComparisonInput) retains a TradeFigure, source table/row key, selected and receipt
 hashes, binding evidence and the full native row. Calculated calendar rows instead
