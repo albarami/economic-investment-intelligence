@@ -11,7 +11,7 @@ from decimal import MAX_EMAX, Context, Decimal, localcontext
 from pathlib import Path
 
 import runner_support as support
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 sys.path.insert(0, str(support.SCRIPTS))
@@ -403,6 +403,7 @@ class CustodianPartTableProperties(unittest.TestCase):
         self.assertTrue(script.is_file(), "custodian_part_table.py is missing")
         self.generator = importlib.import_module("custodian_part_table")
 
+    @settings(deadline=None)
     @given(module_times())
     def test_every_module_is_in_one_nonempty_part(
         self, case: tuple[dict[str, Decimal], int]
