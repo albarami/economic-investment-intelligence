@@ -7,7 +7,7 @@
 | Owner | The owner |
 | Amends | [TASKS.md](../../TASKS.md): S2-T26 (one line after the acceptance criteria; the words of every box kept), S7-T25 (one new box); document 12 TST-168, for slice S2 and one identity only, with no line of document 12 edited (item 6) |
 | Does not amend | The words of any S2-T26 box; S2-T26's ticked fourth box (ILOSTAT stays unavailable, never replaced); decision 0064 items 21 and 22; the box 10 handoff of UNCTAD FDI and IMF WEO to S7-T25 already recorded on entry E31; AGENTS.md and CLAUDE.md; any code, test, plant, bound, host or tolerance |
-| Purpose | Let the slice S2 gate count S2-T26's third box on the source that slice S2 has read in full, the World Development Indicators, while the three readings that the publishers' pages have not yet given move word for word to S7-T25, the only card that needs them, so that S7-T25 cannot pass without them |
+| Purpose | Keep in slice S2 the World Development Indicators part of S2-T26's third box, whose readings slice S2 holds with the access confirmation still open (gap G8), while the three readings that the publishers' pages have not yet given move word for word to S7-T25, the only card that needs them, so that S7-T25 cannot pass without them |
 | Read first | TASKS.md **S2-T26 — Benchmark sources and trade mirror reconciliation** and **S7-T25 — Cross-country comparison of starting a business (later card)**; `custodian/publicdata/review/trade_publisher_readings.yaml` at `a2ab16b7`; [decision 0064](0064-the-narrowing-rows-decided.md) items 21 and 22 |
 
 ## Context and evidence
@@ -17,11 +17,13 @@
    goal: World Development Indicators, UNCTADstat (the FDI dataset), IMF WEO and ILOSTAT.
 2. **What the reviewed readings establish.** The readings are `trade_publisher_readings.yaml` on main `a2ab16b7`.
    They come from S2-T26SRC.b4 with its counted readers, joined by Train S2-74 (pull request 254).
-   - **World Development Indicators (`wb_wdi`), complete:**
+   - **World Development Indicators (`wb_wdi`), read, with the access confirmation still open:**
      - Qatar coverage: the Qatar key `QAT` and the years of the Qatar series that were read.
      - Version: the release of 2026-11-11.
      - Licence: CC BY 4.0, with its third-party caveat.
-     - Tier: public, with no registration.
+     - Access: the publisher classifies the dataset as Public and states access is free of charge. No publisher
+       sentence read confirms that no sign-in is needed; visitor access remains the lead's assumption (K4), with gap
+       G8 retained.
      - Historical versus forecast: the publisher states no status per value. This is recorded as gap G1, a field the
        publisher does not publish, and the values stay unclassified. Nothing is invented.
    - **UNCTAD FDI (`unctad_fdi`), incomplete:**
@@ -48,7 +50,7 @@
 ## Options
 
 - **A (accepted).** Move the UNCTAD FDI, IMF WEO and ILOSTAT parts of the third box to S7-T25. Keep the World
-  Development Indicators part, with gap G1, in slice S2.
+  Development Indicators part, with gaps G1 and G8, in slice S2.
 - **B.** Keep all four in slice S2. The S2 gate then waits on publisher pages that refuse or are unread, with no
   request admitted today.
 
@@ -57,9 +59,13 @@
 1. **What moves.** For UNCTAD FDI, IMF WEO and ILOSTAT, the third box moves unticked and word for word to S7-T25
    (item 3), with each source's open fields as item 2 lists them. This record ticks nothing.
 2. **What stays in slice S2, and its evidence.** The World Development Indicators part stays, with its evidence in
-   `trade_publisher_readings.yaml`: the Qatar key and years, the 2026-11-11 release, CC BY 4.0, public with no
-   registration, and gap G1 for historical versus forecast. The gate record entry ticks the box on this part only and
-   never records a moved part as met.
+   `trade_publisher_readings.yaml`: the Qatar key and years, the 2026-11-11 release, CC BY 4.0, and gap G1 for
+   historical versus forecast. Access: the publisher classifies the dataset as Public and states access is free of
+   charge; no publisher sentence read confirms that no sign-in is needed, so visitor access remains the lead's
+   assumption (K4), with gap G8 retained. The third box stays unticked while gap G8 is open. G8 closes only by a
+   publisher or catalogue sentence in a dated and hashed reading, confirmed by a counted reader of a maker other than
+   Anthropic; only then does the gate record entry tick the box, on this part only, and it never records a moved part
+   as met.
 3. **S7-T25 gains one box**, byte for byte. In TASKS.md the decision link reads from the repository root
    (`docs/decisions/...`); every other byte is as quoted:
    "- Moved from S2-T26 by [decision 0159](0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md) item 3: [ ] S2-T26's third box, word for word: "read each source page independently and confirm Qatar coverage, historical versus forecast fields, version, licence and tier", here for UNCTAD FDI, IMF WEO and ILOSTAT, each read from the publisher's own page with a dated and hashed reading before the card shows any figure of that source; until then that source returns `NO_DATA` with its reason, and no figure of another source stands in for it."
@@ -86,6 +92,9 @@ does not state never becomes a value.
 - The observer's paper of 2026-12-05 16:29, item 3.
 - The advisor's note of 2026-12-05 16:44.
 - Lead rulings L-4024 and L-4027.
+- The first independent check under item 5 (2026-12-05 17:19, Codex), which refuted the earlier statement that
+  World Development Indicators access needs no registration; item 2 and the context were corrected to the readings'
+  own words (K4, G8), and the box stays unticked.
 - `custodian/publicdata/review/trade_publisher_readings.yaml` at `a2ab16b7`.
 - TASKS.md S2-T26 and S7-T25.
 - [Decision 0064](0064-the-narrowing-rows-decided.md) items 21 and 22.
