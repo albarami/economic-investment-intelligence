@@ -701,29 +701,41 @@ def gather_audit(build: Production) -> dict[str, Any]:
         )
     ):
         absences[tender.key] = c.Absence(OWN_RUN_REASON, OWN_RUN_CAVEAT)
+    from .busyness.build import verified_besttime_hold
     from .busyness.keys import (
         BESTTIME_ABSENCE_CAVEAT,
         BESTTIME_KEYS_ABSENT,
+        both_keys_present,
         ordinary_keyless_absence,
+        retained_evidence_kinds,
     )
-    from .busyness.review import VENUE_FILE, load_venues
 
-    venue_path = build.review / VENUE_FILE
-    venue_count = len(load_venues(venue_path)) if venue_path.is_file() else 0
-    if ordinary_keyless_absence(build.environ, venue_count):
-        for entry in build.entries:
-            if entry.kind != "besttime" or entry.skip_reason:
-                continue
-            busyness_manifest = build.cache / entry.key / "manifest.json"
-            if (
-                entry.key in build.receipts
-                or build.source_tables.get(entry.key)
-                or busyness_manifest.is_file()
-            ):
-                continue
-            absences[entry.key] = c.Absence(
-                BESTTIME_KEYS_ABSENT, BESTTIME_ABSENCE_CAVEAT
-            )
+    eligible = [
+        entry
+        for entry in build.entries
+        if entry.kind == "besttime" and not entry.skip_reason
+    ]
+    if eligible and not both_keys_present(build.environ):
+        from .busyness.review import VENUE_FILE, load_venues
+
+        venue_path = build.review / VENUE_FILE
+        venue_count = len(load_venues(venue_path)) if venue_path.is_file() else 0
+        if ordinary_keyless_absence(build.environ, venue_count):
+            for entry in eligible:
+                kinds = retained_evidence_kinds(
+                    build.cache / entry.key,
+                    memory_receipt=entry.key in build.receipts,
+                    memory_table=bool(build.source_tables.get(entry.key)),
+                )
+                if kinds:
+                    held = verified_besttime_hold(build.cache, entry.key)
+                    if held is not None:
+                        build.receipts[entry.key] = dict(held[1].sidecar)
+                        build.source_tables[entry.key] = ["pub_venue_busyness"]
+                    continue
+                absences[entry.key] = c.Absence(
+                    BESTTIME_KEYS_ABSENT, BESTTIME_ABSENCE_CAVEAT
+                )
     catalogue = c.table_catalogue(
         (build.root / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     )

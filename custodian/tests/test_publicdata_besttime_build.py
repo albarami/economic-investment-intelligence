@@ -307,7 +307,7 @@ def test_besttime_dispatch_passes_environment(tmp_path, monkeypatch):
     entry, _review, cache, env = setup(tmp_path)
     seen = []
 
-    def reader(entry_arg, transport, cache_arg, clock, environ):
+    def reader(entry_arg, transport, cache_arg, clock, environ, _review_path=None):
         seen.append((entry_arg, cache_arg, environ))
         return "invented-digest"
 
@@ -448,7 +448,7 @@ def test_besttime_build_failure_names_missing_place(tmp_path, monkeypatch):
     monkeypatch.setattr(
         busy,
         "build_busyness",
-        lambda entry, transport, cache, clock, environ: actual(
+        lambda entry, transport, cache, clock, environ, _review_path=None: actual(
             entry, transport, cache, clock, environ, review
         ),
     )
@@ -534,7 +534,7 @@ def test_besttime_missing_keys_failure_log_is_key_free(tmp_path, monkeypatch):
     monkeypatch.setattr(
         busy,
         "build_busyness",
-        lambda entry, transport, cache, clock, environ: actual(
+        lambda entry, transport, cache, clock, environ, _review_path=None: actual(
             entry, transport, cache, clock, environ, review
         ),
     )

@@ -1134,28 +1134,51 @@ class Production:
         return self.record("trade_reconciliation", {"state": "built", "sha256": digest})
 
     def busyness(self) -> dict[str, str]:
-        from .busyness.build import build_busyness
-        from .busyness.keys import BESTTIME_ABSENCE_COVERAGE, ordinary_keyless_absence
-        from .busyness.review import VENUE_FILE, load_venues
+        from .busyness.build import build_busyness, verified_besttime_hold
+        from .busyness.keys import (
+            BESTTIME_ABSENCE_COVERAGE,
+            both_keys_present,
+            ordinary_keyless_absence,
+            retained_evidence_kinds,
+        )
         from .busyness.security import assert_clean
 
-        venue_count = len(load_venues(self.review / VENUE_FILE))
-        keyless = ordinary_keyless_absence(self.environ, venue_count)
+        eligible = [
+            entry
+            for entry in self.entries
+            if entry.kind == "besttime" and not entry.skip_reason
+        ]
+        keyless = False
+        if eligible and not both_keys_present(self.environ):
+            from .busyness.review import VENUE_FILE, load_venues
+
+            venue_count = len(load_venues(self.review / VENUE_FILE))
+            keyless = ordinary_keyless_absence(self.environ, venue_count)
         results = {}
         skipped = False
-        for entry in self.entries:
-            if entry.kind == "besttime" and not entry.skip_reason:
-                if keyless:
-                    skipped = True
-                    continue
-                results[entry.key] = build_busyness(
-                    entry,
-                    self.transport,
-                    self.cache,
-                    self.clock,
-                    self.environ,
-                    self.review,
-                )
+        for entry in eligible:
+            kinds = retained_evidence_kinds(
+                local(self.cache, entry.key),
+                memory_receipt=entry.key in self.receipts,
+                memory_table=bool(self.source_tables.get(entry.key)),
+            )
+            if keyless and kinds:
+                held = verified_besttime_hold(self.cache, entry.key)
+                if held is None:
+                    raise AssemblyError("assembly_output_invalid")
+                results[entry.key] = held[0]
+                continue
+            if keyless:
+                skipped = True
+                continue
+            results[entry.key] = build_busyness(
+                entry,
+                self.transport,
+                self.cache,
+                self.clock,
+                self.environ,
+                self.review,
+            )
         tables = {}
         from .fetch.receipts import sha256_hex
 

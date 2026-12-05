@@ -1205,26 +1205,33 @@ def run_build(
             from eii_custodian.publicdata.busyness.keys import (
                 BESTTIME_KEY_PAIR_INCOMPLETE,
                 BESTTIME_KEYS_ABSENT,
+                both_keys_present,
                 ordinary_key_pair_incomplete,
                 ordinary_keyless_absence,
             )
-            from eii_custodian.publicdata.busyness.review import VENUE_FILE, load_venues
 
             mapping = environ if environ is not None else {}
-            try:
-                venue_count = len(load_venues(_review_dir() / VENUE_FILE))
-            except (ValueError, OSError) as exc:
-                failure = _refuse_busyness(entry, environ, exc, lines)
-                break
-            if ordinary_keyless_absence(mapping, venue_count):
-                lines.append(skip_line(entry.key, BESTTIME_KEYS_ABSENT))
-                continue
-            if ordinary_key_pair_incomplete(mapping, venue_count):
+            # Both keys keep the base order: venues are read in the later pass.
+            if not both_keys_present(mapping):
+                from eii_custodian.publicdata.busyness.review import (
+                    VENUE_FILE,
+                    load_venues,
+                )
+
                 try:
-                    raise BuildInputError(BESTTIME_KEY_PAIR_INCOMPLETE)
-                except BuildInputError as exc:
+                    venue_count = len(load_venues(_review_dir() / VENUE_FILE))
+                except (ValueError, OSError) as exc:
                     failure = _refuse_busyness(entry, environ, exc, lines)
                     break
+                if ordinary_keyless_absence(mapping, venue_count):
+                    lines.append(skip_line(entry.key, BESTTIME_KEYS_ABSENT))
+                    continue
+                if ordinary_key_pair_incomplete(mapping, venue_count):
+                    try:
+                        raise BuildInputError(BESTTIME_KEY_PAIR_INCOMPLETE)
+                    except BuildInputError as exc:
+                        failure = _refuse_busyness(entry, environ, exc, lines)
+                        break
             pending.append(entry)
             continue
         if entry.skip_reason:
@@ -1710,16 +1717,17 @@ def run_build(
                 )
             )
     if failure is None:
-        from eii_custodian.publicdata.busyness.build import build_busyness
+        import eii_custodian.publicdata.busyness.build as busy_build
 
         for entry in pending:
             try:
-                digest = build_busyness(
+                digest = busy_build.build_busyness(
                     entry,
                     transport,
                     cache,
                     clock,
                     environ if environ is not None else {},
+                    busy_build.REVIEW,
                 )
             except (ValueError, OSError) as exc:
                 failure = _refuse_busyness(entry, environ, exc, lines)

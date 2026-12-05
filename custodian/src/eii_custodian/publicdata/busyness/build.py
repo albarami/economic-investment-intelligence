@@ -43,6 +43,7 @@ from eii_custodian.publicdata.busyness.review import (
 from eii_custodian.publicdata.busyness.security import assert_clean
 from eii_custodian.publicdata.fetch.receipts import commit_pair, sha256_hex, sidecar_for
 from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.snapshots import Snapshot
 from eii_custodian.publicdata.fetch.transport import KeyedRequest, Transport
 from eii_custodian.publicdata.heights.landmarks import checked_cache_path
 from eii_custodian.publicdata.heights.model import HeightError
@@ -118,6 +119,34 @@ def _inputs(
             ):
                 raise BuildInputError(f"pub_place {field} missing {identifier}")
     return places, crosswalk
+
+
+def verified_besttime_hold(cache: Path, key: str) -> tuple[str, Snapshot] | None:
+    """Verify a held manifest, receipt and table, or return None when incomplete.
+
+    The files stay in place either way. A missing or partial set is not absence
+    and is not credited here.
+    """
+    from eii_custodian.publicdata.fetch.snapshots import SnapshotError, read_snapshot
+
+    path = cache / key / "manifest.json"
+    if not path.is_file():
+        return None
+    try:
+        body = path.read_bytes()
+        manifest = json.loads(body.removesuffix(b"\n"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(manifest, dict) or manifest.get("table") != "pub_venue_busyness":
+        return None
+    identity = manifest.get("table_sha256")
+    if not isinstance(identity, str):
+        return None
+    try:
+        snapshot = read_snapshot(cache / key, identity)
+    except SnapshotError:
+        return None
+    return sha256_hex(body.removesuffix(b"\n")), snapshot
 
 
 def build_busyness(

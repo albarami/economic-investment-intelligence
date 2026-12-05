@@ -8224,3 +8224,10 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys stay on the captured base digests. Bootstrap and an empty venue list keep the previous path. The caveat is the row's existing `relative_busyness_not_people`.
 - OWNER: lead 1.
 - NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.
+
+## OI-482 — BestTime keyless absence and one-key refusal after F1 to F4
+
+- TYPE: recorded behaviour of S2-BUSYFIX.b2 (S2-T16, rulings L-3988 item 2 and L-3989 item 2), 2026-12-05.
+- OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key, including a value that is only a single space, records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys keep the deferred venue read and the captured base digests. A held manifest, receipt or table is verified or refused, and is not labelled absent. Bootstrap and an empty venue list keep the previous path.
+- OWNER: lead 1.
+- NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.

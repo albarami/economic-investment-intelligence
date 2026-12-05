@@ -7,6 +7,7 @@ keyless result is a coverage label, "not measured", never an evidence status.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 
 PRIVATE = "BESTTIME_API_KEY_PRIVATE"
 PUBLIC = "BESTTIME_API_KEY_PUBLIC"
@@ -20,6 +21,40 @@ BESTTIME_ABSENCE_CAVEAT = "relative_busyness_not_people"
 def key_present(environ: Mapping[str, str], name: str) -> bool:
     """Return whether one key is present."""
     return bool(environ.get(name, "").strip())
+
+
+def both_keys_present(environ: Mapping[str, str]) -> bool:
+    """Return whether the ordinary pair is complete."""
+    return key_present(environ, PRIVATE) and key_present(environ, PUBLIC)
+
+
+def credential_bytes(environ: Mapping[str, str]) -> tuple[str, ...]:
+    """Return raw bytes of logically present BestTime values.
+
+    A blank value is absent and is not a secret-scan input. A present value
+    is returned unchanged, including any surrounding characters.
+    """
+    return tuple(
+        environ[name] for name in (PRIVATE, PUBLIC) if key_present(environ, name)
+    )
+
+
+def retained_evidence_kinds(
+    directory: Path, *, memory_receipt: bool, memory_table: bool
+) -> frozenset[str]:
+    """Name held BestTime evidence without verifying or deleting it."""
+    found: set[str] = set()
+    if memory_receipt:
+        found.add("memory_receipt")
+    if memory_table:
+        found.add("memory_table")
+    if (directory / "manifest.json").is_file():
+        found.add("manifest")
+    if any(directory.glob("*.meta.json")) or any(directory.glob("*/*.meta.json")):
+        found.add("receipt")
+    if any(directory.glob("*.jsonl")) or any(directory.glob("*/*.jsonl")):
+        found.add("table")
+    return frozenset(found)
 
 
 def ordinary_keyless_absence(
