@@ -40,6 +40,7 @@ def selection():
                     "product_scope": "invented-product",
                     "coverage_key": "invented-coverage",
                     "currency": "QAR",
+                    "unit": "QAR",
                     "scale": "1",
                     "hs_revision": "unknown",
                     "classification": "unknown",

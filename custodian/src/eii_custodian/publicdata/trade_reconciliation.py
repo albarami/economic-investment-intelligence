@@ -109,6 +109,45 @@ class Binding:
     target_code: str = ""
     partner_code: str = ""
     native_flow: str = ""
+    chapter: str = ""
+    leaf_length: int = 0
+    chapter_length: int = 0
+    unit: str = ""
+
+
+EXCLUSION_REASONS = frozenset(
+    {
+        "flow_not_selected",
+        "partner_not_selected",
+        "year_not_selected",
+        "published_aggregate",
+    }
+)
+
+
+@dataclass(frozen=True)
+class Exclusion:
+    source_id: str
+    role: str
+    row_key: str
+    reason: str
+
+
+def exclusion_counts(exclusions: tuple[Exclusion, ...]) -> list[dict[str, Any]]:
+    from collections import Counter
+
+    from eii_custodian.publicdata.trade_expansion import _counts
+
+    counts = Counter((e.source_id, e.role, e.reason) for e in exclusions)
+    return [
+        {
+            "source_id": source,
+            "role": role,
+            "reason": reason,
+            "count": _counts(**{reason: count})[reason],
+        }
+        for (source, role, reason), count in sorted(counts.items())
+    ]
 
 
 @dataclass(frozen=True)
@@ -123,6 +162,7 @@ class Selection:
     causes: tuple[dict[str, Any], ...]
     obstacles: tuple[dict[str, Any], ...]
     deferred_inputs: tuple[DeferredInput, ...] = ()
+    exclusions: tuple[Exclusion, ...] = ()
 
     def comparison_block_reason(self) -> str | None:
         """Selection directives are never interpreted as source-native cells."""
@@ -143,6 +183,8 @@ class Selection:
             in (
                 {f.name for f in fields(cls)},
                 {f.name for f in fields(cls)} - {"deferred_inputs"},
+                {f.name for f in fields(cls)} - {"exclusions"},
+                {f.name for f in fields(cls)} - {"deferred_inputs", "exclusions"},
             ),
             "selection_schema",
         )
@@ -162,6 +204,7 @@ class Selection:
         try:
             inputs = tuple(SelectedInput(**v) for v in data["inputs"])
             bindings = tuple(Binding(**v) for v in data["bindings"])
+            exclusions = tuple(Exclusion(**v) for v in data.get("exclusions", ()))
         except TypeError:
             raise ValueError("selection_schema") from None
         require(
@@ -207,13 +250,59 @@ class Selection:
             len({(b.source_id, b.role, b.row_key) for b in bindings}) == len(bindings),
             "duplicate_binding",
         )
+        require(
+            all(
+                isinstance(value, str)
+                for e in exclusions
+                for value in (e.source_id, e.role, e.row_key, e.reason)
+            )
+            and len({(e.source_id, e.role, e.row_key) for e in exclusions})
+            == len(exclusions)
+            and all(
+                (e.source_id, e.role) in {(i.source_id, i.role) for i in inputs}
+                and isinstance(e.row_key, str)
+                and bool(e.row_key)
+                and e.reason in EXCLUSION_REASONS
+                for e in exclusions
+            ),
+            "exclusion_schema",
+        )
         for b in bindings:
+            if b.chapter:
+                from eii_custodian.publicdata.trade_expansion import (
+                    ChapterShape,
+                    _chapter,
+                )
+
+                require(
+                    isinstance(b.chapter, str)
+                    and type(b.leaf_length) is int
+                    and type(b.chapter_length) is int
+                    and _chapter(
+                        b.product_scope,
+                        ChapterShape(
+                            b.leaf_length,
+                            b.chapter_length,
+                            frozenset(),
+                            frozenset({"TOTAL"}),
+                        ),
+                    )
+                    == b.chapter,
+                    "binding_chapter",
+                )
+                require(
+                    b.product_scope in data["scopes"] or b.chapter in data["scopes"],
+                    f"{b.role if b.role in {'portal', 'baci'} else 'comtrade'}_binding_outside_selection",
+                )
             require(
                 (b.source_id, b.role) in {(i.source_id, i.role) for i in inputs}
                 and b.partner in data["partners"]
                 and b.year in data["years"]
                 and b.flow in data["flows"]
-                and b.product_scope in data["scopes"]
+                and (
+                    b.product_scope in data["scopes"]
+                    or (bool(b.chapter) and b.chapter in data["scopes"])
+                )
                 and digest_ok(b.evidence_sha256),
                 "binding",
             )
@@ -339,6 +428,7 @@ class Selection:
             tuple(data["causes"]),
             tuple(data["obstacles"]),
             deferred_inputs,
+            exclusions,
         )
 
 
@@ -370,6 +460,12 @@ def _materialize(
     require(reason is None, reason or "")
     result = []
     used = set()
+    excluded_used = set()
+    require(
+        len({(e.source_id, e.role, e.row_key) for e in selection.exclusions})
+        == len(selection.exclusions),
+        "exclusion_schema",
+    )
     for item in selection.inputs:
         if not item.selected_hash:
             continue
@@ -414,6 +510,22 @@ def _materialize(
                 ),
                 None,
             )
+            excluded = next(
+                (
+                    e
+                    for e in selection.exclusions
+                    if (e.source_id, e.role, e.row_key) == key
+                ),
+                None,
+            )
+            require(
+                not (binding is not None and excluded is not None),
+                "native_row_accounting",
+            )
+            if excluded is not None:
+                require(excluded.reason in EXCLUSION_REASONS, "exclusion_schema")
+                excluded_used.add(key)
+                continue
             require(binding is not None, "native_row_binding_missing")
             assert binding is not None
             used.add(key)
@@ -468,20 +580,28 @@ def _materialize(
                 == binding.product_scope,
                 "binding_product",
             )
-            currency = str(
-                native.get(
-                    "currency", "QAR" if item.role == "portal" else binding.currency
-                )
+            currency = str(native.get("currency", binding.currency))
+            require(
+                bool(binding.currency) and currency == binding.currency,
+                "binding_currency",
             )
-            require(currency == binding.currency, "binding_currency")
             revision = str(
                 native.get(
-                    "hs_revision", native.get("classification_revision", "unknown")
+                    "hs_revision",
+                    native.get("classification_revision", binding.hs_revision),
                 )
             )
-            require(revision == binding.hs_revision, "binding_revision")
+            require(
+                bool(binding.hs_revision) and revision == binding.hs_revision,
+                "binding_revision",
+            )
             classification = str(native.get("classification", binding.classification))
             require(classification == binding.classification, "binding_classification")
+            if item.role == "portal":
+                unit = native.get("unit", binding.unit)
+                require(bool(binding.unit) and unit == binding.unit, "binding_unit")
+            else:
+                unit = native.get("unit", native.get("value_unit", "QAR"))
             value = native.get("value_qar", native.get("value"))
             value_text = str(value) if value is not None else None
             if value_text is not None:
@@ -514,7 +634,7 @@ def _materialize(
                 binding.product_scope,
                 binding.coverage_key,
                 currency,
-                str(native.get("unit", native.get("value_unit", "QAR"))),
+                str(unit),
                 binding.scale,
                 str(native["valuation_basis"]),
                 value_text,
@@ -535,6 +655,11 @@ def _materialize(
         used == {(b.source_id, b.role, b.row_key) for b in selection.bindings},
         "unused_binding",
     )
+    require(
+        excluded_used
+        == {(e.source_id, e.role, e.row_key) for e in selection.exclusions},
+        "unused_exclusion",
+    )
     return tuple(result)
 
 
@@ -542,7 +667,12 @@ def _outputs(
     cache: Path, selection: Selection, comtrade_policy: Policy | None
 ) -> tuple[tuple[ComparisonInput, ...], tuple[PairResult, ...]]:
     inputs = _materialize(cache, selection, comtrade_policy)
-    figures = comparison_figures(tuple(i.figure for i in inputs))
+    chapters = {
+        ":".join((b.source_id, b.role, b.row_key)): b.chapter
+        for b in selection.bindings
+        if b.chapter
+    }
+    figures = comparison_figures(tuple(i.figure for i in inputs), chapters=chapters)
     aggregates = tuple(
         ComparisonInput(
             f,
@@ -694,6 +824,14 @@ def owner_report(selection: Selection, pairs: tuple[PairResult, ...]) -> dict[st
     reason = selection.comparison_block_reason()
     require(reason is None, reason or "")
     return {
+        **(
+            {
+                "exclusions": [asdict(e) for e in selection.exclusions],
+                "excluded_counts": exclusion_counts(selection.exclusions),
+            }
+            if selection.exclusions
+            else {}
+        ),
         "obstacles": list(selection.obstacles),
         "causes": list(selection.causes),
         "unknown_cause": True,
