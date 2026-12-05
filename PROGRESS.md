@@ -60799,3 +60799,17 @@ The records are read by one reader of a maker other than Anthropic and OpenAI, T
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | S2-T27 | **Open** | E34 moves S2-T27#9 from the path to proven by receipt. The lanes stand at 20 path, 29 background, 24 after the final go-live, 0 open and 77 proven by receipt, of 150, counted from the census table of E33 |
+
+## Addition to the slice S2 gate record — 2026-12-05: S2-T10 closing lines for PO-S2-R8D-02 and PO-S2-51 (no box ticked)
+
+Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, and boxes S2-T10#1 to #4 stay open.
+
+- **Closing conditions.** OPEN_ITEMS.md **S2-T10 gate-lead records (2026-12-04)** closes PO-S2-R8D-02 when a reader of another maker confirms its line. It closes PO-S2-51 once a reader of a maker other than its line's writer confirms it. Both lines point to **Addition to the slice S2 gate record — 2026-12-04: S2-T10 records, PO-S2-R8D-02 pointer and PO-S2-51 (no box ticked)**.
+- **The confirming read.** S2-T10REC.b1.rv1p (MiniMax M3 through Factory Droid) read the gate-lead records commit `1e12e5d44554dbc3e4f05492c55cbb4cab4460b2`. It returned APPROVED at 17:50:16 on 2026-12-04, with no finding and an exact manifest echo. The lines' writer is the gate lead (Anthropic).
+- **Byte comparison.** `1e12e5d4` is not an ancestor of main. Each confirmed section was read at `1e12e5d4` and on main `50d9e2fe179cfd26f705c3b3f1fc25fc433bfd4e`, from its heading to the next level-2 heading, with trailing blank lines removed. Both sections are byte-equal on the two commits:
+  - the PROGRESS.md section, 19 lines, SHA-256 prefix `999c3bbdc5ca`;
+  - the OPEN_ITEMS.md section, 4 lines, SHA-256 prefix `018701055b8d`.
+  The confirmed lines are therefore the lines on main.
+- **Placement pointer (an appended correction; nothing is moved).** The read's row is in the reads table under **Train S2-72 — 2026-12-04: S2-T25 box 6, both halves joined**. The heading **Train S2-73b — 2026-12-04: S2-T10 records (PO-S2-R8D-02 and PO-S2-51), train S2-73 re-formed without the S2-T06 box 4 repair** above it has no body. The rows under the Train S2-72 heading describe `train/s2-73b` and its member branch `s2l1/t10-records-b1`, so read the Train S2-73b heading together with that table.
+- **Result.** OPEN_ITEMS.md records PO-S2-R8D-02 and PO-S2-51 as CLOSED under its section **S2-T10 gate-lead records (2026-12-04)** (lead ruling L-4062). Under PO-S2-R8D-02, L6's separate verification of the bound local sign-off is not closed and stays with the original lead.
+- **Review.** Before merge, one maker other than Anthropic reads this records change. Merge also needs hosted checks on its exact head and a merge-result test.
