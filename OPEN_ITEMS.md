@@ -8281,6 +8281,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: two texts were kept unchanged by the Atlas records round: the pending sentence about the configured Qatar key and the column mappings under `atlas_complexity` in `custodian/publicdata/review/trade_publisher_readings.yaml`, and the document 03 sentence that Atlas file selections remain pending the lead. Both state less than the confirmed configuration now records, never more, so neither claims anything false.
 - OWNER: lead 2 (S2-T25).
 - NEEDED: one records round that brings both texts to the confirmed configuration after the S2-T25 box 1 proof shows the configured key and mappings on main; no code, test, bound or host changes. NEEDED BY: the S2-T25 box 1 tick.
+- UPDATE 2026-12-05 (S2L2-OI488.b1): both texts now state the confirmed configuration, and with them the third text of the same kind found by the search, in the Atlas package README. One expected string of `custodian/tests/test_atlas_dictionary_readings.py` follows the sentence it binds word for word (a forced test difference, red first); no code, bound, host, pin or registry change. OI-488 closes when this merges.
 
 ## OI-489 — S2-T27PGFIX.b1 reader note: a retired host in one test-isolation set
 

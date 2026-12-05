@@ -10,8 +10,10 @@ never admits a fetch host.
 The publisher byte sizes, MD5 values, reviewed URLs and observed SHA-256
 identities are copied from the committed first-read inventory into seven
 plain-file downloads. A rounded MB label is not an exact byte bound.
-`confirmed: false`, empty column mappings and `publisher_mapping: pending`
-keep release acquisition inactive. Pending terms alone refuse nothing under
+`confirmed: true` records the header, column mappings and withheld columns of
+each download, the Qatar key and the HS revision (records round of 2026-12-05).
+The registry row's skip reason keeps release acquisition inactive, and
+`publisher_mapping` stays `pending`. Pending terms alone refuse nothing under
 decision 0059.
 
 Under accepted decision 0152 option A items 1 to 6, each entry names one CSV
