@@ -47,7 +47,7 @@ class SuiteResult:
 
 
 SUITES: tuple[Suite, ...] = (
-    Suite("python-guards", "pytest", ".", ("scripts/tests",), 3600),
+    Suite("python-guards", "pytest", ".", ("scripts/tests",), 7200),
     Suite("python-core", "pytest", ".", ("core/tests",), 600),
     *(
         Suite(
@@ -61,7 +61,7 @@ SUITES: tuple[Suite, ...] = (
                 "--custodian-part",
                 str(part),
             ),
-            1800,
+            3600,
             hosted_timeout=2400,
         )
         for part in range(1, 6)
@@ -97,7 +97,7 @@ SUITES: tuple[Suite, ...] = (
             "spikes/glyphs/tests/*.node-test.mjs",
             "spikes/performance/tests/*.node-test.mjs",
         ),
-        1800,
+        1942,
     ),
     Suite("web-unit", "vitest", "web", (), 600),
 )

@@ -478,6 +478,8 @@ PORTAL_REVIEWED_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
@@ -485,9 +487,11 @@ PORTAL_REVIEWED_FIELDS = {
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
             {"name": "value", "type": "number"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-leather-and-related-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
@@ -495,7 +499,7 @@ PORTAL_REVIEWED_FIELDS = {
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
             {"name": "value", "type": "number"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
         "columns": [
@@ -519,14 +523,16 @@ PORTAL_REVIEWED_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "row_count_min": 42,
+        "row_count_max": 42,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "nw_ltrkhys", "type": "string"},
             {"name": "indicator", "type": "string"},
             {"name": "lbyn", "type": "string"},
-            {"name": "value", "type": "number"},
-        ]
+            {"name": "value", "type": "integer"},
+        ],
     },
     "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
         "columns": [
@@ -563,22 +569,26 @@ PORTAL_BASE_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-coke-and-refined-petroleum-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-leather-and-related-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "mfg_industry/manufacture-of-machinery-and-equipment-nec": {
         "columns": [
@@ -599,13 +609,15 @@ PORTAL_BASE_FIELDS = {
         ]
     },
     "mfg_industry/manufacture-of-paper-and-paper-products": {
+        "row_count_min": 14,
+        "row_count_max": 14,
         "columns": [
             {"name": "year", "type": "string"},
             {"name": "license_type", "type": "string"},
             {"name": "no_of_firms", "type": "integer"},
             {"name": "investment_qar_mil", "type": "number"},
             {"name": "no_of_labour", "type": "integer"},
-        ]
+        ],
     },
     "pop_muni_age_sex/males-population-by-municipality-and-age-groups-december-2020": {
         "columns": [
@@ -621,8 +633,52 @@ PORTAL_BASE_FIELDS = {
 }
 
 
+T26_REVIEWED_FIELDS = {
+    "wb_wdi": {
+        "basis_note": 'S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#wb_wdi. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). https://databank.worldbank.org/source/world-development-indicators body SHA-256 2f2b0be5f75bf1fe36fb15c60abba03c330e3cbf0452075b9193ac450a9376fd. Exact words: World Development Indicators | DataBank https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators body SHA-256 421b331f7faab68162209d65b3725dc13dbcbe017cf0c3f3c9b373653b18caa5. Exact words: Metadata last updated on Nov 18, 2026 Version : 132 (Latest) Creative Commons Attribution 4.0 https://www.worldbank.org/ext/en/legal/terms-conditions/datasets body SHA-256 bf7646ed7077968b0652c8ab2a7b91893275ab282dc9a2b769bd85d21b6ce828. Exact words: Unless specifically labeled otherwise, these Datasets are provided to you under a Creative Commons Attribution 4.0 International License (CC BY 4.0), with the additional terms below. Some datasets and indicators are provided by third parties, and may not be redistributed or reused without the consent of the original data provider, or may be subject to terms and conditions that are different from those described above. Qatar country page returned HTTP 403. Country key, selected indicators/history, status boundaries, units and native schema remain unverified. Catalog metadata version does not establish selected data vintage, raw row counts or download byte bounds. S2-T26 publisher readings, read 2026-12-04; https://api.worldbank.org/v2/sources/2?format=json body SHA-256 7196c4bf58e63a75c4576fef063b0fd96cba99c118f9c112dadc4afbbd2a0476. Exact words: "lastupdated":"2026-11-11","name":"World Development Indicators","code":"WDI" https://api.worldbank.org/v2/sources/2/indicators?format=json&per_page=1 body SHA-256 cfffd017de18f737f6fcb25b9a871b27e609b19508f323726ce1d3b0c1c4a6a6. Exact words: "per_page":"1","total":1498 https://api.worldbank.org/v2/country/QAT?format=json body SHA-256 cf824d96a396cd8c76f5a1dc1c20211ad26104a48e23d6dff9e5cea5794a9fc0. Exact words: "id":"QAT","iso2Code":"QA","name":"Qatar" https://api.worldbank.org/v2/sources/2/concepts?format=json body SHA-256 fd5e02ceb61666467ad28cb6559314ee502ed17d848396edd0ae860bf6fb9661. Exact words: "concept":[{"id":"Country","value":"Country"},{"id":"Series","value":"Series"},{"id":"Time","value":"Time"}] https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators body SHA-256 06dfa1dbb32c6538cae394a2388da788edba29d46aa041871411d484a7158c4c. Exact words: Version : 132 (Latest) Metadata last updated on Nov 18, 2026 "url":"https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip","ext_url":null,"website_url":null,"distribution_description":null,"distribution_format":"zip","distribution_size":"282495540","is_directory":false,"is_large_dataset":null,"file_name":"WDI_CSV_2026_11_11.zip"',
+        "url": "https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip",
+        "fetch_host": "datacatalogfiles.worldbank.org",
+    },
+    "unctad_fdi": {
+        "basis_note": 'S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#unctad_fdi. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). https://unctadstat.unctad.org/EN/ body SHA-256 5cbb1dd81b736354559d55dcf168f58c76609a1dbd737df2ee1bc17b86c3d6d3. Exact words: All statistical indicators compiled by the Statistics Service according to common rules, ensuring comparability between the various datasets. https://unctadstat.unctad.org/EN/About.html body SHA-256 8b2dd2e2778a670f62b0b4b21535bac3f1e2d759e6a358c511c3d076d6ee74fb. Exact words: All materials provided on this website are copyrighted under the Creative Commons Attribution 3.0 IGO license. All data and metadata provided on the UNCTAD Data Hub may be copied freely, duplicated and further distributed provided that United Nations Trade and Development Data Hub is cited as the source. https://unctadstat.unctad.org/EN/FAQ.html body SHA-256 926a1fd94a5aa8980de3913f4656b28a91d6e5fc259ce9f103097f00578596a4. Exact words: Access to data is free and there is no registration required. FDI inflows and outflows comprise capital provided (either directly or through other related enterprises) by a foreign direct investor to a FDI enterprise, or capital received by a foreign direct investor from a FDI enterprise. Selected FDI dataset/version, Qatar key, years, units, historical/estimate/forecast flags, schema and row/byte bounds remain unverified. Portal-level free access and licence statements do not establish selected FDI coverage. The indicators-explained page describes concentration and CPI, not the selected FDI metadata. S2-T26 publisher readings, read 2026-12-04; https://unctadstat.unctad.org/datacentre/config/config.js body SHA-256 fff9cd936711f7f24b19e4b1a320af1e35c5aa8c2410eb0d80375a026e06411c. Exact words: STATS_API: "https://unctadstat-api.unctad.org"',
+    },
+    "imf_weo": {
+        "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#imf_weo. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and database documentation pages returned HTTP 403; no challenge was bypassed. Identity remains a lead; vintage, Qatar coverage, historical/forecast boundaries, terms, tier, schema and bounds remain unverified. S2-T26 publisher readings, read 2026-12-04; https://data.imf.org/en/datasets/IMF.RES:WEO body SHA-256 ac6ad4419488cf5e9a65468b1570dedb297b81a4e93333c8909286633c5f3760. Exact words: October 2026 World Economic Outlook. Data are available from 1980 to the present, and projections for most data series are provided for the next five years.",
+    },
+    "ilostat_qat": {
+        "basis_note": 'S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#ilostat_qat. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host and was not followed. Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain unverified; unavailable without substitution. S2-T26 publisher readings, read 2026-12-04; https://rplumber.ilo.org/metadata/toc/ref_area?lang=en&format=.csv body SHA-256 4d951f11bb0e67e41ded90221a8dd7c9be3c304c8c527035bc40ff973f55975d. Exact words: "QAT_A","QAT","Qatar","A","Annual",1986,2030,"30/11/2026 07:10:16",102823,102876,200, https://rplumber.ilo.org/openapi.json body SHA-256 7333df6f0920a9cef495af5685e8ec2eb9043b48b0d63b3e41c72c8f3c14bce7. Exact words: "title": "ILOSTAT API" "version": "1.1.0" https://www.ilo.org/rights-and-permissions body SHA-256 2b080e12cbe55eeb03700c0f19676f4079a78ca48bc6c40e58f11dcac2f510ed. Exact words: As of 3 May 2023, databases and datasets together with the accompanying referential metadata are covered by the Creative Commons CC BY 4.0 licence.',
+    },
+}
+
+
+T26_BASE_FIELDS = {
+    "wb_wdi": {
+        "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#wb_wdi. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). https://databank.worldbank.org/source/world-development-indicators body SHA-256 2f2b0be5f75bf1fe36fb15c60abba03c330e3cbf0452075b9193ac450a9376fd. Exact words: World Development Indicators | DataBank https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators body SHA-256 421b331f7faab68162209d65b3725dc13dbcbe017cf0c3f3c9b373653b18caa5. Exact words: Metadata last updated on Nov 18, 2026 Version : 132 (Latest) Creative Commons Attribution 4.0 https://www.worldbank.org/ext/en/legal/terms-conditions/datasets body SHA-256 bf7646ed7077968b0652c8ab2a7b91893275ab282dc9a2b769bd85d21b6ce828. Exact words: Unless specifically labeled otherwise, these Datasets are provided to you under a Creative Commons Attribution 4.0 International License (CC BY 4.0), with the additional terms below. Some datasets and indicators are provided by third parties, and may not be redistributed or reused without the consent of the original data provider, or may be subject to terms and conditions that are different from those described above. Qatar country page returned HTTP 403. Country key, selected indicators/history, status boundaries, units and native schema remain unverified. Catalog metadata version does not establish selected data vintage, raw row counts or download byte bounds.",
+        "url": "",
+        "fetch_host": "",
+    },
+    "unctad_fdi": {
+        "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#unctad_fdi. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). https://unctadstat.unctad.org/EN/ body SHA-256 5cbb1dd81b736354559d55dcf168f58c76609a1dbd737df2ee1bc17b86c3d6d3. Exact words: All statistical indicators compiled by the Statistics Service according to common rules, ensuring comparability between the various datasets. https://unctadstat.unctad.org/EN/About.html body SHA-256 8b2dd2e2778a670f62b0b4b21535bac3f1e2d759e6a358c511c3d076d6ee74fb. Exact words: All materials provided on this website are copyrighted under the Creative Commons Attribution 3.0 IGO license. All data and metadata provided on the UNCTAD Data Hub may be copied freely, duplicated and further distributed provided that United Nations Trade and Development Data Hub is cited as the source. https://unctadstat.unctad.org/EN/FAQ.html body SHA-256 926a1fd94a5aa8980de3913f4656b28a91d6e5fc259ce9f103097f00578596a4. Exact words: Access to data is free and there is no registration required. FDI inflows and outflows comprise capital provided (either directly or through other related enterprises) by a foreign direct investor to a FDI enterprise, or capital received by a foreign direct investor from a FDI enterprise. Selected FDI dataset/version, Qatar key, years, units, historical/estimate/forecast flags, schema and row/byte bounds remain unverified. Portal-level free access and licence statements do not establish selected FDI coverage. The indicators-explained page describes concentration and CPI, not the selected FDI metadata.",
+    },
+    "imf_weo": {
+        "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#imf_weo. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and database documentation pages returned HTTP 403; no challenge was bypassed. Identity remains a lead; vintage, Qatar coverage, historical/forecast boundaries, terms, tier, schema and bounds remain unverified.",
+    },
+    "ilostat_qat": {
+        "basis_note": "S2-P18, read 2026-11-20; review/trade_publisher_readings.yaml#ilostat_qat. Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059). Dataset and concepts pages returned HTTP 403. The original page redirects to an unreviewed host and was not followed. Qatar coverage, identity, source-native indicators, vintage, terms, tier, schema and bounds remain unverified; unavailable without substitution.",
+    },
+}
+
+
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
+    found = set()
+    for row in rows:
+        if row["key"] in T26_REVIEWED_FIELDS:
+            expected = T26_REVIEWED_FIELDS[row["key"]]
+            assert {field: row[field] for field in expected} == expected
+            row.update(T26_BASE_FIELDS[row["key"]])
+            found.add(row["key"])
+    assert found == set(T26_REVIEWED_FIELDS)
     for row in rows:
         if row["key"] in PORTAL_REVIEWED_FIELDS:
             expected = PORTAL_REVIEWED_FIELDS[row["key"]]

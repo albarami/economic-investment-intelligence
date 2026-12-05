@@ -1,11 +1,13 @@
-"""Injected Atlas acquisition of two finished files. A paid tier fetches nothing."""
+"""Injected Atlas acquisition of reviewed plain files. A paid tier fetches nothing."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -13,6 +15,7 @@ from typing import NoReturn
 
 from eii_custodian.publicdata.fetch.allowlist import host_of
 from eii_custodian.publicdata.fetch.bounded import (
+    CHUNK_BYTES,
     read_metadata,
     stream_download,
 )
@@ -24,7 +27,11 @@ from eii_custodian.publicdata.fetch.registry import (
 )
 from eii_custodian.publicdata.fetch.snapshots import SnapshotError, publish_file
 from eii_custodian.publicdata.fetch.terms_text import terms_text_sha256
-from eii_custodian.publicdata.fetch.transport import StreamTransport, Transport
+from eii_custodian.publicdata.fetch.transport import (
+    StreamResponse,
+    StreamTransport,
+    Transport,
+)
 
 from .config import (
     FINISHED,
@@ -33,10 +40,12 @@ from .config import (
     TABLES,
     AtlasError,
     Config,
+    Download,
+    download_set,
     require,
     safe_url,
 )
-from .parse import file_hash, parse_archives
+from .parse import file_hash, parse_files, verify_file
 
 
 @dataclass(frozen=True)
@@ -50,6 +59,17 @@ class Result:
 
 def _refuse(reason: str) -> NoReturn:
     raise AtlasError(reason) from None
+
+
+_DROPPED_FINAL_URL: ContextVar[str] = ContextVar("atlas_dropped_final_url", default="")
+
+
+def _published_url(reviewed: str) -> str:
+    """Records keep the reviewed URL. The observed storage address is dropped."""
+    dropped = _DROPPED_FINAL_URL.get()
+    _DROPPED_FINAL_URL.set("")
+    del dropped
+    return reviewed
 
 
 def _reviewed(url: str, config: Config) -> None:
@@ -83,15 +103,20 @@ def _entry_check(entry: Entry, config: Config) -> None:
     require(bool(config.source_version.strip()), "version")
     require(bool(config.licence_words.strip()), "licence_words")
     require(config.finished_only is True, "rebuild_refused")
-    require(
-        tuple(item.grain for item in config.downloads) == FINISHED, "finished_grain"
-    )
-    require(entry.url == config.downloads[0].url, "download_url")
-    require(
-        entry.row_count_min == config.raw_rows[0]
-        and entry.row_count_max == config.raw_rows[1],
-        "raw_bounds",
-    )
+    download_set(config.downloads, config.first_read_files)
+    primary = next(d for d in config.downloads if d.kind == FINISHED[0])
+    require(entry.url == primary.url, "download_url")
+    if config.row_bound_origin == "lead_counted":
+        require(
+            entry.row_count_min is None and entry.row_count_max is None,
+            "registry_row_bound",
+        )
+    else:
+        require(
+            entry.row_count_min == config.raw_rows[0]
+            and entry.row_count_max == config.raw_rows[1],
+            "raw_bounds",
+        )
     require(
         entry.period_first == str(config.period_first)
         and entry.period_last == str(config.period_last),
@@ -112,7 +137,7 @@ def _metadata(
         url,
         transport,
         review=lambda address: _reviewed(address, config),
-        max_bytes=max(item.archive_bytes[1] for item in config.downloads),
+        max_bytes=max(item.bytes for item in config.downloads),
         sleep=sleep,
         refuse=_refuse,
         bounded_read=True,
@@ -134,6 +159,66 @@ def _publish(path: Path, destination: Path, receipt: dict[str, object]) -> None:
         _refuse("cache_integrity")
 
 
+def _bounded_chunks(chunks: Iterator[bytes], size: int) -> Iterator[bytes]:
+    """Consume at most publisher bytes plus one; shared code still rejects bad chunks."""
+    remaining = size + 1  # bytes, including the overflow sentinel
+    for chunk in chunks:
+        if type(chunk) is not bytes or len(chunk) > CHUNK_BYTES:
+            yield chunk  # stream_download owns the unchanged stream_chunk refusal
+        else:
+            piece = chunk[:remaining]
+            remaining -= len(piece)
+            yield piece
+            if remaining == 0:
+                return
+
+
+def _download(
+    download: Download,
+    config: Config,
+    transport: StreamTransport,
+    target: Path,
+    sleep: Callable[[float], None],
+) -> str:
+    from .first_read import _transport
+
+    expected = next(f for f in config.first_read_files if f.name == download.name)
+
+    @contextmanager
+    def checked(address: str) -> Iterator[StreamResponse]:
+        with transport(address) as response:
+            _DROPPED_FINAL_URL.set(response.final_url)
+            storage = (
+                config.first_read_storage_host
+                if response.hops
+                else host_of(download.url)
+            )
+
+            @contextmanager
+            def held(_: str) -> Iterator[StreamResponse]:
+                yield response
+
+            with _transport(held, expected, storage)(address) as admitted:
+                yield StreamResponse(
+                    admitted.final_url,
+                    admitted.hops,
+                    admitted.declared_length,
+                    _bounded_chunks(admitted.chunks, download.bytes),
+                )
+
+    return stream_download(
+        download.url,
+        checked,
+        target,
+        review=lambda address: None,  # first_read._transport validates every address
+        byte_bounds=(download.bytes, download.bytes),
+        sleep=sleep,
+        refuse=lambda reason: _refuse(
+            "file_bytes" if reason == "archive_bytes" else reason
+        ),
+    )
+
+
 def fetch_atlas(
     entry: Entry,
     config: Config,
@@ -144,7 +229,10 @@ def fetch_atlas(
     sleep: Callable[[float], None],
 ) -> Result:
     require(config.confirmed and not entry.skip_reason, "atlas_metadata_unconfirmed")
-    require(config.bound_origin != "pending", "bounds_unconfirmed")
+    require(
+        config.byte_bound_origin != "pending" and config.row_bound_origin != "pending",
+        "bounds_unconfirmed",
+    )
     require(config.access == "visitor", "access_obstacle")
     _entry_check(entry, config)
     require(callable(stream_transport), "stream_transport_missing")
@@ -183,35 +271,23 @@ def fetch_atlas(
         with tempfile.TemporaryDirectory(prefix=".stage-", dir=directory) as temporary:
             stage = Path(temporary)
             paths: dict[str, Path] = {}
-            archives: dict[str, dict[str, object]] = {}
-            host = ""
+            files: dict[str, dict[str, object]] = {}
             for download in config.downloads:
-                target = stage / f"{download.grain}.zip"
-                found = stream_download(
-                    download.url,
-                    stream_transport,
-                    target,
-                    review=lambda address: _reviewed(address, config),
-                    byte_bounds=download.archive_bytes,
-                    sleep=sleep,
-                    refuse=_refuse,
-                )
-                digest = file_hash(target)
-                require(
-                    not download.publisher_sha256
-                    or digest == download.publisher_sha256,
-                    "archive_checksum",
-                )
-                archives[download.grain] = {
-                    "sha256": digest,
-                    "bytes": target.stat().st_size,
+                target = stage / download.name
+                found = _download(download, config, stream_transport, target, sleep)
+                reviewed = _published_url(download.url)
+                files[download.name] = {
+                    **verify_file(target, download),
                     "host": found,
+                    "url": reviewed,
                 }
-                paths[download.grain] = target
-                if download.grain == FINISHED[0]:
-                    host = found
-            parsed = parse_archives(paths, config, stage)
-            primary = archives[FINISHED[0]]
+                paths[download.name] = target
+            parsed = parse_files(paths, config, stage)
+            primary_download = next(
+                d for d in config.downloads if d.kind == FINISHED[0]
+            )
+            primary = files[primary_download.name]
+            host = str(primary["host"])
             receipt = sidecar_for(
                 entry,
                 digest=str(primary["sha256"]),
@@ -248,7 +324,7 @@ def fetch_atlas(
                 "attribution": config.attribution,
                 "terms_fingerprint_kind": "visible_text",
                 "terms_unread": terms_unread,
-                "archives": archives,
+                "files": files,
                 **parsed,
             }
             manifest_file = stage / "manifest.json"
@@ -256,9 +332,30 @@ def fetch_atlas(
                 json.dumps(manifest, sort_keys=True) + "\n", encoding="utf-8"
             )
             manifest_digest = file_hash(manifest_file)
-            for grain in FINISHED:
-                item = archives[grain]
-                _publish(paths[grain], directory / f"{item['sha256']}.zip", receipt)
+            for download in config.downloads:
+                item = files[download.name]
+                auxiliary = sidecar_for(
+                    entry,
+                    digest=str(item["sha256"]),
+                    nbytes=download.bytes,
+                    fetch_url=download.url,
+                    fetch_host=str(item["host"]),
+                    retrieved_utc=retrieved,
+                    publisher=entry.publisher,
+                    source_modified=config.source_version,
+                    row_count=download.rows[0]
+                    if config.row_bound_origin == "lead_counted"
+                    else None,
+                    terms_sha256=terms_hash,
+                )
+                file_receipt = (
+                    receipt if download.name == primary_download.name else auxiliary
+                )
+                _publish(
+                    paths[download.name],
+                    directory / f"{item['sha256']}.csv",
+                    file_receipt,
+                )
             outputs = parsed["outputs"]
             assert isinstance(outputs, dict)
             for table in TABLES:

@@ -199,3 +199,7 @@ def test_gis_parser_branch_binds_its_table_rows_and_entry_key(tmp_path, source, 
     assert build.source_tables[row.key] == [table]
     assert decoy.key not in build.table_sources[table]
     assert table not in build.source_tables.get(decoy.key, [])
+    stored = json.loads((tmp_path / "assembly/gis_property_singles.json").read_text())
+    for key, verified in build.receipts.items():
+        assert stored["source_chain"][key]["terms_words"] == verified["terms_words"]
+        assert stored["source_chain"][key]["terms_read_on"] == verified["terms_read_on"]

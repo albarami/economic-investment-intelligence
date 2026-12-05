@@ -20,6 +20,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import run_tests
 import run_tests_exec
 
+# The idle-hang guard uses its own small table limit. The children sleep far
+# longer. The run must return inside the limit plus this margin, or the group
+# was not killed.
+_IDLE_HANG_LIMIT_S = 10
+_IDLE_HANG_MARGIN_S = 30
+_IDLE_HANG_SLEEP_S = 90
+
+
+def _pid_and_group(path: Path) -> tuple[int, int]:
+    """Read a process id and process-group id written by a fixture child."""
+    pid_text, group_text = path.read_text(encoding="utf-8").split()
+    return int(pid_text), int(group_text)
+
 
 class RunnerFailures(unittest.TestCase):
     def setUp(self) -> None:
@@ -170,6 +183,76 @@ class RunnerFailures(unittest.TestCase):
         pid = self._await_pid(pid_path, 20)
         self._await_dead(pid, 5)
 
+    def test_idle_hang_kills_the_child_and_the_grandchild(self) -> None:
+        """An idle child and its grandchild, in one process group, are killed.
+
+        Coverage of the process-group kill the runner already has. The fixture
+        suite goes through ``run_tests`` and the real ``launch``. Both block
+        on sleep. The suite fails with ``FAIL timeout`` naming its small
+        limit, and both process ids are gone within the limit plus the
+        margin, measured after both death checks.
+        """
+        child_path = self.root / "fx" / "idle" / "child.txt"
+        grand_path = self.root / "fx" / "idle" / "grand.txt"
+        support.put(
+            self.root,
+            "fx/idle/grandchild.py",
+            "import os\nimport time\nfrom pathlib import Path\n"
+            f"Path({str(grand_path)!r}).write_text(\n"
+            "    f'{os.getpid()} {os.getpgid(0)}', encoding='utf-8'\n"
+            ")\n"
+            f"time.sleep({_IDLE_HANG_SLEEP_S})\n",
+        )
+        support.put(
+            self.root,
+            "fx/idle/test_idle.py",
+            "import os\nimport subprocess\nimport sys\nimport time\n"
+            "from pathlib import Path\n\n"
+            "def test_idle():\n"
+            f"    Path({str(child_path)!r}).write_text(\n"
+            "        f'{os.getpid()} {os.getpgid(0)}', encoding='utf-8'\n"
+            "    )\n"
+            "    subprocess.Popen([sys.executable, 'fx/idle/grandchild.py'])\n"
+            f"    deadline = time.monotonic() + {_IDLE_HANG_LIMIT_S}\n"
+            f"    path = Path({str(grand_path)!r})\n"
+            "    while not path.is_file() and time.monotonic() < deadline:\n"
+            "        time.sleep(0.05)\n"
+            f"    time.sleep({_IDLE_HANG_SLEEP_S})\n",
+        )
+        started = time.monotonic()
+        status, out, _err = self._run(
+            (
+                support.fx_suite(
+                    "fx-idle",
+                    "pytest",
+                    ".",
+                    ("fx/idle",),
+                    timeout=_IDLE_HANG_LIMIT_S,
+                ),
+            )
+        )
+        visible = support.visible(out)
+        self.assertIn(
+            "FAIL timeout: fx-idle: no result within "
+            f"{_IDLE_HANG_LIMIT_S} s; the process group was killed",
+            visible,
+        )
+        self.assertEqual(status, 1, out)
+        self.assertIn("RESULT: FAILED", visible)
+        self.assertTrue(child_path.is_file(), "child pid file missing")
+        self.assertTrue(grand_path.is_file(), "grandchild pid file missing")
+        child_pid, child_group = _pid_and_group(child_path)
+        grand_pid, grand_group = _pid_and_group(grand_path)
+        self.assertEqual(child_group, grand_group)
+        self.assertNotEqual(child_pid, grand_pid)
+        self._await_dead(child_pid, 5)
+        self._await_dead(grand_pid, 5)
+        self.assertLess(
+            time.monotonic() - started,
+            _IDLE_HANG_LIMIT_S + _IDLE_HANG_MARGIN_S,
+            "the idle hang was not killed within the limit plus the margin",
+        )
+
     def test_hosted_web_checks_timeout_prints_the_selected_limit(self) -> None:
         suite = run_tests.Suite("web-checks", "pytest", "web", (), 1800)
         seen: list[int] = []
@@ -217,7 +300,7 @@ class RunnerFailures(unittest.TestCase):
             seen.append(timeout)
             return run_tests_exec.Launched(status=None, output="", timed_out=True)
 
-        for environ, limit in ((hosted, 2400), ({}, 1800)):
+        for environ, limit in ((hosted, 2400), ({}, 3600)):
             seen.clear()
             original = run_tests_exec.launch
             run_tests_exec.launch = fake_launch

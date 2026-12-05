@@ -208,6 +208,8 @@ checks the same receipt identities as `read_cached`, then calls `_parse_body`.
 `h2_hour_counts` keeps its invented-input tests and asserts no recovered real
 recipe. H2 cannot become ready until its recipe
 and partition-to-assembled-snapshot binding are confirmed and implemented.
+Under decision 0153 this case moved to after go-live (document 14 **ENHANCEMENT
+BACKLOG**, OI-464). It stays in the inventory and keeps failing as below.
 `bnd_muni_2025`'s row count is pinned by its registry `row_count_min`/`row_count_max`, checked by `fetch/checks.py` at fetch; it is not an inventory case.
 
 Every restricted-finding case fails only as `<case_id>:<reason>`. Its closed
@@ -271,7 +273,7 @@ Before running, derive B with `restricted_cases.outstanding()` from the
 reviewer-checked inventory and record it in the ledger. The current full set is:
 
 - `C12-MTH-46:awaiting_routine` (S6-T13).
-- `H2:awaiting_expectation` (S2-T35 recipe/partition confirmation).
+- `H2:awaiting_expectation` (recipe/partition confirmation; moved after go-live by decision 0153, OI-464).
 
 Each is a failing parametrized test, never a pass, skip or xfail. C12's acceptance
 remains unticked until S6-T13 supplies the routine. The command intentionally

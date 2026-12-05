@@ -26,6 +26,7 @@ from eii_custodian.publicdata.comtrade.partition import (
     subdivide,
 )
 from eii_custodian.publicdata.comtrade.policy import (
+    NOT_STATED_WORDS,
     PARSER_METHOD,
     PARSER_VERSION,
     SOURCE_ID,
@@ -86,7 +87,11 @@ class _Accepted:
 
 @dataclass(frozen=True)
 class FetchResult:
-    """A finished or stopped run. failure is set whenever no complete manifest exists."""
+    """A finished or stopped run. failure is set whenever no finished manifest exists.
+
+    A finished manifest carries complete on the named-field path and
+    fetch_finished on the marker path.
+    """
 
     failure: SafeRefusal | None
     digest: str
@@ -116,7 +121,11 @@ def fetch_source(
     api_class: str = "keyed",
     requested_slot: str | None = None,
 ) -> FetchResult:
-    """Fetch one activated row through an injected opener. No complete manifest on failure."""
+    """Fetch one activated row through an injected opener. No finished manifest on failure.
+
+    A finished manifest carries complete on the named-field path and
+    fetch_finished on the marker path.
+    """
     del sleep
     policy = entry.comtrade_policy
     check = activation_check(
@@ -510,6 +519,11 @@ def _store_child(
             "policy_sha256": policy_sha256(policy),
             "evidence_sha256": policy.evidence_sha256,
             "source_version": policy.version,
+            **(
+                {"truncation_basis": NOT_STATED_WORDS}
+                if policy.response_schema.truncation_field is None
+                else {}
+            ),
             "partition_key": partition.key(),
             "parent_key": partition.parent_key,
             "api_class": api_class,
@@ -597,7 +611,11 @@ def _write_manifest(
         children.append({"key": key, "receipt_sha256": receipt_sha, "sha256": body_sha})
     payload = {
         "children": children,
-        "complete": True,
+        **(
+            {"fetch_finished": True, "truncation_basis": NOT_STATED_WORDS}
+            if policy.response_schema.truncation_field is None
+            else {"complete": True}
+        ),
         "gap_cells": len(missing),
         "missing": list(missing),
         "parser_method": PARSER_METHOD,

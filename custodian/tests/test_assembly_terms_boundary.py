@@ -115,6 +115,9 @@ def test_every_admitted_registry_slot_reaches_assembly_whatever_terms(
     stored = read_object(tmp_path, "assembly/gis_property_singles.json")
     assert stored["tables"] == dict(expected)
     assert set(stored["source_chain"]) == admitted
+    for key in admitted:
+        assert stored["source_chain"][key]["terms_words"] == words
+        assert stored["source_chain"][key]["terms_read_on"] == read_on
     audit = read_object(tmp_path, "assembly/final_audit.json")
     assert {
         row["id"] for row in audit["completeness"] if row["state"] == "in use"
@@ -284,3 +287,96 @@ def test_absence_without_caveat_or_based_on_terms_still_fails_the_report(
     ]
     with pytest.raises(AssemblyError, match=r"^assembly_gate_pending$"):
         require_complete(state.audit)
+
+
+@pytest.mark.parametrize("read_on", ["2026-10-03", "pending"])
+def test_chain_keeps_each_receipts_terms_without_substitution(tmp_path, read_on):
+    own = entry(
+        source="invented_own",
+        terms_words="INVENTED reuse prohibited",
+        terms_read_on=read_on,
+    )
+    other = entry(
+        source="invented_other",
+        terms_words="INVENTED other terms",
+        terms_read_on="2026-09-02",
+    )
+    state = context(tmp_path, (own, other))
+    state.receipts = {row.key: receipt(row) for row in (own, other)}
+    state.table("pub_invented", [{"source_key": own.key}], [own.key])
+    state.record("invented_terms", {"tables": state.tables})
+    stored = read_object(tmp_path, "assembly/invented_terms.json")
+    assert stored["tables"] == {"pub_invented": [{"source_key": own.key}]}
+    assert state.table_sources["pub_invented"] == {own.key}
+    for row in (own, other):
+        chain = stored["source_chain"][row.key]
+        assert chain["terms_words"] == row.terms_words
+        assert chain["terms_read_on"] == row.terms_read_on
+        assert chain["retrieved_utc"] == "2026-11-17T00:00:00Z"
+
+
+def test_chain_missing_terms_keeps_existing_empty_field_behavior(tmp_path):
+    own = entry()
+    state = context(tmp_path, (own,))
+    state.receipts[own.key] = receipt(own)
+    del state.receipts[own.key]["terms_words"]
+    del state.receipts[own.key]["terms_read_on"]
+    state.record("invented_missing", {})
+    chain = read_object(tmp_path, "assembly/invented_missing.json")["source_chain"][
+        own.key
+    ]
+    assert chain["terms_words"] == ""
+    assert chain["terms_read_on"] == ""
+
+
+@pytest.mark.parametrize("read_on", ["2026-10-03", "pending"])
+def test_phase_terms_reach_structured_address_consumer(tmp_path, read_on):
+    from eii_product.api.address_search import AddressQuery, StoredAddressSearch
+
+    own = entry(
+        source="gis_address",
+        licence_basis="owner_decision",
+        decision_record="0026",
+        terms_words="INVENTED address terms",
+        terms_read_on=read_on,
+    )
+    other = entry(terms_words="INVENTED wrong terms", terms_read_on="2026-09-02")
+    state = context(tmp_path, (own, other))
+    state.receipts = {row.key: receipt(row) for row in (own, other)}
+    state.record("gis_property_singles", {"tables": {}})
+    chain = read_object(tmp_path, "assembly/gis_property_singles.json")["source_chain"]
+    selected = chain[own.key]
+    assert selected.get("terms_words") == own.terms_words
+    assert selected.get("terms_read_on") == read_on
+    lineage = {
+        "source_id": selected["source_id"],
+        "source_sha256": selected["sha256"],
+        "retrieved_on": selected["retrieved_utc"][:10],
+        "licence_basis": selected["licence_basis"],
+        "decision_record": own.decision_record,
+        "publisher": selected["publisher"],
+        "terms_words": selected["terms_words"],
+        "terms_read_on": selected["terms_read_on"],
+    }
+    result = StoredAddressSearch(
+        "embedded",
+        lambda sql, bound: [("fea-invented", "71", "802", "9", None, "51.1", "25.1")],
+        lineage,
+    ).search(AddressQuery("71", "802", "9"))
+    assert result.candidates[0].terms_words == own.terms_words
+    assert result.candidates[0].terms_read_on == read_on
+
+
+def test_terms_handoff_and_existing_draw_bytes_together(tmp_path):
+    from custodian.tests.test_assembly_draw_memory import (
+        test_existing_draw_bytes_match_base_commit,
+    )
+
+    # Reuse the unchanged frozen oracle, including every variant and digest.
+    for variant, digests in test_existing_draw_bytes_match_base_commit.pytestmark[
+        0
+    ].args[1]:
+        test_existing_draw_bytes_match_base_commit(tmp_path / variant, variant, digests)
+    test_phase_terms_reach_structured_address_consumer(
+        tmp_path / "consumer", "2026-10-03"
+    )

@@ -509,6 +509,7 @@
 
 - ID: OI-46
 - TYPE: ASSUMPTION
+- UPDATE: 2026-12-04, the timeout values in convention (12) below are historical. [Decision 0156](docs/decisions/0156-suite-limits-under-shared-load.md) sets `python-guards` to 7,200 seconds and `web-checks` to 1,942 seconds on every runner, and each custodian part to 3,600 seconds off a GitHub-hosted runner and 2,400 seconds on it; the remaining suite limits stay at 600 seconds. This update changes no other convention or item status.
 - NEEDED: Owner confirmation of the test tools and of twelve conventions of `./eii test`, each a choice the pack permits and does not require: (1) the tools `pytest` 9.2.0, `hypothesis` 6.170.15 and `vitest` 5.1.0 at exact versions; (2) six suites, named `python-guards`, `python-core`, `python-custodian`, `python-product`, `web-checks`, `web-unit`, listed in one table in `scripts/run_tests.py`; (3) counts read from JUnit XML elements, from a small counting reporter for Node's runner and from the assertion results of Vitest's JSON file; (4) the default pytest selection `-m "not nightly"`, so that `postgres`, `live_model` and `sandbox` tests are selected; (5) a run fails when a suite reports no test, when any skipped or TODO test that the tool reports lacks a reason containing OI-01 or OI-10, when a pytest expected failure (`xfail`, which the JUnit file holds as a skipped item) lacks one, and when a tool's exit status disagrees with its counts; two Vitest forms are not exposed by its JSON reporter and so escape this rule, an `it.fails` or `test.fails` test whose body fails as expected (written as passed, with no marker) and a `describe.todo` without a body (omitted), and are left to review and lint, as is an unmarked OI-10 skip; (6) one seed per run, ten decimal digits from 1000000000 to 4294967295 (so that it never forms an exactly-eight or exactly-eleven digit run, which the identifier scan rejects), printed first, passed to pytest as `--hypothesis-seed`, to Python children as `PYTHONHASHSEED` and to Vitest as `--sequence.seed` with test shuffling on; a Hypothesis test with its own `derandomize=True` is the same in every run and is not changed by the seed (observed with 6.170.15); (7) every suite runs with `EII_DECISION_PROVIDER=none` and an allow-list environment from which any variable named `ANTHROPIC_API_KEY`, `JEV_PRO_API_KEY` or ending in `_KEY`, `_TOKEN` or `_SECRET` is absent, and no database variable is passed in this task (a task that gives `postgres` tests a database adds its names to the allow-list); (8) one Hypothesis profile `eii` restating the default example count (100) and deadline (200 ms), with no example database, and Hypothesis's own storage folder moved to a temporary folder; (9) pytest `strict = true`, `--import-mode=importlib` and `scripts/tests` on the pytest path, so that test modules which import a support module or a base test module of the same folder by name collect as they do under unittest; (10) the first version of `./eii test` runs neither a parity suite nor the preflight groups, and never exits 3; (11) a Vitest unit test needs no DOM library; (12) the limits of the runner, each chosen and not measured (the builder reports the real durations): time-outs of 3600 seconds for the guard suite, 1800 for the Node suite and 600 for each other suite; a minimum of one test for each suite; an output block of the last 200 lines with test names cut at 120 characters; no pytest cache and no bytecode written by children; result files written through each tool's own output option (`--junit-xml`, the counting reporter's destination, Vitest's `--outputFile.json`); a Python test that uses subtests counts once; a Node file that registers no test and a skipped Node `describe` each count as one skipped item; a Vitest file that fails without a failed test counts as one failed test; a module-level pytest skip counts as a skipped item and can never carry a standing reason; child output is decoded as UTF-8 with replacement; a time-out kills the child's process group, and an interrupt (Ctrl-C, KeyboardInterrupt) during a suite kills the child's process group, prints `FAIL interrupted` and makes `./eii test` exit 1; SIGTERM installs no handler, so the runner stops as the operating system stops it.
 - WHY: The pack requires `./eii test` to run every pull-request-level suite that needs no network, print passed, failed and skipped counts per suite and exit non-zero on any failure or error (TST-15, docs/12_TESTING_AND_QUALITY.md), seeded randomness with the seed printed (TST-07), only two standing skips (TST-06), the markers `postgres`, `sandbox`, `nightly` and `live_model` (TST-16, itself an assumption), pytest for the packages (TST-10) and Vitest for the front end (TST-14), and says that pytest, Hypothesis, Vitest and Playwright are "Pinned at slice S0" with no retreat pin and no version number (docs/02_ARCHITECTURE.md, section "Technology stack", row "Tests") and that Hypothesis tests run in pull-request CI with a fixed seed passed as `--hypothesis-seed` (TST-27). It does not give the versions, the default marker selection, suite names, how counts are read, the form of a seed or how Vitest receives one. docs/13_DEPLOYMENT_AND_OPERATIONS.md, section "The `./eii` commands", row "`./eii test`", says `./eii test` includes parity on both engines and runs the preflight groups Tools and PostgreSQL, and its exit-code table, row "3", gives exit status 3 for a PostgreSQL that does not answer; the slice S0 gate (docs/14_IMPLEMENTATION_PLAN.md, section "slice S0 — Foundation") asks only that `./eii test` exits zero.
 - DONE SO FAR: `scripts/run_tests.py` with two helper modules, `conftest.py`, the `[tool.pytest]` table, `web/vitest.config.ts`, `web/scripts/count-reporter.mjs`, one package test per Python package and one Vitest test; the versions are the registry releases of 2026-10-27, 2026-11-06 and 2026-11-02, read on 2026-11-12, and the tools were run in a scratch project before the plan was finished. A secret in a variable with another name than the covered ones (the two names and three suffixes) is kept out only by the allow-list. A skip reason cannot be tied to a marker, so OI-10 on an unmarked test is accepted by the rule and left to the reviewer; Vitest's JSON gives no reason, so any skipped or TODO Vitest test that it reports fails; the two forms that it does not report (a failing `it.fails` or `test.fails` test, written as passed, and a `describe.todo` without a body, omitted) pass silently and are left to review and lint. `evals/` holds no test yet and `gateway/` no code; each later suite (boundary, parity, conformance, API, harness) adds a row to the table when it exists. The fixed seed that TST-27 asks of pull-request CI is passed by S0-T07 as `./eii test --seed N`.
@@ -1394,6 +1395,7 @@
 
 - ID: OI-158
 - TYPE: OPEN
+- UPDATE: 2026-12-04, the restoration target of 1,800 seconds for `web-checks` in this item is historical; [decision 0156](docs/decisions/0156-suite-limits-under-shared-load.md) sets 1,942 seconds for `web-checks` on every runner; the hosted 3,000-second exception stays removed; the item's other evidence and its status are unchanged.
 - NEEDED: Remove the hosted value of 3,000 s from `scripts/run_tests.py`, so that the limit of the suite `web-checks` is 1,800 s everywhere again, once task S1-T15 has made the suite fast enough on slow hosted runners.
 - WHY: [Decision 0027](docs/decisions/0027-hosted-web-checks-time-limit.md) allows the hosted value only as a stopgap. A wider limit finds a hanging run later.
 - DONE SO FAR: Task S1-T16 raises the limit on GitHub's hosted runner only, by the owner's decision of 2026-11-14. Task S1-T15 is in review with both parts (pull request 43): on four processors of the build machine the spike's browser run fell from 1,993 s to 1,294 s (one valid timing). Its criterion on the suite's time (under 1,200 s on four processors, measured twice) is not met; by the re-plan of 2026-11-14 recorded in `PROGRESS.md` under S1-T15 it is moved, unticked and word for word, to task S2-T10, and no further pass is made before the slice S1 gate. What is left of it is part of this item: a further shortening of the browser run that removes or weakens no test, and the second valid timing run.
@@ -2955,6 +2957,10 @@ Records points of the review, applied here:
 - UPDATE (2026-11-20, S2-P18 publisher readings): LEFT OPEN. The current brief explicitly authorizes publisher-page GETs, superseding the earlier package no-network disposition above. Eight independent source records now retain page/error hashes, exact used sentences and pending technical fields in `custodian/publicdata/review/trade_publisher_readings.yaml`; successfully read metadata hosts have PUB-03 plants. No exact archive/member/row bound is invented from a rounded MB label. The live build record, other-six-row inventory and actual receipts cannot be supplied without the lead's live run. Source-record/host checks: initial red exit 1 (21 failed, 1 passed); implemented green exit 0 (22 passed), seed 7359124608. This is partial metadata evidence, not closure of OI-309 or of any live acceptance box.
 
 - ASSUMPTION (2026-12-04, S2-T25 box 6): `fetch/fingerprint.py` lists `review/trade_publisher_readings.yaml` and `gravity.yaml` as shared fetch-pass inputs. This change of those files therefore makes the next `./eii build-public --resume` rerun every entry. That is accepted, because every merged change to fetch inputs already needs a fresh run in the lead's shell, with receipts as proof. The note is for the next live run. It does not close OI-309.
+
+- UPDATE (2026-12-04, S2-T25 box 10): **CARRIED**. The [URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md), **Gravity**, **Atlas of complexity**, **Live build** and **Result**, maps publisher metadata to configuration, enforcement and refusing tests under decision 0064 item 22. Gravity has a publisher-derived archive bound and recorded first read; Atlas still needs confirmed activation and the ordinary live build read. Atlas remains unconfirmed with pending bound origin and zero download archive bounds. S2-T25 box 10 stays unticked; OI-309 stays CARRIED to S3-T11 under decision 0146 item 4.
+
+- UPDATE (2026-12-04, S2L2-T29N19.b1r5): public-page capture intake preserves the per-page absence reason under L-3670 item 2, including unavailable for non-school obstacle bodies, and records tried_absent only after a pinned load_capture lookup returns nothing. Login refusals remain setup_or_spend and never read behind a login. The captured citation tree and accepted L-3683 item 2 K1 proof remain. Round 5 fixes the two standing access-barrier failures, six Ruff diagnostics and four mypy diagnostics; the focused suite (378 tests), broad suite (973 tests), Ruff check/format, mypy, docs and tree checks all exit 0 (PROGRESS.md, **S2L2-T29N19.b1r5 — v2 absence reason, truthful capture route and clean checks**). Under L-3661 items 1 to 3, `wb_wdi`, `imf_weo` and `ilostat_qat` go to S2L2-T29N19.b2 after this build merges; box #19 stays open until both builds merge. Independent review and merge remain due. No live acquisition is established.
 
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
@@ -7744,6 +7750,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - Status: OPEN. Raised by the independent review of S2-T29 criterion 16 on 2026-12-02.
 - Finding: `match_register` and `double_space_only` in `custodian/src/eii_custodian/publicdata/fetch/award_checks.py` each construct the same registration-to-names index. The reader classified the duplication as non-blocking for the matching method.
 - Close when: a reviewed change extracts the common index and both callers use it. Preserve the handling of empty and ambiguous registration numbers, the name-consistency check, the unmatched counts and the double-space-only diagnostic. Run the existing matching and diagnostic tests and record their results.
+- FOLLOW-UP (2026-12-04): on branch s2l2/t29n16-shared-index, registration_index in fetch/award_checks.py builds the registration-to-names index once and match_register and double_space_only each call it; outputs unchanged (a property test against the base bodies, and the eight matching and diagnostic test files rerun with equal pass counts, given in the commit body). It stays open until a reader of another maker reads the change.
 
 ## OI-436 — Watch the hosted bubblewrap install hang
 
@@ -7800,6 +7807,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - WHY: per-call tier binding, daily reset and its time zone, and quota scope remain unresolved after the 2026-12-03 UTC reading retained in the lead's exhibit, **Daily reset (and its time zone)** and **Quota scope**. The per-call sentence's row label is established but its account-type column is not; reset words are absent on this page; quotas are stated per account type only, without the counting scope. The tracked `trade_publisher_readings.yaml`, `un_comtrade.pending`, and OPEN_ITEMS.md, **S2-P18 review corrections — 2026-11-20**, keep these fields open.
 - NEEDED: a publisher statement of each of per-call tier binding, daily reset and its time zone, and quota scope, read and retained by the lead with its source identity. No inferred value or HTML-order column binding substitutes for that evidence.
 - NEEDED BY: the slice S2 gate.
+- CLOSED (narrowed), 2026-12-04, train S2-71, under the owner's decisions of 2026-12-04, item 3, and [the narrowing record of S2-T23 criterion 4](docs/gate/S2-T23-4-NARROWING.md). Per-call tier binding, daily reset and its time zone, and quota scope are each recorded as "not stated on the publisher's public page". The record cites the retained reading of `https://uncomtrade.org/docs/subscriptions/`, retrieved 2026-12-03 UTC, body SHA-256 `b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403`. No value is inferred and no column is bound by HTML order. A later publisher statement of any field reopens that field. See PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-04: entry E28, box S2-T23#4**.
 
 ## OI-442 — S2-T27: the wood manufacturing row declares a production-value field that nothing releases
 
@@ -7815,6 +7823,198 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+
+## OI-444 — Lead unit and log checks: an unavailable unit lookup reads as "gone", and the log check reads the whole log
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:14 on 2026-12-04, ruling L-3781 item 6 applied the hourly advisor notes of 08:12 and 08:13. By source inspection, `check_unit` reports an empty or failed unit query as success ("gone"), so an unavailable unit lookup cannot be told from a confirmed inactive unit; `check_log` materializes the whole log to read its last non-blank line. No wrong release has been observed: this is an unproved failure mode.
+- IMPACT: a unit whose state could not be read may be taken as finished, and a release step could follow that reading; the whole-log read grows with the log.
+- OWNER: lead 1, through a builder at the next method review, with an independent reviewer who checks the unavailable-lookup case.
+- NEEDED: `check_unit` tells an unavailable lookup from a confirmed inactive unit, shown red on a planted failed query; the log check reads only the tail it needs. Close when both are installed with their reviewed tests.
+
+## OI-445 — Pair seal: the second reader's seal does not copy the first reader's unmasked rulings record
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:11 on 2026-12-04, sealing the LTFIX.b1 reader pair (rv1g and rv1k): in the pair seal script and its copies, the PAIR_REF branch copies the first reader's served rulings file but not its unmasked rulings record, so prep's digit-mask check on the second reader fails with "DIGIT MASK RECORD MISMATCH". It was worked around for rv1k by copying rv1g's record; the two served rulings files were byte-equal. The same hand copy was needed at 09:14 for T46.b5.pr1k, after the same refusal (record seeded from pr1b's), and at 09:17 for HELDLABEL.inst5c rv1k (record seeded from rv1g's). The lead's name for the item was LT-SEALPAIRORIG.
+- IMPACT: every pair seal stops on its second reader until the record is copied by hand, a step outside the sealed procedure.
+- OWNER: lead 1.
+- NEEDED: in the PAIR_REF branch, also copy the reference job's unmasked rulings record to the second job's, with a planted pair seal as the test. Close when installed with that test.
+
+## OI-446 — v4 freshness check holds on a receipt that shares only a file basename
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:25 on 2026-12-04, after the advisor's MATCH of 08:24 for the LTFIX.b1 readers rv1g and rv1k, the v4 freshness check held both because the receipt of an unrelated lead verification named a helper script with the same basename as one of the pair's served inputs. The two files differ in path and hash, so the hold was false. It was not overridden: helper basenames were made unique, STATE was refreshed, both readers were resealed at 08:27 and compared again.
+- IMPACT: unrelated work can stale a sealed set, costing a STATE refresh, a reseal, a new comparison and a later start.
+- OWNER: lead 1. The fix is owner-adopted under observer 0828 conditions 1 to 8 (ruling L-3786 item 1(b)): a candidate round on a copy of the comparator that matches inputs by path identity (RCPTPATH.b1, builder xAI through Cursor, with one blind confirmer outside OpenAI and xAI) was sealed at 09:08 and is in progress; nothing is installed before that confirmation.
+- NEEDED: v4 matches receipt inputs by path and hash, not by basename. Close when the candidate is confirmed and installed with a planted basename-collision case.
+
+## OI-447 — Waiter seat count misses another waiter's claim that has no marker yet
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 08:38 on 2026-12-04, the waiters of RW2DIFF.cf1 and RW2DIFF.cf2 both counted three Droid seat markers before cf1's marker existed, so both started on the same single opening at 08:38:12. The cf2 launcher was refused at the four-seat Droid cap ("4 jobs are already running on droid"), exit 2, with no native worker, no status and no verdict; its claim was kept as dead.
+- IMPACT: one start lost; through OI-448 it also spent cf2's one-shot slot, so a distinct successor job had to be sealed.
+- OWNER: lead 1.
+- NEEDED: the seat count before a start counts native workers and unstarted claims across both leads, as the Codex B fence already does, with a planted two-waiter case. Close when installed with that case.
+
+## OI-448 — A no-native cap refusal still consumes the one-shot slot marker
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, RW2DIFF.cf2's launcher bound at 08:38:12 and wrote its slot marker, then the worker launcher refused at the Droid cap with no native worker. On the next MATCH, at 08:43:36, the launcher refused at bind ("slot ... already used by this job"), exit 9. The same pattern was logged at 03:19 the same day for the two ROLEJOIN.cf1 readers: bound, single-use markers written, refused at the cap. Under ruling L-3786 item 3 the original job and slot stay refused, and the distinct successor RW2DIFF.cf2b, with its own unspent slot, ran and returned APPROVED at 09:01.
+- IMPACT: a job that never reached a model cannot retry; each such refusal costs a successor name, a reseal and a new MATCH.
+- OWNER: lead 1.
+- NEEDED: a lead decision on the launch order, so that a refusal before any native worker starts leaves the slot unspent, or a recorded successor rule; a planted cap-refusal case as its test. The spent-slot rules are otherwise unchanged.
+
+## OI-449 — v4 own-family holds after a sibling's or predecessor's return
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the v4 freshness check held RW2DIFF.cf2 at 08:41 and 08:42 because its sibling cf1's receipt was "of this job's own family"; T46.b5.pr1b at 08:50 and 08:51 on its own earlier attempt's receipt; and T46.b5.pr1k at 09:13 on the receipt of its first-pass reader pr1b (09:02:17). The same hold was logged at 04:12 for CODENAME.b1 rv1g on its sibling rv1k's receipt. Each needed a lead STATE refresh and a reseal (ruling L-3783 item 1).
+- IMPACT: the second reader of a pair, or a second pass, waits for a STATE refresh and a reseal after the first returns: start delay, no wrong start.
+- OWNER: lead 1.
+- NEEDED: a rule, decided by the lead with the observer, for when a same-family receipt of a sibling or predecessor stales a sealed set (observer 0340 item 1 keeps a same-box receipt binding); if the rule changes, the tool change carries planted cases.
+
+## OI-450 — /tmp inode exhaustion from full suites with their test temporary folders under /tmp
+
+- TYPE: OPEN — operating fault of the lead tooling in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: from about 08:44 on 2026-12-04, /tmp (tmpfs, 1,048,576 inodes) had no free inode: three lead-check custodian suites of lead 2, run without TMPDIR on the project disk, held about 1.04 million entries in their pytest temporary folders. Every shell start of both leads failed. The runs were already void; lead 1 stopped them for safety at 08:49:32 by exact unit name, left their logs and exit records untouched, and moved, not deleted, their temporary folders to the run folder on disk as evidence (ruling L-3786 item 2). WT-TRAIN66 had TMPDIR on the project disk and showed no ENOSPC line.
+- IMPACT: both leads lost their shells until the folders were moved; the three void runs had to be retried.
+- OWNER: lead 1 for the rule; lead 2 for its recovery runs.
+- RULE: from 08:53, every lead-check or full-suite launch sets TMPDIR to a per-run folder on the project disk, and a launch without it is not started (ruling L-3786 item 2; observer 0858 decision B, as the lead states it: its text was not found in the log). Lead 2's new launchers refuse a TMPDIR under /tmp or on tmpfs (ruling L-3788 item 1).
+- NEEDED: close when every full-suite launch template refuses a missing or tmpfs TMPDIR, shown by a planted case.
+
+## OI-451 — A stale rules RE-READ stamp after an owner-rules append refuses a bind
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, at 08:12 the binds of the LTFIX.b1 readers rv1g and rv1k were refused by `held_check` on the 07:01 RE-READ stamp, which predated the 08:12 change of the owner's rules; at 08:46:44 the bind of T46.b5.pr1b was refused on the 08:18 stamp, which predated the 08:44 append. The same refusal was logged at 04:11 for CODENAME.b1 rv1k. No native worker and no model call in any of them; pr1b's one-use marker was not consumed, because `held_check` runs first. Recovery at 08:16 and 08:50: a truthful RE-READ stamp, the claims kept as dead, the same sets re-armed.
+- IMPACT: the refusal is correct and fails closed; the cost is lost starts after each owner-rules change and a hand recovery.
+- OWNER: lead 1.
+- NEEDED: the lead's RE-READ stamp follows each owner-rules append before any MATCH is answered, or a waiter checks the stamp before it claims, without weakening `held_check`; a planted stale-stamp case as its test.
+
+## OI-452 — DRIFTIDLE.b1 reader rv1k: five non-blocking notes
+
+- TYPE: OPEN — non-blocking reader notes on lead tooling outside the product; not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the blind reader DRIFTIDLE.b1.rv1k (Moonshot kimi-k3 through Droid) APPROVED the DRIFTIDLE.b1 candidate with five non-blocking notes: a path sort, a negative age, two plant-prediction undercounts and a directory creation in a test (ruling L-3787 item 2, 09:04). The other reader, rv1g (Google), APPROVED with no finding. The exact lines of each note: not found in the log.
+- IMPACT: none blocks (owner entry 19). The changed file belongs to the advisor's governor tooling, so its install went to the advisor (ruling L-3788 item 3).
+- OWNER: lead 1 for this record; any fix goes to the file's owner, the advisor, as the install did.
+- NEEDED: one follow-up round on the five notes with a reader of another maker, or a recorded reason for each note left as is.
+
+## OI-453 — RW2DIFF.cf2b: two non-blocking notes on the worker launcher
+
+- TYPE: OPEN — non-blocking reader notes on lead tooling outside the product; not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:01 on 2026-12-04 the blind reader RW2DIFF.cf2b (Moonshot kimi-k3 through Droid) APPROVED the side-by-side diff of the two worker launchers' Codex protections, with two non-blocking notes: the probe mode's fifth argument is not validated, and an externally set `EII_GOV_REDIRECTED` can override a lead-set `EII_CODEX_LOGIN`, never beyond the two fixed login folders (ruling L-3787 item 1).
+- IMPACT: neither blocks (owner entry 19); new Codex starts were released.
+- OWNER: lead 1, as builder items.
+- NEEDED: validate the probe mode's fifth argument, and fix and test the precedence between the inherited redirect flag and the lead-set login, each with a planted case and a reader of another maker.
+
+## OI-454 — Seal-prep check false positives: REPLACES-API on non-API text, and forbidden-read names counted as inputs
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04, sealing LTFIX.b2 (09:06:44) and RCPTPATH.b1 (09:08:37), prep refused on brief wording six times; each refusal was fixed in the brief body, and no check changed. Two were false positives of a check: REPLACES-API fired on non-API text (a text substitution), and the input check read the file names of a forbidden-reads line as inputs (ruling L-3788 item 4).
+- IMPACT: wording rewrites and delay at seal, and a pull to reword a brief away from its plain meaning to pass a check.
+- OWNER: lead 1, as builder items for the check owners.
+- NEEDED: REPLACES-API fires only on API text, and the input check skips names listed as forbidden reads; each fix keeps a planted true positive red.
+
+## OI-455 — A lead-1 helper made a verification clone under the disk floor
+
+- TYPE: OPEN — operating slip in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: logged at 09:21 on 2026-12-04: a lead-1 helper made the verification clone for the RW3LOGIN.b1 lead verify at about 58 GB free, under the disk floor of ruling L-3744 item 3 (64,424,509,440 bytes). Earlier the same day, at about 06:03 to 06:05, another helper made two small clones (about 2 MB together) at 58 GB free before it learned of the floor.
+- IMPACT: a clone under the floor takes space that the floor keeps for running jobs and whole tests.
+- OWNER: lead 1.
+- NEEDED: every helper brief names the floor, and the helper reads free space before any clone and refuses below it. Close when the helper brief template carries that check.
+
+## OI-456 — Possible boundary touch: a helper's search over run-folder markdown may have matched under the private folder
+
+- TYPE: OPEN — possible boundary touch (project rule 13), still open. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: logged at 09:21 on 2026-12-04: a lead-1 helper ran one search over the run folder's markdown files whose pattern may have matched files under the run folder's private subfolder. It printed nothing. Whether any file there was opened or read: not found in the log.
+- IMPACT: a possible read of an off-limits folder; nothing was printed.
+- OWNER: lead 1.
+- NEEDED: helper searches exclude the private subfolder explicitly; the lead rules whether the touch is reported to the owner. Close on that ruling.
+
+## OI-457 — A reader was sealed before the lead's full suite on the candidate
+
+- TYPE: OPEN — operating slip in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 a lead-1 helper sealed the reader RW3LOGIN.b1.rv1g and its waiter was armed at 09:18, before the lead's full run-folder suite had run on the exact candidate, against ruling L-3769 item 3. It was caught and held: the waiter was stopped by exact pid at 09:21:11, before any MATCH or claim; the lead check ran green at 09:23:36 (equal failure-name sets on base and candidate, the new tests passing); the waiter was re-armed at 09:23 on the same sealed set.
+- IMPACT: none on the result; a reader could have started on a candidate that the full suite had not yet checked.
+- OWNER: lead 1.
+- NEEDED: the reader seal refuses without a green lead-check receipt for the exact candidate, with a planted case.
+
+## OI-458 — A STATE step text citing a new ruling changes a second-pass reader's packet
+
+- TYPE: OPEN — lead tooling of the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:16 on 2026-12-04, seal 3 of the second-pass reader T46.b5.pr1k stopped with "pair manifest differs after prep": the refreshed STATE step named ruling L-3788, the generated brief tail copied that into the brief, and prep appended the L-3788 excerpt to the served rulings file, so the manifest no longer equalled the first-pass reader pr1b's. The served files were restored by byte copy. At 09:17 the HELDLABEL.inst5c readers' manifest changed for the same cause, for both readers alike.
+- IMPACT: after a new ruling, a second-pass reader cannot be sealed on a packet identical to the first reader's without another STATE refresh.
+- WORKAROUND: at 09:18 the lead refreshed STATE with a step text that cites no new ruling.
+- OWNER: lead 1.
+- NEEDED: a decision whether a pair's served rulings excerpt is fixed at the first reader's seal, whatever later STATE step text says, with a planted case.
+
+## OI-459 — A lead-1 helper hung for 95 minutes on an unreturned tool call
+
+- TYPE: OPEN — operating fault in the lead's run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: on 2026-12-04 the lead-1 helper repairing the RETCHAN installer had no result for its last tool call (an installer rewrite) from 07:46 to 09:21; the installer on disk was unchanged since 06:18, so the rewrite never landed. It was stopped as hung at 09:21:56 and resumed from its own transcript (ruling L-3789 item 3). Nothing was installed, and the live tools were untouched.
+- IMPACT: 95 minutes of that helper and of the RETCHAN repair were lost before the hang was seen.
+- OWNER: lead 1.
+- NEEDED: the lead checks the age of each helper's last tool result at its regular audit and stops a helper whose call has had no result for longer than a limit that the lead sets.
+
+## OI-460 — S2-T21 box 1 structured-address reader: two notes of the independent read
+
+- NUMBER: written as OI-440 on the task branch (commit bc1d22e8); renumbered OI-460 at the train S2-67 join, because main already holds OI-440 for S2-T23 box 4.
+- TYPE: OPEN — non-blocking notes of the independent read S2L2-T21B.rr7 (Moonshot through Droid), which APPROVED the terms handoff on 2026-12-04 together with S2L2-T21B.rr6 (Google through Droid); recorded under ruling L-3696 item 7.
+- OBSERVED:
+  1. In `product/src/eii_product/api/address_search.py`, `StoredAddressSearch.search` makes its bounded store read before the lineage closed-set and terms-date checks, so a refused lineage still costs one bounded read. The order comes from the base; the brief's criterion (refusal before the row loop, zero hits covered) is met. Hardening only: move the checks ahead of the read.
+  2. In `product/tests/test_structured_address.py`, `test_stored_terms_date_preserved_even_without_hits` asserts `all(...)` over zero rows when `hits` is false, so that case asserts nothing; the zero-hit refusal is covered by the `hits=False` case of the refusal test. Cosmetic.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: a later S2-T21 round that moves the checks ahead of the store read with a test that shows no read on a refused lineage, and replaces or removes the empty-rows assertion. Close when that round is merged.
+
+## OI-461 — The void full log of the S2L2-T21B.b5 lead suite was overwritten by its retry
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04; all times are Qatar time.
+- OBSERVED: at 09:04:41 the recovery run of the S2L2-T21B.b5 full custodian suite on `aea4057c` started with the same launcher path as the void attempt of 08:21, which had been stopped at 08:49:47 after the temporary-folder exhaustion of 08:44. The launcher's truncating redirect emptied the void attempt's full log before it was preserved. Its meta, run, time and wait records are kept with their hashes.
+- CAUSE: the launcher truncates its log at start, and preserving the void log was not a precondition of the launch.
+- IMPACT: evidence of a void run only; a void run counts for nothing (ruling L-3788 item 1).
+- RESOLUTION: the second-attempt launchers write to a new folder and refuse to start if it exists, take an exclusive temporary folder that is never cleared, and preserve void logs with hashes before any start. Kept for the record.
+- OWNER: lead 2.
+
+## OI-462 — A reader generator cleared the served exhibits of a finished reader slot
+
+- TYPE: CLOSED — operating slip of lead 2 in the git-ignored run folder; not product code and not a gate defect. Recorded 2026-12-04.
+- OBSERVED: preparing the round-5 readers of S2L2-T21B, lead 2's reader generator used the finished round-4 reader slot S2L2-T21B.rr7 as its exhibit source and cleared that slot's four served exhibits.
+- IMPACT: none on a verdict: the four files are kept in lead 2's own copies with equal hashes, and the round-4 verdict is kept with the results.
+- RESOLUTION: the generator now takes its exhibits from those kept copies, never from a finished reader slot. Kept for the record.
+- OWNER: lead 2.
+
+## OI-463 — S2-T21 box 1 part B round 5: three evidence notes of the read S2L2-T21B.rr9
+
+- TYPE: OPEN — non-blocking evidence-hygiene notes of S2L2-T21B.rr9 (Moonshot through Droid), which APPROVED `aea4057c` on 2026-12-04 together with S2L2-T21B.rr8 (Google through Droid); accepted with no change.
+- OBSERVED:
+  1. The builder's frozen-unchanged log is empty.
+  2. The planted-regression restorations state a `cmp` exit 0 without a kept log of that comparison.
+  3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
+- OWNER: the lead, through a builder and a reader of another maker.
+- NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
+
+## S2-T27 — blocked long manufacturing count/unit builder return (2026-12-03)
+
+- Plant (b) of the build brief widens leather to an open range already refused by the registry before test collection completes. The brief forbids collection errors as proof. Lead action: specify an isolated in-test registry-load refusal as the expected plant outcome, with the existing closed-range guard retained. No approval or gate relaxation is inferred. Evidence: `.overnight/OUT/plant-b.log`, restored control `.overnight/OUT/plant-b-restore.log` and `.overnight/ALERT.md`.
+- Builder defect: appended source-review rows lack the `mismatch` classification expected by the unchanged MEPI test. A resumed build must add a suitable non-MEPI classification without rewriting that test, then run the full focused suite. Current suite is 366 passed / 1 failed; it is not green.
+- Pending: valid plant (b), plants (c) and (d), coverage-only duplicate deletion proof, different-maker review, and the lead's held-export/real-cache replay and acquisition resume. No data-backed equivalence or successful release is established here.
+
+## S2-T27 — long manufacturing builder follow-up (2026-12-03)
+
+- Correction to the earlier blocked builder entry: round S2-COKEPIN.b2 adds the three missing review classes; focused suite now 367 passed, exit 0. Replacement closed-range plant (b) and plants (c)/(d) each fail only the expected assertions, restore with cmp exit 0 and return to 75 passed. Evidence: `.overnight/OUT/RETURN.md` and `.overnight/OUT/commands.jsonl`. Earlier evidence remains unchanged.
+- Still pending with the lead: different-maker review, held-export/real-cache replay, source-byte/value equivalence checks and acquisition resume. This invented-fixture round establishes none of those outcomes, and grants no release or task acceptance.
+
+## OI-464 — S2-T35: the H2 case has no recoverable recipe; moved after go-live by decision 0153
+
+- TYPE: OPEN — owner decision applied, item carried; recorded 2026-12-04.
+- OBSERVED: H2 is case `H2` of `custodian/data_tests/restricted_cases.py`, for accidents by zone in S2-T35's first box. Its original calculation's period, hour predicate, denominator, weighting and partition-to-snapshot binding cannot be recovered from any authorised record. The bounded trace (2026-12-03, 01:13 to 01:18 Qatar time) and the remaining-receipt check (2026-12-04) are exhausted (lead ruling L-3632 items 2 to 4). The case fails as `H2:awaiting_expectation`, never as a pass, skip or xfail.
+- OPTIONS put to the owner (L-3632 item 5): (a) supply or authorise an original calculation and assembly receipt; (b) authorise a new, documented recipe as a fresh method under a decision record, with the gate consequence stated; (c) withdraw or defer H2 from the S2 gate with its own record.
+- DECIDED: the owner chose option (c) on 2026-12-04 at 10:32: "Move H2 after go-live". [Decision 0153](docs/decisions/0153-s2-t35-case-h2-moved-after-go-live.md) moves the case, word for word, to document 14 **ENHANCEMENT BACKLOG**, "Work moved by decision 0153". This item travels with it and stays OPEN; the move closes nothing.
+- CARRIED QUESTION (L-3632 item 6): in document 05 section 16 the H2 row of the table names the accident records "zone field only" and the note under the table says the accident hour field "is never used", while `custodian/data_tests/README.md` lists an "hour predicate" among the missing elements. This question is answered before the recipe is built.
+- OWNER: the lead delivery role for the lead's data tests, after go-live (decision 0153 item 5).
+- NEEDED: either the five elements, confirmed from an authorised receipt (option (a)) or from an owner-authorised recipe (option (b)), and implemented with invented-input tests and a planted wrong expected value; then the case passes against its held expectation in the lead's shell. Until then the case keeps failing as `H2:awaiting_expectation`.
+
+- S2L2-T29N19.b1r6 blocked correction (2026-12-04): round-5 readers found the v1 obstacle reason still regresses. Before production edits, required school no-pin absence cases refused at the mandatory pin guard (certificate_chain_incomplete), so the round stopped for lead clarification; see PROGRESS.md, **S2L2-T29N19.b1r6 — school no-pin acceptance conflict**. No box tick, live acquisition, completed fix or approval claimed. L-3661 b2 and merge obligations remain open.
+
+2026-12-04 — S2L2-T29N19.b1r7 correction to round 6: the missing-pin school acceptance conflict was justified and is superseded by the pinned-only SCHOOL matrix of the revised brief. The candidate restores v1 HTTP-200 obstacle absence to `unavailable` for school and non-school pages, retains school transport absence as `access_failed`, and proves missing-pin refusal before transport and pinned-credentials refusal. No pin protection changes. Box S2-T29 #19 remains unticked until b1 and b2 merge (L-3661); different-maker review and lead source-by-source receipt work remain due. Evidence: PROGRESS.md heading S2L2-T29N19.b1r7.
 
 ## S2-T10 second-lead dispositions (2026-12-04)
 
@@ -7852,3 +8052,114 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - FOLLOW-UP (2026-12-04, train S2-73b), OI-472: the intake whole test named there is the lead's run WT-T25ATL6b; its diagnosis is in the lead's evidence file `WT-T25ATL6b-HOOKS-DIAG.md`. The class fix, the clone equipping step adding `.overnight/` to the clone's exclude file before any run, stays owed by lead 1; this line closes nothing.
 
 - ROUTED (2026-12-04, train S2-73b), S2-T06 box 4 repair rounds S2L2-T06N4.r1 and r2 (approved tip `05227cd4`): they left train S2-73 by the lead's ruling, because the hosted checks of pull request 252 (head `f58e9ea1`) failed at test collection in six jobs, the five `python-custodian` suite legs and the sandbox proof: `custodian/tests/test_places_stream_tool.py` imports `scripts.tests.test_review_place_keys`, and there `scripts` is not an importable package (`ModuleNotFoundError: No module named 'scripts'`). That test file is blob-identical to the approved tip, so the defect is the member's own and not the join's. The rounds return to lead 2 for a fix round with new reads before they join a later train; S2-T06 box 4 stays open. Owner: lead 2.
+
+- PO-S2-P55-01 — 2026-12-04, round 2. ALL CLAUSES MET OR NOT VALID. The two clauses that had no row of their own are met on this commit, and no existing row's state changes. The map is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
+- E20 line on what `place_points.json` holds — 2026-12-04, round 2. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading, agreeing with the existing row. The classification is in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
+
+## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r9 (Moonshot through Abacus) approved `df034d93` with this note.
+- OBSERVED: `custodian/tests/test_s2_t29_capture_before_skip.py` has no case for a valid capture with `access="visitor"` whose stored body is itself an obstacle page.
+- OWNER: lead 2, in the next S2-T29 box 19 build round (b2).
+- NEEDED: one invented case that asserts `PageError("unavailable")` and that no body is stored. NEEDED BY: the slice S2 gate.
+- 2026-12-04, S2L2-T29N19.b2 candidate: W1 (`test_w1_captured_wall_is_not_stored`, versions 1 and 2) is base-green; P9 and P10 each fail at its unavailable assertion after the named guard deletion, restore with cmp 0 and pass again. OI-466 closes only when this coverage merges; b5 completes the refused-capture continuation proof and required checks (L-3868 item 1; L-3842 items 1 and 2), pending independent review and merge.
+
+## OI-467 — S2-T29 box 19: the lead's full-suite receipt times carry no time zone
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-70). Reader S2L2-T29N19.r10 (Alibaba through Abacus) approved `df034d93` with this note.
+- OBSERVED: the start and end lines of the lead's full-suite receipt (`full.meta`) for `df034d93` carry no time zone.
+- OWNER: lead 2.
+- NEEDED: the receipt writer states the time zone on both lines, and the next receipt shows it. NEEDED BY: the slice S2 gate.
+
+## OI-468 — S2-T23 box 1: no fetch-level test drives a marker policy through the limit branches
+
+- TYPE: OPEN — coverage remainder of finding F1 of read rv1k, kept by L-3820 item 3, recorded 2026-12-04 (train S2-70). Read rv3q (Alibaba) approved `fed27a1c` and repeated it as a non-blocking note.
+- OBSERVED: no fetch-level test drives a marker policy through the at-limit and over-limit branches of `_classify`.
+- OWNER: lead 1, in the S2-T23 box 4 round S2-T23N4.b5.
+- NEEDED: invented answers below, at and over the limit, each with its asserted outcome; this item closes when those tests merge. NEEDED BY: the slice S2 gate.
+- CLOSES on the merge of train S2-71, 2026-12-04: the round S2-T23N4.b5 (`62a3e815`) adds `custodian/tests/test_comtrade_marker_limits.py`, whose fetch-level cases drive a marker policy and its named-field twin below, at and over the limit, each with its asserted outcome; readers S2-T23N4.b5.rv1k (Moonshot) and S2-T23N4.b5.rv1q (Alibaba) approved it. The one remaining note of rv1q is OI-470.
+
+## OI-470 — S2-T23: the marker-path tests do not pin `truncation_basis` beside `fetch_finished`
+
+- TYPE: OPEN — non-blocking reader note, recorded 2026-12-04 (train S2-71). Reader S2-T23N4.b5.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) approved `62a3e815` with this note.
+- OBSERVED: in `custodian/tests/test_comtrade_marker_limits.py`, the finished-manifest and receipt assertions of the marker path check `fetch_finished` but not its companion key `truncation_basis`.
+- OWNER: lead 1.
+- NEEDED: the marker-path finished-manifest and receipt assertions also assert `truncation_basis`, with a planted removal of that key shown red, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
+
+## OI-471 — S2-T25 box 6: non-blocking reader notes on the field comparison for Gravity and the Atlas
+
+- TYPE: OPEN — non-blocking reader notes, recorded 2026-12-04 (train S2-72). Each reader approved its round with these notes.
+- OBSERVED: reader S2-T25ATL6.b1.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) on `6e4d6eb4`: (1) the quoted fragment "Growth Lab code" in the record is not a stored sentence; (2) the Atlas guard test does not cover the lead paragraph of section 2. Reader S2-T25ATL6.b2.rv1q (the same maker) on `9412df35`: (3) the Gravity rows of section 2 and the claim map use double quotes around words that are not stored sentences; (4) the two `value_unit` strings of **Inferred detail found** are quoted differently from their twin rows in the claim map; (5) a label in the builder's return was imprecise (no file change follows from it).
+- OWNER: lead 1.
+- NEEDED: notes 1 to 4 are fixed in a records round of `docs/gate/S2-T25-6-FIELD-COMPARISON.md` and its tests, with the quotation guard shown red on a planted unstored quotation, read by a maker other than the builder's; note 5 is closed by this line. NEEDED BY: the slice S2 gate.
+
+## OI-472 — Whole-test clones: untracked `.overnight/` copied into the hooks test tree
+
+- TYPE: OPEN — environment failure under project rule 39, recorded 2026-12-04 (train S2-72).
+- OBSERVED: the lead's intake whole test of `6e4d6eb4` (seed 1138292879, in a plain clone) failed 8 tests in `scripts/tests/test_hooks_commit.py` with `dirname: command not found` from the copied pre-commit hook. The lead's environment helper writes `.overnight/tmp` inside the clone, the clone's `.git/info/exclude` lacked `.overnight/`, and the hooks test copies untracked files into its tree, where the tree check refuses them. The same suite passed in the other whole-test clones, which exclude that folder. No candidate file is involved.
+- OWNER: lead 1.
+- NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
+
+## OI-479 — Random failure: the generated invalid-layer property exceeded the per-example deadline under load; the deadline guard did not see it
+
+- ID: OI-479
+- TYPE: RANDOM FAILURE (project rule 39)
+- WHAT HAPPENED: A whole-test run of a candidate whose tree holds `custodian/tests/test_restricted_gis_service.py` byte-equal to this base ran `./eii test --seed 3775301212`. Suite python-custodian-4 reported 1 failed and 4786 passed. The failure was `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer`: `hypothesis.errors.DeadlineExceeded: Test took 235.76ms, which exceeds the deadline of 200.00ms`, failing case `check(layer='a-cccb_')`, seed `3775301212`. Four whole tests ran together, and the one-minute load average read about 13. Every other test of that run passed.
+- CAUSE: The per-example deadline of the `eii` profile measures wall time, and one example's `local.replay` over the cached files exceeded it while the machine was loaded. The property checks the error code, not time. The OI-409 guard did not name the property because it reached the files through a captured fixture and a local object's method.
+- WHAT CHANGED: `deadline_violations` now also counts as file work a `@given` function that references a `FILE_FIXTURES` name as a free name in its body, and a `@given` function defined inside a function that takes a `FILE_FIXTURES` name as an argument. The new test is `scripts/tests/test_test_bootstrap.py::test_deadline_guard_captured_fixture`. With only that widening, on this base, the guard named exactly `custodian/tests/test_restricted_gis_service.py::check:120`. The only `@given` test in that GIS file is the inner `check` of `test_generated_invalid_layer`; each example is one `local.replay` over the cached service files, and its decorator is now `@settings(max_examples=20, deadline=None)`. Controlled-load readings of this one test, not a suite result, from `/proc/loadavg`: on the base, load averages before `32.27 25.78 20.34` and after `32.32 26.00 20.47`, exit 0, pytest `1 passed in 6.68s`; Hypothesis printed the statistics heading and no per-example runtime lines. On the candidate, load averages before `33.81 31.35 25.43` and after `34.63 31.62 25.58`, exit 0, pytest `1 passed in 5.72s`, and the statistics heading was again empty.
+- ROUTES THE GUARD STILL DOES NOT SEE: calls into imported production code; `os.path.*` and other calls through a dotted module (`os.path.exists`, `xml.etree...`); a file call reached through a variable or getattr (`f = open; f(...)`); helpers in another module; a method called through anything but self or cls, when that call neither passes a captured `FILE_FIXTURES` name nor sits in a `@given` function defined inside a function that takes one; `importlib`/`__import__` loads; file work in a strategy, fixture or setUp rather than in the decorated body; relative imports; names of the closed lists not given here.
+- CLOSED BY: the guard widened to the route that missed this property and the deadline change of this entry, not a re-run.
+
+## OI-477 — Random failure: the GIS service deadline test recurred in the merge-result whole tests WT-S68 and WT-S69
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-74).
+- OBSERVED: `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer` failed with Hypothesis `DeadlineExceeded` in suite `python-custodian-4` of two more lead whole tests on 2026-12-04, neither of which changes that test: WT-S68 (the stacked merge result of pull request 246, seed 1333551826), 226.58 ms against the 200 ms deadline, and WT-S69 (the stacked merge result of pull request 250, seed 2285872241), 220.90 ms against the 200 ms deadline. Each run's `python-custodian-4` otherwise passed (4810 passed, 1 failed). The part rerun of WT-S68's `python-custodian-4` on the same seed passed (4811 passed, 0 failed, ruling L-3864 item 4); that rerun closes nothing. The same failure is recorded as OI-479 (round S2-FLAKEGIS.b2) and, by train S2-73b (pull request 253), as OI-473.
+- CAUSE: as OI-479: the per-example deadline measures wall time, and one example exceeded it while several whole tests shared the machine. The test checks an error code, not speed.
+- WHAT CHANGES IT: round S2-FLAKEGIS.b2, joined in this train, removes the per-example deadline of that property (`@settings(max_examples=20, deadline=None)`, example count unchanged) and widens the deadline guard of `scripts/tests/test_test_bootstrap.py`.
+- OWNER: lead 1.
+- NEEDED: stays open until a lead whole test run after S2-FLAKEGIS.b2 merges shows `python-custodian-4` with this test passing; a green re-run alone does not close it, and a repeat after that merge is debugged, not rerun. NEEDED BY: the slice S2 gate.
+
+## OI-478 — Random failure: suite wall-clock timeouts of the custodian suites under contention
+
+- TYPE: OPEN — random failure under project rule 39, recorded 2026-12-04 (train S2-74).
+- OBSERVED: three lead whole tests on 2026-12-04, run while several whole tests shared the machine, each had a custodian suite killed at its 1800 s wall-clock limit with its counts unavailable. WT-S68 (seed 1333551826): `python-custodian-5` at 2895.3 s (160.8% of the limit); in the same run `python-custodian-2` passed at 1794.1 s (99.7%). WT-FLAKEGIS (head `60e3503cdbda300d34786fd9ed8c7c1547e6dbae`, seed 4082662131): `python-custodian-2` at 1800.1 s (100.0%) and `python-custodian-5` at 1955.7 s (108.6%). WT-S69 (seed 2285872241): `python-custodian-5` at 4970.3 s (276.1%); in the same run `python-custodian-2` passed at 1789.0 s (99.4%). Part reruns on the same seeds under ruling L-3864 item 4 passed: WT-S68 `python-custodian-5` 4468 passed, 0 failed in 1744.6 s; WT-FLAKEGIS `python-custodian-2` (WT-FGP2) 3506 passed, 0 failed in 1476.9 s, and `python-custodian-5` (WT-FGP5) 4468 passed, 0 failed in 1611.9 s, each against the 3600 s rerun limit.
+- CAUSE: by the lead's ruling under observer 1806 item 4 (a timeout is a lead ruling, never a code verdict): the suite limits under contention; no test of those suites was seen to fail. The shard timeout of OI-475 (train S2-73b, pull request 253) is the same class.
+- OWNER: lead 1.
+- NEEDED: round S2-SUITELIM sets the suite limits against measured durations under load, with its planted cases, read by a maker other than its builder's; a green part rerun alone does not close this item, and a repeat is measured against the limit, not rerun away. NEEDED BY: the slice S2 gate.
+
+## S2L2-T06N4.r1 — full custodian check pending after worker time limit
+
+- OPEN (2026-12-04): the streaming-reader candidate on base `7ea7c4fca59eee34b4add3a170de89726d39ee67` completed focused tests, places tests, required plants and static checks. Its full `uv run --locked python -m pytest custodian/tests -p no:cacheprovider -q` remained unfinished within the brief one-hour budget; the worker stopped only its native checker execution, session exit 130, with no complete suite result or counts. Evidence: `.overnight/OUT/full-suite-interruption.json` and `check-custodian.log`. Owner: lead 2. Close only after the same full command completes on the candidate with its real result and the required other-maker review; allow a longer run rather than altering any gate. S2-T06 box 4 stays open for the later approved lead-shell rerun under L-3743 item 4.
+
+
+## S2L2-T06N4.r2 — accepted stream exposure limit and closed-reason inventory
+
+- ACCEPTED LIMIT (2026-12-04), rr4 observation 1 under spec section 1 E: pass two yields before its final count/digest comparison, so a caller that publishes incrementally could emit rows from a changed file. The review tool is safe for this limit because `load_inputs` consumes the reader fully before it publishes anything. Separate stream invocations are not an atomic snapshot; no receipt-recheck change is made in this round.
+- Spec B.1 and B.2 applied: `changed_between_passes` is in the `PlacesError` named-reason set; the inventory row is omitted because it would change the approved payload hash pinned by `test_refusal_inventory_matches_approved_payload`. That existing test, its pin and the fixture stay unchanged. The reader is used only by the review tool, never by assembly stages. PL7 has no existing observer: all 1455 assembly-refusal tests pass with the word removed and with it restored (both exit 0, cmp 0); the focused and places suites also pass with the word present. B.3 was not triggered. Evidence: `.overnight/OUT/r2/PL7-red.log`, `PL7-green.log`, `focused-final.log`, `places-final.log` and their JSON receipts. A future inventory change needs a separately approved payload update.
+- Owner: lead 2 for the later committed-candidate full check and different-maker reviews. This entry closes no r1 item, changes no task box and claims no real-input result.
+
+- CLOSED (2026-12-04, train S2-75), S2L2-T06N4.r1 full custodian check: the same full command completed on the committed candidate `05227cd4`, which carries r1 and r2, with exit 0, 22326 passed and 4 subtests passed (lead 2's run, admitted under ruling L-3852 item 1), and again on `5618969a`, which adds r3, with exit 0 and 22326 passed (S2L2-T06N4.r3-full, ruling L-3769). Two readers of other makers approved r1 and r2 (S2L2-T06N4.rr7, MiniMax; S2L2-T06N4.rr8, Moonshot) and one approved r3 (S2L2-T06N4.rr9, MiniMax). S2-T06 box 4 stays open for the lead's real places run (PUB-57) and its gate entry.
+
+## OI-480 — S2-T06 box 4: a scripts test resolves its custodian import under `python -P` only through another file's path insert
+
+- TYPE: OPEN — non-blocking reader point, recorded 2026-12-04 (train S2-75).
+- OBSERVED: reader S2L2-T06N4.rr9 (MiniMax M3 through Factory Droid) approved round r3 and noted one pre-existing point outside r3's allowed edit set: `scripts/tests/test_review_place_keys.py` imports the custodian test fixtures with `importlib.import_module`, and under `python -P` that import resolves only because `scripts/tests/custodian_tests_support.py`, collected earlier, puts the repository root on `sys.path` first. A single-file `python -P` collection of the first file therefore fails, while the whole python-guards folder collects.
+- OWNER: lead 1.
+- NEEDED: a background round after train S2-75 merges makes `scripts/tests/test_review_place_keys.py` insert the repository root itself before that import, in the same shape as `scripts/tests/custodian_tests_support.py`, with a red-first single-file `python -P` collection, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
+
+
+## OI-469 — Benchmark capture hosts remain unpinned
+
+- TYPE: OPEN — lead-owned source configuration, recorded 2026-12-04 by S2L2-T29N19.b2.
+- OWNER: lead 1.
+- OBSERVED: wb_wdi, imf_weo and ilostat_qat have no pinned host. The candidate's shipped-row test U4 records `capture_route=no_pinned_host` for each; it never claims a lookup without a pin.
+- NEEDED: lead 1 reviews host pinning as an allow-list change under L-3673 item 4. This candidate leaves sources.yaml unchanged. The candidate is not merged and b5 completes the refused-capture continuation proof and required checks (L-3868 item 1; L-3842 items 1 and 2), pending independent review and merge; this item asserts no live acquisition or completed route attempt.
+
+
+## OI-476 — Benchmark captured metadata narrowing uses an assert
+
+- TYPE: OPEN — non-blocking unreachable-code reader note, recorded 2026-12-04 by S2L2-T29N19.b5.
+- OWNER: lead 1.
+- OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
+- NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.

@@ -181,7 +181,11 @@ def open_https(
     legacy_chain_sha256: str | None = None,
 ) -> Response:
     """Open one HTTPS URL with the standard library. Redirects are checked first."""
+    from ..baci.config import BACI_PAGE_URL
+    from ..baci.config import safe_url as baci_safe_url
     from ..company_web.scope import active as company_active
+    from ..gravity.config import GRAVITY_PAGE_URL
+    from ..gravity.config import safe_url as gravity_safe_url
     from .certificate_pins import PinError, browser_agent, current_pin, verified_context
     from .page_requests import (
         PIN_HOSTS,
@@ -191,6 +195,11 @@ def open_https(
         page_context,
     )
 
+    # Only this call's exact reviewed selectors bridge the query refusal.
+    selector_page = url in (reviewed_urls or ()) and (
+        (url == BACI_PAGE_URL and baci_safe_url(url))
+        or (url == GRAVITY_PAGE_URL and gravity_safe_url(url))
+    )
     check_target(url)
     if company_active() and (
         token or headers or isinstance(url, (KeyedRequest, PagePostback))
@@ -214,9 +223,16 @@ def open_https(
         ssl_context = page_context(host_of(url), ssl_context)
     elif pin is not None:
         ssl_context = verified_context(host_of(url), pin, context=ssl_context)
-    if not _request_allowed(url) or (
-        reviewed_urls is not None
-        and (url not in reviewed_urls or not _reviewed_allowed(url))
+    if (
+        not _request_allowed(url)
+        or (url in (BACI_PAGE_URL, GRAVITY_PAGE_URL) and not selector_page)
+        or (
+            reviewed_urls is not None
+            and (
+                url not in reviewed_urls
+                or (not _reviewed_allowed(url) and not selector_page)
+            )
+        )
     ):
         raise TransportFault("blocked_host", url)
     if ssl_context is not None and (
@@ -297,7 +313,13 @@ def open_https(
             status = getattr(response, "status", None)
             if (company_active() and not _request_allowed(final)) or (
                 reviewed_urls is not None
-                and (final not in reviewed_urls or not _reviewed_allowed(final))
+                and (
+                    final not in reviewed_urls
+                    or (
+                        not _reviewed_allowed(final)
+                        and not (selector_page and final == url)
+                    )
+                )
             ):
                 raise TransportFault("blocked_host", "")
             etag = response.headers.get("ETag")
@@ -773,3 +795,54 @@ def open_gis_snapshot(url: str) -> Response:
         raise
     except (OSError, urllib.error.URLError, HTTPException):
         raise TransportFault("unreachable", "") from None
+
+
+@contextmanager
+def open_checked_stream(
+    url: str,
+    *,
+    check_redirect: Callable[[str, str, tuple[str, ...]], None],
+    response_stream: Callable[[HTTPResponse, tuple[str, ...]], StreamResponse],
+) -> Iterator[StreamResponse]:
+    """Open a source-policy stream; callers gate the initial URL before entry."""
+    hops: list[str] = []
+    opener = urllib.request.build_opener(_checked_redirect_guard(hops, check_redirect))
+    request = urllib.request.Request(url, method="GET")
+    try:
+        with opener.open(request, timeout=HTTP_TIMEOUT_S) as response:
+            yield response_stream(response, tuple(hops))
+    except urllib.error.HTTPError:
+        raise TransportFault("http", "") from None
+    except (urllib.error.URLError, OSError, HTTPException):
+        raise TransportFault("unreachable", "") from None
+
+
+def _checked_redirect_guard(
+    hops: list[str], check: Callable[[str, str, tuple[str, ...]], None]
+) -> type[urllib.request.HTTPRedirectHandler]:
+    """Apply the caller's target policy before constructing a redirected request."""
+
+    class _Guard(urllib.request.HTTPRedirectHandler):
+        def redirect_request(
+            self,
+            req: urllib.request.Request,
+            fp: IO[bytes],
+            code: int,
+            msg: str,
+            headers: HTTPMessage,
+            newurl: str,
+        ) -> urllib.request.Request | None:
+            raw = headers.get("Location")
+            check(newurl, raw if isinstance(raw, str) else "", tuple(hops))
+            hops.append(newurl)
+            redirected = urllib.request.HTTPRedirectHandler.redirect_request(
+                self, req, fp, code, msg, headers, newurl
+            )
+            if redirected is not None:
+                for fields in (redirected.headers, redirected.unredirected_hdrs):
+                    for name in tuple(fields):
+                        if name.lower() == "authorization":
+                            del fields[name]
+            return redirected
+
+    return _Guard

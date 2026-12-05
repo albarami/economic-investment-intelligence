@@ -7,8 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NoReturn
 
+from eii_custodian.publicdata.fetch import certificate_pins
+from eii_custodian.publicdata.fetch.certificate_pins import Pin
 from eii_custodian.publicdata.fetch.registry import Entry
-from eii_custodian.publicdata.fetch.transport import StreamTransport, Transport
+from eii_custodian.publicdata.fetch.transport import (
+    Response,
+    StreamTransport,
+    Transport,
+)
 
 from .config import Policy
 from .contracts import Benchmark, validate_use
@@ -34,6 +40,8 @@ def _fetch_benchmark(
     cache: Path,
     clock: Callable[[], str],
     sleep: Callable[[float], None],
+    *,
+    pin: Pin | None = None,
 ) -> Result:
     """Fetch one explicitly selected, independently reviewed benchmark."""
     import hashlib
@@ -56,12 +64,16 @@ def _fetch_benchmark(
     from .parse import parse_with_coverage
 
     def refuse(reason: str) -> NoReturn:
-        raise BenchmarkRefusal(reason) from None
+        failure = BenchmarkRefusal(reason)
+        if absent and reason in {"network_exhausted", "access_obstacle"}:
+            failure.capture_route = "tried_absent"
+        raise failure from None
 
     def review(url: str) -> None:
         if not safe_url(url) or url not in policy.reviewed_urls:
             refuse("blocked_host")
 
+    absent = False
     if not policy.confirmed or entry is None or entry.skip_reason:
         refuse("benchmark_metadata_unconfirmed")
     if policy.access != "visitor":
@@ -69,9 +81,49 @@ def _fetch_benchmark(
     entry_check(entry, policy)
     require(stream is not None, "stream_transport_missing")
     assert stream is not None
+    attempted = False
+
+    def captured_metadata(url: str) -> Response:
+        from eii_custodian.publicdata.fc_register.acquire import eligible, obstacle
+        from eii_custodian.publicdata.fetch.transport import TransportFault
+
+        nonlocal absent, attempted
+        try:
+            live_response = metadata(url)
+        except TransportFault as exc:
+            if not eligible(exc.kind, exc.status):
+                raise
+            response = None
+        else:
+            # Validate the original response before deciding whether its wall
+            # permits a capture. A host or size refusal is always terminal.
+            for address in (*live_response.hops, live_response.final_url):
+                review(address)
+            if len(live_response.body) > policy.bytes[1]:
+                refuse("metadata_bytes")
+            reason = obstacle(live_response.body)
+            if reason != "refusal_body":
+                if reason == "credentials":
+                    refuse("access_obstacle")
+                return live_response
+            response = live_response
+        if not attempted:
+            attempted = True
+            assert pin is not None
+            capture = certificate_pins.load_capture(
+                cache, policy.source_id, pin, max_bytes=policy.bytes[1]
+            )
+            absent = capture is None
+            if capture is not None:
+                admitted, _ = certificate_pins.admit_capture(capture, policy.page)
+                return admitted
+        if response is not None:
+            refuse("access_obstacle")
+        raise TransportFault("unreachable", url)
+
     page = read_metadata(
         policy.page,
-        metadata,
+        captured_metadata if pin is not None else metadata,
         review=review,
         max_bytes=policy.bytes[1],
         sleep=sleep,
@@ -211,6 +263,8 @@ def fetch_benchmark(
     cache: Path,
     clock: Callable[[], str],
     sleep: Callable[[float], None],
+    *,
+    pin: Pin | None = None,
 ) -> Result:
     """Suppress all injected transport, path and response diagnostics."""
     if not policy.confirmed or entry is None or entry.skip_reason:
@@ -218,9 +272,14 @@ def fetch_benchmark(
     if policy.access != "visitor":
         raise ValueError(f"{policy.source_id} access_obstacle")
     try:
-        return _fetch_benchmark(entry, policy, metadata, stream, cache, clock, sleep)
+        return _fetch_benchmark(
+            entry, policy, metadata, stream, cache, clock, sleep, pin=pin
+        )
     except BenchmarkRefusal as exc:
-        raise ValueError(f"{policy.source_id} {exc.reason}") from None
+        failure = CaptureRefusal(f"{policy.source_id} {exc.reason}")
+        if getattr(exc, "capture_route", None) == "tried_absent":
+            failure.capture_route = "tried_absent"
+        raise failure from None
     except (ValueError, OSError, RuntimeError, TypeError, AttributeError):
         raise ValueError(f"{policy.source_id} benchmark_validation_failed") from None
 
@@ -250,6 +309,8 @@ def terms_fingerprint(entry: Entry) -> str:
 
 class BenchmarkRefusal(Exception):
     """Internal closed diagnostic, never response or transport text."""
+
+    capture_route: str
 
     def __init__(self, reason: str) -> None:
         self.reason = (
@@ -282,3 +343,33 @@ def owner_obstacle(policy: Policy) -> dict[str, object] | None:
         "price_amount": None,
         "price_currency": None,
     }
+
+
+class CaptureRefusal(ValueError):
+    """Source-named refusal with optional evidence of an absent capture."""
+
+    capture_route: str
+
+
+CAPTURE_BEFORE_SKIP = frozenset({"wb_wdi", "imf_weo", "ilostat_qat"})
+
+
+def capture_before_skip(
+    entry: Entry, cache: Path, clock: Callable[[], str], pin: Pin | None
+) -> str:
+    """Hold an admitted capture apart from every selected release input."""
+    from eii_custodian.publicdata.fetch.page_archive import staged_source
+    from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
+
+    if pin is None:
+        return "no_pinned_host"
+    capture = certificate_pins.load_capture(cache, entry.source_id, pin)
+    if capture is None:
+        return "tried_absent"
+    response, evidence = certificate_pins.admit_capture(capture, entry.landing_url)
+    side = dict(
+        evidence, source_id=entry.source_id, key=entry.key, retrieved_utc=clock()
+    )
+    with staged_source(cache, entry.key) as stage:
+        publish_snapshot(stage / entry.key / "held", "bin", response.body, side)
+    return "captured_pending_confirmation"

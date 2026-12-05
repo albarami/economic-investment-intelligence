@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import symtable
 import sys
 import tempfile
 import tomllib
@@ -27,13 +28,18 @@ ROOT = support.ROOT
 # each N of an M.N in FILE_QUALIFIED; `import M as A` makes A.N count as M.N.
 # Names that are file work only on one module (walk, call, system, link) are
 # qualified only, so ast.walk, mock.call and platform.system stay outside.
-# Still not seen: calls into imported production code; `os.path.*` and other
-# calls through a dotted module (`os.path.exists`, `xml.etree...`); a file
-# call reached through a variable or getattr (`f = open; f(...)`); helpers in
-# another module, or methods called through anything but self or cls;
-# `importlib`/`__import__` loads; file work in a strategy, fixture or setUp
-# rather than in the decorated body; relative imports; names of the closed
-# lists not given here.
+# Now seen: a `@given` function that references a FILE_FIXTURES name as a free
+# name in its body (a file fixture captured from an enclosing function), and a
+# `@given` function defined inside a function that takes a FILE_FIXTURES name
+# as an argument. Still not seen: calls into imported production code;
+# `os.path.*` and other calls through a dotted module (`os.path.exists`,
+# `xml.etree...`); a file call reached through a variable or getattr
+# (`f = open; f(...)`); helpers in another module; a method called through
+# anything but self or cls, when that call neither passes a captured
+# FILE_FIXTURES name nor sits in a `@given` function defined inside a function
+# that takes one; `importlib`/`__import__` loads; file work in a strategy,
+# fixture or setUp rather than in the decorated body; relative imports; names
+# of the closed lists not given here.
 FILE_NAMES = (
     "open",
     "Path",
@@ -199,6 +205,13 @@ def _callee(call: ast.Call) -> str | None:
     return None
 
 
+def _takes_file_fixture(function: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    """True when one of the function's parameters is a file fixture."""
+    arguments = function.args.posonlyargs + function.args.args
+    arguments += function.args.kwonlyargs
+    return any(item.arg in FILE_FIXTURES for item in arguments)
+
+
 def _does_file_work(
     function: ast.FunctionDef | ast.AsyncFunctionDef,
     helpers: dict[str, ast.FunctionDef | ast.AsyncFunctionDef],
@@ -206,9 +219,7 @@ def _does_file_work(
     bindings: _Bindings,
 ) -> bool:
     """True when the body, or a module helper it calls, does file work."""
-    arguments = function.args.posonlyargs + function.args.args
-    arguments += function.args.kwonlyargs
-    if any(item.arg in FILE_FIXTURES for item in arguments):
+    if _takes_file_fixture(function):
         return True
     for node in ast.walk(function):
         if not isinstance(node, ast.Call):
@@ -255,6 +266,62 @@ def _has_no_deadline(
     return False
 
 
+def _enclosing_functions(
+    tree: ast.AST,
+) -> dict[ast.AST, ast.FunctionDef | ast.AsyncFunctionDef]:
+    """Immediate enclosing function of each nested function."""
+    found: dict[ast.AST, ast.FunctionDef | ast.AsyncFunctionDef] = {}
+
+    class _Visitor(ast.NodeVisitor):
+        def __init__(self) -> None:
+            self._stack: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
+
+        def _enter(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
+            if self._stack:
+                found[node] = self._stack[-1]
+            self._stack.append(node)
+            self.generic_visit(node)
+            self._stack.pop()
+
+        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+            self._enter(node)
+
+        def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+            self._enter(node)
+
+    _Visitor().visit(tree)
+    return found
+
+
+def _names_free_fixture(table: symtable.Function) -> bool:
+    """True when the function captures a file-fixture name."""
+    return any(name in FILE_FIXTURES for name in table.get_frees())
+
+
+def _captured_file_fixtures(text: str) -> set[tuple[str, int]]:
+    """Rule (a): functions whose bodies capture a file-fixture name."""
+    root = symtable.symtable(text, "<deadline>", "exec")
+    found: set[tuple[str, int]] = set()
+
+    def walk(table: symtable.SymbolTable) -> None:
+        for child in table.get_children():
+            if isinstance(child, symtable.Function) and _names_free_fixture(child):
+                found.add((child.get_name(), child.get_lineno()))
+            walk(child)
+
+    walk(root)
+    return found
+
+
+def _enclosed_by_file_fixture(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+    enclosing: dict[ast.AST, ast.FunctionDef | ast.AsyncFunctionDef],
+) -> bool:
+    """Rule (b): defined inside a function that takes a file fixture."""
+    parent = enclosing.get(function)
+    return parent is not None and _takes_file_fixture(parent)
+
+
 def deadline_violations(text: str) -> list[str]:
     """Name and line of each file-backed property still under the deadline."""
     tree = ast.parse(text)
@@ -267,11 +334,17 @@ def deadline_violations(text: str) -> list[str]:
     names = _hypothesis_names(tree, "settings")
     givens = _hypothesis_names(tree, "given")
     bindings = _bindings(tree)
+    enclosing = _enclosing_functions(tree)
+    captured = _captured_file_fixtures(text)
     return [
         f"{function.name}:{function.lineno}"
         for function in functions
         if any(_decorator_name(item) in givens for item in function.decorator_list)
-        and _does_file_work(function, helpers, {function.name}, bindings)
+        and (
+            _does_file_work(function, helpers, {function.name}, bindings)
+            or (function.name, function.lineno) in captured
+            or _enclosed_by_file_fixture(function, enclosing)
+        )
         and not _has_no_deadline(function, names)
     ]
 
@@ -637,6 +710,68 @@ class TestBootstrap(unittest.TestCase):
         other = _PLANT.replace("given, settings", "settings")
         other = other.replace("@given(", "@g(").format(decorator="")
         self.assertEqual(deadline_violations(other), [])
+
+    def test_deadline_guard_captured_fixture(self) -> None:
+        captured = (
+            "def test_outer(tmp_path):\n"
+            "    local = object()\n"
+            "    @given(st.text())\n"
+            "    def check(layer):\n"
+            "        local.replay(tmp_path, layer)\n"
+        )
+        enclosed = (
+            "def test_outer(tmp_path):\n"
+            "    local = object()\n"
+            "    @given(st.text())\n"
+            "    def check(layer):\n"
+            "        local.replay(layer)\n"
+        )
+        with self.subTest(rule="captured"):
+            self.assertEqual(deadline_violations(captured), ["check:4"])
+        with self.subTest(rule="enclosed"):
+            self.assertEqual(deadline_violations(enclosed), ["check:4"])
+        deadline = "    @settings(deadline=None)\n    @given(st.text())\n"
+        self.assertEqual(
+            deadline_violations(captured.replace("    @given(st.text())\n", deadline)),
+            [],
+        )
+        self.assertEqual(
+            deadline_violations(enclosed.replace("    @given(st.text())\n", deadline)),
+            [],
+        )
+        # Captured two levels down: the immediate parent takes no fixture, so
+        # only the free-name rule sees this property.
+        captured_only = (
+            "def test_outer(tmp_path):\n"
+            "    local = object()\n"
+            "    def run():\n"
+            "        @given(st.text())\n"
+            "        def check(layer):\n"
+            "            local.replay(tmp_path, layer)\n"
+            "        check()\n"
+            "    run()\n"
+        )
+        with self.subTest(rule="captured only"):
+            self.assertEqual(deadline_violations(captured_only), ["check:5"])
+        inner = "        @settings(deadline=None)\n        @given(st.text())\n"
+        self.assertEqual(
+            deadline_violations(
+                captured_only.replace("        @given(st.text())\n", inner)
+            ),
+            [],
+        )
+        plain = (
+            "def test_outer():\n"
+            "    local = object()\n"
+            "    @given(st.text())\n"
+            "    def check(layer):\n"
+            "        local.replay(layer)\n"
+        )
+        self.assertEqual(deadline_violations(plain), [])
+        other_name = (
+            "@given(st.text())\ndef test_plant(text):\n    assert text == text\n"
+        )
+        self.assertEqual(deadline_violations(other_name), [])
 
     def test_bare_run_still_prints_a_seed(self) -> None:
         self._table()
