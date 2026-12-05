@@ -5,7 +5,7 @@
 | Status | Accepted, 2026-12-05, option A-wide, by the owner in his own words ("A-wide: move to S3 (Recommended)", given at about 09:28 and relayed by the observer's signed paper of 09:28), which satisfies document 14 PLN-32 for a move between slices; the version item is the observer's concurrence of the same paper, under the authority the owner gave it on 2 December, widened 4 December; options A and B are not taken; this record ticks no box |
 | Date | 2026-12-05 |
 | Owner | The owner |
-| Amends | [TASKS.md](../../TASKS.md): S2-T23 (one line after the acceptance criteria; the words of every box kept), S2-T10 (one exclusion line), S3-T11 (one new box), S3-T06 (one new box in its **public-source fact bindings** sub-step); document 12 TST-168, for slice S2 and one identity only, with no line of document 12 edited (item 7) |
+| Amends | [TASKS.md](../../TASKS.md): S2-T23 (one line after the acceptance criteria; the words of every box kept), S2-T10 (one exclusion line), S3-T11 (one new box), S3-T06 (one new box in its **public-source fact bindings** sub-step); document 12 TST-168, for slice S2 and one identity only, with no line of document 12 edited (item 8); [OPEN_ITEMS.md](../../OPEN_ITEMS.md): PO-S2-80 update; [docs/README.md](../README.md): decision 0155 index row |
 | Does not amend | The words of any S2-T23 box; decisions 0146 (PO-S2-80 stays carried to S3-T11 under its item 4) and 0149; the [narrowing record of box 4](../gate/S2-T23-4-NARROWING.md); AGENTS.md and CLAUDE.md; any code, test, plant, bound or tolerance |
 | Purpose | Let the slice S2 gate count S2-T23's first box on the stages that slice S2 has proved (the publisher pages and the held read), while the selected stage, which cannot exist until the trade selection is expanded and a Comtrade policy is activated, moves word for word to slice S3, so that the slice S3 gate (the portal launch) cannot pass without it |
 | Read first | TASKS.md **S2-T23 — Comtrade registry and free-plan fetch**, **S3-T11 — Review follow-up for slice S3**, **S3-T06 — `sector_facts`** (sub-step **public-source fact bindings**); [the retained metadata evidence index](../gate/S2-T23-1-METADATA-INDEX.md), **Clause-by-clause inventory** and **Remaining full-box evidence obligation**; [decision 0146](0146-slice-s2-open-items-carried-to-their-first-consumer.md) item 4; [decision 0149](0149-comtrade-selection-completeness-test.md); [decision 0154](0154-s2-t21-visible-credit-moved-to-s3.md) items 6 to 8 (the pattern this record follows); document 14 PLN-32 |
@@ -64,7 +64,7 @@
    | Reading | Date | SHA-256 |
    |---|---|---|
    | Tracked reading in `custodian/publicdata/review/trade_publisher_readings.yaml` | 2026-11-20 | `5ba69b23be248a928ceb2552832bf4e8e3e1343b13b86b5e17069203ab371692` |
-   | First-read evidence digest in `custodian/publicdata/comtrade_first_read.yaml` | as recorded there | `03d65817464f5fcd18266487d7a496eb3f512751c677ecbc8af5f3a062df1802` |
+   | First-read evidence digest in `custodian/publicdata/comtrade_first_read.yaml` | API-page retrieval date not separately recorded in the cited file | `03d65817464f5fcd18266487d7a496eb3f512751c677ecbc8af5f3a062df1802` |
    | Held body, retrieved `2026-12-04T09:09:43Z`, status 200, 468494 bytes, unkeyed | 2026-12-04 | `87a106a072a56853f12e093da422213569443f19a2e21815384aa8997abfbbc4` |
 
    - The held body was found by the holdings lookup that the observer's terms require before any request. It is
@@ -86,21 +86,9 @@
 
    The gate record entry ticks the box on these. It never records the moved stage as met.
 4. **S3-T11 gains one box**, byte for byte. In TASKS.md the decision links of items 4, 5 and 7 read from the repository root (`docs/decisions/...`); every other byte is as quoted:
-   "- Moved from S2-T23 by [decision 0155](0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) item 4:
-   [ ] S2-T23's first box, word for word: "publisher, dataset/page, licence words, retrieval date, version, hash,
-   schema, count bounds and release-table contracts are recorded", here for the reviewed partner and product
-   expansion of PO-S2-80 and the Comtrade policy activation it needs. `initial_partitions` runs over the expanded
-   partner and chapter keys. `activation_check` returns no failed check for the confirmed policy with its reviewed
-   native mapping, its selected count bounds and its reset and quota fields. A reset rule or quota scope that the
-   publisher does not state is never activated as a value it does not state. Each existing refusal of
-   `activation_check` keeps its planted case, and each new refusal gets its own."
+   "- Moved from S2-T23 by [decision 0155](0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) item 4: [ ] S2-T23's first box, word for word: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded", here for the reviewed partner and product expansion of PO-S2-80 and the Comtrade policy activation it needs. `initial_partitions` runs over the expanded partner and chapter keys. `activation_check` returns no failed check for the confirmed policy with its reviewed native mapping, its selected count bounds and its reset and quota fields. A reset rule or quota scope that the publisher does not state is never activated as a value it does not state. Each existing refusal of `activation_check` keeps its planted case, and each new refusal gets its own."
 5. **S3-T06 gains one box** in its **public-source fact bindings** sub-step, byte for byte:
-   "- Moved from S2-T23 by [decision 0155](0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) item 5:
-   [ ] S2-T23's first box, word for word: "publisher, dataset/page, licence words, retrieval date, version, hash,
-   schema, count bounds and release-table contracts are recorded", here for the first selected Comtrade export: its
-   manifest, its selected count and byte bounds, its receipt-to-table binding into `pub_comtrade_trade`, its
-   comparison input hashes and its ordinary build. Every pair is `consistent_below_cap` or names its first refusal
-   in the order of decision 0149."
+   "- Moved from S2-T23 by [decision 0155](0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) item 5: [ ] S2-T23's first box, word for word: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded", here for the first selected Comtrade export: its manifest, its selected count and byte bounds, its receipt-to-table binding into `pub_comtrade_trade`, its comparison input hashes and its ordinary build. Every pair is `consistent_below_cap` or names its first refusal in the order of decision 0149."
 6. **The independent check.** One counted reader of a maker other than Anthropic returns CONFIRMED or REFUTED for
    each of the two code facts of item 3 at `fde3aec9`. If either is REFUTED, the basis of item 1 reopens before the
    S2 box is ticked.
