@@ -24,6 +24,17 @@ from eii_custodian.publicdata.atlas.config import AtlasError, Config, load_confi
 from eii_custodian.publicdata.atlas.contracts import read_selected
 from eii_custodian.publicdata.atlas.fetch import _entry_check, fetch_atlas
 
+# Lead counts of the verified held files, 2026-12-04 (decision 0152 option A item 3).
+LEAD_COUNTED_ROWS = {
+    "hs92_country_product_year_6.csv": 23_710_553,
+    "hs92_country_country_product_year_6_1995_1999.csv": 46_685_840,
+    "hs92_country_country_product_year_6_2000_2009.csv": 111_353_634,
+    "hs92_country_country_product_year_6_2010_2019.csv": 134_001_826,
+    "hs92_country_country_product_year_6_2020_2024.csv": 68_227_594,
+    "location_country.csv": 233,
+    "product_hs92.csv": 6_390,
+}
+
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
@@ -99,10 +110,10 @@ def test_pending_downloads_copy_only_reviewed_identities():
     cfg = load_config()
     assert hasattr(cfg, "row_bound_origin"), "row and byte origins must be separate"
     assert cfg.byte_bound_origin == "source_evidence"
-    assert cfg.row_bound_origin == "pending"
+    assert cfg.row_bound_origin == "lead_counted"
     assert (
-        not cfg.confirmed
-        and cfg.source_version == ""
+        cfg.confirmed is True
+        and cfg.source_version == "18"
         and cfg.publisher_mapping == "pending"
     )
     first = {
@@ -121,11 +132,12 @@ def test_pending_downloads_copy_only_reviewed_identities():
             f.observed_sha256,
         )
         assert (
-            d.rows == (0, 0)
-            and d.rows_counted_on == ""
-            and not d.columns
-            and not d.header
+            d.rows == (LEAD_COUNTED_ROWS[d.name],) * 2
+            and d.rows_counted_on == "2026-12-04"
+            and d.columns
+            and d.header == f.observed_header
         )
+    assert set(LEAD_COUNTED_ROWS) == set(first)
 
 
 def test_plain_roundtrip_and_file_lineage(tmp_path):

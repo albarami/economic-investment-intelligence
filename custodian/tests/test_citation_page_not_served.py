@@ -246,6 +246,33 @@ ATLAS_DICTIONARY_NOTE = (
     " https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
 )
 
+# S2-T25 box 1 (L-3905 item 2 step c): the reading of 2026-12-05 is appended after the
+# dictionary readings and stripped exactly before them.
+ATLAS_READING_NOTE = (
+    " S2-T25 reading of 2026-12-05"
+    " (review/trade_publisher_readings.yaml#atlas_complexity): source version"
+    " 18 of doi:10.7910/DVN/T4CHWJ, the stated period 1995 to 2023 with a"
+    " narrower year selection, and the integer type of year, export_value and"
+    " import_value are read; the configured Qatar key, the column mappings,"
+    " the native finished-measure schema and the publisher mapping remain"
+    " unverified; row bounds are lead_counted on 2026-12-04 and do not enter"
+    " the registry row-count bounds. Exact words: year,integer,Year of record,"
+    " export_value,integer,Export value in current USD,"
+    " import_value,integer,Import value in current USD,"
+    " https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/T4CHWJ"
+    " body SHA-256"
+    " cec0177bfcf6786606f866f050e7b3b06a124d8d27dc7a0e157b85df230b2b4f. Exact"
+    ' words: "versionNumber":18 "versionMinorNumber":0'
+    ' "releaseTime":"2026-04-22T16:48:45Z" Coverages starts in 1995'
+    ' "timePeriodCoveredStart":{"typeName":"timePeriodCoveredStart","multiple":false,"typeClass":"primitive","value":"1995-01-01"}'
+    ' "timePeriodCoveredEnd":{"typeName":"timePeriodCoveredEnd","multiple":false,"typeClass":"primitive","value":"2023-12-31"}'
+    " https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/3BAL1O"
+    " body SHA-256"
+    " 8a58567006d483dac907607bf839c77ec893c3e3db01f43b25e4dafe82b346d7. Exact"
+    ' words: "versionNumber":12 "versionMinorNumber":0'
+    ' "releaseTime":"2026-05-04T18:04:13Z"'
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -713,9 +740,9 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         "ref_gov_hours": "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
         "ref_friday_closure": "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
         "ref_transit_hours": "ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf",
-        "ref_summer_work": "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+        "ref_summer_work": "ref_summer_work/page-382f965bf4a670f0ab2cddb32e78c051782792f8e6cdc1f858e4760f8bb95c60",
         "ref_truck_hours": "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
-        "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+        "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-26dc931718b6750f613b767542e9b86795f1944606c73785cb1d030ff021a69b",
         "ref_ramadan_private_hours": "ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5",
         "ref_ramadan_transit_hours": "ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28",
         "ref_traffic_index": "ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973",
@@ -849,6 +876,22 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         for row in rows
         if row["key"] not in NEW_METADATA and row["key"] not in sibling_keys
     ]
+    # S2-T27PGFIX.b1: exact reviewed parent URLs, then historical restoration.
+    citation_moves = {
+        "ref_summer_work": (
+            "https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar",
+            "https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar",
+        ),
+        "ref_ramadan_public_hours": (
+            "https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026",
+            "https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan",
+        ),
+    }
+    for key, (reviewed_url, base_url) in citation_moves.items():
+        parent = next(row for row in rows if row["key"] == key)
+        assert parent["url"] == reviewed_url
+        assert parent["landing_url"] == reviewed_url
+        parent.update(url=base_url, landing_url=base_url)
     assert len(rows) == BASE_ROW_COUNT
     gravity = [row for row in rows if row["key"] == GRAV_ROW]
     assert len(gravity) == 1
@@ -900,6 +943,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         matches[0]["reconciliation"] = "open"
     atlas = [item for item in rows if item["key"] == ATLAS_ROW]
     assert len(atlas) == 1
+    assert atlas[0]["basis_note"].endswith(ATLAS_READING_NOTE)
+    atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_READING_NOTE)]
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
     transit = next(row for row in rows if row["key"] == "ref_transit_hours")

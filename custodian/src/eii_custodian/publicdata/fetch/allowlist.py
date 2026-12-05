@@ -16,7 +16,6 @@ ALLOWED_HOSTS = frozenset(
         "s.thepeninsula.qa",
         "thepeninsulaqatar.com",
         "www.ilo.org",
-        "www.thepeninsulaqatar.com",
         "www.tomtom.com",
         # S2-T26: WDI catalog's stated CSV file host; no redirect host.
         "datacatalogfiles.worldbank.org",
@@ -24,6 +23,8 @@ ALLOWED_HOSTS = frozenset(
         "datatopics.worldbank.org",
         # S2-T23: reviewed Comtrade first-read source host; no redirect host.
         "comtradeapi.un.org",
+        # Atlas atlas_complexity publisher page: custodian/publicdata/review/trade_publisher_readings.yaml#atlas_complexity (S2-P18 2026-11-20, S2-P35 2026-11-21); L-3880 item 2; L-3892 item 2.
+        "atlas.hks.harvard.edu",
         # S2-T25: reviewed Dataverse first-read identities and single storage redirect.
         "dataverse.harvard.edu",
         "dvn-cloud-iqss.s3.amazonaws.com",
