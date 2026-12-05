@@ -58606,6 +58606,34 @@ Activation, configured Qatar key, finished measure, missing-coverage rule, other
 | 2026-12-04 | Train join identity | `train/s2-66` is based on main `7ea7c4fca59eee34b4add3a170de89726d39ee67` (pull request 243, train S2-64, merged). It replaces train S2-65 (head `435286bf`, never pushed): the whole test of S2-65 failed `test_existing_draw_bytes_match_base_commit` for single, multi and series, and the diagnosis placed the change of the draw bytes at the S2-T21 commit `021a0f54`, so S2-T21 leaves the train for its own repair round and the frozen digests stay unchanged. It holds, in order: the S2-T27 net change as one commit; the S2-T14, S2-T29#11, S2-T10, S2-T23 and S2-T25 commits cherry-picked in their branch order from train S2-65; then this records commit. Join differences: in `OPEN_ITEMS.md` the S2-T23 box 4 item OI-440 is the same text, and its blank separator line comes before it rather than after it, because the S2-T21 item that followed it is absent; `custodian/publicdata/sources.yaml` and `custodian/tests/test_citation_page_not_served.py` hold the unchanged hunks of both S2-T27 and S2-T25, which git merged without conflict on different rows. Every other task change is identical, file by file, to its commit in train S2-65. | lead |
 | 2026-12-04 | Hosted random failure | Under OI-436, the second hosted random failure of pull request 243 (train S2-64): the `suite (python-core)` leg stalled at `Install bubblewrap and AppArmor profiles` and its 15-minute step timeout failed it visibly; recorded in `OPEN_ITEMS.md` under OI-436, which this record does not close (rule 39). | lead |
 
+## S2-T10 box 1 — OI-286 hosted merge-check record of pull request 89 — 2026-12-04
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-04 | OI-286 hosted merge-check record (correction: appended, no earlier row rewritten) | Under the NEEDED line of `OPEN_ITEMS.md` **Train S2-11 records audit — second reader's re-opening dispositions (2026-11-21)**, the retained hosted record of the merge of pull request 89, squash merge `2cee232bfe106fd2591c951003bc8b0fd1350556` (2026-11-18), read again from GitHub on 2026-12-04; no new or substitute run. Push runs on that merge commit, all with conclusion success: workflow `ci`, run https://github.com/albarami/economic-investment-intelligence/actions/runs/44403847002 (head `2cee232bfe106fd2591c951003bc8b0fd1350556`), jobs `static-checks` 135153690596, `tests` 135153690657, `secret-scan` 135153691096 and `planted-failures` 135153694584, each success; workflow `docs`, run https://github.com/albarami/economic-investment-intelligence/actions/runs/44403845090, job `check-docs` 135153682195, success; workflow `sandbox`, run https://github.com/albarami/economic-investment-intelligence/actions/runs/44403845115, job `sandbox proof` 135153684039, success. The merge-head `tests` job 135153690657 ended success; its suite lines: `suite python-custodian-1: 4011 passed, 0 failed, 0 skipped`; `suite python-custodian-2: 3184 passed, 0 failed, 0 skipped`; `total: 10479 passed, 0 failed, 0 skipped in 7 suites, 0 with problems`; `RESULT: PASSED`. The pull-request head checks of pull request 89 also passed (`tests` in run https://github.com/albarami/economic-investment-intelligence/actions/runs/44396440440). OI-286 closes on this record once a maker other than the writer confirms it (S2-T10 box 1). | lead |
+
+## Addition to the slice S2 gate record — 2026-12-04: S2-T10 records, PO-S2-R8D-02 pointer and PO-S2-51 (no box ticked)
+
+Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, and boxes S2-T10#1 to #4 stay open.
+
+- **PO-S2-R8D-02, dated disposition and pointer (2026-12-04).** OPEN_ITEMS.md **PO-S2-R8D-02 — OI-03 closure-pointer reconciliation**, NEEDED, asks the gate lead to append the dated disposition and pointer to the final S2 gate record. This line is that append.
+  - The winning dated closure pointer is `custodian/publicdata/review/reconciliation_oi03.md` **PO-S2-R8D-02 — winning dated closure pointer and superseding correction (2026-11-24, records only)**, merged with pull request 155.
+  - The dated disposition is `docs/gate/S2-T10-RECON-2026-12-04.md` **Dispositions of the second lead's rows (appended 2026-12-04)**, section **PO-S2-R8D-02**.
+  - No new sign-off is requested. L6's separate verification of the bound local sign-off is not closed by this line and stays with the original lead.
+  - The item closes when a reader of a maker other than this line's writer confirms it.
+- **PO-S2-51, superseding line against the second lead's REMAINING (2) (2026-12-04).** This supersedes, for this item only, the REMAINING (2) line under OPEN_ITEMS.md **S2-T10 second-lead dispositions (2026-12-04)**. Earlier lines stay as written.
+  - (b) "No record names `test_pinned_c1` on the audited commit": SETTLED.
+    - The run of entry E8 under **Slice S2 gate record — full real-data audit on the merged commit — 2026-11-30** was `uv run --locked python -m pytest custodian/data_tests -vv -p no:cacheprovider` in a clean checkout of `fdf33afe69330ad6922b9679f71b0a8be76c5900`, exit 1, 20 passed and 7 failed.
+    - The gate lead's retained log of that run, `.overnight/evidence/S2-K789/k7.out` (SHA-256 `ecf1abbbe1b6103f950c9e3751abd39b82337fcc9bad514fa1639512c2db8e04`), reads `custodian/data_tests/test_pinned_methods.py::test_pinned_c1 PASSED`. Its summary reads `7 failed, 20 passed`, run 2026-11-30 13:10:47 to 13:18:05, rc=1. That is the count E8 records.
+    - This is a reading of the retained log of that run. It is not a new run, and it does not restamp the earlier Train S2-19 pass.
+  - (a) "Bind the requested source/unit/census-exclusion scope" (`docs/gate/S2-R6DISP-round8.md` **Refreshed R6DISP rows**, row PO-S2-51): CLOSED under REV-42, out of scope.
+    - The source and unit are bound on main by document 07 **C1 Licence density and location quotient**, **Inputs**: `pub_licence_active` (May 2025 snapshot), and `pub_population_municipality` with its `indicator`, `unit` and `source_id` and the 2025 residents indicator. `test_pinned_c1` replays those inputs.
+    - REV-42 line: the census-exclusion phrase is not a clause of the NEEDED line of OPEN_ITEMS.md **PO-S2-51 — Card C1: its two unprinted denominators and its data test**, and no held request states such a scope (the recon's PO-S2-51 rows found it in no other file). It is out of scope for this item. If a census-exclusion scope is later requested, the R8 round's writer states it as a new item, checked by a reader of another maker.
+    - The original lead's disposition of this item, with the same REV-42 line, was read on 2026-12-04 by a blind reader of another maker (MiniMax), which accepted the row (lead ruling L-3850).
+  - PO-S2-51 is therefore CLOSED on its NEEDED clauses, (1) and (2) met and (3) NOT VALID under **S2-D113 fx1 — carries of decision 0113 (2026-11-25)**, with the R8 phrase out of scope under REV-42. This line holds once a reader of a maker other than its writer confirms it.
+
+## Train S2-73b — 2026-12-04: S2-T10 records (PO-S2-R8D-02 and PO-S2-51), train S2-73 re-formed without the S2-T06 box 4 repair
+
 ## Train S2-66 merge record — 2026-12-04
 
 | Date | Item | Evidence | By |
@@ -59005,6 +59033,35 @@ Final evidence correction for this new row: an isolated missing-`fetch_finished`
 |---|---|
 | Date | 2026-12-04 (Qatar) |
 | Base | main `65c174e5d53d4b046570f66ca7c80a996f374de8` (pull request 247) |
+| Member | branch `s2l1/t10-records-b1`, approved tip `1e12e5d44554dbc3e4f05492c55cbb4cab4460b2` on main `65c174e5`, five commits, records only |
+| Joined by | lead 1 (Anthropic) |
+| Replaces | train S2-73 (pull request 252, head `f58e9ea1`), superseded; its member S2L2-T06N4 left the train (see the row "Train S2-73 superseded") |
+| Merge order | after trains S2-67 to S2-72 (pull requests 245, 246, 250, 248, 251 and 249); this train then moves onto the new main under decision 0039 |
+
+| Pick on this branch | Source commit | Same change as | Round | Writer |
+|---|---|---|---|---|
+| `75ec47240e2ee9710686542409a858be964af750` | `617ccf29` | `44069dc8` (`git patch-id --stable` equal) | S2L2-T10CL.b1, second-lead dispositions | xAI Grok through Cursor |
+| `4434256cb9d913e6405c841377f991bcf874d35e` | `1700acfc` | `d649af4b` (patch identity equal) | S2L2-T10CL.b2, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `44f6f158eac3133535f864f1b045934c30f5276c` | `e6809c43` | `4b091d9d` (patch identity equal) | S2L2-T10CL.b3, fix round | OpenAI GPT-6.1 Sol through Codex |
+| `edf9604e619db90aa1569b88fbb6f7ba52c79b5f` | `a4d20dd8` | `fc3b2f86` (patch identity equal) and `63c79f4e` (same added lines) | S2-T10 box 1, OI-286 hosted merge-check record of pull request 89 | lead 1 (Anthropic) |
+| `814df027c17d68774568e6d6ea3d4eb6399e2e66` | `1e12e5d4` | itself | S2-T10 gate-lead records, PO-S2-R8D-02 pointer and PO-S2-51 superseding line | lead 1 (Anthropic) |
+
+| Read | Maker | Candidate | Verdict |
+|---|---|---|---|
+| S2L2-T10CL.rv5 | Moonshot Kimi K3.1 Pro through Abacus | `4b091d9d` (rounds b1 to b3) | APPROVED, one non-blocking note: `docs/gate/S2-T10-RECON-2026-12-04.md` ends with one extra blank line |
+| S2L2-T10CL.rv7 | MiniMax M3 through Factory Droid | `4b091d9d` (rounds b1 to b3) | APPROVED, no finding |
+| S2-T10L1.rv3m | MiniMax M3 through Factory Droid | `63c79f4e` (the OI-286 record) | APPROVED; the record confirmed by a maker other than its writer |
+| S2-T10REC.b1.rv1p | MiniMax M3 through Factory Droid | `1e12e5d4` (the gate-lead records commit) | APPROVED at 17:50:16 on 4 Dec, no finding; manifest echo exact |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-04 | Train join identity | `train/s2-73b` is based on main `65c174e5`, the base of the approved tip. The five picks carry the `-x` trailer, keep their original file lists and applied without conflict; each pick's patch identity (`git patch-id --stable`) equals its source's, and per file its added and removed lines (`-U0`) equal the source's: 8 file changes SAME and 0 DIFF. Before this records commit the branch tree equals the tree of the approved tip `1e12e5d4` (`1569fb04`), so all three member files are blob-identical to the tip; the net change of each over the train range equals its approved range. No difference was forced by the join. | lead |
+| 2026-12-04 | Box status | No box is ticked. S2-T10 boxes 1 and 2 stay open until their remaining items are closed. | lead |
+| 2026-12-04 | Reader note | The extra blank line at the end of `docs/gate/S2-T10-RECON-2026-12-04.md` (S2L2-T10CL.rv5, non-blocking) is joined unchanged with the approved bytes; the one-byte fix goes with the next records change of that file. | lead |
+| 2026-12-04 | Train S2-73 superseded | Train S2-73 (pull request 252) joined S2L2-T06N4.r1 and r2 (approved tip `05227cd4`) and this member. Its hosted checks on head `f58e9ea1` failed at test collection in six jobs (the five `python-custodian` suite legs and the sandbox proof): `custodian/tests/test_places_stream_tool.py` imports `scripts.tests.test_review_place_keys`, and `scripts` is not an importable package there (`ModuleNotFoundError`). That file is blob-identical to the approved tip `05227cd4`, so the defect is the member's own. By the lead's ruling the S2-T06 box 4 repair left the train and returns to lead 2 for a fix round; pull request 252 is superseded by this train and is neither merged nor reused. Its confirmer TRAIN-S2-73.cf1 never started (its waiter exited on a memory admission refusal before any claim, and the advisor withdrew its MATCH): NOT STARTED, withdrawn, not a counted read. This train gets its own confirmer. | lead |
+| 2026-12-04 | Open items | OI-473 (the GIS service deadline random failure and its recurrences, rule 39), OI-474 (the FLAKEGIS round's non-blocking reader notes, ruling L-3851), OI-475 (the shard timeout of the first merge-result whole test of train S2-69, rule 39), one follow-up line under OI-472 and one dated line routing the S2-T06 box 4 repair back to lead 2. | lead |
+| 2026-12-04 | Train S2-69 confirmer notes (appended correction) | TRAIN-S2-69.cf1b (Moonshot through Devin) APPROVED the moved head `eb4933ef` of train S2-69 with two non-blocking records notes, answered here; no earlier row is edited. (N1) Train S2-69, row "S2-T35 box 1, decision 0153": the reads also include S2-H2REC.cf3 (OpenAI GPT-6 Astra through Codex, blind), APPROVED `4d5ad4d7` on 2026-12-04 at 14:39 Qatar. (N2) Train S2-69, row "Train join identity": the sentence on the five blob-identical file entries describes the last pick; the records commit of that train itself adds one `TASKS.md` line. | lead |
+
 | Joined by | lead 1 (Anthropic) |
 | Merge order | after trains S2-67 to S2-71 (pull requests 245, 246, 250, 248 and 249); entry E28 of train S2-71 precedes entry E29 below |
 
