@@ -22,6 +22,7 @@ from .config import (
     MEASURE_NAMES,
     PRODUCT_TABLES,
     SOURCE_ID,
+    SCHEMAS,
     AtlasError,
     Config,
     Download,
@@ -66,20 +67,21 @@ def verify_file(path: Path, download: Download) -> dict[str, object]:
     return {"sha256": sha.hexdigest(), "md5": md5.hexdigest(), "bytes": size}
 
 
-def _rows(path: Path, member: Download) -> Iterator[dict[str, str]]:
+def _rows(path: Path, member: Download, config: Config) -> Iterator[dict[str, str]]:
     check_csv(path)
     with path.open(encoding="utf-8", newline="") as source:
         reader = csv.reader(source, strict=True)
         require(next(reader, None) == list(member.header), "header")
         for fields in reader:
-            require(len(fields) == len(member.columns), "row_schema")
-            yield dict(
-                zip(
-                    (member.columns[name] for name in member.header),
-                    fields,
-                    strict=True,
-                )
-            )
+            require(len(fields) == len(member.header), "row_schema")
+            row = {
+                member.columns[name]: value
+                for name, value in zip(member.header, fields, strict=True)
+                if name in member.columns
+            }
+            if "hs_revision" in SCHEMAS[member.kind] and "hs_revision" not in row:
+                row["hs_revision"] = config.hs_revision
+            yield row
 
 
 def _measure(value: str, measure: Measure) -> tuple[str | None, str]:
@@ -120,7 +122,7 @@ def _dictionary(
     keys: set[str] = set()
     count = 0  # data rows, excluding header
     with (output / f"{table}.jsonl").open("w", encoding="utf-8") as target:
-        for row in _rows(path, member):
+        for row in _rows(path, member, config):
             key = row[key_name]
             require(len(key) == width and key not in keys, "dictionary_key")
             keys.add(key)
@@ -314,7 +316,7 @@ def _parse_grain(
     with (output / f"{data_table}.jsonl").open("w", encoding="utf-8") as target:
         for data_member in data_files:
             file_raw = 0
-            for row in _rows(paths[data_member.name], data_member):
+            for row in _rows(paths[data_member.name], data_member, config):
                 year, disposition = _year(row["year"], config)
                 trade_key = _trade_key(row, config, grain, countries, products)
                 require(trade_key not in seen, "duplicate_trade_key")

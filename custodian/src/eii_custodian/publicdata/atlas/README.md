@@ -82,3 +82,12 @@ measured offline as plain CSV; all files must pass before any are kept through
 the ordinary snapshot helper, with acquisition receipts and one first-read
 record. Held bytes are freshly hashed before reuse. This stage publishes no
 manifest, table or selection and confirms no parser mapping or release coverage.
+
+Each download binds an exact ordered header to closed schema targets through
+`columns`; every other header name is explicitly listed in `withheld` (absent
+means empty), with no overlap, duplicate or unnamed column. The parser checks
+the full row width and emits bound columns only. A required `hs_revision` comes
+from the configuration when no column binds it; a bound revision retains its
+existing row check. Country keys use the same representation in dictionary and
+grain bindings, and measures bind only when configured with their unit and
+decimal limits. Confirmation remains a separate lead records step.
