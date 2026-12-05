@@ -59993,7 +59993,7 @@ The host evidence is read by a reader of another maker: **pending**. This entry 
 |---|---|
 | Date | 2026-12-05 (Qatar) |
 | Base | main `95e32e09`; pull request 261 holds entry E30 and branch `s2-t26n2-gate` holds entry E31 |
-| Basis | [Decision 0155](docs/decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) (option A-wide, the owner's choice of about 09:28, relayed by the observer's signed paper `observer-20261205-0928-OWNER-CHOSE-A-WIDE-T23-1-AND-VERSION-CONCURRENCE.md`, SHA-256 prefix `c7177149`; the paper's version concurrence is the signed interpretation of the version item) |
+| Basis | [Decision 0155](docs/decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) (option A-wide, the owner's choice of about 09:28, relayed by the observer's signed paper of 2026-12-05 at 09:28, titled “OWNER-CHOSE-A-WIDE-T23-1-AND-VERSION-CONCURRENCE”, SHA-256 prefix `c7177149`; the paper's version concurrence is the signed interpretation of the version item) |
 | Scope | Records only. It appends entry E32 to the slice S2 gate record above, ticks the TASKS.md box S2-T23#1 with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test or figure value. Joined in records/s2-gate-e31-e32. |
 
 - **Verdict of the gate: PENDING**, unchanged.
