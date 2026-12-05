@@ -137,9 +137,10 @@ def test_country_key_leaves_activation_coverage_and_measure_open():
     assert load_config().qatar_key == "QAT"
     assert (
         "The publisher's country dictionary gives one Qatar row; its country_id and "
-        "country_iso3_code are the Qatar country key. The configured Qatar key, the column "
-        "mappings and the native finished-measure schema remain unverified, and "
-        "activation stays off."
+        "country_iso3_code are the Qatar country key. The configured Qatar key and the "
+        "column mappings are recorded in atlas.yaml with confirmed true (records round "
+        "of 2026-12-05, S2-T25 box 1); the native finished-measure schema remains "
+        "unverified, and activation stays off."
     ) in record["pending"]
     assert PENDING in record["pending"]
 

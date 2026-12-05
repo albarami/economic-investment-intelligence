@@ -1133,7 +1133,9 @@ manifest hash, false commit flag and attribution. Lineage binds to
 `eii_custodian.publicdata.atlas.parse.parse_files@v1`. Input class is
 `public`. Protected partition, measure, breakdown, family role and rules fields
 are null. No latest-file discovery is allowed. Gravity identity is recorded in
-its confirmed configuration; Atlas file selections remain pending the lead.
+its confirmed configuration; the Atlas file selection is recorded in its
+confirmed configuration (records round of 2026-12-05), with its publisher
+mapping pending and no live source activated.
 
 ### S2-T29 cached page and awards contracts
 
