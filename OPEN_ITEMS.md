@@ -8200,7 +8200,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: after K1, the registry `columns`, row bounds and period first and last for `wb_wdi`; the lift of `benchmark_metadata_unconfirmed`; an ordinary build-public receipt; and the lead's real-export measurement of time and memory for the full-cell check. NEEDED BY: the slice S2 gate.
 
-## OI-481 — Transit-hours reference page answers from www.qatar-tribune.com
+## OI-484 — Transit-hours reference page answers from www.qatar-tribune.com
 
 - TYPE: PENDING review of S2-T27TRIB.b1. The correction is in this candidate; merge is still due.
 - OBSERVED: lead live probe of 2026-12-05, no redirect followed. GET `https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1` answers HTTP 301 to `https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1`. GET of that www address answers HTTP 200 text/html with no redirect. The sibling of the bare url refused `blocked_host` because `www.qatar-tribune.com` was not on `ALLOWED_HOSTS`. That refusal of any other hop stays.
