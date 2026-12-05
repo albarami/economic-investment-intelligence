@@ -60722,3 +60722,80 @@ Skills applied for **S2L2-T24BIND.b6**: systematic-debugging reproduced the repo
 - Final verification uses Python 3.14.6 on Linux x86_64, Hypothesis profile `eii` with explicit seed `1796451056` and no world seed, with the raw-string-final focused reader run exiting 0 (88 passed in 3.60s) and the final Comtrade family exiting 0 (361 passed in 6.83s) plus the 39-file sweep exiting 0 (6736 passed in 563.31s (0:09:23)), with the case-insensitive audit adding `custodian/tests/test_publicdata_licence.py` (exit 0, 4 passed in 1.76s) for 40 test files and three fixture helpers overall, while the initial quiet runs' automatically generated seeds were not retained.
 - Commands and their real exits are retained in the job return: `uv run --locked python -m pytest` over the reader, the Comtrade family, assembly files and the enumerated cross-module sweep; `uv run --locked ruff check .` (initial 1 for RUF043, corrected 0), `uv run --locked ruff format --check .` (0), `uv run --locked mypy` (0), `python3 scripts/check_docs.py` (0), `python3 scripts/check_tree.py` (0), `cmp AGENTS.md CLAUDE.md` (0) and `git diff HEAD --stat` (0), all against the unchanged detached base with no full custodian run or mutation test.
 - Applied skills and equivalent brief rules were project-orientation (reuse), task-standards (personas), github-flow (detached patch delivery), test-driven-development (T1 red first), executing-plans (written design), sanad-provenance (original byte lineage), sharp-edges (strict input refusals), spec-to-code-compliance (requirement-to-test mapping), property-based-testing (generated wrong integer types), dimensional-analysis rules (separate bytes, records, sequences and outcome counts), verification-before-completion (real exits and restored plants) and muhasabah-gate (no unsupported completion or independent-approval claim).
+
+## Train S2-84 — 2026-12-05: S2L2-CT0158 (S2-T24 box 4, Comtrade side, decision 0158) with the gate records E33 (S2-T25#1) and E34 (S2-T27#9)
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `cbb641e25c478b571e8741a7fd024fa9999a5b4f` (pull request 267, train S2-83); there is no stack |
+| Members | S2L2-CT0158, approved tip `08455bfe7634f3e344ba391f0a97c74eb126c070` on `49ed83038dec125e00f903542b0a6b4cb26b5f94` (one commit, the test-first recovery of round b2, tree equal to the b2 commit `611d135f`); the lead's records commit of this train: this ledger, entries E33 and E34 of the slice S2 gate record, their TASKS.md lines and census additions, and OI-490 |
+| Joined by | lead 1 (Anthropic), on branch `train/s2-84` |
+| Merge order | the next train of slice S2 |
+
+| Member | Rounds and builders | Counted reads | Other reads | Verdict |
+|---|---|---|---|---|
+| S2L2-CT0158 | Codex B gpt-6.1-sol (OpenAI), round b2: the reader, its test and the package README paragraph; lead 2 (Anthropic): the brief, the decision record 0158 (Proposed), its docs/README.md row and the recovery commit `08455bfe` (L-2423 item 3), whose red-first receipt the shared checker accepts | S2L2-CT0158.r3, lens A (general and spec compliance), Factory Droid gemini-3.1-pro-preview (Google), APPROVED 20:22:55 on `08455bfe`, findings none, stdout sha256 `97f7b0d34db6adc97523152e9213841e0e58f10a930ec5dd4fdabae1df970b0d`; S2L2-CT0158.r4, lens B (numbers, refusal paths and read-only proof), Factory Droid minimax-m3 (MiniMax), APPROVED 20:27:05 on `08455bfe`, no blocking finding, two non-blocking notes (N1 recorded as OI-490; N2 concerns the b2 return file only and changes nothing), stdout sha256 `e8d1c9a105b2089848c5057ba76871fbed335b0a8a37ccc0e6dbf21fb7613624` | none | APPROVED |
+
+| Join on this branch | Parents | Member and content |
+|---|---|---|
+| `f058d49f` | `cbb641e2`, `08455bfe` | S2L2-CT0158: the offline read-only replay of one retained Comtrade run folder for the unchanged decision 0149 pair check, its test file, the package README paragraph, decision record 0158 (Proposed) and its docs/README.md row |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Join identity | `train/s2-84` starts at main `cbb641e2`. Per file of the member's approved range `49ed8303..08455bfe`, the sorted added and removed lines (`-U0`) of that range equal those of the join against its first parent: 6 files NET-SAME, no NET-DIFF, no EXTRA file. | lead 1 |
+| 2026-12-05 | Forced differences | None of code or test is forced by the join. The `PROGRESS.md` and `docs/README.md` conflicts were resolved by keeping the first parent's file and adding the member's lines unchanged: the member's section is appended after main's last entry, with the member's own two leading blank lines (the merge had folded one of them into the shared text), and the member's decision 0158 row sits between rows 0157 and 0159, in number order. Each file is NET-SAME. | lead 1 |
+| 2026-12-05 | What ran on which head | Lane 2's hand-over evidence, reused by exact tree (OWNER_RULES 32): the lead's full run on `611d135f`, whose tree `08455bfe` equals byte for byte: custodian tests 22986 passed and scripts tests 1722 passed with 4735 subtests, both rc 0, seed 974040492; the b2 plants (red at their named tests, restored with `cmp` 0, green) ran on `611d135f` with the final test file; `bin/check_receipt.py` on the recovery receipt with head `08455bfe`: OK, exit 0. | lane 2 |
+| 2026-12-05 | Merge-result test | The lead's whole test with a fresh seed on the exact squash result of this train is owed before merge (rule 33), in the four-lane runner. It is not part of this records commit. | lead 1 |
+| 2026-12-05 | Confirmation duties | TRAIN-S2-84.cf1, one reader of a maker other than Anthropic (the joiner, a builder of S2L2-CT0158 and the author of entries E33 and E34) and OpenAI (a builder of S2L2-CT0158), confirms that the joined head holds exactly the approved commit and these records, and is the read of entries E33 and E34 by a maker other than their author. | lead 1 |
+| 2026-12-05 | Box status | Entry E33 ticks S2-T25#1 and entry E34 ticks the S2-T27 amendment box of decision 0064 item 24, each on its own entry below. S2L2-CT0158 ticks no box: it adds the offline reader only, and S2-T24 box 4 stays open until its gate evidence is on main. | lead 1 |
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E33, box S2-T25#1
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `cbb641e2` (pull request 267, train S2-83, which closes OI-488) |
+| Scope | Records only. It appends entry E33 to the slice S2 gate record above, ticks the TASKS.md box S2-T25#1 with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test, registry row, host list or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E33
+
+| Entry | What ran | Result |
+|---|---|---|
+| E33 (C-P4, TST-165; box S2-T25#1: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded") | (1) Gravity: the lead's first read of 2026-11-29 (train S2-50, pull request 183) is recorded in `custodian/publicdata/gravity.yaml` (`confirmed: true`): publisher, page, licence words, source version, access, the first-read URL with its byte, row and member bounds, and the record and documentation SHA-256 in `attribution` and `evidence`; [the URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md) maps them to configuration and enforcing tests. (2) Atlas: the path row **Addition to the slice S2 gate record — 2026-12-05: box S2-T25#1, Atlas reading and confirmed-shape proof (no box ticked)** records the reading of 2026-12-05 (the two publisher dataset pages with their read time and body SHA-256, the licence words, the dataset version, the period and the lead-counted row bounds) and the proof of the confirmed shape. (3) The records round S2L2-ATLASREC `857a7f86` (train S2-82, pull request 266, merged as `ddd2f03b`) sets `confirmed: true` in `custodian/publicdata/atlas.yaml` on the lead's dated attestation of 2026-12-05 at 16:06 Qatar: the Qatar key, the HS revision and, for each of the seven downloads, the header, the bound columns and the withheld names, each held copy equal to its committed `first_read_files` hash and header. The eight pending-state pins assert the confirmed state. Counted read S2L2-ATLASREC.r1 (Factory Droid gemini-3.1-pro-preview, Google) APPROVED, findings none; the lead's whole run on `857a7f86` exited 0. (4) The release-table contract of both sources is document 03 section **Gravity and Atlas columns and source chain (S2-T25)**. (5) Train S2-83 corrects the two Atlas texts of OI-488 that stated less than is now known. | Box S2-T25#1 is ticked. Not part of this box and unchanged: `publisher_mapping` stays `pending`, the `atlas_complexity` registry row keeps its skip reason and nothing is activated; the live build's read of the Atlas URL and byte bound stays with the open amendment box of decision 0064 item 22 (OI-309) and box S2-T25#10. |
+
+The records are read by one reader of a maker other than Anthropic and OpenAI, TRAIN-S2-84.cf1 (the confirmation of train S2-84): **pending**. This entry is not a gate approval until that reader returns.
+
+### State of the checklist rows after E33
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E33 moves S2-T25#1 from the path to proven by receipt. The lanes stand at 21 path, 29 background, 24 after the final go-live, 0 open and 76 proven by receipt, of 150, counted from the census table of E32 |
+
+Correction to the Train S2-83 row **Confirmation duties** (records note of TRAIN-S2-83.cf1, which returned APPROVED with no findings): the row should read "TRAIN-S2-83.cf1, one reader of a maker other than Anthropic (the joiner and a builder), xAI (a builder) and OpenAI (builder of `f0394c6e`), confirms that the joined head holds exactly the approved commits and these records." The reader was Factory Droid minimax-m3 (MiniMax), outside all three.
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E34, box S2-T27#9
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `cbb641e2` (pull request 267, train S2-83); entry E33 is in the same train |
+| Scope | Records only. It appends entry E34 to the slice S2 gate record above, ticks the TASKS.md amendment box of S2-T27 under [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 24 with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test, registry row, host list or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E34
+
+| Entry | What ran | Result |
+|---|---|---|
+| E34 (box S2-T27#9, decision 0064 item 24: "each of the 13 citation-only registry rows (twelve reference pages and the national GIS locator) is archived as a dated, hashed snapshot, each host added by a reviewed registry change (rule 5)") | (1) Hosts: every host of the 13 rows entered the fetch allow-list through a reviewed train: the GIS locator host in train 1 of slice S2; the ILO, method-note, Peninsula, news-agency, Peninsula document and traffic-index hosts in train S2-61 (pull request 232, route R8b citation siblings); the Tribune host in train S2-81 (pull request 262, S2-T27TRIB); and the two reference pages at their publishers' final URLs in train S2-82 (pull request 266, S2-T27PGFIX.b1, which also retired the old Peninsula host). Each train row records its reader of another maker. (2) Snapshots: the lead's ordinary live build `./eii build-public` on main `ddd2f03b40403310ea4c7a715f5d203d5c930934`, seed 3637683673, started 2026-12-05 at 19:25:26 Qatar. Its fetch stage printed a PASS line for each of the 13 rows (for the twelve reference rows, PASS of the row and of its `/page` capture), and each row holds a dated snapshot keyed by source id, retrieval date and SHA-256 in the uncommitted cache. For two pages whose bytes were unchanged since an earlier run that day, the PASS hash names the existing dated snapshot, and no second copy was made (box S2-T27#3). The lead's retained build receipt and a value-free per-row listing (row key, dated-snapshot presence, PASS line) back this entry. | Box S2-T27#9 (decision 0064 item 24) is ticked. Not part of this box and unchanged: the same run stopped later, at assembly (`snapshot_selection_invalid` at reviewed selections, a lead pins input, L-1429). That stop concerns the release and S2-T21#1, which stays open; it does not touch the fetch stage or the snapshots above. The archive copy of decision 0064 item 51 stays open. |
+
+The records are read by one reader of a maker other than Anthropic and OpenAI, TRAIN-S2-84.cf1 (the confirmation of train S2-84): **pending**. This entry is not a gate approval until that reader returns.
+
+### State of the checklist rows after E34
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| S2-T27 | **Open** | E34 moves S2-T27#9 from the path to proven by receipt. The lanes stand at 20 path, 29 background, 24 after the final go-live, 0 open and 77 proven by receipt, of 150, counted from the census table of E33 |
