@@ -254,7 +254,8 @@ def _loader_imports(tree: ast.AST) -> list[ast.alias]:
             continue
         for alias in node.names:
             parts = alias.name.split(".")
-            if _LOADER in parts or alias.asname == _LOADER:
+            wildcard = alias.name == "*"
+            if wildcard or _LOADER in parts or alias.asname == _LOADER:
                 found.append(alias)
     return found
 
@@ -315,3 +316,17 @@ def test_captured_metadata_refuses_missing_pin_before_load() -> None:
     call = _assert_exact_shape(function)
     _assert_one_refuse(parent)
     _assert_loader_routes(tree, parent, call)
+
+
+def test_loader_imports_refuse_a_wildcard_import() -> None:
+    wildcard = ast.parse("from invented_package.invented_module import *\n")
+    found = [alias.name for alias in _loader_imports(wildcard)]
+    assert found == ["*"], (
+        f"_loader_imports is missing the refusal of a wildcard import (found {found})"
+    )
+    plain = ast.parse(
+        "from invented_package import invented_name\nimport invented_other\n"
+    )
+    assert not _loader_imports(plain), (
+        "_loader_imports is missing the admission of an import that names no loader"
+    )
