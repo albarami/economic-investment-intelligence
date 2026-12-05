@@ -10,15 +10,19 @@ import sys
 import tempfile
 import unittest
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 import custodian_part_support as manifests
 import runner_support as support
 from hypothesis import given
 from hypothesis import strategies as st
+from pytest import UsageError
 
 sys.path.insert(0, str(support.SCRIPTS))
 
+import custodian_part_table as generator
 import pytest_custodian_part as plugin
 import run_tests
 
@@ -102,6 +106,20 @@ class CustodianManifest(unittest.TestCase):
                 self.assertEqual(part_number, modules[module], module)
             else:
                 self.assertEqual(part_number, plugin.module_part(module, count), module)
+
+    def test_N2_duration_evidence_reproduces_the_committed_table(self) -> None:
+        table = json.loads((support.SCRIPTS / "custodian_part_table.json").read_text())
+        evidence = json.loads(
+            (support.SCRIPTS / "custodian_part_durations.json").read_text()
+        )
+        self.assertEqual(evidence["inputs"], table["inputs"])
+        times = {
+            module: Decimal(seconds) for module, seconds in evidence["seconds"].items()
+        }
+        self.assertEqual(
+            generator.assign_parts(times, table["parts"]), table["modules"]
+        )
+        self.assertEqual(set(times), set(table["modules"]))
 
     def test_committed_table_states_seven_nonempty_parts(self) -> None:
         table_path = support.ROOT / "scripts" / "custodian_part_table.json"
@@ -236,7 +254,7 @@ class CustodianPlugin(unittest.TestCase):
     def table_path(self) -> Path:
         return self.root / "scripts" / "custodian_part_table.json"
 
-    def write_table(self, modules: dict[str, int], **replacements: object) -> None:
+    def write_table(self, modules: dict[str, int], /, **replacements: object) -> None:
         """Write an invented table beside the copied plugin."""
         payload: dict[str, object] = {
             "format": 1,
@@ -308,6 +326,122 @@ class CustodianPlugin(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("deselected", proc.stdout)
         self.assertNotIn("skipped", proc.stdout)
+
+    def test_N8_executed_part_passes_and_deselects_without_skips(self) -> None:
+        modules = {
+            path.relative_to(self.root).as_posix(): 2
+            for path in (self.root / "custodian/tests").rglob("test_*.py")
+        }
+        modules.update({"custodian/tests/test_a.py": 1, "custodian/tests/test_b.py": 1})
+        self.write_table(modules)
+        proc = manifests.collect(
+            self.root,
+            ("custodian/tests", "-p", PLUGIN, OPTION, "1"),
+            collect_only=False,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertRegex(proc.stdout, r"\b4 passed, 12 deselected\b")
+        self.assertNotIn("skipped", proc.stdout)
+
+    def assert_loader_refusal(self, message: str) -> None:
+        with patch.object(plugin, "_table_file", return_value=self.table_path()):
+            with self.assertRaises(UsageError) as caught:
+                plugin.load_custodian_modules()
+        self.assertEqual(str(caught.exception), message)
+
+    def test_N1_repeated_keys_are_refused_at_every_object_level(self) -> None:
+        documents = (
+            '{"format":1,"format":1,"parts":7,"inputs":[],"modules":{}}',
+            '{"format":1,"parts":7,"inputs":[{"name":"x","name":"y","sha256":"s"}],"modules":{}}',
+            '{"format":1,"parts":7,"inputs":[],"modules":{"custodian/tests/test_a.py":1,"custodian/tests/test_a.py":2}}',
+        )
+        for document in documents:
+            with self.subTest(document=document):
+                self.write_raw_table(document)
+                self.assert_loader_refusal(
+                    "custodian_part_table.json has a repeated key"
+                )
+
+    def test_N9_read_and_encoding_failures_refuse_exactly(self) -> None:
+        with patch.object(
+            Path, "read_text", side_effect=OSError("invented read failure")
+        ):
+            self.assert_loader_refusal("custodian_part_table.json is not valid JSON")
+        self.table_path().write_bytes(b"\xff")
+        self.assert_loader_refusal("custodian_part_table.json is not valid JSON")
+
+    def test_N9_nested_shape_and_type_refusals(self) -> None:
+        changes: tuple[dict[str, object], ...] = (
+            {"inputs": {}},
+            {"modules": []},
+            {"inputs": [None]},
+            {"inputs": [{"name": "x"}]},
+            {"inputs": [{"name": "x", "sha256": "s", "extra": True}]},
+            {"inputs": [{"name": 1, "sha256": "s"}]},
+            {"inputs": [{"name": "x", "sha256": 1}]},
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                self.write_table({}, **change)
+                self.assert_loader_refusal(
+                    "custodian_part_table.json does not have the required shape"
+                )
+        self.write_raw_table("[]")
+        self.assert_loader_refusal(
+            "custodian_part_table.json does not have the required shape"
+        )
+
+    def test_N9_path_component_refusals(self) -> None:
+        for module in (
+            "custodian/tests//test_a.py",
+            "custodian/tests/./test_a.py",
+            "custodian/tests/../test_a.py",
+        ):
+            with self.subTest(module=module):
+                self.write_table({module: 1})
+                self.assert_loader_refusal(
+                    "custodian_part_table.json names a module outside custodian/tests/"
+                )
+
+    def test_N9_upper_part_and_boolean_metadata_refusals(self) -> None:
+        self.write_table(
+            {"custodian/tests/test_a.py": plugin.PART_COUNTS["custodian"] + 1}
+        )
+        self.assert_loader_refusal(
+            "custodian_part_table.json names a part outside 1 to its part count"
+        )
+        self.write_table({}, format=True)
+        self.assert_loader_refusal("custodian_part_table.json format is not 1")
+        self.write_table({}, parts=True)
+        self.assert_loader_refusal(
+            "custodian_part_table.json parts does not equal the custodian part count"
+        )
+
+    def test_N4_N5_oracle_reads_once_per_operation_and_observes_replacement(
+        self,
+    ) -> None:
+        module = "custodian/tests/test_a.py"
+        self.write_table({module: 1})
+        with (
+            patch.object(plugin, "_table_file", return_value=self.table_path()),
+            patch.object(
+                self.table_path().__class__,
+                "read_text",
+                autospec=True,
+                side_effect=lambda path, **kwargs: path.read_bytes().decode("utf-8"),
+            ) as read,
+        ):
+            assigned = plugin.load_custodian_modules()
+            for _ in range(3):
+                self.assertEqual(plugin.custodian_part(module, assigned), 1)
+                self.assertEqual(
+                    plugin.custodian_part("custodian/tests/test_absent.py", assigned),
+                    plugin.module_part("custodian/tests/test_absent.py"),
+                )
+            self.assertEqual(read.call_count, 1)
+            self.write_table({module: 2})
+            self.assertEqual(plugin.custodian_part(module), 2)
+            self.assertEqual(read.call_count, 2)
 
     def test_module_absent_from_the_table_runs_in_its_sha256_part(self) -> None:
         count = plugin.PART_COUNTS["custodian"]

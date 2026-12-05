@@ -288,9 +288,12 @@ class RunnerFailures(unittest.TestCase):
         )
 
     def test_custodian_part_launches_with_the_selected_limit(self) -> None:
-        part = next(
-            suite for suite in run_tests.SUITES if suite.name == "python-custodian-1"
-        )
+        # N3: every custodian row must enforce both selected launch limits.
+        parts = [
+            suite
+            for suite in run_tests.SUITES
+            if suite.name.startswith("python-custodian-")
+        ]
         hosted = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
         seen: list[int] = []
 
@@ -300,32 +303,33 @@ class RunnerFailures(unittest.TestCase):
             seen.append(timeout)
             return run_tests_exec.Launched(status=None, output="", timed_out=True)
 
-        for environ, limit in ((hosted, 2400), ({}, 3600)):
-            seen.clear()
-            original = run_tests_exec.launch
-            run_tests_exec.launch = fake_launch
-            try:
-                with self.subTest(limit=limit):
-                    status, out, _err = support.call(
-                        ["--seed", support.FIXTURE_SEED],
-                        (part,),
-                        self.root,
-                        {**support.parent_env(), **environ},
-                    )
-                    self.assertEqual(seen, [limit])
-                    self.assertEqual(status, 1, out)
-                    visible = support.visible(out)
-                    self.assertIn(
-                        f"FAIL timeout: python-custodian-1: no result within {limit} s; "
-                        "the process group was killed",
-                        visible,
-                    )
-                    # The share of the limit is printed against the selected limit.
-                    self.assertTrue(
-                        any(f"of {limit} s limit)" in line for line in out), out
-                    )
-            finally:
-                run_tests_exec.launch = original
+        for part in parts:
+            for environ, limit in ((hosted, 2400), ({}, 3600)):
+                seen.clear()
+                original = run_tests_exec.launch
+                run_tests_exec.launch = fake_launch
+                try:
+                    with self.subTest(part=part.name, limit=limit):
+                        status, out, _err = support.call(
+                            ["--seed", support.FIXTURE_SEED],
+                            (part,),
+                            self.root,
+                            {**support.parent_env(), **environ},
+                        )
+                        self.assertEqual(seen, [limit])
+                        self.assertEqual(status, 1, out)
+                        visible = support.visible(out)
+                        self.assertIn(
+                            f"FAIL timeout: {part.name}: no result within {limit} s; "
+                            "the process group was killed",
+                            visible,
+                        )
+                        # The share of the limit is printed against the selected limit.
+                        self.assertTrue(
+                            any(f"of {limit} s limit)" in line for line in out), out
+                        )
+                finally:
+                    run_tests_exec.launch = original
 
     def test_hosted_limit_lets_a_slow_suite_finish_and_the_table_limit_kills_it(
         self,
