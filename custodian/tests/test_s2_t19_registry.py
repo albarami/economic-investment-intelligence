@@ -259,6 +259,8 @@ def test_exact_hosts_and_pack_list():
         "datacatalogfiles.worldbank.org",
         # S2-T26WDI.b3: reviewed publisher host of the WDI release note; no redirect host.
         "datatopics.worldbank.org",
+        # S2-T25 (L-3892 item 2): reviewed Atlas publisher page host.
+        "atlas.hks.harvard.edu",
         # S2-T25: Atlas first-read hosts.
         "dataverse.harvard.edu",
         "dvn-cloud-iqss.s3.amazonaws.com",

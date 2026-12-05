@@ -301,7 +301,7 @@ def test_committed_configuration():
     files = getattr(cfg, "first_read_files", ())
     assert len(files) == 9
     assert sum(f.bytes for f in files) == 16_044_269_413
-    assert cfg.confirmed is False
+    assert cfg.confirmed is True
     assert cfg.bound_origin == "lead_counted"
 
 

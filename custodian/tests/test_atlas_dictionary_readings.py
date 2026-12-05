@@ -75,7 +75,8 @@ def test_missing_coverage_is_recorded_as_not_stated():
 
 def test_dictionary_readings_leave_activation_off():
     assert readings()["sources"]["atlas_complexity"]["activation"] is False
-    assert load_config().confirmed is False
+    assert load_config().confirmed is True
+    assert load_config().hs_revision == "HS92"
 
 
 def test_country_dictionary_page_is_the_pinned_first_read_file():
@@ -132,8 +133,8 @@ def test_qatar_key_quotes_one_dictionary_row():
 def test_country_key_leaves_activation_coverage_and_measure_open():
     record = readings()["sources"]["atlas_complexity"]
     assert record["activation"] is False
-    assert load_config().confirmed is False
-    assert load_config().qatar_key == ""
+    assert load_config().confirmed is True
+    assert load_config().qatar_key == "QAT"
     assert (
         "The publisher's country dictionary gives one Qatar row; its country_id and "
         "country_iso3_code are the Qatar country key. The configured Qatar key, the column "
@@ -276,7 +277,13 @@ def test_configuration_takes_the_reading():
     assert str(config.period_first) == facts["period_first"]["value"] == "1995"
     assert facts["period_last"]["value"].startswith(f"{config.period_last}: ")
     assert config.period_last == 2023 and config.year_selection == "narrower"
-    assert config.publisher_mapping == "pending" and config.qatar_key == ""
+    assert config.publisher_mapping == "pending" and config.qatar_key == "QAT"
+    for member in config.downloads:
+        if member.kind in {"country", "country_product_year"}:
+            assert member.columns["country_iso3_code"] == "country_code"
+        elif member.kind == "country_partner_product_year":
+            assert member.columns["country_iso3_code"] == "reporter_code"
+            assert member.columns["partner_iso3_code"] == "partner_code"
     for measure in config.measures:
         assert facts[f"{measure.name}_type"]["value"] == f"{measure.name}: integer"
         assert (measure.total_digits, measure.fractional_digits) == (12, 0)

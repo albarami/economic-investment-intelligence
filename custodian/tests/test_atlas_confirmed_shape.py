@@ -56,7 +56,7 @@ def confirmed_mapping():
 
 @contextmanager
 def confirmed_page_host():
-    """Model the reviewed host admission required by a later confirmed change."""
+    """Hold the reviewed page host admitted, whatever the allow-list holds."""
     from eii_custodian.publicdata.atlas import config, first_read
     from eii_custodian.publicdata.fetch import allowlist
 
@@ -335,5 +335,14 @@ def test_t5_pending_downloads_copy_only_reviewed_identities_twin():
 
 
 def test_confirmed_mapping_without_page_host_refuses():
-    with pytest.raises(AtlasError, match=r"^blocked_host$"):
-        Config.from_mapping(confirmed_mapping())
+    from eii_custodian.publicdata.atlas import config, first_read
+    from eii_custodian.publicdata.fetch import allowlist
+
+    host = urlsplit(confirmed_mapping()["page"]).hostname
+    assert host is not None and host in allowlist.ALLOWED_HOSTS
+    assert Config.from_mapping(confirmed_mapping()).confirmed is True
+    with pytest.MonkeyPatch.context() as patch:
+        for module in (allowlist, config, first_read):
+            patch.setattr(module, "ALLOWED_HOSTS", module.ALLOWED_HOSTS - {host})
+        with pytest.raises(AtlasError, match=r"^blocked_host$"):
+            Config.from_mapping(confirmed_mapping())
