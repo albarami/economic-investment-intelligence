@@ -1741,11 +1741,11 @@ sources:
     licence_url: ""
     decision_record: "0026"
     fetch_host: ""
-    url: "https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar"
+    url: "https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar"
     terms_url: ""
     terms_words: "terms to be read"
     terms_read_on: "2026-11-14"
-    landing_url: "https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar"
+    landing_url: "https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar"
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
@@ -1797,11 +1797,11 @@ sources:
     licence_url: ""
     decision_record: "0026"
     fetch_host: ""
-    url: "https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan"
+    url: "https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026"
     terms_url: "https://qna.org.qa/en/pages/terms-of-use"
     terms_words: "\"All contents of the Qatar News Agency Web Site are: All rights reserved for Qatar News Agency © 2021 and/or its suppliers. All rights reserved.\""
     terms_read_on: "2026-11-19"
-    landing_url: "https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan"
+    landing_url: "https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026"
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
@@ -32262,7 +32262,7 @@ sources:
     period_first: ''
     period_last: ''
     period_field: ''
-  - key: ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9
+  - key: ref_summer_work/page-382f965bf4a670f0ab2cddb32e78c051782792f8e6cdc1f858e4760f8bb95c60
     refetch:
       value: none
       reason: frequency_unconfirmed
@@ -32276,12 +32276,12 @@ sources:
     licence_basis: owner_decision
     licence_url: ''
     decision_record: '0026'
-    fetch_host: www.thepeninsulaqatar.com
-    url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    fetch_host: thepeninsulaqatar.com
+    url: https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
     terms_url: ''
     terms_words: terms to be read
     terms_read_on: '2026-11-14'
-    landing_url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    landing_url: https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
@@ -32332,7 +32332,7 @@ sources:
     period_first: ''
     period_last: ''
     period_field: ''
-  - key: ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe
+  - key: ref_ramadan_public_hours/page-26dc931718b6750f613b767542e9b86795f1944606c73785cb1d030ff021a69b
     refetch:
       value: none
       reason: frequency_unconfirmed
@@ -32347,11 +32347,11 @@ sources:
     licence_url: ''
     decision_record: '0026'
     fetch_host: qna.org.qa
-    url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    url: https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026
     terms_url: https://qna.org.qa/en/pages/terms-of-use
     terms_words: '"All contents of the Qatar News Agency Web Site are: All rights reserved for Qatar News Agency © 2021 and/or its suppliers. All rights reserved."'
     terms_read_on: '2026-11-19'
-    landing_url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    landing_url: https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false

@@ -248,7 +248,6 @@ def test_exact_hosts_and_pack_list():
         "www.ilo.org",
         "ropenspain.github.io",
         "thepeninsulaqatar.com",
-        "www.thepeninsulaqatar.com",
         "s.thepeninsula.qa",
         "qatar-tribune.com",
         "www.qatar-tribune.com",

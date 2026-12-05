@@ -16,7 +16,6 @@ ALLOWED_HOSTS = frozenset(
         "s.thepeninsula.qa",
         "thepeninsulaqatar.com",
         "www.ilo.org",
-        "www.thepeninsulaqatar.com",
         "www.tomtom.com",
         # S2-T26: WDI catalog's stated CSV file host; no redirect host.
         "datacatalogfiles.worldbank.org",
