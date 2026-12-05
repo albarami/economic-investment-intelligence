@@ -284,9 +284,9 @@ of the live traffic provider, it is listed for its terms, price and attribution,
 | `ref_gov_hours` | Flexible working system for the government sector | The Peninsula | citation only: `https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector` | to be confirmed at slice S2 |
 | `ref_friday_closure` | Services exempted from closure during Friday prayers | The Peninsula | citation only: `https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette` | to be confirmed at slice S2 |
 | `ref_transit_hours` | Metro and tram service hours from 1 January | Qatar Tribune | citation only: `https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1` | to be confirmed at slice S2 |
-| `ref_summer_work` | Regulated outdoor summer working hours from 1 June | The Peninsula | citation only: `https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar` | to be confirmed at slice S2 |
+| `ref_summer_work` | Regulated outdoor summer working hours from 1 June | The Peninsula | citation only: `https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar` | to be confirmed at slice S2 |
 | `ref_truck_hours` | Restriction on trucks and large buses within Doha | The Peninsula | citation only: `https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department` | to be confirmed at slice S2 |
-| `ref_ramadan_public_hours` | Reduced public-sector hours during Ramadan | Qatar News Agency | citation only: `https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan` | to be confirmed at slice S2 |
+| `ref_ramadan_public_hours` | Reduced public-sector hours during Ramadan | Qatar News Agency | citation only: `https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026` | to be confirmed at slice S2 |
 | `ref_ramadan_private_hours` | Ramadan working hours for the private sector | The Peninsula | citation only: `https://s.thepeninsula.qa/article/14/02/2026/ministry-of-labour-announces-ramadan-working-hours-for-private-sector` | to be confirmed at slice S2 |
 | `ref_ramadan_transit_hours` | Metro and tram Ramadan hours | The Peninsula | citation only: `https://s.thepeninsula.qa/article/17/02/2026/doha-metro-and-lusail-tram-announce-operating-hours-in-ramadan` | to be confirmed at slice S2 |
 | `ref_traffic_index` | Doha Traffic Index 2025 | TomTom | citation only: `https://www.tomtom.com/traffic-index/city/doha/` | publisher's terms and date read to be recorded under PUB-12; citation-only is its plausibility-comparison role, not a terms restriction |
@@ -2648,7 +2648,7 @@ URL or source identity. The exact sibling keys are completeness components;
 each citation family also requires its parent. The source-keyed series map
 selects the parent for these sources.
 
-Reviewed reference-page hosts: `www.ilo.org`, `ropenspain.github.io`, `thepeninsulaqatar.com`, `www.thepeninsulaqatar.com`, `s.thepeninsula.qa`, `www.qatar-tribune.com`, `qna.org.qa`, `www.tomtom.com`.
+Reviewed reference-page hosts: `www.ilo.org`, `ropenspain.github.io`, `thepeninsulaqatar.com`, `s.thepeninsula.qa`, `www.qatar-tribune.com`, `qna.org.qa`, `www.tomtom.com`.
 
 The lead takes these snapshots with an ordinary `./eii build-public` run into
 `data/public_cache/` after merge. Later ordinary runs request them again;
