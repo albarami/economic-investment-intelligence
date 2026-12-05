@@ -109,7 +109,8 @@ def _fetch_benchmark(
             response = live_response
         if not attempted:
             attempted = True
-            assert pin is not None
+            if pin is None:
+                refuse("benchmark_validation_failed")
             capture = certificate_pins.load_capture(
                 cache, policy.source_id, pin, max_bytes=policy.bytes[1]
             )
