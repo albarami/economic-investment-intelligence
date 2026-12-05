@@ -40,7 +40,12 @@ def _assert_terms_records(path: Path) -> None:
             if basis not in {"owner_decision", "provider_terms"}:
                 failures.append((row["key"], "unread terms claim an open basis"))
             continue
-        for field in ("terms_url", "terms_words", "terms_read_on"):
+        # A register file is never fetched: the loader keeps its terms_url
+        # empty, and the page where its terms were read is its landing_url.
+        page_field = (
+            "landing_url" if row.get("kind") == "register_file" else "terms_url"
+        )
+        for field in (page_field, "terms_words", "terms_read_on"):
             value = row.get(field)
             if not isinstance(value, str) or not value.strip():
                 failures.append((row["key"], field))
@@ -125,6 +130,41 @@ def test_planted_incomplete_or_malformed_record_is_detected(
     row[field] = value
     path = tmp_path / "planted.yaml"
     path.write_text(yaml.safe_dump(document), encoding="utf-8")
+    with pytest.raises((AssertionError, RegistryError)):
+        _assert_terms_records(path)
+
+
+def _register_row() -> dict:
+    document = read_yaml(registry_path())
+    assert isinstance(document, dict)
+    return next(row for row in document["sources"] if row["key"] == "biz_register")
+
+
+def test_register_file_reading_is_audited_on_its_landing_page(tmp_path: Path) -> None:
+    row = _register_row()
+    assert row["kind"] == "register_file"
+    assert row["terms_url"] == ""
+    path = tmp_path / "register.yaml"
+    path.write_text(yaml.safe_dump({"sources": [row]}), encoding="utf-8")
+    _assert_terms_records(path)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("landing_url", ""),
+        ("terms_words", ""),
+        ("terms_read_on", ""),
+        ("terms_read_on", "pending"),
+    ],
+)
+def test_planted_incomplete_register_file_reading_is_detected(
+    tmp_path: Path, field: str, value: str
+) -> None:
+    row = _register_row()
+    row[field] = value
+    path = tmp_path / "planted.yaml"
+    path.write_text(yaml.safe_dump({"sources": [row]}), encoding="utf-8")
     with pytest.raises((AssertionError, RegistryError)):
         _assert_terms_records(path)
 

@@ -60,6 +60,10 @@ PRE_P18 = frozenset(
         "myschools.edu.gov.qa",
     }
 )
+# S2-T27, OI-484: retained 301 from the bare host qatar-tribune.com to
+# www.qatar-tribune.com. Provenance is the allow-list comment in allowlist.py
+# and the OI-484 evidence.
+R8B_REDIRECT_SOURCE_HOSTS = frozenset({"qatar-tribune.com"})
 SOURCES = (
     "un_comtrade",
     "cepii_baci",
@@ -385,6 +389,15 @@ def check_p18_fetch_host_delta():
         and entry.key != entry.source_id
     }
     assert r8b_hosts == r8b_configured, "r8b_reviewed_fetch_hosts"
+    assert R8B_REDIRECT_SOURCE_HOSTS.isdisjoint(r8b_configured), (
+        "r8b_redirect_source_configured"
+    )
+    assert all("www." + host in r8b_configured for host in R8B_REDIRECT_SOURCE_HOSTS), (
+        "r8b_redirect_source_target_unconfigured"
+    )
+    assert R8B_REDIRECT_SOURCE_HOSTS <= allowlist.ALLOWED_HOSTS, (
+        "r8b_redirect_source_not_allowed"
+    )
     assert PRE_P18 <= allowlist.ALLOWED_HOSTS
     assert (
         allowlist.ALLOWED_HOSTS - PRE_P18
@@ -402,6 +415,7 @@ def check_p18_fetch_host_delta():
             | landmark_hosts
             | r8b_hosts
             | {WDI_RELEASE_NOTE_HOST}
+            | R8B_REDIRECT_SOURCE_HOSTS
         )
         - PRE_P18
     ), "pub03_fetch_host_delta"
@@ -437,6 +451,46 @@ def test_pub03_rejects_planted_read_only_host(monkeypatch):
         allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS | {"www.worldbank.org"}
     )
     with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_redirect_source_rejects_unconfigured_www_target(monkeypatch):
+    check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "R8B_REDIRECT_SOURCE_HOSTS",
+        frozenset({"example-bare.invalid"}),
+    )
+    with pytest.raises(
+        AssertionError,
+        match=r"^r8b_redirect_source_target_unconfigured(?:\n|$)",
+    ):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_redirect_source_rejects_configured_reference_host(monkeypatch):
+    check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "R8B_REDIRECT_SOURCE_HOSTS",
+        frozenset({"www.ilo.org"}),
+    )
+    with pytest.raises(
+        AssertionError, match=r"^r8b_redirect_source_configured(?:\n|$)"
+    ):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_redirect_source_rejects_host_absent_from_allowlist(monkeypatch):
+    check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        sys.modules[__name__],
+        "R8B_REDIRECT_SOURCE_HOSTS",
+        frozenset({"ilo.org"}),
+    )
+    with pytest.raises(
+        AssertionError, match=r"^r8b_redirect_source_not_allowed(?:\n|$)"
+    ):
         check_p18_fetch_host_delta()
 
 

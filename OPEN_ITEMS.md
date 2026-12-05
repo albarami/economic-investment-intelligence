@@ -8208,3 +8208,11 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: correct the usage comment and the refusal-list locations at the next touch of the binder, with no behaviour change; the packet's two suites (77 tests and the F1 suite) rerun green on the installed files.
 - CLOSE WHEN: that comment change is installed through the install path and read by a maker other than its builder.
+
+## OI-484 — Transit-hours reference page answers from www.qatar-tribune.com
+
+- TYPE: PENDING review of S2-T27TRIB.b1. The correction is in this candidate; merge is still due.
+- OBSERVED: lead live probe of 2026-12-05, no redirect followed. GET `https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1` answers HTTP 301 to `https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1`. GET of that www address answers HTTP 200 text/html with no redirect. The sibling of the bare url refused `blocked_host` because `www.qatar-tribune.com` was not on `ALLOWED_HOSTS`. That refusal of any other hop stays.
+- CORRECTION: the allow-list adds only `www.qatar-tribune.com`. The parent and sibling `url` and `landing_url`, and the sibling `fetch_host`, are the www address. The sibling key is the SHA-256 of that url, `ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf`. The retired key `ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d` is not registered. This candidate does not fetch the live page and does not read a cache.
+- OWNER: lead, for review of this candidate.
+- REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.

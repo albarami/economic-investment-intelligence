@@ -39,7 +39,7 @@ SIBLING_KEYS = {
     "ref_expansion_method": "ref_expansion_method/page-a7bebae20a50d5e8fdaf58a1db92fdf7bec961072d79e3a6353126bd2a16aee0",
     "ref_gov_hours": "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
     "ref_friday_closure": "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
-    "ref_transit_hours": "ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d",
+    "ref_transit_hours": "ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf",
     "ref_summer_work": "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
     "ref_truck_hours": "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
     "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
@@ -462,6 +462,7 @@ def enable_hosts(monkeypatch):
             "www.thepeninsulaqatar.com",
             "s.thepeninsula.qa",
             "qatar-tribune.com",
+            "www.qatar-tribune.com",
             "qna.org.qa",
             "www.tomtom.com",
         },
@@ -645,3 +646,119 @@ def test_reviewed_sibling_pdf_control(tmp_path):
     assert result.failure is None
     assert requests == [row.url]
     assert any(p.read_bytes() == PDF for p in tmp_path.rglob("*.pdf"))
+
+
+TRANSIT_BARE = (
+    "https://qatar-tribune.com/article/156642/front/"
+    "metro-tram-service-hours-extended-from-january-1"
+)
+TRANSIT_WWW = (
+    "https://www.qatar-tribune.com/article/156642/front/"
+    "metro-tram-service-hours-extended-from-january-1"
+)
+TRANSIT_KEY = (
+    "ref_transit_hours/page-"
+    "9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf"
+)
+RETIRED_TRANSIT_KEY = (
+    "ref_transit_hours/page-"
+    "9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d"
+)
+UNLISTED_TRANSIT = (
+    "https://www.example-unlisted.invalid/article/156642/front/"
+    "metro-tram-service-hours-extended-from-january-1"
+)
+TRANSIT_BODY = b"SYN invented transit hours page"
+
+
+def _transit_file(url):
+    return replace(
+        parent("ref_transit_hours"),
+        key="syn-transit-redirect",
+        source_id="syn_transit_redirect",
+        kind="https_file",
+        extension="html",
+        url=url,
+        landing_url=url,
+        fetch_host=wire.host_of(url),
+        release_tables=(),
+        columns=(),
+    )
+
+
+def test_transit_www_sibling_fetch_passes_the_host_check(tmp_path):
+    """T1: the sibling is fetched from the www address and the host check passes."""
+    sibling = lookup("ref_transit_hours")
+    assert sibling.key == TRANSIT_KEY
+    assert sibling.url == TRANSIT_WWW
+    decision = approve(sibling.url)
+    assert decision.ok
+    assert decision.host == "www.qatar-tribune.com"
+    requests, result = run(sibling, tmp_path)
+    assert result.failure is None, result.failure
+    assert requests == [TRANSIT_WWW]
+
+
+def test_bare_redirect_to_an_unlisted_host_stays_blocked(tmp_path):
+    """T2: a 301 from the bare host to an unlisted host is still blocked_host."""
+    with pytest.raises(wire.TransportFault) as refused:
+        wire._redirect_guard([])().redirect_request(
+            Request(TRANSIT_BARE),
+            None,
+            301,
+            "SYN",
+            HTTPMessage(),
+            UNLISTED_TRANSIT,
+        )
+    assert refused.value.kind == "blocked_host"
+    assert refused.value.url == UNLISTED_TRANSIT
+
+    def answer(url):
+        assert url == TRANSIT_BARE
+        return wire.Response(
+            UNLISTED_TRANSIT, TRANSIT_BODY, (UNLISTED_TRANSIT,), status=301
+        )
+
+    failure = fetch_entry(
+        _transit_file(TRANSIT_BARE), answer, tmp_path, lambda: STAMP, lambda _: None
+    )
+    assert failure is not None
+    assert failure.check == "blocked_host"
+    assert failure.url == UNLISTED_TRANSIT
+    assert not list(tmp_path.rglob("*.meta.json"))
+
+
+def test_retired_transit_sibling_key_is_absent():
+    """T3: the bare-host sibling key is gone from the registry and the key table."""
+    assert RETIRED_TRANSIT_KEY not in {row.key for row in rows()}
+    assert RETIRED_TRANSIT_KEY not in SIBLING_KEYS.values()
+    assert SIBLING_KEYS["ref_transit_hours"] == TRANSIT_KEY
+
+
+def test_bare_to_www_redirect_is_followed_and_receipt_records_www(tmp_path):
+    """T4: the bare-to-www 301 is followed; the receipt host is www.qatar-tribune.com."""
+    redirected = wire._redirect_guard([])().redirect_request(
+        Request(TRANSIT_BARE),
+        None,
+        301,
+        "SYN",
+        HTTPMessage(),
+        TRANSIT_WWW,
+    )
+    assert redirected is not None
+    assert wire.host_of(redirected.full_url) == "www.qatar-tribune.com"
+
+    def answer(url):
+        assert url == TRANSIT_BARE
+        return wire.Response(TRANSIT_WWW, TRANSIT_BODY, (TRANSIT_WWW,), status=200)
+
+    failure = fetch_entry(
+        _transit_file(TRANSIT_BARE), answer, tmp_path, lambda: STAMP, lambda _: None
+    )
+    assert failure is None, failure
+    metas = [json.loads(path.read_text()) for path in tmp_path.rglob("*.meta.json")]
+    digest = hashlib.sha256(TRANSIT_BODY).hexdigest()
+    assert metas
+    assert {item["fetch_host"] for item in metas} == {"www.qatar-tribune.com"}
+    assert {item["fetch_url"] for item in metas} == {TRANSIT_WWW}
+    assert {item["sha256"] for item in metas} == {digest}
