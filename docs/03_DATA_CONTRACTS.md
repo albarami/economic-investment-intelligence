@@ -2707,8 +2707,13 @@ become rows. The unit, name, periodicity and licence come from the series
 member and are compared, not chosen. A note for a selected series refuses
 until a later round attaches notes. A cell in the publisher's exponent form
 is read as an exact decimal, never through a float and never rounded, and is
-handed on in its exact fixed-point form. wb_wdi stays unconfirmed for want of
-a dataset page with a stable hash.
+handed on in its exact fixed-point form. For `wb_wdi`, the page and body-hash
+pair is recorded in `custodian/publicdata/benchmarks.yaml`; the registry
+columns, row bounds and period ends align with that policy. The policy stays
+unconfirmed; the registry row keeps `benchmark_metadata_unconfirmed` while the access-tier
+reading is open (G8, [decision 0159](decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md)
+item 2). A later round confirms it after that reading; the ordinary build
+receipt follows confirmation. Box 1 stays unticked (L-4061).
 
 The offline comparison release has two typed collections: pub_trade_comparison_input
 (ComparisonInput) retains a TradeFigure, source table/row key, selected and receipt

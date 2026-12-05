@@ -2428,7 +2428,7 @@ S2-T26 ILOSTAT licence reading (2026-12-04): The rights-and-permissions page rea
 
 | Source | Identity lead from decision 0040 | Table | Verification |
 |---|---|---|---|
-| wb_wdi | World Bank, World Development Indicators | pub_wdi_benchmark | Pending independent page, Qatar coverage, native schema, version, terms and tier review |
+| wb_wdi | World Bank, World Development Indicators | pub_wdi_benchmark | Page and body-hash pair recorded in `custodian/publicdata/benchmarks.yaml`; registry columns, row bounds and period ends aligned with that policy. Policy still unconfirmed; the registry row keeps `benchmark_metadata_unconfirmed` while the access-tier reading is open (G8, [decision 0159](decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md) item 2). A later round confirms it after that reading; the ordinary build receipt follows confirmation. Box 1 stays unticked (L-4061). |
 | unctad_fdi | UNCTAD, UNCTADstat | pub_unctad_fdi_benchmark | Pending independent review; flows remain separate from announcements |
 | imf_weo | International Monetary Fund, World Economic Outlook | pub_weo_benchmark | Pending independent review of vintage and temporal status |
 | ilostat_qat | International Labour Organization, ILOSTAT | pub_ilostat_benchmark | Qatar availability unconfirmed; no replacement data |
