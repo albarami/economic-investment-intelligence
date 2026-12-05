@@ -8119,3 +8119,4 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
 - NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.
+- UPDATE 2026-12-05 (S2L2-OI476.b1): the candidate replaces the assert with the closed refusal and adds the two guards. OI-476 closes when this merges.
