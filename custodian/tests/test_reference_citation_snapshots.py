@@ -40,9 +40,9 @@ SIBLING_KEYS = {
     "ref_gov_hours": "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
     "ref_friday_closure": "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
     "ref_transit_hours": "ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf",
-    "ref_summer_work": "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+    "ref_summer_work": "ref_summer_work/page-382f965bf4a670f0ab2cddb32e78c051782792f8e6cdc1f858e4760f8bb95c60",
     "ref_truck_hours": "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
-    "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+    "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-26dc931718b6750f613b767542e9b86795f1944606c73785cb1d030ff021a69b",
     "ref_ramadan_private_hours": "ref_ramadan_private_hours/page-c1562d1efbe6969605aa6c2bd4a85057e01362aedaacf72286a41228f73653d5",
     "ref_ramadan_transit_hours": "ref_ramadan_transit_hours/page-ab423654562390b2a37f1e71009ec34a8ba9fb7da409da3d69f42d20ad70ff28",
     "ref_traffic_index": "ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973",
@@ -762,3 +762,52 @@ def test_bare_to_www_redirect_is_followed_and_receipt_records_www(tmp_path):
     assert {item["fetch_host"] for item in metas} == {"www.qatar-tribune.com"}
     assert {item["fetch_url"] for item in metas} == {TRANSIT_WWW}
     assert {item["sha256"] for item in metas} == {digest}
+
+
+# S2-T27PGFIX.b1: final URLs from the lead's header-only exhibit E1.
+MOVED_CITATIONS = (
+    (
+        "ref_summer_work",
+        "https://thepeninsulaqatar.com/article/31/05/2026/"
+        "regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar",
+        "ref_summer_work/page-"
+        "d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+    ),
+    (
+        "ref_ramadan_public_hours",
+        "https://qna.org.qa/en/news/news-details?"
+        "id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan"
+        "&date=16/02/2026",
+        "ref_ramadan_public_hours/page-"
+        "313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+    ),
+)
+
+
+@pytest.mark.parametrize("key,url,retired", MOVED_CITATIONS)
+def test_moved_citation_url_and_key(key, url, retired):
+    sibling = registry.citation_sibling(key, rows())
+    assert sibling.url == url
+    assert sibling.key == key + "/page-" + hashlib.sha256(url.encode()).hexdigest()
+
+
+@pytest.mark.parametrize("key,url,retired", MOVED_CITATIONS)
+def test_moved_citation_fetch_passes_the_host_check(key, url, retired, tmp_path):
+    sibling = lookup(key)
+    assert sibling.url == url
+    decision = approve(sibling.url)
+    assert decision.ok
+    assert decision.host == sibling.fetch_host == wire.host_of(url)
+    requests, result = run(sibling, tmp_path)
+    assert result.failure is None, result.failure
+    assert requests == [url] + ([sibling.terms_url] if sibling.terms_url else [])
+
+
+@pytest.mark.parametrize("key,url,retired", MOVED_CITATIONS)
+def test_retired_moved_citation_key_is_absent(key, url, retired):
+    assert retired not in {row.key for row in rows()}
+    assert retired not in SIBLING_KEYS.values()
+    assert retired not in set().union(*assembly_sources.SOURCE_COMPONENTS.values())
+    expected = key + "/page-" + hashlib.sha256(url.encode()).hexdigest()
+    assert SIBLING_KEYS[key] == expected
+    assert assembly_sources.SOURCE_COMPONENTS[key] == frozenset({expected})

@@ -239,7 +239,6 @@ def test_review_rejects_unbacked_confirmation(plant):
     [
         "uncomtrade.org",
         "comtradeplus.un.org",
-        "atlas.hks.harvard.edu",
         "intl-atlas-downloads.s3.amazonaws.com",
         "databank.worldbank.org",
         "datacatalog.worldbank.org",
@@ -262,6 +261,8 @@ def test_pub03_refuses_metadata_only_publisher_hosts(host):
 P29_LEAD_READ_HOSTS = frozenset({"www.cepii.fr"})
 # S2-T26WDI.b3: reviewed publisher host of the WDI release note; not a download host.
 WDI_RELEASE_NOTE_HOST = "datatopics.worldbank.org"
+# S2-T25, L-1270 and L-3892 item 2: exact confirmed Atlas fetch purpose.
+ATLAS_PURPOSE_HOSTS = frozenset({"atlas.hks.harvard.edu", "dataverse.harvard.edu"})
 
 
 def p18_fetch_hosts():
@@ -321,9 +322,12 @@ def check_p18_fetch_host_delta():
     assert marker in document, "s2_t26_export_address_reading_missing"
     export_reading = document.split(marker, 1)[1].split("\n\n", 1)[0]
     export_read_hosts = set(re.findall(r"`([a-z0-9.-]+)`", export_reading))
-    assert fetch_hosts == P29_LEAD_READ_HOSTS | export_read_hosts
-    # S2-T25 follows the P53 form: a dated lead reading and configured purpose.
     from eii_custodian.publicdata.atlas.config import load_config as atlas_config
+
+    assert fetch_hosts == P29_LEAD_READ_HOSTS | export_read_hosts | (
+        ATLAS_PURPOSE_HOSTS if atlas_config().confirmed else frozenset()
+    ), "p18_fetch_hosts"
+    # S2-T25 follows the P53 form: a dated lead reading and configured purpose.
 
     atlas_reading = (
         (ROOT / "docs/04_PUBLIC_DATA_PACK.md")
@@ -432,6 +436,47 @@ def test_pub03_rejects_atlas_hosts_without_configured_first_read(monkeypatch):
 
     pending = replace(config.load_config(), first_read_files=())
     monkeypatch.setattr(config, "load_config", lambda: pending)
+    with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
+
+
+def test_pub03_atlas_host_needs_confirmed_fetch_purpose(monkeypatch):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.atlas import config
+
+    pending = replace(config.load_config(), confirmed=False)
+    monkeypatch.setattr(config, "load_config", lambda: pending)
+    with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
+        check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS - {"atlas.hks.harvard.edu"}
+    )
+    check_p18_fetch_host_delta()
+
+
+def test_pub03_atlas_confirmed_purpose_admits_exact_hosts(monkeypatch):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.atlas import config
+
+    confirmed = replace(config.load_config(), confirmed=True)
+    monkeypatch.setattr(config, "load_config", lambda: confirmed)
+    check_p18_fetch_host_delta()
+    unreviewed = replace(
+        confirmed,
+        reviewed_urls=(
+            *confirmed.reviewed_urls,
+            "https://syn-unreviewed.invalid/atlas",
+        ),
+    )
+    monkeypatch.setattr(config, "load_config", lambda: unreviewed)
+    with pytest.raises(AssertionError, match=r"^p18_fetch_hosts(?:\n|$)"):
+        check_p18_fetch_host_delta()
+    monkeypatch.setattr(config, "load_config", lambda: confirmed)
+    monkeypatch.setattr(
+        allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS | {"www.imf.org"}
+    )
     with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
         check_p18_fetch_host_delta()
 
@@ -2809,7 +2854,7 @@ def test_partial_readings_do_not_activate_downloads():
     from eii_custodian.publicdata.benchmarks.config import load_policies
     from eii_custodian.publicdata.gravity.config import load_config as gravity_config
 
-    assert not atlas_config().confirmed
+    assert atlas_config().confirmed is True
     assert baci_config().confirmed is True
     assert gravity_config().confirmed
     assert all(not policy.confirmed for policy in load_policies().values())

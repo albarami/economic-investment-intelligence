@@ -2417,12 +2417,12 @@ sources:
     hold: null
     max_bytes: 8388608
     shape: {}
-  ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9:
+  ref_summer_work/page-382f965bf4a670f0ab2cddb32e78c051782792f8e6cdc1f858e4760f8bb95c60:
     version: 2
     kind: citation_snapshot
-    url: https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    url: https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
     reviewed_urls:
-    - https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
+    - https://thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar
     columns: []
     as_of: retrieval_date
     publisher_date: null
@@ -2451,12 +2451,12 @@ sources:
     hold: null
     max_bytes: 8388608
     shape: {}
-  ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe:
+  ref_ramadan_public_hours/page-26dc931718b6750f613b767542e9b86795f1944606c73785cb1d030ff021a69b:
     version: 2
     kind: citation_snapshot
-    url: https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    url: https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026
     reviewed_urls:
-    - https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan
+    - https://qna.org.qa/en/news/news-details?id=qatar-sets-reduced-working-hours-for-public-sector-during-ramadan&date=16/02/2026
     - https://qna.org.qa/en/pages/terms-of-use
     columns: []
     as_of: retrieval_date

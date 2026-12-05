@@ -1,15 +1,26 @@
 # Identifiers, titles, versions, release times and licence are from the lead's publisher metadata reading of 2026-11-29.
 # Each observed SHA-256 and header row describes the lead's held copy of the public file,
 # transferred on the recorded date, and is not a publisher value. Publisher MD5 and byte size are recorded per file.
-# Row bounds stay pending: publisher file metadata states no row count for these plain CSV files.
-# source_version, confirmed and row_bound_origin stay pending until decision 0064 item 22 confirmation (OI-309).
+# Publisher file metadata states no row count for these plain CSV files. Each row bound below is lead_counted
+# (decision 0152 option A item 3): counted by the lead on 2026-12-04 from the held file after its byte size and MD5
+# matched the publisher's, with the file's observed SHA-256; never a publisher row count. The grain bounds sum the
+# data files of each grain and raw_rows sums both grains; dictionary rows enter neither.
+# source_version, period_first, period_last and year_selection are from the reading of 2026-12-05 in
+# review/trade_publisher_readings.yaml#atlas_complexity (Dataverse dataset metadata, version 18 of doi:10.7910/DVN/T4CHWJ).
+# Measure digits, sign and missing tokens are Observed on the verified held files in the lead's shell; the publisher
+# dictionary types export_value and import_value as integer and states no width, sign rule or missing token.
+# global_market_share stays withheld (decision 0150). Records round of 2026-12-05 (S2-T25 box 1): header, columns and
+# withheld of each download, qatar_key and hs_revision are recorded with confirmed true on the lead's dated attestation
+# that every held copy equals its committed first_read_files hash and header. publisher_mapping stays pending, the
+# registry row keeps its skip reason and nothing is activated; activation and the live read stay with decision 0064
+# item 22 (OI-309).
 config_version: atlas-v1
 method_version: v1
-source_version: ""
+source_version: "18"
 access: visitor
-confirmed: false
+confirmed: true
 byte_bound_origin: source_evidence
-row_bound_origin: pending
+row_bound_origin: lead_counted
 finished_only: true
 reviewed_urls:
 - https://atlas.hks.harvard.edu/data-downloads
@@ -131,21 +142,33 @@ publisher: Harvard Growth Lab
 page: https://atlas.hks.harvard.edu/data-downloads
 page_sha256: c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b
 attribution: 'Harvard Growth Lab, Atlas of Economic Complexity; cite the Atlas and underlying data sources appropriately; each downloadable data file includes specific citation requirements; Dataverse files CC0 1.0; publisher page and Dataverse API read 2026-11-21.'
-evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Rows, members, version selections, digits and bounds remain pending.'
+evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Row bounds lead_counted 2026-12-04; version, period and digits read 2026-12-05; column bindings, Qatar key and HS revision recorded 2026-12-05 on the lead''s dated attestation; publisher_mapping remains pending and nothing is activated.'
 licence_words: CC0 1.0
-hs_revision: ""
+hs_revision: "HS92"
 publisher_mapping: pending
-qatar_key: ""
+qatar_key: "QAT"
 country_width: 1
 product_width: 1
-period_first: 1
-period_last: 1
-year_selection: pending
-raw_rows: [0, 0]
+period_first: 1995
+period_last: 2023
+year_selection: narrower
+raw_rows: [383_979_447, 383_979_447]
 grain_rows:
-  country_product_year: [0, 0]
-  country_partner_product_year: [0, 0]
-measures: []
+  country_product_year: [23_710_553, 23_710_553]
+  country_partner_product_year: [360_268_894, 360_268_894]
+measures:
+  - name: export_value
+    total_digits: 12
+    fractional_digits: 0
+    signed: true
+    missing: []
+    unit: current USD
+  - name: import_value
+    total_digits: 12
+    fractional_digits: 0
+    signed: true
+    missing: []
+    unit: current USD
 downloads:
   - name: hs92_country_product_year_6.csv
     kind: country_product_year
@@ -156,11 +179,12 @@ downloads:
     md5: 1a4d55307e5b30bbdcfade17a24f680c
     observed_sha256: 7adadc40212c20cbacf6604a521b6192a9680f25ce4530f68f019314289d686d
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 23_710_553
+    - 23_710_553
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: country_code, product_hs92_code: product_code, year: year, export_value: export_value, import_value: import_value}
+    header: [country_id, country_iso3_code, product_id, product_hs92_code, year, export_value, import_value, global_market_share]
+    withheld: [country_id, product_id, global_market_share]
   - name: hs92_country_country_product_year_6_1995_1999.csv
     kind: country_partner_product_year
     grains:
@@ -170,11 +194,12 @@ downloads:
     md5: 20af51028928e4797a10a408019d81a4
     observed_sha256: 611904c47abc374f1afd8490bead047e264d7f15ed83fc02bc5b05a001438757
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 46_685_840
+    - 46_685_840
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: reporter_code, partner_iso3_code: partner_code, product_hs92_code: product_code, year: year, export_value: export_value, import_value: import_value}
+    header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
+    withheld: [country_id, partner_country_id, product_id]
   - name: hs92_country_country_product_year_6_2000_2009.csv
     kind: country_partner_product_year
     grains:
@@ -184,11 +209,12 @@ downloads:
     md5: 8dfb0c1877dd1de2923ed1644507379d
     observed_sha256: 7e8ebb43fa56185f84f54a7595691730de23bcc6ef1d7b36b09c23bd89945740
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 111_353_634
+    - 111_353_634
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: reporter_code, partner_iso3_code: partner_code, product_hs92_code: product_code, year: year, export_value: export_value, import_value: import_value}
+    header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
+    withheld: [country_id, partner_country_id, product_id]
   - name: hs92_country_country_product_year_6_2010_2019.csv
     kind: country_partner_product_year
     grains:
@@ -198,11 +224,12 @@ downloads:
     md5: 6addcac41be6dd5ad62682a443347b13
     observed_sha256: f3dcb856b66a7a1818800a3255dea7b30889799f781ee02caad776094a2a21c0
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 134_001_826
+    - 134_001_826
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: reporter_code, partner_iso3_code: partner_code, product_hs92_code: product_code, year: year, export_value: export_value, import_value: import_value}
+    header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
+    withheld: [country_id, partner_country_id, product_id]
   - name: hs92_country_country_product_year_6_2020_2024.csv
     kind: country_partner_product_year
     grains:
@@ -212,11 +239,12 @@ downloads:
     md5: 5ebf020c25720532232354d81e34a7fe
     observed_sha256: 6c07f4847031b065f57a13c5ef8f97f0eb67e740d7ba1b7b9b42c3db618c66f8
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 68_227_594
+    - 68_227_594
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: reporter_code, partner_iso3_code: partner_code, product_hs92_code: product_code, year: year, export_value: export_value, import_value: import_value}
+    header: [country_id, country_iso3_code, partner_country_id, partner_iso3_code, product_id, product_hs92_code, year, export_value, import_value]
+    withheld: [country_id, partner_country_id, product_id]
   - name: location_country.csv
     kind: country
     grains:
@@ -227,11 +255,12 @@ downloads:
     md5: 9cc1c0eb7624f2a32d55b6dec1b6b21a
     observed_sha256: e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 233
+    - 233
+    rows_counted_on: '2026-12-04'
+    columns: {country_iso3_code: country_code, country_name: source_name}
+    header: [country_id, country_iso3_code, country_name, country_name_short, in_rankings, former_country]
+    withheld: [country_id, country_name_short, in_rankings, former_country]
   - name: product_hs92.csv
     kind: product
     grains:
@@ -242,8 +271,9 @@ downloads:
     md5: c4a7dc2bbb9f6711b99bd983dc610d79
     observed_sha256: 2af85a498a13741a5615210a57b0652840e9b3bb7c13a1bc38d876ac49cdf71c
     rows:
-    - 0
-    - 0
-    rows_counted_on: ''
-    columns: {}
-    header: []
+    - 6_390
+    - 6_390
+    rows_counted_on: '2026-12-04'
+    columns: {product_hs92_code: product_code, product_name: source_description}
+    header: [product_id, product_hs92_code, product_level, product_name, product_name_short, product_parent_id, product_id_hierarchy, show_feasibility, natural_resource, green_product]
+    withheld: [product_id, product_level, product_name_short, product_parent_id, product_id_hierarchy, show_feasibility, natural_resource, green_product]

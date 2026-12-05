@@ -833,7 +833,7 @@ SOURCE_COMPONENTS: dict[str, frozenset[str]] = {
     ),
     "ref_summer_work": frozenset(
         (
-            "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
+            "ref_summer_work/page-382f965bf4a670f0ab2cddb32e78c051782792f8e6cdc1f858e4760f8bb95c60",
         )
     ),
     "ref_truck_hours": frozenset(
@@ -843,7 +843,7 @@ SOURCE_COMPONENTS: dict[str, frozenset[str]] = {
     ),
     "ref_ramadan_public_hours": frozenset(
         (
-            "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
+            "ref_ramadan_public_hours/page-26dc931718b6750f613b767542e9b86795f1944606c73785cb1d030ff021a69b",
         )
     ),
     "ref_ramadan_private_hours": frozenset(
