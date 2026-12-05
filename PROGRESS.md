@@ -60584,3 +60584,23 @@ Skills applied: project-orientation and the rule 40 search reused the existing a
 | 2026-12-05 | Confirmation duties | TRAIN-S2-82.cf1, one reader of a maker other than Anthropic and of the members' builders, confirms that the joined head holds exactly the approved commits and these records, and the two forced test differences above. | lead 1 |
 | 2026-12-05 | First confirmation and rebuild of the records | TRAIN-S2-82.cf1 (Factory Droid minimax-m3, MiniMax) returned REJECTED on the second head (branch `train/s2-82b`, never pushed) with two blocking findings: A1, these records named the first joined head by a commit id not on main and not in this train (now named by its branch); A2, the code file above. Its records-only note N1 (the commit body's wording) is applied in this commit's message. The records commit was rebuilt on the same join `b883aedd` as branch `train/s2-82c` (the earlier records commit was never pushed); the joins and every member file are unchanged. TRAIN-S2-82.cf2 repeats the confirmation on the rebuilt head, with A2's file in Section B. | lead 1 |
 | 2026-12-05 | Box status | No box is ticked by this train. | lead 1 |
+
+## Addition to the slice S2 gate record — 2026-12-05: decision 0159, S2-T26 box 3 carry (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `a2ab16b749270540eea5687be8f060ce2ff851ff` |
+| Basis | [Decision 0159](docs/decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md), accepted under the owner's words of 09:32, with the observer's concurrence of 16:29 and the advisor's of 16:44 (lead rulings L-4024 and L-4027) |
+| Scope | Records only. It adds decision 0159 and its index row in `docs/README.md`, one line under S2-T26 and one box under S7-T25 in TASKS.md, byte for byte as items 3 and 4 of the decision quote them. It ticks no box and changes no code, test, plant, bound, host or tolerance. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Carry recorded | The UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box move unticked and word for word to S7-T25 (decision 0159 item 1); the World Development Indicators part, with gap G1, stays in slice S2 (item 2). | lead 1 |
+| 2026-12-05 | Checks | `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0. | lead 1 |
+| 2026-12-05 | Independent check owed | One counted reader of a maker other than Anthropic returns CONFIRMED or REFUTED for each statement of item 2 against `custodian/publicdata/review/trade_publisher_readings.yaml` at `a2ab16b7`, and for the byte-for-byte lines of items 3 and 4 (decision 0159 item 5). The S2-T26 third box is not ticked before that read returns with no REFUTED statement. | lead 1 |
+| 2026-12-05 | Box status | No box is ticked by this addition. | lead 1 |
+| 2026-12-05 | Correction after the first independent check | The first counted reader (Codex) refuted one statement of item 2: World Development Indicators access with no registration. The readings say the publisher classifies the dataset as Public with free access, and that no sentence read confirms no sign-in is needed (K4, gap G8). Decision 0159's context and item 2 now state exactly that; the third box stays unticked while G8 is open; the three moved parts and the two TASKS.md lines are unchanged. A fresh independent check of the corrected record is owed under item 5. | lead 1 |
+| 2026-12-05 | Second independent check | The counted reader S2-D0159.rv2 (Codex, OpenAI, review/high, on `03e2594f`) returned APPROVED: every statement of item 2 CONFIRMED against `custodian/publicdata/review/trade_publisher_readings.yaml` at `a2ab16b7`, and the lines of items 3 and 4 equal in TASKS.md byte for byte; no statement REFUTED. One non-blocking records finding: the index row of `docs/README.md` lacked its Status cell; it is added here (Accepted, 2026-12-05). The S2-T26 third box stays unticked while gap G8 is open (decision 0159 item 2). | lead 1 |

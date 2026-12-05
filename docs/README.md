@@ -188,6 +188,7 @@
 | [0155](decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) | The selected stage of S2-T23's first box (partner and product expansion, Comtrade policy activation, the first selected export and its ordinary build) moves word for word to S3-T11 and S3-T06; the publisher's API or data version is recorded as not stated on the publisher's public page | Accepted, 2026-12-05, option A-wide |
 | [0156](decisions/0156-suite-limits-under-shared-load.md) | Off-hosted suite limits raised under shared-machine load: custodian parts 3,600 seconds, `python-guards` 7,200 seconds, `web-checks` 1,942 seconds; hosted custodian limit, job cap and watch unchanged | Accepted, 2026-12-04 |
 | [0157](decisions/0157-custodian-parts-balanced-by-measured-time.md) | Seven custodian parts assigned by a committed module-to-part table of measured durations, with a SHA-256 modulo 7 fallback for a module the table lacks; limits, the hosted job cap and the product split unchanged | Accepted, 2026-12-04; the observer's decision of 2026-12-04 20:02 for the owner |
+| [0159](decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md) | The UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box move word for word to S7-T25, which returns `NO_DATA` with its reason until each is read; the World Development Indicators part, with gap G1, stays in slice S2; no code, test, bound or host changes | Accepted, 2026-12-05 |
 
 ## Identifiers and change control
 
