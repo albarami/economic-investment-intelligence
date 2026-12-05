@@ -16,6 +16,8 @@ ALLOWED_HOSTS = frozenset(
         "www.ilo.org",
         "www.thepeninsulaqatar.com",
         "www.tomtom.com",
+        # S2-T26: WDI catalog's stated CSV file host; no redirect host.
+        "datacatalogfiles.worldbank.org",
         # S2-T23: reviewed Comtrade first-read source host; no redirect host.
         "comtradeapi.un.org",
         # S2-T25: reviewed Dataverse first-read identities and single storage redirect.

@@ -438,6 +438,23 @@ def test_build_public_joined_trade_bindings(
     monkeypatch.setattr(build, loader, load)
     monkeypatch.setattr(command, "open_https", metadata)
     monkeypatch.setattr(command, "open_https_stream", stream)
+    if source == "atlas" and plant == "none":
+
+        def atlas_stream(url, *, reviewed_urls, storage_host, publisher_bytes):
+            assert reviewed_urls == config.reviewed_urls
+            assert url in reviewed_urls
+            assert storage_host == config.first_read_storage_host
+            assert publisher_bytes[url] == next(
+                item.bytes for item in config.downloads if item.url == url
+            )
+            calls.append(("stream", url))
+            return m.fixture.stream(url)
+
+        def forbidden_shared_stream(url, *, reviewed_urls):
+            raise AssertionError("Atlas file bytes reached open_https_stream")
+
+        monkeypatch.setattr(command, "open_atlas_storage_stream", atlas_stream)
+        monkeypatch.setattr(command, "open_https_stream", forbidden_shared_stream)
     # Injecting a byte seam deliberately leaves the stream/config unbound;
     # run_build loads the invented config and must refuse before any request.
     code = command.run(

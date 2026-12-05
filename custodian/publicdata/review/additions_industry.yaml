@@ -434,6 +434,27 @@ schemas:
         indicator: labour
         integral: true
         unit: to_be_confirmed
+  paper:
+    layout: licence_long
+    licence_field: license_type
+    licence_ar: nw_ltrkhys
+    licence_types:
+      - "Industrial License"
+      - "Industrial Registration"
+    fields: [year, license_type, nw_ltrkhys, indicator, lbyn, value]
+    measures:
+      - field: "Investment (Qatari Riyals)"
+        indicator: investment
+        integral: false
+        unit: qar
+      - field: "Number of Firms"
+        indicator: firms
+        integral: true
+        unit: to_be_confirmed
+      - field: "Number of Labour"
+        indicator: labour
+        integral: true
+        unit: to_be_confirmed
   b:
     layout: licence
     licence_field: license_type
@@ -632,7 +653,7 @@ slugs:
     schema: b
   manufacture-of-paper-and-paper-products:
     family: mfg_industry
-    schema: c
+    schema: paper
   manufacture-of-wearing-apparel:
     family: mfg_industry
     schema: b

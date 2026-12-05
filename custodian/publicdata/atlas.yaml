@@ -2,13 +2,14 @@
 # Each observed SHA-256 and header row describes the lead's held copy of the public file,
 # transferred on the recorded date, and is not a publisher value. Publisher MD5 and byte size are recorded per file.
 # Row bounds stay pending: publisher file metadata states no row count for these plain CSV files.
-# source_version, confirmed and bound_origin stay pending until decision 0064 item 22 confirmation (OI-309).
+# source_version, confirmed and row_bound_origin stay pending until decision 0064 item 22 confirmation (OI-309).
 config_version: atlas-v1
 method_version: v1
 source_version: ""
 access: visitor
 confirmed: false
-bound_origin: pending
+byte_bound_origin: source_evidence
+row_bound_origin: pending
 finished_only: true
 reviewed_urls:
 - https://atlas.hks.harvard.edu/data-downloads
@@ -141,19 +142,108 @@ period_first: 1
 period_last: 1
 year_selection: pending
 raw_rows: [0, 0]
+grain_rows:
+  country_product_year: [0, 0]
+  country_partner_product_year: [0, 0]
 measures: []
 downloads:
-  - grain: country_product_year
-    url: ""
-    archive_bytes: [0, 0]
-    raw_rows: [0, 0]
-    member_count: [0, 0]
-    publisher_sha256: ""
-    members: []
-  - grain: country_partner_product_year
-    url: ""
-    archive_bytes: [0, 0]
-    raw_rows: [0, 0]
-    member_count: [0, 0]
-    publisher_sha256: ""
-    members: []
+  - name: hs92_country_product_year_6.csv
+    kind: country_product_year
+    grains:
+    - country_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685115
+    bytes: 1014979406
+    md5: 1a4d55307e5b30bbdcfade17a24f680c
+    observed_sha256: 7adadc40212c20cbacf6604a521b6192a9680f25ce4530f68f019314289d686d
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: hs92_country_country_product_year_6_1995_1999.csv
+    kind: country_partner_product_year
+    grains:
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685106
+    bytes: 1940426282
+    md5: 20af51028928e4797a10a408019d81a4
+    observed_sha256: 611904c47abc374f1afd8490bead047e264d7f15ed83fc02bc5b05a001438757
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: hs92_country_country_product_year_6_2000_2009.csv
+    kind: country_partner_product_year
+    grains:
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685108
+    bytes: 4637596778
+    md5: 8dfb0c1877dd1de2923ed1644507379d
+    observed_sha256: 7e8ebb43fa56185f84f54a7595691730de23bcc6ef1d7b36b09c23bd89945740
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: hs92_country_country_product_year_6_2010_2019.csv
+    kind: country_partner_product_year
+    grains:
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685120
+    bytes: 5595000168
+    md5: 6addcac41be6dd5ad62682a443347b13
+    observed_sha256: f3dcb856b66a7a1818800a3255dea7b30889799f781ee02caad776094a2a21c0
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: hs92_country_country_product_year_6_2020_2024.csv
+    kind: country_partner_product_year
+    grains:
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13685118
+    bytes: 2855413820
+    md5: 5ebf020c25720532232354d81e34a7fe
+    observed_sha256: 6c07f4847031b065f57a13c5ef8f97f0eb67e740d7ba1b7b9b42c3db618c66f8
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: location_country.csv
+    kind: country
+    grains:
+    - country_product_year
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13809180
+    bytes: 9677
+    md5: 9cc1c0eb7624f2a32d55b6dec1b6b21a
+    observed_sha256: e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []
+  - name: product_hs92.csv
+    kind: product
+    grains:
+    - country_product_year
+    - country_partner_product_year
+    url: https://dataverse.harvard.edu/api/access/datafile/13438093
+    bytes: 837108
+    md5: c4a7dc2bbb9f6711b99bd983dc610d79
+    observed_sha256: 2af85a498a13741a5615210a57b0652840e9b3bb7c13a1bc38d876ac49cdf71c
+    rows:
+    - 0
+    - 0
+    rows_counted_on: ''
+    columns: {}
+    header: []

@@ -137,7 +137,9 @@ def test_narrower_final_period(source, grain, case, tmp_path):
     data_name = (
         raw["members"][-1]["name"]
         if source == "gravity"
-        else raw["downloads"][grain]["members"][-1]["name"]
+        else "invented-cpy.csv"
+        if grain == 0
+        else "invented-cpp.csv"
     )
     rows = member_sets[grain][data_name]
     if case == "all_old":
@@ -155,24 +157,14 @@ def test_narrower_final_period(source, grain, case, tmp_path):
             path = tmp_path / "archive.zip"
             path.write_bytes(m.fixture.archive(member_sets[0]))
             return parse.parse_archive(path, config, tmp_path / "out")
-        paths = {}
-        for download, members, zipper in zip(
-            config.downloads,
-            member_sets,
-            (m.fixture.cpy_archive, m.fixture.cpp_archive),
-            strict=True,
-        ):
-            path = tmp_path / (download.grain + ".zip")
-            path.write_bytes(zipper(members))
-            paths[download.grain] = path
-        return parse.parse_archives(paths, config, tmp_path / "out")
+        return m.fixture.parse_contents(tmp_path, *member_sets, raw)
 
     if case == "final":
         parsed = run()
         selected = (
             parsed
             if source == "gravity"
-            else parsed["by_grain"][config.downloads[grain].grain]
+            else parsed["by_grain"][config.downloads[grain].kind]
         )
         assert selected["excluded_coverage"] == [{"year": 2089, "rows": 1}]
     else:
@@ -189,10 +181,11 @@ def test_atlas_reader_publisher_checksum(grain, tmp_path):
     result = acquire("atlas", tmp_path)
 
     def tamper(manifest):
-        manifest["config"]["downloads"][grain]["publisher_sha256"] = "a" * 64
+        manifest["config"]["downloads"][grain]["md5"] = "a" * 32
+        manifest["config"]["first_read_files"][grain]["md5"] = "a" * 32
 
     selected = rewrite(tmp_path, "atlas", result.digest, tamper)
-    with pytest.raises(m.config.AtlasError, match=r"^archive_checksum$"):
+    with pytest.raises(m.config.AtlasError, match=r"^file_md5$"):
         m.contracts.read_selected(tmp_path, selected)
 
 
@@ -203,16 +196,14 @@ def test_atlas_member_inventory(grain, case, tmp_path):
     raw = m.fixture.configuration()
     target = raw["downloads"][grain]
     if case == "opposite":
-        extra = deepcopy(raw["downloads"][1 - grain]["members"][-1])
-        target["members"].append(extra)
-        target["member_count"] = [4, 4]
+        extra = deepcopy(raw["downloads"][1 - grain])
+        raw["downloads"].append(extra)
     else:
-        target["members"][-1]["name"] = target["members"][0]["name"]
+        target["name"] = raw["downloads"][5]["name"]
     malformed = dict(m.fixture.CPY_MEMBERS if grain == 0 else m.fixture.CPP_MEMBERS)
     if case == "opposite":
         malformed[extra["name"]] = "malformed opposite-grain rows\n"
-    zipper = m.fixture.cpy_archive if grain == 0 else m.fixture.cpp_archive
-    malformed_archive = zipper(malformed)
+    malformed_archive = "\n".join(malformed.values()).encode()
     calls = []
 
     @contextmanager
@@ -229,7 +220,7 @@ def test_atlas_member_inventory(grain, case, tmp_path):
         calls.append(url)
         raise AssertionError("invalid configuration reached fetch")
 
-    with pytest.raises(m.config.AtlasError, match=r"^(finished_grain|inventory)$"):
+    with pytest.raises(m.config.AtlasError, match=r"^download_order$"):
         acquire("atlas", tmp_path, raw=raw, metadata=forbidden, stream=malformed_stream)
     assert calls == []
     assert not list(tmp_path.rglob("*.manifest.json"))
@@ -253,17 +244,24 @@ def test_reviewed_redirect_roundtrip(source, case, tmp_path, monkeypatch):
 
     monkeypatch.setattr(allowlist, "approve", approve)
     raw["reviewed_urls"].extend(finals)
+    if source == "atlas":
+        raw["first_read_storage_host"] = host
+        monkeypatch.setattr(
+            "eii_custodian.publicdata.atlas.config.ALLOWED_HOSTS",
+            {*allowlist.ALLOWED_HOSTS, host},
+        )
     urls = (
-        [m.fixture.URL]
-        if source == "gravity"
-        else [m.fixture.CPY_URL, m.fixture.CPP_URL]
+        [m.fixture.URL] if source == "gravity" else [d["url"] for d in raw["downloads"]]
     )
 
     @contextmanager
     def redirected(url):
         with m.fixture.stream(url) as response:
+            index = urls.index(url)
+            if source == "atlas":
+                index %= len(finals)
             final = (
-                finals[urls.index(url)]
+                finals[index]
                 if case != "unreviewed"
                 else "https://unreviewed.invalid/file"
             )
