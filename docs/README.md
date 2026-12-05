@@ -185,6 +185,7 @@
 | [0153](decisions/0153-s2-t35-case-h2-moved-after-go-live.md) | The H2 case of S2-T35's first box moves word for word to the enhancement backlog with OI-464 open; the case keeps failing as awaiting_expectation; C-P4 and C-P5 name it; no code or test changes | Accepted 2026-12-04, owner's option (c) |
 | [0154](decisions/0154-s2-t21-visible-credit-moved-to-s3.md) | The visible-credit constituent of S2-T21's first box moves word for word to S3-T24, with render boxes in S3-T09, S3-T12 and S3-T14, a release-write box in S3-T02 and plants P1 to P9; the S2 constituents stay and still owe their own evidence | Accepted, 2026-12-04, option A |
 | [0156](decisions/0156-suite-limits-under-shared-load.md) | Off-hosted suite limits raised under shared-machine load: custodian parts 3,600 seconds, `python-guards` 7,200 seconds, `web-checks` 1,942 seconds; hosted custodian limit, job cap and watch unchanged | Accepted, 2026-12-04 |
+| [0158](decisions/0158-comtrade-retained-pairs-offline.md) | Offline, read-only reading of the twelve retained Comtrade pair responses of one named run folder for the unchanged 0149 pair check: no request, policy unconfirmed, refusals and labels kept, full lineage, refused years counted; no box closure or activation | Proposed, 2026-12-05; observer concurrence 2026-12-05 09:17 |
 
 ## Identifiers and change control
 
