@@ -8163,3 +8163,11 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
 - NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.
+
+## PO-S2-T29N16-02 — Request-row binder: usage header omits the containment form
+
+- TYPE: OPEN — non-blocking records and comments finding 3 of the read S2-T29F1RB.b6.rv1k of the request-row binding, recorded 2026-12-05 (lead ruling L-3839 item 4, carried under L-3995 item 4).
+- OBSERVED: the usage comment of the request binder (run tooling, `standing0548_requestbind.sh`, sha256 prefix `54dc659e`) and the source locations cited in the packet's refusal list are stale against the candidate bytes. The binder handles the `--contains` form (its containment guard refuses a wrong argument count with exit 3), and the role binder calls it in that form; only the usage header documents the five-argument form alone. The usage header was not updated in the 07:37 install of 2026-12-05.
+- OWNER: lead 1.
+- NEEDED: correct the usage comment and the refusal-list locations at the next touch of the binder, with no behaviour change; the packet's two suites (77 tests and the F1 suite) rerun green on the installed files.
+- CLOSE WHEN: that comment change is installed through the install path and read by a maker other than its builder.

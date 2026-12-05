@@ -59737,3 +59737,53 @@ Correction to **S2-T71FIX.b7 — S2-T23 box 4 list context, table pipes and reta
 Correction to **S2-T71FIX.b8 — S2-T23 box 4 refuses HTML starts in list context — 2026-12-05** (records finding of the counted read S2-T71FIX.b8.rv1m): its row names its base but not its candidate. The candidate is `49cd5f33bcc1d0b368a886084509dad46bb1aa77` (tree `852805d4d8a8d5268833423a0d518935ed8a216a`), the b8 builder's working-tree patch committed unchanged by the lead through the patch fallback; it is picked onto train S2-71 as `c34b8fdd`.
 
 Correction to **S2-T71FIX.b7 — S2-T23 box 4 list context, table pipes and retained-heading uniqueness — 2026-12-05** (records finding of the counted read S2-T71FIX.b8.rv1m): its row names its base `8c72fdbd` but not its own candidate. The candidate is `85b7c1043f2dfcafbd554218fce073de24dd35b4` (tree `02f20d4b06088e0bebbcebb0ad3ff89840a2c445`), the b7 patch committed unchanged by the lead through the patch fallback that the row's commit line describes. It was rejected at intake on one blocking defect (L-3927 item 7), is the base of round b8, and is picked onto train S2-71 as `5fd80f6f`.
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E30, box S2-T29#16
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | `fde3aec9` (main after pull request 253) |
+| Commits read | The match producer of pull request 221 (builder S2-T29N16.b1); the shared registration index of pull request 249 (`49ed8303`); this records commit |
+| Scope | Records only. It appends entry E30 to the slice S2 gate record above, ticks with a dated line the TASKS.md box S2-T29#16, and adds PO-S2-T29N16-02 to OPEN_ITEMS.md. It changes no earlier row, code, test or figure. No register value, row count or match count is stated here. |
+
+- **Verdict of the gate: PENDING**, unchanged. C-P4, C-P5, C-03 and C-P7 stay open.
+
+### Entry E30
+
+| Entry | What ran | Result |
+|---|---|---|
+| E30 (C-P4, TST-165; box S2-T29#16: "a match report joins the awards to the company registers by registration number only after the independent name-consistency check used elsewhere, keeps and counts unmatched rows and never joins by name alone") | (1) The producer: S2-T29N16.b1, builder OpenAI GPT-6.1 Sol through Codex, merged in pull request 221. (2) The decision 0147 handoff, in the lead's own shell on merged main `d863a093` on 2 Dec: a first attempt refused before any write (module not found; nothing published), the second run printed both register selections and published both register keys, and the awards intake manifest names the two selections. (3) The match report, `scripts/awards_proofs.py live` on the same clone on 2 Dec, exit 0, then its offline `replay`, exit 0. (4) On 5 Dec, in a fresh checkout of `fde3aec9`, the offline form `uv run --locked python scripts/awards_proofs.py replay` (CLAUDE.md rule 44) ran 09:29:31 to 09:30:10, exit 0; its output equals the retained replay output byte for byte (sha256 prefix `f8daa073`), the cache listing was unchanged before and after, and the clone stayed clean. Between `d863a093` and `fde3aec9` the award and register inputs, the registers package, `scripts/awards_proofs.py` and `fetch/awards.py` are unchanged; `fetch/award_checks.py` differs only by the verbatim extraction of `registration_index` in pull request 249, which step (4) runs. | Box S2-T29#16 is proven by receipt. |
+
+Comparison with [decision 0147](docs/decisions/0147-register-handoff-run-in-rule-44.md), **Proposed decision** item 7 and **Acceptance condition**, clause by clause:
+
+| Required | Held |
+|---|---|
+| The merged producer | Pull request 221; builder OpenAI |
+| The lead's actual run | Step (2) above, in the lead's own shell |
+| A finished run, not a partial one (acceptance condition) | Both register selections printed; the refused first attempt wrote nothing and no box is claimed on it |
+| The awards intake manifest naming the published selections | It names both selections |
+| The match report itself | Step (3), exit 0, reproduced byte for byte by step (4) on current main |
+| Registration number only, with a unique candidate | A row is matched only when its registration is non-blank, present in the registration index and has exactly one candidate (reader return, clause 1) |
+| The independent name-consistency check used elsewhere | `normalise_name`, the check the award intake-versus-proof comparison already uses, is applied to both names before a row is matched (reader return, clause 2) |
+| Unmatched rows kept and counted | Every input row is kept in the report with one closed reason and counted (reader return, clause 3) |
+| Never a join by name alone | A blank or absent registration never matches, so no row joins on its name alone; the removal coverage names the tests that fail if the conditions are dropped (reader return, clauses 1 and 5) |
+| The normal review and gate evidence | The read below and this entry |
+
+The reader is of a maker other than the builder's (OpenAI) and the lead's (Anthropic).
+
+| Box | Reader | Packet | Finished (Qatar) | Verdict |
+|---|---|---|---|---|
+| S2-T29#16 | Moonshot Kimi K3 through Droid (S2-T29N16M.rv1k) | the eight named matching and diagnostic test files, run by the reader: 214 passed, 2 subtests | 06:09:21 on 2 Dec | APPROVED; one non-blocking finding, recorded as PO-S2-T29N16-01 |
+
+Closing conditions of the lead's rulings, each held:
+
+- The request-row binding of the run tooling, which checks a launch's exclusion set against its request row, is installed through its install path (5 Dec, 07:36 Qatar; candidate `5a5bea31`, read APPROVED by xAI). After the install, all 32 installed files equal the approved bytes and the suites stay green (37, 77 and the F1 suite). Its F1 cases with a planted exclusion mismatch exit 3 with no worker launched. A planted argument-count fault turns the wiring suite red (8 failures), and restoring the file makes it green again. The two counting reads of that binding are APPROVED: MiniMax M3 through Droid (S2-T29F1RB.b6.rv1m, 16:12 on 4 Dec) and Moonshot Kimi K3.1 Pro through Abacus (S2-T29F1RB.b6.rv2k, 16:19:56 on 4 Dec). The tooling is not part of the repository, so this record is what lands in the train.
+- PO-S2-T29N16-01. The shared registration index is on main from pull request 249, read APPROVED by MiniMax M3 (S2L2-T29N16X.rv4) and Moonshot Kimi K3.1 Pro (S2L2-T29N16X.rv7); its CLOSED line is lane 2's and follows in a later records change.
+- Finding 3 of the binding's read, a usage-header gap with no behaviour effect, is carried as PO-S2-T29N16-02.
+
+### State of the checklist rows after E30
+
+| Row | State at `fde3aec9` | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E30 moves S2-T29#16 to proven by receipt; the box census addition follows in the next records change |
