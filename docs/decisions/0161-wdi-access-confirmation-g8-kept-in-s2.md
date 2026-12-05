@@ -1,0 +1,49 @@
+# Decision 0161: Keep the World Development Indicators access confirmation G8 open in slice S2 and state its closing proposition
+
+| | |
+|---|---|
+| Status | Proposed |
+| Date | 2026-12-05 |
+| Owner | The owner; proposal for the lead, advisor and observer, without adopted authority |
+| Amends | None. This restates decision 0159 item 2 in its corrected context; it does not change its closing evidence or move its criterion. |
+| Does not amend | Decision 0159 items 1 to 6; decision 0064 items 21 and 22; decision 0040 item 3; TASKS.md; document 12 TST-168 or TST-280; any source policy, registry row, code, test, plant, bound, host or tolerance |
+| Purpose | Make explicit the missing no-sign-in proposition without treating Public classification, free access or an anonymous response as its confirmation; retain the existing S2 dependency and name its scheduling cost |
+| Read first | [Decision 0159](0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md), Decision item 2 and Sources; [the readings](../../custodian/publicdata/review/trade_publisher_readings.yaml), sources.wb_wdi.pending, field gaps G8 and confirmation K4; [TASKS.md](../../TASKS.md), S2-T26, S3-T06, S7-T12 and S7-T25; [decision 0040](0040-public-trade-sources-and-held-tables-in-use.md), item 3 and Wiring and question classes; [document 03](../03_DATA_CONTRACTS.md), S2-T26 offline benchmark contract |
+
+## Context and evidence
+
+1. The field-gap entry dated 2026-12-04 in `sources.wb_wdi.pending` records “G8 an access-tier statement (not read; the export answered an anonymous request).” Decision 0159 item 2 retains G8 and the unticked third box. Its Sources records the independent refutation of the earlier no-registration statement. That correction stands.
+2. K4, dated 2026-12-05 in the same block, records the catalogue words “This dataset is classified as Public under the Access to Information Classification Policy. Users inside and outside the Bank can access this dataset.” It records the terms words “The World Bank provides you with access to the Datasets free of charge subject to the terms of this agreement”. It also explicitly records that no publisher sentence read says no sign-in is needed and labels visitor access as the lead's ASSUMPTION. The policy preserves that qualification beside `access`. No publisher-confirmed no-sign-in sentence is recorded.
+3. Public classification and a free-of-charge statement do not state the missing sign-in condition. The anonymous-response observation is not the publisher or catalogue sentence that decision 0159 item 2 requires. The retained K4 statements therefore do not close G8. A counted check of the corrected decision is not a new publisher reading.
+4. S2-T26 requires access review before fetch and tier confirmation in its third box. S3-T06's public-source fact binding is the first downstream technical boundary for the new benchmark table. S7-T12's national benchmark context explicitly names WDI; S7-T25 is a separate later comparison consumer. Document 07's grouped C3/C19/C21/C24 and D1/D3/D5 context remains a source-separation boundary. Document 09's Public-source question matrix preserves the source audit's consumers and truthful fact/refusal coverage. No WDI screen in slice S2 is identified by these assignments; that does not remove its acquisition criteria.
+5. A G8-only move would remove S2's proof of the sign-in condition from its third-box scope, transferring the unresolved risk to the lead and the first downstream binding owner. It would not complete another source box, activate WDI, waive before-fetch review or demonstrate that the S2 gate can pass. This proposal keeps that dependency with S2 instead.
+
+## Options
+
+- **A, proposed: Keep.** Retain G8 in slice S2 and state exactly what a closing reading must affirm. The cost is the unresolved S2 scheduling dependency, not a waiver of source evidence.
+- **B: Move only G8.** An explicitly amended decision could carry it to the background before S3-T06's WDI fact binding, with retained S2 evidence counted separately and no source activation. S2 would then no longer prove that access condition in its retained third-box evidence. The lead and S3 binding owner would carry the risk. This option is not adopted here.
+- **C: Assumption pointer only.** Append an explicit G8 pointer to the existing lead-owned open item and gate record, preserving the unticked state. It adds navigation, not a closing fact, and leaves the same scheduling dependency.
+
+## Decision (option A, proposed)
+
+1. **What stays.** G8 remains open in slice S2 under decision 0159 item 2. K4 remains the lead's assumption for visitor access. No statement in this record certifies anonymous access as publisher-confirmed. No TASKS.md line is proposed or changed.
+2. **The closing proposition and reading.** For the retained visitor-access proposition, the missing publisher or catalogue sentence must expressly establish that WDI data on the selected route can be read or downloaded without sign-in or registration. This describes the evidence needed; it is not an invented quotation. Retain its exact words, applicable page identity, actual reading date and body hash, then obtain the counted confirmation required by decision 0159 item 2. A statement instead requiring sign-in is recorded as that obstacle for the owner and reopens the visitor assumption; it is never treated as confirmation of visitor access.
+3. **Already named pages only.** The candidate page identities are `sources.wb_wdi.pages.wdi`, `wdi_catalog`, `wdi_catalog_r1204`, the same catalogue page in K1, and `wdi_terms` with the terms page in K4. These are the WDI DataBank page, WDI catalogue page and dataset terms page already named by the retained block. This record proposes no new page, request, reading label or reading date. A hash belonging to another read is not silently assigned to the missing sentence.
+4. **Counting and value lost.** TST-168 and TST-280 are unchanged. The third box stays unticked while G8 is open. Only after the actual closing reading and its counted confirmation may the lead's gate entry tick on the retained WDI part and its own evidence; it never records a previously moved part as met. No evidence value is waived by keeping G8; the scheduling benefit of removing this dependency is forgone. The lead retains the unresolved publisher-evidence risk at the S2 gate. This record grants no slice-gate approval.
+5. **The independent check.** A counted reader of a maker other than Anthropic and other than OpenAI, this draft's maker, returns CONFIRMED or REFUTED separately for each statement of Context and evidence items 1 to 5 and Decision items 1 to 4, against main `cbb641e25c478b571e8741a7fd024fa9999a5b4f` and the exact proposed record. A REFUTED statement reopens the proposal before adoption or counting. That check verifies this proposal; it is not confirmation of a publisher sentence that has not been recorded. The eventual closing reading requires its own counted confirmation under decision 0159 item 2.
+
+## What does not change
+
+Every S2-T26 box keeps its words and present state. The earlier moved readings and the ticked ILOSTAT-unavailable box stay as decision 0159 records them. G1 stays a missing publisher status, not an invented classification. Source activation, registry completion, capture-route evidence and ordinary-build evidence remain their own obligations. WDI stays unconfirmed and K4 stays an assumption. S3 technical binding, S7 national context and comparison, and S8 question coverage retain their own source-chain requirements. No test result, anonymous response or missing field becomes a publisher access statement. No code, test, plant, bound, host, tolerance, policy or registry changes. No request is authorised.
+
+## Sources
+
+- [Decision 0159](0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md), Status, Decision item 2, and Sources, including its recorded correction.
+- [trade_publisher_readings.yaml](../../custodian/publicdata/review/trade_publisher_readings.yaml), `sources.wb_wdi`, especially `pending` field gaps G8 and confirmation K4; the publisher sentences are quoted only as recorded there.
+- [benchmarks.yaml](../../custodian/publicdata/benchmarks.yaml), `wb_wdi`, `access` qualification and unconfirmed state; [sources.yaml](../../custodian/publicdata/sources.yaml), row `wb_wdi`, retained hold.
+- [TASKS.md](../../TASKS.md), S2-T26, S3-T06 public-source fact bindings, S7-T12 national benchmark context and S7-T25; [decision 0040](0040-public-trade-sources-and-held-tables-in-use.md), item 3, New sources and verification ownership, Research-only and newly planned sources and Wiring and question classes.
+- [Document 03](../03_DATA_CONTRACTS.md), 7.2 Table catalogue row `pub_wdi_benchmark` and S2-T26 offline benchmark contract; [document 07](../07_ECONOMIC_METHODS.md), Public trade and benchmark method inputs — decision 0040; [document 09](../09_AI_ASSISTANT.md), Public-source question matrix — decision 0040.
+- [Document 04](../04_PUBLIC_DATA_PACK.md), S2-T26 pending benchmark mappings, row `wb_wdi`; [decision 0064](0064-the-narrowing-rows-decided.md), Decision items 21 and 22; [document 12](../12_TESTING_AND_QUALITY.md), TST-168 and TST-280.
+- [OPEN_ITEMS.md](../../OPEN_ITEMS.md), OI-481 and OI-483; [PROGRESS.md](../../PROGRESS.md), Addition to the slice S2 gate record — 2026-12-05: decision 0159, S2-T26 box 3 carry (no box ticked), correction and second-check rows.
+- `custodian/tests/test_trade_publisher_readings.py`, recorded-reading integrity, inactive-policy and WDI pre-request refusal checks. These are technical checks, not a reading of publisher words absent from the record.
+- [Decision 0155](0155-s2-t23-selected-comtrade-stage-moved-to-s3.md), the move pattern examined but not adopted; lead rulings L-4048 item 4 and L-4049 items 1 to 6, preparation scope and independent-maker exclusions.
