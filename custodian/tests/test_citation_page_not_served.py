@@ -712,7 +712,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         "ref_expansion_method": "ref_expansion_method/page-a7bebae20a50d5e8fdaf58a1db92fdf7bec961072d79e3a6353126bd2a16aee0",
         "ref_gov_hours": "ref_gov_hours/page-ccec9450f1b0308227755624ffd54694e1fe61fe415508ce11ae108e2119313c",
         "ref_friday_closure": "ref_friday_closure/page-e7412618a505931667a29fe7735b9ac5bab0361baa8c06865098ef3109245b30",
-        "ref_transit_hours": "ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d",
+        "ref_transit_hours": "ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf",
         "ref_summer_work": "ref_summer_work/page-d79079cd835ec15f2d6c7cfa20c7f923d521cafea90dd8fcab59c0acb78a30c9",
         "ref_truck_hours": "ref_truck_hours/page-98f0f474f623ab429bb788b8c4380b07f93ae2c92e7b88e50c8834f57168de84",
         "ref_ramadan_public_hours": "ref_ramadan_public_hours/page-313b25cf30cf191363cebf7e8f3e2c4a15141f68b99c792f374b019fa0989dfe",
@@ -721,6 +721,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         "ref_traffic_index": "ref_traffic_index/page-baa9e1c87ab9b2292ff7f85d03fcaebd7895d71a4c57ec30f754fefbc85d0973",
     }
     sibling_keys = set(reviewed_keys.values())
+    assert (
+        "ref_transit_hours/page-"
+        "9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d"
+        not in sibling_keys
+    )
     assert set(reviewed_keys) == set(registry.CITATION_PARENTS)
     assert len(sibling_keys) == 12
     for key in registry.CITATION_PARENTS:
@@ -897,6 +902,17 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(atlas) == 1
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
+    transit = next(row for row in rows if row["key"] == "ref_transit_hours")
+    transit_www = (
+        "https://www.qatar-tribune.com/article/156642/front/"
+        "metro-tram-service-hours-extended-from-january-1"
+    )
+    transit_bare = (
+        "https://qatar-tribune.com/article/156642/front/"
+        "metro-tram-service-hours-extended-from-january-1"
+    )
+    assert transit["url"] == transit_www
+    assert transit["landing_url"] == transit_www
     restored = [
         {
             field: value
@@ -924,6 +940,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
                 if item["key"] == CWEB_ROW or item["key"] in ABSENCE_CAVEAT_KEYS
                 else dict(item, cell_units="unconfirmed", doi_confirmed=False)
                 if _glfill_confirmed(item)
+                else dict(item, url=transit_bare, landing_url=transit_bare)
+                if item["key"] == "ref_transit_hours"
                 else item
             ).items()
             if field not in LATER_REVIEWED_FIELDS
