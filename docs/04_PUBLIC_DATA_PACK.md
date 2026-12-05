@@ -2601,6 +2601,22 @@ its isolated host policy, without loading unrelated landmark declarations.
 |---|---|---|---|
 | Place Vendôme / United Developers | `https://placevendomeqatar.com/terms` | The material may not be copied, modified, reproduced, downloaded or distributed in any way, in whole or in part, without the express prior written permission of Place Vendôme, | 2026-12-01 |
 
+### Venue citation pages (S2-T06 box 5)
+
+The two venue citation sources hold one page each. Their concrete keys,
+`<source_id>/page-<SHA-256 of the page url>`, are in
+`custodian/publicdata/sources.yaml`. Each row has kind `public_page`,
+`nightly_live_fetch: false` and `commit_allowed: false`. These are page
+citations only: no venue figure, name list or excerpt is copied from the page
+into the repository. The registry records each row's terms page as read on
+2026-12-01. The same terms pages appear above: Visit Qatar in the S2-P53-cit
+terms table (checked 2026-11-22) and Place Vendôme in the venue operator table.
+
+| source_id | Pages | Publisher | Page host | Licence basis |
+|---|---|---|---|---|
+| `showcase_visit_qatar` | 1 | Visit Qatar / Qatar Tourism | `visitqatar.com` | `owner_decision`; the publisher's published conditions are recorded as read and are not an unrestricted licence |
+| `showcase_place_vendome` | 1 | Place Vendôme / United Developers | `placevendomeqatar.com` | `owner_decision`; the publisher's published conditions are recorded as read and are not an unrestricted licence |
+
 ### Reference citation snapshots (S2-T27 R8b)
 
 The twelve reference parents remain `citation_only`, retaining their existing
