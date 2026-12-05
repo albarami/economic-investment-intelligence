@@ -12,8 +12,10 @@ import runner_support as support
 _EVERY = {2: "both", 5: "all five", 7: "all seven"}
 
 
-def collect(root: Path, args: Sequence[str]) -> subprocess.CompletedProcess[str]:
-    """Use the runner's Python flags and the suite's arguments, collecting only."""
+def collect(
+    root: Path, args: Sequence[str], *, collect_only: bool = True
+) -> subprocess.CompletedProcess[str]:
+    """Use the runner's flags for collection, or execute an explicitly selected fixture."""
     return subprocess.run(
         [
             sys.executable,
@@ -28,7 +30,7 @@ def collect(root: Path, args: Sequence[str]) -> subprocess.CompletedProcess[str]
             "--hypothesis-seed",
             support.FIXTURE_SEED,
             *args,
-            "--collect-only",
+            *(["--collect-only"] if collect_only else []),
             "-q",
         ],
         cwd=root,

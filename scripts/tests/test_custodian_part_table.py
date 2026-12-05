@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import importlib
+import json
 import sys
 import tempfile
 import unittest
-from decimal import Decimal
+from decimal import MAX_EMAX, Context, Decimal, localcontext
 from pathlib import Path
 
 import runner_support as support
@@ -92,6 +93,133 @@ class CustodianPartTableTests(unittest.TestCase):
             )
             totals, _inputs = self.generator.read_inputs(paths)
         self.assertEqual(totals, {"custodian/tests/test_a.py": Decimal("0.3")})
+
+    def test_B1_two_zero_modules_refuse_through_build_table(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            paths = self.write_inputs(
+                Path(temporary),
+                {
+                    "zero.xml": junit(
+                        "custodian.tests.test_zero_a 0", "custodian.tests.test_zero_b 0"
+                    )
+                },
+            )
+            with self.assertRaises(self.generator.TableError) as caught:
+                self.generator.build_table(paths, 2)
+            self.assertEqual(str(caught.exception), "assignment has an empty part")
+
+    def test_B2_exact_tie_reordered_cases_and_ambient_contexts(self) -> None:
+        variants = (
+            ("1", "4e-28", "4e-28", "1", "8e-28"),
+            ("4e-28", "4e-28", "1", "8e-28", "1"),
+        )
+        expected = {"custodian/tests/test_a.py": 1, "custodian/tests/test_b.py": 2}
+        contexts = (
+            Context(),
+            Context(prec=3),
+            Context(prec=3, Emin=-1, Emax=1, clamp=1),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            for variant in variants:
+                paths = self.write_inputs(
+                    Path(temporary),
+                    {
+                        "tie.xml": junit(
+                            *(
+                                f"custodian.tests.test_{name} {value}"
+                                for name, value in zip("aaabb", variant, strict=True)
+                            )
+                        )
+                    },
+                )
+                rendered = []
+                for context in contexts:
+                    with (
+                        self.subTest(variant=variant, context=context),
+                        localcontext(context),
+                    ):
+                        totals, _ = self.generator.read_inputs(paths)
+                        self.assertEqual(
+                            totals,
+                            dict.fromkeys(
+                                expected, Decimal("1.0000000000000000000000000008")
+                            ),
+                        )
+                        table = self.generator.build_table(paths, 2)
+                        self.assertEqual(table["modules"], expected)
+                        self.assertEqual(
+                            list(self.generator.assign_parts(totals, 2).items()),
+                            list(expected.items()),
+                        )
+                        rendered.append(self.generator.render_table(table))
+                self.assertEqual(rendered, [rendered[0]] * len(contexts))
+
+    def test_B2_assignment_running_totals_ignore_ambient_context(self) -> None:
+        times = {
+            f"custodian/tests/test_{name}.py": Decimal(time)
+            for name, time in (
+                ("a", "1.0000000000000000000000000008"),
+                ("b", "1.0000000000000000000000000004"),
+                ("c", "1e-29"),
+                ("d", "1e-29"),
+            )
+        }
+        expected = {
+            "custodian/tests/test_a.py": 1,
+            "custodian/tests/test_b.py": 2,
+            "custodian/tests/test_c.py": 2,
+            "custodian/tests/test_d.py": 2,
+        }
+        with localcontext(Context(prec=3, Emin=-1, Emax=1)):
+            self.assertEqual(self.generator.assign_parts(times, 2), expected)
+
+    def test_B2_decimal_platform_limit_is_refused_exactly(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            paths = self.write_inputs(
+                Path(temporary),
+                {"limit.xml": junit(f"custodian.tests.test_a 1e{MAX_EMAX}")},
+            )
+            with self.assertRaises(self.generator.TableError) as caught:
+                self.generator.build_table(paths, 1)
+            self.assertEqual(
+                str(caught.exception),
+                "testcase times exceed exact decimal context limits",
+            )
+
+    def test_N2_generator_writes_source_bound_duration_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            paths = self.write_inputs(
+                folder,
+                {
+                    "times.xml": junit(
+                        "custodian.tests.test_a 0.1", "custodian.tests.test_a 0.2"
+                    )
+                },
+            )
+            output, evidence = folder / "table.json", folder / "seconds.json"
+            self.assertEqual(
+                self.generator.main(
+                    [
+                        "--parts",
+                        "1",
+                        "--output",
+                        str(output),
+                        "--durations-output",
+                        str(evidence),
+                        *map(str, paths),
+                    ]
+                ),
+                0,
+            )
+            document = json.loads(evidence.read_text(encoding="utf-8"))
+            self.assertEqual(
+                document,
+                {
+                    "inputs": self.generator.build_table(paths, 1)["inputs"],
+                    "seconds": {"custodian/tests/test_a.py": "0.3"},
+                },
+            )
 
     def test_equal_times_break_toward_the_lowest_part(self) -> None:
         assigned = self.generator.assign_parts(
@@ -280,7 +408,34 @@ class CustodianPartTableProperties(unittest.TestCase):
         self, case: tuple[dict[str, Decimal], int]
     ) -> None:
         times, parts = case
-        assigned = self.generator.assign_parts(times, parts)
+        # B1: zeros remain accepted; an independent integer greedy result decides
+        # whether build_table must succeed or give the exact empty-part refusal.
+        loads = [0] * parts
+        expected = {}
+        for path in sorted(
+            sorted(times), key=lambda path: int(times[path]), reverse=True
+        ):
+            index = min(range(parts), key=lambda index: (loads[index], index))
+            expected[path] = index + 1
+            loads[index] += int(times[path])
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "property.xml"
+            input_path.write_text(
+                junit(
+                    *(
+                        f"{module.removesuffix('.py').replace('/', '.')} {time}"
+                        for module, time in times.items()
+                    )
+                ),
+                encoding="utf-8",
+            )
+            if set(expected.values()) != set(range(1, parts + 1)):
+                with self.assertRaises(self.generator.TableError) as caught:
+                    self.generator.build_table([input_path], parts)
+                self.assertEqual(str(caught.exception), "assignment has an empty part")
+                return
+            assigned = self.generator.build_table([input_path], parts)["modules"]
+        self.assertEqual(assigned, expected)
         self.assertEqual(set(assigned), set(times))
         self.assertEqual(len(assigned), len(set(times)))
         self.assertEqual(set(assigned.values()), set(range(1, parts + 1)))

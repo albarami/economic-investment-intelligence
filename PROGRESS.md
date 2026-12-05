@@ -59748,3 +59748,100 @@ Correction to **S2-T71FIX.b7 — S2-T23 box 4 list context, table pipes and reta
 - `uv run --locked python -m unittest scripts.tests.mutation_runner -v`: 14 tests, OK, exit 0, 2026-12-04T18:53:52Z to 2026-12-04T18:56:14Z (141.177 s).
 - `uv run --locked ruff check .` exit 0; `uv run --locked ruff format --check .` exit 0 (1110 files already formatted); `uv run --locked mypy` exit 0 (554 source files); `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0; `cmp AGENTS.md CLAUDE.md` exit 0. Window 2026-12-04T18:47:04Z to 2026-12-04T18:47:13Z.
 - Collect-only of `custodian/tests`, unsplit and parts 1 to 7, each exit 0, 2026-12-04T18:56:43Z to 2026-12-04T18:58:48Z. Unsplit: 22419 tests, 450 modules. Parts 1 to 7: 2154 tests in 62 modules, 3238 in 76, 2690 in 61, 2613 in 62, 6427 in 63, 3490 in 63, 1807 in 63. The sums are 22419 tests and 450 modules.
+
+## S2-PARTBAL.b2 — fix round on the b1 candidate (decision 0157)
+
+- Base and b1 candidate: `41f6998a92cbc474b55df38457378562c4424248`; b1 parent: `57cf2e5aec88e30a2e7fbc20c6f8b14b3d3f721b`. The candidate identity for this round is in its return because a commit cannot contain its own hash.
+- Personas: senior partitioned-pytest infrastructure engineer with Decimal expertise; strict infrastructure reviewer for self-review. Independent review and the whole test remain the lead’s work after this return.
+- Skills: project-orientation reused the existing generator, plugin and fixtures; task-standards applied the named personas; test-driven-development equivalent followed the brief’s final-test-bytes workflow, leaving base and plant runs to intake; sharp-edges added duplicate-key and isolated loader refusals; property-based-testing retained zeros and tied success/refusal to an independent integer greedy oracle; dimensional-analysis equivalent tracked testcase and part totals in seconds and derived sufficient precision; spec-to-code-compliance equivalent checked decision 0157 against the implementation; sanad-provenance bound evidence to input hashes; github-flow kept one task branch and the prescribed commit handoff; verification-before-completion equivalent recorded real command exits; muhasabah-gate checked scope, sources and outstanding proof.
+
+### N6 — correction of the earlier red-first description
+
+- The b1 builder receipt `exhibits/builder-logs/red-first.txt` and the lead receipt `exhibits/lead-receipts/redfirst.log`, served under `.overnight/IN/`, preserve prerequisite failures: the generator tests in both `CustodianPartTableTests` and `CustodianPartTableProperties` stopped in `setUp` because the generator module file was absent. They did not reach arithmetic, order, determinism, negative-behaviour or property assertions. The generator’s empty-classname negative was added after the builder’s initial red-first run, as `exhibits/builder-return.md` records.
+- The table-existence manifest assertions also stopped at a missing table. The part-count, suite-name and option pins, the absent-module fixture’s membership assertion, the SHA-256 fixture’s expected membership, and loader tests asserting subprocess status reached their own assertions. The loader tests’ observed zero status instead of the required usage-error status demonstrates new loader behaviour relative to the pre-b1 plugin; it is not merely coverage of a pre-existing loader.
+- Relative to the b1 implementation, the new loader refusals of N9 and the existing generator/loader refusal tests exercise existing guards and are coverage-only; duplicate-key rejection and exact arithmetic are behaviour fixes. The unchanged exact-union clauses and their dropped, duplicate, empty, count and module-split fixture guards are coverage-only where that behaviour already existed. Missing-file setup evidence is not red evidence of Decimal arithmetic or of the property.
+- The builder’s `exhibits/builder-logs/plants-rest.txt` also preserves unsuccessful p1/p2 node-selection harness attempts, each exit 4 in both phases. Corrected behavioural plant receipts are in `exhibits/builder-logs/plants-p1p2.txt` and the lead’s `exhibits/lead-receipts/plants.summary`; these earlier receipts are retained without reinterpretation. Targeted arithmetic/order/property mutations, all candidate plants and the base run are left to intake for this round.
+
+### N7 — b1 reproduction details appended without rewriting its row
+
+- Sources: `.overnight/IN/exhibits/builder-return.md` sections **Tests and kinds**, **Red first**, **Proof** and **Plants**; `exhibits/lead-check.md` sections **Reruns** and **Plants**; `exhibits/lead-receipts/all.sh`, `all.out`, `checks.py`, `redfirst.log` and `plants.summary`. These are retained evidence, not scripts executed by this round.
+- Seed settings: the measured input run uses the seed recorded in `.overnight/IN/facts/partbal-plan.txt`; the pytest proof and lead’s independent collection command supply no explicit Hypothesis seed, so `conftest.py` supplies current epoch seconds (the quiet receipts retain no numeric draw seed). Fixture collection through `custodian_part_support.collect` uses `runner_support.FIXTURE_SEED`, and runner tests pass the same fixture seed explicitly. Seed values below are read from those files.
+- Measured input seed: `2473469109`. Fixture seed: `1794000000`. No fixed outer seed is claimed where none was recorded.
+
+Exact b1 intake commands as retained in `exhibits/lead-receipts/all.sh` (the symbolic scratch variable `K`, input variable `IN` and candidate variable `C` denote that receipt’s directories; their private expansions are not copied):
+
+```sh
+timeout 1800 uv run --locked python -m pytest scripts/tests/test_custodian_parts.py scripts/tests/test_product_parts.py scripts/tests/test_runner_usage.py scripts/tests/test_runner_failures.py scripts/tests/test_ci_shards.py custodian/tests/test_restricted_expectation_guards.py scripts/tests/test_custodian_part_table.py -q -p no:cacheprovider -rfEs
+timeout 600 uv run --locked python scripts/custodian_part_table.py --parts 7 --output $K/table.rebuilt.json $IN/junit/python-custodian-1.junit.xml $IN/junit/python-custodian-2.junit.xml $IN/junit/python-custodian-3.junit.xml $IN/junit/python-custodian-4.junit.xml $IN/junit/python-custodian-5.junit.xml
+timeout 1800 uv run --locked python -m pytest scripts/tests/test_custodian_parts.py scripts/tests/test_custodian_part_table.py scripts/tests/test_product_parts.py scripts/tests/test_runner_usage.py "custodian/tests/test_restricted_expectation_guards.py::test_restricted_selection_plants" -q -p no:cacheprovider -rf
+```
+
+The exact collection argv in `exhibits/lead-receipts/checks.py` uses the candidate’s `.venv/bin/python` and the following flags; the split call is made for each named part:
+
+```sh
+"$C/.venv/bin/python" -P -s -m pytest -c pyproject.toml --rootdir . custodian/tests --collect-only -q -p no:cacheprovider
+"$C/.venv/bin/python" -P -s -m pytest -c pyproject.toml --rootdir . custodian/tests -p pytest_custodian_part --custodian-part "$part" --collect-only -q -p no:cacheprovider
+```
+
+- The lead’s b1 intake reports the proof pytest exit 0, 192 passed and 180 passing subtests, and red-first exit 1, 39 failed and 25 passed. Plant receipts retain red/restore outcomes separately: B6’s single table-entry change and C2’s launch exemption stayed green, explaining N2 and N3; their surviving outcomes are not claimed as passing guards. The initial independent checker import error and its separately fixed rerun remain in `all.out`. No receipt was rerun here.
+
+b1 candidate hashes of every changed Python test/support file (computed from that candidate’s git objects):
+
+- `custodian/tests/test_restricted_expectation_guards.py`: `5791577249779b1e125e3302b3421c9159ac0326ff7987e57fc2c74eb79aeeec`.
+- `scripts/tests/ci_workflow_rules.py`: `660512359af3447ff0c93ecf3038e63bcc71d6a5403fd2d968b8163950b8b62f`.
+- `scripts/tests/custodian_part_support.py`: `4bdc86cfd485d819b8c70359b2f5f9c19c8936a107486ceae6b868be69e0d85a`.
+- `scripts/tests/mutation_runner.py`: `ce61fb9332b7dbb5aa683a6844a7704c758445ce1ab37ff2ae43fc333aba80bd`.
+- `scripts/tests/test_custodian_part_table.py`: `822e29041b0a164bdd8651293e8cbf8d7067c96ae02018becc9864ef4c7ed84c`.
+- `scripts/tests/test_custodian_parts.py`: `e3909a7d5ea6e5723be60e11ada00104d35a1620d1214ec22cf3205d4a1d1367`.
+- `scripts/tests/test_product_parts.py`: `03265bc23268b824a58fe5f7f8b7f6b292f2e073bbf63fc936cb71000574ec66`.
+- `scripts/tests/test_runner_usage.py`: `7a2092794cba7063f9b2c203df24dac2fa5fddefab977101ed170a512fca2cbb`.
+
+### This round — repair and real command evidence
+
+- B1 corrects decision 0157 **Tests / The generator** and exercises both successful tables and the exact greedy empty-part refusal with zeros retained. B2 parses before arithmetic, derives a fresh sufficient Decimal context for all testcase sums and assignment, and sorts by exact comparisons. N1 rejects repeated JSON keys. N2 writes compact source-bound seconds and regenerates assignment. N3 checks all custodian launch rows in both environments. N4/N5 share one pure lookup and one per-operation validated oracle snapshot. N8 executes a fixture and asserts four passes, twelve deselections and no skips. N9 isolates the reader’s loader branches with exact messages.
+- Compact evidence: `scripts/custodian_part_durations.json`, generated from the served JUnit files by the committed generator’s optional `--durations-output FILE`; sha256 `78e392be99338399d5add91eca7bf68e35144aee21c53435bf4f6f8a10ea2397`. Its `inputs` equals the table’s input records, and its exact seconds regenerate the complete assignment. The committed table is unchanged.
+- Environment for each recorded command: repository root; `TMPDIR=.overnight/OUT/tmp`, `PYTHONPYCACHEPREFIX=.overnight/OUT/pycache`, `UV_OFFLINE=1`, `EII_DECISION_PROVIDER=none`; each subprocess wrapped by `timeout 1800`. No network acquisition, base test run, manual plant or whole test was performed.
+- The first static pass found an import-order error (ruff exit 1) and five typing errors (mypy exit 1). Corrected import placement, explicit return typing, a distinct path variable, the public UsageError import and a typed negative-case tuple. The first focused run, started before these corrections, failed on N9’s fixture keyword collision: `write_table` received `modules` twice; the fixture’s initial mapping is now positional-only so one replacement field can vary independently. This was a harness error, not a guard-red or a product refusal. Its original exit and counts are retained below. Final-byte runs follow the actual fixes; the extra commands are disclosed in the return.
+
+Generator input sha256 values (read from the table and verified against the served inputs):
+
+- `python-custodian-1.junit.xml`: `e1202fa7110b78f8e2254b897f20ff27935796eb62535e1f6413f0d2f3bcdbcf`.
+- `python-custodian-2.junit.xml`: `977ce94b71ef048afc9fea2cca337d2a336a16c1f0cafbd00accceb389542dd6`.
+- `python-custodian-3.junit.xml`: `26de67a691687201e54a5365c1118a7cb33c0a1c26f8eb65bb8b15d5c3495804`.
+- `python-custodian-4.junit.xml`: `1fa30816afa46898afb88b8b9cd06aac1b5d713f928b0a175950a08d699c648f`.
+- `python-custodian-5.junit.xml`: `b60a0c395bc2d4c3696f81bb83777f55ff832635ffa08979b9ba44910fc294b9`.
+
+Commands and real exits (UTC windows; full stdout retained under `.overnight/OUT/`):
+
+- `timeout 1800 python3 scripts/custodian_part_table.py --parts 7 --output .overnight/OUT/table.prepared.json --durations-output scripts/custodian_part_durations.json .overnight/IN/facts/junit/python-custodian-1.junit.xml .overnight/IN/facts/junit/python-custodian-2.junit.xml .overnight/IN/facts/junit/python-custodian-3.junit.xml .overnight/IN/facts/junit/python-custodian-4.junit.xml .overnight/IN/facts/junit/python-custodian-5.junit.xml` — exit 0; 2026-12-04T21:50:11.985142+00:00 to 2026-12-04T21:50:12.187870+00:00; receipt `prepare-evidence.log`.
+- `timeout 1800 uv sync --managed-python --all-packages --locked --offline --group engine --group mutation` — exit 0; 2026-12-04T21:50:12.239019+00:00 to 2026-12-04T21:50:12.514149+00:00; receipt `proof1.log`.
+- `timeout 1800 uv run --locked ruff format scripts/custodian_part_table.py scripts/pytest_custodian_part.py scripts/tests/custodian_part_support.py scripts/tests/mutation_runner.py scripts/tests/test_custodian_part_table.py scripts/tests/test_custodian_parts.py scripts/tests/test_runner_failures.py` — exit 0; 2026-12-04T21:50:21.056061+00:00 to 2026-12-04T21:50:21.129519+00:00; receipt `format.log`.
+- `timeout 1800 uv run --locked python scripts/custodian_part_table.py --parts 7 --output .overnight/OUT/table.rebuilt.json --durations-output .overnight/OUT/durations.rebuilt.json .overnight/IN/facts/junit/python-custodian-1.junit.xml .overnight/IN/facts/junit/python-custodian-2.junit.xml .overnight/IN/facts/junit/python-custodian-3.junit.xml .overnight/IN/facts/junit/python-custodian-4.junit.xml .overnight/IN/facts/junit/python-custodian-5.junit.xml` — exit 0; 2026-12-04T21:50:55.778117+00:00 to 2026-12-04T21:50:55.899456+00:00; receipt `proof4.log`.
+- `timeout 1800 cmp .overnight/OUT/table.rebuilt.json scripts/custodian_part_table.json` — exit 0; 2026-12-04T21:50:55.947739+00:00 to 2026-12-04T21:50:55.950105+00:00; receipt `proof4-table-cmp.log`.
+- `timeout 1800 cmp .overnight/OUT/durations.rebuilt.json scripts/custodian_part_durations.json` — exit 0; 2026-12-04T21:50:55.967009+00:00 to 2026-12-04T21:50:55.969522+00:00; receipt `proof4-evidence-cmp.log`.
+- `timeout 1800 uv run --locked python .overnight/OUT/regenerate.py` — exit 0; 2026-12-04T21:50:56.053961+00:00 to 2026-12-04T21:50:56.140093+00:00; receipt `proof4-regenerate.log`.
+  Result: Regenerated 450 modules from committed input-bound seconds.
+- `timeout 1800 cmp .overnight/OUT/table.from-evidence.json scripts/custodian_part_table.json` — exit 0; 2026-12-04T21:50:56.160152+00:00 to 2026-12-04T21:50:56.162831+00:00; receipt `proof4-regenerate-cmp.log`.
+- `timeout 1800 uv run --locked ruff check .` — exit 1; 2026-12-04T21:51:56.211984+00:00 to 2026-12-04T21:51:56.319924+00:00; receipt `proof5-ruff.log`.
+- `timeout 1800 uv run --locked mypy` — exit 1; 2026-12-04T21:51:56.392801+00:00 to 2026-12-04T21:52:03.046174+00:00; receipt `proof5-mypy.log`.
+- `timeout 1800 uv run --locked ruff format scripts/tests/mutation_runner.py scripts/tests/test_custodian_part_table.py scripts/tests/test_custodian_parts.py` — exit 0; 2026-12-04T21:52:34.534976+00:00 to 2026-12-04T21:52:34.598420+00:00; receipt `format-final.log`.
+- `timeout 1800 uv run --locked ruff check .` — exit 0; 2026-12-04T21:52:52.810017+00:00 to 2026-12-04T21:52:52.874177+00:00; receipt `proof5-ruff-final.log`.
+- `timeout 1800 uv run --locked ruff format --check .` — exit 0; 2026-12-04T21:52:52.810486+00:00 to 2026-12-04T21:52:52.894111+00:00; receipt `proof5-format.log`.
+  Result: 1110 files already formatted.
+- `timeout 1800 uv run --locked mypy` — exit 0; 2026-12-04T21:52:52.810043+00:00 to 2026-12-04T21:52:53.089904+00:00; receipt `proof5-mypy-final.log`.
+  Result: Success: no issues found in 554 source files.
+- `timeout 1800 uv run --locked python -m unittest scripts.tests.mutation_runner -v` — exit 0; 2026-12-04T21:51:39.437963+00:00 to 2026-12-04T21:53:26.858824+00:00; receipt `proof3.log`.
+  Result: Ran 14 tests in 107.321s; OK.
+- `timeout 1800 uv run --locked ruff format scripts/tests/custodian_part_support.py` — exit 0; 2026-12-04T21:54:36.842728+00:00 to 2026-12-04T21:54:36.897746+00:00; receipt `format-support.log`.
+- `timeout 1800 uv run --locked python -m pytest scripts/tests/test_custodian_parts.py scripts/tests/test_custodian_part_table.py scripts/tests/test_runner_failures.py scripts/tests/test_product_parts.py scripts/tests/test_runner_usage.py scripts/tests/test_ci_shards.py custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` — exit 1; 2026-12-04T21:50:21.200122+00:00 to 2026-12-04T21:55:40.906957+00:00; receipt `proof2.log`.
+  Result: 1 failed, 205 passed, 210 subtests passed in 318.47s (0:05:18).
+- `timeout 1800 uv run --locked python -m unittest scripts.tests.mutation_runner -v` — exit 0; 2026-12-04T21:54:02.389019+00:00 to 2026-12-04T21:55:50.006730+00:00; receipt `proof3-final.log`.
+  Result: Ran 14 tests in 107.492s; OK.
+- `timeout 1800 uv run --locked python -m pytest scripts/tests/test_custodian_parts.py scripts/tests/test_custodian_part_table.py scripts/tests/test_runner_failures.py scripts/tests/test_product_parts.py scripts/tests/test_runner_usage.py scripts/tests/test_ci_shards.py custodian/tests/test_restricted_expectation_guards.py -q -p no:cacheprovider` — exit 0; 2026-12-04T21:54:36.964679+00:00 to 2026-12-04T21:59:47.230167+00:00; receipt `proof2-final.log`.
+  Result: 205 passed, 211 subtests passed in 309.97s (0:05:09).
+
+- Final command exits for the documentation/tree/byte-equality checks, protected hashes and final handoff identity are retained in the return. The preceding PROGRESS sections remain byte-identical to the base. No TASKS box is ticked; independent approval and the lead’s intake proofs remain owed.
+
+- Final records checks: `timeout 1800 cmp AGENTS.md CLAUDE.md` — exit 0; 2026-12-04T21:59:56.250534+00:00 to 2026-12-04T21:59:56.252971+00:00; receipt `proof5-agents-cmp.log`.
+- Final records checks: `timeout 1800 python3 scripts/check_tree.py` — exit 0; 2026-12-04T21:59:56.255630+00:00 to 2026-12-04T21:59:56.328644+00:00; receipt `proof5-tree.log`.
+- Final records checks: `timeout 1800 python3 scripts/check_docs.py` — exit 0; 2026-12-04T21:59:56.251428+00:00 to 2026-12-04T21:59:58.490444+00:00; receipt `proof5-docs.log`.

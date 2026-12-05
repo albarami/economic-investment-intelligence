@@ -12,7 +12,7 @@ import unittest
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 
@@ -743,7 +743,13 @@ class SourceGuardSelectionTests(unittest.TestCase):
             collected.update(line.strip() for line in result.stdout.splitlines())
         # The union of the named custodian parts counts as the ordinary suite.
         self.assertTrue(guards <= collected)
-        self._assert_parts_collect_guards(suites, guards, part.custodian_part)
+        # N5: one validated snapshot for this whole oracle operation.
+        assigned = part.load_custodian_modules()
+
+        def oracle(path: str) -> int:
+            return cast(int, part.custodian_part(path, assigned))
+
+        self._assert_parts_collect_guards(suites, guards, oracle)
         # An invented listed node outside the ordinary suites must fail membership.
         with self.assertRaises(AssertionError):
             self.assertTrue(
@@ -780,7 +786,7 @@ class SourceGuardSelectionTests(unittest.TestCase):
             "no source-text guard lives under a part-split suite; the planted "
             "neither-part case needs one",
         )
-        dropped = part.custodian_part(split_guards[0].split("::", 1)[0])
+        dropped = oracle(split_guards[0].split("::", 1)[0])
         without_the_part = tuple(
             suite
             for suite in suites
@@ -791,6 +797,4 @@ class SourceGuardSelectionTests(unittest.TestCase):
             )
         )
         with self.assertRaises(AssertionError):
-            self._assert_parts_collect_guards(
-                without_the_part, guards, part.custodian_part
-            )
+            self._assert_parts_collect_guards(without_the_part, guards, oracle)

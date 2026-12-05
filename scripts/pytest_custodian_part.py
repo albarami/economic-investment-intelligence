@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
@@ -75,13 +76,24 @@ def _path_issue(path: str) -> str | None:
     return None
 
 
+def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise pytest.UsageError(f"{TABLE_NAME} has a repeated key")
+        result[key] = value
+    return result
+
+
 def load_custodian_modules() -> dict[str, int]:
     """Read the committed table, or refuse a missing or malformed one."""
     path = _table_file()
     if not path.is_file():
         raise pytest.UsageError(f"{TABLE_NAME} is missing")
     try:
-        parsed: object = json.loads(path.read_text(encoding="utf-8"))
+        parsed: object = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs
+        )
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise pytest.UsageError(f"{TABLE_NAME} is not valid JSON") from exc
     if not _shape_ok(parsed):
@@ -117,22 +129,22 @@ def load_custodian_modules() -> dict[str, int]:
     return assigned
 
 
-def custodian_part(path: str) -> int:
-    """Return the table's part, or the SHA-256 part when the table lacks the module."""
-    found = load_custodian_modules().get(path)
-    if found is not None:
-        return found
-    return module_part(path, PART_COUNTS["custodian"])
+def _table_part(path: str, assigned: Mapping[str, int]) -> int:
+    """Look up a module in a validated mapping, then apply the hash fallback."""
+    found = assigned.get(path)
+    return found if found is not None else module_part(path, PART_COUNTS["custodian"])
+
+
+def custodian_part(path: str, assigned: Mapping[str, int] | None = None) -> int:
+    """Return the table part; batch oracles pass one freshly validated mapping."""
+    return _table_part(path, load_custodian_modules() if assigned is None else assigned)
 
 
 def _part_of(
-    path: str, suite: str, count: int, part: int, assigned: dict[str, int] | None
+    path: str, suite: str, count: int, assigned: Mapping[str, int] | None
 ) -> int:
     if suite == "custodian" and assigned is not None:
-        found = assigned.get(path)
-        if found is not None:
-            return found
-        return module_part(path, count)
+        return _table_part(path, assigned)
     return module_part(path, count)
 
 
@@ -156,7 +168,7 @@ def pytest_collection_modifyitems(
     deselected: list[pytest.Item] = []
     for item in items:
         path = item.path.relative_to(config.rootpath).as_posix()
-        selected = _part_of(path, suite, count, part, assigned) == part
+        selected = _part_of(path, suite, count, assigned) == part
         (kept if selected else deselected).append(item)
     if not kept:
         raise pytest.UsageError(f"{suite} part {part} selected no tests")
