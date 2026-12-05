@@ -29,6 +29,8 @@ RECEIPT = "a" * 64
 PAGE = "https://example.test/invented-page"
 DATA_URL = "https://example.test/invented-data"
 PAGE_HASH = hashlib.sha256(b"invented-page").hexdigest()
+WDI_RELEASE_PAGE = "https://datatopics.worldbank.org/world-development-indicators/release-note/nov-2026.html"
+WDI_RELEASE_SHA256 = "c1fdaf1f8c94f15433a249b18ed4afc8b1fbfd03319b969a163ab40c048eb90b"
 CODES = ("NY.GDP.MKTP.CD", "NY.GDP.PCAP.CD", "IC.BUS.NDNS.ZS")
 UNITS = ("current US$", "Share (proportion) [SHARE]")
 YEARS = tuple(str(year) for year in range(1960, 2026))
@@ -943,8 +945,8 @@ def test_wdi_policy_records_first_read_facts():
     assert policy.confirmed is False
     assert policy.url == ""
     assert policy.reviewed_urls == ()
-    assert policy.page == ""
-    assert policy.page_sha256 == ""
+    assert policy.page == WDI_RELEASE_PAGE
+    assert policy.page_sha256 == WDI_RELEASE_SHA256
     assert policy.publisher == "World Bank"
     assert policy.licence_words == TERMS
     assert policy.format == "csv"
@@ -1043,6 +1045,16 @@ def test_wdi_policy_records_first_read_facts():
         "Data source (if known)."
     )
     assert Policy.from_mapping(json.loads(json.dumps(asdict(policy)))) == policy
+
+
+def test_wdi_registry_landing_equals_policy_page():
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    policy = Policy.from_mapping(committed())
+    entry = next(item for item in load_registry() if item.source_id == "wb_wdi")
+    assert policy.page == WDI_RELEASE_PAGE
+    assert policy.page_sha256 == WDI_RELEASE_SHA256
+    assert entry.landing_url == policy.page
 
 
 def test_wdi_policy_completes_with_only_the_named_fields():
@@ -1374,10 +1386,14 @@ def _plant_record_mark(rows, mapping, case_id):
         raise AssertionError("cell not found")
 
 
-@pytest.mark.parametrize("case_id", ["B3a", "B3b", "B3c", "B3d", "B3e"])
+@pytest.mark.parametrize("case_id", ["B3-control", "B3a", "B3b", "B3c", "B3d", "B3e"])
 def test_embedded_mark_in_member_record_refuses(case_id):
     mapping = committed()
     rows = default_rows(mapping, lambda *_parts: "1.00")
+    if case_id == "B3-control":
+        policy, body, _payload = scenario(rows, mapping)
+        assert parse_rows(policy, body) is not None
+        return
     _plant_record_mark(rows, mapping, case_id)
     policy, body, _payload = scenario(rows, mapping)
     refuses(policy, body, "native_schema")

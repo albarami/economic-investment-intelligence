@@ -256,6 +256,8 @@ def test_pub03_refuses_metadata_only_publisher_hosts(host):
 
 
 P29_LEAD_READ_HOSTS = frozenset({"www.cepii.fr"})
+# S2-T26WDI.b3: reviewed publisher host of the WDI release note; not a download host.
+WDI_RELEASE_NOTE_HOST = "datatopics.worldbank.org"
 
 
 def p18_fetch_hosts():
@@ -399,6 +401,7 @@ def check_p18_fetch_host_delta():
             )
             | landmark_hosts
             | r8b_hosts
+            | {WDI_RELEASE_NOTE_HOST}
         )
         - PRE_P18
     ), "pub03_fetch_host_delta"
