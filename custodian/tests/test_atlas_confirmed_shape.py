@@ -269,3 +269,36 @@ def test_t5_configuration_takes_the_reading_twin():
         elif member.kind == "country_partner_product_year":
             assert member.columns["country_iso3_code"] == "reporter_code"
             assert member.columns["partner_iso3_code"] == "partner_code"
+
+
+def test_t5_pending_downloads_copy_only_reviewed_identities_twin():
+    from eii_custodian.publicdata.atlas.config import load_config
+
+    cfg = Config.from_mapping(confirmed_mapping())
+    committed = load_config()
+    assert hasattr(cfg, "row_bound_origin"), "row and byte origins must be separate"
+    assert cfg.byte_bound_origin == "source_evidence"
+    assert cfg.row_bound_origin == "lead_counted"
+    assert cfg.confirmed is True
+    assert cfg.source_version == committed.source_version
+    assert cfg.publisher_mapping == "pending"
+    first = {
+        f.name: f
+        for f in cfg.first_read_files
+        if f.role in {"grain", "country_dictionary", "product_dictionary"}
+    }
+    pending = {d.name: d for d in committed.downloads}
+    assert {d.name for d in cfg.downloads} == set(first)
+    assert len(cfg.downloads) == 7
+    for d in cfg.downloads:
+        f = first[d.name]
+        assert (d.url, d.bytes, d.md5, d.observed_sha256) == (
+            f.url,
+            f.bytes,
+            f.md5,
+            f.observed_sha256,
+        )
+        assert d.rows == pending[d.name].rows
+        assert d.rows_counted_on == pending[d.name].rows_counted_on
+        assert d.columns
+        assert d.header == f.observed_header
