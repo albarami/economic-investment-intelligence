@@ -60813,3 +60813,23 @@ Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, an
 - **Placement pointer (an appended correction; nothing is moved).** The read's row is in the reads table under **Train S2-72 — 2026-12-04: S2-T25 box 6, both halves joined**. The heading **Train S2-73b — 2026-12-04: S2-T10 records (PO-S2-R8D-02 and PO-S2-51), train S2-73 re-formed without the S2-T06 box 4 repair** above it has no body. The rows under the Train S2-72 heading describe `train/s2-73b` and its member branch `s2l1/t10-records-b1`, so read the Train S2-73b heading together with that table.
 - **Result.** OPEN_ITEMS.md records PO-S2-R8D-02 and PO-S2-51 as CLOSED under its section **S2-T10 gate-lead records (2026-12-04)** (lead ruling L-4062). Under PO-S2-R8D-02, L6's separate verification of the bound local sign-off is not closed and stays with the original lead.
 - **Review.** Before merge, one maker other than Anthropic reads this records change. Merge also needs hosted checks on its exact head and a merge-result test.
+
+## Addition to the slice S2 gate record — 2026-12-06: census move of entry E30 (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-06 (Qatar) |
+| Base | main `a284ab1fcd24b7cf47124ea8853fb8853d02b101` (pull request 270) |
+| Scope | Records only. It appends the census move of entry E30 to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md) and the matching checklist-row state here. It ticks no TASKS.md box, changes no earlier row, table, code, test or figure, and adds no entry. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+- **What is corrected.** Entry E30, **Addition to the slice S2 gate record — 2026-12-05: entry E30, box S2-T29#16**, merged in pull request 261 (merge commit `9b8e3abfeb0a693d3c06c213d4e1cb974454e603`), moved S2-T29#16 to proven by receipt and ticked it with a dated line in TASKS.md. Its checklist row says that the box census addition follows in the next records change. The census additions for entries E31 and E32 say that E30 carries no census table and that nothing is counted for it. Entries E33 and E34 count from those tables. The lanes stated after E34 (20 path and 77 proven by receipt, of 150) therefore leave out the E30 move.
+- **The correction.** The census addition **Addition, 2026-12-06: census move of entry E30** moves S2-T29#16 from the path to proven by receipt, counted from the table of entry E34. E30's evidence, its reads and its tick are unchanged and are not restated here.
+
+### State of the checklist rows after the census move of entry E30
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | The census move of E30 counts S2-T29#16 as proven by receipt. The lanes stand at 19 path, 29 background, 24 after the final go-live, 0 open and 78 proven by receipt, of 150, counted from the census table of E34 |
+
+The records are read by one reader of a maker other than Anthropic before merge. Merge also needs hosted checks on its exact head and a merge-result test.

@@ -736,3 +736,16 @@ Entry E34 of the slice S2 gate record in PROGRESS.md proves S2-T27#9 (decision 0
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 77 |
 | total | 150 |
+
+## Addition, 2026-12-06: census move of entry E30
+
+Entry E30 of the slice S2 gate record in PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-05: entry E30, box S2-T29#16** (pull request 261), proves S2-T29#16 by receipt and ticks it with a dated line in TASKS.md. The census holds S2-T29#16 on the path. The additions for entries E31 and E32 say that E30 carries no census table here and that its census move follows in its own records step; the additions for entries E33 and E34 count from those tables. This addition is that step. S2-T29#16 moves from the path to proven by receipt. Every other entry keeps its lane. The table is counted from the table of entry E34, the last addition of this file before this one. No box is ticked again, and no table above is changed.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 19 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 78 |
+| total | 150 |
