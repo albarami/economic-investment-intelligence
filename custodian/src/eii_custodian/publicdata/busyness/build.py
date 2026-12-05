@@ -15,6 +15,11 @@ from eii_custodian.publicdata.busyness.handoff import (
     write_handoff,
     write_json,
 )
+from eii_custodian.publicdata.busyness.keys import (
+    BESTTIME_KEY_PAIR_INCOMPLETE,
+    ordinary_key_pair_incomplete,
+    ordinary_keyless_absence,
+)
 from eii_custodian.publicdata.busyness.parse import (
     FORECAST_URL,
     QUERY_URL,
@@ -38,6 +43,7 @@ from eii_custodian.publicdata.busyness.review import (
 from eii_custodian.publicdata.busyness.security import assert_clean
 from eii_custodian.publicdata.fetch.receipts import commit_pair, sha256_hex, sidecar_for
 from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.snapshots import Snapshot
 from eii_custodian.publicdata.fetch.transport import KeyedRequest, Transport
 from eii_custodian.publicdata.heights.landmarks import checked_cache_path
 from eii_custodian.publicdata.heights.model import HeightError
@@ -115,6 +121,34 @@ def _inputs(
     return places, crosswalk
 
 
+def verified_besttime_hold(cache: Path, key: str) -> tuple[str, Snapshot] | None:
+    """Verify a held manifest, receipt and table, or return None when incomplete.
+
+    The files stay in place either way. A missing or partial set is not absence
+    and is not credited here.
+    """
+    from eii_custodian.publicdata.fetch.snapshots import SnapshotError, read_snapshot
+
+    path = cache / key / "manifest.json"
+    if not path.is_file():
+        return None
+    try:
+        body = path.read_bytes()
+        manifest = json.loads(body.removesuffix(b"\n"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return None
+    if not isinstance(manifest, dict) or manifest.get("table") != "pub_venue_busyness":
+        return None
+    identity = manifest.get("table_sha256")
+    if not isinstance(identity, str):
+        return None
+    try:
+        snapshot = read_snapshot(cache / key, identity)
+    except SnapshotError:
+        return None
+    return sha256_hex(body.removesuffix(b"\n")), snapshot
+
+
 def build_busyness(
     entry: Entry,
     transport: Transport,
@@ -135,6 +169,12 @@ def build_busyness(
     ):
         raise ValueError("busy_besttime registry mismatch")
     venues = load_venues(review / VENUE_FILE)
+    # Keys are decided before the credit limit is read. Callers that own the
+    # absence do not call this branch; it writes nothing if they do.
+    if ordinary_keyless_absence(environ, len(venues), bootstrap=bootstrap):
+        return ""
+    if ordinary_key_pair_incomplete(environ, len(venues), bootstrap=bootstrap):
+        raise BuildInputError(BESTTIME_KEY_PAIR_INCOMPLETE)
     budget = CreditBudget(run_limit(environ) if venues else 1)
     forecast_cost, query_cost = 1, 1
     if venues:
@@ -299,7 +339,9 @@ def build_busyness(
     directory = cache / "busy_besttime"
     payload = json.dumps(manifest, sort_keys=True)
     assert_clean(
-        environ, {"body": body.decode(), "manifest": payload, "cache_name": digest}
+        environ,
+        {"body": body.decode(), "manifest": payload, "cache_name": digest},
+        ordinary_nonempty=bool(venues),
     )
     commit_pair(directory, digest, "jsonl", body, receipt)
     partial = directory / ".manifest.json.partial"

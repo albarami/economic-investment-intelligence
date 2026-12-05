@@ -110,6 +110,14 @@ def test_every_admitted_registry_slot_reaches_assembly_whatever_terms(
         "gis_property_singles",
         {"tables": state.tables, "source_tables": state.source_tables},
     )
+    # Supply a complete invented hold for the keyless BestTime audit.
+    besttime = next(
+        row for row in rows if row.kind == "besttime" and not row.skip_reason
+    )
+    table = write_cached(tmp_path, besttime, b"", extension="jsonl", select=False)
+    (tmp_path / besttime.key / "manifest.json").write_text(
+        json.dumps({"table": "pub_venue_busyness", "table_sha256": table.stem}) + "\n"
+    )
     outputs.update(state.final_audit())
     bound_files(tmp_path, outputs)
     stored = read_object(tmp_path, "assembly/gis_property_singles.json")

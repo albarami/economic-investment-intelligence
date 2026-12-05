@@ -8217,3 +8217,52 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - CORRECTION: the allow-list adds only `www.qatar-tribune.com`. The parent and sibling `url` and `landing_url`, and the sibling `fetch_host`, are the www address. The sibling key is the SHA-256 of that url, `ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf`. The retired key `ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d` is not registered. This candidate does not fetch the live page and does not read a cache.
 - OWNER: lead, for review of this candidate.
 - REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.
+
+## OI-485 — Ordinary BestTime keyless absence and one-key closed failure
+
+- TYPE: recorded behaviour of S2-BUSYFIX.b1 (S2-T16, ruling L-3949 item 2), 2026-12-05.
+- OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys stay on the captured base digests. Bootstrap and an empty venue list keep the previous path. The caveat is the row's existing `relative_busyness_not_people`.
+- OWNER: lead 1.
+- NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.
+
+## OI-486 — BestTime keyless absence and one-key refusal after F1 to F4
+
+- TYPE: recorded behaviour of S2-BUSYFIX.b2 (S2-T16, rulings L-3988 item 2 and L-3989 item 2), 2026-12-05.
+- OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key, including a value that is only a single space, records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys keep the deferred venue read and the captured base digests. A held manifest, receipt or table is verified or refused, and is not labelled absent. Bootstrap and an empty venue list keep the previous path.
+- OWNER: lead 1.
+- NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.
+
+
+## S2-BUSYFIX.b3 — append-only corrections to OI-486 — 2026-12-05
+
+Owner: lead 1. Scope: S2-T16, counted findings R1–R6, supplied rulings L-3988 item 2, L-4002 and L-4003. The original OI-486 text is retained. The b3 code invalidates failed retained-hold metadata before completeness, binds invented inputs with zero-call checks, independently proves verifier refusals, restores the original two test functions/five-argument dispatch, excludes skipped entries from the new early key decision, and restores raw blank scans outside the ordinary nonempty path. Final-byte red/plant/cmp receipts are in PROGRESS.md and `.overnight/OUT/`.
+
+Append-only corrections to b2 exhibits and ledgers (R1–R6 and non-blocking reader notes):
+
+- E2:3: credential_bytes is defined in custodian/src/eii_custodian/publicdata/busyness/keys.py and called by custodian/src/eii_custodian/publicdata/busyness/security.py::assert_clean. The earlier attribution to security.py as the defining module is corrected here.
+- E1:12,48 and the b2 PROGRESS coverage-only wording: custodian/tests/test_publicdata_besttime_keys.py::test_keyless_audit_does_not_label_held_evidence_absent[manifest] is reported as already green on the b1 candidate in the b2 PROGRESS row. custodian/tests/test_publicdata_besttime_keys.py::test_keyless_assembly_does_not_call_held_evidence_unmeasured[manifest] is reported as behaviour-changing, red on the b1 candidate before b2's fix. Those historical run identities are unverified here: the contemporaneous run logs and matching test-file bytes are not in this packet. These are distinct tests; neither is relabelled using a current test hash. Current b3 hashes establish only this round's executed bytes.
+- E1:40: protected paths were not "none". Guards/eligibility/verification/scan decisions are in custodian/src/eii_custodian/publicdata/assembly_reports.py, assembly_adapters.py, fetch/build.py, busyness/build.py, busyness/keys.py and busyness/security.py. Expected-input fixtures and original-test restoration are in custodian/tests/test_publicdata_besttime_keys.py and test_publicdata_besttime_build.py. Append-only evidence and limits are in PROGRESS.md and OPEN_ITEMS.md. B3 digest literals, every pin and sources.yaml are unchanged; the real venue list, request file, crosswalk and lead-shell keyed script are unchanged.
+
+The original OI-486 and b2 PROGRESS text remains intact. R1 corrects the claim that a failed hold verification always refuses: it must also invalidate earlier in-memory receipt/output metadata. R5 corrects the fetch eligibility claim: an excluded BestTime row bypasses the new early missing-key read, retaining the existing deferred path. R6 corrects the claim that empty/bootstrap scan behaviour was unchanged in b2: single-space filtering had escaped the authorized ordinary nonempty decision, and b3 restores the raw default. R2 binds every exercised integration venue read to invented fixtures, R3 separately proves the table-name guard and other verifier refusals, and R4 restores the two base test functions and the five-argument production dispatch.
+
+Limits: real acquisition, credits, the real cache, live/keyed execution and the two counted independent reader approvals remain lead-owned and outside this builder job. No task box is changed and no merge or renewed acquisition is authorized here. The supplied brief/ruling extracts are the authority for the scoped work; standalone historical reader exhibits and the standalone advisor note are not present, and no unavailable historical identity is claimed verified.
+
+## S2-BUSYFIX.b3 — BLOCKED: R1 and unchanged terms-boundary fixture conflict
+
+- Owner: lead 1. The unchanged `custodian/tests/test_assembly_terms_boundary.py::test_every_admitted_registry_slot_reaches_assembly_whatever_terms` assertion at line 122 requires `busy_besttime` in use with receipt/output metadata alone. R1 requires refusal when that held evidence does not verify. Its twenty terms variants pass with only the exact b2 gather_audit substituted (module-control run); a candidate variant fails at the required all-admitted equality, missing BestTime. The broad consumer run's complete result is recorded in PROGRESS.md when finished. No inherited-failure exemption is claimed.
+- Needed: allow the named test's fixture to supply a valid invented retained hold before final_audit, preserving all assertions and pins. The separate unapplied proposal is `.overnight/OUT/S2-BUSYFIX.b3-unblock-proposal.patch`; the test and production guards remain unchanged by that proposal. This scope decision is necessary before accepting the candidate. No merge, renewed acquisition, credit spend or keyed/live run follows this blocked return.
+
+Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (exit 0); additional consumers 3373 passed and 20 failed (exit 1), all at the same unchanged terms-boundary assertion and missing BestTime credit. This is a new acceptance conflict, not an inherited exception or random failure. Ruff, format and mypy passed after the recorded test-only lint correction. Git staging was refused (exit 128, read-only metadata); patch fallback applies and is not the blocker. No task box closes. Documentation check result follows in PROGRESS.md.
+
+## S2-BUSYFIX.b3 — the BLOCKED entry resolved — 2026-12-05
+
+- Owner: lead 1. The lead admitted the builder's own fixture proposal to scope (ruling L-4004): it adds an invented BestTime table and manifest to the fixture of `custodian/tests/test_assembly_terms_boundary.py::test_every_admitted_registry_slot_reaches_assembly_whatever_terms` before `final_audit`, and removes or loosens no assertion, guard, pin or baseline. R1 stays as built.
+- The lead materialized the proposal on candidate `0a0350632f29515b2d026299bb4c122420a07117` with no lead-authored code. Two counted readers outside the builder families approved that exact commit: S2-BUSYFIX.b3.rv1g (Google, Droid `gemini-3.1-pro-preview`) and S2-BUSYFIX.b3.rv2m (MiniMax, Droid `minimax-m3`), with no blocking and no non-blocking finding.
+- The open items OI-481 and OI-482 of this task were renumbered OI-485 and OI-486 when the branch moved onto main, because main already holds OI-481 to OI-484 (records-only forced difference; PROGRESS rows keep their original wording, and the correction row of 2026-12-05 maps the numbers).
+
+## OI-487 — TRAIN-S2-81 confirmation note N1: pin the refusal reason of one planted-register test
+
+- TYPE: non-blocking reader note of TRAIN-S2-81.cf2 (N1), recorded after the merge of train S2-81, 2026-12-05.
+- OBSERVED: `custodian/tests/test_registry_terms_record.py::test_planted_incomplete_register_file_reading_is_detected` accepts any `AssertionError` or `RegistryError` without pinning the refusal reason. The reader traced the current reason statically and did not fail the confirmation on it.
+- OWNER: lead 1.
+- NEEDED: pin the expected refusal reason in that test in a background round; no code change in this records round. NEEDED BY: after go-live (owner, 09:32 on 2026-12-05: anything not needed by S2 moves after go-live).

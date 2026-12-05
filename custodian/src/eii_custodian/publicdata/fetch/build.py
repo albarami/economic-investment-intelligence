@@ -720,6 +720,56 @@ def _seeded_assembly(
     return BuildOutcome(tuple(build.lines), None)
 
 
+def _refuse_busyness(
+    entry: Entry,
+    environ: Mapping[str, str] | None,
+    exc: BaseException,
+    lines: list[str],
+) -> FetchFailure:
+    """Record one busyness refusal. A trusted detail is the check itself."""
+    from eii_custodian.publicdata.busyness.build import BuildInputError
+    from eii_custodian.publicdata.busyness.parse import FORECAST_URL, QUERY_URL
+    from eii_custodian.publicdata.busyness.review import ReviewError
+    from eii_custodian.publicdata.busyness.security import assert_clean
+
+    detail = str(exc)
+    trusted = isinstance(exc, (BuildInputError, ReviewError))
+    # Only static schema/variable tokens cross into the build log.
+    tokens = (
+        "BESTTIME_API_KEY_PRIVATE",
+        "BESTTIME_API_KEY_PUBLIC",
+        "EII_BESTTIME_RUN_CREDIT_LIMIT",
+        "forecast_credits",
+        "query_credits",
+        "source_page",
+        "read_on",
+        "terms_words",
+    )
+    check = next(
+        (token for token in tokens if token in detail),
+        "busyness_build_failed",
+    )
+    if trusted:
+        try:
+            assert_clean(environ if environ is not None else {}, detail)
+            check = detail
+        except ValueError:
+            check = "secret_in_input"
+    endpoint = QUERY_URL if QUERY_URL in detail else FORECAST_URL
+    failure = FetchFailure(
+        1,
+        "busy_besttime",
+        endpoint,
+        check,
+        "valid build inputs and answer",
+        "refused",
+    )
+    lines.append(
+        fail_line(entry.key, endpoint, check, failure.expected, failure.observed)
+    )
+    return failure
+
+
 def run_build(
     entries: tuple[Entry, ...] | list[Entry],
     transport: Transport,
@@ -814,6 +864,7 @@ def run_build(
     reused_times: dict[str, str] = {}
     lines: list[str] = _run.fetch_lines if _run is not None else []
     pending: list[Entry] = []
+    ordinary_nonempty = False
     terms: list[dict[str, object]] = []
     terms_attempts: list[dict[str, object]] = []
     benchmark_obstacles: list[dict[str, object]] = []
@@ -1151,6 +1202,38 @@ def run_build(
                 break
             continue
         if entry.kind == "besttime":
+            from eii_custodian.publicdata.busyness.build import BuildInputError
+            from eii_custodian.publicdata.busyness.keys import (
+                BESTTIME_KEY_PAIR_INCOMPLETE,
+                BESTTIME_KEYS_ABSENT,
+                both_keys_present,
+                ordinary_key_pair_incomplete,
+                ordinary_keyless_absence,
+            )
+
+            mapping = environ if environ is not None else {}
+            # Both keys keep the base order: venues are read in the later pass.
+            if not entry.skip_reason and not both_keys_present(mapping):
+                from eii_custodian.publicdata.busyness.review import (
+                    VENUE_FILE,
+                    load_venues,
+                )
+
+                try:
+                    venue_count = len(load_venues(_review_dir() / VENUE_FILE))
+                    ordinary_nonempty = venue_count > 0
+                except (ValueError, OSError) as exc:
+                    failure = _refuse_busyness(entry, environ, exc, lines)
+                    break
+                if ordinary_keyless_absence(mapping, venue_count):
+                    lines.append(skip_line(entry.key, BESTTIME_KEYS_ABSENT))
+                    continue
+                if ordinary_key_pair_incomplete(mapping, venue_count):
+                    try:
+                        raise BuildInputError(BESTTIME_KEY_PAIR_INCOMPLETE)
+                    except BuildInputError as exc:
+                        failure = _refuse_busyness(entry, environ, exc, lines)
+                        break
             pending.append(entry)
             continue
         if entry.skip_reason:
@@ -1479,7 +1562,11 @@ def run_build(
             _archive_investment_attempts(
                 entries, investment_attempts, cache, clock, lines
             )
-        assert_clean(environ if environ is not None else {}, lines)
+        assert_clean(
+            environ if environ is not None else {},
+            lines,
+            ordinary_nonempty=ordinary_nonempty,
+        )
         _write_log(cache, lines, terms, terms_attempts)
         return BuildOutcome(
             tuple(lines),
@@ -1636,19 +1723,11 @@ def run_build(
                 )
             )
     if failure is None:
-        from eii_custodian.publicdata.busyness.build import (
-            BuildInputError,
-            build_busyness,
-        )
-        from eii_custodian.publicdata.busyness.parse import FORECAST_URL, QUERY_URL
-        from eii_custodian.publicdata.busyness.review import ReviewError
-        from eii_custodian.publicdata.busyness.security import assert_clean
+        import eii_custodian.publicdata.busyness.build as busy_build
 
         for entry in pending:
-            detail = ""
-            trusted = False
             try:
-                digest = build_busyness(
+                digest = busy_build.build_busyness(
                     entry,
                     transport,
                     cache,
@@ -1656,49 +1735,16 @@ def run_build(
                     environ if environ is not None else {},
                 )
             except (ValueError, OSError) as exc:
-                detail = str(exc)
-                trusted = isinstance(exc, (BuildInputError, ReviewError))
-            if detail:
-                # Only static schema/variable tokens cross into the build log.
-                tokens = (
-                    "BESTTIME_API_KEY_PRIVATE",
-                    "BESTTIME_API_KEY_PUBLIC",
-                    "EII_BESTTIME_RUN_CREDIT_LIMIT",
-                    "forecast_credits",
-                    "query_credits",
-                    "source_page",
-                    "read_on",
-                    "terms_words",
-                )
-                check = next(
-                    (token for token in tokens if token in detail),
-                    "busyness_build_failed",
-                )
-                if trusted:
-                    try:
-                        assert_clean(environ if environ is not None else {}, detail)
-                        check = detail
-                    except ValueError:
-                        check = "secret_in_input"
-                endpoint = QUERY_URL if QUERY_URL in detail else FORECAST_URL
-                failure = FetchFailure(
-                    1,
-                    "busy_besttime",
-                    endpoint,
-                    check,
-                    "valid build inputs and answer",
-                    "refused",
-                )
-                lines.append(
-                    fail_line(
-                        entry.key, endpoint, check, failure.expected, failure.observed
-                    )
-                )
+                failure = _refuse_busyness(entry, environ, exc, lines)
                 break
             lines.append(pass_line(entry.key, digest, "besttime.app"))
     from eii_custodian.publicdata.busyness.security import assert_clean
 
-    assert_clean(environ if environ is not None else {}, lines)
+    assert_clean(
+        environ if environ is not None else {},
+        lines,
+        ordinary_nonempty=ordinary_nonempty,
+    )
     _write_log(
         cache, lines, terms if failure is None else previous_terms, terms_attempts
     )

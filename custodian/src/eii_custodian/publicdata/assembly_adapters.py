@@ -1134,20 +1134,52 @@ class Production:
         return self.record("trade_reconciliation", {"state": "built", "sha256": digest})
 
     def busyness(self) -> dict[str, str]:
-        from .busyness.build import build_busyness
+        from .busyness.build import build_busyness, verified_besttime_hold
+        from .busyness.keys import (
+            BESTTIME_ABSENCE_COVERAGE,
+            both_keys_present,
+            ordinary_keyless_absence,
+            retained_evidence_kinds,
+        )
         from .busyness.security import assert_clean
 
+        eligible = [
+            entry
+            for entry in self.entries
+            if entry.kind == "besttime" and not entry.skip_reason
+        ]
+        keyless = False
+        venue_count = 0
+        if eligible and not both_keys_present(self.environ):
+            from .busyness.review import VENUE_FILE, load_venues
+
+            venue_count = len(load_venues(self.review / VENUE_FILE))
+            keyless = ordinary_keyless_absence(self.environ, venue_count)
         results = {}
-        for entry in self.entries:
-            if entry.kind == "besttime" and not entry.skip_reason:
-                results[entry.key] = build_busyness(
-                    entry,
-                    self.transport,
-                    self.cache,
-                    self.clock,
-                    self.environ,
-                    self.review,
-                )
+        skipped = False
+        for entry in eligible:
+            kinds = retained_evidence_kinds(
+                local(self.cache, entry.key),
+                memory_receipt=entry.key in self.receipts,
+                memory_table=bool(self.source_tables.get(entry.key)),
+            )
+            if keyless and kinds:
+                held = verified_besttime_hold(self.cache, entry.key)
+                if held is None:
+                    raise AssemblyError("assembly_output_invalid")
+                results[entry.key] = held[0]
+                continue
+            if keyless:
+                skipped = True
+                continue
+            results[entry.key] = build_busyness(
+                entry,
+                self.transport,
+                self.cache,
+                self.clock,
+                self.environ,
+                self.review,
+            )
         tables = {}
         from .fetch.receipts import sha256_hex
 
@@ -1172,8 +1204,11 @@ class Production:
             self.files[snapshot.path.relative_to(self.cache).as_posix()] = (
                 snapshot.sha256
             )
-        assert_clean(self.environ, self.lines)
-        return self.record("busyness", {"manifests": results, "tables": tables})
+        assert_clean(self.environ, self.lines, ordinary_nonempty=venue_count > 0)
+        recorded = {"manifests": results, "tables": tables}
+        if skipped:
+            recorded["coverage"] = BESTTIME_ABSENCE_COVERAGE
+        return self.record("busyness", recorded)
 
     def method_pins(self) -> dict[str, str]:
         from .assembly_method_pins import (
