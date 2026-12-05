@@ -9,6 +9,8 @@ from urllib.parse import SplitResult, parse_qsl, urlencode, urlsplit
 ALLOWED_HOSTS = frozenset(
     {
         "qatar-tribune.com",
+        # S2-T27: 301 from the bare qatar-tribune.com host to this host.
+        "www.qatar-tribune.com",
         "qna.org.qa",
         "ropenspain.github.io",
         "s.thepeninsula.qa",

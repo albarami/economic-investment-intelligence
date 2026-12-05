@@ -822,7 +822,7 @@ Retrieved 2026-11-11 unless stated. "Research note" means the point is an infere
 - [S21] Lenormand, Bassolas and Ramasco, systematic comparison of trip distribution laws, https://arxiv.org/abs/1506.04889; Simini et al., radiation model, https://arxiv.org/abs/1111.0586.
 - [S22] The Peninsula, flexible working system for the government sector, 4 Sep 2024, https://thepeninsulaqatar.com/article/04/09/2024/cgb-announces-flexible-remote-work-system-for-qatar-government-sector.
 - [S23] The Peninsula, services exempted from closure during Friday prayers, 17 Aug 2025, https://thepeninsulaqatar.com/article/17/08/2025/over-10-services-in-qatar-exempted-from-closure-during-friday-prayers-gazette.
-- [S24] Qatar Tribune, metro and tram service hours from 1 January, https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1.
+- [S24] Qatar Tribune, metro and tram service hours from 1 January, https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1.
 - [S25] The Peninsula, regulated outdoor summer working hours from 1 June, 31 May 2026, https://www.thepeninsulaqatar.com/article/31/05/2026/regulated-outdoor-summer-working-hours-come-into-force-on-june-1-in-qatar.
 - [S26] The Peninsula, restriction on trucks and large buses within Doha, 1 Jun 2024, https://thepeninsulaqatar.com/article/01/06/2024/restriction-on-movement-of-trucks-and-large-buses-within-doha:-traffic-department.
 - [S27] Qatar News Agency, reduced public-sector hours during Ramadan, 16 Feb 2026, https://qna.org.qa/en/News-Area/News/2026-2/16/qatar-sets-reduced-working-hours-for-public-sector-during-ramadan.
