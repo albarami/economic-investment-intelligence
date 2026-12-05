@@ -12,7 +12,7 @@ import unittest
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 
@@ -538,6 +538,8 @@ class SourceGuardSelectionTests(unittest.TestCase):
             ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "3"),
             ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "4"),
             ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "5"),
+            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "6"),
+            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "7"),
         ):
             return
         offenders = [option for option in args if option.startswith("-")]
@@ -610,7 +612,7 @@ class SourceGuardSelectionTests(unittest.TestCase):
         )
 
     def test_only_exact_custodian_partition_options_accepted(self) -> None:
-        for value in ("1", "2", "3", "4", "5"):
+        for value in ("1", "2", "3", "4", "5", "6", "7"):
             self._assert_no_selection_options(
                 "python-custodian-" + value,
                 (
@@ -625,7 +627,7 @@ class SourceGuardSelectionTests(unittest.TestCase):
         for args in (
             ("core/tests", "--co"),
             ("core/tests", "-p", "some_plugin"),
-            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "6"),
+            ("custodian/tests", "-p", "pytest_custodian_part", "--custodian-part", "8"),
             ("core/tests", "-x"),
             ("core/tests", "--maxfail=1"),
             ("core/tests", "-c", "alternate.toml"),
@@ -741,7 +743,13 @@ class SourceGuardSelectionTests(unittest.TestCase):
             collected.update(line.strip() for line in result.stdout.splitlines())
         # The union of the named custodian parts counts as the ordinary suite.
         self.assertTrue(guards <= collected)
-        self._assert_parts_collect_guards(suites, guards, part.module_part)
+        # N5: one validated snapshot for this whole oracle operation.
+        assigned = part.load_custodian_modules()
+
+        def oracle(path: str) -> int:
+            return cast(int, part.custodian_part(path, assigned))
+
+        self._assert_parts_collect_guards(suites, guards, oracle)
         # An invented listed node outside the ordinary suites must fail membership.
         with self.assertRaises(AssertionError):
             self.assertTrue(
@@ -778,7 +786,7 @@ class SourceGuardSelectionTests(unittest.TestCase):
             "no source-text guard lives under a part-split suite; the planted "
             "neither-part case needs one",
         )
-        dropped = part.module_part(split_guards[0].split("::", 1)[0])
+        dropped = oracle(split_guards[0].split("::", 1)[0])
         without_the_part = tuple(
             suite
             for suite in suites
@@ -789,6 +797,4 @@ class SourceGuardSelectionTests(unittest.TestCase):
             )
         )
         with self.assertRaises(AssertionError):
-            self._assert_parts_collect_guards(
-                without_the_part, guards, part.module_part
-            )
+            self._assert_parts_collect_guards(without_the_part, guards, oracle)

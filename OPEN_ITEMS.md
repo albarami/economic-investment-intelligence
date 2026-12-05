@@ -8056,6 +8056,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - PO-S2-P55-01 — 2026-12-04, round 2. ALL CLAUSES MET OR NOT VALID. The two clauses that had no row of their own are met on this commit, and no existing row's state changes. The map is `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
 - E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
 - E20 line on what `place_points.json` holds — 2026-12-04, round 2. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading, agreeing with the existing row. The classification is in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
+- S2L2-T10MAP.rv2 wording point — 2026-12-05. Non-blocking, recorded from the reader's finding on train S2-71. In `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**, the opening sentence "Two clauses had no row of their own" understates the section's count: three rows are marked `new`, two for PO-S2-P55-01 and one for the S2-T07 bank-credit replay / S2-P59. Read it as "Three clauses had no row of their own: two for PO-S2-P55-01 and one for S2-T07 bank-credit replay / S2-P59; they are marked `new`." The per-identity counts and results are unaffected. The ledger stays as written, and this line holds nothing open.
 
 ## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
 
@@ -8163,3 +8164,38 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OWNER: lead 1.
 - OBSERVED: `captured_metadata` in `custodian/src/eii_custodian/publicdata/benchmarks/fetch.py` holds the narrowing `assert pin is not None`; its wrapper is used only with a pin, so readers S2L2-T29N19.r12 and S2L2-T29N19.r15 graded it non-blocking.
 - NEEDED: replace the narrowing assert with the closed-refusal convention in a background round after S2-T29 box 19 merges; no code change in this round. Source: readers S2L2-T29N19.r12 and S2L2-T29N19.r15; L-3868 item 1.
+
+## OI-481 — ASSUMPTION: S2-T26 chosen benchmark series
+
+- TYPE: ASSUMPTION, recorded under rule 46. No task or decision names indicator codes; the lead chose them. The selection is the exhibit `T26WDIR-series-selection.md`, section "2. The selection".
+- RULE: the minimal set each named first consumer needs (S7-T12, S7-T25, S7-T08). No series is listed without a consumer. A later consumer that needs another series reopens this selection under its own review.
+- OBSERVED: country Qatar only (`QAT`), annual, totals only. The selection table, with a code marked publisher-stated only where a publisher file gives it, and unread otherwise:
+
+| Source | Series | Code | Consumer and need | Period rule |
+|---|---|---|---|---|
+| `wb_wdi` | GDP, current US$ | `NY.GDP.MKTP.CD` (publisher-stated in `WDISeries.csv` of the export read on 2026-12-04) | S7-T12: market size in the national profile, with source year | Past periods only; per-value status unpublished (gap G1 of the first read) |
+| `wb_wdi` | GDP per capita, current US$ | `NY.GDP.PCAP.CD` (publisher-stated, same file) | S7-T12: income level in the national profile, comparable across countries | Same |
+| `wb_wdi` | New business density (new registrations per 1,000 people ages 15-64) | `IC.BUS.NDNS.ZS` (publisher-stated, same file) | S7-T25: the only starting-a-business series in this WDI release with Qatar values (2006 to 2018) | Same |
+| `unctad_fdi` | Foreign direct investment, inward flows, US dollars at current prices | dataset `US.FdiFlowsStock`; measure code unread | S7-T12: national FDI flow context, kept apart from announced projects | Historical only; any estimate flag is read at the UNCTAD first read |
+| `imf_weo` | Real GDP growth, constant prices, annual percent change | unread; lead to check `NGDP_RPCH` | S7-T12: historical WEO macroeconomic trend context | Historical only: periods up to the publisher's own per-country, per-series estimates boundary; every projected period excluded and never shown as a forecast. The boundary field is unread |
+| `imf_weo` | Inflation, average consumer prices, annual percent change | unread; lead to check `PCPIPCH` | S7-T12: historical WEO price context | Same |
+| `ilostat_qat` | Unemployment rate, total, ages 15 and above | unread; lead to check an `UNE_..._RT` indicator with total sex and 15+ age classes | S7-T08: national labour context, only if confirmed | Historical only: the Qatar table of contents runs to 2030, past its own update date of 30/11/2026, so modelled or projected years exist and must be excluded by a publisher flag read at first read; none is inferred |
+| `ilostat_qat` | Labour force participation rate, total, ages 15 and above | unread; lead to check an `EAP_..._RT` indicator with total sex and 15+ age classes | S7-T08: national labour context, only if confirmed | Same |
+
+The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.TOTL.ZG` stay out while IMF WEO is the macro source. If WEO cannot be read, the selection reopens under its own review, and it is never swapped in silence.
+- OWNER: lead 1.
+- NEEDED: both gate readers are asked to read this assumption. A later consumer reopens the selection under its own review. NEEDED BY: the slice S2 gate.
+
+## OI-482 — S7-T25 starting-a-business data for Qatar
+
+- TYPE: OPEN — fact for the owner, recorded 2026-12-05 (S2-T26WDI.b1). This is a fact about the publisher's data, not a value cut.
+- OBSERVED: in the WDI release read on 2026-12-04, only `IC.BUS.NDNS.ZS` carries Qatar values, for 2006 to 2018. The former registration series `IC.REG.*` are absent (gap G5). The B-READY Business Entry series hold no Qatar value (gap G6). S7-T25's own criterion already returns `NO_DATA` with its reason for a benchmark that is not read. Nothing in S2 changes.
+- OWNER: the owner, to see. Lead 1 keeps the task.
+- NEEDED: no change in slice S2. S7-T25 stays on its own criterion. NEEDED BY: the slice S2 gate.
+
+## OI-483 — S2-T26 WDI policy completion
+
+- TYPE: OPEN — the `wb_wdi` policy stays unconfirmed, recorded 2026-12-05 (S2-T26WDI.b1).
+- OBSERVED: K1, the pair `page` and `page_sha256`, is the one open field pair. The dataset page changes on every render, its host is outside the fetch allow-list, and the registry landing address answers a browser challenge. Choosing a page, and any allow-list change, is a separate lead decision. K2 to K5 are written in this round. K2 is the observed precision, not a publisher statement: fixed-point cells reach 21 digits, 20 after the point, and the exact fixed-point form of exponent cells reaches 34 digits, 33 after the point; negative cells occur, and some cells are written as a mantissa, then E, a sign and exponent digits. K3 is the release-note label "WDI Update: November 2026", with catalog version 132, "Metadata last updated on Nov 18, 2026" and the CSV row "Last Updated: Nov 16, 2026" recorded beside it and not reconciled. K4 is `access: visitor`, the lead's ASSUMPTION. It rests on two publisher sentences: "This dataset is classified as Public under the Access to Information Classification Policy. Users inside and outside the Bank can access this dataset." and "The World Bank provides you with access to the Datasets free of charge subject to the terms of this agreement". No publisher sentence read says that no sign-in is needed. K5 is CC BY 4.0 with the publisher's additional mandatory dispute terms (non-binding mediation, then arbitration under UNCITRAL rules) and the attribution form "You agree to provide attribution to The World Bank and its data providers in the following format: The World Bank: Dataset name: Data source (if known)." The publisher unit of `IC.BUS.NDNS.ZS` conflicts with its name: the name says per 1,000 people ages 15-64 and the unit reads "Share (proportion) [SHARE]"; both are kept, and nothing is chosen or converted. Two lead labels in the policy are not publisher words: `dimension_key` `total` and `scale` `as_published`.
+- OWNER: lead 1.
+- NEEDED: after K1, the registry `columns`, row bounds and period first and last for `wb_wdi`; the lift of `benchmark_metadata_unconfirmed`; an ordinary build-public receipt; and the lead's real-export measurement of time and memory for the full-cell check. NEEDED BY: the slice S2 gate.

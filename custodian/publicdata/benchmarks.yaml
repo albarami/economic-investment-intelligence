@@ -1,7 +1,422 @@
-# Technical mappings only. No publisher fact or live address has been verified.
+# Technical mappings. wb_wdi holds the facts of the 2026-12-04 lead first read and the 2026-12-05 confirmation read. The dataset page is the publisher's November 2026 release note with its body hash. confirmed stays false.
 wb_wdi:
   source_id: wb_wdi
   confirmed: false
+  publisher: "World Bank"
+  page: "https://datatopics.worldbank.org/world-development-indicators/release-note/nov-2026.html"
+  page_sha256: "c1fdaf1f8c94f15433a249b18ed4afc8b1fbfd03319b969a163ab40c048eb90b"
+  licence_words: "Unless specifically labeled otherwise, these Datasets are provided to you under a Creative Commons Attribution 4.0 International License (CC BY 4.0), with the additional terms below."
+  format: csv
+  byte_order_mark: true
+  country: QAT
+  indicators: ["NY.GDP.MKTP.CD", "NY.GDP.PCAP.CD", "IC.BUS.NDNS.ZS"]
+  dimensions: ["total"]
+  units: ["current US$", "Share (proportion) [SHARE]"]
+  statuses: ["unclassified"]
+  periods: ["1960", "1961", "1962", "1963", "1964", "1965", "1966", "1967", "1968", "1969", "1970", "1971", "1972", "1973", "1974", "1975", "1976", "1977", "1978", "1979", "1980", "1981", "1982", "1983", "1984", "1985", "1986", "1987", "1988", "1989", "1990", "1991", "1992", "1993", "1994", "1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025"]
+  period_columns: ["1960", "1961", "1962", "1963", "1964", "1965", "1966", "1967", "1968", "1969", "1970", "1971", "1972", "1973", "1974", "1975", "1976", "1977", "1978", "1979", "1980", "1981", "1982", "1983", "1984", "1985", "1986", "1987", "1988", "1989", "1990", "1991", "1992", "1993", "1994", "1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004", "2005", "2006", "2007", "2008", "2009", "2010", "2011", "2012", "2013", "2014", "2015", "2016", "2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025"]
+  missing: [""]
+  bytes: [282495540, 282495540]
+  raw_rows: [26_298_888, 26_298_888]
+  selected_rows: [198, 198]
+  bound_origin: "The export file WDI_CSV_2026_11_11.zip, SHA-256 dba33648d6f453a635b076a62b91db5939f5e640c8dcfeabd094219210533100, read on 2026-12-04, has a byte size equal to the catalog's distribution size; the member and record counts are observations of that read because the publisher states none (gap G4), and the raw rows are records times the 66 year columns."
+  members:
+    - ["WDICSV.csv", 199054065, 199054065, 398468, 398468]
+    - ["WDISeries.csv", 5961314, 5961314, 1498, 1498]
+    - ["WDICountry.csv", 157319, 157319, 265, 265]
+    - ["WDIcountry-series.csv", 1362729, 1362729, 7940, 7940]
+    - ["WDIfootnote.csv", 75_901_357, 75_901_357, 850060, 850060]
+    - ["WDIseries-time.csv", 14895, 14895, 146, 146]
+  member_columns:
+    -
+      - "WDICSV.csv"
+      -
+        - "Country Name"
+        - "Country Code"
+        - "Indicator Name"
+        - "Indicator Code"
+        - "1960"
+        - "1961"
+        - "1962"
+        - "1963"
+        - "1964"
+        - "1965"
+        - "1966"
+        - "1967"
+        - "1968"
+        - "1969"
+        - "1970"
+        - "1971"
+        - "1972"
+        - "1973"
+        - "1974"
+        - "1975"
+        - "1976"
+        - "1977"
+        - "1978"
+        - "1979"
+        - "1980"
+        - "1981"
+        - "1982"
+        - "1983"
+        - "1984"
+        - "1985"
+        - "1986"
+        - "1987"
+        - "1988"
+        - "1989"
+        - "1990"
+        - "1991"
+        - "1992"
+        - "1993"
+        - "1994"
+        - "1995"
+        - "1996"
+        - "1997"
+        - "1998"
+        - "1999"
+        - "2000"
+        - "2001"
+        - "2002"
+        - "2003"
+        - "2004"
+        - "2005"
+        - "2006"
+        - "2007"
+        - "2008"
+        - "2009"
+        - "2010"
+        - "2011"
+        - "2012"
+        - "2013"
+        - "2014"
+        - "2015"
+        - "2016"
+        - "2017"
+        - "2018"
+        - "2019"
+        - "2020"
+        - "2021"
+        - "2022"
+        - "2023"
+        - "2024"
+        - "2025"
+    -
+      - "WDISeries.csv"
+      -
+        - "Series Code"
+        - "Topic"
+        - "Indicator Name"
+        - "Short definition"
+        - "Long definition"
+        - "Unit of measure"
+        - "Periodicity"
+        - "Base Period"
+        - "Other notes"
+        - "Aggregation method"
+        - "Limitations and exceptions"
+        - "Notes from original source"
+        - "General comments"
+        - "Source"
+        - "Statistical concept and methodology"
+        - "Development relevance"
+        - "Related source links"
+        - "Other web links"
+        - "Related indicators"
+        - "License Type"
+    -
+      - "WDICountry.csv"
+      -
+        - "Country Code"
+        - "Short Name"
+        - "Table Name"
+        - "Long Name"
+        - "2-alpha code"
+        - "Currency Unit"
+        - "Special Notes"
+        - "Region"
+        - "Income Group"
+        - "WB-2 code"
+        - "National accounts base year"
+        - "National accounts reference year"
+        - "SNA price valuation"
+        - "Lending category"
+        - "Other groups"
+        - "System of National Accounts"
+        - "Alternative conversion factor"
+        - "PPP survey year"
+        - "Balance of Payments Manual in use"
+        - "External debt Reporting status"
+        - "System of trade"
+        - "Government Accounting concept"
+        - "IMF data dissemination standard"
+        - "Latest population census"
+        - "Latest household survey"
+        - "Source of most recent Income and expenditure data"
+        - "Vital registration complete"
+        - "Latest agricultural census"
+        - "Latest industrial data"
+        - "Latest trade data"
+        - "Latest water withdrawal data"
+    -
+      - "WDIcountry-series.csv"
+      -
+        - "CountryCode"
+        - "SeriesCode"
+        - "DESCRIPTION"
+    -
+      - "WDIfootnote.csv"
+      -
+        - "CountryCode"
+        - "SeriesCode"
+        - "Year"
+        - "DESCRIPTION"
+    -
+      - "WDIseries-time.csv"
+      -
+        - "SeriesCode"
+        - "Year"
+        - "DESCRIPTION"
+  data_member: WDICSV.csv
+  reshape_keys: ["year_column", "year_cell"]
+  native_columns: ["Country Code", "Indicator Code", "year_column", "year_cell"]
+  column_map:
+    country_code: "Country Code"
+    indicator_code: "Indicator Code"
+    period: year_column
+    value: year_cell
+  constants:
+    source_id: wb_wdi
+    dimension_key: total
+    frequency: Annual
+    currency: null
+    scale: as_published
+    price_basis: null
+    source_flags: ''
+    source_version: "WDI Update: November 2026"
+  status_map:
+    - ["NY.GDP.MKTP.CD", "1960", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1961", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1962", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1963", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1964", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1965", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1966", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1967", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1968", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1969", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1970", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1971", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1972", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1973", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1974", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1975", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1976", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1977", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1978", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1979", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1980", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1981", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1982", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1983", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1984", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1985", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1986", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1987", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1988", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1989", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1990", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1991", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1992", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1993", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1994", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1995", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1996", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1997", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1998", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "1999", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2000", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2001", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2002", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2003", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2004", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2005", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2006", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2007", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2008", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2009", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2010", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2011", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2012", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2013", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2014", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2015", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2016", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2017", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2018", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2019", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2020", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2021", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2022", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2023", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2024", "unclassified"]
+    - ["NY.GDP.MKTP.CD", "2025", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1960", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1961", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1962", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1963", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1964", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1965", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1966", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1967", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1968", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1969", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1970", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1971", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1972", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1973", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1974", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1975", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1976", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1977", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1978", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1979", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1980", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1981", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1982", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1983", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1984", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1985", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1986", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1987", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1988", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1989", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1990", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1991", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1992", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1993", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1994", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1995", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1996", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1997", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1998", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "1999", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2000", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2001", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2002", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2003", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2004", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2005", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2006", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2007", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2008", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2009", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2010", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2011", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2012", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2013", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2014", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2015", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2016", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2017", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2018", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2019", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2020", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2021", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2022", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2023", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2024", "unclassified"]
+    - ["NY.GDP.PCAP.CD", "2025", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1960", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1961", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1962", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1963", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1964", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1965", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1966", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1967", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1968", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1969", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1970", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1971", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1972", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1973", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1974", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1975", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1976", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1977", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1978", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1979", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1980", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1981", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1982", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1983", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1984", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1985", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1986", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1987", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1988", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1989", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1990", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1991", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1992", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1993", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1994", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1995", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1996", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1997", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1998", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "1999", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2000", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2001", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2002", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2003", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2004", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2005", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2006", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2007", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2008", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2009", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2010", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2011", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2012", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2013", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2014", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2015", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2016", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2017", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2018", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2019", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2020", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2021", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2022", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2023", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2024", "unclassified"]
+    - ["IC.BUS.NDNS.ZS", "2025", "unclassified"]
+  last_periods:
+    - ["QAT", "NY.GDP.MKTP.CD", "total", "unclassified", "2025"]
+    - ["QAT", "NY.GDP.PCAP.CD", "total", "unclassified", "2025"]
+    - ["QAT", "IC.BUS.NDNS.ZS", "total", "unclassified", "2025"]
+  series_member: WDISeries.csv
+  series_columns: ["Series Code", "Indicator Name", "Unit of measure", "Periodicity", "License Type"]
+  series_metadata:
+    - ["NY.GDP.MKTP.CD", "GDP (current US$)", "current US$", "Annual", "CC BY-4.0"]
+    - ["NY.GDP.PCAP.CD", "GDP per capita (current US$)", "current US$", "Annual", "CC BY-4.0"]
+    - ["IC.BUS.NDNS.ZS", "New business density (new registrations per 1,000 people ages 15-64)", "Share (proportion) [SHARE]", "Annual", "CC BY-4.0"]
+  note_keys:
+    - ["WDIfootnote.csv", "CountryCode", "SeriesCode"]
+    - ["WDIcountry-series.csv", "CountryCode", "SeriesCode"]
+    - ["WDIseries-time.csv", "", "SeriesCode"]
+  # The publisher's release note names the release of November 11, 2026; the catalog shows version 132, "Metadata last updated on Nov 18, 2026" and a CSV row "Last Updated: Nov 16, 2026"; these are recorded, not reconciled.
+  source_version: "WDI Update: November 2026"
+  # Observed in the 2026-12-04 export, not stated by the publisher; fixed-point cells reach 21 digits, 20 after the point; the exact fixed-point form of exponent cells reaches 34 digits, 33 after the point; negative cells occur.
+  total_digits: 34
+  fractional_digits: 33
+  signed: true
+  # A lead ASSUMPTION; the publisher classifies the dataset Public and gives access free of charge, and no publisher sentence read says that no sign-in is needed.
+  access: visitor
+  # The licence is CC BY 4.0 with the publisher's additional mandatory dispute terms (non-binding mediation, then arbitration under UNCITRAL rules).
+  attribution: "You agree to provide attribution to The World Bank and its data providers in the following format: The World Bank: Dataset name: Data source (if known)."
 unctad_fdi:
   source_id: unctad_fdi
   confirmed: false
