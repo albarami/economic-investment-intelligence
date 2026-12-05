@@ -60255,3 +60255,21 @@ S2-BUSYFIX.b3 documentation receipt: `python3 scripts/check_docs.py`, 2026-12-05
 | 2026-12-05 | Move onto main, records only | The chain `aed17bf9`, `b9ce2ca0`, `0a035063` was built on `49ed83038dec125e00f903542b0a6b4cb26b5f94` and moved onto main `5f7af960c7030be53212de2dead0b6947cd2245c` by cherry-pick. Main changed none of the nine code and test files of the chain, and each of them is byte-identical to `0a035063`. Forced differences, records only: tail-append conflicts in `PROGRESS.md` and `OPEN_ITEMS.md` resolved with main's text kept whole and each commit's added lines appended byte for byte; the chain's open items OI-481 and OI-482 renumbered OI-485 and OI-486 in `OPEN_ITEMS.md`, because main already holds OI-481 to OI-484. |
 | 2026-12-05 | Correction, open item numbers | The S2-BUSYFIX rows above this section that name OI-481 and OI-482 refer to OI-485 and OI-486; they are kept in their approved wording. |
 | 2026-12-05 | TRAIN-S2-81.cf2 N1 | The non-blocking reader note N1 of the train S2-81 confirmation is recorded as OI-487 (post-merge, after go-live). |
+
+## Addition to the slice S2 gate record — 2026-12-05: decision 0159, S2-T26 box 3 carry (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `a2ab16b749270540eea5687be8f060ce2ff851ff` |
+| Basis | [Decision 0159](docs/decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md), accepted under the owner's words of 09:32, with the observer's concurrence of 16:29 and the advisor's of 16:44 (lead rulings L-4024 and L-4027) |
+| Scope | Records only. It adds decision 0159 and its index row in `docs/README.md`, one line under S2-T26 and one box under S7-T25 in TASKS.md, byte for byte as items 3 and 4 of the decision quote them. It ticks no box and changes no code, test, plant, bound, host or tolerance. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-05 | Carry recorded | The UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box move unticked and word for word to S7-T25 (decision 0159 item 1); the World Development Indicators part, with gap G1, stays in slice S2 (item 2). | lead 1 |
+| 2026-12-05 | Checks | `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0. | lead 1 |
+| 2026-12-05 | Independent check owed | One counted reader of a maker other than Anthropic returns CONFIRMED or REFUTED for each statement of item 2 against `custodian/publicdata/review/trade_publisher_readings.yaml` at `a2ab16b7`, and for the byte-for-byte lines of items 3 and 4 (decision 0159 item 5). The S2-T26 third box is not ticked before that read returns with no REFUTED statement. | lead 1 |
+| 2026-12-05 | Box status | No box is ticked by this addition. | lead 1 |
