@@ -9,7 +9,7 @@ from pathlib import Path
 
 import runner_support as support
 
-_EVERY = {2: "both", 5: "all five"}
+_EVERY = {2: "both", 5: "all five", 7: "all seven"}
 
 
 def collect(root: Path, args: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -66,7 +66,7 @@ def assert_partition(
     whole: Sequence[str],
     parts: Sequence[Sequence[str]],
     suite: str = "custodian",
-    count: int = 5,
+    count: int = 7,
 ) -> None:
     """Prove exact test coverage and whole-module ownership in nonempty parts."""
     if len(parts) != count or any(not part for part in parts):

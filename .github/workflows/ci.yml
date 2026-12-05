@@ -86,6 +86,8 @@ jobs:
           - python-custodian-3
           - python-custodian-4
           - python-custodian-5
+          - python-custodian-6
+          - python-custodian-7
           - python-product-1
           - python-product-2
           - web-checks
