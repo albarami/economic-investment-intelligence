@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, Self
 
 from .public_series import exact, subtract
 
@@ -295,7 +295,7 @@ class _ComparisonFigures(tuple[TradeFigure, ...]):
 
     def __new__(
         cls, rows: tuple[TradeFigure, ...], gap_reasons: Mapping[str, ScopeGap]
-    ) -> "_ComparisonFigures":
+    ) -> Self:
         result = super().__new__(cls, rows)
         result.gap_reasons = MappingProxyType(dict(gap_reasons))
         return result
