@@ -8,9 +8,12 @@ one source and role are ``duplicate_annual``, not only a missing side.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
+from types import MappingProxyType
+from typing import Literal
 
 from .public_series import exact, subtract
 
@@ -208,6 +211,61 @@ def annual_trade_sum(rows: tuple[TradeFigure, ...], *, output_id: str) -> TradeF
     )
 
 
+def scope_trade_sum(
+    rows: tuple[TradeFigure, ...],
+    *,
+    output_id: str,
+    scope: str,
+    chapters: Mapping[str, str],
+) -> TradeFigure:
+    """Sum compatible leaves to one chapter or TOTAL in their unchanged value unit."""
+    from dataclasses import replace
+
+    if not rows or len({r.input_id for r in rows}) != len(rows):
+        raise ValueError("scope_coverage")
+    if any(
+        r.input_id not in chapters
+        or not chapters[r.input_id]
+        or r.product_scope in {"TOTAL", chapters[r.input_id]}
+        or (scope != "TOTAL" and chapters[r.input_id] != scope)
+        for r in rows
+    ):
+        raise ValueError("scope_leaf_required")
+    first = rows[0]
+    first_fields = _attributes(first)
+    for row in rows:
+        row_fields = _attributes(row)
+        for name in (*COMPATIBILITY, "source_id", "source_version", "role"):
+            if name == "product_scope":
+                continue
+            value = row_fields[name]
+            if value != first_fields[name] or (
+                isinstance(value, str) and value in UNKNOWN
+            ):
+                raise ValueError("scope_compatibility")
+        if row.value is None or not row.lineage:
+            raise ValueError("scope_coverage")
+    # _number preserves exact native unit/scale; no conversion or rounding occurs.
+    total = sum((_number(r.value) for r in rows if r.value is not None), Fraction())
+    lineage = tuple(
+        leaf_id
+        for row in sorted(rows, key=lambda r: r.input_id)
+        for leaf_id in (
+            row.lineage if row.figure_kind == "calculated" else (row.input_id,)
+        )
+    )
+    if len(set(lineage)) != len(lineage):
+        raise ValueError("scope_coverage")
+    return replace(
+        first,
+        input_id=output_id,
+        product_scope=scope,
+        value=_text(total),
+        figure_kind="calculated",
+        lineage=lineage,
+    )
+
+
 @dataclass(frozen=True)
 class PairResult:
     partner: str
@@ -225,6 +283,22 @@ class PairResult:
     unknown_cause: bool = True
     known_cause_codes: tuple[str, ...] = ()
     cause_evidence_refs: tuple[str, ...] = ()
+
+
+ScopeGap = Literal["incomplete_calendar", "scope_compatibility"]
+
+
+class _ComparisonFigures(tuple[TradeFigure, ...]):
+    """Keep closed scope-gap reasons alongside tuple-compatible figures."""
+
+    gap_reasons: Mapping[str, ScopeGap]
+
+    def __new__(
+        cls, rows: tuple[TradeFigure, ...], gap_reasons: Mapping[str, ScopeGap]
+    ) -> "_ComparisonFigures":
+        result = super().__new__(cls, rows)
+        result.gap_reasons = MappingProxyType(dict(gap_reasons))
+        return result
 
 
 def all_pairs(
@@ -288,6 +362,16 @@ def all_pairs(
                     codes = tuple(code for code in codes if code != "missing_side")
                 codes = (*codes, "duplicate_annual")
             codes = codes + (("incomplete_calendar",) if incomplete else ())
+            if isinstance(figures, _ComparisonFigures):
+                scope_codes = dict.fromkeys(
+                    figures.gap_reasons[r.input_id]
+                    for r in figures
+                    if r.input_id in figures.gap_reasons
+                    and (r.source_id, r.role) in {left_key, right_key}
+                    and (r.partner, r.year, r.flow, r.product_scope)
+                    == (partner, year, flow, scope)
+                )
+                codes += tuple(code for code in scope_codes if code not in codes)
             results.append(
                 PairResult(
                     partner,
@@ -305,7 +389,9 @@ def all_pairs(
     return tuple(results)
 
 
-def comparison_figures(rows: tuple[TradeFigure, ...]) -> tuple[TradeFigure, ...]:
+def comparison_figures(
+    rows: tuple[TradeFigure, ...], *, chapters: Mapping[str, str] | None = None
+) -> tuple[TradeFigure, ...]:
     """Published rows plus separately identified complete-calendar aggregates."""
     groups: dict[tuple[str, str, str, int, str, str], list[TradeFigure]] = {}
     for row in rows:
@@ -332,4 +418,78 @@ def comparison_figures(rows: tuple[TradeFigure, ...]) -> tuple[TradeFigure, ...]
         except ValueError:
             # Native rows remain present; all_pairs emits incomplete_calendar.
             pass
-    return rows + tuple(aggregates)
+    figures = rows + tuple(aggregates)
+    if chapters:
+        scoped = _scope_figures(rows, figures, chapters)
+        return _ComparisonFigures(figures + scoped, scoped.gap_reasons)
+    return figures
+
+
+def _scope_figures(
+    native: tuple[TradeFigure, ...],
+    figures: tuple[TradeFigure, ...],
+    chapters: Mapping[str, str],
+) -> _ComparisonFigures:
+    from dataclasses import replace
+
+    groups: dict[tuple[str, str, str, int, str], list[TradeFigure]] = {}
+    for row in native:
+        if row.input_id in chapters:
+            key = (row.source_id, row.role, row.partner, row.year, row.flow)
+            groups.setdefault(key, []).append(row)
+    output = []
+    gap_reasons: dict[str, ScopeGap] = {}
+    for key, leaves in groups.items():
+        codes = {r.product_scope: chapters[r.input_id] for r in leaves}
+        for scope in sorted({"TOTAL", *codes.values()}):
+            selected_codes = {
+                code
+                for code, chapter in codes.items()
+                if scope == "TOTAL" or chapter == scope
+            }
+            selected = tuple(r for r in leaves if r.product_scope in selected_codes)
+            annual = tuple(
+                r
+                for r in figures
+                if (r.source_id, r.role, r.partner, r.year, r.flow) == key
+                and r.product_scope in selected_codes
+                and r.periods == (str(r.year),)
+            )
+            identifier = (
+                "scope:" + scope + ":" + ":".join(sorted(r.input_id for r in selected))
+            )
+            gap_reason: ScopeGap = "incomplete_calendar"
+            if (
+                len(annual) == len(selected_codes)
+                and {r.product_scope for r in annual} == selected_codes
+            ):
+                try:
+                    aggregate = scope_trade_sum(
+                        annual,
+                        output_id=identifier,
+                        scope=scope,
+                        chapters={r.input_id: codes[r.product_scope] for r in annual},
+                    )
+                    if set(aggregate.lineage) == {r.input_id for r in selected}:
+                        output.append(aggregate)
+                        continue
+                except ValueError:
+                    # A compatible-looking subset must never replace the full leaf set.
+                    gap_reason = "scope_compatibility"
+            # Keep a scope witness so all_pairs retains the missing calendar or
+            # compatibility fields rather than silently comparing a partial sum.
+            witness = next(
+                (r for r in selected if r.periods != (str(r.year),)), selected[0]
+            )
+            gap_reasons[identifier] = gap_reason
+            output.append(
+                replace(
+                    witness,
+                    input_id=identifier,
+                    product_scope=scope,
+                    value=None,
+                    figure_kind="calculated",
+                    lineage=tuple(r.input_id for r in selected),
+                )
+            )
+    return _ComparisonFigures(tuple(output), gap_reasons)

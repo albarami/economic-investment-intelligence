@@ -123,11 +123,11 @@ def test_materialize_refusals(tmp_path, monkeypatch, plant, expected):
     p = selection()
     if plant == "unbound":
         p = replace(p, bindings=())
-    elif plant == "currency":
-        p = replace(p, bindings=(replace(p.bindings[0], currency="invented-currency"),))
 
     def reader(cache, source, selected):
         rows, receipt = portal(cache, source, selected)
+        if rows and plant == "currency":
+            rows[0]["currency"] = "invented-currency"
         if rows and plant == "negative":
             rows[0]["value_qar"] = "-1"
         return rows, receipt

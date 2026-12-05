@@ -563,6 +563,7 @@ def reviewed_sources():
             hs_revision="H-test",
             classification="HS",
             currency="USD",
+            unit="invented-unit",
             scale="invented-scale",
             coverage_key="invented-coverage",
             evidence_sha256="e" * 64,
@@ -635,7 +636,9 @@ def test_complete_roundtrip(tmp_path, monkeypatch):
         assert binding.scale == "invented-scale"
         assert item.figure.coverage_key == "invented-coverage"
         assert binding.coverage_key == "invented-coverage"
-        expected_currency = "QAR" if binding.role == "portal" else "USD"
+        expected_currency = reviewed_sources()[
+            (binding.source_id, binding.role)
+        ].currency
         assert item.figure.currency == expected_currency
         assert binding.currency == expected_currency
         assert item.figure.classification == "HS"
@@ -643,7 +646,7 @@ def test_complete_roundtrip(tmp_path, monkeypatch):
         assert (
             item.figure.hs_revision
             == binding.hs_revision
-            == ("unknown" if binding.role == "portal" else "H-test")
+            == reviewed_sources()[(binding.source_id, binding.role)].hs_revision
         )
         assert item.binding_evidence_sha256 == binding.evidence_sha256 == "e" * 64
         assert item.receipt_sha256 == (
@@ -675,7 +678,14 @@ def producer_args(selected, role):
         evidence_sha256="e" * 64,
     )
     if role == "portal":
-        return dict(common, source_id="cus_imp_2025")
+        reviewed = reviewed_sources()[("cus_imp_2025", "portal")]
+        return dict(
+            common,
+            source_id="cus_imp_2025",
+            currency=reviewed.currency,
+            hs_revision=reviewed.hs_revision,
+            unit=reviewed.unit,
+        )
     return dict(
         common,
         role=role,
@@ -702,6 +712,7 @@ def test_reviewed_binding_literals(role, through_review):
         classification="invented-direct-classification",
     )
     if role == "portal":
+        args["currency"] = "invented-direct-currency"
         rows = [portal(currency="invented-direct-currency"), portal("DEU")]
         key = KEYS[0]
     else:
@@ -738,9 +749,7 @@ def test_reviewed_binding_literals(role, through_review):
         assert binding.scale == "invented-direct-scale"
         assert binding.coverage_key == "invented-direct-coverage"
         assert binding.classification == "invented-direct-classification"
-        assert binding.currency == (
-            "QAR" if role == "portal" and index == 1 else "invented-direct-currency"
-        )
+        assert binding.currency == "invented-direct-currency"
         assert binding.flow == ("import" if role == "portal" else "export")
         if role != "portal":
             assert binding.native_flow == ("M", "X")[index]
@@ -942,6 +951,14 @@ def test_scope_directive_leaf_contract():
     mapping, native = complete_native()
     assert prepare(mapping, native)
     mapping["scopes"] = ["TOTAL", "pending:all_present_hs2"]
+    selected = prepare(mapping, native)
+    assert selected.scopes == ("TOTAL", "01")
+    assert all(b.chapter == "01" for b in selected.bindings)
+
+
+def test_scope_directive_leaf_outside_chapter():
+    mapping, native = complete_native()
+    mapping["scopes"] = ["TOTAL", "02"]
     with pytest.raises(ValueError, match=r"\Aportal_binding_outside_selection\Z"):
         prepare(mapping, native)
 
@@ -994,7 +1011,10 @@ def test_producer_keys(flow, cells):
     for binding in bindings:
         assert binding.scale == "invented-scale"
         assert binding.coverage_key == "invented-coverage"
-        assert binding.currency == ("QAR" if binding.role == "portal" else "USD")
+        assert (
+            binding.currency
+            == reviewed_sources()[(binding.source_id, binding.role)].currency
+        )
         assert binding.classification == "HS"
         assert binding.flow == (
             flow if binding.role in {"reporter", "mirror"} else "import"

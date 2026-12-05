@@ -147,8 +147,24 @@ def test_binding_refusal(tmp_path, monkeypatch, case):
         args["partners"] = ("invented-absent",)
     else:
         args["currency"] = ""
-    with pytest.raises(ValueError, match=rf"^{reason}$"):
-        te.baci_bindings(release, **args)
+    if case in {"outside", "selection"}:
+        rows = te.baci_bindings(release, **args)
+        reason = "flow_not_selected" if case == "outside" else "partner_not_selected"
+        expected = ("1",) if case == "outside" else ("0", "1")
+        assert tuple(e.row_key for e in rows.exclusions) == expected
+        assert all(e.reason == reason for e in rows.exclusions)
+        assert rows.counts == [
+            {
+                "source_id": "cepii_baci",
+                "role": "baci",
+                "reason": reason,
+                "count": len(expected),
+            }
+        ]
+        assert len(rows) == (1 if case == "outside" else 0)
+    else:
+        with pytest.raises(ValueError, match=rf"^{reason}$"):
+            te.baci_bindings(release, **args)
 
 
 @pytest.mark.parametrize(
@@ -180,8 +196,18 @@ def test_argument_members(field, value):
 def test_selection_members(field, value):
     release = invented_release()
     assert te.baci_bindings(release, **arguments())
-    with pytest.raises(ValueError, match=r"^baci_binding_outside_selection$"):
-        te.baci_bindings(release, **{**arguments(), field: value})
+    if field in {"partners", "years"}:
+        rows = te.baci_bindings(release, **{**arguments(), field: value})
+        reason = "partner_not_selected" if field == "partners" else "year_not_selected"
+        assert rows == ()
+        assert tuple(e.row_key for e in rows.exclusions) == ("0", "1")
+        assert all(e.reason == reason for e in rows.exclusions)
+        assert rows.counts == [
+            {"source_id": "cepii_baci", "role": "baci", "reason": reason, "count": 2}
+        ]
+    else:
+        with pytest.raises(ValueError, match=r"^baci_binding_outside_selection$"):
+            te.baci_bindings(release, **{**arguments(), field: value})
 
 
 @pytest.mark.parametrize(
