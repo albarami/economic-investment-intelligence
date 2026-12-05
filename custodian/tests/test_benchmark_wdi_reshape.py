@@ -892,7 +892,7 @@ def test_reshape_roundtrip_through_fetch_and_read_selected(tmp_path):
     assert release.receipt["coverage"] == direct.coverage
     assert Policy.from_mapping(release.manifest["policy"]) == policy
     (tmp_path / "wb_wdi" / f"{release.receipt['sha256']}.bin").write_bytes(body + b" ")
-    with pytest.raises(ValueError, match="output_hash"):
+    with pytest.raises(ValueError, match=r"^output_hash$"):
         read_selected(tmp_path, "wb_wdi", result.digest)
 
 
@@ -1068,3 +1068,341 @@ def test_wdi_first_read_readings_lines():
     block = data["sources"]["wb_wdi"]
     assert block["activation"] is False
     assert tuple(block["pending"]) == BASE_PENDING + NEW_READINGS
+
+
+def _empty_native(mapping):
+    mapping["native_columns"] = []
+
+
+def _empty_native_and_extra_period(mapping):
+    mapping["native_columns"] = []
+    mapping["periods"].append("1899")
+
+
+def _header_cell(value):
+    def mutate(mapping, value=value):
+        mapping["member_columns"][2][1][0] = copy.deepcopy(value)
+
+    return mutate
+
+
+def _reshape_key(value):
+    def mutate(mapping, value=value):
+        mapping["reshape_keys"][0] = copy.deepcopy(value)
+
+    return mutate
+
+
+def _reshape_keys_string(mapping):
+    mapping["reshape_keys"] = "year_column"
+
+
+def _header_string(mapping):
+    mapping["member_columns"][2][1] = "not-a-list"
+
+
+_NEW_FIELD_DEFAULTS = (
+    ("byte_order_mark", False),
+    ("member_columns", []),
+    ("period_columns", []),
+    ("reshape_keys", []),
+    ("series_member", ""),
+    ("series_columns", []),
+    ("series_metadata", []),
+    ("note_keys", []),
+    ("data_member", ""),
+)
+
+
+def _clear_new_fields(mapping):
+    for name, default in _NEW_FIELD_DEFAULTS:
+        mapping[name] = copy.deepcopy(default)
+
+
+def _restore_new_field(field):
+    def mutate(mapping, field=field):
+        saved = copy.deepcopy(mapping[field])
+        _clear_new_fields(mapping)
+        mapping[field] = saved
+
+    return mutate
+
+
+def _drop_footnote(mapping):
+    mapping["member_columns"] = [
+        entry for entry in mapping["member_columns"] if entry[0] != "WDIfootnote.csv"
+    ]
+
+
+def _swap_first_members(mapping):
+    columns = mapping["member_columns"]
+    columns[0], columns[1] = columns[1], columns[0]
+
+
+def _empty_footnote_header(mapping):
+    for entry in mapping["member_columns"]:
+        if entry[0] == "WDIfootnote.csv":
+            entry[1] = []
+
+
+def _blank_footnote_name(mapping):
+    for entry in mapping["member_columns"]:
+        if entry[0] == "WDIfootnote.csv":
+            entry[1][0] = ""
+
+
+def _series_missing(mapping):
+    mapping["series_member"] = "no-such.csv"
+
+
+def _series_empty(mapping):
+    mapping["series_member"] = ""
+
+
+def _period_dup(mapping):
+    columns = mapping["period_columns"]
+    columns[0] = columns[1]
+
+
+def _period_short(mapping):
+    mapping["period_columns"].pop()
+
+
+def _keys_one(mapping):
+    mapping["reshape_keys"].pop()
+
+
+def _keys_three(mapping):
+    mapping["reshape_keys"].append("third_key")
+
+
+def _keys_same(mapping):
+    keys = mapping["reshape_keys"]
+    keys[1] = keys[0]
+
+
+def _keys_empty(mapping):
+    mapping["reshape_keys"][0] = ""
+
+
+def _scol_four(mapping):
+    mapping["series_columns"].pop()
+
+
+def _scol_six(mapping):
+    mapping["series_columns"].append("Topic")
+
+
+def _scol_dup(mapping):
+    columns = mapping["series_columns"]
+    columns[1] = columns[0]
+
+
+def _note_series(mapping):
+    mapping["note_keys"][0][0] = mapping["series_member"]
+
+
+def _note_repeat(mapping):
+    mapping["note_keys"].append(list(mapping["note_keys"][0]))
+
+
+def _note_unknown(mapping):
+    mapping["note_keys"][0][0] = "no-such.csv"
+
+
+def _note_scol(mapping):
+    mapping["note_keys"][0][2] = "not-a-column"
+
+
+def _note_ccol(mapping):
+    mapping["note_keys"][0][1] = "not-a-column"
+
+
+def _note_len(mapping):
+    mapping["note_keys"][0].pop()
+
+
+def _unit_map(mapping):
+    mapping["column_map"]["unit"] = "Country Code"
+
+
+def _meta_len(mapping):
+    mapping["series_metadata"][0].pop()
+
+
+def _meta_dup(mapping):
+    rows = mapping["series_metadata"]
+    rows[1] = list(rows[0])
+
+
+def _input_case(case_id, confirmed, mutate, reason):
+    return pytest.param(confirmed, mutate, reason, id=case_id)
+
+
+def _input_pair(case_id, mutate, reason="member_policy"):
+    return (
+        _input_case(f"{case_id}-U", False, mutate, reason),
+        _input_case(f"{case_id}-C", True, mutate, reason),
+    )
+
+
+_SINGLE_INPUT_CASES = [
+    _input_case("V-U", False, None, None),
+    _input_case("V-C", True, None, None),
+    _input_case("B1a-C", True, _empty_native, "native_schema"),
+    _input_case("B1a-U", False, _empty_native, None),
+    _input_case("B1b-C", True, _empty_native_and_extra_period, "native_schema"),
+    *_input_pair("B2a", _header_cell(7)),
+    *_input_pair("B2b", _reshape_key(7)),
+]
+for _label, _value in (
+    ("None", None),
+    ("True", True),
+    ("list", []),
+    ("map", {}),
+):
+    _SINGLE_INPUT_CASES.extend(_input_pair(f"B2a-{_label}", _header_cell(_value)))
+    _SINGLE_INPUT_CASES.extend(_input_pair(f"B2b-{_label}", _reshape_key(_value)))
+_SINGLE_INPUT_CASES.extend(
+    (
+        *_input_pair("B2c", _reshape_keys_string, "policy_schema"),
+        *_input_pair("B2d", _header_string, "policy_schema"),
+        _input_case("B4-plain-U", False, _clear_new_fields, None),
+    )
+)
+for _field in (
+    "byte_order_mark",
+    "member_columns",
+    "period_columns",
+    "reshape_keys",
+    "series_member",
+    "series_columns",
+    "series_metadata",
+    "note_keys",
+):
+    _SINGLE_INPUT_CASES.append(
+        _input_case(
+            f"B4-alone-{_field}-U",
+            False,
+            _restore_new_field(_field),
+            "member_policy",
+        )
+    )
+_SINGLE_INPUT_CASES.extend(
+    (
+        *_input_pair("B4-mc-drop", _drop_footnote),
+        *_input_pair("B4-mc-order", _swap_first_members),
+        *_input_pair("B4-hdr-empty", _empty_footnote_header),
+        *_input_pair("B4-hdr-name", _blank_footnote_name),
+        *_input_pair("B4-series-missing", _series_missing),
+        *_input_pair("B4-series-empty", _series_empty),
+        *_input_pair("B4-period-dup", _period_dup),
+        *_input_pair("B4-period-short", _period_short),
+        *_input_pair("B4-keys-one", _keys_one),
+        *_input_pair("B4-keys-three", _keys_three),
+        *_input_pair("B4-keys-same", _keys_same),
+        *_input_pair("B4-keys-empty", _keys_empty),
+        *_input_pair("B4-scol-four", _scol_four),
+        *_input_pair("B4-scol-six", _scol_six),
+        *_input_pair("B4-scol-dup", _scol_dup),
+        *_input_pair("B4-note-series", _note_series),
+        *_input_pair("B4-note-repeat", _note_repeat),
+        *_input_pair("B4-note-unknown", _note_unknown),
+        *_input_pair("B4-note-scol", _note_scol),
+        *_input_pair("B4-note-ccol", _note_ccol),
+        *_input_pair("B4-note-len", _note_len),
+        _input_case("B4-unit-map-C", True, _unit_map, "native_schema"),
+        _input_case("B4-meta-len-C", True, _meta_len, "series_policy"),
+        _input_case("B4-meta-dup-C", True, _meta_dup, "series_policy"),
+    )
+)
+
+
+@pytest.mark.parametrize(
+    ("confirmed", "mutate", "reason"),
+    _SINGLE_INPUT_CASES,
+)
+def test_reshape_policy_single_input_refusals(confirmed, mutate, reason):
+    source = complete(committed()) if confirmed else committed()
+    mapping = copy.deepcopy(source)
+    if mutate is not None:
+        mutate(mapping)
+    if reason is None:
+        Policy.from_mapping(mapping)
+        return
+    _raise(mapping, reason)
+
+
+def _plant_record_mark(rows, mapping, case_id):
+    headers = headers_of(mapping)
+
+    def plant(member, column, predicate):
+        header = headers[member]
+        at = header.index(column)
+        for row in rows[member]:
+            if predicate(row, header):
+                row[at] = row[at] + "\ufeff"
+                return
+        raise AssertionError("cell not found")
+
+    if case_id == "B3a":
+        plant("WDICountry.csv", "Special Notes", lambda _row, _header: True)
+    elif case_id == "B3b":
+        plant(
+            "WDISeries.csv",
+            "Topic",
+            lambda row, header: row[header.index("Series Code")] == OTHER_CODE,
+        )
+    elif case_id == "B3c":
+        plant(
+            "WDICSV.csv",
+            "Country Name",
+            lambda row, header: (
+                row[header.index("Country Code")] == "QAT"
+                and row[header.index("Indicator Code")] == CODES[0]
+            ),
+        )
+    elif case_id == "B3d":
+        plant(
+            "WDICSV.csv",
+            "Indicator Name",
+            lambda row, header: row[header.index("Country Code")] == "XAA",
+        )
+    elif case_id == "B3e":
+        plant("WDIfootnote.csv", "DESCRIPTION", lambda _row, _header: True)
+    else:
+        raise AssertionError("cell not found")
+
+
+@pytest.mark.parametrize("case_id", ["B3a", "B3b", "B3c", "B3d", "B3e"])
+def test_embedded_mark_in_member_record_refuses(case_id):
+    mapping = committed()
+    rows = default_rows(mapping, lambda *_parts: "1.00")
+    _plant_record_mark(rows, mapping, case_id)
+    policy, body, _payload = scenario(rows, mapping)
+    refuses(policy, body, "native_schema")
+
+
+@pytest.mark.parametrize("case_id", ["B3f"])
+def test_embedded_mark_in_member_header_refuses(case_id):
+    assert case_id == "B3f"
+    mapping = committed()
+    rows = default_rows(mapping, lambda *_parts: "1.00")
+    changed = copy.deepcopy(mapping)
+    header = next(
+        entry[1] for entry in changed["member_columns"] if entry[0] == "WDICountry.csv"
+    )
+    header[6] = header[6] + "\ufeff"
+    body, payload = pack(changed, rows)
+    policy, fitted = fit(changed, body, payload, rows)
+    refuses(policy, fitted, "native_schema")
+
+
+@pytest.mark.parametrize("case_id", ["G1", "G1b"])
+def test_unconfirmed_reshape_policy_refuses_at_parse(case_id):
+    policy, body, _payload, _rows = built()
+    unconfirmed = replace(policy, confirmed=False)
+    assert unconfirmed.data_member
+    raw = b"data" if case_id == "G1" else body
+    with pytest.raises(ValueError, match=r"^benchmark_metadata_unconfirmed$"):
+        parse_with_coverage(raw, unconfirmed, "hash")

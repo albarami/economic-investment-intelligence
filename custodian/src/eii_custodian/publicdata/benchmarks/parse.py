@@ -209,6 +209,11 @@ def _header_index(policy: Policy, member: str) -> dict[str, int]:
     return {column: index for index, column in enumerate(header)}
 
 
+def _refuse_embedded_mark(cells: list[str]) -> None:
+    """Refuse a U+FEFF that remains after the one leading mark is removed."""
+    require(all("\ufeff" not in cell for cell in cells), "native_schema")
+
+
 def _scan_member(
     archive: zipfile.ZipFile,
     spec: tuple[Any, ...],
@@ -227,10 +232,12 @@ def _scan_member(
                 header = next(reader)
             except StopIteration:
                 require(False, "native_schema")
+            _refuse_embedded_mark(header)
             require(tuple(header) == declared, "native_schema")
             count = 0
             for record in reader:
                 require(len(record) == len(declared), "member_record")
+                _refuse_embedded_mark(record)
                 handle(record)
                 count += 1
             require(within(count, (low_rows, high_rows)), "member_rows")

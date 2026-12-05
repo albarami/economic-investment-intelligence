@@ -107,7 +107,7 @@ class Policy:
             if name in converted:
                 require(isinstance(converted[name], (list, tuple)), "policy_schema")
                 converted[name] = tuple(tuple(v) for v in converted[name])
-        for name in ("period_columns", "reshape_keys", "series_columns"):
+        for name in ("period_columns", "series_columns"):
             if name in converted:
                 require(isinstance(converted[name], (list, tuple)), "policy_schema")
                 require(
@@ -115,6 +115,12 @@ class Policy:
                     "policy_schema",
                 )
                 converted[name] = tuple(converted[name])
+        if "reshape_keys" in converted:
+            require(
+                isinstance(converted["reshape_keys"], (list, tuple)),
+                "policy_schema",
+            )
+            converted["reshape_keys"] = tuple(converted["reshape_keys"])
         for name in ("series_metadata", "note_keys"):
             if name in converted:
                 converted[name] = _string_rows(converted[name])
@@ -195,7 +201,7 @@ class Policy:
         from .contracts import Benchmark
 
         require(not any(looks_numeric(v) for v in result.missing), "missing_tokens")
-        if result.native_columns:
+        if result.native_columns or result.data_member:
             derived = {
                 "receipt_sha256",
                 "source_row_key",
@@ -319,7 +325,6 @@ def _member_columns(value: Any) -> tuple[tuple[str, tuple[str, ...]], ...]:
         name, header = item
         require(isinstance(name, str), "policy_schema")
         require(isinstance(header, (list, tuple)), "policy_schema")
-        require(all(isinstance(cell, str) for cell in header), "policy_schema")
         columns.append((name, tuple(header)))
     return tuple(columns)
 
