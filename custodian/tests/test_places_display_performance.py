@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
 from dataclasses import replace
 from decimal import Decimal
@@ -15,7 +16,7 @@ from eii_custodian.publicdata.places import display
 from eii_custodian.publicdata.places.display import PubPlace, _pair_key
 
 
-# Verbatim base_is 97f3d7f3edbd3f69a67aa18033517bbe5f6c64a3 oracle.
+# Verbatim copy of the base _absorb_outside (the head of main the change was built on): the oracle.
 def _absorb_outside(
     places: Sequence[PubPlace],
     pairs: Sequence[tuple[str, str]],
@@ -66,17 +67,52 @@ def _places(rows: Sequence[Row]) -> tuple[PubPlace, ...]:
     )
 
 
+_REAL_PAIR_KEY = display._pair_key
+_REAL_PAIRS = display._pairs
+
+
+def _resolve_recorded(
+    places: Sequence[PubPlace],
+    inside: frozenset[str],
+    status: dict[str, str],
+    *,
+    base: bool,
+) -> tuple[display.DuplicateOutcome, list[tuple[str, str]]]:
+    """Resolve, and record in order the (keeper, other) pairs that reach the
+    confidence comparisons: every _pair_key call whose key is a found pair."""
+    calls: list[tuple[str, str, tuple[str, str]]] = []
+    found: set[tuple[str, str]] = set()
+
+    def pairs_spy(rows: Sequence[PubPlace]) -> tuple[tuple[str, str], ...]:
+        result = _REAL_PAIRS(rows)
+        found.update(result)
+        return result
+
+    def key_spy(left: str, right: str) -> tuple[str, str]:
+        key = _REAL_PAIR_KEY(left, right)
+        calls.append((left, right, key))
+        return key
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(display, "_pairs", pairs_spy)
+        patch.setattr(display, "_pair_key", key_spy)
+        patch.setattr(sys.modules[__name__], "_pair_key", key_spy)
+        if base:
+            patch.setattr(display, "_absorb_outside", _absorb_outside)
+        outcome = display.resolve_duplicates(places, inside, status)
+    return outcome, [(left, right) for left, right, key in calls if key in found]
+
+
 def _assert_equivalent(
     rows: Sequence[Row], inside_keys: set[int], statuses: dict[int, str]
 ) -> None:
     places = _places(rows)
     inside = frozenset(f"syn-place-{key:04d}" for key in inside_keys)
     status = {f"syn-place-{key:04d}": value for key, value in statuses.items()}
-    actual = display.resolve_duplicates(places, inside, status)
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(display, "_absorb_outside", _absorb_outside)
-        expected = display.resolve_duplicates(places, inside, status)
+    actual, actual_order = _resolve_recorded(places, inside, status, base=False)
+    expected, expected_order = _resolve_recorded(places, inside, status, base=True)
     assert actual == expected
+    assert actual_order == expected_order
     assert display.hidden_count(actual.places, actual.shown) == display.hidden_count(
         expected.places, expected.shown
     )
@@ -118,6 +154,8 @@ def test_outside_scan_equals_base_on_every_outcome_field(
         ([(0, 0, 0, 5), (0, 0, 0, 4), (1, 0, 0, 5)], set(), {}),
         ([(2, 0, 2, 9), (1, 0, 1, 8), (0, 0, 0, 10)], set(), {}),
         ([], set(), {}),
+        ([(0, 0, 0, 9), (1, 0, 0, 5), (2, 0, 0, 4)], set(), {}),
+        ([(0, 0, 0, 3), (0, 0, 0, 5), (1, 0, 0, 5)], set(), {}),
     ],
     ids=[
         "ties",
@@ -129,6 +167,8 @@ def test_outside_scan_equals_base_on_every_outcome_field(
         "repeated-id",
         "first-keeper",
         "empty",
+        "partner-order",
+        "repeated-id-later",
     ],
 )
 def test_fixed_outside_equivalence(
@@ -137,7 +177,9 @@ def test_fixed_outside_equivalence(
     _assert_equivalent(rows, inside, status)
 
 
-@pytest.mark.parametrize(("size", "dense"), [(2000, False), (200, True)])
+# Dense: half the rows share one name at one point (a clique), half are distinct
+# non-partners, so a full scan visits far more than 2 * len(pairs).
+@pytest.mark.parametrize(("size", "dense"), [(2000, False), (400, True)])
 def test_partner_visits_are_bounded(
     monkeypatch: pytest.MonkeyPatch, size: int, dense: bool
 ) -> None:
@@ -146,7 +188,7 @@ def test_partner_visits_are_bounded(
             _row(
                 f"syn-place-{i:04d}", Decimal("0.8"), Decimal("51.5"), Decimal("25.3")
             ),
-            name="SYN Shared" if dense else f"SYN Distinct {i}",
+            name="SYN Shared" if dense and i < size // 2 else f"SYN Distinct {i}",
         )
         for i in range(size)
     )
@@ -163,4 +205,5 @@ def test_partner_visits_are_bounded(
     print(f"places={size} pairs={len(pairs)} visits={visits}")
     assert visits <= 2 * len(pairs) + len(places)
     if dense:
+        assert len(pairs) == (size // 2) * (size // 2 - 1) // 2
         assert visits == 2 * len(pairs)

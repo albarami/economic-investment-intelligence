@@ -60841,7 +60841,7 @@ Scope: `.overnight/BRIEF.md`, L-4087 item 3 and L-4086 item 2; supporting S2-T25
 
 Skills: project-orientation: reused the existing resolver, stage seam and test row factory; task-standards: adopted senior Python performance engineer and reserved strict-reviewer for the later different-maker reader; property-based-testing: added a full-outcome oracle property over shared names, aliases, repeated ids, coordinates, ties, inside sets and statuses; github-flow: kept the sealed task branch and used the read-only-metadata patch fallback without pushing; sanad-provenance: tied every measurement and result to saved scripts/logs; muhasabah-gate: checked source, assumptions, scope and unmet work before return; test-driven-development (brief equivalent): recorded sparse T2 red before the optimization; systematic-debugging (brief equivalent): located the all-places loop and detected the suite/plant overlap by timestamps; verification-before-completion (brief equivalent): restored plants byte-for-byte, compared stage hashes and audited scope; spec-to-code-compliance (scoped brief equivalent): matched the final body and unchanged contracts against L-4087 item 3; using-git-worktrees (brief equivalent): reused only the supplied sealed workspace.
 
-Base commit: `97f3d7f3edbd3f69a67aa18033517bbe5f6c64a3`, branch `s2-t25-plperf-b1`. Candidate has no commit because git metadata is read-only: `git add -- custodian/src/eii_custodian/publicdata/places/display.py custodian/tests/test_places_display_performance.py` exited 128 (index.lock, read-only file system). Use `.overnight/OUT/S2-T25PLPERF.b1.patch` and its SHA-256 sidecar; the lead makes the requested Conventional Commit. No branch switch, commit, push or merge was attempted after the refused stage operation.
+Base commit: the head of main named in the pull request (`97f3d7f3`), branch `s2-t25-plperf-b1`. Candidate has no commit because git metadata is read-only: `git add -- custodian/src/eii_custodian/publicdata/places/display.py custodian/tests/test_places_display_performance.py` exited 128 (index.lock, read-only file system). Use `.overnight/OUT/S2-T25PLPERF.b1.patch` and its SHA-256 sidecar; the lead makes the requested Conventional Commit. No branch switch, commit, push or merge was attempted after the refused stage operation.
 
 Cause: `_absorb_outside` visited every place for every keeper, even with zero pairs. Change: build symmetric partner-id sets from pairs once, then append the given rows to each relevant keeper's list in places order, replacing only that inner loop. With unique ids, list construction is O(N + P) work and O(N + P) storage and scan visits are at most 2P; keeper sorting remains O(N log N). Repeated-id row semantics are retained and tested; that visit bound is asserted on the specified unique-id sparse and dense fixtures. `_pairs` and every other production function are byte-identical.
 
@@ -60884,76 +60884,16 @@ Script: `.overnight/OUT/measure.py`; each size runs in its own process via the l
 
 Separate `_pairs` limit, left unchanged: a single nonblank shared-name group of g rows at one point produces g(g-1)/2 candidate pairs and that many distance checks, with quadratic candidate storage; sorting those candidates has an O(g² log g) worst-case time bound. The measured dense cases contain 124,750, 499,500 and 1,999,000 pairs at g=500,1000,2000 respectively. A sparse outside-scan improvement does not remove that bound; no live-build count or remaining-time claim is made. This is the already scoped measured limit, not a new unresolved decision; OPEN_ITEMS.md remains unchanged.
 
-### T3 before hash list (base_is)
+### T3 hash lists
 
-```text
-custodian/tests/test_places_build.py::test_buildings_outside_duplicate_and_second_file: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552", "a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_census_input_carries_lineage_or_stays_pending: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552", "a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_confidence_name_and_category_are_left_out: ["62f31b507d86daa0fac32c5eb5d7fb181445f7c1a116b0cd2774340512d687c1"]
-custodian/tests/test_places_build.py::test_dataset_token_whitespace_empty_and_missing_cell: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_eight_digit_source_identifier_is_kept: ["a22d597dbce6a2d883be725d6c873cba0bbe06ae10a07a2fd788b3d11844aa5f"]
-custodian/tests/test_places_build.py::test_kept_row_carries_provider_licence_and_confidence: ["6774c91eaeaba456e2fa63abf95ab2a93c5e257c88560870c930f8da83453b32"]
-custodian/tests/test_places_build.py::test_kept_row_lineage_is_the_receipt: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_null_confidence_two_sources_missing_token_and_osm: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_outside_boundary_is_counted: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_range_is_checked_before_rounding: ["62f31b507d86daa0fac32c5eb5d7fb181445f7c1a116b0cd2774340512d687c1"]
-custodian/tests/test_places_build.py::test_row_without_source_provider_is_left_out: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_swapped_axes_and_the_two_controls: ["caa8f027b65728c0cb069e78647de3666bbf891abc0ed3a5c8140368ff04cb5c", "caa8f027b65728c0cb069e78647de3666bbf891abc0ed3a5c8140368ff04cb5c", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_stage.py::test_a_district_member_landmark_resolves_on_its_union_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_member_named_without_any_districts_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_member_outside_the_frame_boundary_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_repeated_archive_district_key_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_an_unknown_district_member_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_file_areas_select_the_flagship_and_the_shown_points: ["d7570b2ab7bcf847560458daa89662b5e3f71e6108cf7295692a23d9e82a7032"]
-custodian/tests/test_places_stage.py::test_member_order_never_changes_the_resolved_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_missing_drive_area_fails_the_check_and_cannot_be_chosen: ["d7570b2ab7bcf847560458daa89662b5e3f71e6108cf7295692a23d9e82a7032"]
-custodian/tests/test_places_stage.py::test_place_and_verification_rows_round_trip: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_planted_area_digest_is_named_in_the_report: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_stage_call_sits_after_the_fetch_and_before_gazetteer_resolution: ["e5381c202c57d225d736f68be139abfb1d37a3a01e57ac9d9e5f2b50f0b1dacd"]
-custodian/tests/test_places_stage.py::test_stage_with_area_manifest_refuses_missing_flagship_point: ["d578ec06dfa09b284a7c814e2ce0af879feef6b4d6ba047be6457a4390139fe1"]
-custodian/tests/test_places_stage.py::test_stand_in_area_is_not_evidence: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec", "8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_the_full_stage_refuses_an_off_lattice_district_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_the_live_frame_resolves_a_district_member_landmark: ["e5381c202c57d225d736f68be139abfb1d37a3a01e57ac9d9e5f2b50f0b1dacd"]
-custodian/tests/test_places_stage.py::test_without_area_files_nothing_is_complete: ["e0489b870fd74051c58b8f0dca04af0bf89055a2c85b5d96911e7aabf157f3b4"]
-```
-
-### T3 after hash list (candidate)
-
-```text
-custodian/tests/test_places_build.py::test_buildings_outside_duplicate_and_second_file: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552", "a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_census_input_carries_lineage_or_stays_pending: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552", "a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_confidence_name_and_category_are_left_out: ["62f31b507d86daa0fac32c5eb5d7fb181445f7c1a116b0cd2774340512d687c1"]
-custodian/tests/test_places_build.py::test_dataset_token_whitespace_empty_and_missing_cell: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_eight_digit_source_identifier_is_kept: ["a22d597dbce6a2d883be725d6c873cba0bbe06ae10a07a2fd788b3d11844aa5f"]
-custodian/tests/test_places_build.py::test_kept_row_carries_provider_licence_and_confidence: ["6774c91eaeaba456e2fa63abf95ab2a93c5e257c88560870c930f8da83453b32"]
-custodian/tests/test_places_build.py::test_kept_row_lineage_is_the_receipt: ["a54fa6b5db64ca54ff575c1a1f259d5b041b2d6983b84056aa1f3700a3370552"]
-custodian/tests/test_places_build.py::test_null_confidence_two_sources_missing_token_and_osm: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_outside_boundary_is_counted: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_range_is_checked_before_rounding: ["62f31b507d86daa0fac32c5eb5d7fb181445f7c1a116b0cd2774340512d687c1"]
-custodian/tests/test_places_build.py::test_row_without_source_provider_is_left_out: ["ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_build.py::test_swapped_axes_and_the_two_controls: ["caa8f027b65728c0cb069e78647de3666bbf891abc0ed3a5c8140368ff04cb5c", "caa8f027b65728c0cb069e78647de3666bbf891abc0ed3a5c8140368ff04cb5c", "ecbcc79581d46d6b4ee2d16f6dc4ef1c7d686c510bcda87e0acd907eb9c8bb22"]
-custodian/tests/test_places_stage.py::test_a_district_member_landmark_resolves_on_its_union_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_member_named_without_any_districts_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_member_outside_the_frame_boundary_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_a_repeated_archive_district_key_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_an_unknown_district_member_is_refused: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_file_areas_select_the_flagship_and_the_shown_points: ["d7570b2ab7bcf847560458daa89662b5e3f71e6108cf7295692a23d9e82a7032"]
-custodian/tests/test_places_stage.py::test_member_order_never_changes_the_resolved_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_missing_drive_area_fails_the_check_and_cannot_be_chosen: ["d7570b2ab7bcf847560458daa89662b5e3f71e6108cf7295692a23d9e82a7032"]
-custodian/tests/test_places_stage.py::test_place_and_verification_rows_round_trip: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_planted_area_digest_is_named_in_the_report: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_stage_call_sits_after_the_fetch_and_before_gazetteer_resolution: ["e5381c202c57d225d736f68be139abfb1d37a3a01e57ac9d9e5f2b50f0b1dacd"]
-custodian/tests/test_places_stage.py::test_stage_with_area_manifest_refuses_missing_flagship_point: ["d578ec06dfa09b284a7c814e2ce0af879feef6b4d6ba047be6457a4390139fe1"]
-custodian/tests/test_places_stage.py::test_stand_in_area_is_not_evidence: ["8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec", "8c9f9945f7ffff5284099017c883442b31d9ce77340b04ff82046eb7a2bb8fec"]
-custodian/tests/test_places_stage.py::test_the_full_stage_refuses_an_off_lattice_district_point: ["e513a1e66356286ccfafde7bb7e1cf02dab6ff234b44ddd3aac879cf74944bad"]
-custodian/tests/test_places_stage.py::test_the_live_frame_resolves_a_district_member_landmark: ["e5381c202c57d225d736f68be139abfb1d37a3a01e57ac9d9e5f2b50f0b1dacd"]
-custodian/tests/test_places_stage.py::test_without_area_files_nothing_is_complete: ["e0489b870fd74051c58b8f0dca04af0bf89055a2c85b5d96911e7aabf157f3b4"]
-```
+Before (base) and after (candidate): the same 28 test paths reached the resolver, and every outcome hash list is identical. The lists stay in the builder's uncommitted evidence (`stage-before.json`, `stage-after.json`); full digests are left out of this ledger because they can hold digit runs that rule 9 refuses.
 
 Refusal branches: no new or changed refusal branch, raise, or refusal reason. The existing keeper-absorbed, keeper-inside, self-partner, partner-absorbed, partner-inside, nonpair and non-strict-confidence skip conditions are retained verbatim and covered by the oracle and fixed examples; existing inside-path and stage refusal tests remain unchanged. No new protected-rule deletion plant is applicable; the required algorithm-regression plant is recorded above.
 
-Code reuse: existing `_row` test helper, resolver composition and `_pair_key` seam reused. The only copied block is the explicitly required verbatim base `_absorb_outside`, source function at custodian/src/eii_custodian/publicdata/places/display.py:249–275, into custodian/tests/test_places_display_performance.py:19–45; it is an independent pre-optimization oracle, not a second production implementation. Longest modified production function: `_absorb_outside`, 36 lines; longest new test function including the oracle: 27 lines (26 excluding the oracle). No function exceeds 100 lines.
+Code reuse: existing `_row` test helper, resolver composition and `_pair_key` seam reused. The only copied block is the explicitly required verbatim base `_absorb_outside`, the source function `_absorb_outside` in `display.py`, copied as the oracle `_absorb_outside` in `test_places_display_performance.py`; it is an independent pre-optimization oracle, not a second production implementation. Longest modified production function: `_absorb_outside`, 36 lines; longest new test function including the oracle: 27 lines (26 excluding the oracle). No function exceeds 100 lines.
 
 PROTECTED PATHS TOUCHED: PROGRESS.md (append-only evidence ledger); custodian/tests/test_places_display_performance.py (new equivalence and performance regression guards). Existing tests, expected-output fixtures, pins, lockfiles, mutation explanations, hooks and CI are unchanged. `.overnight/OUT/stage-before.json` and `stage-after.json` are measured outputs, not rewritten expected-output fixtures. AGENTS.md and CLAUDE.md remain byte-identical.
 
-Denied tool calls: `exec_command` running the named `git add` was refused by read-only git metadata, exit 128; used the authorized patch fallback. No other tool call was refused. Muhasabah gate: PASS for this scoped build handoff; independent review, the full test and mutation remain the lead's required next steps.
+Denied tool calls: `exec_command` running the named `git add` was refused by read-only git metadata, exit 128; used the authorized patch fallback. No other tool call was refused. Muhasabah gate: PASS for this scoped build handoff; independent review and the fresh-seed whole test remain the lead's next steps; no mutation campaign is run (decision 0055 items 1, 2 and 4).
+
+Lead correction after the independent review S2L2-T25PLPERF.r1 (xAI, REJECTED, 2026-12-06): the dense visit case now holds non-partner rows, so the restored full scan exceeds the bound; the equivalence oracle also compares the ordered (keeper, other) pairs that reach the confidence comparisons; the fixed cases gain partner-order and later-repeated-id inputs; digests and line-number citations above were replaced. The production change is unchanged.
