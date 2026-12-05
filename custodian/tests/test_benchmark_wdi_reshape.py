@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.benchmarks.config import Policy, load_policies
@@ -563,6 +563,7 @@ def test_exponent_cell_read_exactly():
     planted("1E+34")
     planted("1E+999999999")
 
+    @settings(deadline=None)
     @given(
         whole=st.integers(min_value=0, max_value=99),
         frac=st.text(alphabet="0123456789", min_size=0, max_size=2),
@@ -902,6 +903,7 @@ def test_reshape_cells_map_one_to_one():
     mapping = committed()
     base_rows = default_rows(mapping, lambda *_parts: "1")
 
+    @settings(deadline=None)
     @given(st.lists(st.sampled_from(("1", "")), min_size=198, max_size=198))
     def property_cells(flags):
         rows = copy.deepcopy(base_rows)

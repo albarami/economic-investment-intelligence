@@ -9,7 +9,7 @@ import re
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
-from typing import Any, cast
+from typing import Any, Self, cast
 
 from eii_custodian.publicdata.fetch.bounded import within
 from eii_custodian.publicdata.fetch.decimals import (
@@ -181,7 +181,7 @@ class _BomLines:
         self._started = False
         self._prefix = ""
 
-    def __iter__(self) -> "_BomLines":
+    def __iter__(self) -> Self:
         return self
 
     def __next__(self) -> str:
