@@ -59928,7 +59928,7 @@ Commands and real exits (UTC windows; full stdout retained under `.overnight/OUT
 |---|---|
 | Date | 2026-12-05 (Qatar) |
 | Base | main `95e32e09` (pull request 260, train S2-80b); pull request 261 holds entry E30 and merges separately |
-| Scope | Records only. It appends entry E31 to the slice S2 gate record above, adds [the host evidence of S2-T26 criterion 2](docs/gate/S2-T26-2-HOSTS-2026-12-05.md), and ticks the TASKS.md box S2-T26#2 with a dated line. It changes no code, test, host list or figure value. The matching box-census addition is not in this change. |
+| Scope | Records only. It appends entry E31 to the slice S2 gate record above, adds [the host evidence of S2-T26 criterion 2](docs/gate/S2-T26-2-HOSTS-2026-12-05.md), and ticks the TASKS.md box S2-T26#2 with a dated line. It changes no code, test, host list or figure value. The matching box-census addition is in the join; joined in records/s2-gate-e31-e32. |
 
 - **Verdict of the gate: PENDING**, unchanged.
 
@@ -59939,3 +59939,28 @@ Commands and real exits (UTC windows; full stdout retained under `.overnight/OUT
 | E31 (box S2-T26#2: "reviewed source and redirect hosts enter the allow-list") | The selected export or page hosts and recorded redirects of the four benchmark source keys were read from tracked records only (registry rows, the publisher readings review, document 04, no network request) and compared with `ALLOWED_HOSTS` in `custodian/src/eii_custodian/publicdata/fetch/allowlist.py` on `95e32e09`. | `wb_wdi`: MET. `datacatalogfiles.worldbank.org` (the one stated export host) and `datatopics.worldbank.org` (release note) are listed, with no redirect host (HEAD and GET with redirects off, HTTP 200, no Location header, read 2026-12-04); the hosts seen only on other addresses or pages stay refused. Pinned by `test_pub03_fetch_host_delta_matches_readings_and_fetch_configuration`, `test_s2_t26_wdi_catalog_export_address_is_approved`, `test_s2_t26_metadata_and_unreviewed_hosts_stay_refused` and `test_wdi_release_note_page_is_approved`. `unctad_fdi`, `imf_weo`: not applicable; no export address or redirect is reviewed, so no origin is owed (L-3996 item 5: recorded for S7-T25 as background; box 10 stays open). `ilostat_qat`: not applicable; unavailable under box 4. No source is missing and no host was added. |
 
 The host evidence is read by a reader of another maker: **pending**. This entry is not a gate approval until that reader returns.
+
+## Addition to the slice S2 gate record — 2026-12-05: entry E32, box S2-T23#1
+
+| | |
+|---|---|
+| Date | 2026-12-05 (Qatar) |
+| Base | main `95e32e09`; pull request 261 holds entry E30 and branch `s2-t26n2-gate` holds entry E31 |
+| Basis | [Decision 0155](docs/decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) (option A-wide, the owner's choice of about 09:28, relayed by the observer's signed paper `observer-20261205-0928-OWNER-CHOSE-A-WIDE-T23-1-AND-VERSION-CONCURRENCE.md`, SHA-256 prefix `c7177149`; the paper's version concurrence is the signed interpretation of the version item) |
+| Scope | Records only. It appends entry E32 to the slice S2 gate record above, ticks the TASKS.md box S2-T23#1 with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test or figure value. Joined in records/s2-gate-e31-e32. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E32
+
+| Entry | What ran | Result |
+|---|---|---|
+| E32 (box S2-T23#1: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded") | (1) Decision 0155 item 3 lists what stays in slice S2 with its evidence: publisher and licence words, dataset/page, retrieval date, hash and schema of the held read, count bounds as S2 holds them, the release-table contract, and the version. (2) Item 2 records the version as "not stated on the publisher's public page", with three hashed readings of the publisher's API page: the tracked reading of 2026-11-20 (`5ba69b23be24`), the first-read evidence digest (`03d65817464f`) and the held body retrieved 2026-12-04 (`87a106a072a5`); the held body was found by the holdings lookup, so no new request was made. (3) Reader S2-T23N1G.rv1 (codex gpt-6-astra) returned FACT 1: CONFIRMED and FACT 2: CONFIRMED for the two code facts of item 3 at `fde3aec9`, and **REJECTED** the records solely for two quotation mismatches; the lead fixed them in `5b9270df`. (4) Reader S2-T23N1G.rv2 (same maker class) returned **APPROVED** on the fix delta, with one non-blocking full stop, fixed in `81a604b7`. | Box S2-T23#1 is ticked on the publisher and held-read stage only. The moved selected stage (the partner and product expansion, policy activation with its inputs, the first selected export and its ordinary build) is not met; it lives unticked in S3-T11 and S3-T06 under decision 0155 and is never recorded as met here (item 3, last line). The version stays "not stated"; a later publisher statement reopens it. |
+
+Both readers were of the maker class codex (OpenAI), not the builder's maker. Results: `.overnight/results/S2-T23N1G.rv1.last.md` and `.overnight/results/S2-T23N1G.rv2.last.md`.
+
+### State of the checklist rows after E32
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E32 moves S2-T23#1 from the path to proven by receipt. The lanes stand at 22 path, 29 background, 24 after the final go-live, 0 open and 75 proven by receipt, of 150, counted from the census table of E31, which counts from E29 (E30 carries no census table; nothing is counted for it) |

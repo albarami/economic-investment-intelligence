@@ -684,3 +684,29 @@ Entry E29 of the slice S2 gate record in PROGRESS.md proves S2-T25#6 by the join
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 73 |
 | total | 150 |
+
+## Addition, 2026-12-05: entry E31
+
+Entry E31 of the slice S2 gate record in PROGRESS.md proves S2-T26#2 by the host evidence of [the S2-T26 box 2 record](S2-T26-2-HOSTS-2026-12-05.md): the one selected export origin is in the allow-list with no redirect host, and the other sources have no reviewed origin. The census holds S2-T26#2 on the path. It moves from the path to proven by receipt. Every other entry keeps its lane. The table is counted from the table of entry E29, the last addition of this file before E31. Entry E30 (pull request 261, S2-T29#16) carries no census table here; its census move follows in its own records step, and nothing is counted for it.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 23 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 74 |
+| total | 150 |
+
+## Addition, 2026-12-05: entry E32
+
+Entry E32 of the slice S2 gate record in PROGRESS.md proves S2-T23#1 on the publisher and held-read stage, under decision 0155 item 3 and the owner's A-wide choice, with the version recorded as not stated and the approval of a reader of another maker. It moves from the path to proven by receipt. Every other entry keeps its lane. The table is counted from the table of entry E31, the last addition of this file before E32. Entry E30 (pull request 261, S2-T29#16) carries no census table here; nothing is counted for it. The moved selected stage is not counted as met: it is a criterion of S3-T11 and S3-T06.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 22 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 75 |
+| total | 150 |
