@@ -352,6 +352,9 @@ sources:
         classifications to refer to different products.
       - Export value in current USD
       - Import value in current USD
+      - year,integer,Year of record,
+      - export_value,integer,Export value in current USD,
+      - import_value,integer,Import value in current USD,
     - id: atlas_classification_dictionary
       url: https://dataverse.harvard.edu/api/access/datafile/13438091
       read_on: '2026-11-29'
@@ -373,6 +376,31 @@ sources:
       sentences:
       - country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country
       - 634,QAT,Qatar,Qatar,True,False
+    - id: atlas_hs92_dataset
+      url: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/T4CHWJ
+      read_on: '2026-12-05'
+      status: 200
+      complete_body: true
+      body_sha256: cec0177bfcf6786606f866f050e7b3b06a124d8d27dc7a0e157b85df230b2b4f
+      reading: read
+      sentences:
+      - '"versionNumber":18'
+      - '"versionMinorNumber":0'
+      - '"releaseTime":"2026-04-22T16:48:45Z"'
+      - Coverages starts in 1995
+      - '"timePeriodCoveredStart":{"typeName":"timePeriodCoveredStart","multiple":false,"typeClass":"primitive","value":"1995-01-01"}'
+      - '"timePeriodCoveredEnd":{"typeName":"timePeriodCoveredEnd","multiple":false,"typeClass":"primitive","value":"2023-12-31"}'
+    - id: atlas_classifications_dataset
+      url: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/3BAL1O
+      read_on: '2026-12-05'
+      status: 200
+      complete_body: true
+      body_sha256: 8a58567006d483dac907607bf839c77ec893c3e3db01f43b25e4dafe82b346d7
+      reading: read
+      sentences:
+      - '"versionNumber":12'
+      - '"versionMinorNumber":0'
+      - '"releaseTime":"2026-05-04T18:04:13Z"'
     facts:
       licence:
         confirmed: true
@@ -479,16 +507,60 @@ sources:
         value: 'Qatar: country_id 634, country_iso3_code QAT'
         page: atlas_country_dictionary
         sentence: 634,QAT,Qatar,Qatar,True,False
+      source_version:
+        confirmed: true
+        value: '18: version 18.0 of doi:10.7910/DVN/T4CHWJ, released 2026-04-22T16:48:45Z'
+        page: atlas_hs92_dataset
+        sentence: '"versionNumber":18'
+      dictionaries_version:
+        confirmed: true
+        value: 'version 12.0 of doi:10.7910/DVN/3BAL1O, the country and product dictionaries'
+        page: atlas_classifications_dataset
+        sentence: '"versionNumber":12'
+      period_first:
+        confirmed: true
+        value: '1995'
+        page: atlas_hs92_dataset
+        sentence: Coverages starts in 1995
+      period_last:
+        confirmed: true
+        value: '2023: time period covered ends 2023-12-31'
+        page: atlas_hs92_dataset
+        sentence: '"timePeriodCoveredEnd":{"typeName":"timePeriodCoveredEnd","multiple":false,"typeClass":"primitive","value":"2023-12-31"}'
+      year_type:
+        confirmed: true
+        value: 'year: integer'
+        page: atlas_hs92_dictionary
+        sentence: year,integer,Year of record,
+      export_value_type:
+        confirmed: true
+        value: 'export_value: integer'
+        page: atlas_hs92_dictionary
+        sentence: export_value,integer,Export value in current USD,
+      import_value_type:
+        confirmed: true
+        value: 'import_value: integer'
+        page: atlas_hs92_dictionary
+        sentence: import_value,integer,Import value in current USD,
     pending:
-    - Current downloads and legacy index are distinct readings; no file vintage is selected and no version
+    - Current downloads and legacy index are distinct readings; neither selects a file vintage, and no version
       is inferred from a filename. Download-specific citation requirements remain to be recorded.
-    - Qatar key, rows, members, version selections, digits, exact byte bounds and native finished-measure
-      schema remain unverified. Rounded MB display is not an exact byte count.
+    - The configured Qatar key, the column mappings, the native finished-measure schema and the publisher
+      mapping remain unverified. Rounded MB display is not an exact byte count.
     - The guestbook is a web-interface observation, not an obstacle on the anonymous API path.
     - The two publisher dictionaries state no rule for missing coverage; missing country, product or year rows and empty values are not recorded and not inferred.
     - The publisher's country dictionary gives one Qatar row; its country_id and country_iso3_code
-      are the Qatar country key. Rows, members, version selections, digits, exact byte bounds
-      and the native finished-measure schema remain unverified, and activation stays off.
+      are the Qatar country key. The configured Qatar key, the column mappings and the native
+      finished-measure schema remain unverified, and activation stays off.
+    - 'Reading of 2026-12-05 (S2-T25 box 1, L-3905 item 2 step c): source_version 18 is the version of doi:10.7910/DVN/T4CHWJ
+      whose dataset metadata, read on 2026-12-05 with the same body SHA-256 as the lead''s reading of 2026-11-29, lists the five grain
+      files with the publisher bytes and MD5 recorded in atlas.yaml; the dictionaries keep version 12 of doi:10.7910/DVN/3BAL1O.
+      The period 1995 to 2023 is the publisher''s stated time period covered. The held grain files also carry year 2024 rows
+      (Observed in the lead''s shell), beyond that stated coverage, so year_selection is narrower: year 2024 is excluded coverage,
+      and no later period is inferred from a filename.'
+    - 'The publisher dictionary types export_value and import_value as integer and states no width, sign rule or missing token. 12 total digits, 0 fractional digits, signed values and no missing token are Observed on the five verified held grain files in the lead''s shell (2026-12-02 profile and 2026-12-05 measure reading: no empty or non-integer cell, widest whole part 12 digits, 3 negative values), not publisher statements. global_market_share stays withheld (decision 0150); part of its held cells are written in exponent form, which the exact decimal reader refuses.'
+    - Row bounds of the seven downloads are lead_counted on 2026-12-04 from the verified held files (decision 0152 option A
+      item 3), each with its observed SHA-256; they are not publisher row counts and do not enter the registry row-count bounds.
     activation: false
   wb_wdi:
     publisher: World Bank
