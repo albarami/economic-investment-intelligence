@@ -8274,3 +8274,17 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - Needed before accepting the candidate: explicitly admit a narrowly specified change to the exact PUB-03 accounting for this previously admitted, now-retired www citation host, keeping the allow-list and unexpected-host refusals unchanged, then build, plant, verify and independently review it. The builder has not changed that check, any allow-list, a pin or a digest to make this task pass. No task box, review or merge is claimed.
 
 - 2026-12-05, lead 1, closing line for **S2-T27PGFIX.b1 — BLOCKED: final citation URLs and unchanged PUB-03 host accounting**: closed by lead commit `99c49d2f`. The retired www Peninsula host leaves the allow-list, the R8b set and the docs 04 PUB-03 row, and no accounting check changes. Plant P1 (the host re-added) is red with 11 failures and restored green (PROGRESS.md, **S2-T27PGFIX.b1 — lead narrowing of the PUB-03 host accounting blocker**). It still needs one counted reader of another maker before the train.
+
+## OI-488 — S2-T25 box 1: two Atlas texts that state less than is now known
+
+- TYPE: records follow-up of train S2-82, recorded at the join of S2L2-ATLASREC `857a7f86`, 2026-12-05.
+- OBSERVED: two texts were kept unchanged by the Atlas records round: the pending sentence about the configured Qatar key and the column mappings under `atlas_complexity` in `custodian/publicdata/review/trade_publisher_readings.yaml`, and the document 03 sentence that Atlas file selections remain pending the lead. Both state less than the confirmed configuration now records, never more, so neither claims anything false.
+- OWNER: lead 2 (S2-T25).
+- NEEDED: one records round that brings both texts to the confirmed configuration after the S2-T25 box 1 proof shows the configured key and mappings on main; no code, test, bound or host changes. NEEDED BY: the S2-T25 box 1 tick.
+
+## OI-489 — S2-T27PGFIX.b1 reader note: a retired host in one test-isolation set
+
+- TYPE: non-blocking reader note of S2-T27PGFIX.b1.rv1h, recorded at the join of `12b7d4b4` on train S2-82 (branch `train/s2-82b`), 2026-12-05.
+- OBSERVED: the `enable_hosts` fixture of `custodian/tests/test_reference_citation_snapshots.py` still names the retired host `www.thepeninsulaqatar.com` in its test-isolation union of hosts. The production allow-list, the R8b set and the document 04 PUB-03 row no longer name it, and the planted re-add of that host is red (lead commit `99c49d2f`).
+- OWNER: lead 1.
+- NEEDED: remove that one entry from the fixture in a test-only round with a plant that shows the set is still sufficient; no allow-list, pin or check change. NEEDED BY: after go-live (owner, 09:32 on 2026-12-05: anything not needed by S2 moves after go-live).
