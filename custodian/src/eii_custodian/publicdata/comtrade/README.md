@@ -30,3 +30,5 @@ A failure names `un_comtrade`, the failed check, a canonical URL built from the 
 ## Offline first read
 
 The first-read stage admits only the reviewed answer identities in `custodian/publicdata/comtrade_first_read.yaml`, while the registry stays pending. It measures the held bytes offline and keeps verified bodies, receipts and a first-read record through the existing receipt helpers. It makes no request and publishes no manifest, table, selection, coverage file or ledger; policy and response mapping await separate review.
+
+The offline `replay_run_folder` reader validates one retained run folder against its attested receipt and object structure, hashes, request selectors and call order, refusing malformed or inconsistent inputs with closed codes; it preserves recorded refusals and passes staged pairs to the unchanged decision 0149 **Option A** check with an explicitly supplied tier limit (an unknown limit gives `cap_unknown`). Its frozen results retain every receipt and object hash, recorded run, host and retrieval times, the folder name and “read offline, no request”; it writes nothing and is not reachable from any build, assembly or adapter.

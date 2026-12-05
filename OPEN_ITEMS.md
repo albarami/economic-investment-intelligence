@@ -8290,3 +8290,10 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: the `enable_hosts` fixture of `custodian/tests/test_reference_citation_snapshots.py` still names the retired host `www.thepeninsulaqatar.com` in its test-isolation union of hosts. The production allow-list, the R8b set and the document 04 PUB-03 row no longer name it, and the planted re-add of that host is red (lead commit `99c49d2f`).
 - OWNER: lead 1.
 - NEEDED: remove that one entry from the fixture in a test-only round with a plant that shows the set is still sufficient; no allow-list, pin or check change. NEEDED BY: after go-live (owner, 09:32 on 2026-12-05: anything not needed by S2 moves after go-live).
+
+## OI-490 — S2L2-CT0158.r4 reader note N1: the replay reader's URL shape guard admits a port
+
+- TYPE: non-blocking reader note of S2L2-CT0158.r4 (N1), recorded at the join of `08455bfe7634f3e344ba391f0a97c74eb126c070` on train S2-84 (branch `train/s2-84`), 2026-12-05.
+- OBSERVED: `_selectors` in `custodian/src/eii_custodian/publicdata/comtrade/replay.py` refuses userinfo and a fragment in a retained request URL but not a port: a network location of the form host:port passes. The round's specification names scheme, path and query for this refusal and no port, so no refusal it names is missing; the reader makes no request and reads the URL only for its selectors. A fix must keep a non-numeric port inside the refusal path, because reading the port can raise.
+- OWNER: lead 2 (S2-T24 box 4).
+- NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.
