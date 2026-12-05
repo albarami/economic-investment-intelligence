@@ -235,7 +235,6 @@ def test_review_rejects_unbacked_confirmation(plant):
     [
         "uncomtrade.org",
         "comtradeplus.un.org",
-        "atlas.hks.harvard.edu",
         "intl-atlas-downloads.s3.amazonaws.com",
         "databank.worldbank.org",
         "datacatalog.worldbank.org",
@@ -431,12 +430,12 @@ def test_pub03_atlas_host_needs_confirmed_fetch_purpose(monkeypatch):
 
     pending = replace(config.load_config(), confirmed=False)
     monkeypatch.setattr(config, "load_config", lambda: pending)
-    check_p18_fetch_host_delta()
-    monkeypatch.setattr(
-        allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS | {"atlas.hks.harvard.edu"}
-    )
     with pytest.raises(AssertionError, match=r"^pub03_fetch_host_delta(?:\n|$)"):
         check_p18_fetch_host_delta()
+    monkeypatch.setattr(
+        allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS - {"atlas.hks.harvard.edu"}
+    )
+    check_p18_fetch_host_delta()
 
 
 def test_pub03_atlas_confirmed_purpose_admits_exact_hosts(monkeypatch):
@@ -446,9 +445,6 @@ def test_pub03_atlas_confirmed_purpose_admits_exact_hosts(monkeypatch):
 
     confirmed = replace(config.load_config(), confirmed=True)
     monkeypatch.setattr(config, "load_config", lambda: confirmed)
-    monkeypatch.setattr(
-        allowlist, "ALLOWED_HOSTS", allowlist.ALLOWED_HOSTS | {"atlas.hks.harvard.edu"}
-    )
     check_p18_fetch_host_delta()
     unreviewed = replace(
         confirmed,
@@ -2801,7 +2797,7 @@ def test_partial_readings_do_not_activate_downloads():
     from eii_custodian.publicdata.benchmarks.config import load_policies
     from eii_custodian.publicdata.gravity.config import load_config as gravity_config
 
-    assert not atlas_config().confirmed
+    assert atlas_config().confirmed is True
     assert baci_config().confirmed is True
     assert gravity_config().confirmed
     assert all(not policy.confirmed for policy in load_policies().values())

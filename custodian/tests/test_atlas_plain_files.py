@@ -112,7 +112,7 @@ def test_pending_downloads_copy_only_reviewed_identities():
     assert cfg.byte_bound_origin == "source_evidence"
     assert cfg.row_bound_origin == "lead_counted"
     assert (
-        not cfg.confirmed
+        cfg.confirmed is True
         and cfg.source_version == "18"
         and cfg.publisher_mapping == "pending"
     )
@@ -134,8 +134,8 @@ def test_pending_downloads_copy_only_reviewed_identities():
         assert (
             d.rows == (LEAD_COUNTED_ROWS[d.name],) * 2
             and d.rows_counted_on == "2026-12-04"
-            and not d.columns
-            and not d.header
+            and d.columns
+            and d.header == f.observed_header
         )
     assert set(LEAD_COUNTED_ROWS) == set(first)
 

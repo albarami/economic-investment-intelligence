@@ -169,7 +169,7 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
     assert loaded.finished_only is True
     assert loaded.publisher_mapping == "pending"
     pending = load_config()
-    assert pending.confirmed is False
+    assert pending.confirmed is True
     assert pending.access == "visitor"
     assert pending.bound_origin == "lead_counted"
     assert pending.source_version == "18"
@@ -606,7 +606,7 @@ def test_source_measure_pending_still_empty():
     from eii_custodian.publicdata.atlas.config import Measure, load_config
 
     pending = load_config()
-    assert pending.confirmed is False
+    assert pending.confirmed is True
     assert pending.measures == tuple(
         Measure(name, 12, 0, True, (), "current USD")
         for name in ("export_value", "import_value")
