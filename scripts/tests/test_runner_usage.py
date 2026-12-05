@@ -94,6 +94,8 @@ class RunnerUsage(unittest.TestCase):
             "python-custodian-3",
             "python-custodian-4",
             "python-custodian-5",
+            "python-custodian-6",
+            "python-custodian-7",
             "python-product-1",
             "python-product-2",
             "web-checks",
@@ -155,6 +157,28 @@ class RunnerUsage(unittest.TestCase):
                     "pytest_custodian_part",
                     "--custodian-part",
                     "5",
+                ),
+                3600,
+            ),
+            (
+                "python-custodian-6",
+                (
+                    "custodian/tests",
+                    "-p",
+                    "pytest_custodian_part",
+                    "--custodian-part",
+                    "6",
+                ),
+                3600,
+            ),
+            (
+                "python-custodian-7",
+                (
+                    "custodian/tests",
+                    "-p",
+                    "pytest_custodian_part",
+                    "--custodian-part",
+                    "7",
                 ),
                 3600,
             ),
@@ -229,7 +253,7 @@ class RunnerUsage(unittest.TestCase):
             for suite in run_tests.SUITES
             if suite.name.startswith("python-custodian-")
         ]
-        self.assertEqual(len(parts), 5)
+        self.assertEqual(len(parts), 7)
         rows: tuple[tuple[dict[str, str], int], ...] = (
             ({}, 3600),
             ({"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}, 2400),
@@ -242,7 +266,7 @@ class RunnerUsage(unittest.TestCase):
             with self.subTest(environ=environ):
                 self.assertEqual(
                     tuple(run_tests.suite_timeout(suite, environ) for suite in parts),
-                    (expected,) * 5,
+                    (expected,) * 7,
                 )
         others = [suite for suite in run_tests.SUITES if suite not in parts]
         self.assertTrue(all(suite.hosted_timeout is None for suite in others))

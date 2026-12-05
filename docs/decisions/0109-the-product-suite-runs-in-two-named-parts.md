@@ -10,6 +10,10 @@
 | Purpose | Keep every product test running once under its unchanged 600-second suite limit when several whole tests share the machine. |
 | Read first | AGENTS.md rules 12, 33, 36, 37, 38 and 46; [decision 0060](0060-the-custodian-suite-runs-in-two-named-parts.md); [decision 0086](0086-custodian-part-limit-and-watch.md) |
 
+## Amendment — decision 0157
+
+[Decision 0157](0157-custodian-parts-balanced-by-measured-time.md) amends the sentence below that the split is by path and not by duration: that sentence now holds for the product parts only. The custodian parts are assigned by a committed module-to-part table, and a module the table lacks falls back to the SHA-256 rule. The product split, its two parts and its 600-second limit are unchanged. The text below remains historical.
+
 ## Context
 
 The custodian suite met the same problem and was split into named parts by decision 0060, then decision 0086.

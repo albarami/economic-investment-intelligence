@@ -1069,8 +1069,10 @@ def test_registry_counts_follow_decision_0026() -> None:
     # S2-P35 moves Gravity and Atlas to dataset basis on the lead's readings.
     # S2-T06: two owner-decision venue citation pages.
     assert (
-        len(owners) == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12
-    )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages.
+        len(owners)
+        == 26 + 13 + 3 + 4 - 3 + 8 + 1 - 2 - 1 + 2 + 1 - 2 + 51 + 2 + 2 + 12 - 1
+    )  # S2-T49 files; S2-T48 company web; S2-P53-cit non-open citation pages;
+    # S2-T26: ilostat_qat moves from owner_decision to portal_terms.
     assert {
         entry.key
         for entry in entries

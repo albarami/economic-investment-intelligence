@@ -1,22 +1,38 @@
-"""Partition a suite's tests by stable SHA-256 of repository-relative module paths."""
+"""Partition a suite's tests by a committed table or by SHA-256 of the module path."""
 
 from __future__ import annotations
 
 import hashlib
+import json
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
-PART_COUNTS = {"custodian": 5, "product": 2}
+PART_COUNTS = {"custodian": 7, "product": 2}
+TABLE_NAME = "custodian_part_table.json"
+_TABLE_KEYS = frozenset({"format", "parts", "inputs", "modules"})
+_INPUT_KEYS = frozenset({"name", "sha256"})
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """An omitted option leaves the whole collection unchanged."""
     for suite, count in PART_COUNTS.items():
+        if suite == "custodian":
+            help_text = (
+                f"select {suite} part 1 to {count} by the committed module table, "
+                "or by SHA-256 of the module path when the table lacks it"
+            )
+        else:
+            help_text = (
+                f"select {suite} part 1 to {count} by SHA-256 of the module path"
+            )
         parser.addoption(
             f"--{suite}-part",
             choices=tuple(str(part) for part in range(1, count + 1)),
             default=None,
-            help=f"select {suite} part 1 to {count} by SHA-256 of the module path",
+            help=help_text,
         )
 
 
@@ -24,6 +40,112 @@ def module_part(path: str, count: int = PART_COUNTS["custodian"]) -> int:
     """Return the one-based part of a repository-relative POSIX module path."""
     digest = hashlib.sha256(path.encode("utf-8")).digest()
     return int.from_bytes(digest, "big") % count + 1
+
+
+def _table_file() -> Path:
+    return Path(__file__).resolve().parent / TABLE_NAME
+
+
+def _shape_ok(parsed: object) -> bool:
+    if not isinstance(parsed, dict) or set(parsed) != _TABLE_KEYS:
+        return False
+    inputs = parsed["inputs"]
+    modules = parsed["modules"]
+    if not isinstance(inputs, list) or not isinstance(modules, dict):
+        return False
+    for item in inputs:
+        if not isinstance(item, dict) or set(item) != _INPUT_KEYS:
+            return False
+        if not isinstance(item["name"], str) or not isinstance(item["sha256"], str):
+            return False
+    return True
+
+
+def _is_int(value: object) -> bool:
+    return not isinstance(value, bool) and isinstance(value, int)
+
+
+def _path_issue(path: str) -> str | None:
+    if not path.endswith(".py"):
+        return "suffix"
+    pieces = path.split("/")
+    if len(pieces) < 3 or pieces[0] != "custodian" or pieces[1] != "tests":
+        return "outside"
+    if any(piece in ("", ".", "..") for piece in pieces):
+        return "outside"
+    return None
+
+
+def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise pytest.UsageError(f"{TABLE_NAME} has a repeated key")
+        result[key] = value
+    return result
+
+
+def load_custodian_modules() -> dict[str, int]:
+    """Read the committed table, or refuse a missing or malformed one."""
+    path = _table_file()
+    if not path.is_file():
+        raise pytest.UsageError(f"{TABLE_NAME} is missing")
+    try:
+        parsed: object = json.loads(
+            path.read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise pytest.UsageError(f"{TABLE_NAME} is not valid JSON") from exc
+    if not _shape_ok(parsed):
+        raise pytest.UsageError(f"{TABLE_NAME} does not have the required shape")
+    document = cast(dict[str, Any], parsed)
+    format_value = document["format"]
+    if not _is_int(format_value) or format_value != 1:
+        raise pytest.UsageError(f"{TABLE_NAME} format is not 1")
+    parts = document["parts"]
+    expected = PART_COUNTS["custodian"]
+    if not _is_int(parts) or parts != expected:
+        raise pytest.UsageError(
+            f"{TABLE_NAME} parts does not equal the custodian part count"
+        )
+    assigned: dict[str, int] = {}
+    for module, part in document["modules"].items():
+        issue = _path_issue(str(module))
+        if issue == "suffix":
+            raise pytest.UsageError(
+                f"{TABLE_NAME} names a module that does not end with .py"
+            )
+        if issue == "outside":
+            raise pytest.UsageError(
+                f"{TABLE_NAME} names a module outside custodian/tests/"
+            )
+        if not _is_int(part):
+            raise pytest.UsageError(f"{TABLE_NAME} names a part that is not an integer")
+        if part < 1 or part > parts:
+            raise pytest.UsageError(
+                f"{TABLE_NAME} names a part outside 1 to its part count"
+            )
+        assigned[str(module)] = part
+    return assigned
+
+
+def _table_part(path: str, assigned: Mapping[str, int]) -> int:
+    """Look up a module in a validated mapping, then apply the hash fallback."""
+    found = assigned.get(path)
+    return found if found is not None else module_part(path, PART_COUNTS["custodian"])
+
+
+def custodian_part(path: str, assigned: Mapping[str, int] | None = None) -> int:
+    """Return the table part; batch oracles pass one freshly validated mapping."""
+    return _table_part(path, load_custodian_modules() if assigned is None else assigned)
+
+
+def _part_of(
+    path: str, suite: str, count: int, assigned: Mapping[str, int] | None
+) -> int:
+    if suite == "custodian" and assigned is not None:
+        return _table_part(path, assigned)
+    return module_part(path, count)
 
 
 @pytest.hookimpl(trylast=True)
@@ -41,11 +163,13 @@ def pytest_collection_modifyitems(
     if len(chosen) > 1:
         raise pytest.UsageError("only one part option may be given")
     suite, count, part = chosen[0]
+    assigned = load_custodian_modules() if suite == "custodian" else None
     kept: list[pytest.Item] = []
     deselected: list[pytest.Item] = []
     for item in items:
         path = item.path.relative_to(config.rootpath).as_posix()
-        (kept if module_part(path, count) == part else deselected).append(item)
+        selected = _part_of(path, suite, count, assigned) == part
+        (kept if selected else deselected).append(item)
     if not kept:
         raise pytest.UsageError(f"{suite} part {part} selected no tests")
     items[:] = kept
