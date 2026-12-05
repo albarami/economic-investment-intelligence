@@ -251,6 +251,7 @@ def test_exact_hosts_and_pack_list():
         "www.thepeninsulaqatar.com",
         "s.thepeninsula.qa",
         "qatar-tribune.com",
+        "www.qatar-tribune.com",
         "qna.org.qa",
         "www.tomtom.com",
         # S2-T23: Comtrade first-read source host.

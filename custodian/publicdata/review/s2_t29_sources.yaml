@@ -2400,12 +2400,12 @@ sources:
     hold: null
     max_bytes: 8388608
     shape: {}
-  ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d:
+  ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf:
     version: 2
     kind: citation_snapshot
-    url: https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    url: https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
     reviewed_urls:
-    - https://qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
+    - https://www.qatar-tribune.com/article/156642/front/metro-tram-service-hours-extended-from-january-1
     columns: []
     as_of: retrieval_date
     publisher_date: null
