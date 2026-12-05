@@ -12,7 +12,7 @@ activated and no access challenge is bypassed. No missing source has a substitut
 
 | Source | Pending source-specific work |
 |---|---|
-| wb_wdi | Independently read WDI page, terms, version, Qatar key and indicator histories. |
+| wb_wdi | K1, a dataset page with a stable hash, remains, then the registry fields and the build receipt. K2 to K5 are recorded, K4 as an ASSUMPTION. |
 | unctad_fdi | Independently read UNCTADstat page, flow/stock and inward/outward dimensions. Keep announcements separate. |
 | imf_weo | Independently read WEO vintage and each indicator's historical/estimate/forecast boundaries. |
 | ilostat_qat | Confirm Qatar availability first; otherwise unavailable, with no substitute. |
@@ -26,6 +26,10 @@ fetch/decimals translates declared missing tokens without inventing zero.
 Receipts include raw, selected, excluded and missing counts, last periods,
 member hashes and a fingerprint of recorded terms words/date/basis. This is a
 recorded-terms fingerprint, not a claim of fetching a separate terms page.
+When a policy names a data member, each member is read under its own declared
+header after one leading byte-order mark is removed, and that member's period
+columns become one row each; an exponent cell is handed on as its exact
+fixed-point text.
 
 The selected reader hashes raw and output bytes, reparses the raw input, compares
 the complete receipt and requires completion. Source flags and decimal text are
