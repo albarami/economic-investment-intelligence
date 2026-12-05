@@ -12,7 +12,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
-from types import MappingProxyType
 from typing import Literal, Self
 
 from .public_series import exact, subtract
@@ -291,13 +290,13 @@ ScopeGap = Literal["incomplete_calendar", "scope_compatibility"]
 class _ComparisonFigures(tuple[TradeFigure, ...]):
     """Keep closed scope-gap reasons alongside tuple-compatible figures."""
 
-    gap_reasons: Mapping[str, ScopeGap]
+    gap_reasons: tuple[tuple[str, ScopeGap], ...]
 
     def __new__(
         cls, rows: tuple[TradeFigure, ...], gap_reasons: Mapping[str, ScopeGap]
     ) -> Self:
         result = super().__new__(cls, rows)
-        result.gap_reasons = MappingProxyType(dict(gap_reasons))
+        result.gap_reasons = tuple(gap_reasons.items())
         return result
 
 
@@ -322,6 +321,9 @@ def all_pairs(
         (left, right)
         for index, left in enumerate(sources)
         for right in sources[index + 1 :]
+    )
+    gap_reasons = (
+        dict(figures.gap_reasons) if isinstance(figures, _ComparisonFigures) else None
     )
     for partner, year, flow, scope in requested:
         candidates: dict[tuple[str, str], TradeFigure] = {}
@@ -362,11 +364,11 @@ def all_pairs(
                     codes = tuple(code for code in codes if code != "missing_side")
                 codes = (*codes, "duplicate_annual")
             codes = codes + (("incomplete_calendar",) if incomplete else ())
-            if isinstance(figures, _ComparisonFigures):
+            if gap_reasons is not None:
                 scope_codes = dict.fromkeys(
-                    figures.gap_reasons[r.input_id]
+                    gap_reasons[r.input_id]
                     for r in figures
-                    if r.input_id in figures.gap_reasons
+                    if r.input_id in gap_reasons
                     and (r.source_id, r.role) in {left_key, right_key}
                     and (r.partner, r.year, r.flow, r.product_scope)
                     == (partner, year, flow, scope)
@@ -421,7 +423,7 @@ def comparison_figures(
     figures = rows + tuple(aggregates)
     if chapters:
         scoped = _scope_figures(rows, figures, chapters)
-        return _ComparisonFigures(figures + scoped, scoped.gap_reasons)
+        return _ComparisonFigures(figures + scoped, dict(scoped.gap_reasons))
     return figures
 
 
