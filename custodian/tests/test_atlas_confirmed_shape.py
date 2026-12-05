@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 import yaml
-from hypothesis import given, settings, strategies as st
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.atlas.config import AtlasError, Config
 from eii_custodian.publicdata.atlas.parse import _rows
@@ -255,3 +256,16 @@ def test_t3_binding_order_property(names):
         }
         expected["hs_revision"] = config.hs_revision
         assert list(_rows(path, reordered, config)) == [expected]
+
+
+def test_t5_configuration_takes_the_reading_twin():
+    fixture = Config.from_mapping(confirmed_mapping())
+    assert fixture.publisher_mapping == "pending"
+    assert fixture.qatar_key == "SYN-country"
+    assert fixture.qatar_key
+    for member in fixture.downloads:
+        if member.kind in {"country", "country_product_year"}:
+            assert member.columns["country_iso3_code"] == "country_code"
+        elif member.kind == "country_partner_product_year":
+            assert member.columns["country_iso3_code"] == "reporter_code"
+            assert member.columns["partner_iso3_code"] == "partner_code"
