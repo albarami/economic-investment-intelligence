@@ -171,9 +171,9 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
     pending = load_config()
     assert pending.confirmed is False
     assert pending.access == "visitor"
-    assert pending.bound_origin == "pending"
-    assert pending.source_version == ""
-    assert pending.raw_rows == (0, 0)
+    assert pending.bound_origin == "lead_counted"
+    assert pending.source_version == "18"
+    assert pending.raw_rows == (383_979_447, 383_979_447)
     assert (
         tuple(
             (d.pid, d.title, d.version, d.release_time, d.licence_words)
@@ -207,7 +207,8 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
     assert "no registration, no key, no paid tier" in pending.evidence
     assert "guestbook" in pending.evidence
     assert "2026-11-21" in pending.attribution
-    assert pending.year_selection == "pending"
+    assert pending.year_selection == "narrower"
+    assert (pending.period_first, pending.period_last) == (1995, 2023)
     assert all(item.url in pending.reviewed_urls for item in pending.downloads)
     assert {item.kind for item in pending.downloads} == {
         "country_product_year",
@@ -602,11 +603,14 @@ def test_source_measure_missing_independent(tmp_path):
 
 
 def test_source_measure_pending_still_empty():
-    from eii_custodian.publicdata.atlas.config import load_config
+    from eii_custodian.publicdata.atlas.config import Measure, load_config
 
     pending = load_config()
     assert pending.confirmed is False
-    assert pending.measures == ()
+    assert pending.measures == tuple(
+        Measure(name, 12, 0, True, (), "current USD")
+        for name in ("export_value", "import_value")
+    )
     assert pending.publisher_mapping == "pending"
 
 

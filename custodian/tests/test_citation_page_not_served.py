@@ -246,6 +246,33 @@ ATLAS_DICTIONARY_NOTE = (
     " https://dataverse.harvard.edu/api/access/datafile/13809180 body SHA-256 e855d6bd3790234bf66cb20b5de0fec179e58d19623a77d652f9e53ac2216ddc. Exact words: country_id,country_iso3_code,country_name,country_name_short,in_rankings,former_country 634,QAT,Qatar,Qatar,True,False"
 )
 
+# S2-T25 box 1 (L-3905 item 2 step c): the reading of 2026-12-05 is appended after the
+# dictionary readings and stripped exactly before them.
+ATLAS_READING_NOTE = (
+    " S2-T25 reading of 2026-12-05"
+    " (review/trade_publisher_readings.yaml#atlas_complexity): source version"
+    " 18 of doi:10.7910/DVN/T4CHWJ, the stated period 1995 to 2023 with a"
+    " narrower year selection, and the integer type of year, export_value and"
+    " import_value are read; the configured Qatar key, the column mappings,"
+    " the native finished-measure schema and the publisher mapping remain"
+    " unverified; row bounds are lead_counted on 2026-12-04 and do not enter"
+    " the registry row-count bounds. Exact words: year,integer,Year of record,"
+    " export_value,integer,Export value in current USD,"
+    " import_value,integer,Import value in current USD,"
+    " https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/T4CHWJ"
+    " body SHA-256"
+    " cec0177bfcf6786606f866f050e7b3b06a124d8d27dc7a0e157b85df230b2b4f. Exact"
+    ' words: "versionNumber":18 "versionMinorNumber":0'
+    ' "releaseTime":"2026-04-22T16:48:45Z" Coverages starts in 1995'
+    ' "timePeriodCoveredStart":{"typeName":"timePeriodCoveredStart","multiple":false,"typeClass":"primitive","value":"1995-01-01"}'
+    ' "timePeriodCoveredEnd":{"typeName":"timePeriodCoveredEnd","multiple":false,"typeClass":"primitive","value":"2023-12-31"}'
+    " https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/3BAL1O"
+    " body SHA-256"
+    " 8a58567006d483dac907607bf839c77ec893c3e3db01f43b25e4dafe82b346d7. Exact"
+    ' words: "versionNumber":12 "versionMinorNumber":0'
+    ' "releaseTime":"2026-05-04T18:04:13Z"'
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -900,6 +927,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         matches[0]["reconciliation"] = "open"
     atlas = [item for item in rows if item["key"] == ATLAS_ROW]
     assert len(atlas) == 1
+    assert atlas[0]["basis_note"].endswith(ATLAS_READING_NOTE)
+    atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_READING_NOTE)]
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
     transit = next(row for row in rows if row["key"] == "ref_transit_hours")

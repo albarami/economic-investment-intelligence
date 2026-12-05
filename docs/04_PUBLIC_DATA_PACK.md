@@ -644,16 +644,22 @@ The closed first-read configuration records dataset `doi:10.7910/DVN/T4CHWJ`
 from the lead's publisher metadata reading of 2026-11-29. Per-file observed
 SHA-256, retrieval date and header rows record observations of the held copies,
 not publisher values; the publisher's MD5 and byte size remain separate.
-Row bounds stay pending because the publisher's metadata gives no row count
-for these plain CSV files. Under accepted decision 0152 option A items 3 and 6,
+The publisher's metadata gives no row count for these plain CSV files. Under
+accepted decision 0152 option A items 3 and 6,
 `byte_bound_origin: source_evidence` identifies the publisher's exact byte
-sizes; `row_bound_origin: pending` keeps row bounds inactive. Only the lead
-counts a verified file, after byte and MD5 verification, and records the exact
-inclusive pair with origin `lead_counted`, its observed SHA-256 and count date.
+sizes. Only the lead counts a verified file, after byte and MD5 verification,
+and records the exact inclusive pair with origin `lead_counted`, its observed
+SHA-256 and count date; the lead's counts of 2026-12-04 are recorded for all
+seven files.
 The grain bounds sum the data files in each grain, and `raw_rows` sums both
 grains; dictionaries are counted separately. These lead counts are never
 publisher row counts and never populate the registry's row-count bounds.
-`source_version` and confirmation stay with decision 0064 item 22 (OI-309).
+The reading of 2026-12-05 (`trade_publisher_readings.yaml`, `atlas_complexity`)
+records `source_version` 18, the publisher's stated period 1995 to 2023 with a
+narrower year selection that excludes the held files' year 2024, and the
+publisher's integer type for the two released measures; their digit limits,
+sign and missing tokens are Observed on the verified held files.
+Confirmation stays with decision 0064 item 22 (OI-309).
 
 #### Comtrade first-read source host (S2-T23)
 
@@ -1517,8 +1523,9 @@ Byte-size mismatches on either side, wrong MD5, ZIP signatures in the body,
 missing split files and row-bound mismatches refuse. Pending Atlas row bounds
 and mappings do not activate it; `lead_counted` carries the verified file's
 observed hash and count date, separately from the publisher byte evidence
-(decision 0152 option A items 1 to 6). Digit
-limits in the configuration notes are an ASSUMPTION from invented fixtures.
+(decision 0152 option A items 1 to 6). The digit
+limits of the invented fixtures are an ASSUMPTION; the committed limits are
+Observed on the verified held files.
 Completion is published last. An interrupted write leaves the previous complete
 manifest readable. Registration, a sign-in, a robot check or a paid tier
 returns `access_obstacle` and `NO_DATA` and fetches nothing. Unread, absent or

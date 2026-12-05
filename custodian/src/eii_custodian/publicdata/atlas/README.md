@@ -10,7 +10,7 @@ never admits a fetch host.
 The publisher byte sizes, MD5 values, reviewed URLs and observed SHA-256
 identities are copied from the committed first-read inventory into seven
 plain-file downloads. A rounded MB label is not an exact byte bound.
-`confirmed: false`, `source_version: ""`, empty mappings and pending row bounds
+`confirmed: false`, empty column mappings and `publisher_mapping: pending`
 keep release acquisition inactive. Pending terms alone refuse nothing under
 decision 0059.
 
@@ -26,8 +26,18 @@ keeps separate dictionary release tables. A rebuild kind or
 checks. A `lead_counted` bound is an equal-endpoint inclusive pair with the
 file's observed SHA-256 and an ISO count date, never a publisher row count.
 The grain bounds sum their data files; `raw_rows` sums both grains, excluding
-dictionaries. Counted rows never populate registry row-count bounds. All row
-bounds remain zero and pending until the lead records them.
+dictionaries. Counted rows never populate registry row-count bounds. The
+committed configuration records the lead's counts of 2026-12-04 for all seven
+files as `lead_counted`.
+
+The reading of 2026-12-05 in `trade_publisher_readings.yaml` gives
+`source_version` 18 (the Dataverse version of the trade dataset), the period
+1995 to 2023 (the publisher's stated time period covered) and the integer type
+of `export_value` and `import_value`. The held grain files also carry year
+2024, so `year_selection` is `narrower`. The committed measures allow 12 total
+digits, no fractional digit, a sign and no missing token: Observed on the
+verified held files, not publisher statements. `global_market_share` stays
+withheld (decision 0150).
 
 ASSUMPTION from invented fixtures, pending the lead: the finished measure
 allows 12 total digits and 6 fractional digits and may be signed. A declared
@@ -72,3 +82,12 @@ measured offline as plain CSV; all files must pass before any are kept through
 the ordinary snapshot helper, with acquisition receipts and one first-read
 record. Held bytes are freshly hashed before reuse. This stage publishes no
 manifest, table or selection and confirms no parser mapping or release coverage.
+
+Each download binds an exact ordered header to closed schema targets through
+`columns`; every other header name is explicitly listed in `withheld` (absent
+means empty), with no overlap, duplicate or unnamed column. The parser checks
+the full row width and emits bound columns only. A required `hs_revision` comes
+from the configuration when no column binds it; a bound revision retains its
+existing row check. Country keys use the same representation in dictionary and
+grain bindings, and measures bind only when configured with their unit and
+decimal limits. Confirmation remains a separate lead records step.

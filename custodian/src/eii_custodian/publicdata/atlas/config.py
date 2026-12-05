@@ -169,6 +169,7 @@ class Download:
     rows_counted_on: str
     columns: dict[str, str]
     header: tuple[str, ...]
+    withheld: tuple[str, ...] = ()
 
     @classmethod
     def load(
@@ -187,6 +188,8 @@ class Download:
                 and isinstance(value["rows_counted_on"], str),
                 "row_bound_origin",
             )
+        if isinstance(value, dict):
+            value = {"withheld": [], **value}
         row = mapping(value, {field.name for field in fields(cls)})
         name, kind = text(row["name"]), text(row["kind"])
         require(re.fullmatch(r"[A-Za-z0-9_-]+\.csv", name) is not None, "member_name")
@@ -219,6 +222,7 @@ class Download:
             counted_on,
             columns,
             header,
+            strings(row["withheld"]),
         )
 
 
@@ -232,19 +236,28 @@ def _columns(
         for key, item in cast(dict[object, object], columns).items()
     }
     header = strings(row["header"])
-    if not confirmed and not mapped and not header:
+    withheld = strings(row["withheld"])
+    if not confirmed and not mapped and not header and not withheld:
         return mapped, header
     measure_names = {
         m.name for m in measures if kind in FINISHED and m.name in MEASURE_NAMES[kind]
     }
     schema = SCHEMAS[kind] | measure_names
+    if "hs_revision" not in mapped.values():
+        schema = schema - {"hs_revision"}
     require(
         set(mapped.values()) == schema
         and len(mapped) == len(schema)
         and all(mapped.get(name) == name for name in measure_names),
         "member_schema",
     )
-    require(set(header) == set(mapped) and len(header) == len(mapped), "member_schema")
+    require(
+        not set(mapped) & set(withheld)
+        and len(set(withheld)) == len(withheld)
+        and set(header) == set(mapped) | set(withheld)
+        and len(header) == len(mapped) + len(withheld),
+        "member_schema",
+    )
     return mapped, header
 
 
@@ -268,6 +281,10 @@ def download_set(
         source = reviewed.get(item.name)
         require(source is not None, "first_read_identity_mismatch")
         if source is not None:
+            require(
+                not item.header or item.header == source.observed_header,
+                "member_schema",
+            )
             require(
                 (item.url, item.bytes, item.md5, item.observed_sha256)
                 == (source.url, source.bytes, source.md5, source.observed_sha256),
