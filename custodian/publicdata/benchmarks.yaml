@@ -1,8 +1,10 @@
-# Technical mappings. wb_wdi holds the facts of the 2026-12-04 lead first read and the 2026-12-05 confirmation read, and stays unconfirmed for want of a dataset page with a stable hash (K1).
+# Technical mappings. wb_wdi holds the facts of the 2026-12-04 lead first read and the 2026-12-05 confirmation read. The dataset page is the publisher's November 2026 release note with its body hash. confirmed stays false.
 wb_wdi:
   source_id: wb_wdi
   confirmed: false
   publisher: "World Bank"
+  page: "https://datatopics.worldbank.org/world-development-indicators/release-note/nov-2026.html"
+  page_sha256: "c1fdaf1f8c94f15433a249b18ed4afc8b1fbfd03319b969a163ab40c048eb90b"
   licence_words: "Unless specifically labeled otherwise, these Datasets are provided to you under a Creative Commons Attribution 4.0 International License (CC BY 4.0), with the additional terms below."
   format: csv
   byte_order_mark: true

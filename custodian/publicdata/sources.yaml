@@ -28858,7 +28858,7 @@ sources:
     kind: "https_file"
     title_en: "World Development Indicators"
     publisher: "World Bank"
-    landing_url: "https://data.worldbank.org/"
+    landing_url: "https://datatopics.worldbank.org/world-development-indicators/release-note/nov-2026.html"
     url: "https://datacatalogfiles.worldbank.org/ddh-published/0037712/DR0095335/WDI_CSV_2026_11_11.zip"
     fetch_host: "datacatalogfiles.worldbank.org"
     stream_max_bytes: 282495540
