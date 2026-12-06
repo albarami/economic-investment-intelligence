@@ -8320,3 +8320,9 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
   - `ruff check`, `ruff format --check`, `mypy`, `check_docs`, `check_tree` and the AGENTS/CLAUDE comparison each exit 0.
   - Tracked status empty.
 - Independent read: one blind reader outside OpenAI and Anthropic (Google, Droid gemini-3.1-pro-preview) read this exact candidate, with the corrected plants and the lead's reading served as exhibits open to refutation. Verdict APPROVED, unit exit 0 in 266 s, no blocking and no non-blocking finding; reply sha256 prefix `47d40c4e`. S2-T21 box 1 stays unticked until this branch is merged and the gate record is on main.
+
+## S2-PROPPIN.b1 — weekly property exact-count pins may refuse a later bulletin
+
+- OBSERVED: the Ministry of Justice catalogue readings of 2026-12-06 record `update_frequency: WEEKLY`, with `records_count` equal to records `total_count`: 30527 for `prop_sales` and 1685 for `prop_resi_units/weekly-residential-units-sales-bulletin`. The retained readings and response hashes are in `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_count_review`.
+- OWNER ROLE: task lead.
+- NEEDED: decide the future bound policy for these weekly publisher bulletins. Both rows retain exact closed counts here; a later bulletin with a different count will refuse again at `fetch/checks.py::count_value_failure`. No range, null bound, tolerance or refusal changes in this task, and the residential family still requires a closed pin in `fetch/registry.py::require_addition_completion`.

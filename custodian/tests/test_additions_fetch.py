@@ -12,7 +12,11 @@ from custodian.tests.support.fetch_build import run_build
 
 from eii_custodian.publicdata.additions.build import build_additions
 from eii_custodian.publicdata.fetch.build import fetch_entry
-from eii_custodian.publicdata.fetch.checks import schema_failure
+from eii_custodian.publicdata.fetch.checks import (
+    AttemptFailure,
+    count_failure,
+    schema_failure,
+)
 from eii_custodian.publicdata.fetch.registry import (
     Entry,
     RegistryError,
@@ -85,7 +89,7 @@ def test_addition_rows_declare_columns_periods_and_splits() -> None:
     assert property_row.columns == PROPERTY_COLUMNS
     assert property_row.period_first == "2025-08-24"
     assert property_row.period_last == "2025-12-31"
-    assert property_row.row_count_min == 570
+    assert property_row.row_count_min == 1685
     museum = next(entry for entry in found if entry.source_id == "visits_museum")
     assert museum.columns[-1] == ("number", "string")
     assert museum.period_first == "2013-01"
@@ -437,6 +441,33 @@ def test_a_later_pass_without_a_parser_is_pending(
     assert entry.key in report["pending_slugs"]
     assert all(item["name"] != "pub_establishment_size" for item in manifest["tables"])
     assert not (destination / "tables" / "pub_establishment_size.parquet").is_file()
+
+
+@pytest.mark.parametrize(
+    ("key", "count"),
+    (
+        ("prop_sales", 30527),
+        ("prop_resi_units/weekly-residential-units-sales-bulletin", 1685),
+    ),
+)
+def test_weekly_property_publisher_counts_are_closed(key: str, count: int) -> None:
+    """The registry loads with both exact publisher catalogue counts (N1)."""
+    entry = next(entry for entry in load_registry() if entry.key == key)
+    assert (entry.row_count_min, entry.row_count_max) == (count, count)
+
+
+@pytest.mark.parametrize("count", (1684, 1685, 1686))
+def test_weekly_residential_count_gate(count: int) -> None:
+    """Only the closed count passes; either neighbour names row_count (N2)."""
+    entry = replace(_family("prop_resi_units"), url=_EXPORT)
+    rows: list[object] = [_museum_row() for _ in range(count)]
+    failure = count_failure(entry, rows, entry.url)
+    if count == 1685:
+        assert failure is None
+    else:
+        assert failure == AttemptFailure(
+            1, _EXPORT, "row_count", "1685..1685", str(count)
+        )
 
 
 def _closed(
