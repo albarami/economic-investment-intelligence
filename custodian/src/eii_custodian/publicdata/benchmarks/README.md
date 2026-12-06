@@ -12,7 +12,7 @@ activated and no access challenge is bypassed. No missing source has a substitut
 
 | Source | Pending source-specific work |
 |---|---|
-| wb_wdi | K1, a dataset page with a stable hash, remains, then the registry fields and the build receipt. K2 to K5 are recorded, K4 as an ASSUMPTION. |
+| wb_wdi | The page and body-hash pair is recorded in `custodian/publicdata/benchmarks.yaml`, and the registry columns, row bounds and period ends now align with that policy. The policy remains unconfirmed; the registry row keeps `benchmark_metadata_unconfirmed` because the access-tier reading (G8, decision 0159 item 2) is open. A later round confirms the policy after that reading; the ordinary build receipt follows confirmation. Box 1 stays unticked (L-4061). K2 to K5 remain recorded, K4 as an ASSUMPTION. |
 | unctad_fdi | Independently read UNCTADstat page, flow/stock and inward/outward dimensions. Keep announcements separate. |
 | imf_weo | Independently read WEO vintage and each indicator's historical/estimate/forecast boundaries. |
 | ilostat_qat | Confirm Qatar availability first; otherwise unavailable, with no substitute. |

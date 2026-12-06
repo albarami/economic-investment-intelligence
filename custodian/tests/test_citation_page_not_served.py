@@ -712,6 +712,34 @@ T26_BASE_FIELDS = {
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
+    # S2-T26WDI.b5: assert the reviewed pending declarations, then restore
+    # only these fields before the existing historical comparisons.
+    wdi = next(row for row in rows if row["key"] == "wb_wdi")
+    wdi_reviewed = {
+        "columns": [
+            {"name": "Country Code", "type": "string"},
+            {"name": "Indicator Code", "type": "string"},
+            {"name": "year_column", "type": "string"},
+            {"name": "year_cell", "type": "string"},
+        ],
+        "row_count_min": 26_298_888,
+        "row_count_max": 26_298_888,
+        "period_first": "1960",
+        "period_last": "2025",
+        "basis_note": T26_REVIEWED_FIELDS["wb_wdi"]["basis_note"].replace(
+            "Metadata readings only; activation remains unconfirmed for missing technical metadata, never for pending terms (decision 0059).",
+            "Update 2026-12-05 (S2-T26WDI.b5): The page and body-hash pair is recorded in benchmarks.yaml; the registry columns, row bounds and period ends align with that policy. The policy stays unconfirmed and benchmark_metadata_unconfirmed is kept while access-tier gap G8 is open (decision 0159 item 2); a later round confirms it after that reading, followed by the ordinary build receipt. Box 1 stays unticked (L-4061). Pending terms never block activation (decision 0059). Earlier metadata readings follow.",
+        ),
+    }
+    assert {field: wdi[field] for field in wdi_reviewed} == wdi_reviewed
+    wdi.update(
+        columns=[],
+        row_count_min=None,
+        row_count_max=None,
+        period_first="",
+        period_last="",
+        basis_note=T26_REVIEWED_FIELDS["wb_wdi"]["basis_note"],
+    )
     found = set()
     for row in rows:
         if row["key"] in T26_REVIEWED_FIELDS:
