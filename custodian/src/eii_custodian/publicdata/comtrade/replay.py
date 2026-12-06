@@ -183,6 +183,7 @@ def _receipt(raw: dict[str, Any], kind: str, file: str, role: str, year: str) ->
 def _selectors(receipt: dict[str, Any], kind: str, file: str) -> dict[str, str]:
     try:
         url = urlsplit(receipt["url"])
+        port = url.port
         query = parse_qsl(
             url.query,
             keep_blank_values=True,
@@ -196,6 +197,8 @@ def _selectors(receipt: dict[str, Any], kind: str, file: str) -> dict[str, str]:
     _require(
         url.scheme == "https"
         and bool(url.netloc)
+        and port is None
+        and not url.netloc.endswith(":")
         and not url.fragment
         and url.username is None
         and url.password is None

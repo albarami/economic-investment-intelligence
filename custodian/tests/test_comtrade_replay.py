@@ -731,3 +731,31 @@ def test_deep_json_unknown_receipt(tmp_path: Path) -> None:
     body = b'{"invented":' + b"[" * 10000 + b"0" + b"]" * 10000 + b"}"
     (folder / "receipts" / f"reporter_{YEAR}.count.json").write_bytes(body)
     refusal(folder, "receipt_keys")
+
+
+@pytest.mark.parametrize(
+    "port",
+    (
+        pytest.param(":443", id="numeric"),
+        pytest.param(":0", id="zero"),
+        pytest.param(":", id="bare-colon"),
+        pytest.param(":invalid", id="non-numeric"),
+        pytest.param(":65536", id="out-of-range"),
+    ),
+)
+def test_url_port_refusal(tmp_path: Path, port: str) -> None:
+    def change(r: dict[str, Any], o: dict[str, Any]) -> None:
+        parts = urlsplit(r["count"]["url"])
+        r["count"]["url"] = urlunsplit(parts._replace(netloc=parts.netloc + port))
+
+    folder = pair_case(tmp_path, change)
+    refusal(folder, "url_shape")
+
+
+def test_url_port_refusal_on_data_receipt(tmp_path: Path) -> None:
+    def change(r: dict[str, Any], o: dict[str, Any]) -> None:
+        parts = urlsplit(r["data"]["url"])
+        r["data"]["url"] = urlunsplit(parts._replace(netloc=parts.netloc + ":443"))
+
+    folder = pair_case(tmp_path, change)
+    refusal(folder, "url_shape")
