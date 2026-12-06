@@ -49,8 +49,9 @@ mapping merely because fixture tests pass. The live layout verification and term
 Trade reconciliation records the owner-confirmed selection of 2026-11-20 in
 publicdata/trade_reconciliation.yaml (PO-S2-80; S2-T26). The owner said
 "for number 4i confirm." The two portal content hashes are supplied selection
-metadata, not a claim that this task read their bytes. The reporter, mirror and
-harmonised inputs remain selected with empty hashes and `pending_fetch: true`.
+metadata, not a claim that this task read their bytes. The reporter and mirror inputs
+remain selected with empty hashes and `pending_fetch: true`. The harmonised input
+carries its selected manifest hash since 2026-12-06 and no pending flag.
 That boolean is distinct from an evidenced access obstacle: a pending input
 cannot carry a hash, a row binding or an obstacle record. It blocks all input
 reads, comparisons and comparison reports with `comparison_input_pending_fetch`;

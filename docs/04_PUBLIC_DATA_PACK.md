@@ -582,8 +582,9 @@ of 1 to 3 characters, six-character product codes, the empty missing-quantity
 token and decimal limits of 19 total and 18 fractional digits. Measured row
 counts are exact bounds in `baci.yaml`, with `confirmed: true`; valuation basis
 and reconciliation remain `unknown`.
-Input 4 stays `pending_fetch: true` with no hash. The first full fetch and selected
-manifest remain lead work. BACI keeps a separate series; no portal or Comtrade
+Input 4 carries the selected manifest hash and no `pending_fetch` flag: on
+2026-12-06 the lead read the one held manifest with the contract reader
+`read_selected`, and its file SHA-256 equals its name. BACI keeps a separate series; no portal or Comtrade
 figure is replaced or averaged and every coverage gap stays explicit.
 
 #### Gravity pending identity and coverage (S2-T25)
@@ -2449,8 +2450,9 @@ date read, licence basis, licence id, terms URL and licence URL). That kind is
 not the visible-text page digest of section 3.1, whose kind is `visible_text`.
 A benchmark receipt whose `terms_fingerprint` is `visible_text` or any other
 kind fails. The reconciliation
-selection is owner-confirmed on 2026-11-20 (PO-S2-80), with supplied portal hashes
-and the other selected inputs explicitly pending fetch. Confirmation alone
+selection is owner-confirmed on 2026-11-20 (PO-S2-80), with supplied portal hashes,
+the harmonised input's selected manifest hash of 2026-12-06 and the reporter and
+mirror inputs explicitly pending fetch. Confirmation alone
 produces no comparison: input 2 is retained separately in closed `deferred_inputs` and never materialised or paired until 2025 is activated with international coverage and reviewed bindings; pending active inputs or unresolved coverage directives block
 it with a named reason. A fetched, explicitly bound reviewed selection produces
 cache-only input/comparison tables and a replay-verified manifest with owner obstacles. These
