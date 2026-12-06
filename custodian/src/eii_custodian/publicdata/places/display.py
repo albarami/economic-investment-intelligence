@@ -254,6 +254,15 @@ def _absorb_outside(
 ) -> None:
     by_id = {place.place_id: place for place in places}
     pair_set = set(pairs)
+    partner_ids: dict[str, set[str]] = {}
+    for left, right in pairs:
+        partner_ids.setdefault(left, set()).add(right)
+        partner_ids.setdefault(right, set()).add(left)
+    # Filling from places preserves partner order and repeated-id rows.
+    partners: dict[str, list[PubPlace]] = {}
+    for place in places:
+        for keeper_id in partner_ids.get(place.place_id, ()):
+            partners.setdefault(keeper_id, []).append(place)
     order = sorted(
         places,
         key=lambda place: (-place.confidence, place.place_id),
@@ -261,7 +270,7 @@ def _absorb_outside(
     for keeper in order:
         if keeper.place_id in absorbed or keeper.place_id in inside:
             continue
-        for other in places:
+        for other in partners.get(keeper.place_id, ()):
             if other.place_id == keeper.place_id or other.place_id in absorbed:
                 continue
             if other.place_id in inside or keeper.place_id in inside:
