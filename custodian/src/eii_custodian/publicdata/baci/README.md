@@ -18,7 +18,7 @@ request and redirect still needs an exact `reviewed_urls` entry. Only the litera
 publisher-page query `id=37` has a closed exception; generic query refusal stays.
 The registry row carries the measured row counts and no skip reason;
 `commit_allowed: false` and `nightly_live_fetch: true` stay.
-Trade input 4 stays pending. These readings are not a complete fetch.
+Trade input 4 carries the selected manifest hash since 2026-12-06, from the lead's `read_selected` reading of the one held manifest. These readings are not a complete fetch.
 
 `first_read.first_read_baci` admits only that pending state and reviewed visitor
 identity: an exact archive URL and byte count, a page hash, and an inventory with

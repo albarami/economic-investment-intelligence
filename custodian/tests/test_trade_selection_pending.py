@@ -116,7 +116,10 @@ def test_owner_selection_is_confirmed_but_pending():
         ),
         ("un_comtrade", "reporter"): ("", True),
         ("un_comtrade", "mirror"): ("", True),
-        ("cepii_baci", "baci"): ("", True),
+        ("cepii_baci", "baci"): (
+            "29fb17480b6fb1af648d11738bfc35a8af809967ab2d45bca64116a32891c1b7",
+            False,
+        ),
     }
     assert selected.bindings == selected.causes == selected.obstacles == ()
 
