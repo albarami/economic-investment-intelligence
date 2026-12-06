@@ -741,3 +741,19 @@ def test_inventory_byte_count_alone(tmp_path):
     # are hashed, so the MD5 require at :63 passes if the byte guard is removed.
     with pytest.raises(AtlasError, match=r"^first_read_inventory$"):
         api()._inventory(target, expected)
+
+
+def test_activated_atlas_refuses_pending_first_read(tmp_path):
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    source = next(row for row in load_registry() if row.key == "atlas_complexity")
+    assert source.skip_reason == ""
+
+    def forbidden(*args):
+        raise AssertionError("activated source requested by pending first read")
+
+    with pytest.raises(AtlasError, match=r"^first_read_not_pending$"):
+        api().first_read_atlas(
+            source, load_config(), forbidden, tmp_path, forbidden, forbidden
+        )
+    assert not list(tmp_path.iterdir())

@@ -971,6 +971,39 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         matches[0]["reconciliation"] = "open"
     atlas = [item for item in rows if item["key"] == ATLAS_ROW]
     assert len(atlas) == 1
+    # S2-T25ATLASACT.b4: check activation, then restore the historical fields.
+    atlas_reviewed = {
+        "skip_reason": "",
+        "url": "https://dataverse.harvard.edu/api/access/datafile/13685115",
+        "fetch_host": "dataverse.harvard.edu",
+        "period_first": "1995",
+        "period_last": "2023",
+        "columns": [
+            {"name": "country_iso3_code", "type": "string"},
+            {"name": "product_hs92_code", "type": "string"},
+            {"name": "year", "type": "integer"},
+            {"name": "export_value", "type": "integer"},
+            {"name": "import_value", "type": "integer"},
+        ],
+    }
+    assert {field: atlas[0][field] for field in atlas_reviewed} == atlas_reviewed
+    atlas_activation = (
+        "Registry row activated under decision 0064 item 22; "
+        "publisher_mapping stays pending."
+    )
+    assert atlas[0]["basis_note"].count(atlas_activation) == 1
+    atlas[0].update(
+        skip_reason="atlas_metadata_unconfirmed",
+        url="",
+        fetch_host="",
+        period_first="",
+        period_last="",
+        columns=[],
+        basis_note=atlas[0]["basis_note"].replace(
+            atlas_activation,
+            "Metadata readings only; activation remains unconfirmed for missing technical metadata.",
+        ),
+    )
     assert atlas[0]["basis_note"].endswith(ATLAS_READING_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_READING_NOTE)]
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
