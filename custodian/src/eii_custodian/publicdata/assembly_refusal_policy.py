@@ -38,6 +38,7 @@ from .heights.model import HeightError
 from .places import PlacesError
 from .places.areas import AreaError
 from .places_fsq.errors import PlacesFsqError
+from .registers.contracts import RegisterError as RegisterBundleError
 from .review.activity import SpineError
 from .review.cache_fixture import CacheError
 from .review.graph import GraphError
@@ -79,6 +80,34 @@ REASON_ATTRIBUTES: Mapping[type[Exception], str] = MappingProxyType(
 
 NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
     {
+        RegisterBundleError: frozenset(
+            """
+        activity_code_mismatch activity_review_invalid ambiguous_cross_source_key
+        artefact_encoding artefact_type companion_keys companion_row_key
+        coordinate_format coordinate_pair current_sources digest_field_format
+        duplicate_registration_key duplicate_row_key duplicate_snapshot_month
+        frame_hash_mismatch frame_location frame_schema handoff_cache_invalid
+        handoff_name_missing handoff_receipt_missing handoff_registration_missing
+        identifier_digit_run identifier_prefix input_csv input_declaration input_schema
+        integer_format list_company_missing malformed_date metadata_count_mismatch
+        metadata_fixed_text_mismatch metadata_key_not_schema missing_registration_key
+        receipt_binding receipt_files receipt_hash_mismatch receipt_metadata
+        receipt_month_mismatch receipt_retrieval receipt_schema receipt_terms_date
+        register_arguments register_bundle_absence register_bundle_activity
+        register_bundle_company_empty register_bundle_manifest register_bundle_missing
+        register_bundle_period register_bundle_pin register_bundle_receipt
+        register_bundle_source register_bundle_source_empty register_bundle_table
+        register_content_egress register_file_bound register_file_changed
+        register_file_unreadable register_index_hash_mismatch register_index_pin_missing
+        register_index_schema register_path register_publish_failed register_setting_missing
+        register_sibling_selection register_source registration_egress registration_format
+        release_cell release_cell_mismatch release_count release_duplicate_key
+        release_identifier_column release_kind release_name release_schema release_source
+        release_source_field release_table release_tables_missing release_type required_text
+        row_key_format snapshot_after_current snapshot_month tax_registered_format
+        typed_field_format unconfirmed_branch_structure
+    """.split()
+        ),
         IntakeError: frozenset({"bound_unconfirmed", "length_undeclared"}),
         RegistryError: frozenset({"stream_max_bytes"}),
         AdditionError: frozenset(
@@ -885,6 +914,7 @@ TEXT_REASONS: Mapping[type[Exception], tuple[tuple[re.Pattern[str], str], ...]] 
 
 UNEXPECTED: Mapping[type[Exception], str] = MappingProxyType(
     {
+        RegisterBundleError: "registererror",
         CsvError: "csverror",
         InvalidOperation: "invalidoperation",
         PackageNotFoundError: "packagenotfounderror",

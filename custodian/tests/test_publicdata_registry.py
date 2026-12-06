@@ -1365,7 +1365,7 @@ def test_gravity_and_atlas_registry_pending_and_nightly_policy() -> None:
     }
     for source_id, reason in (
         ("cepii_gravity", ""),
-        ("atlas_complexity", "atlas_metadata_unconfirmed"),
+        ("atlas_complexity", ""),
     ):
         row = next(entry for entry in entries if entry.source_id == source_id)
         assert row.skip_reason == reason
@@ -1380,7 +1380,20 @@ def test_gravity_and_atlas_registry_pending_and_nightly_policy() -> None:
             assert row.row_count_min == row.row_count_max == 4_699_296
             assert (row.period_first, row.period_last) == ("1948", "2021")
         else:
-            assert row.url == ""
+            from eii_custodian.publicdata.atlas.config import load_config
+            from eii_custodian.publicdata.fetch.allowlist import host_of
+
+            config = load_config()
+            primary = next(
+                item for item in config.downloads if item.kind == "country_product_year"
+            )
+            assert row.url == primary.url
+            assert row.fetch_host == host_of(primary.url)
+            assert row.period_first == str(config.period_first)
+            assert row.period_last == str(config.period_last)
+            assert row.columns
+            assert row.row_count_min is None
+            assert row.row_count_max is None
         assert row.landing_url == row.terms_url == pages[source_id]
         assert row.terms_read_on == "2026-11-21"
         assert "no registration, no key, no paid tier" in row.basis_note

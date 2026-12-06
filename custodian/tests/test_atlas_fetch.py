@@ -77,14 +77,17 @@ def build(
 
 
 def test_atlas_pending_access_and_secret(tmp_path: Path) -> None:
+    from dataclasses import replace
+
     fixture_cache = tmp_path / "data" / "public_cache"
     fixture_cache.mkdir(parents=True)
     from custodian.tests.support.fetch_build import run_build
 
     from eii_custodian.publicdata.fetch.registry import load_registry
 
-    pending = next(
-        row for row in load_registry() if row.source_id == "atlas_complexity"
+    pending = replace(
+        next(row for row in load_registry() if row.source_id == "atlas_complexity"),
+        skip_reason="atlas_metadata_unconfirmed",
     )
 
     def forbidden(_):
@@ -247,3 +250,52 @@ def test_atlas_hosts_and_binding(tmp_path: Path, monkeypatch) -> None:
         in (tmp_path / "bind" / "data/public_cache/build-log.json").read_text()
     )
     assert observed == [config.reviewed_urls] * (1 + len(config.downloads))
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("url", "https://dataverse.harvard.edu/invented.csv", "download_url"),
+        ("fetch_host", "invented.invalid", "blocked_host"),
+        ("period_first", "", "period_bounds"),
+        ("columns", (), "release_contract"),
+        ("row_count_min", 0, "registry_row_bound"),
+    ],
+)
+def test_activated_atlas_registry_entry_checks(field, value, reason):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.atlas.config import AtlasError, load_config
+    from eii_custodian.publicdata.atlas.fetch import _entry_check
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    source = next(row for row in load_registry() if row.key == "atlas_complexity")
+    config = load_config()
+    _entry_check(source, config)
+    with pytest.raises(AtlasError, match=f"^{reason}$"):
+        _entry_check(replace(source, **{field: value}), config)
+
+
+def test_activated_atlas_restored_skip_refuses_fetch(tmp_path):
+    from dataclasses import replace
+
+    from eii_custodian.publicdata.atlas.config import AtlasError, load_config
+    from eii_custodian.publicdata.atlas.fetch import fetch_atlas
+    from eii_custodian.publicdata.fetch.registry import load_registry
+
+    source = next(row for row in load_registry() if row.key == "atlas_complexity")
+
+    def forbidden(*args):
+        raise AssertionError("pending source requested")
+
+    with pytest.raises(AtlasError, match=r"^atlas_metadata_unconfirmed$"):
+        fetch_atlas(
+            replace(source, skip_reason="atlas_metadata_unconfirmed"),
+            load_config(),
+            forbidden,
+            forbidden,
+            tmp_path,
+            forbidden,
+            forbidden,
+        )
+    assert not list(tmp_path.iterdir())

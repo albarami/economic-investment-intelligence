@@ -615,8 +615,9 @@ an archive whose hash differs before parsing.
 Atlas first-read lead reading (2026-11-29): the lead's HEAD receipt at 06:34:27 +03:00 records the anonymous access address on `dataverse.harvard.edu` and its single HTTPS storage redirect to `dvn-cloud-iqss.s3.amazonaws.com`, alongside the publisher-page reading of 2026-11-21.
 
 `atlas_complexity` identifies the Harvard Growth Lab Atlas lead of decision
-0040. Its registry row retains `atlas_metadata_unconfirmed`,
-`commit_allowed: false` and `nightly_live_fetch: true`. PUB-03 admits
+0040. Under decision 0064 item 22, its registry row is activated with an empty
+skip reason, retains `commit_allowed: false` and `nightly_live_fetch: true`, and
+`publisher_mapping` stays `pending`. PUB-03 admits
 `atlas.hks.harvard.edu` for the reviewed publisher page
 `https://atlas.hks.harvard.edu/data-downloads`, under the readings of
 `review/trade_publisher_readings.yaml#atlas_complexity`; no redirect host is newly admitted. The lead access
@@ -666,9 +667,9 @@ sign and missing tokens are Observed on the verified held files.
 The records round of 2026-12-05 (S2-T25 box 1) records in `atlas.yaml` the header,
 bound columns and withheld names of each of the seven downloads, `qatar_key` and
 `hs_revision`, with `confirmed: true`, on the lead's dated attestation that every held
-copy equals its committed `first_read_files` hash and header. `publisher_mapping` stays
-`pending`, the registry row keeps `atlas_metadata_unconfirmed` and nothing is activated.
-Activation and the live read stay with decision 0064 item 22 (OI-309).
+copy equals its committed `first_read_files` hash and header. Under decision 0064
+item 22, the registry row is activated and `publisher_mapping` stays `pending`;
+the lead's ordinary live read is still to come (OI-309).
 
 #### Comtrade first-read source host (S2-T23)
 

@@ -2962,6 +2962,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-12-04, S2L2-T29N19.b1r5): public-page capture intake preserves the per-page absence reason under L-3670 item 2, including unavailable for non-school obstacle bodies, and records tried_absent only after a pinned load_capture lookup returns nothing. Login refusals remain setup_or_spend and never read behind a login. The captured citation tree and accepted L-3683 item 2 K1 proof remain. Round 5 fixes the two standing access-barrier failures, six Ruff diagnostics and four mypy diagnostics; the focused suite (378 tests), broad suite (973 tests), Ruff check/format, mypy, docs and tree checks all exit 0 (PROGRESS.md, **S2L2-T29N19.b1r5 — v2 absence reason, truthful capture route and clean checks**). Under L-3661 items 1 to 3, `wb_wdi`, `imf_weo` and `ilostat_qat` go to S2L2-T29N19.b2 after this build merges; box #19 stays open until both builds merge. Independent review and merge remain due. No live acquisition is established.
 
+- UPDATE (2026-12-06, S2-T25ATLASACT.b4): The Atlas registry row is activated under decision 0064 item 22 and `publisher_mapping` stays pending; the lead's ordinary live read is still to come. OI-309 stays open/carried and S2-T25 box 10 stays unticked. Evidence: PROGRESS.md, **S2-T25ATLASACT.b4 — Atlas registry activation**.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
@@ -8304,3 +8306,17 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER: lead 2 (S2-T24 box 4).
 - NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.
 - UPDATE 2026-12-06 (S2L2-OI490.b1): the candidate refuses numeric, zero, bare-colon, non-numeric and out-of-range port forms with `url_shape`, and adds `test_url_port_refusal` and `test_url_port_refusal_on_data_receipt`, red first with four planted regressions and byte-identical restores. OI-490 closes when this merges. No task box is ticked and no retained answer is read.
+
+
+## S2-T21REGWORD.b2 — BLOCKED: deletion-plant fallback conflicts with required suffix
+
+- OBSERVED: the brief requires `UNEXPECTED[RegisterBundleError] = "registererror"` and separately demands the bare `register_tables_unexpected` after removing only NAMED_REASONS. The unchanged `assembly_refusals.closed_reason` then returns `register_tables_unexpected_registererror`. Executed named-entry-only plant: exit 1, 88 failed, 90 deselected; saved candidate restored, cmp exit 0; restored new tests exit 0, 178 passed. Evidence: PROGRESS.md **S2-T21REGWORD.b2 — closed register refusal words; blocked plant wording** and `.overnight/OUT/plant-named.log`.
+- OWNER ROLE: task lead.
+- NEEDED: correct the named-entry-only plant expectation to the required suffixed fallback, or explicitly specify a separate both-entry deletion for bare-base reproduction. No guard or fixture is changed to resolve this wording conflict. Required before completing this build and its independent review; S2-T21 box 1 stays unticked.
+- RESOLVED 2026-12-06 (lead, Anthropic Claude; ruling L-4114 items 2, 3 and 5): the conflict was in the lead's own brief, not in the change. Its Plant line expected the bare `register_tables_unexpected` with only the new NAMED_REASONS entry removed, while item 1 of the same brief requires the UNEXPECTED entry with `registererror`, so that state prints `register_tables_unexpected_registererror`. The builder ran the plant, saw it red and stopped instead of bending a test; that was correct. The change was not rebuilt and no line of it, its tests or its fixtures changed. The plant gained a second, stronger form, and the lead ran all three forms on the candidate `b49cbdeb`. B1 removes the NAMED_REASONS entry only: exit 1, W1 and W4 red, output contains `register_tables_unexpected_registererror`. B2 removes the NAMED_REASONS and UNEXPECTED entries together: exit 1, W1, W2 and W4 red, output contains the bare `REFUSED register_tables register_tables_unexpected` with no suffix. B3 removes the UNEXPECTED entry only: exit 1, W2 red. Each was restored with `cmp` exit 0.
+- Other lead intake results:
+  - The brief's four test files: exit 0, 1947 passed, both before and after the plants.
+  - Red-first with the policy at its base bytes: all six new test functions red (178 cases), restored with `cmp` exit 0.
+  - `ruff check`, `ruff format --check`, `mypy`, `check_docs`, `check_tree` and the AGENTS/CLAUDE comparison each exit 0.
+  - Tracked status empty.
+- Independent read: one blind reader outside OpenAI and Anthropic (Google, Droid gemini-3.1-pro-preview) read this exact candidate, with the corrected plants and the lead's reading served as exhibits open to refutation. Verdict APPROVED, unit exit 0 in 266 s, no blocking and no non-blocking finding; reply sha256 prefix `47d40c4e`. S2-T21 box 1 stays unticked until this branch is merged and the gate record is on main.
