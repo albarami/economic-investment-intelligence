@@ -130,6 +130,27 @@ def check_source(record):
         assert fact["sentence"] in page["sentences"]
 
 
+def trade_row_has_bound(entry):
+    """Decision 0152 option A item 6 keeps Atlas lead counts in its config."""
+    if entry.key != "atlas_complexity":
+        return entry.row_count_min is not None
+    from eii_custodian.publicdata.atlas.config import load_config
+
+    config = load_config()
+    return (
+        entry.row_count_min is None
+        and entry.row_count_max is None
+        and config.row_bound_origin == "lead_counted"
+        and bool(config.downloads)
+        and all(
+            len(item.rows) == 2
+            and all(type(value) is int for value in item.rows)
+            and item.rows[0] == item.rows[1]
+            for item in config.downloads
+        )
+    )
+
+
 @pytest.mark.parametrize("source", SOURCES)
 def test_registry_rows_resolve_to_independent_publisher_readings(source):
     review = readings()
@@ -145,7 +166,7 @@ def test_registry_rows_resolve_to_independent_publisher_readings(source):
             assert page["body_sha256"] in entry.basis_note
             assert page["url"] in entry.basis_note
             assert all(sentence in entry.basis_note for sentence in page["sentences"])
-    assert entry.skip_reason or entry.row_count_min is not None
+    assert entry.skip_reason or trade_row_has_bound(entry)
     assert entry.commit_allowed is False
 
 
@@ -276,10 +297,12 @@ def p18_fetch_hosts():
     for entry in load_registry():
         if entry.key not in SOURCES:
             continue
-        if entry.url:
-            hosts.add(urlsplit(entry.url).hostname)
-        if entry.fetch_host:
-            hosts.add(entry.fetch_host)
+        # fetch_atlas gates requests on config.confirmed (L-4125 item 3).
+        if entry.key != "atlas_complexity" or atlas_config().confirmed:
+            if entry.url:
+                hosts.add(urlsplit(entry.url).hostname)
+            if entry.fetch_host:
+                hosts.add(entry.fetch_host)
         policy = entry.comtrade_policy
         if policy is not None and policy.confirmed:
             hosts.update(template.host for template in policy.endpoint_templates)

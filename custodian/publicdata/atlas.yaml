@@ -11,9 +11,8 @@
 # dictionary types export_value and import_value as integer and states no width, sign rule or missing token.
 # global_market_share stays withheld (decision 0150). Records round of 2026-12-05 (S2-T25 box 1): header, columns and
 # withheld of each download, qatar_key and hs_revision are recorded with confirmed true on the lead's dated attestation
-# that every held copy equals its committed first_read_files hash and header. publisher_mapping stays pending, the
-# registry row keeps its skip reason and nothing is activated; activation and the live read stay with decision 0064
-# item 22 (OI-309).
+# that every held copy equals its committed first_read_files hash and header. Under decision 0064 item 22,
+# the registry row is activated and publisher_mapping stays pending; the lead's live read is still to come (OI-309).
 config_version: atlas-v1
 method_version: v1
 source_version: "18"
@@ -142,7 +141,7 @@ publisher: Harvard Growth Lab
 page: https://atlas.hks.harvard.edu/data-downloads
 page_sha256: c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b
 attribution: 'Harvard Growth Lab, Atlas of Economic Complexity; cite the Atlas and underlying data sources appropriately; each downloadable data file includes specific citation requirements; Dataverse files CC0 1.0; publisher page and Dataverse API read 2026-11-21.'
-evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Row bounds lead_counted 2026-12-04; version, period and digits read 2026-12-05; column bindings, Qatar key and HS revision recorded 2026-12-05 on the lead''s dated attestation; publisher_mapping remains pending and nothing is activated.'
+evidence: 'Lead access reading 2026-11-21: no registration, no key, no paid tier; CC0 1.0 for the Dataverse files; the guestbook is a form of the web interface only, not met on the anonymous API path. Row bounds lead_counted 2026-12-04; version, period and digits read 2026-12-05; column bindings, Qatar key and HS revision recorded 2026-12-05 on the lead''s dated attestation; the registry row is activated under decision 0064 item 22 and publisher_mapping stays pending; the lead''s live read is still to come.'
 licence_words: CC0 1.0
 hs_revision: "HS92"
 publisher_mapping: pending

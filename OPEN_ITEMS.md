@@ -2962,6 +2962,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-12-04, S2L2-T29N19.b1r5): public-page capture intake preserves the per-page absence reason under L-3670 item 2, including unavailable for non-school obstacle bodies, and records tried_absent only after a pinned load_capture lookup returns nothing. Login refusals remain setup_or_spend and never read behind a login. The captured citation tree and accepted L-3683 item 2 K1 proof remain. Round 5 fixes the two standing access-barrier failures, six Ruff diagnostics and four mypy diagnostics; the focused suite (378 tests), broad suite (973 tests), Ruff check/format, mypy, docs and tree checks all exit 0 (PROGRESS.md, **S2L2-T29N19.b1r5 — v2 absence reason, truthful capture route and clean checks**). Under L-3661 items 1 to 3, `wb_wdi`, `imf_weo` and `ilostat_qat` go to S2L2-T29N19.b2 after this build merges; box #19 stays open until both builds merge. Independent review and merge remain due. No live acquisition is established.
 
+- UPDATE (2026-12-06, S2-T25ATLASACT.b4): The Atlas registry row is activated under decision 0064 item 22 and `publisher_mapping` stays pending; the lead's ordinary live read is still to come. OI-309 stays open/carried and S2-T25 box 10 stays unticked. Evidence: PROGRESS.md, **S2-T25ATLASACT.b4 — Atlas registry activation**.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
