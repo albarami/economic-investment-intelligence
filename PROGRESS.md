@@ -61054,3 +61054,12 @@ The paths below are relative to `custodian/src/eii_custodian/publicdata/register
 - `tax_registered_format` — parse.py:parse_value (literal)
 - `typed_field_format` — validate.py:_field_format (literal); validate.py:_typed_value (literal)
 - `unconfirmed_branch_structure` — parse.py:parse_value (literal)
+
+Lead ledger row, S2-T21REGWORD.b2 (rule 38):
+- Base: main `e57bbedd83af0f7c889c0f94b92adc5ff5a67fed`. Candidate `b49cbdeb785bfe296acf2f43b13f7024261add50` (tree `f1459437b3d1285f3db2a6d26b24953a8eb0329d`), one commit. This records commit adds only this row and the resolution under the blocked open item.
+- Makers: builder OpenAI (Codex gpt-6.1-sol, build, high); lead intake, plants and commit Anthropic; independent reader Google (Droid gemini-3.1-pro-preview), verdict APPROVED with no finding. The plant-wording conflict and its resolution are recorded under the open item S2-T21REGWORD.b2.
+- Serial whole test on the candidate, seed 3902878572: exit 1, 27918 passed, 7 failed. Two failures were in `test_versions_real` and five in web-checks (`ERR_UNKNOWN_FILE_EXTENSION` for a TypeScript file). Cause: the serial runner inherited the system PATH, with node v22.22.1 and npm 9.2.0 from the operating system, not the pinned node v22.22.3. No candidate file touches `web/`, `pins.toml` or a version check.
+- Targeted rerun of only the failed parts on the same clean candidate, with the pinned node v22.22.3 and npm 10.9.8 first on PATH: `test_versions_real` exit 0, 2 passed; the web-checks command exit 0, 882 passed. A full serial rerun was not needed for this (rule 32).
+- Four-lane whole test on the candidate, seed 3164225913, every lane with the pinned node first on PATH: exit 0, 13 suites, 27959 passed, 0 failed, 0 skipped. Peak lane memory was under 2.6 GB and no memory event was recorded. The suites are python-guards, python-core, python-custodian-1 to 7, python-product-1 and 2, web-checks and web-unit.
+- Environment: Linux x86_64, uv 0.11.31, Python 3.14.6, node v22.22.3, npm 10.9.8. The serial runner's PATH inheritance is recorded for a later builder task with a different reviewer; it is not changed here.
+- No path box closes by this change: S2-T21 box 1 stays unticked until this branch is merged and its gate record is on main. No mutation campaign is run (decision 0055).
