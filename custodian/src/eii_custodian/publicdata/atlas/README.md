@@ -12,8 +12,8 @@ identities are copied from the committed first-read inventory into seven
 plain-file downloads. A rounded MB label is not an exact byte bound.
 `confirmed: true` records the header, column mappings and withheld columns of
 each download, the Qatar key and the HS revision (records round of 2026-12-05).
-The registry row's skip reason keeps release acquisition inactive, and
-`publisher_mapping` stays `pending`. Pending terms alone refuse nothing under
+The registry row is activated under decision 0064 item 22, and
+`publisher_mapping` stays `pending`; the lead's ordinary live read is still to come. Pending terms alone refuse nothing under
 decision 0059.
 
 Under accepted decision 0152 option A items 1 to 6, each entry names one CSV
