@@ -8302,3 +8302,10 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER: lead 2 (S2-T24 box 4).
 - NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.
 - UPDATE 2026-12-06 (S2L2-OI490.b1): the candidate refuses numeric, zero, bare-colon, non-numeric and out-of-range port forms with `url_shape`, and adds `test_url_port_refusal` and `test_url_port_refusal_on_data_receipt`, red first with four planted regressions and byte-identical restores. OI-490 closes when this merges. No task box is ticked and no retained answer is read.
+
+
+## S2-T21REGWORD.b2 — BLOCKED: deletion-plant fallback conflicts with required suffix
+
+- OBSERVED: the brief requires `UNEXPECTED[RegisterBundleError] = "registererror"` and separately demands the bare `register_tables_unexpected` after removing only NAMED_REASONS. The unchanged `assembly_refusals.closed_reason` then returns `register_tables_unexpected_registererror`. Executed named-entry-only plant: exit 1, 88 failed, 90 deselected; saved candidate restored, cmp exit 0; restored new tests exit 0, 178 passed. Evidence: PROGRESS.md **S2-T21REGWORD.b2 — closed register refusal words; blocked plant wording** and `.overnight/OUT/plant-named.log`.
+- OWNER ROLE: task lead.
+- NEEDED: correct the named-entry-only plant expectation to the required suffixed fallback, or explicitly specify a separate both-entry deletion for bare-base reproduction. No guard or fixture is changed to resolve this wording conflict. Required before completing this build and its independent review; S2-T21 box 1 stays unticked.
