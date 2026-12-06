@@ -60966,3 +60966,125 @@ Lead ledger row, S2-T26WDI (records only; rule 38):
 - Code-practice provenance clarification: the new R2/R3 test blocks reconstruct the E2 exhibit's Atlas-fetch additions (exhibit lines 162–208), R4 reconstructs its first-read addition (219–232), and the baseline check/restore and R1 assertions follow that exhibit's corresponding named test hunks, with real fields read from committed config. No production implementation block is copied and no existing helper is duplicated. Planning, executing-plans and using-git-worktrees equivalent rules use the sealed sequence and supplied isolated worktree; no other worktree or branch is created. The eight in-memory predicate-deletion probes each finish in their own process; all eight restored original-predicate probes subsequently exit 0, each including the eight-source test body. No guarded field is relaxed in the candidate.
 - Handoff: one full tracked diff against the base commit, `.overnight/OUT/S2-T25ATLASACT.b4.patch`, with checksum file `.overnight/OUT/S2-T25ATLASACT.b4.patch.sha256`; the return report carries its SHA-256 to avoid a circular ledger digest. Independent different-maker review, the lead's four-lane whole test, the ordinary lead-shell live read and any later gate record/merge remain with the lead. Muhasabah gate: PASS for this worker scope; no source acquisition, box closure or independent approval is claimed. Every protected test edit has its named ruling and a red/green proof; every untouched control remains intact.
 - Final records verification: after the final evidence additions, `python3 scripts/check_docs.py` exits 0 again, 1,544 text files and 210 Markdown files; `.overnight/OUT/docs-final.log`. `uv run --locked python .overnight/scope_proof.py` exits 0 again on final candidate bytes, and `git diff --check` exits 0; `.overnight/OUT/scope-proof-final.log` and `diff-check.log`. These repeats follow the completed records additions and check the final handoff; no failed suite is retried. Return copies are `.overnight/RETURN.md` and `.overnight/OUT/S2-T25ATLASACT.b4.RETURN.md`.
+
+
+## S2-T21REGWORD.b2 — closed register refusal words; blocked plant wording — 2026-12-06
+
+- Authority: task brief **Change, exactly**, **Tests, written failing first where practical**, **Blocked and alert**, and **Git metadata**; served L-4108 items 2 to 4, L-4112 item 4, L-4105 items 2 and 4. Base/head remains `e57bbedd83af0f7c889c0f94b92adc5ff5a67fed`, branch `s2-t21-regword-b2`; no candidate commit. `git add -N custodian/tests/test_assembly_refusals_register_words.py` exited 128 because the git index is read-only. The brief's whole-change patch fallback is used; the lead must commit and arrange the different-maker review. No push or merge.
+- Builder persona: senior Python reliability engineer owning closed refusal vocabularies and build diagnostics. Later reader persona: strict senior reliability reviewer (strict-reviewer); no independent review or approval claimed.
+- Skills applied: project-orientation: reused the existing register helpers and invented-bundle fixtures; task-standards: bounded the change to policy, new tests and records; test-driven-development equivalent: W1 and W4 failed on the base policy before the new entries; systematic-debugging equivalent: traced exact-type lookup and fixed W4's test frame setup at the frame phase after Production.run resets it; verification-before-completion equivalent: restored the saved candidate bytes and reran the new tests; github-flow: kept the task branch and used the required read-only-metadata patch fallback; sanad-provenance: traced every policy word to committed literals and recorded real test exits; spec-to-code-compliance equivalent: bounded comparison of the brief's policy and plant requirements to closed_reason, without a broad audit; muhasabah-gate: reports the unmet plant requirement explicitly and makes no completion or approval claim. Named superpowers skills are not installed; their brief-supplied rules are applied as equivalents.
+- Cause (code and served exhibit REGWORD2-E1): `registers.contracts.RegisterError` is a distinct ValueError subclass, raised by `refuse` with one reason argument; the base policy has no exact-type entry. `assembly_refusals.closed_reason` therefore returns the bare stage fallback. Which word fired in the earlier public build remains unknown; no value, bundle, receipt, cache or network was read.
+- Candidate: `assembly_refusal_policy.py` imports the class as `RegisterBundleError`, adds its 87-word NAMED_REASONS set and its `registererror` UNEXPECTED suffix. Other policy entries, assembly_refusals, the registers package, assembly_adapters, fc_register and existing tests/fixtures are unchanged. New tests reuse `_production`, the frame fixture and `invented_adapters` and assert exact closed lines, same exception object/type/message/traceback, unknown text withholding, AST completeness, the temporary-copy new-word assertion, and the real missing-file refusal through run_build with exit code 1. S2-T21 box 1 stays unticked.
+- Environment observed after the runs: uv 0.11.31, Python 3.14.6, Linux x86_64. All pytest runs below explicitly use Hypothesis seed 17, `-p no:cacheprovider`, and a distinct `--basetemp=.overnight/tmp/...`; the repository profile disables the Hypothesis database. No full test or mutation campaign ran.
+
+### Red, plant and restored evidence
+
+- Red against base policy, before its modification: `uv run --locked python -m pytest custodian/tests/test_assembly_refusals_register_words.py -q -p no:cacheprovider --basetemp=.overnight/tmp/red --hypothesis-seed=17 --tb=short`, exit 1, 178 failed in 1.42s; full log `.overnight/OUT/red-base.log`. W1's 87 cases reached their exact-log assertion after identity/type/message/traceback assertions passed: actual `REFUSED register_tables register_tables_unexpected`. W4's exact-log assertion also saw that bare word. W2 and the 87 near-miss cases also saw the bare fallback. W3 correctly found the missing policy set. The initial W3 temporary-copy meta-test's message match was too dependent on pytest's truncated set difference; its assertion now supplies the explicit sorted set differences (no expected word removed).
+- First candidate new-test run: same pytest command, basetemp `green`, exit 1, 1 failed and 177 passed in 1.40s; `.overnight/OUT/green-words.log`. W4's outer build met `assembly_frame_incomplete`: Production.run resets frame_result after adapters are constructed. Corrected only the new test so its invented frame phase sets the existing fixture's frame_result before invoking the real register_tables adapter; retained every earlier assertion.
+- Corrected candidate new-test run: same command, basetemp `green-fixed`, exit 0, 178 passed in 1.12s; `.overnight/OUT/green-words-fixed.log`. W1: 87; W2: 1; W3: 2 (one asserts the temporary-copy refusal causes the same completeness assertion to fail with `synthetic_new_word`); W4: 1; exact-membership near-miss cases: 87. W3's planted assertion is caught by the outer test; a separate process-level W3 red was not run before the stop below.
+- Before the deletion plant, `rg -n -A5 -B3 'RegisterBundleError|NAMED_REASONS|UNEXPECTED'` read the policy and observer. The named lookup is in `closed_reason`; its fallback uses UNEXPECTED. Both new entries were identified. These are diagnostic selections, not redundant refusal guards.
+- Required NAMED_REASONS-only plant: saved policy with `cp`, removed exactly its new named entry and retained its UNEXPECTED entry. `uv run --locked python -m pytest custodian/tests/test_assembly_refusals_register_words.py -k 'test_w1 or test_w4' -q -p no:cacheprovider --basetemp=.overnight/tmp/plant-named --hypothesis-seed=17 --tb=short`, exit 1, 88 failed and 90 deselected in 0.56s. Full log `.overnight/OUT/plant-named.log`: all W1 cases and W4 fail with actual `REFUSED register_tables register_tables_unexpected_registererror`, not the brief's required bare word. Restored by `cp` from the saved candidate, `cmp` exit 0, then deleted the saved copy.
+- Restored new-test run: same full new-test command, basetemp `restored`, exit 0, 178 passed in 1.12s; `.overnight/OUT/restored-green.log`. Formatter application was run twice during test construction, each exit 0, one file reformatted; no production formatter changes. No inherited failure was claimed.
+- BLOCKED: yes. The brief's named-entry-only deletion plant demands the bare fallback while **Change, exactly** requires the retained UNEXPECTED suffix; unchanged closed_reason necessarily emits the suffix. Evidence and immediate alert: `.overnight/ALERT.md`. Smallest unblock is to correct that plant expectation to `register_tables_unexpected_registererror`; a separate deletion of both entries could reproduce the bare base behavior only if explicitly specified. No alternative plant was substituted, and no guard, expected-output fixture or baseline was weakened. Stopped at this unmet acceptance requirement.
+- Not run after this stop: the prescribed combined four-module pytest command, repository ruff check/format-check, mypy, check_docs, check_tree and cmp command; the standalone W3 process-red and any additional plants. The restored new-test green above does not stand for these checks or the lead's full test. Existing approved inventory payload SHA-256 before and after: `4741e29e1e2617aeecb5bf4de9d511700dc4de031951f324c9c683073e6c373c` (canonical JSON of INVENTORY_CASES, sort_keys=True, compact separators); file-byte verification is recorded in the return.
+
+### Closed reason trace (word → module, function, literal)
+
+The paths below are relative to `custodian/src/eii_custodian/publicdata/registers/`. Direct calls are literal `refuse("word")`; variable routes explicitly name the carried literal. AST traversal of every package `.py` file supplied these entries; it does not sample runtime data.
+
+- `activity_code_mismatch` — activity_check.py:register_activity_check (literal)
+- `activity_review_invalid` — activity_check.py:register_activity_check (literal)
+- `ambiguous_cross_source_key` — validate.py:validate_release (literal)
+- `artefact_encoding` — validate.py:scan_artefact (literal); validate.py:scan_content (literal)
+- `artefact_type` — validate.py:scan_artefact (literal)
+- `companion_keys` — parse.py:parse (literal)
+- `companion_row_key` — parse.py:parse (literal)
+- `coordinate_format` — parse.py:_numeric_value (literal); parse.py:parse_value (literal)
+- `coordinate_pair` — parse.py:_cell (literal)
+- `current_sources` — build.py:build (literal)
+- `digest_field_format` — validate.py:_digest_field (literal)
+- `duplicate_registration_key` — parse.py:_keyed (literal)
+- `duplicate_row_key` — parse.py:_keyed (literal)
+- `duplicate_snapshot_month` — build.py:build (literal); bundle.py:_receipts (literal); intake.py:from_environment (literal)
+- `frame_hash_mismatch` — __main__.py:main (literal); bundle.py:load_bundle (literal); handoff.py:main (literal)
+- `frame_location` — parse.py:_cell (literal)
+- `frame_schema` — __main__.py:main (literal); handoff.py:main (literal); provenance.py:Frame.__post_init__ (literal)
+- `handoff_cache_invalid` — handoff.py:publish_handoff (literal)
+- `handoff_name_missing` — handoff.py:handoff_rows (literal)
+- `handoff_receipt_missing` — handoff.py:publish_handoff (literal)
+- `handoff_registration_missing` — handoff.py:handoff_rows (literal)
+- `identifier_digit_run` — validate.py:_text (literal)
+- `identifier_prefix` — validate.py:_text (literal)
+- `input_csv` — parse.py:_rows (literal)
+- `input_declaration` — parse.py:parse_value (literal)
+- `input_schema` — parse.py:_rows (literal); parse.py:parse (literal)
+- `integer_format` — parse.py:_numeric_value (literal); parse.py:_project_numbers (literal); parse.py:parse_value (literal)
+- `list_company_missing` — validate.py:validate_release (literal)
+- `malformed_date` — parse.py:parse_value (literal)
+- `metadata_count_mismatch` — validate.py:_metadata_verdict (return literal "metadata_count_mismatch") → scan_metadata verdict → refuse(verdict); None and the empty string never reach refuse(verdict)
+- `metadata_fixed_text_mismatch` — validate.py:_metadata_verdict (return literal "metadata_fixed_text_mismatch") → scan_metadata verdict → refuse(verdict); None and the empty string never reach refuse(verdict)
+- `metadata_key_not_schema` — validate.py:_schema_key (literal)
+- `missing_registration_key` — parse.py:_keyed (literal)
+- `receipt_binding` — provenance.py:validate_receipt (literal)
+- `receipt_files` — provenance.py:validate_capture (literal); provenance.py:validate_receipt (literal)
+- `receipt_hash_mismatch` — provenance.py:validate_capture (literal)
+- `receipt_metadata` — provenance.py:validate_receipt (literal)
+- `receipt_month_mismatch` — provenance.py:validate_receipt (literal)
+- `receipt_retrieval` — provenance.py:validate_receipt (literal)
+- `receipt_schema` — bundle.py:_receipt (literal); provenance.py:validate_receipt (literal)
+- `receipt_terms_date` — provenance.py:validate_receipt (literal)
+- `register_arguments` — __main__.py:_Parser.error (literal); handoff.py:_Parser.error (literal)
+- `register_bundle_absence` — bundle.py:_absence_metadata (literal)
+- `register_bundle_activity` — bundle.py:_absence_metadata (literal)
+- `register_bundle_company_empty` — bundle.py:load_bundle (literal)
+- `register_bundle_manifest` — bundle.py:_coverage (literal); bundle.py:_pinned_manifest (literal); bundle.py:_pinned_manifest → _object(reason="register_bundle_manifest") → refuse(reason); _object.pairs also closes over reason; bundle.py:_receipts (literal)
+- `register_bundle_missing` — bundle.py:_pinned_manifest → _read(reason="register_bundle_missing") → refuse(reason); bundle.py:_read (literal); bundle.py:_tables (literal); bundle.py:load_bundle (literal)
+- `register_bundle_period` — bundle.py:_coverage (literal); bundle.py:load_bundle (literal)
+- `register_bundle_pin` — bundle.py:_pinned_manifest (literal); bundle.py:_pinned_manifest → _object(reason="register_bundle_pin") → refuse(reason); _object.pairs also closes over reason; bundle.py:_pinned_manifest → _read(reason="register_bundle_pin") → refuse(reason)
+- `register_bundle_receipt` — bundle.py:_receipt (literal)
+- `register_bundle_source` — bundle.py:_receipts (literal)
+- `register_bundle_source_empty` — bundle.py:load_bundle (literal)
+- `register_bundle_table` — bundle.py:_specs (literal); bundle.py:_tables (literal); bundle.py:_tables → _read(reason="register_bundle_table") → refuse(reason)
+- `register_content_egress` — validate.py:scan_content (literal)
+- `register_file_bound` — intake.py:read_file (literal)
+- `register_file_changed` — intake.py:read_file (literal)
+- `register_file_unreadable` — intake.py:read_file (literal)
+- `register_index_hash_mismatch` — intake.py:from_environment (literal)
+- `register_index_pin_missing` — intake.py:from_environment (literal)
+- `register_index_schema` — intake.py:_capture (literal); intake.py:_object (literal); intake.py:from_environment (literal)
+- `register_path` — intake.py:from_environment (literal); intake.py:read_file (literal)
+- `register_publish_failed` — build.py:build (literal)
+- `register_setting_missing` — intake.py:from_environment (literal)
+- `register_sibling_selection` — intake.py:_capture (literal)
+- `register_source` — provenance.py:receipt_for (literal); provenance.py:validate_capture (literal)
+- `registration_egress` — validate.py:_scan_release_value (literal); validate.py:_text (literal)
+- `registration_format` — parse.py:parse_value (literal); parse.py:validate_card (literal); validate.py:validate_release (literal)
+- `release_cell` — validate.py:validate_release (literal)
+- `release_cell_mismatch` — parse.py:validate_card (literal)
+- `release_count` — validate.py:validate_release (literal)
+- `release_duplicate_key` — validate.py:validate_release (literal)
+- `release_identifier_column` — validate.py:_scan_release_row (literal)
+- `release_kind` — build.py:build (literal)
+- `release_name` — validate.py:validate_release (literal)
+- `release_schema` — validate.py:validate_release (literal)
+- `release_source` — validate.py:validate_release (literal)
+- `release_source_field` — parse.py:validate_card (literal)
+- `release_table` — validate.py:validate_release (literal)
+- `release_tables_missing` — validate.py:validate_release (literal)
+- `release_type` — parse.py:_numeric_value (literal); parse.py:_project_numbers (literal); parse.py:validate_card (literal); validate.py:validate_release (literal)
+- `required_text` — parse.py:parse_value (literal)
+- `row_key_format` — parse.py:parse_value (literal)
+- `snapshot_after_current` — build.py:build (literal); bundle.py:_receipts (literal)
+- `snapshot_month` — build.py:build (literal); bundle.py:_receipts (literal); intake.py:_capture (literal); provenance.py:month (literal); validate.py:validate_release (literal)
+- `tax_registered_format` — parse.py:parse_value (literal)
+- `typed_field_format` — validate.py:_field_format (literal); validate.py:_typed_value (literal)
+- `unconfirmed_branch_structure` — parse.py:parse_value (literal)
+
+Lead ledger row, S2-T21REGWORD.b2 (rule 38):
+- Base: main `e57bbedd83af0f7c889c0f94b92adc5ff5a67fed`. Candidate `b49cbdeb785bfe296acf2f43b13f7024261add50` (tree `f1459437b3d1285f3db2a6d26b24953a8eb0329d`), one commit. This records commit adds only this row and the resolution under the blocked open item.
+- Makers: builder OpenAI (Codex gpt-6.1-sol, build, high); lead intake, plants and commit Anthropic; independent reader Google (Droid gemini-3.1-pro-preview), verdict APPROVED with no finding. The plant-wording conflict and its resolution are recorded under the open item S2-T21REGWORD.b2.
+- Serial whole test on the candidate, seed 3902878572: exit 1, 27918 passed, 7 failed. Two failures were in `test_versions_real` and five in web-checks (`ERR_UNKNOWN_FILE_EXTENSION` for a TypeScript file). Cause: the serial runner inherited the system PATH, with node v22.22.1 and npm 9.2.0 from the operating system, not the pinned node v22.22.3. No candidate file touches `web/`, `pins.toml` or a version check.
+- Targeted rerun of only the failed parts on the same clean candidate, with the pinned node v22.22.3 and npm 10.9.8 first on PATH: `test_versions_real` exit 0, 2 passed; the web-checks command exit 0, 882 passed. A full serial rerun was not needed for this (rule 32).
+- Four-lane whole test on the candidate, seed 3164225913, every lane with the pinned node first on PATH: exit 0, 13 suites, 27959 passed, 0 failed, 0 skipped. Peak lane memory was under 2.6 GB and no memory event was recorded. The suites are python-guards, python-core, python-custodian-1 to 7, python-product-1 and 2, web-checks and web-unit.
+- Environment: Linux x86_64, uv 0.11.31, Python 3.14.6, node v22.22.3, npm 10.9.8. The serial runner's PATH inheritance is recorded for a later builder task with a different reviewer; it is not changed here.
+- No path box closes by this change: S2-T21 box 1 stays unticked until this branch is merged and its gate record is on main. No mutation campaign is run (decision 0055).
