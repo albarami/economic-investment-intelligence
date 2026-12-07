@@ -349,7 +349,7 @@ def portal_observations(
     unattributed = 0
     for ordinal, row in enumerate(rows):
         iso3 = row["origin_iso3"]
-        if iso3 is None:
+        if iso3 is None or str(iso3).strip() == "":
             unattributed += 1
             continue
         output.append(
@@ -573,7 +573,7 @@ def portal_bindings(
     partners_by_year: Mapping[PeriodKey, frozenset[str]] | None = None,
     flows: Sequence[str] = ("import",),
 ) -> BindingRows:
-    """Preserve every portal ordinal, including refusal of unattributed rows."""
+    """Preserve every portal ordinal, excluding rows with no origin country."""
     require(
         bool(scale)
         and bool(coverage_key)
@@ -591,10 +591,11 @@ def portal_bindings(
     exclusions = []
     for ordinal, row in enumerate(rows):
         partner = row["origin_iso3"]
-        require(
-            partner is not None and str(partner).strip() != "",
-            "portal_row_unattributed",
-        )
+        if partner is None or str(partner).strip() == "":
+            exclusions.append(
+                Exclusion(source_id, "portal", str(ordinal), "origin_not_attributed")
+            )
+            continue
         year = _year(row["period"])
         scope = row["tariff_code"]
         require(
@@ -912,6 +913,15 @@ def prepare_comparison(
         for item in selected.inputs
         if item.selected_hash
     ]
+    for item, batch in zip(
+        (item for item in selected.inputs if item.selected_hash), batches, strict=True
+    ):
+        if item.role == "portal":
+            require(
+                sum(e.reason == "origin_not_attributed" for e in batch.exclusions)
+                == counts[(item.source_id, item.role)].get("origin_not_attributed", 0),
+                "portal_unattributed_tally",
+            )
     expanded["bindings"] = [asdict(binding) for batch in batches for binding in batch]
     expanded["exclusions"] = [
         asdict(excluded) for batch in batches for excluded in batch.exclusions

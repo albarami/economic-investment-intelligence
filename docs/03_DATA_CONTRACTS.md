@@ -2721,6 +2721,7 @@ hashes, binding evidence and the full native row. Calculated calendar rows inste
 carry ordered constituent input references. pub_trade_reconciliation (PairResult)
 retains partner/year/flow/scope, both source-role identities, nullable input IDs,
 nullable exact gap, mismatch codes, recorded cause codes/evidence and unknown_cause.
+Rows with no origin country are kept as the excluded coverage count `origin_not_attributed`, outside partner attribution, and reconciled against the observation count.
 A cell with more than one annual figure for one source and role carries
 `duplicate_annual`. That code is kept beside `missing_side` only when the other
 side has no annual figure. A calculated calendar accepts only the twelve

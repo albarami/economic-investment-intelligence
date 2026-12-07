@@ -30,11 +30,10 @@ inputs:
     role: mirror
     selected_hash: ""
     pending_fetch: true
-  # Input 4: selected HS 2017 edition, NOT YET FETCHED.
+  # Input 4: selected HS 2017 edition, held; manifest hash read by the lead with the contract reader on 2026-12-06.
   - source_id: cepii_baci
     role: baci
-    selected_hash: ""
-    pending_fetch: true
+    selected_hash: 29fb17480b6fb1af648d11738bfc35a8af809967ab2d45bca64116a32891c1b7
 # No native row, country, revision-cause or access-obstacle evidence is invented.
 bindings: []
 causes: []

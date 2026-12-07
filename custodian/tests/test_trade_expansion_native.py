@@ -764,10 +764,10 @@ def test_reviewed_source_requires_every_field():
 @pytest.mark.parametrize(
     "case,reason",
     [
-        ("origin", "portal_row_unattributed"),
-        ("empty_origin", "portal_row_unattributed"),
+        ("origin", "origin_not_attributed"),
+        ("empty_origin", "origin_not_attributed"),
         ("empty_tariff_code", "portal_binding_outside_selection"),
-        ("space_origin", "portal_row_unattributed"),
+        ("space_origin", "origin_not_attributed"),
         ("space_tariff_code", "portal_binding_outside_selection"),
         ("non_portal_source", "portal_binding_argument"),
         ("partners", "portal_binding_outside_selection"),
@@ -811,6 +811,13 @@ def test_portal_binding_refusals(tmp_path, monkeypatch, case, reason):
         args["source_id"] = "un_comtrade"
     else:
         args[case] = () if case in {"partners", "years", "scopes"} else ""
+    if case in {"origin", "empty_origin", "space_origin"}:
+        result = te.portal_bindings(rows, **args)
+        assert result == selected.bindings[1:2]
+        assert result.exclusions == (
+            tr.Exclusion("cus_imp_2025", "portal", "0", reason),
+        )
+        return
     with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
         te.portal_bindings(rows, **args)
 
@@ -1034,7 +1041,12 @@ def test_binding_defences(tmp_path, monkeypatch, case):
     rows = native[KEYS[0] if role == "portal" else KEYS[1]]
     if case == "portal_null":
         rows = [{**rows[0], "origin_iso3": None}, rows[1]]
-        reasons = "portal_row_unattributed|portal_binding_outside_selection"
+        result = te.portal_bindings(rows, **args)
+        assert result == selected.bindings[1:2]
+        assert result.exclusions == (
+            tr.Exclusion("cus_imp_2025", "portal", "0", "origin_not_attributed"),
+        )
+        return
     elif case == "comtrade_null":
         args["country_iso3"] = {"X01": None, "X02": "DEU"}
         reasons = "comtrade_country_unmapped|comtrade_binding_outside_selection"
@@ -1078,3 +1090,114 @@ def test_complete_year_absence(tmp_path, monkeypatch):
     assert absent
     assert all(p.left_input_id is None and p.right_input_id is None for p in absent)
     assert all("missing_side" in p.mismatch_codes for p in absent)
+
+
+@given(st.lists(st.sampled_from(("FRA", "DEU", None, "", " \t")), max_size=20))
+@example(["FRA", None, "", " \t", "DEU"])
+@example([])
+def test_portal_unattributed_mix(origins):
+    mapping, native = complete_native()
+    selected = prepare(mapping, native)
+    args = producer_args(selected, "portal")
+    rows = [portal(origin) for origin in origins]
+    result = te.portal_bindings(rows, **args)
+    attributed = [i for i, origin in enumerate(origins) if origin in PARTNERS]
+    unattributed = [i for i, origin in enumerate(origins) if origin not in PARTNERS]
+    assert tuple(result) == tuple(
+        replace(selected.bindings[0], row_key=str(i), partner=origins[i])
+        for i in attributed
+    )
+    assert result.exclusions == tuple(
+        tr.Exclusion("cus_imp_2025", "portal", str(i), "origin_not_attributed")
+        for i in unattributed
+    )
+    assert result.counts == (
+        [
+            dict(
+                source_id="cus_imp_2025",
+                role="portal",
+                reason="origin_not_attributed",
+                count=len(unattributed),
+            )
+        ]
+        if unattributed
+        else []
+    )
+    observations, counts = te.portal_observations(
+        rows, source_id="cus_imp_2025", hs_revision="H-test"
+    )
+    assert [row.ordinal for row in observations] == attributed
+    assert counts["origin_not_attributed"] == len(unattributed)
+    assert sorted(
+        [int(b.row_key) for b in result] + [int(e.row_key) for e in result.exclusions]
+    ) == list(range(len(rows)))
+
+
+def test_portal_unattributed_materialize(tmp_path, monkeypatch):
+    mapping, native = complete_native()
+    before = prepare(mapping, native)
+    native[KEYS[0]].append(portal(None))
+    selected = prepare(mapping, native)
+    assert selected.bindings == before.bindings
+    assert selected.exclusions == (
+        tr.Exclusion("cus_imp_2025", "portal", "2", "origin_not_attributed"),
+    )
+    install_readers(monkeypatch, native)
+    inputs = tr._materialize(tmp_path, selected, invented_policy())
+    assert [(i.figure.source_id, i.figure.role, i.source_row_key) for i in inputs] == [
+        (b.source_id, b.role, b.row_key) for b in before.bindings
+    ]
+    assert [i.native for i in inputs if i.figure.role == "portal"] == native[KEYS[0]][
+        :2
+    ]
+    assert len(inputs) + len(selected.exclusions) == 9
+    digest = tr.build_reconciliation(
+        tmp_path, selected, comtrade_policy=invented_policy()
+    )
+    result = tr.read_reconciliation(tmp_path, digest, comtrade_policy=invented_policy())
+    assert result.manifest["owner_report"]["excluded_counts"] == [
+        dict(
+            source_id="cus_imp_2025",
+            role="portal",
+            reason="origin_not_attributed",
+            count=1,
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "case", ["equal", "disagree", "observations_only", "bindings_only", "missing_count"]
+)
+def test_portal_unattributed_tally(monkeypatch, case):
+    mapping, native = complete_native()
+    native[KEYS[0]].append(portal(None))
+    original_observations = te._source_observations
+    original_bindings = te._source_bindings
+
+    def observations(key, *args):
+        rows, counts = original_observations(key, *args)
+        if key == KEYS[0]:
+            counts = dict(counts)
+            if case == "disagree":
+                counts["origin_not_attributed"] = 2
+            elif case == "bindings_only":
+                counts["origin_not_attributed"] = 0
+            elif case == "missing_count":
+                del counts["origin_not_attributed"]
+        return rows, counts
+
+    def bindings(key, *args, **kwargs):
+        result = original_bindings(key, *args, **kwargs)
+        if key == KEYS[0] and case == "observations_only":
+            return te.BindingRows(result, ())
+        return result
+
+    monkeypatch.setattr(te, "_source_observations", observations)
+    monkeypatch.setattr(te, "_source_bindings", bindings)
+    if case == "equal":
+        assert prepare(mapping, native).exclusions == (
+            tr.Exclusion("cus_imp_2025", "portal", "2", "origin_not_attributed"),
+        )
+    else:
+        with pytest.raises(ValueError, match=r"\Aportal_unattributed_tally\Z"):
+            prepare(mapping, native)

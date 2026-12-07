@@ -375,12 +375,18 @@ def _prepare_property_rows(
         unit = unit_types.get(_text(row, "property_type"))
         if unit is None:
             raise AdditionError("unmapped_unit_type")
-        price = row.get("price_per_square_meter")
-        area = row.get("area_square_meters")
+        price = read_measure(
+            row.get("price_per_square_meter"), missing_forms=frozenset(), integral=True
+        ).number
+        area = read_measure(
+            row.get("area_square_meters"), missing_forms=frozenset(), integral=True
+        ).number
+        # This source admits no missing or text measure, including digit text.
         if (
-            not isinstance(price, int)
-            or not isinstance(area, int)
-            or isinstance(price, bool)
+            price is None
+            or area is None
+            or isinstance(row.get("price_per_square_meter"), str)
+            or isinstance(row.get("area_square_meters"), str)
         ):
             raise AdditionError("measure_unparsed")
         if price <= 0 or area <= 0:
@@ -392,7 +398,7 @@ def _prepare_property_rows(
                 "municipality_code": municipality,
                 "period": parse_period_value(row.get("registration_date"), "date")[:7],
                 "unit_type": unit,
-                "price_per_square_meter": price,
+                "price_per_square_meter": int(price),
                 "_deal": _text(row, "encrypted_transaction_number"),
             }
         )
@@ -417,10 +423,12 @@ def _deals(
             str(row["period"]),
             str(row["unit_type"]),
         )
-        price = row["price_per_square_meter"]
-        if not isinstance(price, int):
+        price = read_measure(
+            row["price_per_square_meter"], missing_forms=frozenset(), integral=True
+        ).number
+        if price is None or isinstance(row["price_per_square_meter"], str):
             raise AdditionError("measure_unparsed")
-        buckets[key][deal].add(price)
+        buckets[key][deal].add(int(price))
     kept: dict[tuple[str, str, str, str], list[int]] = {}
     blocked = 0
     for key, deals in buckets.items():

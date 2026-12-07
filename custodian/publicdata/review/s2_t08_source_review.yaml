@@ -1076,3 +1076,74 @@ rows:
       labels: ["Investment (Qatari Riyals)", "Number of Firms", "Number of Labour"]
       investment_unit: {from: qar_million, to: qar}
     disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+
+# S2-PROPPIN.b1: a new count-only reading, not a replacement of the shape review.
+weekly_property_count_review:
+  task: S2-PROPPIN.b1
+  status: proposed_for_independent_review
+  publisher: Ministry of Justice
+  licence: CC BY (publisher catalogue); CC-BY-4.0 (registry)
+  read_on: '2026-12-06'
+  scope: catalogue records and zero-row totals only; no dataset rows read; periods not re-measured
+  rows:
+    - key: prop_sales
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-real-estates-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:15Z'
+      catalogue_sha256: 22b9405f112a233a891c3314fac8820bf8d32ec2f5cba88029b47478d2bc3abf
+      records_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-real-estates-sales-bulletin/records?limit=0
+      records_retrieved_utc: '2026-12-06T22:52:22Z'
+      records_sha256: 2e360780c903a5321b6f71728ab5235c42d4881b4ef794168cc6a744a5a9061d
+      records_count: 30527
+      total_count: 30527
+      modified: '2026-12-06T17:23:35.036000+00:00'
+      update_frequency: WEEKLY
+      publisher_description: This dataset provides information about weekly bulletin of real state transactions.
+      live_refusal_on: '2026-12-07'
+      live_observed_count: 30527
+      change:
+        row_count: {from: '26719..26719', to: '30527..30527'}
+        basis_note: appended publisher reading and live-count agreement
+    - key: prop_resi_units/weekly-residential-units-sales-bulletin
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-residential-units-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:29Z'
+      catalogue_sha256: e2fb30085a3c447aa2ec426f86e090f7f7dbbf3e10bf9fd2799e634e69510ff4
+      records_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-residential-units-sales-bulletin/records?limit=0
+      records_retrieved_utc: '2026-12-06T22:52:34Z'
+      records_sha256: 099e10d3880a2730afc19a1d90a149c38dc0c83075c54f7f15b0a04b403437ec
+      records_count: 1685
+      total_count: 1685
+      modified: '2026-12-06T17:27:41.453000+00:00'
+      update_frequency: WEEKLY
+      publisher_description: This dataset provides information about weekly bulletin of residential unit transactions.
+      change:
+        row_count: {from: '570..570', to: '1685..1685'}
+        basis_note: added publisher reading
+  disposition: exact closed pins retained; weekly publication explains why a later bulletin may refuse again; no growth rate inferred
+
+# S2-PROPTYPE.b1: publisher field declarations; no dataset rows read.
+weekly_property_field_type_review:
+  task: S2-PROPTYPE.b1
+  status: proposed_for_independent_review
+  publisher: Ministry of Justice
+  licence: CC BY (publisher catalogue); CC-BY-4.0 (registry)
+  scope: catalogue field names and declared types only; no dataset rows read
+  rows:
+    - key: prop_sales
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-real-estates-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:15Z'
+      catalogue_sha256: 22b9405f112a233a891c3314fac8820bf8d32ec2f5cba88029b47478d2bc3abf
+      declared_fields: {price_per_square_meter: double}
+      change:
+        columns: {price_per_square_meter: {from: integer, to: number}}
+        basis_note: appended publisher field-type reading
+    - key: prop_resi_units/weekly-residential-units-sales-bulletin
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-residential-units-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:29Z'
+      catalogue_sha256: e2fb30085a3c447aa2ec426f86e090f7f7dbbf3e10bf9fd2799e634e69510ff4
+      declared_fields: {area_square_meters: double, price_per_square_meter: double}
+      change:
+        columns:
+          area_square_meters: {from: integer, to: number}
+          price_per_square_meter: {from: integer, to: number}
+        basis_note: appended publisher field-type reading
+  disposition: only the three declared types change; residential readers still refuse fractional measures with measure_not_integral

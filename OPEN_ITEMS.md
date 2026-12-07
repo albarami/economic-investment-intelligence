@@ -4878,6 +4878,8 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 
 - UPDATE (2026-11-20, S2-P29 fix round 1): Owner confirmation is unchanged. Input 2 now lives only in the closed `deferred_inputs` record and cannot be read or paired by the active comparison; 2025 activation requires international coverage, 2025 in `years` and reviewed native bindings. The lead's supplied licence-link reading identifies the publisher's exact Etalab PDF link, replacing the unsupported URL. The supplied byte-range archive reading configures native trade/product/country headers, all eleven member names and exact compressed/expanded byte bounds; row counts remain null until the first fetch and the inventory evidence digest is never used as an archive checksum. This reviewed registry change and the corresponding PUB-03 amendment admit `www.cepii.fr`, restricted in BACI to the reviewed page and archive URLs; only the exact page selector `id=37` is accepted. `baci_metadata_unconfirmed` remains: target/country representation, missing-quantity tokens, decimal limits, access configuration and bounded first-fetch row accounting still require lead evidence/implementation. Input 4 stays pending with an empty hash. No cache, network or live comparison was used, and PO-S2-80 stays OPEN.
 
+- UPDATE (2026-12-06, S2-T24 box 4, second evidence step): input 4 (`cepii_baci`, role `baci`) now carries its selected manifest hash in `custodian/publicdata/trade_reconciliation.yaml` and no `pending_fetch` flag. Source: the lead's statement of 2026-12-06 that, in its own shell, the held `cepii_baci` cache holds exactly one manifest, the contract reader `read_selected` returned OK for it and the manifest file's SHA-256 equals its name; the builder of this change read no cache and made no request. Input 3 (`un_comtrade`, roles reporter and mirror) stays `pending_fetch: true` with empty hashes, so every comparison stays blocked with `comparison_input_pending_fetch`. No live comparison is claimed. PO-S2-80 stays carried and OPEN.
+
 ### PO-S2-81 — The merge-9 hand-plant audit overwrites its detail file
 
 - ID: PO-S2-81
@@ -8318,3 +8320,15 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
   - `ruff check`, `ruff format --check`, `mypy`, `check_docs`, `check_tree` and the AGENTS/CLAUDE comparison each exit 0.
   - Tracked status empty.
 - Independent read: one blind reader outside OpenAI and Anthropic (Google, Droid gemini-3.1-pro-preview) read this exact candidate, with the corrected plants and the lead's reading served as exhibits open to refutation. Verdict APPROVED, unit exit 0 in 266 s, no blocking and no non-blocking finding; reply sha256 prefix `47d40c4e`. S2-T21 box 1 stays unticked until this branch is merged and the gate record is on main.
+
+## S2-PROPPIN.b1 — weekly property exact-count pins may refuse a later bulletin
+
+- OBSERVED: the Ministry of Justice catalogue readings of 2026-12-06 record `update_frequency: WEEKLY`, with `records_count` equal to records `total_count`: 30527 for `prop_sales` and 1685 for `prop_resi_units/weekly-residential-units-sales-bulletin`. The retained readings and response hashes are in `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_count_review`.
+- OWNER ROLE: task lead.
+- NEEDED: decide the future bound policy for these weekly publisher bulletins. Both rows retain exact closed counts here; a later bulletin with a different count will refuse again at `fetch/checks.py::count_value_failure`. No range, null bound, tolerance or refusal changes in this task, and the residential family still requires a closed pin in `fetch/registry.py::require_addition_completion`.
+
+## S2-PROPTYPE.b1 — fractional weekly residential property measures remain a lead decision
+
+- OBSERVED: the publisher catalogue field declarations retained under `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_field_type_review`, declare `prop_sales.price_per_square_meter` and residential `area_square_meters` and `price_per_square_meter` as `double`. The supplied field lists establish types only; they do not establish whether a dataset value is fractional.
+- OWNER ROLE: task lead.
+- NEEDED: decide whether to admit fractional residential prices or areas. This task makes the three registry declarations `number` and admits integral floats through the existing shared reader only. A fractional value still refuses the residential parsers with `measure_not_integral`; deciding to admit it is not part of this task. Explicit missing/text refusals remain `measure_unparsed`. The former boolean-area admission is tightened by the shared reader; the task alert records that discrepancy in the brief's description.
