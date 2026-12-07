@@ -1119,3 +1119,31 @@ weekly_property_count_review:
         row_count: {from: '570..570', to: '1685..1685'}
         basis_note: added publisher reading
   disposition: exact closed pins retained; weekly publication explains why a later bulletin may refuse again; no growth rate inferred
+
+# S2-PROPTYPE.b1: publisher field declarations; no dataset rows read.
+weekly_property_field_type_review:
+  task: S2-PROPTYPE.b1
+  status: proposed_for_independent_review
+  publisher: Ministry of Justice
+  licence: CC BY (publisher catalogue); CC-BY-4.0 (registry)
+  scope: catalogue field names and declared types only; no dataset rows read
+  rows:
+    - key: prop_sales
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-real-estates-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:15Z'
+      catalogue_sha256: 22b9405f112a233a891c3314fac8820bf8d32ec2f5cba88029b47478d2bc3abf
+      declared_fields: {price_per_square_meter: double}
+      change:
+        columns: {price_per_square_meter: {from: integer, to: number}}
+        basis_note: appended publisher field-type reading
+    - key: prop_resi_units/weekly-residential-units-sales-bulletin
+      catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/weekly-residential-units-sales-bulletin
+      catalogue_retrieved_utc: '2026-12-06T22:52:29Z'
+      catalogue_sha256: e2fb30085a3c447aa2ec426f86e090f7f7dbbf3e10bf9fd2799e634e69510ff4
+      declared_fields: {area_square_meters: double, price_per_square_meter: double}
+      change:
+        columns:
+          area_square_meters: {from: integer, to: number}
+          price_per_square_meter: {from: integer, to: number}
+        basis_note: appended publisher field-type reading
+  disposition: only the three declared types change; residential readers still refuse fractional measures with measure_not_integral

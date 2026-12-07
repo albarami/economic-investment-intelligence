@@ -211,6 +211,35 @@ PROPERTY_RESI_COUNT_NOTE = (
     "Publisher describes a weekly transaction bulletin; period not "
     "re-measured."
 )
+# S2-PROPTYPE.b1: assert only the reviewed fields, then restore their base
+# values before the historical digest. No historical assertion is removed.
+PROPERTY_FIELD_TYPE_REVIEW = {
+    "prop_sales": (
+        ("price_per_square_meter",),
+        P86_BASIS_NOTE + " " + PROPERTY_SALES_COUNT_NOTE,
+        "Publisher catalogue field-type reading 2026-12-06T22:52:15Z: price_per_square_meter is declared double, admitted as number; catalogue response SHA-256 22b9405f112a233a891c3314fac8820bf8d32ec2f5cba88029b47478d2bc3abf (review/s2_t08_source_review.yaml, weekly_property_field_type_review).",
+    ),
+    "prop_resi_units/weekly-residential-units-sales-bulletin": (
+        ("area_square_meters", "price_per_square_meter"),
+        PROPERTY_RESI_COUNT_NOTE,
+        "Publisher catalogue field-type reading 2026-12-06T22:52:29Z: area_square_meters and price_per_square_meter are declared double, admitted as number; catalogue response SHA-256 e2fb30085a3c447aa2ec426f86e090f7f7dbbf3e10bf9fd2799e634e69510ff4 (review/s2_t08_source_review.yaml, weekly_property_field_type_review).",
+    ),
+}
+
+
+def _restore_property_field_types(rows):
+    for key, (fields, base_note, type_note) in PROPERTY_FIELD_TYPE_REVIEW.items():
+        matches = [row for row in rows if row["key"] == key]
+        assert len(matches) == 1
+        row = matches[0]
+        assert row["basis_note"] == base_note + " " + type_note
+        for field in fields:
+            columns = [col for col in row["columns"] if col["name"] == field]
+            assert columns == [{"name": field, "type": "number"}]
+            columns[0]["type"] = "integer"
+        row["basis_note"] = base_note
+
+
 # S2-CWEB (decision 0076, reviewed in S2-CWEB.rv) added one caveat key to the
 # company-web row after this pin was taken. That row's caveat keys must equal
 # the reviewed value exactly, and the base value is restored before hashing,
@@ -858,6 +887,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert "2026-11-24" in row["basis_note"]
     assert "0107" in row["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
+    _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
     assert property_sales["row_count_min"] == 30527
     assert property_sales["row_count_max"] == 30527
