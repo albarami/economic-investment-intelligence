@@ -423,13 +423,27 @@ def test_nationality_and_sex_come_from_the_slug_map(tmp_path: Path) -> None:
 
 def test_compensation_keeps_levels_codes_and_a_null(tmp_path: Path) -> None:
     """Mixed levels stay separate. A text code keeps its zero. A null is not zero."""
-    base = _comp(COMP_BASE, "bulletin", "code", "labor_indicator")
+    base = _comp(COMP_BASE, "bulletin", "activity_code", "labor_indicator")
     parsed = _parse(
         base,
         [
-            _comp_row("2018", "06", "Qatari", "Number of Employees", 4, "code"),
             _comp_row(
-                "2018", "B", "Non-Qatari", "Compensation of Employees", 9, "code"
+                "2018",
+                "06",
+                "Qatari",
+                "Number of Employees",
+                4,
+                "activity_code",
+                bulletin=True,
+            ),
+            _comp_row(
+                "2018",
+                "B",
+                "Non-Qatari",
+                "Compensation of Employees",
+                9,
+                "activity_code",
+                bulletin=True,
             ),
         ],
         tmp_path,
@@ -1265,17 +1279,20 @@ def _comp(slug: str, table_code: str, code_field: str, indicator_field: str) -> 
         (indicator_field, "string"),
         ("value", "number"),
     ]
-    if code_field == "code":
-        columns[1:1] = []
-        columns.extend(
-            [
-                ("main_economic_activity_ar", "string"),
-                ("economic_activity", "string"),
-                ("economic_activity_ar", "string"),
-                ("labor_indicator_ar", "string"),
-                ("nationality_ar", "string"),
-            ]
-        )
+    if table_code == "bulletin":
+        columns = [
+            ("year", "string"),
+            (code_field, "string"),
+            ("main_economic_activity", "string"),
+            ("main_economic_activity_ar", "string"),
+            ("economic_activity", "string"),
+            ("economic_activity_ar", "string"),
+            (indicator_field, "string"),
+            ("labor_indicator_ar", "string"),
+            ("nationality", "string"),
+            ("nationality_ar", "string"),
+            ("value", "number"),
+        ]
     else:
         columns.extend(
             [
@@ -1303,15 +1320,17 @@ def _comp_row(
     indicator: str,
     value: int,
     code_field: str,
+    *,
+    bulletin: bool = False,
 ) -> dict[str, object]:
     row: dict[str, object] = {
         "year": year,
+        code_field: code,
         "main_economic_activity": "B Mining and quarrying",
         "nationality": nationality,
         "value": value,
-        code_field: code,
     }
-    if code_field == "code":
+    if bulletin:
         row.update(
             {
                 "main_economic_activity_ar": "تعدين_x000D_",
@@ -1322,6 +1341,20 @@ def _comp_row(
                 "nationality_ar": "قطريون",
             }
         )
+        fields = (
+            "year",
+            code_field,
+            "main_economic_activity",
+            "main_economic_activity_ar",
+            "economic_activity",
+            "economic_activity_ar",
+            "labor_indicator",
+            "labor_indicator_ar",
+            "nationality",
+            "nationality_ar",
+            "value",
+        )
+        row = {field: row[field] for field in fields}
     return row
 
 

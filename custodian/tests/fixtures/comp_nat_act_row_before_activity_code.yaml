@@ -1,0 +1,53 @@
+  - key: "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: "comp_nat_act"
+    slug: "number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
+    kind: "portal_dataset"
+    title_en: "Employees and compensation of employees by nationality and main economic activity"
+    publisher: "National Planning Council"
+    licence_id: "CC-BY-4.0"
+    licence_basis: "dataset"
+    licence_url: "https://www.data.gov.qa/pages/license/annexes"
+    decision_record: ""
+    fetch_host: "www.data.gov.qa"
+    url: "https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity/exports/json"
+    terms_url: "https://creativecommons.org/licenses/by/4.0/"
+    terms_words: "\"CC BY\" [...] \"You must give appropriate credit, provide a link to the license, and indicate if changes were made.\""
+    terms_read_on: "2026-11-19"
+    landing_url: "https://www.data.gov.qa/explore/dataset/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity/"
+    nightly_live_fetch: true
+    public_splits: ["nationality"]
+    commit_allowed: false
+    release_tables: ["pub_compensation_nationality"]
+    caveat_keys: []
+    columns:
+      - name: "year"
+        type: "string"
+      - name: "main_economic_activity"
+        type: "string"
+      - name: "main_economic_activity_ar"
+        type: "string"
+      - name: "economic_activity"
+        type: "string"
+      - name: "economic_activity_ar"
+        type: "string"
+      - name: "labor_indicator"
+        type: "string"
+      - name: "labor_indicator_ar"
+        type: "string"
+      - name: "nationality"
+        type: "string"
+      - name: "nationality_ar"
+        type: "string"
+      - name: "code"
+        type: "string"
+      - name: "value"
+        type: "integer"
+    period_field: "sit=row;form=year_text;field=year"
+    period_first: "2016"
+    period_last: "2021"
+    row_count_min: 72
+    row_count_max: 72
+    reconciliation: "none"
+    skip_reason: ""
+    extension: "json"

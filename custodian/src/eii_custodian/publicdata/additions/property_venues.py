@@ -130,7 +130,7 @@ def parse_health_centres(
     field_map: Mapping[str, object],
     crosswalks: Mapping[str, object],
 ) -> FamilyParse:
-    """Read health-centre year columns as annual periods. A null is not a zero and not a month."""
+    """Read one health-centre year per row. A null is not a zero and not a month."""
     return _parse_visits(entry, raw, receipt, field_map, crosswalks, museum=False)
 
 
@@ -269,40 +269,61 @@ def _health_rows(
     receipt: Mapping[str, object],
     links: tuple[dict[str, str], ...],
 ) -> tuple[list[dict[str, object]], int]:
+    """Read long rows, validating identities and periods before omitting null counts."""
     built: list[dict[str, object]] = []
     dropped = 0
     rule = parse_period_rule(entry.period_field)
+    if rule.sit != "row":
+        raise AdditionError("period_sit")
+    refuse_duplicate_keys(
+        tuple(
+            {
+                "health_center_code": row.get("health_center_code"),
+                "year": row.get(rule.field),
+            }
+            for row in raw
+        ),
+        ("health_center_code", "year"),
+    )
     for row in raw:
-        link = _venue(links, entry.key, _text(row, "health_center_name"))
-        for key, value in row.items():
-            if rule.form != "year_header" or not isinstance(key, str):
-                continue
-            try:
-                period = parse_period_value(key, "year_text")
-            except AdditionError:
-                continue
-            measure = read_measure(value, missing_forms=frozenset(), integral=True)
-            if measure.kind is MeasureKind.MISSING:
-                dropped += 1
-                continue
-            number = measure.number
-            if number is None:
-                raise AdditionError("measure_unparsed")
-            built.append(
-                _visit_row(
-                    entry,
-                    receipt,
-                    venue_key=link["venue_key"],
-                    venue_kind="health_centre",
-                    name_en=_text(row, "health_center_name"),
-                    name_ar=None,
-                    region=_text(row, "region"),
-                    place_id=link["place_id"] or None,
-                    period=period,
-                    indicator="patient_visits",
-                    value=int(number),
-                )
+        code = _text(row, "health_center_code")
+        centre = _text(row, "health_center")
+        region = _text(row, "region")
+        if code == "" or centre == "" or region == "":
+            raise AdditionError("key_part_missing")
+        period = parse_period_value(row.get(rule.field), rule.form)
+        if period < entry.period_first or period > entry.period_last:
+            raise AdditionError("period_bounds")
+        name = code + " " + centre
+        link = _venue(links, entry.key, name)
+        measure = read_measure(
+            row.get("number_of_patient_visits"),
+            missing_forms=frozenset(),
+            integral=True,
+        )
+        if measure.kind is MeasureKind.MISSING:
+            dropped += 1
+            continue
+        number = measure.number
+        if number is None:
+            raise AdditionError("measure_unparsed")
+        if number < 0:
+            raise AdditionError("measure_negative")
+        built.append(
+            _visit_row(
+                entry,
+                receipt,
+                venue_key=link["venue_key"],
+                venue_kind="health_centre",
+                name_en=name,
+                name_ar=None,
+                region=region,
+                place_id=link["place_id"] or None,
+                period=period,
+                indicator="patient_visits",
+                value=int(number),
             )
+        )
     return built, dropped
 
 

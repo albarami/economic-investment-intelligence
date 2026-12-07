@@ -898,6 +898,77 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert row["basis_note"].startswith(BASE_BASIS_NOTE + " ")
     assert "2026-11-24" in row["basis_note"]
     assert "0107" in row["basis_note"]
+    # S2-PORTALSHAPE.b2: exact reviewed shapes, then restore historical fields.
+    phcc = next(
+        row
+        for row in rows
+        if row["key"] == "visits_phcc/phcc-patient-visits-by-health-center-and-region"
+    )
+    assert phcc["columns"] == [
+        {"name": "year", "type": "string"},
+        {"name": "region", "type": "string"},
+        {"name": "lmntq", "type": "string"},
+        {"name": "health_center_code", "type": "string"},
+        {"name": "health_center", "type": "string"},
+        {"name": "lmrkz_lshy", "type": "string"},
+        {"name": "number_of_patient_visits", "type": "integer"},
+    ]
+    assert (
+        phcc["basis_note"]
+        == "Publisher long-form reading: data_processed 2026-12-07T11:08:07.692000+00:00; catalogue retrieved 2026-12-07T13:38:07Z, response SHA-256 7db7c811a546679ac993e44c7924150a90f54b8f59dcf214c8238cff36bb8528; export retrieved 2026-12-07T13:34:53Z, response SHA-256 1b49c4ad13dd4ea661bc1a476ad59ab59d3f30bfdd323c4a037cdee9ac2f6d6e; 175 rows, one per centre and year (review/s2_t08_source_review.yaml, phcc_visits_long_form_review)."
+    )
+    assert phcc["period_field"] == "sit=row;form=year_text;field=year"
+    assert (phcc["row_count_min"], phcc["row_count_max"]) == (175, 175)
+    phcc.update(
+        period_field="sit=columns;form=year_header", row_count_min=35, row_count_max=35
+    )
+    phcc["columns"] = [
+        {"name": "region", "type": "string"},
+        {"name": "health_center_name", "type": "string"},
+        {"name": "2020", "type": "number"},
+        {"name": "2021", "type": "number"},
+        {"name": "2022", "type": "number"},
+        {"name": "2023", "type": "number"},
+        {"name": "2024", "type": "number"},
+    ]
+    del phcc["basis_note"]
+    compensation = next(
+        row
+        for row in rows
+        if row["key"]
+        == "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
+    )
+    assert compensation["columns"] == [
+        {"name": "year", "type": "string"},
+        {"name": "activity_code", "type": "string"},
+        {"name": "main_economic_activity", "type": "string"},
+        {"name": "main_economic_activity_ar", "type": "string"},
+        {"name": "economic_activity", "type": "string"},
+        {"name": "economic_activity_ar", "type": "string"},
+        {"name": "labor_indicator", "type": "string"},
+        {"name": "labor_indicator_ar", "type": "string"},
+        {"name": "nationality", "type": "string"},
+        {"name": "nationality_ar", "type": "string"},
+        {"name": "value", "type": "integer"},
+    ]
+    assert (
+        compensation["basis_note"]
+        == "Publisher renamed-field reading: code is now activity_code; data_processed 2026-12-07T12:39:31.891000+00:00; catalogue retrieved 2026-12-07T13:41:10Z, response SHA-256 53e90bb21b7738c18be9cb044f6d4b0a30d34760d13fc827315666308b5d4f2d; export retrieved 2026-12-07T13:41:11Z, response SHA-256 1d59f412f5c15ccaa5e3d8dc48e7f930d5f2d15af0a47e8c0f7fd1b50a058589; 72 rows (review/s2_t08_source_review.yaml, comp_nat_act_activity_code_review)."
+    )
+    compensation["columns"] = [
+        {"name": "year", "type": "string"},
+        {"name": "main_economic_activity", "type": "string"},
+        {"name": "main_economic_activity_ar", "type": "string"},
+        {"name": "economic_activity", "type": "string"},
+        {"name": "economic_activity_ar", "type": "string"},
+        {"name": "labor_indicator", "type": "string"},
+        {"name": "labor_indicator_ar", "type": "string"},
+        {"name": "nationality", "type": "string"},
+        {"name": "nationality_ar", "type": "string"},
+        {"name": "code", "type": "string"},
+        {"name": "value", "type": "integer"},
+    ]
+    del compensation["basis_note"]
     # S2-CENSUSLONG.b2: exact reviewed shape, then restore historical fields.
     census = next(
         row

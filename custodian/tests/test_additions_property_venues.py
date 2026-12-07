@@ -377,32 +377,33 @@ def test_conflicting_or_unreviewed_crosswalk_rows_are_refused(tmp_path: Path) ->
 
 
 def test_null_health_centre_year_is_not_zero_or_twelve_months(tmp_path: Path) -> None:
-    """A null year column drops that year. A fractional count stops the build."""
+    """A null long-form count drops that year. A fractional count stops the build."""
     entry = _entry("visits_phcc")
     links = _venues(
         tmp_path / "health",
         "visits_phcc/phcc-patient-visits-by-health-center-and-region,"
         "SYN Centre,venue:visits_phcc:1,,reviewer,2026-01-02\n",
     )
-    row: dict[str, object] = {
-        "region": "SYN Region",
-        "health_center_name": "SYN Centre",
-        "2020": None,
-        "2021": 4.0,
-        "2022": None,
-        "2023": None,
-        "2024": None,
-    }
-    parsed = parse_health_centres(
-        entry, [row], RECEIPT, _field_map(), {"venues": links}
-    )
+    rows: list[dict[str, object]] = [
+        {
+            "year": str(year),
+            "region": "SYN Region",
+            "lmntq": "SYN Region AR",
+            "health_center_code": "SYN",
+            "health_center": "Centre",
+            "lmrkz_lshy": "SYN Centre AR",
+            "number_of_patient_visits": 4 if year == 2021 else None,
+        }
+        for year in range(2020, 2025)
+    ]
+    parsed = parse_health_centres(entry, rows, RECEIPT, _field_map(), {"venues": links})
     assert [(item["period"], item["value"]) for item in parsed.rows] == [("2021", 4)]
     assert _coverage(parsed, "missing_value") == 4
     assert parsed.rows[0]["name_ar"] is None
     with pytest.raises(AdditionError) as fractional:
         parse_health_centres(
             entry,
-            [{**row, "2021": 1.5}],
+            [{**rows[1], "number_of_patient_visits": 1.5}],
             RECEIPT,
             _field_map(),
             {"venues": links},

@@ -76,13 +76,13 @@ visits_phcc/phcc-patient-visits-by-health-center-and-region,KBN Al Kaaban,venue:
 visits_phcc/phcc-patient-visits-by-health-center-and-region,KHR Al Khor,venue:visits_phcc:10,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,LBB Leabaib,venue:visits_phcc:11,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,MES Mesaimeer,venue:visits_phcc:12,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
-visits_phcc/phcc-patient-visits-by-health-center-and-region,MKH M-Khalifa,venue:visits_phcc:13,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
+visits_phcc/phcc-patient-visits-by-health-center-and-region,MKH Madinat Khalifa,venue:visits_phcc:13,,model:gpt-6.1-sol-health-centre-code-match,2026-12-07
 visits_phcc/phcc-patient-visits-by-health-center-and-region,MSH Al Mashaf,venue:visits_phcc:14,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,MSU Mobile Service Units,venue:visits_phcc:15,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,MUA Muaither,venue:visits_phcc:16,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,OBK Al Khatab,venue:visits_phcc:17,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,PSC Primary Staff Clinic,venue:visits_phcc:18,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
-visits_phcc/phcc-patient-visits-by-health-center-and-region,QUN Qatar Univ,venue:visits_phcc:19,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
+visits_phcc/phcc-patient-visits-by-health-center-and-region,QUN Qatar University,venue:visits_phcc:19,,model:gpt-6.1-sol-health-centre-code-match,2026-12-07
 visits_phcc/phcc-patient-visits-by-health-center-and-region,RAK Rawdat,venue:visits_phcc:20,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,RUW Al Ruwais,venue:visits_phcc:21,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,RYN Al Rayyan,venue:visits_phcc:22,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
@@ -96,6 +96,6 @@ visits_phcc/phcc-patient-visits-by-health-center-and-region,UMS Umm Slal,venue:v
 visits_phcc/phcc-patient-visits-by-health-center-and-region,USN Umm Al Seneem,venue:visits_phcc:30,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,VCS Virtual Care Services,venue:visits_phcc:31,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,WAB Al Waab,venue:visits_phcc:32,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
-visits_phcc/phcc-patient-visits-by-health-center-and-region,WAJ AL Wajbah,venue:visits_phcc:33,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
+visits_phcc/phcc-patient-visits-by-health-center-and-region,WAJ Al Wajbah,venue:visits_phcc:33,,model:gpt-6.1-sol-health-centre-code-match,2026-12-07
 visits_phcc/phcc-patient-visits-by-health-center-and-region,WAK Al Wakra,venue:visits_phcc:34,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24
 visits_phcc/phcc-patient-visits-by-health-center-and-region,WBC West Bay,venue:visits_phcc:35,,model:devin-swe-2-high-bilingual-gazetteer,2026-11-24

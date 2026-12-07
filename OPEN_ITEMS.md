@@ -8365,3 +8365,15 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 ## S2-T29CAPPIN.b2 — reviewed benchmark capture pins remain pending
 
 - OPEN; owner role: task lead. The ordinary `./eii build-public` command now reads `custodian/publicdata/review/benchmark_capture_pins.yaml`; all three values remain null until the lead places a reviewed DER file in the source's intake and records an APPROVED security review by another maker. No host outside `PIN_HOSTS` can be pinned without a separate reviewed change to `PIN_HOSTS`. This wiring does not confirm a capture, access tier, source mapping or S2-T29 box 19; different-maker review and the lead's source-route attempts remain due. Required validation retains the existing tool and sandbox controls; any unavailable prerequisite remains a lead-owned blocker, with the actual commands and results in the task return.
+
+
+## S2-PORTALSHAPE.b2 — health-centre publisher shape and retained scope choices
+
+- The publisher republished the health-centre visits dataset in long form on 2026-12-07; the registry and parser now read one row per centre and year only. Source: `custodian/publicdata/review/s2_t08_source_review.yaml`, `phcc_visits_long_form_review`.
+- A later return of the wide form refuses with `unknown_source_field`; no second accepted shape is retained.
+- The long form publishes `lmrkz_lshy`, an Arabic centre name. Released `name_ar` remains null as in the base; filling it is a later scope choice for the lead.
+- Decision 0062's X1 derivation calls n=35 “the visits_phcc row count”. In this long form, 35 is the number of centres in each year and the export holds 175 rows. The lead owns any later clarification; the decision record is unchanged.
+
+## S2-PORTALSHAPE.b2 — compensation bulletin field rename
+
+- The publisher renamed the main bulletin's `code` field to `activity_code`, now the second export key; only the new name is read. Source: `custodian/publicdata/review/s2_t08_source_review.yaml`, `comp_nat_act_activity_code_review`. A legacy `code` row fails the fetch check with `schema_missing` for `activity_code`, and the parser with `unknown_source_field`. Other fields, row bounds, the split parser and released rows stay unchanged. Independent review and the subsequent live run remain the lead's work; this task establishes invented-fixture behavior only.

@@ -1184,3 +1184,72 @@ municipal_census_long_form_review:
     columns: publisher long form in export key order; counts and shares carried by bilingual label and numeric value
     basis_note: added dated publisher long-form reading and response hashes
   disposition: long form only; released counts, keys, units, lineage and shared method version unchanged
+
+# S2-PORTALSHAPE.b2: supplied publisher catalogue and export-shape readings only.
+phcc_visits_long_form_review:
+  task: S2-PORTALSHAPE.b2
+  status: proposed_for_independent_review
+  publisher: Primary Health Care Corporation
+  licence: CC-BY-4.0 (registry)
+  scope: field names, declared and JSON types, public labels and row counts; no measure values
+  key: visits_phcc/phcc-patient-visits-by-health-center-and-region
+  catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/phcc-patient-visits-by-health-center-and-region
+  catalogue_retrieved_utc: '2026-12-07T13:38:07Z'
+  catalogue_sha256: 7db7c811a546679ac993e44c7924150a90f54b8f59dcf214c8238cff36bb8528
+  data_processed: '2026-12-07T11:08:07.692000+00:00'
+  modified: '2026-12-07T11:08:07.692000+00:00'
+  export_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/phcc-patient-visits-by-health-center-and-region/exports/json
+  export_retrieved_utc: '2026-12-07T13:34:53Z'
+  export_sha256: 1b49c4ad13dd4ea661bc1a476ad59ab59d3f30bfdd323c4a037cdee9ac2f6d6e
+  records_count: 175
+  declared_fields:
+    year: date
+    region: text
+    lmntq: text
+    health_center_code: text
+    health_center: text
+    lmrkz_lshy: text
+    number_of_patient_visits: int
+  change:
+    row_count:
+      from: 35..35
+      to: 175..175
+    period_field:
+      from: sit=columns;form=year_header
+      to: sit=row;form=year_text;field=year
+    columns: publisher long form in export key order
+    basis_note: added dated publisher reading and response hashes
+    crosswalk: re-key by centre code; update only MKH, QUN and WAJ published names, review roles and dates; venue keys and place ids unchanged
+  disposition: long form only; released keys, units, lineage and shared method version unchanged; name_ar remains null
+comp_nat_act_activity_code_review:
+  task: S2-PORTALSHAPE.b2
+  status: proposed_for_independent_review
+  publisher: National Planning Council
+  licence: CC-BY-4.0 (registry)
+  scope: field names, declared and JSON types, public labels and row counts; no measure values
+  key: comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity
+  catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity
+  catalogue_retrieved_utc: '2026-12-07T13:41:10Z'
+  catalogue_sha256: 53e90bb21b7738c18be9cb044f6d4b0a30d34760d13fc827315666308b5d4f2d
+  data_processed: '2026-12-07T12:39:31.891000+00:00'
+  modified: '2026-12-07T12:39:31.891000+00:00'
+  export_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity/exports/json
+  export_retrieved_utc: '2026-12-07T13:41:11Z'
+  export_sha256: 1d59f412f5c15ccaa5e3d8dc48e7f930d5f2d15af0a47e8c0f7fd1b50a058589
+  records_count: 72
+  declared_fields:
+    year: date
+    activity_code: text
+    main_economic_activity: text
+    main_economic_activity_ar: text
+    economic_activity: text
+    economic_activity_ar: text
+    labor_indicator: text
+    labor_indicator_ar: text
+    nationality: text
+    nationality_ar: text
+    value: int
+  change:
+    columns: code renamed activity_code in the second export key position; other fields and types unchanged
+    basis_note: added dated publisher reading and response hashes
+  disposition: activity_code only; release rows and parser unchanged
