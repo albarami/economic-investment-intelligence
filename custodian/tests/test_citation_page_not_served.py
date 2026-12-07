@@ -192,6 +192,25 @@ P86_BASIS_NOTE = (
     "and counted per row, never priced; share-field meaning remains "
     "unconfirmed."
 )
+
+# S2-PROPPIN: assert the publisher-count reading before restoring historical fields.
+PROPERTY_SALES_COUNT_NOTE = (
+    "Publisher catalogue reading 2026-12-06: records_count 30527 equals "
+    "records total_count 30527; update_frequency WEEKLY; modified "
+    "2026-12-06T17:23:35.036000+00:00; catalogue response SHA-256 "
+    "22b9405f112a233a891c3314fac8820bf8d32ec2f5cba88029b47478d2bc3abf. "
+    "Publisher describes a weekly transaction bulletin; period not "
+    "re-measured. The live fetch refusal of 2026-12-07 observed the same "
+    "30527 rows."
+)
+PROPERTY_RESI_COUNT_NOTE = (
+    "Publisher catalogue reading 2026-12-06: records_count 1685 equals "
+    "records total_count 1685; update_frequency WEEKLY; modified "
+    "2026-12-06T17:27:41.453000+00:00; catalogue response SHA-256 "
+    "e2fb30085a3c447aa2ec426f86e090f7f7dbbf3e10bf9fd2799e634e69510ff4. "
+    "Publisher describes a weekly transaction bulletin; period not "
+    "re-measured."
+)
 # S2-CWEB (decision 0076, reviewed in S2-CWEB.rv) added one caveat key to the
 # company-web row after this pin was taken. That row's caveat keys must equal
 # the reviewed value exactly, and the base value is restored before hashing,
@@ -838,6 +857,26 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert row["basis_note"].startswith(BASE_BASIS_NOTE + " ")
     assert "2026-11-24" in row["basis_note"]
     assert "0107" in row["basis_note"]
+    # Keep the historical digest: only the exact reviewed pins and notes move.
+    property_sales = next(item for item in rows if item["key"] == "prop_sales")
+    assert property_sales["row_count_min"] == 30527
+    assert property_sales["row_count_max"] == 30527
+    assert (
+        property_sales["basis_note"] == P86_BASIS_NOTE + " " + PROPERTY_SALES_COUNT_NOTE
+    )
+    property_sales.update(
+        row_count_min=26719, row_count_max=26719, basis_note=P86_BASIS_NOTE
+    )
+    property_resi = next(
+        item
+        for item in rows
+        if item["key"] == "prop_resi_units/weekly-residential-units-sales-bulletin"
+    )
+    assert property_resi["row_count_min"] == 1685
+    assert property_resi["row_count_max"] == 1685
+    assert property_resi["basis_note"] == PROPERTY_RESI_COUNT_NOTE
+    property_resi.update(row_count_min=570, row_count_max=570)
+    del property_resi["basis_note"]
     p86 = [row for row in rows if row["key"] == P86_ROW]
     assert len(p86) == 1
     assert p86[0]["basis_note"] == P86_BASIS_NOTE
