@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import subprocess
 import tempfile
 import types
 from dataclasses import replace
@@ -33,6 +32,10 @@ harness = resume_tests.harness
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "03bd3d370835b6b3a0f9821530cdef55b28fd45f"
+# A frozen copy of the base commit's command, so the oracle needs no git history
+# (hosted checkouts are shallow); its git blob id pins the exact base bytes.
+BASE_SOURCE = ROOT / "custodian/tests/fixtures/capture_pin_map/build_public_base.py.txt"
+BASE_BLOB = "849cab5a8180f0d7ffa417362d9fcc7d544847d9"
 COMMAND = "scripts/commands/build_public.py"
 REVIEW = "review/benchmark_capture_pins.yaml"
 SOURCES = ("wb_wdi", "imf_weo", "ilostat_qat")
@@ -42,7 +45,11 @@ URL = "https://eservices.qfc.qa/syn-benchmark"
 
 @pytest.fixture
 def base_command():
-    source = subprocess.check_output(["git", "show", f"{BASE}:{COMMAND}"], cwd=ROOT)
+    source = BASE_SOURCE.read_bytes()
+    blob = hashlib.sha1(
+        b"blob %d\0" % len(source) + source, usedforsecurity=False
+    ).hexdigest()
+    assert blob == BASE_BLOB, f"base_source_not_base:{blob}"
     module = types.ModuleType("commands._capture_pin_base")
     exec(compile(source, COMMAND, "exec"), module.__dict__)
     return module, source
