@@ -8333,6 +8333,12 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER ROLE: task lead.
 - NEEDED: decide whether to admit fractional residential prices or areas. This task makes the three registry declarations `number` and admits integral floats through the existing shared reader only. A fractional value still refuses the residential parsers with `measure_not_integral`; deciding to admit it is not part of this task. Explicit missing/text refusals remain `measure_unparsed`. The former boolean-area admission is tightened by the shared reader; the task alert records that discrepancy in the brief's description.
 
+## S2-T21 row T — Unresolved CDSE marker date kind (2026-12-07)
+
+- OPEN: `satellite_cdse_backup`. The registry retains `terms to be read`, date 2026-11-19 and basis `provider_terms`. No dated record read here states whether that date is a check date or a decision date. The new registry terms record in document 04 therefore says `undetermined; searched` and `unresolved; see OPEN_ITEMS`; no registry value or earlier reading is changed.
+- Records searched: document 04 **S2-T21 part B terms readings** and **2.1 Identity, fetch and licence** (the separately recorded 2026-11-20 readings remain unactivated); PROGRESS.md **S2-P24 — Official readings blocked by offline authority (2026-11-20)**, **S2-P24 — Official readings and closed Process contract, corrected-authority follow-up** and **S2-P24 FIX1 — Review R1 corrections (2026-11-20)**; OPEN_ITEMS.md **S2-T41 — Optional unread CDSE backup, build open points**; proposed decision 0066 items 2 and 3; the CDSE package README **Official pages read for P24** and **Remaining operational evidence**. These records do not assign a kind to the registry date.
+- Owner role: task lead. Needed: a dated record stating the kind of this existing marker date, followed by a reviewed document correction. This item grants no source activation, publisher reading, gate tick or different-maker approval.
+
 ## S2-CENSUSLONG.b2 — publisher census now has only the long-form reader
 
 - OBSERVED: the supplied publisher catalogue and export-shape reading records republication of the municipal establishment census in long form on 6 December 2026, with `data_processed` 2026-12-06T21:18:38.488000+00:00. Its retrieval times and response hashes are appended under `custodian/publicdata/review/s2_t08_source_review.yaml`, `municipal_census_long_form_review`.
