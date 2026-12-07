@@ -1,0 +1,45 @@
+  - key: "visits_phcc/phcc-patient-visits-by-health-center-and-region"
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: "visits_phcc"
+    slug: "phcc-patient-visits-by-health-center-and-region"
+    kind: "portal_dataset"
+    title_en: "Patient visits by health centre and region"
+    publisher: "Primary Health Care Corporation"
+    licence_id: "CC-BY-4.0"
+    licence_basis: "dataset"
+    licence_url: "https://www.data.gov.qa/pages/license/annexes"
+    decision_record: ""
+    fetch_host: "www.data.gov.qa"
+    url: "https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/phcc-patient-visits-by-health-center-and-region/exports/json"
+    terms_url: "https://creativecommons.org/licenses/by/4.0/"
+    terms_words: "\"CC BY\" [...] \"You must give appropriate credit, provide a link to the license, and indicate if changes were made.\""
+    terms_read_on: "2026-11-19"
+    landing_url: "https://www.data.gov.qa/explore/dataset/phcc-patient-visits-by-health-center-and-region/"
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables: ["pub_venue_visits"]
+    caveat_keys: []
+    columns:
+      - name: "region"
+        type: "string"
+      - name: "health_center_name"
+        type: "string"
+      - name: "2020"
+        type: "number"
+      - name: "2021"
+        type: "number"
+      - name: "2022"
+        type: "number"
+      - name: "2023"
+        type: "number"
+      - name: "2024"
+        type: "number"
+    period_field: "sit=columns;form=year_header"
+    period_first: "2020"
+    period_last: "2024"
+    row_count_min: 35
+    row_count_max: 35
+    reconciliation: "none"
+    skip_reason: ""
+    extension: "json"
