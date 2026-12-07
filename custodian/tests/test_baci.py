@@ -873,3 +873,13 @@ def test_baci_manifest_content_guard(tmp_path, field):
     selected = _baci_write_manifest(directory, manifest)
     with pytest.raises(BaciError, match=r"^manifest_content$"):
         read_selected(fixture_cache, selected)
+
+
+def test_baci_recorded_reconciliation():
+    from eii_custodian.publicdata.baci.config import load_config
+
+    config = load_config()
+    assert config.reconciliation == (
+        "recorded: reporter and mirror pairs read offline under decision 0158, each pair consistent_below_cap and never complete; no reconciliation figure is computed; see the slice S2 gate record entry for S2-T24 box 4"
+    )
+    assert config.valuation_basis == "unknown"
