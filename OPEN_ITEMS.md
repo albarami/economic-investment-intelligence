@@ -8326,3 +8326,9 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: the Ministry of Justice catalogue readings of 2026-12-06 record `update_frequency: WEEKLY`, with `records_count` equal to records `total_count`: 30527 for `prop_sales` and 1685 for `prop_resi_units/weekly-residential-units-sales-bulletin`. The retained readings and response hashes are in `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_count_review`.
 - OWNER ROLE: task lead.
 - NEEDED: decide the future bound policy for these weekly publisher bulletins. Both rows retain exact closed counts here; a later bulletin with a different count will refuse again at `fetch/checks.py::count_value_failure`. No range, null bound, tolerance or refusal changes in this task, and the residential family still requires a closed pin in `fetch/registry.py::require_addition_completion`.
+
+## S2-PROPTYPE.b1 — fractional weekly residential property measures remain a lead decision
+
+- OBSERVED: the publisher catalogue field declarations retained under `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_field_type_review`, declare `prop_sales.price_per_square_meter` and residential `area_square_meters` and `price_per_square_meter` as `double`. The supplied field lists establish types only; they do not establish whether a dataset value is fractional.
+- OWNER ROLE: task lead.
+- NEEDED: decide whether to admit fractional residential prices or areas. This task makes the three registry declarations `number` and admits integral floats through the existing shared reader only. A fractional value still refuses the residential parsers with `measure_not_integral`; deciding to admit it is not part of this task. Explicit missing/text refusals remain `measure_unparsed`. The former boolean-area admission is tightened by the shared reader; the task alert records that discrepancy in the brief's description.

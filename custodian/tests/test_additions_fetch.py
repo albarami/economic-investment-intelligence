@@ -57,8 +57,8 @@ PROPERTY_COLUMNS = (
     ("district_name", "string"),
     ("nw_l_qr", "string"),
     ("property_type", "string"),
-    ("area_square_meters", "integer"),
-    ("price_per_square_meter", "integer"),
+    ("area_square_meters", "number"),
+    ("price_per_square_meter", "number"),
     ("property_value", "integer"),
 )
 
