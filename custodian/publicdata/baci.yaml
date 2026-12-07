@@ -36,7 +36,7 @@ value_unit: thousand USD
 quantity_unit: metric tons
 currency: USD
 valuation_basis: unknown
-reconciliation: unknown
+reconciliation: 'recorded: reporter and mirror pairs read offline under decision 0158, each pair consistent_below_cap and never complete; no reconciliation figure is computed; see the slice S2 gate record entry for S2-T24 box 4'
 missing_quantity: ['']
 period_first: 2_017
 period_last: 2_024
