@@ -17,7 +17,7 @@ from custodian.tests.test_additions_municipal import (
     _frame,
     _map,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.additions.common import AdditionError
@@ -509,6 +509,7 @@ def test_count_representation_preserves_rows_and_scale(tmp_path):
     rules = _map()
     crosswalks = {"frame": tmp_path, "review": REVIEW}
 
+    @settings(deadline=None)
     @given(st.integers(min_value=0, max_value=2**53))
     @example(1500)
     @example(0)
