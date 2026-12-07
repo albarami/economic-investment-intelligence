@@ -580,8 +580,10 @@ registration, key or paid tier and free direct download under Etalab 2.0.
 The lead's first read of 2026-11-29 records target key '634', country codes
 of 1 to 3 characters, six-character product codes, the empty missing-quantity
 token and decimal limits of 19 total and 18 fractional digits. Measured row
-counts are exact bounds in `baci.yaml`, with `confirmed: true`; valuation basis
-and reconciliation remain `unknown`.
+counts are exact bounds in `baci.yaml`, with `confirmed: true`; the valuation basis
+remains `unknown`; the reconciliation field records that the reporter and mirror
+pairs were read offline under decision 0158, each pair `consistent_below_cap` and
+never complete, and that no reconciliation figure is computed.
 Input 4 carries the selected manifest hash and no `pending_fetch` flag: on
 2026-12-06 the lead read the one held manifest with the contract reader
 `read_selected`, and its file SHA-256 equals its name. BACI keeps a separate series; no portal or Comtrade
