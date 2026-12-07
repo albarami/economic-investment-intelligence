@@ -275,21 +275,22 @@ def reviewed_selections(cache: Path) -> dict[str, str]:
     return {key: str(value) for key, value in row.items()}
 
 
-def checked_times(directory: Path) -> tuple[str, ...]:
+def checked_times(directory: Path, *, identity: str | None = None) -> tuple[str, ...]:
     """Verify immutable check events and their referenced bytes before scheduling."""
     times: list[str] = []
     for path in sorted((directory / "checks").glob("*.json")):
         if file_hash(path) != path.stem:
             _refuse("snapshot_hash_mismatch")
         check = _object(path)
-        identity = check.get("identity")
-        if not isinstance(identity, str):
+        checked_identity = check.get("identity")
+        if not isinstance(checked_identity, str):
             _refuse("snapshot_index_invalid")
-        snapshot = read_snapshot(directory, identity)
+        snapshot = read_snapshot(directory, checked_identity)
         for key in ("source_id", "key", "sha256", "bytes"):
             if check.get(key) != snapshot.sidecar.get(key):
                 _refuse("snapshot_index_invalid")
         stamp = check.get("retrieved_utc")
         utc(stamp)
-        times.append(str(stamp))
+        if identity is None or checked_identity == identity:
+            times.append(str(stamp))
     return tuple(times)

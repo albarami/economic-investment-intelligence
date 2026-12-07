@@ -63,10 +63,12 @@ from eii_custodian.publicdata.fetch.report import (
     coverage_line,
     evidence_line,
     fail_line,
+    held_line,
     licence_pending_line,
     licence_unstated_line,
     local_file_statuses,
     pass_line,
+    publisher_hidden_line,
     skip_line,
     terms_attempt_record,
     terms_changed_line,
@@ -187,6 +189,57 @@ class _Fetched:
     # Ruling L-1016 (applying L-1001): the portal stated no licence at all on a
     # dataset-basis row; the licence is recorded pending, never a gate.
     licence_unstated: bool = False
+
+
+@dataclass(frozen=True)
+class _PublisherRowsHidden:
+    """Two successful responses, without a published snapshot or fresh receipt."""
+
+    source_modified: str
+    observed_utc: str
+
+
+def _hold_publisher_hidden(
+    entry: Entry, cache: Path, hidden: _PublisherRowsHidden, lines: list[str]
+) -> FetchFailure | None:
+    """Verify the explicit historical selection through the existing readers."""
+    from ..series.parse import selected_body
+    from .snapshots import checked_times, reviewed_selections, utc
+
+    try:
+        identity = reviewed_selections(cache).get(entry.key)
+        if identity is None:
+            return FetchFailure(
+                1, entry.source_id, entry.url, "publisher_rows_hidden_unpinned", "", ""
+            )
+        _body, receipt = selected_body(cache, entry, identity)
+        retrieved = str(receipt["retrieved_utc"])
+        checks = checked_times(cache / entry.key, identity=identity)
+        last_checked = max(checks, key=utc) if checks else retrieved
+    except (OSError, ValueError) as exc:
+        return FetchFailure(
+            1,
+            entry.source_id,
+            entry.url,
+            "publisher_rows_hidden_snapshot_refused",
+            "verified selected snapshot",
+            "snapshot_missing" if isinstance(exc, OSError) else str(exc),
+        )
+    lines.extend(
+        (
+            held_line(entry.key, identity, entry.fetch_host),
+            publisher_hidden_line(
+                entry.key, hidden.observed_utc, retrieved, last_checked, identity
+            ),
+            evidence_line(
+                entry.key,
+                "held_hidden",
+                "publisher_rows_hidden",
+                registry_keys=frozenset({entry.key}),
+            ),
+        )
+    )
+    return None
 
 
 @dataclass
@@ -322,9 +375,11 @@ def fetch_entry(
     large_stream: StreamTransport | None = None,
 ) -> FetchFailure | None:
     """Fetch one row. An unlisted host is refused before the transport is called."""
-    _fetched, failure = _fetch_row(
+    fetched, failure = _fetch_row(
         entry, transport, cache, clock, sleep, token, **_stream_options(large_stream)
     )
+    if isinstance(fetched, _PublisherRowsHidden):
+        return _hold_publisher_hidden(entry, cache, fetched, [])
     return failure
 
 
@@ -337,7 +392,7 @@ def _fetch_row(
     token: str = "",
     registry_entries: tuple[Entry, ...] | None = None,
     large_stream: StreamTransport | None = None,
-) -> tuple[_Fetched | None, FetchFailure | None]:
+) -> tuple[_Fetched | _PublisherRowsHidden | None, FetchFailure | None]:
     """Fetch one row and return the receipt values this run wrote."""
     if entry.url and not approve(entry.url).ok:
         return None, FetchFailure(
@@ -412,6 +467,8 @@ def _fetch_row(
             prepared.failure.expected,
             prepared.failure.observed,
         )
+    if prepared.publisher_rows_hidden:
+        return _PublisherRowsHidden(prepared.source_modified, clock()), None
     if entry.kind == "paged_cards" and prepared.body == b"":
         return (
             _Fetched(
@@ -1427,7 +1484,7 @@ def run_build(
                     fail_line(entry.key, "", str(exc), "reviewed byte span", "NO_DATA")
                 )
                 break
-        fetched: _Fetched | None
+        fetched: _Fetched | _PublisherRowsHidden | None
         try:
             reused = _run.reuse(entry, lines) if _run is not None else None
         except OSError:
@@ -1451,6 +1508,15 @@ def run_build(
                 registry_entries=tuple(entries),
                 **_stream_options(large_stream),
             )
+            if isinstance(fetched, _PublisherRowsHidden):
+                result = _hold_publisher_hidden(entry, cache, fetched, lines)
+                _report_fetch_attempt(
+                    entry, result, pass_number, observed, retries, lines
+                )
+                if result is not None:
+                    failure = result
+                    break
+                continue
             deferred = _report_fetch_attempt(
                 entry, result, pass_number, observed, retries, lines
             )
@@ -1476,7 +1542,7 @@ def run_build(
                 continue
             failure = result
             break
-        assert fetched is not None
+        assert isinstance(fetched, _Fetched)
         if entry.kind == "terms_page":
             _note_fetched_terms(entry, fetched, lines, terms, previous, terms_attempts)
         elif entry.terms_url:

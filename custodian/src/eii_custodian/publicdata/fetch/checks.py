@@ -12,6 +12,10 @@ from eii_custodian.publicdata.fetch.registry import FEATURE_POLYGON_SOURCES, Ent
 # source review, mismatch 6); every other row keeps the open check below.
 CLOSED_SHAPE_KEYS = frozenset({"price_ext/machinery-and-equipment-price-index-mepi"})
 
+# Only this reviewed source may retain a pinned historical export when the
+# publisher explicitly hides its rows. Extending this set requires a decision.
+PUBLISHER_HIDDEN_KEYS = frozenset({"hotel_segment"})
+
 
 @dataclass(frozen=True)
 class AttemptFailure:
