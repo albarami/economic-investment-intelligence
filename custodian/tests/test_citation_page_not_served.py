@@ -321,6 +321,18 @@ ATLAS_READING_NOTE = (
     ' "releaseTime":"2026-05-04T18:04:13Z"'
 )
 
+# The Comtrade table reading is appended to its basis note and stripped
+# exactly before the historical rows are hashed.
+COMTRADE_TABLE_READING_NOTE = (
+    " Table reading 2026-12-07 (a cell-and-header parse; the policy of this row is "
+    "unchanged by it): the Data API per-call cells bind to the account types Basic "
+    "Individual, Premium Individual and Premium Institutional, and the 500-record preview "
+    "line to Public. https://uncomtrade.org/docs/subscriptions/ body SHA-256 "
+    "b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403. Exact words: max "
+    "100K records per call max of 250k records per call Limited to 500 records and 1 "
+    "single period and product per call"
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -1115,6 +1127,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_READING_NOTE)]
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
+    comtrade = [item for item in rows if item["key"] == "un_comtrade"]
+    assert len(comtrade) == 1
+    assert comtrade[0]["basis_note"].endswith(COMTRADE_TABLE_READING_NOTE)
+    comtrade[0]["basis_note"] = comtrade[0]["basis_note"][
+        : -len(COMTRADE_TABLE_READING_NOTE)
+    ]
     transit = next(row for row in rows if row["key"] == "ref_transit_hours")
     transit_www = (
         "https://www.qatar-tribune.com/article/156642/front/"

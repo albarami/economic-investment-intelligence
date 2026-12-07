@@ -4,6 +4,8 @@ import hashlib
 import json
 from copy import deepcopy
 from decimal import Decimal
+from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 import yaml
@@ -49,6 +51,26 @@ MUNICIPALITIES = (
 BASE_OTHER_ROWS_SHA256 = (
     "1060e0023b1e97a1905073763617bed7c1ba5638daab85aa9ec0ac28245b1ac3"
 )
+
+
+class ApprovedFieldChange(NamedTuple):
+    row_key: str
+    field: str
+    base_sha256: str
+    approved_sha256: str
+    reason: str
+
+
+APPROVED_FIELD_CHANGES = (
+    ApprovedFieldChange(
+        "un_comtrade",
+        "basis_note",
+        "226cd47848013841f55558a81b2238f4aeb6647bf74f36673f1537578d0e2533",
+        "c0acde946a9407f7d215f4f390491d7d97e6c8a3353e2761f58a5801299ce5a6",
+        "S2-T24 box 4 approved account-type table reading",
+    ),
+)
+
 BASE_CENSUS_REST_SHA256 = (
     "b797d53f5c0c156cac9a4cce1b0ab75428cc4e47dae8bfc9b42597b7a182939a"
 )
@@ -319,12 +341,32 @@ def digest(value):
 
 
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
+    rows = yaml.safe_load(registry_path().read_text())["sources"]
+    for change in APPROVED_FIELD_CHANGES:
+        label = f"{change.row_key}.{change.field}"
+        matches = [row for row in rows if row["key"] == change.row_key]
+        assert len(matches) == 1, f"{label}: row must exist exactly once"
+        row = matches[0]
+        assert (
+            hashlib.sha256(row[change.field].encode()).hexdigest()
+            == change.approved_sha256
+        ), f"{label}: approved text sha256 differs"
+        base_text = (
+            Path(__file__).parent
+            / "fixtures"
+            / "un_comtrade_basis_note_before_box4.txt"
+        ).read_bytes()
+        assert hashlib.sha256(base_text).hexdigest() == change.base_sha256, (
+            f"{label}: base fixture sha256 differs"
+        )
+        row[change.field] = base_text.decode("utf-8")
+    assert (
+        digest([row for row in rows if row["key"] != KEY]) == BASE_OTHER_ROWS_SHA256
+    ), "other registry rows differ after restoring approved fields to their base text"
     entries = load_registry()
     entry = next(item for item in entries if item.key == KEY)
     assert entry.columns == COLUMNS
     assert (entry.row_count_min, entry.row_count_max) == (32, 32)
-    rows = yaml.safe_load(registry_path().read_text())["sources"]
-    assert digest([row for row in rows if row["key"] != KEY]) == BASE_OTHER_ROWS_SHA256
     row = next(row for row in rows if row["key"] == KEY)
     assert (
         digest(
