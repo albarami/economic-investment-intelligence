@@ -219,8 +219,11 @@ def test_reference_coverage():
 def test_null_origin():
     args = portal_args()
     assert te.portal_bindings([f.portal()], **args)
-    with pytest.raises(ValueError, match=r"\Aportal_row_unattributed\Z"):
-        te.portal_bindings([f.portal(None)], **args)
+    result = te.portal_bindings([f.portal(None)], **args)
+    assert result == ()
+    assert result.exclusions == (
+        tr.Exclusion("cus_imp_2025", "portal", "0", "origin_not_attributed"),
+    )
 
 
 @given(st.integers(min_value=1, max_value=20))

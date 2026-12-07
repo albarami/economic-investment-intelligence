@@ -121,6 +121,7 @@ EXCLUSION_REASONS = frozenset(
         "partner_not_selected",
         "year_not_selected",
         "published_aggregate",
+        "origin_not_attributed",
     }
 )
 
