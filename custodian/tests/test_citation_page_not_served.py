@@ -1092,6 +1092,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert len(atlas) == 1
     # S2-T25ATLASACT.b4: check activation, then restore the historical fields.
     atlas_reviewed = {
+        "landing_url": "https://atlas.hks.harvard.edu/data-downloads/",
+        "terms_url": "https://atlas.hks.harvard.edu/data-downloads/",
         "skip_reason": "",
         "url": "https://dataverse.harvard.edu/api/access/datafile/13685115",
         "fetch_host": "dataverse.harvard.edu",
@@ -1112,6 +1114,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     )
     assert atlas[0]["basis_note"].count(atlas_activation) == 1
     atlas[0].update(
+        landing_url="https://atlas.hks.harvard.edu/data-downloads",
+        terms_url="https://atlas.hks.harvard.edu/data-downloads",
         skip_reason="atlas_metadata_unconfirmed",
         url="",
         fetch_host="",

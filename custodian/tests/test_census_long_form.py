@@ -59,6 +59,7 @@ class ApprovedFieldChange(NamedTuple):
     base_sha256: str
     approved_sha256: str
     reason: str
+    base_fixture: str
 
 
 APPROVED_FIELD_CHANGES = (
@@ -68,6 +69,23 @@ APPROVED_FIELD_CHANGES = (
         "226cd47848013841f55558a81b2238f4aeb6647bf74f36673f1537578d0e2533",
         "c0acde946a9407f7d215f4f390491d7d97e6c8a3353e2761f58a5801299ce5a6",
         "S2-T24 box 4 approved account-type table reading",
+        "un_comtrade_basis_note_before_box4.txt",
+    ),
+    ApprovedFieldChange(
+        "atlas_complexity",
+        "landing_url",
+        "f1aa5052f9370e1958b2e43146952442b5fef9a132ef7a5709c409e1421bf9ff",
+        "88b4a617051853b679a158adea57465688a05e61fb670b3f52495c210a549ed9",
+        "S2-T25 reviewed publisher page trailing-slash HTTPS address",
+        "atlas_landing_url_before_trailing_slash.txt",
+    ),
+    ApprovedFieldChange(
+        "atlas_complexity",
+        "terms_url",
+        "f1aa5052f9370e1958b2e43146952442b5fef9a132ef7a5709c409e1421bf9ff",
+        "88b4a617051853b679a158adea57465688a05e61fb670b3f52495c210a549ed9",
+        "S2-T25 reviewed publisher page trailing-slash HTTPS address",
+        "atlas_terms_url_before_trailing_slash.txt",
     ),
 )
 
@@ -352,9 +370,7 @@ def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
             == change.approved_sha256
         ), f"{label}: approved text sha256 differs"
         base_text = (
-            Path(__file__).parent
-            / "fixtures"
-            / "un_comtrade_basis_note_before_box4.txt"
+            Path(__file__).parent / "fixtures" / change.base_fixture
         ).read_bytes()
         assert hashlib.sha256(base_text).hexdigest() == change.base_sha256, (
             f"{label}: base fixture sha256 differs"
@@ -567,3 +583,31 @@ def test_count_representation_preserves_rows_and_scale(tmp_path):
         assert integer.rows[1]["value"].as_tuple().exponent == -4
 
     check()
+
+
+@pytest.mark.parametrize("field", ["landing_url", "terms_url"])
+@pytest.mark.parametrize("plant", ["removed", "wrong_fixture"])
+def test_n5_atlas_approved_field_record_is_required(monkeypatch, field, plant):
+    changes = APPROVED_FIELD_CHANGES
+    matches = [
+        change
+        for change in changes
+        if (change.row_key, change.field) == ("atlas_complexity", field)
+    ]
+    assert len(matches) == 1
+    target = matches[0]
+    if plant == "removed":
+        changed = tuple(change for change in changes if change != target)
+        reason = "other registry rows differ after restoring approved fields"
+    else:
+        other = next(change for change in changes if change.row_key == "un_comtrade")
+        changed = tuple(
+            change._replace(base_fixture=other.base_fixture)
+            if change == target
+            else change
+            for change in changes
+        )
+        reason = rf"atlas_complexity\.{field}: base fixture sha256 differs"
+    monkeypatch.setattr(__name__ + ".APPROVED_FIELD_CHANGES", changed)
+    with pytest.raises(AssertionError, match=reason):
+        test_n1_registry_exact_long_shape_and_other_rows_unchanged()
