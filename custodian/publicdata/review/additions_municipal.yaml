@@ -124,14 +124,16 @@ age_groups:
   - "80 +"
 census_counts:
   - indicator: establishments
-    field: establishments_number_dd_lmnshat
+    label_en: Number of Establishments
+    label_ar: عدد المنشآت
     unit: establishments
   - indicator: employees
-    field: employees_number_dd_lmshtglwn
+    label_en: Number of Employees
+    label_ar: عدد المشتغلين
     unit: persons
 census_percent_fields:
-  - establishments_lmnshat
-  - employees_lmshtglwn
+  - [Percentage of Establishments, نسبة المنشآت]
+  - [Percentage of Employees, نسبة المشتغلين]
 census_geometry_fields:
   - geo_point
   - geo_shape

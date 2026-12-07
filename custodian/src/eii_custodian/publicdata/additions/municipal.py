@@ -84,7 +84,7 @@ _SHARES = ContractQuestion(
         "value is the count; unit is establishments or persons"
     ),
     inventory=(
-        "two percent-share fields beside the counts; each share is in percent "
+        "two percent-share indicator pairs beside the count pairs; each share is in percent "
         "and the eight rows of a share sum to 100"
     ),
     change=(
@@ -262,44 +262,71 @@ def parse_census(
     field_map: Mapping[str, object],
     crosswalks: Mapping[str, object],
 ) -> FamilyParse:
-    """Keep the file's census year and its two counts. Drop shares and geometry."""
+    """Read bilingual indicator rows; keep the census year and the two counts."""
     _refuse_unknown(entry, raw)
     rules = _rules(field_map, crosswalks)
     codes = _codes(entry, raw, _geography(rules, entry.key), _names(crosswalks))
     counts = _census_counts(rules)
-    percent_fields = _string_list(rules, "census_percent_fields")
+    percent_pairs = _pairs(rules, "census_percent_fields")
+    count_pairs = tuple((english, arabic) for _, english, arabic, _ in counts)
     geometry_fields = _string_list(rules, "census_geometry_fields")
     built: list[dict[str, object]] = []
+    count_keys: list[dict[str, object]] = []
+    municipalities: set[str] = set()
+    present: set[tuple[str, str]] = set()
+    seen_geometry: set[str] = set()
     missing = 0
     shares = 0
     geometry = 0
     for row, code in zip(raw, codes, strict=True):
         period = _period(entry, row)
-        shares += _shares(row, percent_fields)
-        geometry += _geometry(row, geometry_fields)
-        if code is None:
-            missing += len(counts)
+        pair = (row.get("indicator"), row.get("lmw_shr"))
+        if pair not in count_pairs + percent_pairs:
+            raise AdditionError("census_indicator_unknown")
+        municipality = code if code is not None else _text(row, "municipality")
+        if municipality not in seen_geometry:
+            geometry += _geometry(row, geometry_fields)
+            seen_geometry.add(municipality)
+        if code is not None:
+            municipalities.add(code)
+        if pair in percent_pairs:
+            shares += _shares(row, ("value",))
             continue
-        for indicator, field, unit in counts:
-            value = _scaled(row.get(field))
-            if value is None:
-                missing += 1
-                continue
-            built.append(
-                _lineage(
-                    entry,
-                    receipt,
-                    {
-                        "municipality_code": code,
-                        "indicator": indicator,
-                        "value": value,
-                        "unit": unit,
-                    },
-                    period,
-                    _CENSUS,
-                )
+        indicator, unit = next(
+            (indicator, unit)
+            for indicator, english, arabic, unit in counts
+            if pair[0] == english
+        )
+        value = _scaled(row.get("value"))
+        if code is None:
+            missing += 1
+            continue
+        count_keys.append(
+            {"municipality_code": code, "period": period, "indicator": indicator}
+        )
+        if value is None:
+            continue
+        present.add((code, indicator))
+        built.append(
+            _lineage(
+                entry,
+                receipt,
+                {
+                    "municipality_code": code,
+                    "indicator": indicator,
+                    "value": value,
+                    "unit": unit,
+                },
+                period,
+                _CENSUS,
             )
-    refuse_duplicate_keys(tuple(built), _CENSUS_KEY)
+        )
+    refuse_duplicate_keys(tuple(count_keys), _CENSUS_KEY)
+    missing += sum(
+        (code, indicator) not in present
+        for code in municipalities
+        for indicator, _, _, _ in counts
+    )
     return _done(
         "pub_census_2015_municipality",
         _sort(built, _CENSUS_KEY),
@@ -525,24 +552,33 @@ def _geometry(row: Mapping[str, object], fields: tuple[str, ...]) -> int:
     return sum(1 for field in fields if row.get(field) is not None)
 
 
-def _census_counts(rules: Mapping[str, object]) -> tuple[tuple[str, str, str], ...]:
+def _census_counts(
+    rules: Mapping[str, object],
+) -> tuple[tuple[str, str, str, str], ...]:
     value = rules.get("census_counts")
     if not isinstance(value, list) or not value:
         raise AdditionError("field_map_unreadable")
-    found: list[tuple[str, str, str]] = []
+    found: list[tuple[str, str, str, str]] = []
     for item in value:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or set(item) != {
+            "indicator",
+            "label_en",
+            "label_ar",
+            "unit",
+        }:
             raise AdditionError("field_map_unreadable")
         indicator = item.get("indicator")
-        field = item.get("field")
+        english = item.get("label_en")
+        arabic = item.get("label_ar")
         unit = item.get("unit")
         if (
             not isinstance(indicator, str)
-            or not isinstance(field, str)
+            or not isinstance(english, str)
+            or not isinstance(arabic, str)
             or not isinstance(unit, str)
         ):
             raise AdditionError("field_map_unreadable")
-        found.append((indicator, field, unit))
+        found.append((indicator, english, arabic, unit))
     return tuple(found)
 
 

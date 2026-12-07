@@ -1147,3 +1147,40 @@ weekly_property_field_type_review:
           price_per_square_meter: {from: integer, to: number}
         basis_note: appended publisher field-type reading
   disposition: only the three declared types change; residential readers still refuse fractional measures with measure_not_integral
+
+# S2-CENSUSLONG.b2: supplied publisher catalogue and export-shape reading only.
+municipal_census_long_form_review:
+  task: S2-CENSUSLONG.b2
+  status: proposed_for_independent_review
+  publisher: National Planning Council
+  licence: CC-BY-4.0 (registry)
+  scope: field names, declared and JSON types, bilingual labels and row counts; no measure values
+  key: est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015
+  catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015
+  catalogue_retrieved_utc: '2026-12-07T01:55:03Z'
+  catalogue_sha256: 4133547b9d1eca5263f745759b2b816d1d9b98885b3826e8e18df540f908f8d5
+  data_processed: '2026-12-06T21:18:38.488000+00:00'
+  modified: '2026-12-06T21:18:38.488000+00:00'
+  export_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015/exports/json
+  export_retrieved_utc: '2026-12-07T02:02:05Z'
+  export_sha256: 91c30f9d5cdfbd77ba390fdd6d72053560b3a926aa2298c9c1ac1d0875e7d6d4
+  records_count: 32
+  declared_fields:
+    year: date
+    municipality: text
+    lbldy: text
+    geo_point: geo_point_2d
+    geo_shape: geo_shape
+    indicator: text
+    lmw_shr: text
+    value: double
+  indicator_pairs:
+    - [Number of Establishments, عدد المنشآت]
+    - [Number of Employees, عدد المشتغلين]
+    - [Percentage of Establishments, نسبة المنشآت]
+    - [Percentage of Employees, نسبة المشتغلين]
+  change:
+    row_count: {from: '8..8', to: '32..32'}
+    columns: publisher long form in export key order; counts and shares carried by bilingual label and numeric value
+    basis_note: added dated publisher long-form reading and response hashes
+  disposition: long form only; released counts, keys, units, lineage and shared method version unchanged
