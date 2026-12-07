@@ -1142,13 +1142,18 @@ def _read(path: Path) -> tuple[list[tuple[str, str]], list[tuple[object, ...]]]:
                     "year": "2015",
                     "municipality": "SYN Coast",
                     "lbldy": "SYN Coast AR",
-                    "establishments_number_dd_lmnshat": 9,
-                    "establishments_lmnshat": "12.5",
-                    "employees_number_dd_lmshtglwn": 20,
-                    "employees_lmshtglwn": "40.5",
-                    "geo_point": {"lat": "9.25", "lon": "1.25"},
-                    "geo_shape": {"type": "Feature"},
+                    "geo_point": {"lat": 9.25, "lon": 1.25},
+                    "geo_shape": {"geometry": {}, "properties": {}, "type": "Feature"},
+                    "indicator": english,
+                    "lmw_shr": arabic,
+                    "value": value,
                 }
+                for english, arabic, value in (
+                    ("Number of Establishments", "عدد المنشآت", 9.0),
+                    ("Number of Employees", "عدد المشتغلين", 20.0),
+                    ("Percentage of Establishments", "نسبة المنشآت", 12.5),
+                    ("Percentage of Employees", "نسبة المشتغلين", 40.5),
+                )
             ],
             [
                 {

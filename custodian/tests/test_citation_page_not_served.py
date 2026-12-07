@@ -898,6 +898,44 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert row["basis_note"].startswith(BASE_BASIS_NOTE + " ")
     assert "2026-11-24" in row["basis_note"]
     assert "0107" in row["basis_note"]
+    # S2-CENSUSLONG.b2: exact reviewed shape, then restore historical fields.
+    census = next(
+        row
+        for row in rows
+        if row["key"]
+        == "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015"
+    )
+    assert census["columns"] == [
+        {"name": "year", "type": "string"},
+        {"name": "municipality", "type": "string"},
+        {"name": "lbldy", "type": "string"},
+        {"name": "geo_point", "type": "object"},
+        {"name": "geo_shape", "type": "object"},
+        {"name": "indicator", "type": "string"},
+        {"name": "lmw_shr", "type": "string"},
+        {"name": "value", "type": "number"},
+    ]
+    assert (census["row_count_min"], census["row_count_max"]) == (32, 32)
+    assert (
+        census["basis_note"]
+        == "Publisher long-form reading: data_processed 2026-12-06T21:18:38.488000+00:00; catalogue retrieved 2026-12-07T01:55:03Z, response SHA-256 4133547b9d1eca5263f745759b2b816d1d9b98885b3826e8e18df540f908f8d5; export retrieved 2026-12-07T02:02:05Z, response SHA-256 91c30f9d5cdfbd77ba390fdd6d72053560b3a926aa2298c9c1ac1d0875e7d6d4; 32 rows, one per municipality and bilingual indicator pair (review/s2_t08_source_review.yaml, municipal_census_long_form_review)."
+    )
+    census.update(
+        columns=[
+            {"name": "year", "type": "string"},
+            {"name": "municipality", "type": "string"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "establishments_number_dd_lmnshat", "type": "integer"},
+            {"name": "establishments_lmnshat", "type": "number"},
+            {"name": "employees_number_dd_lmshtglwn", "type": "integer"},
+            {"name": "employees_lmshtglwn", "type": "number"},
+            {"name": "geo_point", "type": "object"},
+            {"name": "geo_shape", "type": "object"},
+        ],
+        row_count_min=8,
+        row_count_max=8,
+    )
+    del census["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
