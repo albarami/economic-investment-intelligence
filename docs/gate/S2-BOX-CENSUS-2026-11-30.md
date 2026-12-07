@@ -749,3 +749,16 @@ Entry E30 of the slice S2 gate record in PROGRESS.md, **Addition to the slice S2
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 78 |
 | total | 150 |
+
+## Addition, 2026-12-07: entry E37
+
+Entry E37 of the slice S2 gate record in PROGRESS.md proves S2-T24#4 on the offline read of the retained pairs (decision 0158), the comparison input and its run, and the recorded `reconciliation` field of `custodian/publicdata/baci.yaml` (pull request 289). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the census move of entry E30.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 18 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 79 |
+| total | 150 |

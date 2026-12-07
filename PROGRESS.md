@@ -60835,6 +60835,42 @@ Written by the gate lead (lead 1) as records only. No TASKS.md box is ticked, an
 The records are read by one reader of a maker other than Anthropic before merge. Merge also needs hosted checks on its exact head and a merge-result test.
 
 
+## Addition to the slice S2 gate record — 2026-12-07: entry E37, box S2-T24#4
+
+| | |
+|---|---|
+| Date | 2026-12-07 (Qatar) |
+| Base | main `e5275c3f8a0edba3f8a6ebb88bfbf4c43c4f2fd3` (the merge commit of pull request 289, S2-T24E3.b1). Entries E35 and E36 are reserved for S2-T21#1 and S2-T25#10, whose evidence waits on a fresh ordinary build; this entry takes the next number after them |
+| Scope | Records only. It appends entry E37 to the slice S2 gate record above, ticks the TASKS.md box S2-T24#4 ("HS revision, units, coverage and reporter reconciliation recorded") with a dated line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md). It changes no code, test, registry row, host list or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E37
+
+| Entry | What ran | Result |
+|---|---|---|
+| E37 (box S2-T24#4: "HS revision, units, coverage and reporter reconciliation recorded") | **E1, the offline read of the retained pairs (decision 0158).** Lane 2's formal runner ran in the lead's shell at 10:27:25 to 10:27:27 Qatar on 2026-12-07, in a clean detached checkout of main `52295766d5be` (the pull request 285 merge), on the retained run folder that decision 0158 item 1 names, offline, with no request and no key. **E2, the comparison input and its run.** Pull request 277 (`7cce7d42`) records the selected HS 2017 BACI edition as trade input 4 of `custodian/publicdata/trade_reconciliation.yaml`, with its manifest hash. Pull request 280 (`84253db9`) keeps a portal row with no origin as an `origin_not_attributed` exclusion, and refuses `portal_unattributed_tally` unless each active portal input's exclusion tally equals its observation count. Lane 2's comparison runner then ran `prepare_comparison` in the lead's shell at 04:06:57 to 04:12:07 Qatar on 2026-12-07, on main `84253db9`, with the reviewed country reference file. **E3, the recorded field.** Pull request 289 (S2-T24E3.b1, built by OpenAI through Codex) sets `reconciliation` in `custodian/publicdata/baci.yaml` to the recorded reading below, changes the matching clause of document 04 section **BACI pending identity and coverage (S2-T24)**, and adds `test_baci_recorded_reconciliation`. That test was red on the base and green after, and plants P1 and P2 each turned it red and were restored byte for byte. | **E1:** READ, non-closing. All 12 pairs (six annual periods, reporter and mirror roles) are `consistent_below_cap`, the same as the lead's diagnostic of 04:20. Every guard held: runner bytes as approved, head equal to the merge commit, the same reader bytes, empty standard error, clean checkout after. Exit 0. **E2:** PREPARED, non-closing. Exit 0, empty standard error, checkout clean after. `baci_manifest_equals_tracked` is true, and all twelve check booleans are true, `block_reason_none` among them. The un_comtrade reporter and mirror inputs are held back from the comparison (`no_comtrade_binding` true), as decision 0158 item 2 requires. The lead keeps the retained receipts with digests: standard output prefix `3e014eaa`, expansion `f58103da`, reconciliation `6564ca0a`, selection `e64667c1`. They are value free; the lead-only file is never served. **E3:** pull request 289 merged on 2026-12-07 at 13:31:46 Qatar, at head `412ca26a9b3ec092fd99f46666d41ebd05447aba`, merge commit `e5275c3f8a0edba3f8a6ebb88bfbf4c43c4f2fd3`, with 20 of 20 hosted checks green and the merge-result whole test WT-PR289M green (seed 2775401385, four lanes, 13 of 13 suites exit 0, each lane starting and ending on that head). Two blind readers of other makers read the same sealed packet, and both returned APPROVED: S2-T24E3.b1.rv1d (Cognition, Devin swe-2-high) and S2-T24E3.b1.rv2g (Google, gemini-3.1-pro-preview through Factory Droid). Both readers read candidate `77816b2423b6a413f03d7231c706b85915d726f8`, one commit over main `48673dc99d1d6a6b8a668d4f62a4a77dfe6b8ee2`, as named in each packet's PTR-heads.txt. rv2g returned at 12:35:42 Qatar and rv1d at 12:42:07. The pull request head `412ca26a9b3ec092fd99f46666d41ebd05447aba` is a records-only merge of main `18f378156661a35ae6669e6dfde61161b9291188` into that candidate. For each of the four changed paths (PROGRESS.md, `custodian/publicdata/baci.yaml`, `custodian/tests/test_baci.py`, document 04), the added and removed lines against main `18f37815` are byte-equal to the read candidate's against its own base. The whole files differ only by base changes. |
+
+**How each clause is recorded (tracked files of main `e5275c3f`):**
+
+| Clause | Record | Stated limit |
+|---|---|---|
+| HS revision | `baci.yaml` `hs_revision: HS17`. Trade input 4 is the selected HS 2017 BACI edition with its manifest hash (pull request 277), and the comparison revision in `trade_reconciliation.yaml` is HS 2017. E2: `baci_manifest_equals_tracked` and `every_binding_has_classification` are true. | The portal's HS revision is recorded as `unknown`, because document 03 asserts none. |
+| Units | `baci.yaml` `value_unit: thousand USD` and `quantity_unit: metric tons`, from the held Readme. E2: `every_binding_has_currency`, `every_binding_has_scale` and `every_portal_binding_has_unit` are true. | `valuation_basis: unknown`, because the publisher does not state it. The portal's scale is labelled `as_published_unstated`, because no tracked record states it. |
+| Coverage | `trade_reconciliation.yaml` records the selection: years, flow and HS2 chapters. A portal row with no origin is kept as a counted `origin_not_attributed` exclusion, and `portal_unattributed_tally` refuses a mismatch (pull request 280). E2: `every_binding_has_coverage_key` is true. | Measured counts stay in the lead's shell and are not written to a tracked file. |
+| Reporter reconciliation | `baci.yaml` `reconciliation`: "recorded: reporter and mirror pairs read offline under decision 0158, each pair consistent_below_cap and never complete; no reconciliation figure is computed; see the slice S2 gate record entry for S2-T24 box 4". Basis: E1, 12 of 12 pairs `consistent_below_cap`. | Completeness is unestablished, because the cap limits what the read proves. The Comtrade registry row stays `confirmed: false`, and no replay output reaches `build_public` (decision 0158 item 2). The partner-and-year comparison is S2-T26#5's own box and stays open there. |
+
+The eight refusals of decision 0149 stay in force. The fork of lead ruling L-4096 item 4 applied only if every pair refused. E1 shows none refused, so the fork does not arise.
+
+The records are read by one reader of a maker other than Anthropic before merge. Merge also needs hosted checks on its exact head and a merge-result test.
+
+### State of the checklist rows after E37
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E37 moves S2-T24#4 from the path to proven by receipt. The lanes stand at 18 path, 29 background, 24 after the final go-live, 0 open and 79 proven by receipt, of 150, counted from the census table of the census move of entry E30 |
+
+
 ## S2-T25PLPERF.b1 — outside duplicate scan, 2026-12-06
 
 Scope: `.overnight/BRIEF.md`, L-4087 item 3 and L-4086 item 2; supporting S2-T25 box 10 only, no acceptance box ticked. Builder persona: senior Python performance engineer for deterministic pipelines and equivalence proofs. Later reviewer persona: strict-reviewer from another maker; independent review remains with the lead and is not claimed here.
