@@ -76,6 +76,38 @@ sources:
       body_sha256: 3494d22a0b9ae1678a72df5841b7a6ec60e75499b91341f9763a556d6b8cb1f9
       reading: http_error
       sentences: []
+    - id: comtrade_subscriptions_table
+      url: https://uncomtrade.org/docs/subscriptions/
+      read_on: '2026-12-07'
+      status: 200
+      complete_body: true
+      body_sha256: b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403
+      reading: read
+      sentences:
+      - max 100K records per call
+      - max of 250k records per call
+      - Limited to 500 records and 1 single period and product per call
+      cells:
+      - row: Data API
+        column: Public
+        mark: (error)
+        text: ''
+      - row: Data API
+        column: Basic Individual
+        mark: (tick)
+        text: max 100K records per call
+      - row: Data API
+        column: Premium Individual
+        mark: (tick)
+        text: max of 250k records per call
+      - row: Data API
+        column: Premium Institutional
+        mark: (tick)
+        text: max of 250k records per call
+      - row: Preview data API Quota
+        column: Public
+        mark: (tick)
+        text: Limited to 500 records and 1 single period and product per call
     facts:
       registered_download_records_per_call:
         confirmed: true
@@ -91,6 +123,9 @@ sources:
         sentence: Registration is free, and users can unlock a range of features with a registered UN
           Comtrade account. These features include data preview, data download of 100K records per call,
           and data API access for up to 500 calls/day.
+      # The table reading of 2026-12-07 (comtrade_subscriptions_table) places this
+      # sentence in row "Preview data API Quota", column "Public"; both facts
+      # are kept as first recorded.
       per_call_limit_tier_unstated:
         confirmed: true
         value: '500'
@@ -118,12 +153,43 @@ sources:
         page: comtrade
         sentence: The bilateral data comparison tool puts the reported data and its mirror data side-by-side,
           allowing the analysis of bilateral trade asymmetries
+      data_api_records_per_call_basic_individual:
+        confirmed: true
+        value: 100K
+        page: comtrade_subscriptions_table
+        sentence: max 100K records per call
+        cell:
+          row: Data API
+          column: Basic Individual
+      data_api_records_per_call_premium_individual:
+        confirmed: true
+        value: 250k
+        page: comtrade_subscriptions_table
+        sentence: max of 250k records per call
+        cell:
+          row: Data API
+          column: Premium Individual
+      data_api_records_per_call_premium_institutional:
+        confirmed: true
+        value: 250k
+        page: comtrade_subscriptions_table
+        sentence: max of 250k records per call
+        cell:
+          row: Data API
+          column: Premium Institutional
+      preview_api_per_call_limit_public:
+        confirmed: true
+        value: '500'
+        page: comtrade_subscriptions_table
+        sentence: Limited to 500 records and 1 single period and product per call
+        cell:
+          row: Preview data API Quota
+          column: Public
     pending:
     # The earlier Swagger documentation returned HTTP 404. The lead's 2026-11-29
     # first-read acquisition received answers directly from comtradeapi.un.org and
     # admitted no redirect host (docs/04_PUBLIC_DATA_PACK.md, Comtrade first-read).
-    - Per-call tier binding, reset rule and quota scope remain unverified; no keyed API or public preview
-      cap is confirmed.
+    - Reset rule and quota scope remain unverified; the account type of the subscription key is not recorded and no per-call cap is activated.
     - Schema, API version, Qatar reporter/mirror keys and selected count/byte bounds remain unverified.
     - Owner years/partners/product scopes and manifests remain PO-S2-80; no coverage gap or paid-plan
       price measured.
