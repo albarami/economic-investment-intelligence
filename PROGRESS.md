@@ -60870,6 +60870,16 @@ The records are read by one reader of a maker other than Anthropic before merge.
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E37 moves S2-T24#4 from the path to proven by receipt. The lanes stand at 18 path, 29 background, 24 after the final go-live, 0 open and 79 proven by receipt, of 150, counted from the census table of the census move of entry E30 |
 
+### Correction to entry E37 (rule 38, appended)
+
+Entry E37 calls the merge-result whole test WT-PR289M of pull request 289 green. That word overstates the record, and this line qualifies it.
+
+- **What happened.** The finishing step of WT-PR289M started before the run's attempt pointer was written. It stopped at once, so the join never ran, and no canonical status or summary exists for that run.
+- **What did run.** All four lanes ran to the end on seed 2775401385. Each lane's unit exited with success and code 0. Every lane's finish record carries the same head at start and at end, `412ca26a9b3ec092fd99f46666d41ebd05447aba`.
+- **Recovery.** The join's conditions were re-applied, read only, to the saved lane records at 14:09 Qatar, with no suite rerun. The conditions are each lane record line, and each of the 13 known suites' exit code and summary line. The known list is the one taken at the run's start. The result was exit 0, with no line lacking.
+- **What has no contemporaneous receipt.** The join's own check that the checkout was clean after the lanes was never captured. The nearest equivalent is the lead's read at 13:46:30 Qatar. It was taken after the last lane ended and before the checkout moved to the next head, and showed that head with an empty status, untracked files included. Nothing ran in the checkout in between. It is recorded as an equivalent, not as the join's own check.
+- **Cause and fix.** The finishing step now waits for its attempt pointer before reading it, and refuses with a closed message if the pointer never appears. A planted case with no pointer refused, and a control in which the pointer appeared passed.
+
 
 ## S2-T25PLPERF.b1 — outside duplicate scan, 2026-12-06
 
