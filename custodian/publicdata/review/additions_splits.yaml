@@ -197,7 +197,7 @@ roles:
   "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity":
     kind: compensation
     table_code: bulletin
-    code_field: code
+    code_field: activity_code
     indicator_field: labor_indicator
     measure: value
     integral: false

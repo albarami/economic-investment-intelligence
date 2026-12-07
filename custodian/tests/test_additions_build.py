@@ -1317,7 +1317,7 @@ def _read(path: Path) -> tuple[list[tuple[str, str]], list[tuple[object, ...]]]:
             [
                 {
                     "year": "2018",
-                    "code": "06",
+                    "activity_code": "06",
                     "main_economic_activity": "B Mining and quarrying",
                     "main_economic_activity_ar": "تعدين",
                     "economic_activity": "quarrying",

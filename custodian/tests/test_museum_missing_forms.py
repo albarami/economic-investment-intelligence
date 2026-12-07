@@ -306,9 +306,13 @@ def test_source_note_does_not_apply_to_another_registry_key_or_field(
             entry,
             [
                 {
-                    "health_center_name": "SYN Centre",
+                    "year": "2020",
                     "region": "SYN Region",
-                    "2020": text,
+                    "lmntq": "SYN Region AR",
+                    "health_center_code": "SYN",
+                    "health_center": "Centre",
+                    "lmrkz_lshy": "SYN Centre AR",
+                    "number_of_patient_visits": text,
                 }
             ],
             {"retrieved_utc": "2026-03-04T05:06:07Z", "sha256": "ab" * 32},

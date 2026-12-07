@@ -2019,28 +2019,29 @@ sources:
     release_tables: ["pub_venue_visits"]
     caveat_keys: []
     columns:
+      - name: "year"
+        type: "string"
       - name: "region"
         type: "string"
-      - name: "health_center_name"
+      - name: "lmntq"
         type: "string"
-      - name: "2020"
-        type: "number"
-      - name: "2021"
-        type: "number"
-      - name: "2022"
-        type: "number"
-      - name: "2023"
-        type: "number"
-      - name: "2024"
-        type: "number"
-    period_field: "sit=columns;form=year_header"
+      - name: "health_center_code"
+        type: "string"
+      - name: "health_center"
+        type: "string"
+      - name: "lmrkz_lshy"
+        type: "string"
+      - name: "number_of_patient_visits"
+        type: "integer"
+    period_field: "sit=row;form=year_text;field=year"
     period_first: "2020"
     period_last: "2024"
-    row_count_min: 35
-    row_count_max: 35
+    row_count_min: 175
+    row_count_max: 175
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
+    basis_note: "Publisher long-form reading: data_processed 2026-12-07T11:08:07.692000+00:00; catalogue retrieved 2026-12-07T13:38:07Z, response SHA-256 7db7c811a546679ac993e44c7924150a90f54b8f59dcf214c8238cff36bb8528; export retrieved 2026-12-07T13:34:53Z, response SHA-256 1b49c4ad13dd4ea661bc1a476ad59ab59d3f30bfdd323c4a037cdee9ac2f6d6e; 175 rows, one per centre and year (review/s2_t08_source_review.yaml, phcc_visits_long_form_review)."
   - key: "permits_muni/total-building-permits-issued-by-municipality-and-type-of-building-type-of-permit"
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: "permits_muni"
@@ -4644,6 +4645,8 @@ sources:
     columns:
       - name: "year"
         type: "string"
+      - name: "activity_code"
+        type: "string"
       - name: "main_economic_activity"
         type: "string"
       - name: "main_economic_activity_ar"
@@ -4660,8 +4663,6 @@ sources:
         type: "string"
       - name: "nationality_ar"
         type: "string"
-      - name: "code"
-        type: "string"
       - name: "value"
         type: "integer"
     period_field: "sit=row;form=year_text;field=year"
@@ -4672,6 +4673,7 @@ sources:
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
+    basis_note: "Publisher renamed-field reading: code is now activity_code; data_processed 2026-12-07T12:39:31.891000+00:00; catalogue retrieved 2026-12-07T13:41:10Z, response SHA-256 53e90bb21b7738c18be9cb044f6d4b0a30d34760d13fc827315666308b5d4f2d; export retrieved 2026-12-07T13:41:11Z, response SHA-256 1d59f412f5c15ccaa5e3d8dc48e7f930d5f2d15af0a47e8c0f7fd1b50a058589; 72 rows (review/s2_t08_source_review.yaml, comp_nat_act_activity_code_review)."
   - key: "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity-building"
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: "comp_nat_act"

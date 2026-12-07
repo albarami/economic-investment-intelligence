@@ -120,7 +120,7 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         geography_undeclared held_window_mismatch identifier_leak
         indicator_labels_unconfirmed key_part_missing lineage_incomplete
         measure_negative measure_not_integral measure_precision measure_unparsed
-        mixed_price_basis municipality_disagreement municipality_spellings period_absent
+        mixed_price_basis municipality_disagreement municipality_spellings period_absent period_bounds
         period_field_empty period_field_unconfirmed period_field_unreadable period_form
         period_sit period_unreadable price_as_of_mismatch price_as_of_missing
         no_whole_property_deals quarter_period second_mapping selected_input_refused
