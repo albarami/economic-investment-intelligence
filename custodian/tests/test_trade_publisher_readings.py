@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -90,7 +90,7 @@ def check_source(record):
     pages = {page["id"]: page for page in record["pages"]}
     assert len(pages) == len(record["pages"])
     for page in pages.values():
-        assert set(page) == {
+        page_keys = {
             "id",
             "url",
             "read_on",
@@ -100,6 +100,9 @@ def check_source(record):
             "reading",
             "sentences",
         }
+        assert set(page) in (page_keys, page_keys | {"cells"}), "page_keys"
+        if "cells" in page:
+            assert page["reading"] == "read", "cells_on_unread_page"
         parts = urlsplit(page["url"])
         assert parts.scheme == "https" and parts.hostname
         assert not parts.username and not parts.password and not parts.fragment
@@ -121,13 +124,50 @@ def check_source(record):
                 "no_relevant_fact",
             }
             assert page["sentences"] == []
+        if "cells" in page:
+            cells = page["cells"]
+            assert isinstance(cells, list) and cells, "cells_list"
+            for cell in cells:
+                assert isinstance(cell, dict) and set(cell) == {
+                    "row",
+                    "column",
+                    "mark",
+                    "text",
+                }, "cell_keys"
+                assert isinstance(cell["row"], str) and cell["row"], "cell_row"
+                assert isinstance(cell["column"], str) and cell["column"], "cell_column"
+                assert isinstance(cell["mark"], str), "cell_mark"
+                assert isinstance(cell["text"], str) and (
+                    cell["text"] == "" or cell["text"] in page["sentences"]
+                ), "cell_text"
+                assert cell["mark"] or cell["text"], "cell_empty"
+            positions = [(cell["row"], cell["column"]) for cell in cells]
+            assert len(positions) == len(set(positions)), "cell_duplicate"
     for fact in record["facts"].values():
-        assert set(fact) == {"confirmed", "value", "page", "sentence"}
+        fact_keys = {"confirmed", "value", "page", "sentence"}
+        assert set(fact) in (fact_keys, fact_keys | {"cell"}), "fact_keys"
+        if "cell" in fact:
+            assert isinstance(fact["cell"], dict) and set(fact["cell"]) == {
+                "row",
+                "column",
+            }, "fact_cell_keys"
         assert fact["confirmed"] is True
         assert fact["value"]
         page = pages[fact["page"]]
         assert page["reading"] == "read"
         assert fact["sentence"] in page["sentences"]
+        if "cell" in fact:
+            assert "cells" in page, "fact_page_cells"
+            matches = [
+                cell
+                for cell in page["cells"]
+                if (cell["row"], cell["column"])
+                == (fact["cell"]["row"], fact["cell"]["column"])
+            ]
+            assert len(matches) == 1, "fact_cell_missing"
+            assert matches[0]["text"] == fact["sentence"], "fact_cell_sentence"
+        if "cells" in page:
+            assert "cell" in fact, "fact_cell_required"
 
 
 def trade_row_has_bound(entry):
@@ -2792,6 +2832,305 @@ def test_box4_generated_list_context_and_pipe_runs() -> None:
             _check_box4(*_box4_cited(_box4_record(table=table)))
 
 
+# Literal publisher bindings from the cell-and-header parse of the masked copy.
+_COMTRADE_TABLE_PAGE = {
+    "id": "comtrade_subscriptions_table",
+    "url": "https://uncomtrade.org/docs/subscriptions/",
+    "read_on": "2026-12-07",
+    "status": 200,
+    "complete_body": True,
+    "body_sha256": "b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403",
+    "reading": "read",
+    "sentences": [
+        "max 100K records per call",
+        "max of 250k records per call",
+        "Limited to 500 records and 1 single period and product per call",
+    ],
+    "cells": [
+        {"row": "Data API", "column": "Public", "mark": "(error)", "text": ""},
+        {
+            "row": "Data API",
+            "column": "Basic Individual",
+            "mark": "(tick)",
+            "text": "max 100K records per call",
+        },
+        {
+            "row": "Data API",
+            "column": "Premium Individual",
+            "mark": "(tick)",
+            "text": "max of 250k records per call",
+        },
+        {
+            "row": "Data API",
+            "column": "Premium Institutional",
+            "mark": "(tick)",
+            "text": "max of 250k records per call",
+        },
+        {
+            "row": "Preview data API Quota",
+            "column": "Public",
+            "mark": "(tick)",
+            "text": "Limited to 500 records and 1 single period and product per call",
+        },
+    ],
+}
+
+_COMTRADE_TABLE_FACTS = {
+    "data_api_records_per_call_basic_individual": {
+        "confirmed": True,
+        "value": "100K",
+        "page": "comtrade_subscriptions_table",
+        "sentence": "max 100K records per call",
+        "cell": {"row": "Data API", "column": "Basic Individual"},
+    },
+    "data_api_records_per_call_premium_individual": {
+        "confirmed": True,
+        "value": "250k",
+        "page": "comtrade_subscriptions_table",
+        "sentence": "max of 250k records per call",
+        "cell": {"row": "Data API", "column": "Premium Individual"},
+    },
+    "data_api_records_per_call_premium_institutional": {
+        "confirmed": True,
+        "value": "250k",
+        "page": "comtrade_subscriptions_table",
+        "sentence": "max of 250k records per call",
+        "cell": {"row": "Data API", "column": "Premium Institutional"},
+    },
+    "preview_api_per_call_limit_public": {
+        "confirmed": True,
+        "value": "500",
+        "page": "comtrade_subscriptions_table",
+        "sentence": "Limited to 500 records and 1 single period and product per call",
+        "cell": {"row": "Preview data API Quota", "column": "Public"},
+    },
+}
+
+_COMTRADE_FIRST_SUBSCRIPTIONS = {
+    "id": "comtrade_subscriptions",
+    "url": "https://uncomtrade.org/docs/subscriptions/",
+    "read_on": "2026-11-20",
+    "status": 200,
+    "complete_body": True,
+    "body_sha256": "65ec76f8be19aeea2cdb465e88bc65373c900785bc97f92717381c12d1a701f3",
+    "reading": "read",
+    "sentences": [
+        "Registration is free, and users can unlock a range of features with a "
+        "registered UN Comtrade account. These features include data preview, "
+        "data download of 100K records per call, and data API access for up to "
+        "500 calls/day.",
+        "Limited to 500 records and 1 single period and product per call",
+    ],
+}
+
+_COMTRADE_FIRST_UNTIERED_FACTS = {
+    "per_call_limit_tier_unstated": {
+        "confirmed": True,
+        "value": "500",
+        "page": "comtrade_subscriptions",
+        "sentence": "Limited to 500 records and 1 single period and product per call",
+    },
+    "per_call_scope_tier_unstated": {
+        "confirmed": True,
+        "value": "one period and one product per call",
+        "page": "comtrade_subscriptions",
+        "sentence": "Limited to 500 records and 1 single period and product per call",
+    },
+}
+
+
+def check_comtrade_account_type_cells(record):
+    """Pin the five publisher cells, without attributing an account type to a key."""
+    pages = {page["id"]: page for page in record["pages"]}
+    assert pages.get("comtrade_subscriptions_table") == _COMTRADE_TABLE_PAGE, (
+        "comtrade_table_page"
+    )
+    for key, expected in _COMTRADE_TABLE_FACTS.items():
+        assert record["facts"].get(key) == expected, "comtrade_table_fact"
+    assert pages["comtrade_subscriptions"] == _COMTRADE_FIRST_SUBSCRIPTIONS
+    for key, expected in _COMTRADE_FIRST_UNTIERED_FACTS.items():
+        assert record["facts"][key] == expected
+    assert (
+        record["facts"]["preview_api_per_call_limit_public"]["sentence"]
+        == record["facts"]["per_call_limit_tier_unstated"]["sentence"]
+    )
+
+
+def test_comtrade_account_type_cells_are_bound_by_row_and_column():
+    record = readings()["sources"]["un_comtrade"]
+    check_source(record)
+    check_comtrade_account_type_cells(record)
+
+
+@pytest.mark.parametrize(
+    ("plant", "reason"),
+    [
+        ("fact_column_to_other_keyed_type", "comtrade_table_fact"),
+        ("fact_column_to_public", "fact_cell_sentence"),
+        ("cell_text_changed", "fact_cell_sentence"),
+        ("cell_mark_changed", "comtrade_table_page"),
+        ("cell_without_mark_or_text", "cell_empty"),
+        ("cell_duplicated", "cell_duplicate"),
+        ("cell_missing", "fact_cell_missing"),
+        ("fact_without_cell", "fact_cell_required"),
+        ("cells_on_unread_page", "cells_on_unread_page"),
+        ("cell_extra_key", "cell_keys"),
+        ("cell_empty_row", "cell_row"),
+        ("cell_text_not_a_sentence", "cell_text"),
+        ("fact_cell_extra_key", "fact_cell_keys"),
+        ("cells_empty", "cells_list"),
+        ("cells_wrong_type", "cells_list"),
+        ("cell_wrong_type", "cell_keys"),
+        ("cell_row_wrong_type", "cell_row"),
+        ("cell_empty_column", "cell_column"),
+        ("cell_column_wrong_type", "cell_column"),
+        ("cell_mark_wrong_type", "cell_mark"),
+        ("cell_text_wrong_type", "cell_text"),
+        ("fact_cell_wrong_type", "fact_cell_keys"),
+        ("fact_page_without_cells", "fact_page_cells"),
+        ("page_extra_key", "page_keys"),
+        ("fact_extra_key", "fact_keys"),
+    ],
+    ids=lambda value: "INVENTED-" + value,
+)
+def test_comtrade_account_type_cell_plants(plant, reason):
+    record = deepcopy(readings()["sources"]["un_comtrade"])
+    page = next(
+        (
+            item
+            for item in record["pages"]
+            if item["id"] == "comtrade_subscriptions_table"
+        ),
+        None,
+    )
+    assert page is not None, "missing_table_page"
+    cells = page["cells"]
+    basic = record["facts"]["data_api_records_per_call_basic_individual"]
+    premium = record["facts"]["data_api_records_per_call_premium_individual"]
+    if plant == "fact_column_to_other_keyed_type":
+        premium["cell"]["column"] = "Premium Institutional"
+    elif plant == "fact_column_to_public":
+        basic["cell"]["column"] = "Public"
+    elif plant == "cell_text_changed":
+        cells[1]["text"] = page["sentences"][1]
+    elif plant == "cell_mark_changed":
+        cells[0]["mark"] = "(tick)"
+    elif plant == "cell_without_mark_or_text":
+        cells[0]["mark"] = ""
+    elif plant == "cell_duplicated":
+        cells.append(deepcopy(cells[0]))
+    elif plant == "cell_missing":
+        del cells[1]
+    elif plant == "fact_without_cell":
+        del basic["cell"]
+    elif plant == "cells_on_unread_page":
+        unread = next(item for item in record["pages"] if item["reading"] != "read")
+        unread["cells"] = [deepcopy(cells[0])]
+    elif plant == "cell_extra_key":
+        cells[0]["INVENTED"] = "extra"
+    elif plant == "cell_empty_row":
+        cells[0]["row"] = ""
+    elif plant == "cell_text_not_a_sentence":
+        cells[0]["text"] = "INVENTED absent sentence"
+    elif plant == "fact_cell_extra_key":
+        basic["cell"]["INVENTED"] = "extra"
+    elif plant == "cells_empty":
+        page["cells"] = []
+    elif plant == "cells_wrong_type":
+        page["cells"] = "INVENTED"
+    elif plant == "cell_wrong_type":
+        cells[0] = "INVENTED"
+    elif plant == "cell_row_wrong_type":
+        cells[0]["row"] = None
+    elif plant == "cell_empty_column":
+        cells[0]["column"] = ""
+    elif plant == "cell_column_wrong_type":
+        cells[0]["column"] = None
+    elif plant == "cell_mark_wrong_type":
+        cells[0]["mark"] = None
+    elif plant == "cell_text_wrong_type":
+        cells[0]["text"] = None
+    elif plant == "fact_cell_wrong_type":
+        basic["cell"] = "INVENTED"
+    elif plant == "fact_page_without_cells":
+        del page["cells"]
+    elif plant == "page_extra_key":
+        page["INVENTED"] = "extra"
+    else:
+        assert plant == "fact_extra_key"
+        basic["INVENTED"] = "extra"
+    if plant in {"fact_column_to_other_keyed_type", "cell_mark_changed"}:
+        check_source(record)
+        with pytest.raises(AssertionError, match="(?m)^" + reason + "$"):
+            check_comtrade_account_type_cells(record)
+    else:
+        with pytest.raises(AssertionError, match="(?m)^" + reason + "$"):
+            check_source(record)
+
+
+def _comtrade_records_per_call(value):
+    """Strict publisher K/k spelling; returns a count of records per call."""
+    if not isinstance(value, str) or re.fullmatch(r"[0-9]+[Kk]", value) is None:
+        raise ValueError("records_per_call_format")
+    return int(value[:-1]) * 1000
+
+
+def _check_comtrade_requested_maximum(record):
+    first_read = read_yaml(registry_path().parent / "comtrade_first_read.yaml")
+    cap = first_read["record_cap"]
+    for answer in first_read["answers"]:
+        query = parse_qs(urlsplit(answer["url"]).query)
+        assert query["maxRecords"] == [str(cap)], "requested_record_cap"
+    keys = (
+        "data_api_records_per_call_basic_individual",
+        "data_api_records_per_call_premium_individual",
+        "data_api_records_per_call_premium_institutional",
+    )
+    assert all(key in record["facts"] for key in keys), "missing_keyed_limits"
+    limits = [_comtrade_records_per_call(record["facts"][key]["value"]) for key in keys]
+    assert all(limit >= cap for limit in limits), "keyed_limit_below_request"
+    assert min(limits) == cap, "least_keyed_limit_request"
+
+
+def test_comtrade_keyed_data_api_limits_cover_the_requested_maximum():
+    for value, expected in (("100K", 100000), ("250k", 250000)):
+        assert _comtrade_records_per_call(value) == expected
+    for value in ("100M", "1e5", "100Kx", "x100K", "100 K", "", None):
+        with pytest.raises(ValueError, match=r"^records_per_call_format$"):
+            _comtrade_records_per_call(value)
+    _check_comtrade_requested_maximum(readings()["sources"]["un_comtrade"])
+
+
+@pytest.mark.parametrize("key", tuple(_COMTRADE_TABLE_FACTS)[:3])
+def test_comtrade_invented_keyed_limit_below_request_is_refused(key):
+    record = deepcopy(readings()["sources"]["un_comtrade"])
+    assert key in record["facts"], "missing_keyed_limits"
+    record["facts"][key]["value"] = "1K"  # INVENTED below the requested maximum.
+    with pytest.raises(AssertionError, match=r"(?m)^keyed_limit_below_request$"):
+        _check_comtrade_requested_maximum(record)
+
+
+def test_comtrade_registry_note_carries_the_table_reading():
+    record = readings()["sources"]["un_comtrade"]
+    page = next(
+        (
+            item
+            for item in record["pages"]
+            if item["id"] == "comtrade_subscriptions_table"
+        ),
+        None,
+    )
+    assert page is not None, "missing_table_page"
+    entry = next(item for item in load_registry() if item.key == "un_comtrade")
+    assert page["url"] in entry.basis_note
+    assert page["body_sha256"] in entry.basis_note
+    assert all(sentence in entry.basis_note for sentence in page["sentences"])
+    assert (
+        "tier binding, reset rule and quota scope remain unverified" in entry.basis_note
+    )
+    assert entry.comtrade_policy.confirmed is False
+
+
 def test_comtrade_partial_budgets_do_not_claim_api_tiers():
     record = readings()["sources"]["un_comtrade"]
     facts = record["facts"]
@@ -2816,7 +3155,11 @@ def test_comtrade_partial_budgets_do_not_claim_api_tiers():
     assert facts["per_call_scope_tier_unstated"]["value"] == (
         "one period and one product per call"
     )
-    assert any("tier binding" in pending for pending in record["pending"])
+    assert any(
+        "Reset rule and quota scope remain unverified" in pending
+        for pending in record["pending"]
+    )
+    assert not any("tier binding" in pending for pending in record["pending"])
     entry = next(e for e in load_registry() if e.key == "un_comtrade")
     assert entry.comtrade_policy.confirmed is False
     assert "records/keyed call" not in entry.basis_note
