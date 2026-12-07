@@ -1,0 +1,526 @@
+"""Publisher-long census shape; all measure and geometry values are invented."""
+
+import hashlib
+import json
+from copy import deepcopy
+from decimal import Decimal
+
+import pytest
+import yaml
+from custodian.tests.test_additions_municipal import (
+    CENSUS,
+    RECEIPT,
+    REVIEW,
+    _census_rows,
+    _coverage,
+    _entry,
+    _frame,
+    _map,
+)
+from hypothesis import example, given
+from hypothesis import strategies as st
+
+from eii_custodian.publicdata.additions.common import AdditionError
+from eii_custodian.publicdata.additions.municipal import parse_census
+from eii_custodian.publicdata.fetch.checks import count_failure, schema_failure
+from eii_custodian.publicdata.fetch.registry import load_registry, registry_path
+
+KEY = "est_census_2015_muni/" + CENSUS
+COLUMNS = (
+    ("year", "string"),
+    ("municipality", "string"),
+    ("lbldy", "string"),
+    ("geo_point", "object"),
+    ("geo_shape", "object"),
+    ("indicator", "string"),
+    ("lmw_shr", "string"),
+    ("value", "number"),
+)
+MUNICIPALITIES = (
+    ("Al-Daayen", "الظعاين"),
+    ("Al-Khor and Al-Thakhira", "الخور والذخيرة"),
+    ("Al-Rayyan", "الريان"),
+    ("Al-Shamal", "الشمال"),
+    ("Al-Sheehaniya", "الشيحانية"),
+    ("Al-Wakra", "الوكرة"),
+    ("Doha", "الدوحة"),
+    ("Umm Salal", "أم صلال"),
+)
+BASE_OTHER_ROWS_SHA256 = (
+    "1060e0023b1e97a1905073763617bed7c1ba5638daab85aa9ec0ac28245b1ac3"
+)
+BASE_CENSUS_REST_SHA256 = (
+    "b797d53f5c0c156cac9a4cce1b0ab75428cc4e47dae8bfc9b42597b7a182939a"
+)
+# Literal output captured from base_is in .overnight/tmp/base-output.py.
+BASE_EXPECTED = (
+    {
+        "municipality_code": "syn_muni_0",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_0",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_1",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_1",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_2",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_2",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_3",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_3",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_4",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_4",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_5",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_5",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_6",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_6",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_7",
+        "indicator": "employees",
+        "value": Decimal("20.0000"),
+        "unit": "persons",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+    {
+        "municipality_code": "syn_muni_7",
+        "indicator": "establishments",
+        "value": Decimal("9.0000"),
+        "unit": "establishments",
+        "source_key": "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015",
+        "publisher": "National Planning Council",
+        "licence_id": "CC-BY-4.0",
+        "licence_basis": "dataset",
+        "retrieved_utc": "2026-03-04T05:06:07Z",
+        "sha256": "abababababababababababababababababababababababababababababababab",
+        "period": "2015",
+        "method": "eii_custodian.publicdata.additions.municipal.parse_census@1",
+    },
+)
+
+
+def long_rows():
+    rows = []
+    for english, arabic in MUNICIPALITIES:
+        for row in _census_rows("2015", 9, 12.5, 20, 40.5, 9.25, 1.25):
+            row.update(municipality=english, lbldy=arabic)
+            rows.append(row)
+    return rows
+
+
+def run_census(rows, folder, rules=None):
+    frame = _frame(folder)
+    (frame / "municipality_names.csv").write_text(
+        "name,municipality_code\n"
+        + "".join(
+            f"{name},syn_muni_{index}\n"
+            for index, pair in enumerate(MUNICIPALITIES)
+            for name in pair
+        ),
+        encoding="utf-8",
+    )
+    return parse_census(
+        _entry(CENSUS),
+        rows,
+        RECEIPT,
+        _map() if rules is None else rules,
+        {"frame": frame, "review": REVIEW},
+    )
+
+
+def digest(value):
+    return hashlib.sha256(
+        json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode()
+    ).hexdigest()
+
+
+def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
+    entries = load_registry()
+    entry = next(item for item in entries if item.key == KEY)
+    assert entry.columns == COLUMNS
+    assert (entry.row_count_min, entry.row_count_max) == (32, 32)
+    rows = yaml.safe_load(registry_path().read_text())["sources"]
+    assert digest([row for row in rows if row["key"] != KEY]) == BASE_OTHER_ROWS_SHA256
+    row = next(row for row in rows if row["key"] == KEY)
+    assert (
+        digest(
+            {
+                k: v
+                for k, v in row.items()
+                if k not in {"columns", "row_count_min", "row_count_max", "basis_note"}
+            }
+        )
+        == BASE_CENSUS_REST_SHA256
+    )
+
+
+def test_n2_fetch_long_json_types_and_wide_refusal():
+    rows = long_rows()
+    entry = _entry(CENSUS)
+    assert all(tuple(row) == tuple(name for name, _ in COLUMNS) for row in rows)
+    assert all(type(row["value"]) is float for row in rows)
+    assert count_failure(entry, rows, entry.url) is None
+    assert schema_failure(entry, rows, entry.url) is None
+    rows[0]["value"] = "9.0"
+    failure = schema_failure(entry, rows, entry.url)
+    assert failure is not None
+    assert failure.check == "schema_retyped"
+    wide = [
+        {
+            "year": "2015",
+            "municipality": english,
+            "lbldy": arabic,
+            "establishments_number_dd_lmnshat": 9,
+            "establishments_lmnshat": 12.5,
+            "employees_number_dd_lmshtglwn": 20,
+            "employees_lmshtglwn": 40.5,
+            "geo_point": {"lat": 9.25, "lon": 1.25},
+            "geo_shape": {"geometry": {}, "properties": {}, "type": "Feature"},
+        }
+        for english, arabic in MUNICIPALITIES
+    ]
+    failure = count_failure(entry, wide, entry.url)
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "row_count",
+        "32..32",
+        "8",
+    )
+    failure = schema_failure(entry, wide, entry.url)
+    assert failure is not None
+    assert (failure.check, failure.expected) == ("schema_missing", "indicator")
+
+
+@pytest.mark.parametrize("integral_type", [float, int])
+def test_n3_release_rows_equal_literal_base_output(tmp_path, integral_type):
+    rows = long_rows()
+    for row in rows:
+        if row["indicator"].startswith("Number of"):
+            row["value"] = integral_type(row["value"])
+    result = run_census(rows, tmp_path)
+    assert result.rows == BASE_EXPECTED
+    # repr also distinguishes Decimal scale and the insertion order of the keys.
+    assert repr(result.rows) == repr(BASE_EXPECTED)
+    for row, expected in zip(result.rows, BASE_EXPECTED, strict=True):
+        assert {k: type(v) for k, v in row.items()} == {
+            k: type(v) for k, v in expected.items()
+        }
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("indicator", "Unknown", "census_indicator_unknown"),
+        ("indicator", "Number of EstablishmentsExtra", "census_indicator_unknown"),
+        ("lmw_shr", "عدد المشتغلين", "census_indicator_unknown"),
+        ("lmw_shr", "وعدد المنشآت", "census_indicator_unknown"),
+        ("indicator", None, "census_indicator_unknown"),
+        ("value", 9.5, "measure_not_integral"),
+        ("value", -1.0, "measure_negative"),
+        ("value", True, "measure_unparsed"),
+        ("value", {}, "measure_unparsed"),
+        ("value", float("inf"), "measure_unparsed"),
+    ],
+)
+def test_n4_one_bad_input_refuses(tmp_path, field, value, reason):
+    rows = long_rows()
+    rows[0][field] = value
+    with pytest.raises(AdditionError) as caught:
+        run_census(rows, tmp_path)
+    assert caught.value.name == reason
+
+
+@pytest.mark.parametrize("count_value", [9.0, None])
+def test_n4_duplicate_count_key_refuses(tmp_path, count_value):
+    rows = long_rows()
+    rows[0]["value"] = count_value
+    rows.append(dict(rows[0]))
+    with pytest.raises(AdditionError) as caught:
+        run_census(rows, tmp_path)
+    assert caught.value.name == "duplicate_key"
+
+
+def test_n4_wide_source_field_refuses(tmp_path):
+    rows = long_rows()
+    rows[0]["establishments_number_dd_lmnshat"] = rows[0].pop("value")
+    with pytest.raises(AdditionError) as caught:
+        run_census(rows, tmp_path)
+    assert caught.value.name == "unknown_source_field"
+
+
+def test_n5_missing_employee_is_not_invented(tmp_path):
+    rows = long_rows()
+    del rows[1]
+    result = run_census(rows, tmp_path)
+    assert _coverage(result, "missing_measure") == 1
+    assert result.rows == tuple(
+        row
+        for row in BASE_EXPECTED
+        if not (
+            row["municipality_code"] == "syn_muni_0" and row["indicator"] == "employees"
+        )
+    )
+
+
+def test_n5_share_and_geometry_counts_equal_wide_base(tmp_path):
+    result = run_census(long_rows(), tmp_path)
+    assert _coverage(result, "percent_share_unheld") == 16
+    # Captured from base parse of the same invented geometry, one wide row per municipality.
+    assert _coverage(result, "geometry_discarded") == 16
+    assert _coverage(result, "missing_measure") == 0
+
+
+@pytest.mark.parametrize("missing", ["null", "absent"])
+def test_missing_count_value_is_counted_once(tmp_path, missing):
+    rows = long_rows()
+    if missing == "null":
+        rows[0]["value"] = None
+    else:
+        del rows[0]["value"]
+    result = run_census(rows, tmp_path)
+    assert _coverage(result, "missing_measure") == 1
+    assert len(result.rows) == 15
+
+
+def test_uncoded_rows_count_only_count_rows(tmp_path):
+    rules = deepcopy(_map())
+    rules["geography"][KEY]["name_fields"] = []
+    result = run_census(long_rows(), tmp_path, rules)
+    assert result.rows == ()
+    assert _coverage(result, "missing_measure") == 16
+
+
+@pytest.mark.parametrize("bad_value", [True, {}, float("inf"), "unreadable"])
+def test_share_value_is_validated(tmp_path, bad_value):
+    rows = long_rows()
+    rows[2]["value"] = bad_value
+    with pytest.raises(AdditionError) as caught:
+        run_census(rows, tmp_path)
+    assert caught.value.name == "measure_unparsed"
+
+
+@pytest.mark.parametrize(
+    "change", ["unknown_key", "wrong_type", "not_list", "empty", "not_mapping"]
+)
+def test_count_rules_are_closed(tmp_path, change):
+    rules = deepcopy(_map())
+    if change == "unknown_key":
+        rules["census_counts"][0]["unexpected"] = "value"
+    elif change == "wrong_type":
+        rules["census_counts"][0]["label_ar"] = None
+    elif change == "not_list":
+        rules["census_counts"] = {}
+    elif change == "empty":
+        rules["census_counts"] = []
+    else:
+        rules["census_counts"][0] = None
+    with pytest.raises(AdditionError) as caught:
+        run_census(long_rows(), tmp_path, rules)
+    assert caught.value.name == "field_map_unreadable"
+
+
+def test_count_representation_preserves_rows_and_scale(tmp_path):
+    run_census(long_rows(), tmp_path)
+    entry = _entry(CENSUS)
+    rules = _map()
+    crosswalks = {"frame": tmp_path, "review": REVIEW}
+
+    @given(st.integers(min_value=0, max_value=2**53))
+    @example(1500)
+    @example(0)
+    @example(29269)
+    def check(value):
+        rows = long_rows()
+        rows[0]["value"] = value
+        integer = parse_census(entry, rows, RECEIPT, rules, crosswalks)
+        rows[0]["value"] = float(value)
+        floating = parse_census(entry, rows, RECEIPT, rules, crosswalks)
+        assert repr(integer.rows) == repr(floating.rows)
+        assert integer.rows[1]["value"] == Decimal(value)
+        assert integer.rows[1]["value"].as_tuple().exponent == -4
+
+    check()
