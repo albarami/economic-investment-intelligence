@@ -1361,7 +1361,7 @@ def test_gravity_and_atlas_registry_pending_and_nightly_policy() -> None:
         "cepii_gravity": (
             "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=8"
         ),
-        "atlas_complexity": "https://atlas.hks.harvard.edu/data-downloads",
+        "atlas_complexity": "https://atlas.hks.harvard.edu/data-downloads/",
     }
     for source_id, reason in (
         ("cepii_gravity", ""),

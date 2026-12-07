@@ -612,6 +612,8 @@ an archive whose hash differs before parsing.
 
 #### Atlas pending identity and coverage (S2-T25)
 
+The current reviewed Atlas publisher fetch address is `https://atlas.hks.harvard.edu/data-downloads/` (S2-T25), with the configured page SHA-256 unchanged and the old address retained as a reviewed historical address; the dated readings below retain their original addresses.
+
 Atlas first-read lead reading (2026-11-29): the lead's HEAD receipt at 06:34:27 +03:00 records the anonymous access address on `dataverse.harvard.edu` and its single HTTPS storage redirect to `dvn-cloud-iqss.s3.amazonaws.com`, alongside the publisher-page reading of 2026-11-21.
 
 `atlas_complexity` identifies the Harvard Growth Lab Atlas lead of decision
