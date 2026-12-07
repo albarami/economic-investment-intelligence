@@ -488,7 +488,9 @@ def open_https_stream(
     opener = urllib.request.build_opener(
         _redirect_guard(hops, strict=True, reviewed_urls=reviewed_urls)
     )
-    request = urllib.request.Request(url, method="GET")
+    request = urllib.request.Request(
+        url, method="GET", headers={"User-Agent": "EII-Public-Citation-Client/1.0"}
+    )
     try:
         with opener.open(request, timeout=HTTP_TIMEOUT_S) as response:
             final = str(response.geturl())
@@ -807,7 +809,9 @@ def open_checked_stream(
     """Open a source-policy stream; callers gate the initial URL before entry."""
     hops: list[str] = []
     opener = urllib.request.build_opener(_checked_redirect_guard(hops, check_redirect))
-    request = urllib.request.Request(url, method="GET")
+    request = urllib.request.Request(
+        url, method="GET", headers={"User-Agent": "EII-Public-Citation-Client/1.0"}
+    )
     try:
         with opener.open(request, timeout=HTTP_TIMEOUT_S) as response:
             yield response_stream(response, tuple(hops))
