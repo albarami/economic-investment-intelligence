@@ -89,6 +89,35 @@ APPROVED_FIELD_CHANGES = (
     ),
 )
 
+
+class ApprovedRowChange(NamedTuple):
+    row_key: str
+    base_row_sha256: str
+    approved_row_sha256: str
+    base_fixture_sha256: str
+    reason: str
+    base_fixture: str
+
+
+APPROVED_ROW_CHANGES = (
+    ApprovedRowChange(
+        "visits_phcc/phcc-patient-visits-by-health-center-and-region",
+        "ee81db6f3f713e2af54ddf9e0f70962093f5d5228412d4e0201135cd58194539",
+        "e6b091da402a6c1015021138e81027482abcbc2bcc94cb77e2bcfe02e00b6d4a",
+        "c1d5d08ec1740ef39686dba1e331017206b0479cb5d5a7321050f2b544cb6a46",
+        "Reviewed health-centre visits read in the publisher's long form",
+        "visits_phcc_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity",
+        "1e52a1200df2c06264c1c1ac64f89490780173c19b4de7cf40820d544f593d35",
+        "1478739176aeaec5ae0e0a4ab815553998926637b259de287883cd5800cbe846",
+        "4aaf7cad05987ea6c33575e85a324ea86c32d868c25c291b76319a4b6586d1e8",
+        "Reviewed compensation bulletin's code field renamed to activity_code",
+        "comp_nat_act_row_before_activity_code.yaml",
+    ),
+)
+
 BASE_CENSUS_REST_SHA256 = (
     "b797d53f5c0c156cac9a4cce1b0ab75428cc4e47dae8bfc9b42597b7a182939a"
 )
@@ -376,6 +405,31 @@ def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
             f"{label}: base fixture sha256 differs"
         )
         row[change.field] = base_text.decode("utf-8")
+    for change in APPROVED_ROW_CHANGES:
+        indexes = [i for i, row in enumerate(rows) if row["key"] == change.row_key]
+        assert len(indexes) == 1, f"{change.row_key}: row must exist exactly once"
+        index = indexes[0]
+        assert digest(rows[index]) == change.approved_row_sha256, (
+            f"{change.row_key}: approved row sha256 differs"
+        )
+        base_bytes = (
+            Path(__file__).parent / "fixtures" / change.base_fixture
+        ).read_bytes()
+        assert hashlib.sha256(base_bytes).hexdigest() == change.base_fixture_sha256, (
+            f"{change.row_key}: base fixture sha256 differs"
+        )
+        base_rows = yaml.safe_load(base_bytes)
+        assert isinstance(base_rows, list) and len(base_rows) == 1, (
+            f"{change.row_key}: base fixture must contain exactly one row"
+        )
+        base_row = base_rows[0]
+        assert isinstance(base_row, dict) and base_row["key"] == change.row_key, (
+            f"{change.row_key}: base fixture row key differs"
+        )
+        assert digest(base_row) == change.base_row_sha256, (
+            f"{change.row_key}: base row sha256 differs"
+        )
+        rows[index] = base_row
     assert (
         digest([row for row in rows if row["key"] != KEY]) == BASE_OTHER_ROWS_SHA256
     ), "other registry rows differ after restoring approved fields to their base text"

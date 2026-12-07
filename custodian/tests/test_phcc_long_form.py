@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
-import subprocess
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
@@ -20,6 +20,7 @@ from custodian.tests.test_additions_property_venues import (
     _venues,
 )
 from custodian.tests.test_additions_splits import _comp_row
+from custodian.tests.test_census_long_form import digest
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -40,7 +41,22 @@ from eii_custodian.publicdata.fetch.checks import count_failure, schema_failure
 from eii_custodian.publicdata.fetch.registry import load_registry
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "6f4ac82e9dfff2ec896c15b94abeacb6736e4f41"
+PHCC_BASE_FIXTURE_SHA256 = (
+    "c1d5d08ec1740ef39686dba1e331017206b0479cb5d5a7321050f2b544cb6a46"
+)
+COMP_BASE_FIXTURE_SHA256 = (
+    "4aaf7cad05987ea6c33575e85a324ea86c32d868c25c291b76319a4b6586d1e8"
+)
+BASE_REGISTRY_ROWS_SHA256 = (
+    "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
+)
+CROSSWALK_BASE_FIXTURE_SHA256 = (
+    "aa21ba2d48f877ee466136292550ce5d500de3492d916e7b6b3259d8e71607c1"
+)
+BASE_CROSSWALK_SHA256 = (
+    "798e13455e3d8e8f04764256438ee3848f17bee03da411ba7e5b01af2c3f7f54"
+)
+BASE_SPLITS_SHA256 = "7edb10c10e9fe8569ce219276fee0b3479eee1d6305dd01888f3ee2e32b001f8"
 PHCC = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 COMP = "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
 PHCC_COLUMNS = (
@@ -69,18 +85,8 @@ COMP_COLUMNS = (
 )
 
 
-def _base(path: str) -> bytes:
-    return subprocess.run(
-        ["git", "show", BASE + ":" + path],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-    ).stdout
-
-
-def _raw_rows(path: str, *, base: bool = False) -> list[dict[str, object]]:
-    body = _base(path) if base else (ROOT / path).read_bytes()
-    return yaml.safe_load(body)["sources"]
+def _raw_rows(path: str) -> list[dict[str, object]]:
+    return yaml.safe_load((ROOT / path).read_bytes())["sources"]
 
 
 def _long_row(
@@ -144,7 +150,19 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     assert entry.period_field == "sit=row;form=year_text;field=year"
     assert (entry.row_count_min, entry.row_count_max) == (175, 175)
     path = "custodian/publicdata/sources.yaml"
-    current, old = _raw_rows(path), _raw_rows(path, base=True)
+    current = _raw_rows(path)
+    old = deepcopy(current)
+    for key, fixture, fixture_sha256 in (
+        (PHCC, "visits_phcc_row_before_long_form.yaml", PHCC_BASE_FIXTURE_SHA256),
+        (COMP, "comp_nat_act_row_before_activity_code.yaml", COMP_BASE_FIXTURE_SHA256),
+    ):
+        base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
+        assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
+            f"{key}: base fixture sha256 differs"
+        )
+        index = next(i for i, row in enumerate(old) if row["key"] == key)
+        old[index] = yaml.safe_load(base_bytes)[0]
+    assert digest(old) == BASE_REGISTRY_ROWS_SHA256, "base registry rows sha256 differs"
     assert [row["key"] for row in current] == [row["key"] for row in old]
     for row, before in zip(current, old, strict=True):
         if row["key"] == PHCC:
@@ -598,7 +616,29 @@ def test_n6_committed_crosswalk() -> None:
     )
     path = "custodian/publicdata/review/venue_crosswalk.csv"
     current = load_venue_crosswalk(ROOT / path)
-    before_bytes = _base(path)
+    fixture_bytes = (
+        Path(__file__).parent
+        / "fixtures"
+        / "venue_crosswalk_phcc_rows_before_code_match.csv"
+    ).read_bytes()
+    assert hashlib.sha256(fixture_bytes).hexdigest() == CROSSWALK_BASE_FIXTURE_SHA256, (
+        "crosswalk base fixture sha256 differs"
+    )
+    fixture_lines = fixture_bytes.splitlines(keepends=True)
+    codes = [line.split(b",")[1].split(b" ", 1)[0] for line in fixture_lines]
+    assert sorted(codes) == [b"MKH", b"QUN", b"WAJ"], (
+        "crosswalk fixture must contain MKH, QUN and WAJ exactly once"
+    )
+    replacements = dict(zip(codes, fixture_lines, strict=True))
+    before_bytes = b"".join(
+        replacements.get(line.split(b",")[1].split(b" ", 1)[0], line)
+        if line.startswith(PHCC.encode() + b",")
+        else line
+        for line in (ROOT / path).read_bytes().splitlines(keepends=True)
+    )
+    assert hashlib.sha256(before_bytes).hexdigest() == BASE_CROSSWALK_SHA256, (
+        "rebuilt crosswalk bytes sha256 differs"
+    )
     before = tuple(csv.DictReader(io.StringIO(before_bytes.decode())))
     health = [row for row in current if row["source_key"] == PHCC]
     assert len(health) == 35
@@ -640,11 +680,10 @@ def test_n7_compensation_declarations_and_fetch() -> None:
     assert entry.columns == COMP_COLUMNS
     path = "custodian/publicdata/review/additions_splits.yaml"
     current = yaml.safe_load((ROOT / path).read_bytes())
-    before = yaml.safe_load(_base(path))
     assert current["roles"][COMP]["code_field"] == "activity_code"
     restored = deepcopy(current)
     restored["roles"][COMP]["code_field"] = "code"
-    assert restored == before
+    assert digest(restored) == BASE_SPLITS_SHA256, "base splits mapping sha256 differs"
     raw = [
         _comp_row(
             str(year), code, nationality, indicator, 4, "activity_code", bulletin=True
