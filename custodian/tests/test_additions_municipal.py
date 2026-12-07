@@ -640,25 +640,36 @@ def test_a_guest_field_and_an_unknown_facility_type_stop(tmp_path: Path) -> None
     assert caught_type.value.name == "facility_type"
 
 
+def _census_rows(
+    year, establishments, establishment_share, employees, employee_share, lat, lon
+):
+    return [
+        {
+            "year": year,
+            "municipality": "SYN Coast",
+            "lbldy": "SYN Coast AR",
+            "geo_point": {"lat": lat, "lon": lon},
+            "geo_shape": {"geometry": {}, "properties": {}, "type": "Feature"},
+            "indicator": english,
+            "lmw_shr": arabic,
+            "value": float(value),
+        }
+        for english, arabic, value in (
+            ("Number of Establishments", "عدد المنشآت", establishments),
+            ("Number of Employees", "عدد المشتغلين", employees),
+            ("Percentage of Establishments", "نسبة المنشآت", establishment_share),
+            ("Percentage of Employees", "نسبة المشتغلين", employee_share),
+        )
+    ]
+
+
 def test_census_keeps_the_file_year_and_discards_geometry(tmp_path: Path) -> None:
     """Counts become two indicators. Shares and geometry are left out. The year is the file's."""
     entry = _entry(CENSUS)
     parsed = _run(
         "est_census_2015_muni",
         CENSUS,
-        [
-            {
-                "year": "2015",
-                "municipality": "SYN Coast",
-                "lbldy": "SYN Coast AR",
-                "establishments_number_dd_lmnshat": 9,
-                "establishments_lmnshat": 12.5,
-                "employees_number_dd_lmshtglwn": 20,
-                "employees_lmshtglwn": 40.5,
-                "geo_point": {"lat": "9.25", "lon": "1.25"},
-                "geo_shape": {"type": "Feature"},
-            }
-        ],
+        _census_rows("2015", 9, 12.5, 20, 40.5, 9.25, 1.25),
         tmp_path,
         receipt={**RECEIPT, "source_modified": "2026-06-02"},
     )
@@ -694,19 +705,7 @@ def test_a_census_year_other_than_the_title_is_kept(tmp_path: Path) -> None:
     parsed = _run(
         "est_census_2015_muni",
         CENSUS,
-        [
-            {
-                "year": "2014",
-                "municipality": "SYN Coast",
-                "lbldy": "SYN Coast AR",
-                "establishments_number_dd_lmnshat": 1,
-                "establishments_lmnshat": 100.0,
-                "employees_number_dd_lmshtglwn": 1,
-                "employees_lmshtglwn": 100.0,
-                "geo_point": {"lat": "0", "lon": "0"},
-                "geo_shape": {"type": "Feature"},
-            }
-        ],
+        _census_rows("2014", 1, 100.0, 1, 100.0, 0, 0),
         tmp_path,
     )
     assert {row["period"] for row in parsed.rows} == {"2014"}

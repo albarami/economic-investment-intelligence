@@ -8338,3 +8338,25 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OPEN: `satellite_cdse_backup`. The registry retains `terms to be read`, date 2026-11-19 and basis `provider_terms`. No dated record read here states whether that date is a check date or a decision date. The new registry terms record in document 04 therefore says `undetermined; searched` and `unresolved; see OPEN_ITEMS`; no registry value or earlier reading is changed.
 - Records searched: document 04 **S2-T21 part B terms readings** and **2.1 Identity, fetch and licence** (the separately recorded 2026-11-20 readings remain unactivated); PROGRESS.md **S2-P24 — Official readings blocked by offline authority (2026-11-20)**, **S2-P24 — Official readings and closed Process contract, corrected-authority follow-up** and **S2-P24 FIX1 — Review R1 corrections (2026-11-20)**; OPEN_ITEMS.md **S2-T41 — Optional unread CDSE backup, build open points**; proposed decision 0066 items 2 and 3; the CDSE package README **Official pages read for P24** and **Remaining operational evidence**. These records do not assign a kind to the registry date.
 - Owner role: task lead. Needed: a dated record stating the kind of this existing marker date, followed by a reviewed document correction. This item grants no source activation, publisher reading, gate tick or different-maker approval.
+
+## S2-CENSUSLONG.b2 — publisher census now has only the long-form reader
+
+- OBSERVED: the supplied publisher catalogue and export-shape reading records republication of the municipal establishment census in long form on 6 December 2026, with `data_processed` 2026-12-06T21:18:38.488000+00:00. Its retrieval times and response hashes are appended under `custodian/publicdata/review/s2_t08_source_review.yaml`, `municipal_census_long_form_review`.
+- OWNER ROLE: task lead.
+- NEEDED: review a future publisher shape change before changing this declaration. The parser now reads only the long form. A later return of the retired wide fields refuses `unknown_source_field`; fetch schema checks also refuse missing long-form fields with `schema_missing`. No wide-form fallback is retained.
+- VALIDATION INCIDENT: the new generated representation test initially exceeded the unchanged 200 ms Hypothesis deadline while reloading the registry for each example (216.62 ms, invented value 29269). Repeated registry/rule setup was moved outside the generated body, that value became an explicit example, and the seeded representation test passes. This resolves the identified repeated-I/O cause without changing a deadline, tolerance or profile; original failure evidence is retained in the task return logs.
+
+## OI-491 — S2-T23 box 4: the narrowing record's per-call row is contradicted by the table reading of the same body
+
+- OBSERVED: `docs/gate/S2-T23-4-NARROWING.md`, **The three fields, narrowed**, states "Not stated on the publisher's public page." for per-call tier binding. The cell-and-header parse of the same body, SHA-256 `b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403`, records that the page states it for the Data API row and the Public preview cell; see `docs/gate/S2-T23-4-FREE-BUDGETS.md`, **Table reading of 2026-12-07**, and `trade_publisher_readings.yaml`, `un_comtrade.pages.comtrade_subscriptions_table`. This round parsed a masked copy with the table line byte-identical; the original hash rests on the lead's receipt, the mask record and the earlier gate record.
+- CONTROL: `_check_box4` in `custodian/tests/test_trade_publisher_readings.py` pins that sentence for every row of the narrowing table while the box is ticked. The narrowing record and its guard are unchanged here; this round ticks nothing.
+- OWNER: lead.
+- NEEDED: a separate reviewed change to the narrowing record and its guard, with its own plants, closes this item. Daily reset and quota scope are not affected.
+
+
+## S2-T24CENSUSPIN.b1 — further historical registry guard
+
+- OBSERVED: `custodian/tests/test_citation_page_not_served.py`, `test_only_this_row_changes_and_only_by_the_word_and_its_note`, also pins historical registry rows with `BASE_ROWS_SHA256`. It already asserts the reviewed Comtrade table-reading suffix and removes it before its historical comparison. The related-test baseline passes (1394 tests, exit 0); this test and pin are unchanged.
+- OWNER ROLE: task lead.
+- NEEDED: retain this second guard in the independent review and coordinate both historical pins before any future registry change. The census-pin candidate remains scratch-only because its required script-suite baseline lacks the pinned scanner; the task return records the complete failing check. No guard relaxation or box closure is authorized here.
+- UPDATE (2026-12-07): the candidate is now committed on the PR head from the builder's saved bytes; the second guard named above stays unchanged and is named to the independent reader.

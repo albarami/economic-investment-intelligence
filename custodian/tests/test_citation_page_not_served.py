@@ -321,6 +321,18 @@ ATLAS_READING_NOTE = (
     ' "releaseTime":"2026-05-04T18:04:13Z"'
 )
 
+# The Comtrade table reading is appended to its basis note and stripped
+# exactly before the historical rows are hashed.
+COMTRADE_TABLE_READING_NOTE = (
+    " Table reading 2026-12-07 (a cell-and-header parse; the policy of this row is "
+    "unchanged by it): the Data API per-call cells bind to the account types Basic "
+    "Individual, Premium Individual and Premium Institutional, and the 500-record preview "
+    "line to Public. https://uncomtrade.org/docs/subscriptions/ body SHA-256 "
+    "b43a313f94d9b2c99d3e15184340910824c7e7f12a767a6bbb62d656f1823403. Exact words: max "
+    "100K records per call max of 250k records per call Limited to 500 records and 1 "
+    "single period and product per call"
+)
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -886,6 +898,44 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     assert row["basis_note"].startswith(BASE_BASIS_NOTE + " ")
     assert "2026-11-24" in row["basis_note"]
     assert "0107" in row["basis_note"]
+    # S2-CENSUSLONG.b2: exact reviewed shape, then restore historical fields.
+    census = next(
+        row
+        for row in rows
+        if row["key"]
+        == "est_census_2015_muni/distribution-of-business-establishments-and-employees-by-municipalities-according-to-census-2015"
+    )
+    assert census["columns"] == [
+        {"name": "year", "type": "string"},
+        {"name": "municipality", "type": "string"},
+        {"name": "lbldy", "type": "string"},
+        {"name": "geo_point", "type": "object"},
+        {"name": "geo_shape", "type": "object"},
+        {"name": "indicator", "type": "string"},
+        {"name": "lmw_shr", "type": "string"},
+        {"name": "value", "type": "number"},
+    ]
+    assert (census["row_count_min"], census["row_count_max"]) == (32, 32)
+    assert (
+        census["basis_note"]
+        == "Publisher long-form reading: data_processed 2026-12-06T21:18:38.488000+00:00; catalogue retrieved 2026-12-07T01:55:03Z, response SHA-256 4133547b9d1eca5263f745759b2b816d1d9b98885b3826e8e18df540f908f8d5; export retrieved 2026-12-07T02:02:05Z, response SHA-256 91c30f9d5cdfbd77ba390fdd6d72053560b3a926aa2298c9c1ac1d0875e7d6d4; 32 rows, one per municipality and bilingual indicator pair (review/s2_t08_source_review.yaml, municipal_census_long_form_review)."
+    )
+    census.update(
+        columns=[
+            {"name": "year", "type": "string"},
+            {"name": "municipality", "type": "string"},
+            {"name": "lbldy", "type": "string"},
+            {"name": "establishments_number_dd_lmnshat", "type": "integer"},
+            {"name": "establishments_lmnshat", "type": "number"},
+            {"name": "employees_number_dd_lmshtglwn", "type": "integer"},
+            {"name": "employees_lmshtglwn", "type": "number"},
+            {"name": "geo_point", "type": "object"},
+            {"name": "geo_shape", "type": "object"},
+        ],
+        row_count_min=8,
+        row_count_max=8,
+    )
+    del census["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
@@ -1077,6 +1127,12 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_READING_NOTE)]
     assert atlas[0]["basis_note"].endswith(ATLAS_DICTIONARY_NOTE)
     atlas[0]["basis_note"] = atlas[0]["basis_note"][: -len(ATLAS_DICTIONARY_NOTE)]
+    comtrade = [item for item in rows if item["key"] == "un_comtrade"]
+    assert len(comtrade) == 1
+    assert comtrade[0]["basis_note"].endswith(COMTRADE_TABLE_READING_NOTE)
+    comtrade[0]["basis_note"] = comtrade[0]["basis_note"][
+        : -len(COMTRADE_TABLE_READING_NOTE)
+    ]
     transit = next(row for row in rows if row["key"] == "ref_transit_hours")
     transit_www = (
         "https://www.qatar-tribune.com/article/156642/front/"
