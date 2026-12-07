@@ -5,8 +5,8 @@
 | Status | Proposed (draft for review; not adopted, not merged) |
 | Date | 2026-12-07 |
 | Owner | The owner; proposal drafted by the lead under the advisor's note of 2026-12-07 06:46 Qatar, without adopted authority |
-| Amends | When adopted: decision 0161 item 2, by naming a second candidate route for its closing proposition; S2-T26 box 2's host set, by proposing one host for review. Until adopted, nothing changes. |
-| Does not amend | Decision 0159 items 1 to 6; decision 0161 items 1, 3, 4 and 5; decision 0064 items 21 and 22; decision 0040 item 3; the words of every S2-T26 box; TASKS.md; document 12 TST-168 or TST-280; any test, plant, bound or tolerance |
+| Amends | When adopted: decision 0161 item 2, by naming a second candidate route for its closing proposition; decision 0161 item 3, by extending its candidate page identities solely with the help desk article named in Context item 2, while keeping its rule that a hash belonging to another read is not silently assigned; S2-T26 box 2's host set, by proposing one host for review. Until adopted, nothing changes. |
+| Does not amend | Decision 0159 items 1 to 6; decision 0161 items 1, 4 and 5; decision 0064 items 21 and 22; decision 0040 item 3; the words of every S2-T26 box; TASKS.md; document 12 TST-168 or TST-280; any test, plant, bound or tolerance |
 | Purpose | Give G8 a route on which the publisher's own sentence states the sign-in condition. The draft names what has to be proved, with existing holdings, before any change to access. |
 | Read first | [Decision 0161](0161-wdi-access-confirmation-g8-kept-in-s2.md), Decision items 2 and 3; [benchmarks.yaml](../../custodian/publicdata/benchmarks.yaml), `wb_wdi`; [sources.yaml](../../custodian/publicdata/sources.yaml), row `wb_wdi`; `custodian/tests/test_wdi_reviewed_urls.py`; [TASKS.md](../../TASKS.md), S2-T26 |
 
