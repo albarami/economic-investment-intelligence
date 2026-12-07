@@ -467,6 +467,14 @@ def _materialize(
         == len(selection.exclusions),
         "exclusion_schema",
     )
+    bindings_by_key: dict[tuple[str, str, str], Binding] = {}
+    for b in selection.bindings:
+        bindings_by_key.setdefault((b.source_id, b.role, b.row_key), b)
+    exclusions_by_key: dict[tuple[str, str, str], Exclusion] = {}
+    for exclusion in selection.exclusions:
+        exclusions_by_key.setdefault(
+            (exclusion.source_id, exclusion.role, exclusion.row_key), exclusion
+        )
     for item in selection.inputs:
         if not item.selected_hash:
             continue
@@ -480,6 +488,7 @@ def _materialize(
             table = "pub_customs_import"
         elif item.source_id == "cepii_baci":
             baci = read_baci(cache, item.selected_hash)
+            countries = {c.country_code for c in baci.country}
             native_rows = [asdict(r) for r in baci.trade]
             source_version = str(baci.source_registry.get("source_version", "unknown"))
             receipt_hash = item.selected_hash
@@ -503,22 +512,8 @@ def _materialize(
             table = "pub_comtrade_trade"
         for index, native in enumerate(native_rows):
             key = (item.source_id, item.role, str(index))
-            binding = next(
-                (
-                    b
-                    for b in selection.bindings
-                    if (b.source_id, b.role, b.row_key) == key
-                ),
-                None,
-            )
-            excluded = next(
-                (
-                    e
-                    for e in selection.exclusions
-                    if (e.source_id, e.role, e.row_key) == key
-                ),
-                None,
-            )
+            binding = bindings_by_key.get(key)
+            excluded = exclusions_by_key.get(key)
             require(
                 not (binding is not None and excluded is not None),
                 "native_row_accounting",
@@ -531,7 +526,6 @@ def _materialize(
             assert binding is not None
             used.add(key)
             if item.role == "baci":
-                countries = {c.country_code for c in baci.country}
                 require(
                     binding.target_code in countries
                     and binding.partner_code in countries,
