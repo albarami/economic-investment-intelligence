@@ -8352,3 +8352,11 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - CONTROL: `_check_box4` in `custodian/tests/test_trade_publisher_readings.py` pins that sentence for every row of the narrowing table while the box is ticked. The narrowing record and its guard are unchanged here; this round ticks nothing.
 - OWNER: lead.
 - NEEDED: a separate reviewed change to the narrowing record and its guard, with its own plants, closes this item. Daily reset and quota scope are not affected.
+
+
+## S2-T24CENSUSPIN.b1 — further historical registry guard
+
+- OBSERVED: `custodian/tests/test_citation_page_not_served.py`, `test_only_this_row_changes_and_only_by_the_word_and_its_note`, also pins historical registry rows with `BASE_ROWS_SHA256`. It already asserts the reviewed Comtrade table-reading suffix and removes it before its historical comparison. The related-test baseline passes (1394 tests, exit 0); this test and pin are unchanged.
+- OWNER ROLE: task lead.
+- NEEDED: retain this second guard in the independent review and coordinate both historical pins before any future registry change. The census-pin candidate remains scratch-only because its required script-suite baseline lacks the pinned scanner; the task return records the complete failing check. No guard relaxation or box closure is authorized here.
+- UPDATE (2026-12-07): the candidate is now committed on the PR head from the builder's saved bytes; the second guard named above stays unchanged and is named to the independent reader.
