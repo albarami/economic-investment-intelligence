@@ -15,6 +15,7 @@ from eii_custodian.publicdata.atlas.config import Config as AtlasConfig
 from eii_custodian.publicdata.atlas.config import load_config as load_atlas_config
 from eii_custodian.publicdata.atlas.storage_stream import open_atlas_storage_stream
 from eii_custodian.publicdata.baci.config import BaciError, Config, load_config
+from eii_custodian.publicdata.benchmarks.capture_pins import load_capture_pins
 from eii_custodian.publicdata.benchmarks.config import Policy as BenchmarkPolicy
 from eii_custodian.publicdata.benchmarks.config import load_policies
 from eii_custodian.publicdata.company_web.build import run_company_web
@@ -25,7 +26,7 @@ from eii_custodian.publicdata.fetch.build import (
     run_tenders_only,
     utc_now,
 )
-from eii_custodian.publicdata.fetch.certificate_pins import PinError
+from eii_custodian.publicdata.fetch.certificate_pins import Pin, PinError, load_pin
 from eii_custodian.publicdata.fetch.own_run import OWN_RUN_CACHE_RELATIVE
 from eii_custodian.publicdata.fetch.registry import (
     RegistryError,
@@ -278,6 +279,26 @@ def run(
             return open_https(url, token=_archive_token(url, token))
 
         opener = reviewed_metadata
+    benchmark_capture_pins: dict[str, Pin] = {}
+    if not tenders_only:
+        try:
+            capture_specs = load_capture_pins()
+        except ValueError:
+            return exits.finish(
+                1, "build-public", "benchmark capture_pins_unreadable NO_DATA"
+            )
+        for source, spec in capture_specs.items():
+            if spec is not None:
+                try:
+                    benchmark_capture_pins[source] = load_pin(
+                        root / CACHE_RELATIVE, source, spec
+                    )
+                except PinError as exc:
+                    return exits.finish(
+                        1,
+                        "build-public",
+                        f"{source} capture_pin_refused {exc} NO_DATA",
+                    )
     if tenders_only:
         outcome = run_tenders_only(
             entries,
@@ -315,6 +336,7 @@ def run(
         gravity_stream=gravity_bound,
         atlas_stream=atlas_bound,
         benchmark_policies=benchmark_policies,
+        benchmark_capture_pins=benchmark_capture_pins,
         benchmark_stream=benchmark_bound,
         opener=bound,
         slots=slots,

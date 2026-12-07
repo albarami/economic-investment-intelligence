@@ -8360,3 +8360,8 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER ROLE: task lead.
 - NEEDED: retain this second guard in the independent review and coordinate both historical pins before any future registry change. The census-pin candidate remains scratch-only because its required script-suite baseline lacks the pinned scanner; the task return records the complete failing check. No guard relaxation or box closure is authorized here.
 - UPDATE (2026-12-07): the candidate is now committed on the PR head from the builder's saved bytes; the second guard named above stays unchanged and is named to the independent reader.
+
+
+## S2-T29CAPPIN.b2 — reviewed benchmark capture pins remain pending
+
+- OPEN; owner role: task lead. The ordinary `./eii build-public` command now reads `custodian/publicdata/review/benchmark_capture_pins.yaml`; all three values remain null until the lead places a reviewed DER file in the source's intake and records an APPROVED security review by another maker. No host outside `PIN_HOSTS` can be pinned without a separate reviewed change to `PIN_HOSTS`. This wiring does not confirm a capture, access tier, source mapping or S2-T29 box 19; different-maker review and the lead's source-route attempts remain due. Required validation retains the existing tool and sandbox controls; any unavailable prerequisite remains a lead-owned blocker, with the actual commands and results in the task return.

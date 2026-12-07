@@ -1,0 +1,5 @@
+# Benchmark capture-pin specifications: the lead fills a value only after an
+# independent security review of the DER file's hash and host; null means no pinned host.
+wb_wdi: null
+imf_weo: null
+ilostat_qat: null
