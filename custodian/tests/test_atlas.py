@@ -185,12 +185,13 @@ def test_atlas_closed_configuration_refuses_rebuild_and_pending() -> None:
         f.name: (f.dataset, f.observed_sha256, f.retrieved_on, f.observed_header)
         for f in pending.first_read_files
     } == EXPECTED_FIRST_READ_FILES
-    assert pending.page == "https://atlas.hks.harvard.edu/data-downloads"
+    assert pending.page == "https://atlas.hks.harvard.edu/data-downloads/"
     assert pending.page_sha256 == (
         "c880b9e92765c8d5fe42c776da6fe29a2ba6b840ffa5df78e660f60c84fb2b5b"
     )
     assert pending.reviewed_urls == (
         pending.page,
+        "https://atlas.hks.harvard.edu/data-downloads",
         "https://dataverse.harvard.edu/dataverse/atlas",
         "https://dataverse.harvard.edu/api/dataverses/atlas/contents",
         "https://dataverse.harvard.edu/api/access/datafile/13685113",
