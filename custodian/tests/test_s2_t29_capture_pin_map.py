@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = "03bd3d370835b6b3a0f9821530cdef55b28fd45f"
 # A frozen copy of the base commit's command, so the oracle needs no git history
 # (hosted checkouts are shallow); its git blob id pins the exact base bytes.
-BASE_SOURCE = ROOT / "custodian/tests/fixtures/capture_pin_map/build_public_base.py.txt"
+BASE_SOURCE = ROOT / "custodian/tests/fixtures/capture_pin_map/build_public_base.py"
 BASE_BLOB = "849cab5a8180f0d7ffa417362d9fcc7d544847d9"
 COMMAND = "scripts/commands/build_public.py"
 REVIEW = "review/benchmark_capture_pins.yaml"
