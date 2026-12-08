@@ -1253,3 +1253,37 @@ comp_nat_act_activity_code_review:
     columns: code renamed activity_code in the second export key position; other fields and types unchanged
     basis_note: added dated publisher reading and response hashes
   disposition: activity_code only; release rows and parser unchanged
+
+# S2L2-ESTCENSUS.b1: supplied publisher catalogue and export-shape reading only.
+est_census_long_form_review:
+  task: S2L2-ESTCENSUS.b1
+  status: proposed_for_independent_review
+  publisher: National Planning Council
+  licence: CC-BY-4.0 (registry)
+  scope: field names, declared and JSON types, bilingual labels and row counts; no measure values
+  key: est_census
+  catalogue_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-business-establishments-by-economic-activity-in-census-2010-2020
+  catalogue_retrieved_utc: '2026-12-08T05:13:23Z'
+  catalogue_sha256: cc837707cc5e5324840a5d5235ca6a40e2aaa23e505f0e209b19315627866721
+  data_processed: '2026-12-07T17:11:55.736Z'
+  modified: '2026-12-07T17:11:55.736Z'
+  export_url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-business-establishments-by-economic-activity-in-census-2010-2020/exports/json
+  export_retrieved_utc: '2026-12-08T05:13:23Z'
+  export_sha256: d7e01de47d1d334c9031b0eabc1466e174f0f7fff4f4d9bf84513fd0288bea55
+  records_count: 85
+  declared_fields:
+    year: date
+    economic_activity: text
+    economic_activity_ar: text
+    indicator: text
+    lmw_shr: text
+    value: double
+  indicator_pairs:
+    - [Number of Establishments, عدد المنشآت]
+    - [Percentage of Establishments, نسبة المنشآت]
+    - [Percentage Change from 2010 to 2020, نسبة التغير من 2010 إلى 2020]
+  change:
+    columns: to the long form
+    row_count: {from: null, to: null}
+    basis_note: added
+  disposition: long form only; released counts, keys, units, lineage and method text unchanged

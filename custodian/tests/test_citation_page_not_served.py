@@ -1007,6 +1007,33 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         row_count_max=8,
     )
     del census["basis_note"]
+    # S2L2-ESTCENSUS.b1: exact reviewed shape, then restore historical fields.
+    national = next(row for row in rows if row["key"] == "est_census")
+    assert national["columns"] == [
+        {"name": "year", "type": "string"},
+        {"name": "economic_activity", "type": "string"},
+        {"name": "economic_activity_ar", "type": "string"},
+        {"name": "indicator", "type": "string"},
+        {"name": "lmw_shr", "type": "string"},
+        {"name": "value", "type": "number"},
+    ]
+    assert (national["row_count_min"], national["row_count_max"]) == (None, None)
+    assert (
+        national["basis_note"]
+        == "Publisher long-form reading: data_processed 2026-12-07T17:11:55.736Z; catalogue retrieved 2026-12-08T05:13:23Z, response SHA-256 cc837707cc5e5324840a5d5235ca6a40e2aaa23e505f0e209b19315627866721; export retrieved 2026-12-08T05:13:23Z, response SHA-256 d7e01de47d1d334c9031b0eabc1466e174f0f7fff4f4d9bf84513fd0288bea55; 85 rows, one per activity and bilingual indicator pair and year (review/s2_t08_source_review.yaml, est_census_long_form_review)."
+    )
+    national.update(
+        columns=[
+            {"name": "economic_activity", "type": "string"},
+            {"name": "economic_activity_ar", "type": "string"},
+            {"name": "census_2020", "type": "integer"},
+            {"name": "percent_census_2020", "type": "number"},
+            {"name": "census_2010_2010", "type": "integer"},
+            {"name": "percent_census_2010", "type": "number"},
+            {"name": "percent_change", "type": "number"},
+        ]
+    )
+    del national["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")

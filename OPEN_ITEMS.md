@@ -8384,3 +8384,9 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OPEN; owner role: acquisition lead. The route is closed to `hotel_segment` and requires catalogue `data_visible` exactly false plus a literal empty JSON-list export, on two successful responses. It reads only the explicitly pinned, verified historical snapshot, preserving its receipt and licence. `publisher_rows_hidden` carries observed, retrieved, last_checked and kept separately; `held_hidden` never supplies a fresh fetch or current-export evidence.
 - Remove this route when the publisher serves rows again. A nonempty export already takes the ordinary checks, including the declared wide shape; the later long-form reader requires its own source review. No source, task box or release is approved by this route. Independent review and live verification remain with the lead.
 - Validation note (2026-12-07): task runtime logs and Codex mount-target files make the original workspace documentation scan non-green. Unchanged checks pass in a clean, byte-identical local validation checkout; the original findings and the deterministic bytecode-restoration diagnosis are preserved in the task return. No source exclusion, sandbox change or independent approval is implied.
+
+## S2L2-ESTCENSUS.b1 — national establishment census long form
+
+- The publisher republished this dataset in long form on 7 December 2026.
+- The reader reads only that form now.
+- A later return of the wide form would refuse by name (missing and unknown fields).

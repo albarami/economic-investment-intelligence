@@ -402,18 +402,31 @@ def places_count(path: Path) -> str:
 
 
 def census_rows(*totals: int) -> list[dict[str, object]]:
-    return [
-        {
-            "economic_activity": f"invented activity {number}",
-            "economic_activity_ar": "invented",
-            "census_2020": total,
-            "census_2010_2010": 3,
-            "percent_census_2020": 1,
-            "percent_census_2010": 1,
-            "percent_change": 0,
-        }
-        for number, total in enumerate(totals or (5, 7))
-    ]
+    cells = (
+        ("2010", "Number of Establishments", "عدد المنشآت"),
+        ("2020", "Number of Establishments", "عدد المنشآت"),
+        ("2010", "Percentage of Establishments", "نسبة المنشآت"),
+        ("2020", "Percentage of Establishments", "نسبة المنشآت"),
+        ("2020", "Percentage Change from 2010 to 2020", "نسبة التغير من 2010 إلى 2020"),
+    )
+    rows: list[dict[str, object]] = []
+    for number, total in enumerate(totals or (5, 7)):
+        for year, indicator, arabic in cells:
+            if indicator == "Number of Establishments":
+                value: object = 3 if year == "2010" else total
+            else:
+                value = 1 if indicator == "Percentage of Establishments" else 0
+            rows.append(
+                {
+                    "year": year,
+                    "economic_activity": f"invented activity {number}",
+                    "economic_activity_ar": "invented",
+                    "indicator": indicator,
+                    "lmw_shr": arabic,
+                    "value": value,
+                }
+            )
+    return rows
 
 
 @pytest.mark.public_data

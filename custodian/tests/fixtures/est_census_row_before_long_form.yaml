@@ -1,0 +1,35 @@
+  - key: "est_census"
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: "est_census"
+    slug: "number-of-business-establishments-by-economic-activity-in-census-2010-2020"
+    kind: "portal_dataset"
+    title_en: "Number of business establishments by economic activity in census (2010, 2020)"
+    publisher: "National Planning Council"
+    licence_id: "CC-BY-4.0"
+    licence_basis: "dataset"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    decision_record: ""
+    fetch_host: "www.data.gov.qa"
+    url: "https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/number-of-business-establishments-by-economic-activity-in-census-2010-2020/exports/json"
+    terms_url: "https://creativecommons.org/licenses/by/4.0/"
+    terms_words: "\"CC BY\" [...] \"You must give appropriate credit, provide a link to the license, and indicate if changes were made.\""
+    terms_read_on: "2026-11-19"
+    landing_url: "https://www.data.gov.qa/explore/dataset/number-of-business-establishments-by-economic-activity-in-census-2010-2020/"
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables: ["pub_census_national"]
+    caveat_keys: []
+    columns:
+      - {name: "economic_activity", type: "string"}
+      - {name: "economic_activity_ar", type: "string"}
+      - {name: "census_2020", type: "integer"}
+      - {name: "percent_census_2020", type: "number"}
+      - {name: "census_2010_2010", type: "integer"}
+      - {name: "percent_census_2010", type: "number"}
+      - {name: "percent_change", type: "number"}
+    row_count_min: null
+    row_count_max: null
+    reconciliation: "none"
+    skip_reason: ""
+    extension: "json"

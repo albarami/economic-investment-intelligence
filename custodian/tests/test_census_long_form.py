@@ -116,6 +116,14 @@ APPROVED_ROW_CHANGES = (
         "Reviewed compensation bulletin's code field renamed to activity_code",
         "comp_nat_act_row_before_activity_code.yaml",
     ),
+    ApprovedRowChange(
+        "est_census",
+        "c1cc767ea41923fdbd7362c5e02caedcbd6d0acfaa17dde337c8d15dba630173",
+        "33eced2e2f4e15063956b998e13132d383ec28b2d7eda54558c534066b955a0a",
+        "308e3a7e53ee88ce1260c378421d574ed27914e5ae7fff5e3f9e0cb194019b0f",
+        "Reviewed national establishment census read in the publisher's long form",
+        "est_census_row_before_long_form.yaml",
+    ),
 )
 
 BASE_CENSUS_REST_SHA256 = (

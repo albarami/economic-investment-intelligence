@@ -141,23 +141,53 @@ def test_population_key_length_refuses(tmp_path, monkeypatch):
         module.population_rows([population("Invented people")], tmp_path, [], None)
 
 
+def _cell(rows, name, indicator, year):
+    return next(
+        row
+        for row in rows
+        if row["economic_activity"] == name
+        and row["indicator"] == indicator
+        and row["year"] == year
+    )
+
+
 def establishments():
-    return [
-        {
-            "economic_activity": name,
-            "economic_activity_ar": "تجريبي",
-            "census_2020": now,
-            "census_2010_2010": old,
-            "percent_census_2020": Decimal("1.5"),
-            "percent_census_2010": Decimal("2.5"),
-            "percent_change": Decimal("-1.5"),
-        }
-        for name, now, old in [
-            ("Invented A", 2, 1),
-            ("Invented B", 3, 4),
-            ("Invented C", 7, 2),
-        ]
-    ]
+    shares = {
+        ("Percentage of Establishments", "2010"): Decimal("2.5"),
+        ("Percentage of Establishments", "2020"): Decimal("1.5"),
+        ("Percentage Change from 2010 to 2020", "2020"): Decimal("-1.5"),
+    }
+    labels = (
+        ("2010", "Number of Establishments", "عدد المنشآت"),
+        ("2020", "Number of Establishments", "عدد المنشآت"),
+        ("2010", "Percentage of Establishments", "نسبة المنشآت"),
+        ("2020", "Percentage of Establishments", "نسبة المنشآت"),
+        ("2020", "Percentage Change from 2010 to 2020", "نسبة التغير من 2010 إلى 2020"),
+    )
+    rows = []
+    for name, now, old in [
+        ("Invented A", 2, 1),
+        ("Invented B", 3, 4),
+        ("Invented C", 7, 2),
+    ]:
+        counts = {"2010": old, "2020": now}
+        for year, indicator, arabic in labels:
+            value = (
+                counts[year]
+                if indicator == "Number of Establishments"
+                else shares[(indicator, year)]
+            )
+            rows.append(
+                {
+                    "year": year,
+                    "economic_activity": name,
+                    "economic_activity_ar": "تجريبي",
+                    "indicator": indicator,
+                    "lmw_shr": arabic,
+                    "value": value,
+                }
+            )
+    return rows
 
 
 def test_establishment_sums():
@@ -185,10 +215,10 @@ def test_establishment_sums():
         ("empty", "empty_records"),
         ("unknown", "unknown fields"),
         ("missing", "missing fields"),
-        ("boolean", "census_2020"),
-        ("decimal_count", "census_2010_2010"),
+        ("boolean", "value"),
+        ("decimal_count", "count_not_integral"),
         ("name_type", "economic_activity_ar"),
-        ("percent_type", "percent_change"),
+        ("percent_type", "value"),
         ("negative", "negative_count"),
         ("duplicate", "duplicate_activity"),
     ],
@@ -200,18 +230,23 @@ def test_establishment_refusals(case, reason):
     elif case == "unknown":
         rows[0]["unknown"] = 1
     elif case == "missing":
-        del rows[0]["percent_census_2010"]
+        del _cell(rows, "Invented A", "Percentage of Establishments", "2010")["value"]
     elif case == "duplicate":
-        rows[1]["economic_activity"] = rows[0]["economic_activity"]
+        for row in rows:
+            if row["economic_activity"] == "Invented B":
+                row["economic_activity"] = "Invented A"
     else:
-        field, value = {
-            "boolean": ("census_2020", True),
-            "decimal_count": ("census_2010_2010", 1.5),
-            "name_type": ("economic_activity_ar", 1),
-            "percent_type": ("percent_change", "1.5"),
-            "negative": ("census_2010_2010", -1),
+        target, value = {
+            "boolean": (("Number of Establishments", "2020"), True),
+            "decimal_count": (("Number of Establishments", "2010"), 1.5),
+            "name_type": (("economic_activity_ar", ""), 1),
+            "percent_type": (("Percentage Change from 2010 to 2020", "2020"), "1.5"),
+            "negative": (("Number of Establishments", "2010"), -1),
         }[case]
-        rows[0][field] = value
+        if target[0] == "economic_activity_ar":
+            rows[0]["economic_activity_ar"] = value
+        else:
+            _cell(rows, "Invented A", target[0], target[1])["value"] = value
     with pytest.raises(FrameError, match=reason):
         inspect_source("est_census", rows)
 
@@ -287,12 +322,8 @@ def seventh_build(tmp_path):
             if name == "est_census":
                 payload = establishments()
                 for row in payload:
-                    for key in (
-                        "percent_census_2020",
-                        "percent_census_2010",
-                        "percent_change",
-                    ):
-                        row[key] = float(row[key])
+                    if isinstance(row["value"], Decimal):
+                        row["value"] = float(row["value"])
             elif name == "pop_muni":
                 payload = [
                     population("Invented omitted", "Invented municipality"),
@@ -461,22 +492,21 @@ def test_establishment_registry_fields():
 
     source = next(e for e in load_registry() if e.source_id == "est_census")
     assert source.skip_reason == ""
-    assert dict(source.columns) == {
-        "economic_activity": "string",
-        "economic_activity_ar": "string",
-        "census_2020": "integer",
-        "percent_census_2020": "number",
-        "census_2010_2010": "integer",
-        "percent_census_2010": "number",
-        "percent_change": "number",
-    }
+    assert source.columns == (
+        ("year", "string"),
+        ("economic_activity", "string"),
+        ("economic_activity_ar", "string"),
+        ("indicator", "string"),
+        ("lmw_shr", "string"),
+        ("value", "number"),
+    )
 
 
-@pytest.mark.parametrize("field", ["census_2020", "census_2010_2010"])
+@pytest.mark.parametrize("year", ["2020", "2010"])
 @pytest.mark.parametrize("bad", [True, False, -1, 1.5, "2", None])
-def test_each_establishment_count_checked(field, bad):
+def test_each_establishment_count_checked(year, bad):
     rows = establishments()
-    rows[0][field] = bad
+    _cell(rows, "Invented A", "Number of Establishments", year)["value"] = bad
     with pytest.raises(FrameError):
         inspect_source("est_census", rows)
 
@@ -490,19 +520,22 @@ def test_each_establishment_field_required(field):
 
 
 @pytest.mark.parametrize(
-    "field",
+    ("indicator", "year", "reason"),
     [
-        "economic_activity",
-        "economic_activity_ar",
-        "percent_census_2020",
-        "percent_census_2010",
-        "percent_change",
+        ("economic_activity", "", "economic_activity"),
+        ("economic_activity_ar", "", "economic_activity_ar"),
+        ("Percentage of Establishments", "2020", "value"),
+        ("Percentage of Establishments", "2010", "value"),
+        ("Percentage Change from 2010 to 2020", "2020", "value"),
     ],
 )
-def test_each_establishment_shape_type_checked(field):
+def test_each_establishment_shape_type_checked(indicator, year, reason):
     rows = establishments()
-    rows[0][field] = True
-    with pytest.raises(FrameError, match=field):
+    if indicator in {"economic_activity", "economic_activity_ar"}:
+        rows[0][indicator] = True
+    else:
+        _cell(rows, "Invented A", indicator, year)["value"] = True
+    with pytest.raises(FrameError, match=reason):
         inspect_source("est_census", rows)
 
 
@@ -514,12 +547,10 @@ def test_establishment_container_shapes(payload):
 
 def test_establishment_zero_and_number_percentages():
     rows = establishments()
-    rows[0].update(
-        census_2020=0,
-        census_2010_2010=0,
-        percent_census_2020=0,
-        percent_census_2010=1.5,
-    )
+    _cell(rows, "Invented A", "Number of Establishments", "2020")["value"] = 0
+    _cell(rows, "Invented A", "Number of Establishments", "2010")["value"] = 0
+    _cell(rows, "Invented A", "Percentage of Establishments", "2020")["value"] = 0
+    _cell(rows, "Invented A", "Percentage of Establishments", "2010")["value"] = 1.5
     result = inspect_source("est_census", rows)
     assert [row["value"] for row in result.rows] == [10, 6]
 
