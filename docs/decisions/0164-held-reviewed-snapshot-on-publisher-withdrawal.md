@@ -28,3 +28,5 @@ The held result preserves the original retrieval and selected snapshot's last ch
 
 - Supplied task exhibit HDX-E1-reissue-facts, lead reading dated 2026-12-08, public HDX COD-AB Qatar package and files; no source file is read by this implementation task.
 - [Document 04](../04_PUBLIC_DATA_PACK.md), section 2.2 and PUB-17; `custodian/publicdata/sources.yaml`, row `bnd_hdx`; `custodian/publicdata/review/national_boundary_outside.json`, key names only.
+
+Amended 2026-12-08: the 404 is the numeric HTTP status the transport carries on the failure as http_code, for page-scoped and plain file requests alike; the failure lines and their observed text are unchanged.

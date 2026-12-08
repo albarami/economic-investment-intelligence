@@ -271,6 +271,7 @@ def _call_url(url: str, reader: Read) -> tuple[Response | None, AttemptFailure |
             str(exc.status)
             if exc.kind == "http" and exc.status is not None
             else "http status",
+            http_code=exc.http_code if exc.kind == "http" else None,
         )
 
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 import inspect
 import json
 from dataclasses import replace
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 import pytest
 from custodian.tests.test_publisher_hidden_rows import (
@@ -22,7 +24,9 @@ from custodian.tests.test_publisher_hidden_rows import (
 from hypothesis import given
 from hypothesis import strategies as st
 
+from eii_custodian.publicdata.busyness.parse import FORECAST_URL
 from eii_custodian.publicdata.fetch import build
+from eii_custodian.publicdata.fetch.page_requests import page_requests
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
 from eii_custodian.publicdata.fetch.report import (
     evidence_line,
@@ -32,8 +36,10 @@ from eii_custodian.publicdata.fetch.report import (
 from eii_custodian.publicdata.fetch.resume import RunRecord
 from eii_custodian.publicdata.fetch.transport import (
     ATTEMPT_LIMIT,
+    KeyedRequest,
     Response,
     TransportFault,
+    open_https,
 )
 
 
@@ -52,7 +58,7 @@ class Withdrawn:
     def __call__(self, url):
         self.seen.append(url)
         if url == self.row.url and self.status != 200:
-            raise TransportFault(self.fault, url, self.status)
+            raise TransportFault(self.fault, url, self.status, http_code=self.status)
         return Response(url, self.body, (), status=200)
 
 
@@ -371,3 +377,113 @@ def test_h9_unlisted_reason_property(reason):
         held_line(
             "bnd_hdx", sha256_hex(b"syn-property"), "www.data.gov.qa", reason=reason
         )
+
+
+class RealWithdrawn(Withdrawn):
+    """Route only the invented withdrawn file through the production transport."""
+
+    def __call__(self, url):
+        if url == self.row.url:
+            self.seen.append(url)
+            return open_https(url)
+        return super().__call__(url)
+
+
+def test_r1_real_transport_404_holds_reviewed_snapshot(setup):
+    cache, review, _fake, held = setup
+    fake = RealWithdrawn()
+    before, review_before = inventory(cache), review.read_bytes()
+    with patch("urllib.request.build_opener") as opener:
+        opener.return_value.open.side_effect = HTTPError(
+            fake.row.url, 404, "x", {}, None
+        )
+        outcome = run(cache, fake)
+    assert opener.return_value.open.call_count == ATTEMPT_LIMIT
+    assert outcome.failure is None
+    assert [
+        line
+        for line in outcome.lines
+        if line.startswith(("HELD bnd_hdx ", "COVERAGE bnd_hdx ", "EVIDENCE bnd_hdx "))
+    ] == [
+        *withdrawn_lines(held.sha256),
+        "EVIDENCE bnd_hdx held_withdrawn reason=publisher_withdrawn",
+    ]
+    assert not any(line.startswith("PASS bnd_hdx ") for line in outcome.lines)
+    assert any(line.startswith("PASS syn_next ") for line in outcome.lines)
+    assert "https://www.data.gov.qa/syn-next" in fake.seen
+    assert {
+        key: value
+        for key, value in inventory(cache).items()
+        if not key.startswith("syn_next/")
+    } == before
+    assert review.read_bytes() == review_before
+
+
+def test_r2_real_transport_fault_carries_http_code():
+    url = "https://www.data.gov.qa/syn-withdrawn.json"
+    with patch("urllib.request.build_opener") as opener:
+        opener.return_value.open.side_effect = HTTPError(url, 404, "x", {}, None)
+        with pytest.raises(TransportFault) as plain:
+            open_https(url)
+        assert plain.value.kind == "http"
+        assert plain.value.status is None
+        assert plain.value.http_code == 404
+        with page_requests((url,), {}):
+            with pytest.raises(TransportFault) as page:
+                open_https(url)
+        assert page.value.kind == "http"
+        assert page.value.status == 404
+        assert page.value.http_code == 404
+        assert opener.return_value.open.call_count == 2
+
+
+@pytest.mark.parametrize("status", [403, 500])
+def test_r3_real_transport_other_status_keeps_base_refusal(setup, status):
+    cache, _review, _fake, _held = setup
+    fake = RealWithdrawn(status=status)
+    with patch("urllib.request.build_opener") as opener:
+        opener.return_value.open.side_effect = HTTPError(
+            fake.row.url, status, "x", {}, None
+        )
+        outcome = run(cache, fake)
+    assert opener.return_value.open.call_count == ATTEMPT_LIMIT
+    assert [line for line in outcome.lines if line.startswith("FAIL ")] == [
+        f"FAIL bnd_hdx {fake.row.url} http_status expected=http success observed=http status"
+    ]
+    failure(outcome, "http_status", "http status")
+    assert "https://www.data.gov.qa/syn-next" not in fake.seen
+
+
+def test_r4_real_transport_404_outside_keys_keeps_base_line(setup):
+    cache, _review, _fake, _held = setup
+    fake = RealWithdrawn(key="syn_other")
+    with patch("urllib.request.build_opener") as opener:
+        opener.return_value.open.side_effect = HTTPError(
+            fake.row.url, 404, "x", {}, None
+        )
+        outcome = run(cache, fake)
+    assert opener.return_value.open.call_count == ATTEMPT_LIMIT
+    assert [line for line in outcome.lines if line.startswith("FAIL ")] == [
+        f"FAIL syn_other {fake.row.url} http_status expected=http success observed=http status"
+    ]
+    failure(outcome, "http_status", "http status")
+    assert "https://www.data.gov.qa/syn-next" not in fake.seen
+
+
+def test_r5_keyed_request_unchanged():
+    request = KeyedRequest(
+        FORECAST_URL,
+        "POST",
+        {"venue_id": "SYN-invented-venue"},
+        {"BESTTIME_API_KEY_PRIVATE": "SYN-invented-private"},
+    )
+    with patch("urllib.request.build_opener") as opener:
+        opener.return_value.open.side_effect = HTTPError(
+            str(request), 404, "x", {}, None
+        )
+        with pytest.raises(TransportFault) as caught:
+            open_https(request)
+        opener.return_value.open.assert_called_once()
+    assert caught.value.kind == "http"
+    assert caught.value.status is None
+    assert getattr(caught.value, "http_code", None) is None

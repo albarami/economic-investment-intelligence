@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from eii_custodian.publicdata.fetch.registry import FEATURE_POLYGON_SOURCES, Entry
 
@@ -32,6 +32,7 @@ class AttemptFailure:
     check: str
     expected: str
     observed: str
+    http_code: int | None = field(default=None, compare=False, kw_only=True)
 
 
 def count_failure(
