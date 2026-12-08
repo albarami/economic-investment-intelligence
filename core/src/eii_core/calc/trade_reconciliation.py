@@ -325,18 +325,17 @@ def all_pairs(
     gap_reasons = (
         dict(figures.gap_reasons) if isinstance(figures, _ComparisonFigures) else None
     )
+    figures_by_group: dict[tuple[str, int, str, str], list[TradeFigure]] = {}
+    for row in figures:
+        key = (row.partner, row.year, row.flow, row.product_scope)
+        figures_by_group.setdefault(key, []).append(row)
     for partner, year, flow, scope in requested:
+        group = figures_by_group.get((partner, year, flow, scope), [])
         candidates: dict[tuple[str, str], TradeFigure] = {}
         absent: set[tuple[str, str]] = set()
         duplicated: set[tuple[str, str]] = set()
         for source in sources:
-            rows = tuple(
-                r
-                for r in figures
-                if (r.source_id, r.role) == source
-                and (r.partner, r.year, r.flow, r.product_scope)
-                == (partner, year, flow, scope)
-            )
+            rows = tuple(r for r in group if (r.source_id, r.role) == source)
             if not rows:
                 absent.add(source)
                 continue
@@ -353,10 +352,8 @@ def all_pairs(
             incomplete = any(
                 r.periods != (str(year),)
                 and (r.source_id, r.role) in {left_key, right_key}
-                and (r.partner, r.year, r.flow, r.product_scope)
-                == (partner, year, flow, scope)
                 and (r.source_id, r.role) not in candidates
-                for r in figures
+                for r in group
             )
             codes = comparison.mismatch_codes
             if left_key in duplicated or right_key in duplicated:
@@ -367,11 +364,9 @@ def all_pairs(
             if gap_reasons is not None:
                 scope_codes = dict.fromkeys(
                     gap_reasons[r.input_id]
-                    for r in figures
+                    for r in group
                     if r.input_id in gap_reasons
                     and (r.source_id, r.role) in {left_key, right_key}
-                    and (r.partner, r.year, r.flow, r.product_scope)
-                    == (partner, year, flow, scope)
                 )
                 codes += tuple(code for code in scope_codes if code not in codes)
             results.append(
