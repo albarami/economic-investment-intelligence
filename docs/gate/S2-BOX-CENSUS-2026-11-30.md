@@ -762,3 +762,16 @@ Entry E37 of the slice S2 gate record in PROGRESS.md proves S2-T24#4 on the offl
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 79 |
 | total | 150 |
+
+## Addition, 2026-12-08: entry E38
+
+Entry E38 of the slice S2 gate record in PROGRESS.md proves S2-T26#5 on run 3, attempt a5, of the trade comparison. It ran on main `3b8cd101` (decision 0163, pull request 297), and lane 2's intake passed it. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the addition for entry E37.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 17 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 80 |
+| total | 150 |
