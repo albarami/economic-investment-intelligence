@@ -32,6 +32,7 @@ COMPATIBILITY = (
     "valuation_basis",
 )
 UNKNOWN = {"", "unknown", "pending", "not stated by the source"}
+SAME_SOURCE_UNSTATED = ("hs_revision", "valuation_basis")
 
 
 @dataclass(frozen=True)
@@ -166,8 +167,41 @@ def monthly_period_rank(period: str) -> tuple[int, int]:
     return (int(match.group(1)), month)
 
 
-def annual_trade_sum(rows: tuple[TradeFigure, ...], *, output_id: str) -> TradeFigure:
-    """Sum one native product scope across a complete calendar, never components."""
+def _require_sum_fields(
+    row: TradeFigure,
+    first_fields: Mapping[str, str | int | tuple[str, ...]],
+    *,
+    skip: str,
+    reason: str,
+) -> None:
+    for name, value in _attributes(row).items():
+        if name == skip:
+            continue
+        if value != first_fields[name] or (
+            isinstance(value, str)
+            and value in UNKNOWN
+            and name not in SAME_SOURCE_UNSTATED
+        ):
+            raise ValueError(reason)
+
+
+def _leaf_lineage(rows: tuple[TradeFigure, ...]) -> tuple[str, ...]:
+    return tuple(
+        leaf_id
+        for row in rows
+        for leaf_id in (
+            row.lineage if row.figure_kind == "calculated" else (row.input_id,)
+        )
+    )
+
+
+def annual_trade_sum(
+    rows: tuple[TradeFigure, ...],
+    *,
+    output_id: str,
+    _monthly_scope: bool = False,
+) -> TradeFigure:
+    """Sum a complete calendar; calculated monthly scopes require explicit opt-in."""
     from dataclasses import replace
 
     if not rows:
@@ -183,16 +217,17 @@ def annual_trade_sum(rows: tuple[TradeFigure, ...], *, output_id: str) -> TradeF
         raise ValueError("annual_coverage")
     first_fields = _attributes(first)
     for row in rows:
-        row_fields = _attributes(row)
-        for name in (*COMPATIBILITY, "source_id", "source_version", "role"):
-            if name == "periods":
-                continue
-            value = row_fields[name]
-            if value != first_fields[name] or (
-                isinstance(value, str) and value in UNKNOWN
-            ):
-                raise ValueError("annual_compatibility")
-        if row.value is None or not row.lineage or row.figure_kind != "published":
+        _require_sum_fields(
+            row, first_fields, skip="periods", reason="annual_compatibility"
+        )
+        if (
+            row.value is None
+            or not row.lineage
+            or (
+                row.figure_kind != "published"
+                and not (_monthly_scope and row.figure_kind == "calculated")
+            )
+        ):
             raise ValueError("annual_coverage")
     total = sum(
         (_number(row.value) for row in rows if row.value is not None), Fraction()
@@ -203,10 +238,9 @@ def annual_trade_sum(rows: tuple[TradeFigure, ...], *, output_id: str) -> TradeF
         periods=(str(first.year),),
         value=_text(total),
         figure_kind="calculated",
-        lineage=tuple(
-            row.input_id
-            for row in sorted(rows, key=lambda row: monthly_period_rank(row.periods[0]))
-        ),
+        lineage=_leaf_lineage(tuple(sorted(rows, key=_row_month_rank)))
+        if _monthly_scope
+        else tuple(row.input_id for row in sorted(rows, key=_row_month_rank)),
     )
 
 
@@ -233,26 +267,14 @@ def scope_trade_sum(
     first = rows[0]
     first_fields = _attributes(first)
     for row in rows:
-        row_fields = _attributes(row)
-        for name in (*COMPATIBILITY, "source_id", "source_version", "role"):
-            if name == "product_scope":
-                continue
-            value = row_fields[name]
-            if value != first_fields[name] or (
-                isinstance(value, str) and value in UNKNOWN
-            ):
-                raise ValueError("scope_compatibility")
+        _require_sum_fields(
+            row, first_fields, skip="product_scope", reason="scope_compatibility"
+        )
         if row.value is None or not row.lineage:
             raise ValueError("scope_coverage")
     # _number preserves exact native unit/scale; no conversion or rounding occurs.
     total = sum((_number(r.value) for r in rows if r.value is not None), Fraction())
-    lineage = tuple(
-        leaf_id
-        for row in sorted(rows, key=lambda r: r.input_id)
-        for leaf_id in (
-            row.lineage if row.figure_kind == "calculated" else (row.input_id,)
-        )
-    )
+    lineage = _leaf_lineage(tuple(sorted(rows, key=lambda r: r.input_id)))
     if len(set(lineage)) != len(lineage):
         raise ValueError("scope_coverage")
     return replace(
@@ -422,6 +444,34 @@ def comparison_figures(
     return figures
 
 
+def _monthly_scope_sum(
+    selected: tuple[TradeFigure, ...],
+    *,
+    output_id: str,
+    scope: str,
+    chapters: Mapping[str, str],
+) -> TradeFigure:
+    months: dict[str, list[TradeFigure]] = {}
+    if len({r.input_id for r in selected}) != len(selected):
+        raise ValueError("scope_coverage")
+    if len({(r.product_scope, r.periods) for r in selected}) != len(selected):
+        raise ValueError("scope_coverage")
+    for row in sorted(selected, key=_row_month_rank):
+        if row.product_scope in UNKNOWN:
+            raise ValueError("scope_compatibility")
+        months.setdefault(row.periods[0], []).append(row)
+    monthly = tuple(
+        scope_trade_sum(
+            tuple(leaves),
+            output_id=output_id + ":" + period,
+            scope=scope,
+            chapters=chapters,
+        )
+        for period, leaves in months.items()
+    )
+    return annual_trade_sum(monthly, output_id=output_id, _monthly_scope=True)
+
+
 def _scope_figures(
     native: tuple[TradeFigure, ...],
     figures: tuple[TradeFigure, ...],
@@ -437,6 +487,7 @@ def _scope_figures(
     output = []
     gap_reasons: dict[str, ScopeGap] = {}
     for key, leaves in groups.items():
+        monthly_only = all(r.periods != (str(r.year),) for r in leaves)
         codes = {r.product_scope: chapters[r.input_id] for r in leaves}
         for scope in sorted({"TOTAL", *codes.values()}):
             selected_codes = {
@@ -456,7 +507,27 @@ def _scope_figures(
                 "scope:" + scope + ":" + ":".join(sorted(r.input_id for r in selected))
             )
             gap_reason: ScopeGap = "incomplete_calendar"
-            if (
+            if monthly_only:
+                try:
+                    aggregate = _monthly_scope_sum(
+                        selected, output_id=identifier, scope=scope, chapters=chapters
+                    )
+                    if set(aggregate.lineage) == {r.input_id for r in selected}:
+                        # Preserve the established leaf-first order where every
+                        # native line already had a complete calendar.
+                        if len(annual) == len(selected_codes):
+                            aggregate = replace(
+                                aggregate,
+                                lineage=_leaf_lineage(
+                                    tuple(sorted(annual, key=lambda r: r.input_id))
+                                ),
+                            )
+                        output.append(aggregate)
+                        continue
+                except ValueError as error:
+                    if str(error) != "annual_coverage":
+                        gap_reason = "scope_compatibility"
+            elif (
                 len(annual) == len(selected_codes)
                 and {r.product_scope for r in annual} == selected_codes
             ):

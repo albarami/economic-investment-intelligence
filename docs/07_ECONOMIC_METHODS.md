@@ -3614,9 +3614,19 @@ gap only when partner, flow, year, periods, classification, revision, product
 scope, coverage, currency, unit, scale and valuation are compatible and known.
 It retains both inputs; missing sides or values produce no numeric gap. Unknown
 causes remain explicit. No currency conversion, CIF/FOB equation, concordance,
-imputation or source blend occurs. Annual sums require one native product scope
-and all calendar months from one source/version/role, without duplicate cells;
-the result is calculated, never published.
+imputation or source blend occurs. Within one source/version/role, an unstated
+valuation basis or HS revision may be summed only when its exact UNKNOWN string
+is identical on every row; the result retains that string, which still prevents
+a cross-source gap. Other unknown fields still refuse. Annual sums require all
+calendar months without duplicate cells. For an entirely monthly leaf group,
+TOTAL and chapter scopes sum the published leaves within each month, then sum
+the twelve monthly scopes into the year. A missing tariff-line row contributes
+nothing to that month's published row set; no cell is filled or set to zero.
+A scope missing every leaf in any month withholds its annual figure with
+`incomplete_calendar`. Groups containing a native annual leaf keep the existing
+path. Annual scope lineage resolves every selected leaf exactly once; the
+result is calculated, never published ([decision 0163](decisions/0163-same-source-unstated-fields-and-month-first-scope-sums.md)
+items 1 to 3).
 
 This primitive does not establish a verified live country/coverage mapping.
 Selected native readers reuse portal contracts, Comtrade assemble and BACI's
