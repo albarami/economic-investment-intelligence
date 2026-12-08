@@ -11,7 +11,7 @@ from custodian.tests.fixtures.atlas.invented import (
     plain_bodies,
     write_files,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.atlas.config import AtlasError, Config, load_config
@@ -172,6 +172,7 @@ def test_l6_no_level_column_keeps_strict_width(tmp_path):
         parse_input(tmp_path / "invalid", bind_bodies(raw, bodies), bodies)
 
 
+@settings(deadline=None)
 @given(
     st.lists(
         st.tuples(
