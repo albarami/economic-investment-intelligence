@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Literal, TypedDict, cast
 
 from eii_custodian.publicdata.additions.common import (
     ADDITION_FAMILIES as _ADDITION_FAMILIES,
@@ -32,6 +32,7 @@ from eii_custodian.publicdata.benchmarks.fetch import (
 )
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.certificate_pins import Pin
+from eii_custodian.publicdata.fetch.checks import PUBLISHER_WITHDRAWN_KEYS
 from eii_custodian.publicdata.fetch.fingerprint import CodeRoots
 from eii_custodian.publicdata.fetch.kinds import (
     TERMS_HOST_UNLISTED,
@@ -69,6 +70,7 @@ from eii_custodian.publicdata.fetch.report import (
     local_file_statuses,
     pass_line,
     publisher_hidden_line,
+    publisher_withdrawn_line,
     skip_line,
     terms_attempt_record,
     terms_changed_line,
@@ -199,10 +201,12 @@ class _PublisherRowsHidden:
     observed_utc: str
 
 
-def _hold_publisher_hidden(
-    entry: Entry, cache: Path, hidden: _PublisherRowsHidden, lines: list[str]
-) -> FetchFailure | None:
-    """Verify the explicit historical selection through the existing readers."""
+def _held_selection(
+    entry: Entry,
+    cache: Path,
+    reason: Literal["publisher_rows_hidden", "publisher_withdrawn"],
+) -> tuple[str, dict[str, object], str] | FetchFailure:
+    """Verify a historical selection once for both closed publisher routes."""
     from ..series.parse import selected_body
     from .snapshots import checked_times, reviewed_selections, utc
 
@@ -210,7 +214,7 @@ def _hold_publisher_hidden(
         identity = reviewed_selections(cache).get(entry.key)
         if identity is None:
             return FetchFailure(
-                1, entry.source_id, entry.url, "publisher_rows_hidden_unpinned", "", ""
+                1, entry.source_id, entry.url, f"{reason}_unpinned", "", ""
             )
         _body, receipt = selected_body(cache, entry, identity)
         retrieved = str(receipt["retrieved_utc"])
@@ -221,10 +225,22 @@ def _hold_publisher_hidden(
             1,
             entry.source_id,
             entry.url,
-            "publisher_rows_hidden_snapshot_refused",
+            f"{reason}_snapshot_refused",
             "verified selected snapshot",
             "snapshot_missing" if isinstance(exc, OSError) else str(exc),
         )
+    return identity, receipt, last_checked
+
+
+def _hold_publisher_hidden(
+    entry: Entry, cache: Path, hidden: _PublisherRowsHidden, lines: list[str]
+) -> FetchFailure | None:
+    """Verify the explicit historical selection through the existing readers."""
+    selected = _held_selection(entry, cache, "publisher_rows_hidden")
+    if isinstance(selected, FetchFailure):
+        return selected
+    identity, receipt, last_checked = selected
+    retrieved = str(receipt["retrieved_utc"])
     lines.extend(
         (
             held_line(entry.key, identity, entry.fetch_host),
@@ -235,6 +251,84 @@ def _hold_publisher_hidden(
                 entry.key,
                 "held_hidden",
                 "publisher_rows_hidden",
+                registry_keys=frozenset({entry.key}),
+            ),
+        )
+    )
+    return None
+
+
+@dataclass(frozen=True)
+class _PublisherWithdrawn:
+    """A registered file's withdrawal, without a new body or receipt."""
+
+    observed_utc: str
+
+
+def _withdrawn_review_pin(entry: Entry) -> str:
+    """Read the boundary review's closed shape without interpreting geometry."""
+    from ..building_inputs import OUTSIDE_REVIEW_KEYS
+    from ..heights.model import unique_json
+
+    filename, field = PUBLISHER_WITHDRAWN_KEYS[entry.key]
+    document = unique_json((_review_dir() / filename).read_bytes(), "withdrawn_review")
+    listed = document.get("outside_part_sha256") if isinstance(document, dict) else None
+    if (
+        not isinstance(document, dict)
+        or set(document) != OUTSIDE_REVIEW_KEYS
+        or type(document["version"]) is not int
+        or document["version"] != 1
+        or not isinstance(document[field], str)
+        or re.fullmatch(r"[a-f0-9]{64}", document[field]) is None
+        or not isinstance(listed, list)
+        or not all(isinstance(item, str) for item in listed)
+        or len(set(listed)) != len(listed)
+    ):
+        raise ValueError("withdrawn_review")
+    return str(document[field])
+
+
+def _hold_publisher_withdrawn(
+    entry: Entry, cache: Path, withdrawn: _PublisherWithdrawn, lines: list[str]
+) -> FetchFailure | None:
+    """Hold only the explicit verified selection equal to the tracked review pin."""
+    selected = _held_selection(entry, cache, "publisher_withdrawn")
+    if isinstance(selected, FetchFailure):
+        return selected
+    identity, receipt, last_checked = selected
+    retrieved = str(receipt["retrieved_utc"])
+    try:
+        pin = _withdrawn_review_pin(entry)
+    except (OSError, ValueError):
+        return FetchFailure(
+            1,
+            entry.source_id,
+            entry.url,
+            "publisher_withdrawn_review_refused",
+            "valid tracked review",
+            "refused",
+        )
+    if receipt["sha256"] != pin:
+        return FetchFailure(
+            1,
+            entry.source_id,
+            entry.url,
+            "publisher_withdrawn_pin_mismatch",
+            "review-pinned body",
+            "different body",
+        )
+    lines.extend(
+        (
+            held_line(
+                entry.key, identity, entry.fetch_host, reason="publisher_withdrawn"
+            ),
+            publisher_withdrawn_line(
+                entry.key, withdrawn.observed_utc, retrieved, last_checked, identity
+            ),
+            evidence_line(
+                entry.key,
+                "held_withdrawn",
+                "publisher_withdrawn",
                 registry_keys=frozenset({entry.key}),
             ),
         )
@@ -381,6 +475,8 @@ def fetch_entry(
     if isinstance(fetched, _PublisherRowsHidden):
         # Held lines are dropped on purpose; run_build passes its own lines.
         return _hold_publisher_hidden(entry, cache, fetched, [])
+    if isinstance(fetched, _PublisherWithdrawn):
+        return _hold_publisher_withdrawn(entry, cache, fetched, [])
     return failure
 
 
@@ -393,7 +489,9 @@ def _fetch_row(
     token: str = "",
     registry_entries: tuple[Entry, ...] | None = None,
     large_stream: StreamTransport | None = None,
-) -> tuple[_Fetched | _PublisherRowsHidden | None, FetchFailure | None]:
+) -> tuple[
+    _Fetched | _PublisherRowsHidden | _PublisherWithdrawn | None, FetchFailure | None
+]:
     """Fetch one row and return the receipt values this run wrote."""
     if entry.url and not approve(entry.url).ok:
         return None, FetchFailure(
@@ -460,6 +558,12 @@ def _fetch_row(
             1, entry.source_id, entry.url, "write_failed", "stored file", "write failed"
         )
     if prepared.failure is not None:
+        if (
+            prepared.failure.check == "http_status"
+            and prepared.failure.observed == "404"
+            and entry.key in PUBLISHER_WITHDRAWN_KEYS
+        ):
+            return _PublisherWithdrawn(clock()), None
         return None, FetchFailure(
             prepared.failure.code,
             entry.source_id,
@@ -1485,7 +1589,7 @@ def run_build(
                     fail_line(entry.key, "", str(exc), "reviewed byte span", "NO_DATA")
                 )
                 break
-        fetched: _Fetched | _PublisherRowsHidden | None
+        fetched: _Fetched | _PublisherRowsHidden | _PublisherWithdrawn | None
         try:
             reused = _run.reuse(entry, lines) if _run is not None else None
         except OSError:
@@ -1509,8 +1613,12 @@ def run_build(
                 registry_entries=tuple(entries),
                 **_stream_options(large_stream),
             )
-            if isinstance(fetched, _PublisherRowsHidden):
-                result = _hold_publisher_hidden(entry, cache, fetched, lines)
+            if isinstance(fetched, (_PublisherRowsHidden, _PublisherWithdrawn)):
+                result = (
+                    _hold_publisher_hidden(entry, cache, fetched, lines)
+                    if isinstance(fetched, _PublisherRowsHidden)
+                    else _hold_publisher_withdrawn(entry, cache, fetched, lines)
+                )
                 _report_fetch_attempt(
                     entry, result, pass_number, observed, retries, lines
                 )
