@@ -60,6 +60,7 @@ the publisher checksum. The observed SHA-256 must match the held-copy identity.
 ZIP local-file, empty-archive and spanned signatures refuse before CSV parsing,
 regardless of name or media type. Every row is validated before selection;
 per-file, per-grain union and total row bounds are checked.
+The exact duplicate trade-key check uses temporary disk-backed bucket files, removed on success and on refusal.
 
 Completion is published last in the caller's uncommitted `atlas_complexity`
 cache. Each file is published as `<observed SHA-256>.csv`; the `files` manifest

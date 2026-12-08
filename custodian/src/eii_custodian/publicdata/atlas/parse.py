@@ -6,7 +6,9 @@ import csv
 import hashlib
 import json
 import re
+import tempfile
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TextIO
 
@@ -314,6 +316,102 @@ def _select_row(
     return True
 
 
+_BUCKET_RECORDS = 1 << 18  # target records per bucket, not a byte bound
+_BUCKET_BUFFER_BYTES = 1 << 16
+
+
+class _TradeKeys:
+    """Exact mixed-radix keys; buffers and one sorted bucket replace the set."""
+
+    def __init__(
+        self,
+        directory: Path,
+        countries: set[str],
+        products: set[str],
+        grain: str,
+        upper_rows: int,
+    ) -> None:
+        self.directory = directory
+        country = {code: index for index, code in enumerate(sorted(countries))}
+        product = {code: index for index, code in enumerate(sorted(products))}
+        self.components = (
+            (country, product)
+            if grain == "country_product_year"
+            else (country, country, product)
+        )
+        radix = 10000  # all four-digit years, including excluded years
+        for codes in self.components:
+            radix *= len(codes)
+        self.width = max(1, ((radix - 1).bit_length() + 7) // 8)  # bytes/key
+        self.count = max(1, (upper_rows + _BUCKET_RECORDS - 1) // _BUCKET_RECORDS)
+        self.buffers = [bytearray() for _ in range(self.count)]
+
+    def add(self, key: tuple[str, ...], row_index: int) -> None:
+        packed = int(key[0])
+        for code, codes in zip(key[1:], self.components, strict=True):
+            packed = packed * len(codes) + codes[code]
+        encoded = packed.to_bytes(self.width, "big")
+        bucket = (
+            int.from_bytes(hashlib.blake2b(encoded, digest_size=8).digest())
+            % self.count
+        )
+        buffer = self.buffers[bucket]
+        record = encoded + row_index.to_bytes(8, "big")
+        if len(buffer) + len(record) > _BUCKET_BUFFER_BYTES:
+            self._flush(bucket)
+        buffer.extend(record)
+
+    def _flush(self, bucket: int) -> None:
+        buffer = self.buffers[bucket]
+        if buffer:
+            # Open one append handle at a time, even when there are >256 buckets.
+            with (self.directory / str(bucket)).open("ab") as target:
+                target.write(buffer)
+            buffer.clear()
+
+    def check(self) -> None:
+        record_bytes = self.width + 8
+        for bucket in range(self.count):
+            self._flush(bucket)
+        for path in sorted(self.directory.iterdir()):
+            with path.open("rb") as source:
+                records = list(iter(lambda: source.read(record_bytes), b""))
+            records.sort()
+            previous = None
+            for record in records:
+                key = record[: self.width]
+                if key == previous:
+                    raise AtlasError("duplicate_trade_key") from None
+                previous = key
+            del records  # release this bucket before reading the next one
+
+
+@contextmanager
+def _trade_key_files(
+    output: Path,
+    countries: set[str],
+    products: set[str],
+    grain: str,
+    upper_rows: int,
+) -> Iterator[_TradeKeys]:
+    with tempfile.TemporaryDirectory(prefix=".trade-keys-", dir=output) as temporary:
+        keys = _TradeKeys(Path(temporary), countries, products, grain, upper_rows)
+        try:
+            yield keys
+        except (
+            AtlasError,
+            UnicodeError,
+            csv.Error,
+            EOFError,
+            RuntimeError,
+            NotImplementedError,
+        ):
+            # A repeated key precedes any later row or per-file refusal.
+            keys.check()
+            raise
+        keys.check()
+
+
 def _parse_grain(
     paths: dict[str, Path], config: Config, grain: str, output: Path
 ) -> dict[str, object]:
@@ -343,18 +441,21 @@ def _parse_grain(
     require(config.qatar_key in countries, "qatar_key")
     data_files = tuple(d for d in config.downloads if d.kind == grain)
     raw = selected = written = 0
-    seen: set[tuple[str, ...]] = set()
     by_year: dict[int, dict[str, object]] = {}
     excluded_years: dict[int, int] = {}
     data_table = GRAIN_TABLES[grain]
-    with (output / f"{data_table}.jsonl").open("w", encoding="utf-8") as target:
+    with (
+        (output / f"{data_table}.jsonl").open("w", encoding="utf-8") as target,
+        _trade_key_files(
+            output, countries, products, grain, config.grain_rows[grain][1]
+        ) as trade_keys,
+    ):
         for data_member in data_files:
             file_raw = 0
             for row in _rows(paths[data_member.name], data_member, config):
                 year, disposition = _year(row["year"], config)
                 trade_key = _trade_key(row, config, grain, countries, products)
-                require(trade_key not in seen, "duplicate_trade_key")
-                seen.add(trade_key)
+                trade_keys.add(trade_key, raw)
                 values = [
                     (measure, *_measure(row[measure.name], measure))
                     for measure in measures
