@@ -75,7 +75,7 @@ FIELD_MAPPING = {
         "bbox": ("PUB-73", "places_qa"),
         "addresses": ("PUB-73", "places_qa"),
     },
-    "est_census": {"census_2020": ("pub_census_national", "value")},
+    "est_census": {"value": ("pub_census_national", "value")},
 }
 
 Input = tuple[Entry, Any, Mapping[str, Any]]

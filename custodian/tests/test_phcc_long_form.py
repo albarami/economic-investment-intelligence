@@ -47,6 +47,9 @@ PHCC_BASE_FIXTURE_SHA256 = (
 COMP_BASE_FIXTURE_SHA256 = (
     "4aaf7cad05987ea6c33575e85a324ea86c32d868c25c291b76319a4b6586d1e8"
 )
+EST_CENSUS_BASE_FIXTURE_SHA256 = (
+    "308e3a7e53ee88ce1260c378421d574ed27914e5ae7fff5e3f9e0cb194019b0f"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -59,6 +62,7 @@ BASE_CROSSWALK_SHA256 = (
 BASE_SPLITS_SHA256 = "7edb10c10e9fe8569ce219276fee0b3479eee1d6305dd01888f3ee2e32b001f8"
 PHCC = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 COMP = "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
+EST_CENSUS = "est_census"
 PHCC_COLUMNS = (
     ("year", "string"),
     ("region", "string"),
@@ -155,6 +159,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     for key, fixture, fixture_sha256 in (
         (PHCC, "visits_phcc_row_before_long_form.yaml", PHCC_BASE_FIXTURE_SHA256),
         (COMP, "comp_nat_act_row_before_activity_code.yaml", COMP_BASE_FIXTURE_SHA256),
+        (
+            EST_CENSUS,
+            "est_census_row_before_long_form.yaml",
+            EST_CENSUS_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -181,6 +190,10 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             }
             del row["basis_note"]
         elif row["key"] == COMP:
+            assert set(row) == set(before) | {"basis_note"}
+            row = {**row, "columns": before["columns"]}
+            del row["basis_note"]
+        elif row["key"] == EST_CENSUS:
             assert set(row) == set(before) | {"basis_note"}
             row = {**row, "columns": before["columns"]}
             del row["basis_note"]
