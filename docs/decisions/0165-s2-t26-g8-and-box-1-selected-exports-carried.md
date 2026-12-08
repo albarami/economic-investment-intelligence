@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put wording B of point 8 and the six points to him; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition: neither S2 box is ticked before S7-T25 and S3-T06 hold their carried criteria on the merged head and the lead confirms it in writing (lead ruling L-4357) |
+| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put wording B of point 8 and the six points to him; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition (point 10): S2-T26 box 1 is not ticked before S7-T25 and S3-T06 hold their carried criteria on the merged head and the lead confirms it in writing, and decision 0166 item 7 binds the same condition on S2-T29 box 19 (lead ruling L-4357) |
 | Date | 2026-12-09 |
 | Owner | The owner |
 | Amends | Decision 0159 item 2, the World Development Indicators part of S2-T26's third box only; [TASKS.md](../../TASKS.md): S2-T26 (one line after decision 0159's moved-part line; the words of every box kept), S3-T06 (one pre-use condition line and one new box) and S7-T25 (one new box); document 12 TST-165, TST-168 and TST-280, for slice S2 and the identities of points 7 and 8 only, with no line of document 12 edited |
@@ -157,9 +157,9 @@ Each line below is byte for byte, with its link read from the repository root (`
    "- Pre-use boundary ([decision 0165](0165-s2-t26-g8-and-box-1-selected-exports-carried.md) item 2): [ ] while gap G8 of the World Development Indicators is open, no WDI figure is bound to a typed fact and no `pub_wdi_benchmark` row is released; the WDI mappings stay inactive, the registry row keeps `benchmark_metadata_unconfirmed` and `benchmarks.yaml` `wb_wdi` stays `confirmed: false`."
 3. S7-T25 gains the box of point 8, wiring item 1, immediately after the box of decision 0166 item 3, which itself sits immediately after S7-T25's box "Moved from S2-T26 by decision 0159 item 3".
 
-## 10. Condition before either S2 box is ticked
+## 10. The owner's condition before S2-T26 box 1 is ticked
 
-Neither S2-T26's first box nor its third box is ticked on this record until the lines of point 9 are on the merged head and the lead confirms in writing, on that head, that S7-T25 and S3-T06 each hold their carried criterion (the owner's condition of 2026-12-09 01:12). The gate record lists every moved identity as moved and never as met.
+The owner's word of 2026-12-09 01:12 is conditional, and the condition names two boxes: S2-T26 box 1 and S2-T29 box 19. For S2-T26 box 1, the box is not ticked on this record until two things hold. First, the lines of point 9 are on the merged head. Second, the lead confirms in writing, on that head, that S7-T25 and S3-T06 each hold their carried criterion of point 8. Decision 0166 item 7 binds the same condition on S2-T29 box 19. S2-T26's third box keeps its own rule: its World Development Indicators part is recorded as moved, not proved (point 1), and is never ticked on this record. The gate record lists every moved identity as moved and never as met.
 
 ## Sources
 

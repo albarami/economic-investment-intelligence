@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put this carry to him with its value deferred; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition: S2-T29's box is not ticked on this record before S7-T25 holds the box of item 3 on the merged head and the lead confirms it in writing (lead ruling L-4357). Prepared as the documents-only carry record proposed in lead ruling L-4176 item 2; item 1 takes effect after the independent check of item 5 |
+| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put this carry to him with its value deferred; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition (item 7): S2-T29 box 19 is not ticked on this record before S7-T25 holds the box of item 3 on the merged head and the lead confirms it in writing (lead ruling L-4357). Prepared as the documents-only carry record proposed in lead ruling L-4176 item 2; item 1 takes effect after the independent check of item 5 |
 | Date | 2026-12-09 |
 | Owner | The owner |
 | Amends | [TASKS.md](../../TASKS.md): S2-T29 (one line after the decision 0064 item 28 amendment line; the words of every box kept) and S7-T25 (one new box after the box "Moved from S2-T26 by decision 0159 item 3"); document 12 TST-168, for slice S2 and one identity only, with no line of document 12 edited (item 6) |
@@ -96,6 +96,7 @@ so their dated skips do not stand in S2 under the box; the attempt is owed at S7
 6. **How the slice S2 gate counts the move.** TST-168 counts at slice S2 the carries of decision 0098 and those that
    later records add, as decision 0159 item 6 did for its one identity. This record amends that counting for slice S2
    and exactly one identity: the IMF WEO and ILOSTAT parts of S2-T29's decision 0064 item 28 box.
+7. **The owner's condition before S2-T29 box 19 is ticked.** The owner's word of 2026-12-09 01:12 is conditional, and the condition names S2-T29 box 19 and S2-T26 box 1. S2-T29 box 19, the decision 0064 item 28 box, is not ticked on this record until two things hold. First, the lines of items 3 and 4 are on the merged head. Second, the lead confirms in writing, on that head, that S7-T25 holds the box of item 3. Decision 0165 point 10 binds the same condition on S2-T26 box 1. Even then, box 19 is ticked only when the parts of item 2(c) are met and items 2(a) and 2(b) are recorded.
 
 ## What does not change
 
