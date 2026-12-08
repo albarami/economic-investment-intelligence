@@ -328,6 +328,13 @@ def test_scope_compatibility(field, case):
             else "invented-other"
         )
         changed = (replace(rows[0], **{field: value}), *rows[1:])
+    if case == "unknown" and field in {"hs_revision", "valuation_basis"}:
+        result = scope_trade_sum(
+            changed, output_id="invented-total", scope="TOTAL", chapters=chapters
+        )
+        assert result.value == "0.7"
+        assert getattr(result, field) == "unknown"
+        return
     with pytest.raises(ValueError, match=r"\Ascope_compatibility\Z"):
         scope_trade_sum(
             changed, output_id="invented-total", scope="TOTAL", chapters=chapters
@@ -409,13 +416,23 @@ def test_monthly_leaf_then_scope(case):
     totals = [r for r in result if r.product_scope == "TOTAL"]
     assert len(totals) == 1
     total = totals[0]
-    if case == "complete":
+    if case in {"complete", "unknown"}:
         assert total.value == "8.4"
         assert total.periods == ("2020",)
         assert set(total.lineage) == {r.input_id for r in rows}
         assert len(total.lineage) == len(rows)
-    else:
-        assert total.value is None
+    if case == "incomplete":
+        from fractions import Fraction
+
+        assert total.value is not None
+        assert Fraction(total.value) == sum(
+            (Fraction(r.value) for r in rows), Fraction()
+        )
+        assert total.periods == ("2020",)
+        assert set(total.lineage) == {r.input_id for r in rows}
+        assert len(total.lineage) == len(rows)
+        chapter = next(r for r in result if r.product_scope == "02")
+        assert chapter.value is None
         pairs = all_pairs(
             result,
             (("invented-source", "reporter"), ("invented-other", "mirror")),
@@ -424,7 +441,29 @@ def test_monthly_leaf_then_scope(case):
             ("import",),
             ("TOTAL", "02"),
         )
-        assert all("incomplete_calendar" in p.mismatch_codes for p in pairs)
+        assert "incomplete_calendar" not in pairs[0].mismatch_codes
+        assert "missing_side" in pairs[0].mismatch_codes
+        assert "incomplete_calendar" in pairs[1].mismatch_codes
+    elif case == "unknown":
+        assert total.hs_revision == "unknown"
+        pairs = all_pairs(
+            (
+                *result,
+                replace(
+                    total,
+                    input_id="invented-other-total",
+                    source_id="invented-other",
+                    role="mirror",
+                ),
+            ),
+            (("invented-source", "reporter"), ("invented-other", "mirror")),
+            ("invented-partner",),
+            (2020,),
+            ("import",),
+            ("TOTAL",),
+        )
+        assert "hs_revision" in pairs[0].mismatch_codes
+        assert pairs[0].gap is None
 
 
 def test_scope_permutation_property():
