@@ -60,6 +60,7 @@ the publisher checksum. The observed SHA-256 must match the held-copy identity.
 ZIP local-file, empty-archive and spanned signatures refuse before CSV parsing,
 regardless of name or media type. Every row is validated before selection;
 per-file, per-grain union and total row bounds are checked.
+The exact duplicate trade-key check uses temporary disk-backed bucket files, removed on success and on refusal.
 
 Completion is published last in the caller's uncommitted `atlas_complexity`
 cache. Each file is published as `<observed SHA-256>.csv`; the `files` manifest
@@ -88,7 +89,8 @@ manifest, table or selection and confirms no parser mapping or release coverage.
 Each download binds an exact ordered header to closed schema targets through
 `columns`; every other header name is explicitly listed in `withheld` (absent
 means empty), with no overlap, duplicate or unnamed column. The parser checks
-the full row width and emits bound columns only. A required `hs_revision` comes
+the full row width and emits bound columns only. The configured withheld
+`level_column` is read only to check product levels and never emitted. A required `hs_revision` comes
 from the configuration when no column binds it; a bound revision retains its
 existing row check. Country keys use the same representation in dictionary and
 grain bindings, and measures bind only when configured with their unit and

@@ -170,6 +170,7 @@ class Download:
     columns: dict[str, str]
     header: tuple[str, ...]
     withheld: tuple[str, ...] = ()
+    level_column: str = ""
 
     @classmethod
     def load(
@@ -189,7 +190,7 @@ class Download:
                 "row_bound_origin",
             )
         if isinstance(value, dict):
-            value = {"withheld": [], **value}
+            value = {"withheld": [], "level_column": "", **value}
         row = mapping(value, {field.name for field in fields(cls)})
         name, kind = text(row["name"]), text(row["kind"])
         require(re.fullmatch(r"[A-Za-z0-9_-]+\.csv", name) is not None, "member_name")
@@ -210,6 +211,12 @@ class Download:
         size = integer(row["bytes"])  # publisher bytes, never a row count
         require(size > 0, "configuration_count")
         columns, header = _columns(row, kind, measures, confirmed)
+        level_column = text(row["level_column"], empty=True)
+        require(
+            not level_column
+            or (kind == "product" and level_column in strings(row["withheld"])),
+            "member_schema",
+        )
         return cls(
             name,
             kind,
@@ -223,6 +230,7 @@ class Download:
             columns,
             header,
             strings(row["withheld"]),
+            level_column,
         )
 
 
