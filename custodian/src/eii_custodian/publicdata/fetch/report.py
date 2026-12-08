@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -14,7 +14,9 @@ LocalFileStatus = Literal["present", "absent", "invalid"]
 
 _SOURCE_KEY = re.compile(r"^[a-z][a-z0-9_.-]*(?:/[a-z][a-z0-9_.-]*)*$")
 _BARE_DIGITS = re.compile(r"(?<![0-9])(?:[0-9]{8}|[0-9]{11})(?![0-9])")
-_EVIDENCE_STATES = frozenset({"retained", "missing_evidence", "failed", "unattempted"})
+_EVIDENCE_STATES = frozenset(
+    {"retained", "missing_evidence", "failed", "unattempted", "held_hidden"}
+)
 _EVIDENCE_REASONS = frozenset(
     {
         "",
@@ -22,6 +24,7 @@ _EVIDENCE_REASONS = frozenset(
         "publication_failed",
         "not_attempted_after_fail_fast",
         "snapshot_selection_missing",
+        "publisher_rows_hidden",
     }
 )
 
@@ -95,6 +98,64 @@ def skip_line(key: str, reason: str, *, capture_route: str | None = None) -> str
 def pass_line(key: str, digest: str, host: str) -> str:
     """Return the pass line for one stored file."""
     return f"PASS {key} sha256={digest} host={host}"
+
+
+def held_line(key: str, digest: str, host: str) -> str:
+    """A verified historical selection is never a fresh PASS."""
+    return f"HELD {key} sha256={digest} host={host} reason=publisher_rows_hidden"
+
+
+def publisher_hidden_line(
+    key: str, observed: str, retrieved: str, last_checked: str, kept: str
+) -> str:
+    """Keep the live observation, original retrieval and check dates separate."""
+    return (
+        f"COVERAGE {key} publisher_rows_hidden observed={observed} "
+        f"retrieved={retrieved} last_checked={last_checked} kept={kept}"
+    )
+
+
+def selected_result(
+    lines: Sequence[str], key: str
+) -> tuple[str, dict[str, str] | None]:
+    """Require one fetch result; a closed historical result needs dated coverage."""
+    from .checks import PUBLISHER_HIDDEN_KEYS
+    from .snapshots import utc
+
+    passed = [line for line in lines if line.startswith(f"PASS {key} sha256=")]
+    held = [line for line in lines if line.startswith(f"HELD {key} ")]
+    coverage = [
+        line
+        for line in lines
+        if line.startswith(f"COVERAGE {key} publisher_rows_hidden ")
+    ]
+    if len(passed) + len(held) != 1:
+        raise ValueError("selected receipt missing")
+    if not held:
+        if coverage:
+            raise ValueError("selected receipt missing")
+        return passed[0].split("sha256=", 1)[1].split(" ", 1)[0], None
+    if key not in PUBLISHER_HIDDEN_KEYS or len(coverage) != 1:
+        raise ValueError("selected receipt missing")
+    match = re.fullmatch(
+        rf"HELD {re.escape(key)} sha256=([a-f0-9]{{64}}) host=[a-z0-9.-]+ reason=publisher_rows_hidden",
+        held[0],
+    )
+    dates = re.fullmatch(
+        rf"COVERAGE {re.escape(key)} publisher_rows_hidden observed=(\S+) retrieved=(\S+) last_checked=(\S+) kept=([a-f0-9]{{64}})",
+        coverage[0],
+    )
+    if match is None or dates is None or match[1] != dates[4]:
+        raise ValueError("selected receipt missing")
+    for stamp in dates.groups()[:3]:
+        utc(stamp)
+    return match[1], dict(
+        zip(
+            ("observed", "retrieved", "last_checked", "kept"),
+            dates.groups(),
+            strict=True,
+        )
+    )
 
 
 def fail_line(key: str, url: str, check: str, expected: str, observed: str) -> str:

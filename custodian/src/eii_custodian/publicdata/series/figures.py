@@ -29,6 +29,7 @@ from eii_core.calc.public_series import (
     unit_value,
 )
 from eii_core.calc.sector_economics import Component, sector_norms
+from eii_custodian.publicdata.fetch.checks import PUBLISHER_HIDDEN_KEYS
 from eii_custodian.publicdata.fetch.private_use import released_licence_id
 from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.frame.crosswalk import (
@@ -856,6 +857,35 @@ def _clear_outputs(cache: Path) -> None:
         (cache / "figures" / f"{figure}.json").unlink(missing_ok=True)
 
 
+def _historical_coverage(
+    cache: Path,
+    entry: Entry,
+    selected: str,
+    receipt: Mapping[str, object],
+    lines: Sequence[str],
+) -> dict[str, str] | None:
+    """Bind the historical label to the pinned receipt, including on assembly."""
+    from eii_custodian.publicdata.fetch.report import selected_result
+    from eii_custodian.publicdata.fetch.snapshots import reviewed_selections
+
+    if not any(
+        line.startswith(
+            (f"HELD {entry.key} ", f"COVERAGE {entry.key} publisher_rows_hidden ")
+        )
+        for line in lines
+    ):
+        return None
+    digest, record = selected_result(lines, entry.key)
+    if (
+        record is None
+        or digest != selected
+        or reviewed_selections(cache).get(entry.key) != selected
+        or record["retrieved"] != receipt["retrieved_utc"]
+    ):
+        raise ValueError("selected receipt mismatch")
+    return record
+
+
 def build_series(
     cache: Path,
     entries: Sequence[Entry],
@@ -866,6 +896,7 @@ def build_series(
     basket_review: Path | None = None,
     municipalities: Sequence[Municipality] = (),
     supporting_selected: Mapping[str, str] | None = None,
+    build_lines: Sequence[str] | None = None,
 ) -> dict[str, object]:
     """Build selected versions only, clearing prior owned outputs before any refusal."""
     from eii_custodian.publicdata.stage import run_stage
@@ -886,10 +917,23 @@ def build_series(
     table_sources: dict[str, list[str]] = {}
     row_sources: dict[str, list[str]] = {}
     coverage: dict[str, object] = {}
+    if (
+        build_lines is None
+        and any(entry.key in PUBLISHER_HIDDEN_KEYS for entry in by_source.values())
+        and (cache / "build-log.json").is_file()
+    ):
+        build_lines = json.loads((cache / "build-log.json").read_bytes()).get(
+            "lines", []
+        )
     basket_checked = False
     countries = country_crosswalk()
     for source, digest in selected.items():
         rows, receipts[source] = selected_source(cache, by_source[source], digest)
+        historical = _historical_coverage(
+            cache, by_source[source], digest, receipts[source], build_lines or ()
+        )
+        if historical is not None:
+            coverage[source + ".publisher_rows_hidden"] = historical
         data[source] = confirmed_rows(by_source[source], rows)
         gaps = mapping_gaps(source)
         if gaps:
@@ -1132,6 +1176,7 @@ def finish_build(
 ) -> FetchFailure | None:
     """One fetch/build call; take the exact hashes returned by this run's fetches."""
     from eii_custodian.publicdata.fetch.build import FetchFailure
+    from eii_custodian.publicdata.fetch.report import selected_result
 
     owned = [entry for entry in entries if entry.source_id in FIELD_MAP]
     if not owned:
@@ -1139,18 +1184,14 @@ def finish_build(
     _clear_outputs(cache)
     selected = {}
     for entry in owned:
-        prefix = "PASS " + entry.key + " sha256="
-        matches = [
-            line[len(prefix) :].split(" ", 1)[0]
-            for line in lines
-            if line.startswith(prefix)
-        ]
-        if len(matches) != 1:
+        try:
+            digest, _historical = selected_result(lines, entry.key)
+        except ValueError:
             lines.append("FAIL " + entry.key + " selected receipt missing")
             return FetchFailure(
                 1, entry.key, "", "selected_receipt", "one selected hash", "missing"
             )
-        selected[entry.source_id] = matches[0]
+        selected[entry.source_id] = digest
     licence = sorted(
         entry.source_id for entry in owned if entry.source_id.startswith("lic_")
     )
@@ -1197,6 +1238,7 @@ def finish_build(
             selected,
             municipalities=municipalities,
             supporting_selected=supporting_selected,
+            build_lines=lines,
         )
     except SeriesRefused as exc:
         return _refused(lines, exc.word)

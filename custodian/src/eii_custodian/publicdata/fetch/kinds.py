@@ -15,6 +15,7 @@ from zipfile import BadZipFile, ZipFile
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.certificate_pins import PinError
 from eii_custodian.publicdata.fetch.checks import (
+    PUBLISHER_HIDDEN_KEYS,
     AttemptFailure,
     count_failure,
     period_failure,
@@ -103,6 +104,8 @@ class Prepared:
     # Ruling L-1016 (applying L-1001): a dataset-basis row whose portal states
     # no licence at all; the licence is recorded pending, never a gate.
     licence_unstated: bool = False
+    data_visible: bool | None = None
+    publisher_rows_hidden: bool = False
 
 
 TERMS_HOST_UNLISTED = "host_unlisted"
@@ -295,6 +298,13 @@ def _portal(entry: Entry, reader: Read) -> Prepared:
     if failure is not None or export is None:
         return _failed(entry, failure)
     rows = _json_rows(export.body)
+    if (
+        entry.key in PUBLISHER_HIDDEN_KEYS
+        and info.data_visible is False
+        and rows == []
+        and json.loads(export.body) == []
+    ):
+        return replace(info, publisher_rows_hidden=True)
     counted = count_failure(entry, rows, export.final_url)
     if counted is not None:
         return _failed(entry, counted)
@@ -367,7 +377,7 @@ def portal_metadata(entry: Entry, meta: Response) -> Prepared:
                 "unreadable",
             ),
         )
-    publisher, licence, licence_url, modified = observed
+    publisher, licence, licence_url, modified, data_visible = observed
     if (
         publisher == ""
         and entry.key == "bnd_muni_2025"
@@ -425,6 +435,7 @@ def portal_metadata(entry: Entry, meta: Response) -> Prepared:
         portal_licence_url=licence_url,
         licence_pending=licence_pending,
         licence_unstated=licence_unstated,
+        data_visible=data_visible,
     )
 
 
@@ -793,7 +804,7 @@ def _metadata_url(export_url: str) -> str:
     return export_url
 
 
-def _portal_meta(body: bytes) -> tuple[str, str, str, str] | None:
+def _portal_meta(body: bytes) -> tuple[str, str, str, str, bool | None] | None:
     try:
         loaded = json.loads(body.decode("utf-8"))
     except (UnicodeError, json.JSONDecodeError):
@@ -818,7 +829,14 @@ def _portal_meta(body: bytes) -> tuple[str, str, str, str] | None:
         licence_url = ""
     if not isinstance(modified, str):
         modified = ""
-    return publisher.strip(), licence.strip(), licence_url.strip(), modified.strip()
+    visible = loaded.get("data_visible")
+    return (
+        publisher.strip(),
+        licence.strip(),
+        licence_url.strip(),
+        modified.strip(),
+        visible if type(visible) is bool else None,
+    )
 
 
 def _same_publisher(observed: str, expected: str) -> bool:
