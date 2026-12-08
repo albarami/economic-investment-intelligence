@@ -1099,6 +1099,8 @@ substitution among columns. A measure with no configured unit has no released ro
 Dictionary rows
 record `grain`, `source_name` or `source_description`, and products also record
 `product_code`. Every Atlas dictionary row also carries `member_sha256`.
+An Atlas country code is exactly `country_width` characters; every product dictionary row is kept, with its code as wide as its declared level, read from a configured withheld column that is never released.
+A trade row's product code is exactly `product_width` characters, at that level.
 For Atlas, this column holds the observed SHA-256 of the plain file supplying
 the row: the dictionary file or the grain's own split file. Each plain file is
 its own member; this hash is never a publisher SHA-256. The fixture schema is

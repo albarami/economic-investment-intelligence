@@ -6,7 +6,7 @@ import csv
 import hashlib
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TextIO
 
@@ -67,13 +67,21 @@ def verify_file(path: Path, download: Download) -> dict[str, object]:
     return {"sha256": sha.hexdigest(), "md5": md5.hexdigest(), "bytes": size}
 
 
-def _rows(path: Path, member: Download, config: Config) -> Iterator[dict[str, str]]:
+def _rows(
+    path: Path,
+    member: Download,
+    config: Config,
+    *,
+    check: Callable[[list[str]], None] | None = None,
+) -> Iterator[dict[str, str]]:
     check_csv(path)
     with path.open(encoding="utf-8", newline="") as source:
         reader = csv.reader(source, strict=True)
         require(next(reader, None) == list(member.header), "header")
         for fields in reader:
             require(len(fields) == len(member.header), "row_schema")
+            if check is not None:
+                check(fields)
             row = {
                 member.columns[name]: value
                 for name, value in zip(member.header, fields, strict=True)
@@ -121,10 +129,32 @@ def _dictionary(
     table = (COUNTRY_TABLES if country else PRODUCT_TABLES)[grain]
     keys: set[str] = set()
     count = 0  # data rows, excluding header
+    check = None
+    if member.level_column:
+        level_index = member.header.index(member.level_column)
+        key_column = next(
+            name for name, target in member.columns.items() if target == key_name
+        )
+        key_index = member.header.index(key_column)
+
+        def check_level(fields: list[str]) -> None:
+            level_text = fields[level_index]
+            require(
+                re.fullmatch(r"[1-9][0-9]*", level_text) is not None, "dictionary_key"
+            )
+            require(len(level_text) <= len(str(width)), "dictionary_key")
+            level = int(level_text)  # code characters, not a measure
+            require(1 <= level <= width, "dictionary_key")
+            require(len(fields[key_index]) == level, "dictionary_key")
+
+        check = check_level
     with (output / f"{table}.jsonl").open("w", encoding="utf-8") as target:
-        for row in _rows(path, member, config):
+        for row in _rows(path, member, config, check=check):
             key = row[key_name]
-            require(len(key) == width and key not in keys, "dictionary_key")
+            require(
+                (bool(member.level_column) or len(key) == width) and key not in keys,
+                "dictionary_key",
+            )
             keys.add(key)
             require(bool(row[description].strip()), "dictionary_description")
             record = {
@@ -303,7 +333,11 @@ def _parse_grain(
             d for d in config.downloads if d.kind == kind and grain in d.grains
         )
         keys, receipt = _dictionary(paths[member.name], member, config, grain, output)
-        dictionaries[kind] = keys
+        dictionaries[kind] = (
+            {key for key in keys if len(key) == config.product_width}
+            if kind == "product"
+            else keys
+        )
         outputs[tables[grain]] = receipt
     countries, products = dictionaries["country"], dictionaries["product"]
     require(config.qatar_key in countries, "qatar_key")

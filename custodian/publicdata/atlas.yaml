@@ -1,3 +1,4 @@
+# The widths and level column are from the lead's counts of 2026-12-08 on held files after bytes and MD5 matched the publisher's: country codes are 3 wide; product dictionary levels are 1, 2, 4 and 6, each code as wide as its level; data product codes are 6 wide at level 6. Counts by the lead, never publisher values.
 # Identifiers, titles, versions, release times and licence are from the lead's publisher metadata reading of 2026-11-29.
 # Each observed SHA-256 and header row describes the lead's held copy of the public file,
 # transferred on the recorded date, and is not a publisher value. Publisher MD5 and byte size are recorded per file.
@@ -147,8 +148,8 @@ licence_words: CC0 1.0
 hs_revision: "HS92"
 publisher_mapping: pending
 qatar_key: "QAT"
-country_width: 1
-product_width: 1
+country_width: 3
+product_width: 6
 period_first: 1995
 period_last: 2023
 year_selection: narrower
@@ -263,6 +264,7 @@ downloads:
     withheld: [country_id, country_name_short, in_rankings, former_country]
   - name: product_hs92.csv
     kind: product
+    level_column: product_level
     grains:
     - country_product_year
     - country_partner_product_year
