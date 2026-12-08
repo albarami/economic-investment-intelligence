@@ -16,6 +16,12 @@ CLOSED_SHAPE_KEYS = frozenset({"price_ext/machinery-and-equipment-price-index-me
 # publisher explicitly hides its rows. Extending this set requires a decision.
 PUBLISHER_HIDDEN_KEYS = frozenset({"hotel_segment"})
 
+# Decision 0164: only these review pins permit a withdrawn file to be held.
+# Extending this mapping requires a decision.
+PUBLISHER_WITHDRAWN_KEYS = {
+    "bnd_hdx": ("national_boundary_outside.json", "bnd_hdx_sha256"),
+}
+
 
 @dataclass(frozen=True)
 class AttemptFailure:
