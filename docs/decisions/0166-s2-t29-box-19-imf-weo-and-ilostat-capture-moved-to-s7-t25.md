@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put this carry to him with its value deferred; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition (item 7): S2-T29 box 19 is not ticked on this record before S7-T25 holds the box of item 3 on the merged head and the lead confirms it in writing (lead ruling L-4357). Prepared as the documents-only carry record proposed in lead ruling L-4176 item 2; item 1 takes effect after the independent check of item 5 |
+| Status | Accepted, 2026-12-09, by the owner's word of 01:12 ("i agree should i tell him directly or you will"), answering the lead's grouped question of 2026-12-08 23:38, which put this carry to him with its value deferred; relayed by the observer at 01:12 and recorded by the advisor at 01:13; condition (item 7): neither S2-T26 box 1 nor S2-T29 box 19 is ticked until the lead reads TASKS.md on the merged head and confirms in writing that S7-T25 and S3-T06 each hold every carried criterion; if either lacks one, the lead reports the missing criterion to the owner and ticks neither, and decision 0165 point 10 states the same joint condition (lead rulings L-4357 and L-4365). Prepared as the documents-only carry record proposed in lead ruling L-4176 item 2; item 1 takes effect after the independent check of item 5 |
 | Date | 2026-12-09 |
 | Owner | The owner |
 | Amends | [TASKS.md](../../TASKS.md): S2-T29 (one line after the decision 0064 item 28 amendment line; the words of every box kept) and S7-T25 (one new box after the box "Moved from S2-T26 by decision 0159 item 3"); document 12 TST-168, for slice S2 and one identity only, with no line of document 12 edited (item 6) |
 | Does not amend | The words of any S2-T29 box, including the decision 0064 item 28 amendment box; the World Development Indicators (`wb_wdi`) capture, which stays in S2-T29; the Tawteen supplier (`suppliers_tawteen`) and private-school directory (`schools_private_directory`) questions (ii) and (iii) of the T29 analysis; decision 0159 and its moved box; S2-T26's ticked fourth box (ILOSTAT stays unavailable, never replaced); decision 0064 items 21, 22 and 28; `custodian/publicdata/review/benchmark_capture_pins.yaml`; `PIN_HOSTS`; the registry rows of `custodian/publicdata/sources.yaml`; AGENTS.md and CLAUDE.md; any pin, host, bound, code, test, plant or tolerance |
-| Purpose | Move, unticked and word for word, the capture-attempt obligation of S2-T29's decision 0064 item 28 box for IMF WEO and ILOSTAT to S7-T25, the only card that needs those sources and the task that already holds their readings under decision 0159, so that S7-T25 cannot pass without the attempt, while slice S2 keeps each source's dated skip line and the owner listing of any login route |
+| Purpose | Move, unticked and word for word, the capture-attempt obligation of S2-T29's decision 0064 item 28 box for IMF WEO and ILOSTAT to S7-T25, the task designated to receive them and the task that already holds their readings under decision 0159, so that S7-T25 cannot pass without the attempt, while slice S2 keeps each source's dated skip line and the owner listing of any login route |
 | Read first | TASKS.md **S2-T29 — The public sources outside every registry** (the line "Amendment (decision 0064 item 28)") and **S7-T25 — Cross-country comparison of starting a business (later card)**; [decision 0159](0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md); [decision 0064](0064-the-narrowing-rows-decided.md) items 21 and 28 |
 
 ## Context and evidence
@@ -16,7 +16,8 @@
    tried by the browser-capture route through the receipt seam before any dated skip stands; where a login is
    required, the account is a set-up or spend choice the lead lists for the owner, and nothing is read behind a login
    until the owner holds it." (TASKS.md S2-T29, the line "Amendment (decision 0064 item 28)"; decision 0064 item 28,
-   "Row 28, RESTORE ... Carried by S2-T29".) It is the nineteenth box of the task.
+   "Row 28, RESTORE ... Carried by S2-T29".) It is the nineteenth box of the task (the lane's kit for S2-T29 box
+   19, section 1, its box-number exhibit).
 2. **What is null, and why.**
    - The tracked capture-pin map `custodian/publicdata/review/benchmark_capture_pins.yaml` holds `null` for
      `wb_wdi`, `imf_weo` and `ilostat_qat`; its header reads "the lead fills a value only after an independent
@@ -40,8 +41,10 @@
      recorded as required" (comparison, `ilostat_qat` row; L-4176 item 2).
    - Box 19 stays OPEN on five sources: `suppliers_tawteen`, `schools_private_directory`, `wb_wdi`, `imf_weo` and
      `ilostat_qat` (L-4040 item 5; `unctad_fdi` was resolved for box 19 by L-4040 item 1).
-4. **Who needs the two sources.** Decision 0064 item 21 makes S7-T25 the only consumer of these benchmarks (decision
-   0159, Context item 4). Decision 0159 item 1 moved the reading of IMF WEO and ILOSTAT (S2-T26's third box) to S7-T25,
+4. **Who needs the two sources.** Decision 0064 item 21 assigns the cross-country card to S7-T25, the receiving task
+   this record designates; it makes no task the only consumer. S7-T08 (its sub-step **held labour-table questions**)
+   keeps its use of confirmed ILOSTAT, and S7-T12 (its sub-step **national benchmark context**) keeps its use of
+   historical WEO; this record changes neither obligation. Decision 0159 item 1 moved the reading of IMF WEO and ILOSTAT (S2-T26's third box) to S7-T25,
    and S7-T25 returns `NO_DATA` with its reason for a benchmark that is not read (TASKS.md S7-T25, box "Moved from
    S2-T26 by decision 0159 item 3"). No screen of slice S2 shows an IMF WEO or ILOSTAT figure (decision 0159, Context
    item 4). The earlier-consumer checks on WEO and ILOSTAT are preserved (L-4040 item 4).
@@ -96,7 +99,7 @@ so their dated skips do not stand in S2 under the box; the attempt is owed at S7
 6. **How the slice S2 gate counts the move.** TST-168 counts at slice S2 the carries of decision 0098 and those that
    later records add, as decision 0159 item 6 did for its one identity. This record amends that counting for slice S2
    and exactly one identity: the IMF WEO and ILOSTAT parts of S2-T29's decision 0064 item 28 box.
-7. **The owner's condition before S2-T29 box 19 is ticked.** The owner's word of 2026-12-09 01:12 is conditional, and the condition names S2-T29 box 19 and S2-T26 box 1. S2-T29 box 19, the decision 0064 item 28 box, is not ticked on this record until two things hold. First, the lines of items 3 and 4 are on the merged head. Second, the lead confirms in writing, on that head, that S7-T25 holds the box of item 3. Decision 0165 point 10 binds the same condition on S2-T26 box 1. Even then, box 19 is ticked only when the parts of item 2(c) are met and items 2(a) and 2(b) are recorded.
+7. **The owner's condition before S2-T29 box 19 or S2-T26 box 1 is ticked.** The owner's word of 2026-12-09 01:12 is conditional, and the condition names S2-T29 box 19 and S2-T26 box 1. Neither box is ticked, on this record or on decision 0165, until both of these hold. First, the lines of items 3 and 4 and of decision 0165 point 9 are on the merged head. Second, the lead reads TASKS.md on that merged head and confirms in writing that S7-T25 and S3-T06 each hold every carried criterion: in S7-T25, the box of item 3 and the two boxes of decision 0165 point 8, wiring item 1; in S3-T06, the box of decision 0165 point 8, wiring item 2, and the pre-use line of its point 2. If either task lacks any of these criteria, the lead reports the missing criterion to the owner and ticks neither box. Decision 0165 point 10 states the same joint condition. Even then, box 19 is ticked only when the parts of item 2(c) are met and items 2(a) and 2(b) are recorded.
 
 ## What does not change
 
@@ -139,4 +142,5 @@ The owner gave his word on 2026-12-09 at 01:12 (OWNER_RULES 9; L-4349 item 2; L-
 - `custodian/publicdata/review/benchmark_capture_pins.yaml` header; `custodian/publicdata/sources.yaml` rows
   `imf_weo` and `ilostat_qat`; OPEN_ITEMS.md S2-T29CAPPIN.b2; document 12 TST-168; all at main `d546fd2a`.
 - The owner's word of 2026-12-09 01:12, relayed by the observer at 01:12 and recorded by the advisor at 01:13.
+- The lane's kit for S2-T29 box 19, section 1 (its box-number exhibit).
 - The lane's counted comparison of S2-T29 box 19 (L-4039 item 1), rows `imf_weo` and `ilostat_qat` and "The Tawteen question"; the lane's analysis of S2-T29.
