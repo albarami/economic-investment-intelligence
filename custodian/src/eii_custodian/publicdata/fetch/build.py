@@ -379,6 +379,7 @@ def fetch_entry(
         entry, transport, cache, clock, sleep, token, **_stream_options(large_stream)
     )
     if isinstance(fetched, _PublisherRowsHidden):
+        # Held lines are dropped on purpose; run_build passes its own lines.
         return _hold_publisher_hidden(entry, cache, fetched, [])
     return failure
 
