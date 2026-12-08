@@ -560,7 +560,7 @@ def _fetch_row(
     if prepared.failure is not None:
         if (
             prepared.failure.check == "http_status"
-            and prepared.failure.observed == "404"
+            and prepared.failure.http_code == 404
             and entry.key in PUBLISHER_WITHDRAWN_KEYS
         ):
             return _PublisherWithdrawn(clock()), None

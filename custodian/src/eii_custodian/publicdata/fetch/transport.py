@@ -96,8 +96,18 @@ class Response:
 class TransportFault(Exception):
     """A transport failure. kind is unreachable, http or blocked_host."""
 
-    def __init__(self, kind: str, url: str, status: int | None = None) -> None:
+    def __init__(
+        self,
+        kind: str,
+        url: str,
+        status: int | None = None,
+        *,
+        http_code: int | None = None,
+    ) -> None:
         self.status = status if type(status) is int and 100 <= status <= 599 else None
+        self.http_code = (
+            http_code if type(http_code) is int and 100 <= http_code <= 599 else None
+        )
         self.kind = kind
         self.url = public_address(url)
         super().__init__(f"{kind} {self.url}")
@@ -337,7 +347,7 @@ def open_https(
     except urllib.error.HTTPError as exc:
         if not keyed:
             raise TransportFault(
-                "http", url, exc.code if page_scoped else None
+                "http", url, exc.code if page_scoped else None, http_code=exc.code
             ) from None
         fault = "http"
     except ssl.SSLError:
