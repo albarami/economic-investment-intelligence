@@ -717,6 +717,7 @@
 - DONE SO FAR: Those four lines say `not_built (not built yet)` and name no task. The other placeholders name only the tasks listed above.
 - OPTIONS: **Recommendation:** the owner names the tasks, or records that they stay unnamed. Alternative: infer task ids from neighbouring tasks, which was refused.
 - NEEDED BY: the owner, before those four bodies are built.
+- UPDATE: 2026-12-09, answer under the owner's delegation of 2026-12-09 at 02:26 Qatar time, confirmed by the advisor on 2026-12-09 at 02:27:54 Qatar time (lead rulings L-4377 and L-4378): task S3-T28 builds the `public_only` bodies of `build-release` and `load-release` under accepted [decision 0071](docs/decisions/0071-after-go-live-operations-and-continuous-promotion.md) item 5; none is named yet for the serving body of `up`, the body of `down`, `build-world` and the `protected` body of `build-release`. This line does not close the item.
 
 ## OI-85 — A check for the reference notes, and the files it changes
 
@@ -2009,6 +2010,7 @@ The lead ruled on 2026-11-15 that the rows stay this open item: nothing is added
 - OPTIONS: **Default:** no keyed run of the triage tool; the queue is ordered with provider `none` or with recorded answers. A keyed run follows only after the lead records, with its evidence, a qualification for exactly this rubric, language and route, inside the token allowance of the owner's recorded answer to OI-18 and from the lead's own shell.
 - NEEDED BY: the first keyed run of `scripts/spine_triage.py`; not needed by any gate, which all run with provider `none` (rule 27).
 - **CARRIED — OI-206, 2026-12-01.** Decision 0146 item 4 carries this item to **ENHANCEMENT BACKLOG** (after final go-live).
+- UPDATE: 2026-12-09, answer under the owner's delegation of 2026-12-09 at 02:26 Qatar time, confirmed by the advisor on 2026-12-09 at 02:27:54 Qatar time (lead rulings L-4377 and L-4378): the owner-accepted carry of [decision 0146](docs/decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) to **ENHANCEMENT BACKLOG** counts for the deferral check of S2-T10's third box; the obligation above is kept unchanged, and its wording stands in document 14 under that record's item 2. This line does not close the item.
 
 ## OI-207 — Card C2's rule as written flags 42 of the 125 months
 
