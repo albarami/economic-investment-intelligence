@@ -145,7 +145,10 @@ def _page_directory(cache: Path, entry: Entry) -> Path:
 
 
 def verify_landmark_receipts(
-    cache: Path, landmarks: tuple[LandmarkHeight, ...]
+    cache: Path,
+    landmarks: tuple[LandmarkHeight, ...],
+    *,
+    unavailable: tuple[str, ...] = (),
 ) -> None:
     """Resolve each cited page through its verified snapshot and receipt.
 
@@ -166,6 +169,8 @@ def verify_landmark_receipts(
             # A skipped row (decision 0107) cites no page, even when a valid
             # snapshot of it remains from an earlier build.
             raise _refuse_citation("registry_skipped")
+        if entry.key in unavailable:
+            raise _refuse_citation("page_unavailable")
         citation = row.citation
         try:
             snapshot = read_snapshot(

@@ -1167,6 +1167,17 @@ Under PLN-32 and [decision 0153](decisions/0153-s2-t35-case-h2-moved-after-go-li
 |---|---|---|---|---|
 | The H2 case of S2-T35's first box: "each expected value or numeric finding of a source without an open licence that no committed test pins (the findings of PUB-71 among them; OI-195, OI-276) is checked by a test under `custodian/data_tests/` that reads the uncommitted public cache", for case `H2` of `custodian/data_tests/restricted_cases.py` (source `accident`, recipe `h2_hour_counts`, origin S2-T22 finding F2) | The five elements are confirmed from an authorised receipt or an owner-authorised recipe: the period, the hour predicate, the denominator, the weighting and the binding of the selected partition to the assembled snapshot. They are implemented with invented-input tests and a planted wrong expected value that fails. The case then runs in the lead's shell only (AGENTS.md rule 44), with the expected value kept in the uncommitted cache and no value committed (AGENTS.md rules 13 and 14). Until then it fails as `H2:awaiting_expectation`, never as a pass, skip or xfail. The question of L-3632 item 6 (the hour predicate against the document 05 section 16 note) is answered before the recipe is built. No committed regression test, assertion or bound changes (S2-T35's last box; AGENTS.md rules 12, 36, 37 and 39) | OI-464, OPEN | Lead delivery role for the lead's data tests, with S2-T35's personas and a reviewer from another maker. It is handed over with this record to the team that takes over after go-live, as decision 0055 item 1 does for its work | release: after go-live |
 
+### Work moved by decision 0168
+
+Under [decision 0168](decisions/0168-one-landmark-citation-snapshot-moved-after-go-live.md)
+items 3 and 5, this one absent citation snapshot is an after-go-live enhancement
+provided every other criterion passes. No box or gate is ticked; S2-T20 and C-20
+remain unclaimed, and a height later found to depend on the page is not authorised.
+
+| Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
+|---|---|---|---|---|
+| Refetch the one registered citation page `landmark_nabk_mast_climber_rental_qatar`, recorded unavailable on HTTP 500, 502 or 504, or the observed class `unreachable`, with NO_DATA | A fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older snapshot receives fresh credit and no height or fact comes from the unavailable page | OI-494, OPEN | Lead delivery role with an independent reviewer of another maker; handed to the team taking over after go-live | release: after go-live |
+
 ### Work carried by decision 0146
 
 Under PLN-32, as [decision 0146](decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) amends it for slice S2, and under that record's item 2 and **Carry table**, accepted by the owner on 2026-12-01, the open item below, which no slice needs, is carried here word for word from its `OPEN_ITEMS.md` entry; the tables above keep their words. Nothing is dropped. The item is not closed here: it keeps its owner role, its evidence and the proof it asks for, and its `OPEN_ITEMS.md` entry keeps its full text and its dated carry line.

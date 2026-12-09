@@ -20,6 +20,7 @@ from custodian.tests.test_assembly_section10_producers import (
     regression,
     write_places,
 )
+from custodian.tests.test_census_long_form import ApprovedRowChange
 from hypothesis import given
 from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
@@ -31,6 +32,17 @@ from eii_custodian.publicdata.frame.mapping import inspect_source
 from eii_custodian.publicdata.series.section10 import pub73
 
 KEY = "est_census"
+LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
+APPROVED_ROW_CHANGES = (
+    ApprovedRowChange(
+        LANDMARK,
+        "b1e64f7d5fff91be829309249669d68149fbaf51fcabbbb4ac90b3e2809fb32b",
+        "703b715f068d8a3cf65c695f9c9019818e0d5a7b19726f23d63e2ec755f46c9e",
+        "d21370397c59e70245acc57eab921e8d3b246274ca5df229e976b5b1da23adf3",
+        "Landmark citation page served as NO_DATA after go-live: caveat key citation_page_not_served",
+        "landmark_nabk_row_before_caveat_key.yaml",
+    ),
+)
 COLUMNS = (
     ("year", "string"),
     ("economic_activity", "string"),
@@ -319,7 +331,34 @@ def test_n1_registry_long_form_and_other_rows_unchanged() -> None:
         key: value for key, value in own.items() if key not in {"columns", "basis_note"}
     }
     assert digest(rest) == ROW_REST_SHA256
-    assert digest([row for row in rows if row["key"] != KEY]) == OTHER_ROWS_SHA256
+    for change in APPROVED_ROW_CHANGES:
+        indexes = [i for i, row in enumerate(rows) if row["key"] == change.row_key]
+        assert len(indexes) == 1, f"{change.row_key}: row must exist exactly once"
+        index = indexes[0]
+        assert digest(rows[index]) == change.approved_row_sha256, (
+            f"{change.row_key}: approved row sha256 differs"
+        )
+        base_bytes = (
+            Path(__file__).parent / "fixtures" / change.base_fixture
+        ).read_bytes()
+        assert hashlib.sha256(base_bytes).hexdigest() == change.base_fixture_sha256, (
+            f"{change.row_key}: base fixture sha256 differs"
+        )
+        base_rows = yaml.safe_load(base_bytes)
+        assert isinstance(base_rows, list) and len(base_rows) == 1, (
+            f"{change.row_key}: base fixture must contain exactly one row"
+        )
+        base_row = base_rows[0]
+        assert isinstance(base_row, dict) and base_row["key"] == change.row_key, (
+            f"{change.row_key}: base fixture row key differs"
+        )
+        assert digest(base_row) == change.base_row_sha256, (
+            f"{change.row_key}: base row sha256 differs"
+        )
+        rows[index] = base_row
+    assert digest([row for row in rows if row["key"] != KEY]) == OTHER_ROWS_SHA256, (
+        "other registry rows differ after restoring approved rows to their base value"
+    )
     entry = _entry()
     assert entry.columns == COLUMNS
     assert (entry.row_count_min, entry.row_count_max) == (None, None)
@@ -466,3 +505,52 @@ def test_generated_counts_ignore_shares(
         sum(old for _name, _now, old in activities),
     ]
     assert [type(row["value"]) for row in result] == [int, int]
+
+
+@pytest.mark.parametrize("plant", ["removed", "wrong_fixture"])
+def test_n5_landmark_approved_row_record_is_required(monkeypatch, plant):
+    changes = APPROVED_ROW_CHANGES
+    matches = [change for change in changes if change.row_key == LANDMARK]
+    assert len(matches) == 1
+    target = matches[0]
+    if plant == "removed":
+        changed = tuple(change for change in changes if change != target)
+        reason = "other registry rows differ after restoring approved rows to their base value"
+    else:
+        changed = tuple(
+            change._replace(base_fixture="est_census_row_before_long_form.yaml")
+            if change == target
+            else change
+            for change in changes
+        )
+        reason = rf"{LANDMARK}: base fixture sha256 differs"
+    monkeypatch.setattr(__name__ + ".APPROVED_ROW_CHANGES", changed)
+    with pytest.raises(AssertionError, match=reason):
+        test_n1_registry_long_form_and_other_rows_unchanged()
+
+
+def test_n5_unapproved_registry_row_still_fails(tmp_path, monkeypatch):
+    raw = registry_path().read_text()
+    head, marker, tail = raw.partition("  - key: landmark_business_destinations/")
+    row, boundary, rest = tail.partition("\n  - key:")
+    assert marker and boundary
+    assert row.count("    caveat_keys: []\n") == 1
+    changed = row.replace(
+        "    caveat_keys: []\n", "    caveat_keys: [citation_page_not_served]\n"
+    )
+    scratch_text = head + marker + changed + boundary + rest
+    scratch = tmp_path / "sources.yaml"
+    scratch.write_text(scratch_text)
+    monkeypatch.setattr(__name__ + ".registry_path", lambda: scratch)
+    with pytest.raises(
+        AssertionError,
+        match="other registry rows differ after restoring approved rows to their base value",
+    ):
+        test_n1_registry_long_form_and_other_rows_unchanged()
+    assert (
+        sum(
+            a != b
+            for a, b in zip(raw.splitlines(), scratch_text.splitlines(), strict=True)
+        )
+        == 1
+    )

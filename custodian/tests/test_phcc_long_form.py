@@ -50,6 +50,9 @@ COMP_BASE_FIXTURE_SHA256 = (
 EST_CENSUS_BASE_FIXTURE_SHA256 = (
     "308e3a7e53ee88ce1260c378421d574ed27914e5ae7fff5e3f9e0cb194019b0f"
 )
+LANDMARK_BASE_FIXTURE_SHA256 = (
+    "d21370397c59e70245acc57eab921e8d3b246274ca5df229e976b5b1da23adf3"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -63,6 +66,7 @@ BASE_SPLITS_SHA256 = "7edb10c10e9fe8569ce219276fee0b3479eee1d6305dd01888f3ee2e32
 PHCC = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 COMP = "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
 EST_CENSUS = "est_census"
+LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
 PHCC_COLUMNS = (
     ("year", "string"),
     ("region", "string"),
@@ -164,6 +168,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "est_census_row_before_long_form.yaml",
             EST_CENSUS_BASE_FIXTURE_SHA256,
         ),
+        (
+            LANDMARK,
+            "landmark_nabk_row_before_caveat_key.yaml",
+            LANDMARK_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -197,6 +206,12 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             assert set(row) == set(before) | {"basis_note"}
             row = {**row, "columns": before["columns"]}
             del row["basis_note"]
+        elif row["key"] == LANDMARK:
+            assert set(row) == set(before)
+            assert row["caveat_keys"] == ["citation_page_not_served"], (
+                f"{LANDMARK}: approved caveat_keys differs"
+            )
+            row = {**row, "caveat_keys": before["caveat_keys"]}
         assert row == before
 
 
@@ -742,3 +757,60 @@ def test_n8_base_compensation_rows_and_legacy_refusal() -> None:
     raw[0]["code"] = raw[0].pop("activity_code")
     with pytest.raises(AdditionError, match=r"^unknown_source_field$"):
         parse_splits(_comp_entry(), raw, RECEIPT, {}, {"review": REVIEW})
+
+
+def test_n5_unapproved_registry_row_still_fails(tmp_path, monkeypatch):
+    raw = (ROOT / "custodian/publicdata/sources.yaml").read_text()
+    head, marker, tail = raw.partition("  - key: landmark_business_destinations/")
+    row, boundary, rest = tail.partition("\n  - key:")
+    assert marker and boundary
+    assert row.count("    caveat_keys: []\n") == 1
+    changed = row.replace(
+        "    caveat_keys: []\n", "    caveat_keys: [citation_page_not_served]\n"
+    )
+    scratch_text = head + marker + changed + boundary + rest
+    scratch = tmp_path / "sources.yaml"
+    scratch.write_text(scratch_text)
+    monkeypatch.setattr(
+        __name__ + "._raw_rows",
+        lambda path: yaml.safe_load(scratch.read_text())["sources"],
+    )
+    with pytest.raises(AssertionError, match="base registry rows sha256 differs"):
+        test_n1_exact_registry_shape_and_unchanged_other_rows()
+    assert (
+        sum(
+            a != b
+            for a, b in zip(raw.splitlines(), scratch_text.splitlines(), strict=True)
+        )
+        == 1
+    )
+
+
+def test_n5_landmark_extra_caveat_key_is_refused(tmp_path, monkeypatch):
+    raw = (ROOT / "custodian/publicdata/sources.yaml").read_text()
+    head, marker, tail = raw.partition(f"  - key: {LANDMARK}\n")
+    row, boundary, rest = tail.partition("\n  - key:")
+    assert marker and boundary
+    assert row.count("    caveat_keys: [citation_page_not_served]\n") == 1
+    changed = row.replace(
+        "    caveat_keys: [citation_page_not_served]\n",
+        "    caveat_keys: [citation_page_not_served, syn_extra_key]\n",
+    )
+    scratch_text = head + marker + changed + boundary + rest
+    assert (
+        sum(
+            a != b
+            for a, b in zip(raw.splitlines(), scratch_text.splitlines(), strict=True)
+        )
+        == 1
+    )
+    scratch = tmp_path / "sources.yaml"
+    scratch.write_text(scratch_text)
+    monkeypatch.setattr(
+        __name__ + "._raw_rows",
+        lambda path: yaml.safe_load(scratch.read_text())["sources"],
+    )
+    with pytest.raises(
+        AssertionError, match=rf"{LANDMARK}: approved caveat_keys differs"
+    ):
+        test_n1_exact_registry_shape_and_unchanged_other_rows()

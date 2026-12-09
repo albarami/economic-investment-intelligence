@@ -32,7 +32,11 @@ from eii_custodian.publicdata.benchmarks.fetch import (
 )
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.certificate_pins import Pin
-from eii_custodian.publicdata.fetch.checks import PUBLISHER_WITHDRAWN_KEYS
+from eii_custodian.publicdata.fetch.checks import (
+    CITATION_CLASS_DEFERRALS,
+    CITATION_HTTP_DEFERRALS,
+    PUBLISHER_WITHDRAWN_KEYS,
+)
 from eii_custodian.publicdata.fetch.fingerprint import CodeRoots
 from eii_custodian.publicdata.fetch.kinds import (
     TERMS_HOST_UNLISTED,
@@ -175,6 +179,9 @@ class BuildOutcome:
     terms: tuple[dict[str, object], ...] = ()
     terms_attempts: tuple[dict[str, object], ...] = ()
     reused_times: dict[str, str] = field(default_factory=dict)
+    # This run's absences, never reconstructed from retained cache records.
+    unavailable: tuple[str, ...] = ()
+    unavailable_reasons: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1024,6 +1031,8 @@ def run_build(
         raise ValueError("invalid build-start UTC timestamp") from None
     manifests: dict[str, str] = {}
     reused_times: dict[str, str] = {}
+    unavailable: list[str] = []
+    unavailable_reasons: dict[str, str] = {}
     lines: list[str] = _run.fetch_lines if _run is not None else []
     pending: list[Entry] = []
     ordinary_nonempty = False
@@ -1451,8 +1460,32 @@ def run_build(
                 lines.append(pass_line(entry.key, page.sha256, entry.fetch_host))
             except (PageError, AwardError, PinError, SnapshotError) as exc:
                 reason = str(exc)
-                failure = FetchFailure(1, entry.source_id, "", reason, "", "")
-                lines.append(fail_line(entry.key, "", reason, "", ""))
+                page_status = exc.http_status if isinstance(exc, PageError) else None
+                http_deferral = (
+                    reason == "http_status"
+                    and page_status in CITATION_HTTP_DEFERRALS.get(entry.source_id, ())
+                )
+                class_deferral = (
+                    reason in CITATION_CLASS_DEFERRALS.get(entry.source_id, ())
+                    and page_status is None
+                )
+                if entry.kind == "public_page" and (http_deferral or class_deferral):
+                    unavailable.append(entry.key)
+                    unavailable_reasons[entry.key] = reason
+                    status_field = f" observed={page_status}" if http_deferral else ""
+                    lines.append(
+                        f"UNAVAILABLE {entry.key} {reason}{status_field} "
+                        "coverage=NO_DATA refetch=after_go_live"
+                    )
+                    continue
+                page_expected = "http success" if page_status is not None else ""
+                page_observed = str(page_status) if page_status is not None else ""
+                failure = FetchFailure(
+                    1, entry.source_id, "", reason, page_expected, page_observed
+                )
+                lines.append(
+                    fail_line(entry.key, "", reason, page_expected, page_observed)
+                )
                 break
             except (OSError, ValueError, KeyError, TypeError):
                 failure = FetchFailure(
@@ -1751,6 +1784,8 @@ def run_build(
             tuple(terms),
             tuple(terms_attempts),
             reused_times=reused_times,
+            unavailable=tuple(unavailable),
+            unavailable_reasons=unavailable_reasons,
         )
 
     attempt_failure = _archive_investment_attempts(

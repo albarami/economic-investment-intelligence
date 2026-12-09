@@ -28,6 +28,7 @@ from eii_custodian.publicdata.fetch.checks import count_failure, schema_failure
 from eii_custodian.publicdata.fetch.registry import load_registry, registry_path
 
 KEY = "est_census_2015_muni/" + CENSUS
+LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
 COLUMNS = (
     ("year", "string"),
     ("municipality", "string"),
@@ -123,6 +124,14 @@ APPROVED_ROW_CHANGES = (
         "308e3a7e53ee88ce1260c378421d574ed27914e5ae7fff5e3f9e0cb194019b0f",
         "Reviewed national establishment census read in the publisher's long form",
         "est_census_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        LANDMARK,
+        "b1e64f7d5fff91be829309249669d68149fbaf51fcabbbb4ac90b3e2809fb32b",
+        "703b715f068d8a3cf65c695f9c9019818e0d5a7b19726f23d63e2ec755f46c9e",
+        "d21370397c59e70245acc57eab921e8d3b246274ca5df229e976b5b1da23adf3",
+        "Landmark citation page served as NO_DATA after go-live: caveat key citation_page_not_served",
+        "landmark_nabk_row_before_caveat_key.yaml",
     ),
 )
 
@@ -673,3 +682,52 @@ def test_n5_atlas_approved_field_record_is_required(monkeypatch, field, plant):
     monkeypatch.setattr(__name__ + ".APPROVED_FIELD_CHANGES", changed)
     with pytest.raises(AssertionError, match=reason):
         test_n1_registry_exact_long_shape_and_other_rows_unchanged()
+
+
+@pytest.mark.parametrize("plant", ["removed", "wrong_fixture"])
+def test_n5_landmark_approved_row_record_is_required(monkeypatch, plant):
+    changes = APPROVED_ROW_CHANGES
+    matches = [change for change in changes if change.row_key == LANDMARK]
+    assert len(matches) == 1
+    target = matches[0]
+    if plant == "removed":
+        changed = tuple(change for change in changes if change != target)
+        reason = "other registry rows differ after restoring approved fields"
+    else:
+        changed = tuple(
+            change._replace(base_fixture="est_census_row_before_long_form.yaml")
+            if change == target
+            else change
+            for change in changes
+        )
+        reason = rf"{LANDMARK}: base fixture sha256 differs"
+    monkeypatch.setattr(__name__ + ".APPROVED_ROW_CHANGES", changed)
+    with pytest.raises(AssertionError, match=reason):
+        test_n1_registry_exact_long_shape_and_other_rows_unchanged()
+
+
+def test_n5_unapproved_registry_row_still_fails(tmp_path, monkeypatch):
+    raw = registry_path().read_text()
+    head, marker, tail = raw.partition("  - key: landmark_business_destinations/")
+    row, boundary, rest = tail.partition("\n  - key:")
+    assert marker and boundary
+    assert row.count("    caveat_keys: []\n") == 1
+    changed = row.replace(
+        "    caveat_keys: []\n", "    caveat_keys: [citation_page_not_served]\n"
+    )
+    scratch_text = head + marker + changed + boundary + rest
+    scratch = tmp_path / "sources.yaml"
+    scratch.write_text(scratch_text)
+    monkeypatch.setattr(__name__ + ".registry_path", lambda: scratch)
+    with pytest.raises(
+        AssertionError,
+        match="other registry rows differ after restoring approved fields",
+    ):
+        test_n1_registry_exact_long_shape_and_other_rows_unchanged()
+    assert (
+        sum(
+            a != b
+            for a, b in zip(raw.splitlines(), scratch_text.splitlines(), strict=True)
+        )
+        == 1
+    )

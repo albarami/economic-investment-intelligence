@@ -328,6 +328,7 @@ class Production:
             {
                 "lines": self.fetched.lines,
                 "manifests": self.fetched.manifests,
+                "unavailable": self.fetched.unavailable,
                 "tender_archives": {},
             },
         )
@@ -361,6 +362,10 @@ class Production:
 
     def reviewed_selections(self) -> dict[str, str]:
         selected = reviewed_selections(self.cache)
+        unavailable = self.fetched.unavailable if self.fetched else ()
+        selected = {
+            key: digest for key, digest in selected.items() if key not in unavailable
+        }
         from .confirm_s2_t13 import (
             completion_evidence,
             load_confirmation,
@@ -382,7 +387,11 @@ class Production:
         if not selected and (
             not self.entries
             or not all(
-                confirmation is not None and own_run_pending(confirmation, entry, None)
+                entry.key in unavailable
+                or (
+                    confirmation is not None
+                    and own_run_pending(confirmation, entry, None)
+                )
                 for entry in self.entries
             )
         ):
@@ -399,6 +408,8 @@ class Production:
         from .assembly_native import NATIVE_SOURCES, read_native
 
         for entry in self.entries:
+            if entry.key in unavailable:
+                continue
             if entry.source_id in NATIVE_SOURCES and entry.key in selected:
                 read_native(self, entry, selected[entry.key])
                 continue
@@ -1078,6 +1089,7 @@ class Production:
             self.lines,
             terms_attempts=tuple(self.fetched.terms_attempts) if self.fetched else (),
             selections=self.selected,
+            unavailable=self.fetched.unavailable if self.fetched else (),
         )
         if not all((output / name).is_file() for name in (HEIGHTS_FILE, MANIFEST_FILE)):
             raise AssemblyError("assembly_heights_incomplete")
