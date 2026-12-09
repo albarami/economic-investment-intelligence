@@ -49,6 +49,9 @@ def canonical(value):
         return tuple(
             (f.name, canonical(getattr(value, f.name)))
             for f in dataclasses.fields(value)
+            # The pinned reader predates this additive field; its own tests
+            # cover taxonomy, while this oracle keeps every original field.
+            if f.name != "taxonomy_primary"
         )
     if isinstance(value, Decimal):
         return (Decimal, value.as_tuple())

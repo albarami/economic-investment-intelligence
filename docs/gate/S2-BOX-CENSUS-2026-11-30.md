@@ -776,9 +776,9 @@ Entry E38 of the slice S2 gate record in PROGRESS.md proves S2-T26#5 on run 3, a
 | proven by receipt | 80 |
 | total | 150 |
 
-## Addition, 2026-12-09: entry E40
+## Addition, 2026-12-09: entry E39
 
-Entry E40 of the slice S2 gate record in PROGRESS.md proves S2-T26#10 on the World Development Indicators URL and byte bound only, under decision 0167 items 2 and 9, with the approval of one counted reader of a maker other than Anthropic (lead ruling L-4396 item 3; lead ruling L-4382 item 2). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the addition for entry E38. The moved parts are not counted as met: the Comtrade part and the World Development Indicators live-build read are criteria of S3-T06, and the UNCTAD FDI, IMF WEO and ILOSTAT parts are criteria of S7-T25 (decision 0167 items 1 and 3 to 5).
+Entry E39 of the slice S2 gate record in PROGRESS.md proves S2-T26#1 on the fields slice S2 holds only, under decision 0165 point 8, wiring item 4, in the form of decision 0155 item 3, with the approval of one counted reader of a maker other than Anthropic (lead ruling L-4382 items 2 and 7). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the addition for entry E38. The moved parts are not counted as met: the selected-export fields of all four benchmarks and the IMF WEO and ILOSTAT publisher identities are criteria of S7-T25 and S3-T06 (decision 0165 point 8, wiring items 1 to 3).
 
 | Lane | Boxes after this addition |
 |---|---|
@@ -787,4 +787,17 @@ Entry E40 of the slice S2 gate record in PROGRESS.md proves S2-T26#10 on the Wor
 | after the final go-live, with the enhancements | 24 |
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 81 |
+| total | 150 |
+
+## Addition, 2026-12-09: entry E40
+
+Entry E40 of the slice S2 gate record in PROGRESS.md proves S2-T26#10 on the World Development Indicators URL and byte bound only, under decision 0167 items 2 and 9, with the approval of one counted reader of a maker other than Anthropic (lead ruling L-4396 item 3; lead ruling L-4382 item 2). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the addition for entry E38. The moved parts are not counted as met: the Comtrade part and the World Development Indicators live-build read are criteria of S3-T06, and the UNCTAD FDI, IMF WEO and ILOSTAT parts are criteria of S7-T25 (decision 0167 items 1 and 3 to 5).
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 15 |
+| background (earliest consuming slice named) | 29 |
+| after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 82 |
 | total | 150 |

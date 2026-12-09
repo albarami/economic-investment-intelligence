@@ -1,4 +1,4 @@
-# s2-move-list v1 additions=29
+# s2-move-list v1 additions=30
 E10	S2-T06#1	path	proven
 E10	S2-T06#2	path	proven
 E10	S2-T06#3	path	proven
@@ -75,4 +75,5 @@ E34	S2-T27#9	path	proven
 E30	S2-T29#16	path	proven
 E37	S2-T24#4	path	proven
 E38	S2-T26#5	path	proven
+E39	S2-T26#1	path	proven
 E40	S2-T26#10	path	proven
