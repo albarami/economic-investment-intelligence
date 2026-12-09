@@ -451,7 +451,7 @@ def test_place_row_non_point_geometry_raises_geometry_type() -> None:
         )
 
     with pytest.raises(PlacesError) as exc_info:
-        _place_row(("SYN-P-A", line_wkb(), 0.8, {}, [], "syn_cat"), "ar")
+        _place_row(("SYN-P-A", line_wkb(), 0.8, {}, [], "syn_cat", None), "ar")
     # KILLS: mutations that change "geometry_type" error message
     assert exc_info.value.args[0] == "geometry_type"
 
@@ -461,7 +461,7 @@ def test_place_row_empty_place_id_raises_place_id() -> None:
     from custodian.tests.fixtures.places.invented import point_wkb
 
     with pytest.raises(PlacesError) as exc_info:
-        _place_row(("", point_wkb(0.0, 0.0), 0.8, {}, [], "syn_cat"), "ar")
+        _place_row(("", point_wkb(0.0, 0.0), 0.8, {}, [], "syn_cat", None), "ar")
     # KILLS: mutations that change "place_id" error message
     assert exc_info.value.args[0] == "place_id"
 
@@ -471,7 +471,7 @@ def test_place_row_non_string_place_id_raises_place_id() -> None:
     from custodian.tests.fixtures.places.invented import point_wkb
 
     with pytest.raises(PlacesError) as exc_info:
-        _place_row((123, point_wkb(0.0, 0.0), 0.8, {}, [], "syn_cat"), "ar")
+        _place_row((123, point_wkb(0.0, 0.0), 0.8, {}, [], "syn_cat", None), "ar")
     assert exc_info.value.args[0] == "place_id"
 
 
@@ -480,7 +480,15 @@ def test_place_row_valid_returns_read_place() -> None:
     from custodian.tests.fixtures.places.invented import point_wkb
 
     result = _place_row(
-        ("SYN-P-A", point_wkb(51.5, 25.3), 0.8, {"primary": "Test"}, [], "syn_cat"),
+        (
+            "SYN-P-A",
+            point_wkb(51.5, 25.3),
+            0.8,
+            {"primary": "Test"},
+            [],
+            "syn_cat",
+            None,
+        ),
         "ar",
     )
     assert isinstance(result, ReadPlace)
