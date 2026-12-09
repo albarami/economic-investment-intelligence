@@ -10,11 +10,12 @@ from __future__ import annotations
 import hashlib
 import json
 import ssl
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 
 from .allowlist import approve, host_of
 from .page_html import ShapeError
@@ -29,6 +30,14 @@ class Pin:
     sha256: str
     der: bytes = field(repr=False)
     approved: bool = False
+
+
+# Hosts whose pins load_pin admits for their one benchmark capture source.
+# Separate from page-review PIN_HOSTS, which the transport also uses.
+# Add a host only in a reviewed change after another maker's security review.
+BENCHMARK_CAPTURE_HOSTS: Mapping[str, frozenset[str]] = MappingProxyType(
+    {"wb_wdi": frozenset({"datatopics.worldbank.org"})}
+)
 
 
 class PinError(ValueError):
@@ -207,7 +216,10 @@ def intake_file(cache: Path, source: str, name: str) -> Path:
 
 
 def load_pin(cache: Path, source: str, config: object) -> Pin:
-    """Load only the lead's hash-reviewed DER file; missing evidence stays closed."""
+    """Load only the lead's hash-reviewed DER file; missing evidence stays closed.
+
+    BENCHMARK_CAPTURE_HOSTS admits additional hosts only for their source key.
+    """
     from .page_requests import PIN_HOSTS
 
     if not isinstance(config, dict) or set(config) != {
@@ -233,7 +245,9 @@ def load_pin(cache: Path, source: str, config: object) -> Pin:
         raise PinError("certificate_chain_incomplete") from None
     pin = Pin(config["host"], config["sha256"], der, True)
     validate_pin(pin.host, pin)
-    if pin.host not in PIN_HOSTS:
+    if pin.host not in PIN_HOSTS and pin.host not in BENCHMARK_CAPTURE_HOSTS.get(
+        source, frozenset()
+    ):
         raise PinError("certificate_host_mismatch")
     inspect_intermediate(der)
     return pin
