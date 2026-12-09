@@ -76,8 +76,8 @@
     "name_en": "Doha Festival City",
     "name_ar": "دوحة فستيفال سيتي",
     "aliases": null,
-    "source_id": null,
-    "record_ref": null,
+    "source_id": "bldg_ovt",
+    "record_ref": "7f429ed8-6aae-4920-bded-5326a66eadc7",
     "arabic_review": "pending native review"
   }
 ]
