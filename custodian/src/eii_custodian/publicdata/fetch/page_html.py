@@ -11,6 +11,7 @@ from typing import Literal
 class ShapeError(ValueError):
     """Closed structural reason only, never document content."""
 
+    http_status: int | None = None
     capture_decision: bool
     capture_route: str
     owner_choice: str

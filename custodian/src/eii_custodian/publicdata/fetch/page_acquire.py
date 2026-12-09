@@ -245,7 +245,9 @@ def fetch(
                 # L-1619: a citation snapshot requires exactly status 200
                 # before any scan or storage; other kinds are unchanged.
                 if review["kind"] == "citation_snapshot" and response.status != 200:
-                    raise ShapeError("http_status")
+                    terminal = ShapeError("http_status")
+                    terminal.http_status = response.status
+                    raise terminal
                 if len(response.body) > review["max_bytes"]:
                     raise ShapeError("metadata_bytes")
             enabled = entry.kind == "public_page" and url != entry.terms_url
@@ -282,6 +284,7 @@ def fetch(
                     terminal = ShapeError(
                         "unavailable" if obstacle_reason else reason or "access_failed"
                     )
+                    terminal.http_status = failure.http_code if failure else None
                     if obstacle_reason == "credentials":
                         terminal.owner_choice = "setup_or_spend"
                     terminal.capture_decision = obstacle_reason == "credentials"
@@ -302,6 +305,7 @@ def fetch(
                         if obstacle_reason
                         else reason or "access_failed"
                     )
+                    absent.http_status = failure.http_code if failure else None
                     if pin is not None:
                         absent.capture_route = "tried_absent"
                     absent.capture_decision = True

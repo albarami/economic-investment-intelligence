@@ -61,6 +61,7 @@ METHOD = "page_records.parse_page_snapshot@v1"
 class PageError(ValueError):
     """Closed reason only; build adds the source ID without upstream diagnostics."""
 
+    http_status: int | None = None
     capture_route: str
     owner_choice: str
 
@@ -314,7 +315,9 @@ def fetch_page(
         try:
             return fetch(entry, review, transport, cache, clock, sleep)
         except ShapeError as exc:
-            raise PageError(str(exc)) from None
+            error = PageError(str(exc))
+            error.http_status = exc.http_status
+            raise error from None
     _validate(entry, review)
     cache_directory(cache, entry)
     stamp = clock()
@@ -350,6 +353,7 @@ def fetch_page(
             terminal = PageError(
                 "unavailable" if obstacle_reason else reason or "access_failed"
             )
+            terminal.http_status = failure.http_code if failure else None
             if obstacle_reason == "credentials":
                 terminal.owner_choice = "setup_or_spend"
                 record_failure(cache, entry, stamp, terminal)
@@ -373,6 +377,7 @@ def fetch_page(
                 if obstacle_reason
                 else reason or "access_failed"
             )
+            absent.http_status = failure.http_code if failure else None
             if tried_absent:
                 absent.capture_route = "tried_absent"
             record_failure(cache, entry, stamp, absent)

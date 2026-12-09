@@ -2771,6 +2771,12 @@ Citation source rows use one source per publisher and one key per page,
 `citation_snapshot` declaration, no columns or release tables and
 `commit_allowed: false`. The normal fetch path retains the page input and
 receipt with zero parsed rows. Publisher terms and basis remain records.
+A terminal HTTP failure of a `public_page` retains its numeric status through
+the page error into the FAIL line: `expected=http success observed=<status>`.
+This diagnostic applies to landmark and other public pages, including both
+review-declaration versions. It changes neither capture eligibility nor the
+terminal failure and assembly-refusal rules; a failed page gains no citation
+selection from an earlier snapshot.
 S2-P53-cit installs the concrete citation metadata under lead ruling L-1475
 (owner acceptance of decision 0093, relayed 2026-11-22 at 20:14). The registry
 and page declarations hold 70 distinct pages across 15 publishers. PUB-03

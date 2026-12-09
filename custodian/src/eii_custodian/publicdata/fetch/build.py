@@ -1451,8 +1451,15 @@ def run_build(
                 lines.append(pass_line(entry.key, page.sha256, entry.fetch_host))
             except (PageError, AwardError, PinError, SnapshotError) as exc:
                 reason = str(exc)
-                failure = FetchFailure(1, entry.source_id, "", reason, "", "")
-                lines.append(fail_line(entry.key, "", reason, "", ""))
+                page_status = exc.http_status if isinstance(exc, PageError) else None
+                page_expected = "http success" if page_status is not None else ""
+                page_observed = str(page_status) if page_status is not None else ""
+                failure = FetchFailure(
+                    1, entry.source_id, "", reason, page_expected, page_observed
+                )
+                lines.append(
+                    fail_line(entry.key, "", reason, page_expected, page_observed)
+                )
                 break
             except (OSError, ValueError, KeyError, TypeError):
                 failure = FetchFailure(
