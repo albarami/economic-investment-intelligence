@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import capture_pin_null_loader
+
 import cdse_key
 import commands.build_public as command
 from eii_custodian.publicdata.fetch.build import BuildOutcome
@@ -21,6 +23,15 @@ from eii_custodian.publicdata.fetch.transport import Response
 
 
 class CdseWiring(unittest.TestCase):
+    def setUp(self) -> None:
+        patcher = patch.object(
+            command,
+            "load_capture_pins",
+            capture_pin_null_loader.null_capture_pin_map,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_reader_partial_and_redacted(self) -> None:
         names = ("CDSE_CLIENT_ID", "CDSE_CLIENT_SECRET")
         for values in (

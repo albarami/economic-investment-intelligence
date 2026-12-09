@@ -8373,6 +8373,8 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - UPDATE (2026-12-09, S2-T29CAPHOST.b3): `load_pin` now admits, for `wb_wdi` only, a host in the closed `BENCHMARK_CAPTURE_HOSTS`, which holds only `datatopics.worldbank.org`, the landing host of the `wb_wdi` registry row. `PIN_HOSTS` is unchanged. A WDI pin still needs a reviewed DER and an APPROVED security review of it by another maker. `imf_weo` and `ilostat_qat` admit no capture host ([decision 0166](docs/decisions/0166-s2-t29-box-19-imf-weo-and-ilostat-capture-moved-to-s7-t25.md) item 2(a)). The required scripts suite retains the same inherited hook-mode assertion on base and candidate (`scripts/tests/test_hooks_install.py:92`, `509 != 493`, exit 1); owner role: task lead / runner environment maintainer, with evidence in the task return, and no guard or environment workaround. Box 19 stays open.
 
+- UPDATE (2026-12-09, S2-T29WDIPIN): `wb_wdi` is filled under the security review of S2-T29WDIPIN, with the reviewed DER to be placed at the intake path (`intake/wb_wdi/wb_wdi.intermediate.der`) by the lead before merge. `imf_weo` and `ilostat_qat` stay null; their capture moved to S7-T25 by decision 0166. The item stays open until the merged head and the intake receipt are recorded.
+
 
 ## S2-PORTALSHAPE.b2 — health-centre publisher shape and retained scope choices
 

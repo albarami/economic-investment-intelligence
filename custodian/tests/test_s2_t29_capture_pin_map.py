@@ -123,11 +123,15 @@ def assert_journals(base, candidate, expected, candidate_head):
         print(f"N1j {path}: base={before[path]} candidate={after[path]}")
 
 
+@pytest.mark.real_capture_pins
 @pytest.mark.parametrize("candidate_seed", [17, 18])
 def test_n1_all_null_base_and_journal(
     tmp_path, monkeypatch, capsys, harness, base_command, candidate_seed
 ):
-    assert capture_pins.load_capture_pins() == NULLS
+    folder = tmp_path / "SYN-null-input"
+    folder.mkdir()
+    null_input = write_review(folder, NULLS)
+    assert capture_pins.load_capture_pins(null_input) == NULLS
     base, base_source = base_command
     roots = _stub_roots(tmp_path, monkeypatch)
     machinery = tmp_path / "code/syn_machinery.py"
@@ -146,7 +150,12 @@ def test_n1_all_null_base_and_journal(
         )
         if index:
             review.parent.mkdir(parents=True)
-            review.write_bytes((ROOT / "custodian/publicdata" / REVIEW).read_bytes())
+            review.write_bytes(null_input.read_bytes())
+            monkeypatch.setattr(
+                build_public,
+                "load_capture_pins",
+                partial(capture_pins.load_capture_pins, review),
+            )
             roots = replace(
                 roots,
                 tracked=lambda folder=roots.publicdata: frozenset(
@@ -216,6 +225,7 @@ def test_n1_all_null_base_and_journal(
     print(outputs[1][1], end="")
 
 
+@pytest.mark.real_capture_pins
 def test_n2_reviewed_pin_reaches_capture(tmp_path, command_setup, capsys):
     p, value = reviewed(tmp_path)
     code, transport, watched = command_setup(value)
@@ -256,6 +266,7 @@ def invalid(case):
     return value
 
 
+@pytest.mark.real_capture_pins
 @pytest.mark.parametrize(
     "case", ["extra", "missing", "list", "fifth", "no_file", "sha_type", "root"]
 )
@@ -270,6 +281,7 @@ def test_n3_schema_refusals(tmp_path, command_setup, capsys, case):
     watched.assert_not_called()
 
 
+@pytest.mark.real_capture_pins
 @pytest.mark.parametrize(
     "case,reason",
     [
@@ -300,6 +312,7 @@ def test_n4_pin_refusals(tmp_path, command_setup, capsys, case, reason):
     watched.assert_not_called()
 
 
+@pytest.mark.real_capture_pins
 def test_n5_tenders_never_loads(tmp_path, monkeypatch, capsys, base_command):
     loader = Mock(
         wraps=partial(capture_pins.load_capture_pins, tmp_path / "SYN-absent.yaml")
@@ -318,6 +331,7 @@ def test_n5_tenders_never_loads(tmp_path, monkeypatch, capsys, base_command):
     loader.assert_not_called()
 
 
+@pytest.mark.real_capture_pins
 @pytest.mark.parametrize("content", [None, "[SYN-invalid", b"\xff"])
 def test_unreadable_review(tmp_path, monkeypatch, capsys, content):
     path = tmp_path / "SYN-absent.yaml"
@@ -340,6 +354,7 @@ def test_unreadable_review(tmp_path, monkeypatch, capsys, content):
     transport.assert_not_called()
 
 
+@pytest.mark.real_capture_pins
 @settings(deadline=None)
 @given(
     st.fixed_dictionaries(
@@ -364,6 +379,7 @@ def test_review_roundtrip(value):
         )
 
 
+@pytest.mark.real_capture_pins
 @settings(deadline=None)
 @given(extra=st.text(max_size=10))
 def test_unknown_source_always_refuses(extra):
@@ -371,3 +387,108 @@ def test_unknown_source_always_refuses(extra):
         path = write_review(Path(folder), {**NULLS, f"SYN-{extra}": None})
         with pytest.raises(ValueError, match=r"^benchmark capture_pins_unreadable$"):
             capture_pins.load_capture_pins(path)
+
+
+WDI_SPEC = {
+    "host": "datatopics.worldbank.org",
+    "sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96",
+    "file": "wb_wdi.intermediate.der",
+    "security_review": "APPROVED",
+}
+
+
+@pytest.mark.real_capture_pins
+def test_w1_tracked_wdi_spec():
+    from eii_custodian.publicdata.fetch.certificate_pins import BENCHMARK_CAPTURE_HOSTS
+
+    loaded = capture_pins.load_capture_pins()
+    assert loaded["wb_wdi"] == WDI_SPEC
+    assert loaded["wb_wdi"]["host"] in BENCHMARK_CAPTURE_HOSTS["wb_wdi"]
+    assert loaded["imf_weo"] is None
+    assert loaded["ilostat_qat"] is None
+
+
+def test_w2_wdi_spec_control(tmp_path):
+    from eii_custodian.publicdata.fetch.certificate_pins import Pin, load_pin
+
+    p, _value = reviewed(tmp_path)
+    spec = dict(WDI_SPEC)
+    spec["sha256"] = p.sha256
+    spec["file"] = "SYN-intermediate.der"
+    loaded = load_pin(tmp_path / CACHE_RELATIVE, "wb_wdi", spec)
+    assert loaded == Pin("datatopics.worldbank.org", p.sha256, p.der, True)
+
+
+@pytest.mark.real_capture_pins
+@pytest.mark.parametrize(
+    "case,reason",
+    [
+        ("hash", "certificate_chain_incomplete"),
+        ("host", "certificate_host_mismatch"),
+        ("pending", "certificate_review_pending"),
+    ],
+)
+def test_w3_wdi_spec_refusals(tmp_path, command_setup, capsys, case, reason):
+    p, _value = reviewed(tmp_path)
+    spec = dict(WDI_SPEC)
+    spec["sha256"] = p.sha256
+    spec["file"] = "SYN-intermediate.der"
+    if case == "hash":
+        spec["sha256"] = WDI_SPEC["sha256"]
+    elif case == "host":
+        spec["host"] = "syn.example.test"
+    else:
+        spec["security_review"] = "PENDING"
+    code, transport, watched = command_setup({**NULLS, "wb_wdi": spec})
+    assert code == 1
+    assert f"wb_wdi capture_pin_refused {reason} NO_DATA" in capsys.readouterr().err
+    transport.assert_not_called()
+    watched.assert_not_called()
+
+
+def test_g3_unmarked_loader_is_all_null():
+    from eii_custodian.publicdata.benchmarks.fetch import CAPTURE_BEFORE_SKIP
+
+    assert build_public.load_capture_pins() == dict.fromkeys(CAPTURE_BEFORE_SKIP)
+    loaded = capture_pins.load_capture_pins()
+    assert loaded["wb_wdi"] == WDI_SPEC
+
+
+@pytest.mark.real_capture_pins
+def test_g1_marked_run_reaches_tracked_wdi_spec(tmp_path, monkeypatch, capsys):
+    watched = Mock(return_value=BuildOutcome((), None))
+    monkeypatch.setattr(build_public, "load_registry", lambda: ())
+    monkeypatch.setattr(build_public, "run_build", watched)
+    root = tmp_path / "SYN-g1"
+    root.mkdir()
+    code = build_public.run(root, {}, [], transport=Mock(), pin_generation_config={})
+    assert code == 1
+    assert (
+        "wb_wdi capture_pin_refused certificate_chain_incomplete NO_DATA"
+        in capsys.readouterr().err
+    )
+    watched.assert_not_called()
+
+
+def test_g2_marker_modules_are_the_two():
+    import ast
+
+    expected = {
+        (ROOT / "custodian/tests/test_s2_t29_capture_pin_map.py").resolve(),
+        (ROOT / "custodian/tests/test_s2_t29_capture_hosts.py").resolve(),
+    }
+    marker = "real_capture_pins"
+    found: set[Path] = set()
+    for folder in (ROOT / "custodian/tests", ROOT / "scripts/tests"):
+        for path in folder.rglob("*.py"):
+            if path.name == "conftest.py":
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            applies = any(
+                (isinstance(node, ast.Attribute) and node.attr == marker)
+                or (isinstance(node, ast.Name) and node.id == marker)
+                for node in ast.walk(tree)
+            )
+            if applies:
+                found.add(path.resolve())
+    assert found == expected
