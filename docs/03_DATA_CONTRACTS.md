@@ -901,6 +901,9 @@ otherwise each `place_key` is unique (`showcase_area_duplicate`), its `source_id
 `places_ovt` (`showcase_area_source`), and, when supplied, its gazetteer must hold the
 same `(place_key, source_id, record_ref)` (`showcase_area_gazetteer_mismatch`). Both the
 stage and area-request producer supply `showcase_gazetteer.yaml` for that check.
+
+Under PUB-38 and PUB-57, a kept place takes `italian_restaurant` only when its reviewed `basic_category` class is `restaurant` or `italian_restaurant` and its release `taxonomy.primary` is `italian_restaurant`, otherwise retaining its reviewed class, and a place file without `taxonomy` refuses with `taxonomy_missing`.
+
 A `showcase_gazetteer.yaml` row of kind `landmark` may resolve as a reviewed
 boundary-district area ([decision 0115](decisions/0115-showcase-landmarks-are-reviewed-district-areas.md)):
 its `source_id` is then `bnd_hdx.district`, its `record_ref` stays null, and it

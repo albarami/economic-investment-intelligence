@@ -18,7 +18,11 @@ def bind(monkeypatch, module):
         source = getattr(module, "iter_place_file", module.read_place_file)
         if hasattr(module, "_validated_rows"):
             return source(path, tag, frame_box, outside=outside)
-        rows = source(path, tag, frame_box)
+        # Adapt the pinned pre-taxonomy record without changing its fields.
+        rows = tuple(
+            read.ReadPlace(**vars(row), taxonomy_primary="")
+            for row in source(path, tag, frame_box)
+        )
         if outside is None:
             return rows
         omitted = [0]
