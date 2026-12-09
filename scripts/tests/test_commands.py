@@ -10,6 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import capture_pin_null_loader
 import commands_support as support
 
 ROOT = support.ROOT
@@ -26,6 +27,17 @@ UP_DETAIL = "not_built (not built yet)"
 
 
 class Commands(unittest.TestCase):
+    def setUp(self) -> None:
+        import commands.build_public as build_public
+
+        patcher = patch.object(
+            build_public,
+            "load_capture_pins",
+            capture_pin_null_loader.null_capture_pin_map,
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_usage_lists_every_command(self) -> None:
         expected = support.expected_usage(ROOT)
         rows = support.architecture_table(ROOT)

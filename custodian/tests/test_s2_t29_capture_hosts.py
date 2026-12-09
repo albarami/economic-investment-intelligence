@@ -185,6 +185,7 @@ def command_values(tmp_path, monkeypatch, source):
     return p, {**pin_map.NULLS, source: spec}
 
 
+@pytest.mark.real_capture_pins
 def test_n5_command_capture(
     tmp_path, monkeypatch, command_setup, invented_hosts, capsys
 ):
@@ -205,6 +206,7 @@ def test_n5_command_capture(
     transport.assert_not_called()
 
 
+@pytest.mark.real_capture_pins
 def test_n6_moved_source_command(
     tmp_path, monkeypatch, command_setup, invented_hosts, capsys
 ):
