@@ -802,6 +802,8 @@ Entry E40 of the slice S2 gate record in PROGRESS.md proves S2-T26#10 on the Wor
 | proven by receipt | 82 |
 | total | 150 |
 
+Correction (rule 38; lead ruling L-4432 item 4; lead ruling L-4434 item 1): the addition for entry E40 says its table is counted from the table of the addition for entry E38; it is counted from the table of the addition for entry E39 (E39: path 16, proven 81; E40: path 15, proven 82). The E40 counts are unchanged, and no earlier line is edited.
+
 ## Addition, 2026-12-09: decision 0165 accepted
 
 Decision 0165, accepted by the owner on 2026-12-09 and merged and confirmed on main `b74ef1ff` (pull request 303; lead ruling L-4379 items 1 and 2), sends the World Development Indicators part of S2-T26#3, with gap G8, to the census lane "background (earliest consuming slice named)", with S3 named as the earliest consuming slice (point 1). Decision 0159 items 1 and 3 moved the UNCTAD FDI, IMF WEO and ILOSTAT parts of the same box to S7-T25. No constituent of the box is left to prove in slice S2 (lead ruling L-4433 item 2). For this box the lane of its entry above is superseded by "background (earliest consuming slice S3; dependent: the line "Pre-use boundary (decision 0165 item 2)" of S3-T06, public-source fact bindings), carried under decision 0165 point 1", in the form of the addition for decision 0113. No box is ticked: the box is recorded as moved, not proved (decision 0165 point 1). The moved constituent, G8 and OI-483 are not recorded as closed (decision 0165 point 7). Every other entry keeps its lane. The table below is counted from the table of the addition for entry E40.
