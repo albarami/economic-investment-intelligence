@@ -1,5 +1,9 @@
 # Benchmark capture-pin specifications: the lead fills a value only after an
 # independent security review of the DER file's hash and host; null means no pinned host.
-wb_wdi: null
+wb_wdi:
+  host: datatopics.worldbank.org
+  sha256: 1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96
+  file: wb_wdi.intermediate.der
+  security_review: APPROVED
 imf_weo: null
 ilostat_qat: null

@@ -974,6 +974,8 @@ reasons, in fixed precedence, are `intake_value_absent`, `proof_value_absent` an
 `matched_name_not_compared` stays inside `matched` and is shown separately on the
 card. No fuzzy score, transliteration, tolerance or passing threshold is added.
 
+The reviewed `wb_wdi` capture pin names `wb_wdi.intermediate.der`. The lead places the reviewed intermediate DER at the cache's intake/wb_wdi/wb_wdi.intermediate.der before the change merges; with the spec set and no file there, an ordinary build-public exits 1 with `wb_wdi capture_pin_refused`.
+
 ### S2-T19 source reading and collection boundary
 
 The lead's structure readings of 2026-11-15 confirm the declarations below (PUB-07,
