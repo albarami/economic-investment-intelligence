@@ -61398,7 +61398,7 @@ Credit: attempt a5 is the first attempt to land and pass intake. Attempt a3 is s
 
 The slice S2 gate counts the moved identities under TST-168 as decision 0167 item 8 amends that counting for slice S2: the Comtrade part, the World Development Indicators live-build read, and the UNCTAD FDI, IMF WEO and ILOSTAT parts of this box.
 
-Not part of this box and unchanged: S2-T26's first and third boxes keep their state on main; the TASKS.md line "S2 gate record, catalogue evidence for box 10" and its exhibit are not edited. `wb_wdi` stays `benchmark_metadata_unconfirmed` (decision 0165 point 2). G8 stays open. OI-309 stays carried to S3-T11 under decision 0146 item 4 (decision 0167, row Does not amend).
+Not part of this box and unchanged: S2-T26's first and third boxes keep their state on main; the TASKS.md line "S2 gate record, catalogue evidence for box 10" and its exhibit are not edited. That line's words "remain owed" are answered for the World Development Indicators URL and byte bound by this entry, on the reading `wdi_catalog_r1204` and the registry row `wb_wdi` (lead ruling L-4400 item 1); the line stays unedited (rule 38 of AGENTS.md), and the exhibit, which holds no World Development Indicators URL or byte bound, stays what it is. `wb_wdi` stays `benchmark_metadata_unconfirmed` (decision 0165 point 2). G8 stays open. OI-309 stays carried to S3-T11 under decision 0146 item 4 (decision 0167, row Does not amend).
 
 The entry, the tick and the census, move-list and ledger lines are read together by one counted reader of a maker other than Anthropic (lead ruling L-4396 item 3; lead ruling L-4382 item 2): **pending**. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
 
