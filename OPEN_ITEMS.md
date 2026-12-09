@@ -8394,3 +8394,11 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - The publisher republished this dataset in long form on 7 December 2026.
 - The reader reads only that form now.
 - A later return of the wide form would refuse by name (missing and unknown fields).
+
+## OI-493 — S2-T26 box 3: no record says in words that TST-165 excludes the three parts moved by decision 0159
+
+- TYPE: OPEN — a counting question with one ASSUMPTION, recorded 2026-12-09 at the S2-T26 box 3 disposition (PROGRESS.md, **Addition to the slice S2 gate record — 2026-12-09: decision 0165, S2-T26 box 3 disposition (no box ticked)**; lead ruling L-4433 items 5 and 6).
+- OBSERVED: [decision 0159](docs/decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md) item 6 amends the counting of TST-168 at slice S2 for the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box, and does not name TST-165. [Decision 0165](docs/decisions/0165-s2-t26-g8-and-box-1-selected-exports-carried.md) point 7 excludes from TST-165's task-completion condition only the World Development Indicators constituent (gap G8), and keeps every other constituent of the third box as written. TST-280 excludes from TST-165 a criterion moved word for word to the enhancement backlog. No record says in words that TST-165 excludes the three parts that decision 0159 moved to S7-T25, and nothing here infers it.
+- ASSUMPTION (not a decision): on the pattern of decision 0165 point 3, lead 1 tracks the three parts until the slice S2 gate closes; after that, the binding owner of S7-T25 holds them. The owner may change this.
+- OWNER: lead 1.
+- NEEDED: a record, or the owner's word, that states whether TST-165's task-completion condition excludes the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box (rule 46), naming decision 0159 item 6, decision 0165 point 7 and TST-280. NEEDED BY: the slice S2 gate, where TST-165 is checked.
