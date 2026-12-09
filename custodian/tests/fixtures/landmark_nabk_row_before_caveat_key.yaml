@@ -1,0 +1,35 @@
+  - key: landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c
+    refetch:
+      value: none
+      reason: frequency_unconfirmed
+      evidence: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3
+    source_id: landmark_nabk_mast_climber_rental_qatar
+    slug: ''
+    kind: public_page
+    title_en: Landmark citation page
+    publisher: NABK Mast Climber Rental Qatar
+    licence_id: not_stated
+    licence_basis: owner_decision
+    licence_url: ''
+    decision_record: '0026'
+    fetch_host: nabkmastclimber.com
+    url: https://nabkmastclimber.com/projects/waldorf-astoria-hotel-project
+    landing_url: https://nabkmastclimber.com/projects/waldorf-astoria-hotel-project
+    terms_url: https://nabkmastclimber.com/terms
+    terms_words: terms to be read
+    terms_read_on: '2026-11-22'
+    basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3. Linked terms page fetch failed; project footer carries a rights-reserved notice.
+    nightly_live_fetch: false
+    public_splits: []
+    commit_allowed: false
+    release_tables: []
+    caveat_keys: []
+    columns: []
+    row_count_min: null
+    row_count_max: null
+    period_first: ''
+    period_last: ''
+    period_field: ''
+    reconciliation: none
+    skip_reason: ''
+    extension: html
