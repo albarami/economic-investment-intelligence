@@ -263,7 +263,7 @@ def required_verification(
                 place.place_id
                 for place in places
                 if place.place_id in inside
-                and classes.get(place.category, place.category_class)
+                and _category_class(place, classes)
                 in {"restaurant", "italian_restaurant", "food_service"}
             }
         )
@@ -287,6 +287,23 @@ def _table(
     if not isinstance(table, tuple):
         raise PlacesError("loader")
     return cast(tuple[tuple[str, str], ...], table)
+
+
+# PUB-38 and PUB-57: pizza needs an explicit "Italian or pizza" label.
+_ITALIAN_PRIMARY = "italian_restaurant"
+
+
+def _category_class(place: ReadPlace | PubPlace, classes: Mapping[str, str]) -> str:
+    """Resolve a raw class once; kept places retain that same resolved class."""
+    if isinstance(place, PubPlace):
+        return place.category_class
+    reviewed = classes.get(place.category, "")
+    if (
+        reviewed in {"restaurant", _ITALIAN_PRIMARY}
+        and place.taxonomy_primary == _ITALIAN_PRIMARY
+    ):
+        return _ITALIAN_PRIMARY
+    return reviewed
 
 
 def _keep(
@@ -340,7 +357,7 @@ def _keep(
         raw.name,
         raw.name_ar,
         raw.category,
-        classes.get(raw.category, ""),
+        _category_class(raw, classes),
         raw.lon,
         raw.lat,
         cell,

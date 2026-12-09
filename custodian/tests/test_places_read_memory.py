@@ -23,6 +23,7 @@ from pathlib import Path
 from shapely.geometry import box
 from eii_custodian.publicdata.places import read
 from custodian.tests.fixtures.places.invented import receipt_for
+from custodian.tests.test_places_read_parity import canonical
 kind, origin, base_path, report_path, *files = sys.argv[1:]
 if origin == "base":
     spec = importlib.util.spec_from_file_location("syn_memory_base", base_path)
@@ -40,7 +41,7 @@ if kind == "place":
     options = {"outside": []} if "outside" in inspect.signature(reader).parameters else {}
     for row in reader(paths[0], "ar", (51.,25.,52.,26.), **options):
         if 51 <= row.lon <= 52 and 25 <= row.lat <= 26:
-            h.update(repr(row).encode())
+            h.update(repr(canonical(row)).encode())
 else:
     rows, recorded, outside = read.load_boundary_buildings(paths, receipts, box(51,25,52,26))
     for row in rows:

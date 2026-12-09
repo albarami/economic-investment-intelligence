@@ -45,6 +45,7 @@ _PLACE_COLUMNS = (
     "names",
     "sources",
     "basic_category",
+    "taxonomy",
 )
 _BUILDING_COLUMNS = ("id", "geometry")
 
@@ -71,6 +72,7 @@ class ReadPlace:
     confidence_kind: str
     source: RecordLevel
     wkb: bytes
+    taxonomy_primary: str = ""
 
 
 @dataclass(frozen=True)
@@ -261,6 +263,8 @@ def _source_rows(path: Path, names: Sequence[str]) -> Iterator[Sequence[object]]
     try:
         _require_schema(connection, path)
         columns = _column_names(connection, path)
+        if "taxonomy" in names and "taxonomy" not in columns:
+            raise PlacesError("taxonomy_missing")
         if any(name not in columns for name in names):
             raise PlacesError("missing_column")
         listed = ", ".join(names)
@@ -440,7 +444,7 @@ def _column_names(connection: Any, path: Path) -> set[str]:
 
 
 def _place_row(row: Sequence[object], arabic_tag: str) -> ReadPlace:
-    place_id, geometry, confidence, names, sources, category = row
+    place_id, geometry, confidence, names, sources, category, taxonomy = row
     shape = _shape(geometry)
     if not isinstance(shape, Point):
         raise PlacesError("geometry_type")
@@ -461,6 +465,7 @@ def _place_row(row: Sequence[object], arabic_tag: str) -> ReadPlace:
         confidence_kind=kind,
         source=record_level_source(sources),
         wkb=geometry_wkb(shape),
+        taxonomy_primary=_primary(taxonomy),
     )
 
 

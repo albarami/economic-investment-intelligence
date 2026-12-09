@@ -42,7 +42,9 @@ def _projection(place: bool) -> tuple[str, bytes]:
                 'confidence': 0.8, 'between': NULL::VARCHAR,
                 'provider': 'SYN', 'resource': 'SYN', 'version': 'SYN'
             }) AS sources,
-            'syn-category-' || lpad((i % 267)::VARCHAR,4,'0') AS basic_category"""
+            'syn-category-' || lpad((i % 267)::VARCHAR,4,'0') AS basic_category,
+            {'primary': 'syn_category', 'hierarchy': []::VARCHAR[],
+             'alternates': []::VARCHAR[]} AS taxonomy"""
         geometry = point_wkb(51.5, 25.3)
     else:
         columns = "?"

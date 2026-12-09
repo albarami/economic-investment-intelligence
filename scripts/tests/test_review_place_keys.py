@@ -57,6 +57,10 @@ PLACE_COLUMNS = (
     ("names", 'STRUCT("primary" VARCHAR, common MAP(VARCHAR, VARCHAR))'),
     ("sources", "STRUCT(property VARCHAR, dataset VARCHAR, license VARCHAR)[]"),
     ("basic_category", "VARCHAR"),
+    (
+        "taxonomy",
+        'STRUCT("primary" VARCHAR, hierarchy VARCHAR[], alternates VARCHAR[])',
+    ),
     ("addresses", "STRUCT(freeform VARCHAR, country VARCHAR)[]"),
     ("bbox", "STRUCT(xmin DOUBLE, xmax DOUBLE, ymin DOUBLE, ymax DOUBLE)"),
 )
@@ -88,6 +92,7 @@ def place(
         "names": {"primary": name, "common": common},
         "sources": [{"property": "", "dataset": dataset, "license": None}],
         "basic_category": category,
+        "taxonomy": {"primary": "syn_category", "hierarchy": [], "alternates": []},
         "addresses": [{"freeform": "SYN street", "country": "SYN"}],
         "bbox": {"xmin": lon, "xmax": lon, "ymin": lat, "ymax": lat},
     }
