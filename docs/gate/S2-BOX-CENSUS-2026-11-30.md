@@ -801,3 +801,5 @@ Entry E40 of the slice S2 gate record in PROGRESS.md proves S2-T26#10 on the Wor
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 82 |
 | total | 150 |
+
+Correction (rule 38; lead ruling L-4432 item 4; lead ruling L-4434 item 1): the addition for entry E40 says its table is counted from the table of the addition for entry E38; it is counted from the table of the addition for entry E39 (E39: path 16, proven 81; E40: path 15, proven 82). The E40 counts are unchanged, and no earlier line is edited.
