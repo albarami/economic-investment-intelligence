@@ -1176,7 +1176,7 @@ remain unclaimed, and a height later found to depend on the page is not authoris
 
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
-| Refetch the one registered citation page `landmark_nabk_mast_climber_rental_qatar`, recorded unavailable on HTTP 500, 502 or 504 with NO_DATA | A fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older snapshot receives fresh credit and no height or fact comes from the unavailable page | OI-494, OPEN | Lead delivery role with an independent reviewer of another maker; handed to the team taking over after go-live | release: after go-live |
+| Refetch the one registered citation page `landmark_nabk_mast_climber_rental_qatar`, recorded unavailable on HTTP 500, 502 or 504, or the observed class `unreachable`, with NO_DATA | A fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older snapshot receives fresh credit and no height or fact comes from the unavailable page | OI-494, OPEN | Lead delivery role with an independent reviewer of another maker; handed to the team taking over after go-live | release: after go-live |
 
 ### Work carried by decision 0146
 

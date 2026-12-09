@@ -33,6 +33,7 @@ from eii_custodian.publicdata.benchmarks.fetch import (
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.certificate_pins import Pin
 from eii_custodian.publicdata.fetch.checks import (
+    CITATION_CLASS_DEFERRALS,
     CITATION_HTTP_DEFERRALS,
     PUBLISHER_WITHDRAWN_KEYS,
 )
@@ -180,6 +181,7 @@ class BuildOutcome:
     reused_times: dict[str, str] = field(default_factory=dict)
     # This run's absences, never reconstructed from retained cache records.
     unavailable: tuple[str, ...] = ()
+    unavailable_reasons: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -1030,6 +1032,7 @@ def run_build(
     manifests: dict[str, str] = {}
     reused_times: dict[str, str] = {}
     unavailable: list[str] = []
+    unavailable_reasons: dict[str, str] = {}
     lines: list[str] = _run.fetch_lines if _run is not None else []
     pending: list[Entry] = []
     ordinary_nonempty = False
@@ -1458,14 +1461,20 @@ def run_build(
             except (PageError, AwardError, PinError, SnapshotError) as exc:
                 reason = str(exc)
                 page_status = exc.http_status if isinstance(exc, PageError) else None
-                if (
-                    entry.kind == "public_page"
-                    and reason == "http_status"
+                http_deferral = (
+                    reason == "http_status"
                     and page_status in CITATION_HTTP_DEFERRALS.get(entry.source_id, ())
-                ):
+                )
+                class_deferral = (
+                    reason in CITATION_CLASS_DEFERRALS.get(entry.source_id, ())
+                    and page_status is None
+                )
+                if entry.kind == "public_page" and (http_deferral or class_deferral):
                     unavailable.append(entry.key)
+                    unavailable_reasons[entry.key] = reason
+                    status_field = f" observed={page_status}" if http_deferral else ""
                     lines.append(
-                        f"UNAVAILABLE {entry.key} http_status observed={page_status} "
+                        f"UNAVAILABLE {entry.key} {reason}{status_field} "
                         "coverage=NO_DATA refetch=after_go_live"
                     )
                     continue
@@ -1776,6 +1785,7 @@ def run_build(
             tuple(terms_attempts),
             reused_times=reused_times,
             unavailable=tuple(unavailable),
+            unavailable_reasons=unavailable_reasons,
         )
 
     attempt_failure = _archive_investment_attempts(

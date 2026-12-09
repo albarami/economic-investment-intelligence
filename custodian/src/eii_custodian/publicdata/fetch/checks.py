@@ -28,6 +28,10 @@ CITATION_HTTP_DEFERRALS = {
     "landmark_nabk_mast_climber_rental_qatar": frozenset({500, 502, 504}),
 }
 
+CITATION_CLASS_DEFERRALS = {
+    "landmark_nabk_mast_climber_rental_qatar": frozenset({"unreachable"}),
+}
+
 
 @dataclass(frozen=True)
 class AttemptFailure:
