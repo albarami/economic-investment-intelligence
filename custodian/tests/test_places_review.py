@@ -80,7 +80,7 @@ def test_committed_review_files_are_headers_only() -> None:
         _REPO / "flagship_candidates.yaml", None
     )
     assert candidate_origin == "committed"
-    assert len(candidates) == 7
+    assert len(candidates) == 8
 
 
 def test_committed_categories_hold_the_reviewed_rows() -> None:

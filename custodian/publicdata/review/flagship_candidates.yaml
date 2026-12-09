@@ -69,5 +69,15 @@
     "source_id": "bldg_ovt",
     "record_ref": "840a5409-76f4-4ed6-b785-ad3b33ed89f3",
     "arabic_review": "pending native review"
+  },
+  {
+    "place_key": "building:7",
+    "kind": "building",
+    "name_en": "Doha Festival City",
+    "name_ar": "دوحة فستيفال سيتي",
+    "aliases": null,
+    "source_id": "bldg_ovt",
+    "record_ref": "7f429ed8-6aae-4920-bded-5326a66eadc7",
+    "arabic_review": "pending native review"
   }
 ]

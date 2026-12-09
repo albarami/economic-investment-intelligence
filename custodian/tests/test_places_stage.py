@@ -375,6 +375,7 @@ def test_committed_keys_match_l4_redo_and_require_their_source_records() -> None
         "building:4",
         "building:5",
         "building:6",
+        "building:7",
     ]
     points = {("places_ovt", "SYN-LAND"): _POINT}
     # The review loaders translate record_ref to the internal record_key, and a
@@ -412,8 +413,9 @@ def test_committed_keys_match_l4_redo_and_require_their_source_records() -> None
         "building:4: record_missing",
         "building:5: record_missing",
         "building:6: record_missing",
+        "building:7: record_missing",
     )
-    assert len(report) == len(everything) == 11
+    assert len(report) == len(everything) == 12
 
 
 def test_a_decision_file_names_its_candidate_and_a_list_stays_pending(
