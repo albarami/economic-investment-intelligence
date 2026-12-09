@@ -61487,3 +61487,55 @@ Drafted by lane 2 (Anthropic) on branch `docs/s2-t26-box10-gate-entry`. Persona:
 - Not in this row: the lead's three guards, the push, the PR, the hosted checks, the merge-result whole test and the merge (L-4418 item 2); the fresh build-public on the new main that the stage's check on `building:7` needs (L-4374 item 3); the hand check of the operator's page with link, date and reviewer role under PUB-53 (L-4414 item 3).
 - Skills: builder: project-orientation and task-standards (the ruling item and the test file read before each edit), verification-before-completion (each commit's diff stat checked against its ruling item before it was sent). Reader: project-orientation, task-standards, sanad-provenance, spec-to-code-compliance, strict-reviewer, verification-before-completion, muhasabah-gate. Records step: project-orientation, task-standards, sanad-provenance (every count and digest from the commits, the rulings, the read status, the helper outputs and the proof scripts), verification-before-completion (byte proofs and exit codes before the commit).
 - Correction (2026-12-09, appended; the lines above stay as written, rule 38): the branch moved again, in the merge form of L-4400, under L-4431 item 4 and decision 0039, as a records-only move. Merge commit `6644be7021b54ce81850617c26725fef8063bbb9` has parents `591f7d5daa359dcc29ddae17cee34aca61ea278b` (this branch) and `ef99f95ddfb50cd0165b0c0afcca4a9b36eec61c` (the S2-T26 box 10 entry E40 head), which is the new base. The task diff is unchanged (`06153fb9d52977f150473b155b4130ef1e44aa951da897c7e217d1d946ab834a`). The one conflict, `PROGRESS.md`, keeps this row after E40's, with no line changed. At the merge head the lane-2 ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`) exits 0 with `LEDGER WRITTEN additions=30 boxes=150` (ledger and census both path=15 background=29 after_go_live=24 open=0 proven=82 total=150) and writes bytes identical to `docs/gate/S2-LANE-LEDGER.tsv` (sha256 `78f9140fb63341d1415fcd8c373cf9d3f203598266f12ee3e9f68fd5e6c7afed`).
+
+## Addition to the slice S2 gate record — 2026-12-09: decision 0165, S2-T26 box 3 disposition (no box ticked)
+
+| | |
+|---|---|
+| Date | 2026-12-09 (Qatar) |
+| Base | `e1d690d048805dc7d0b39f8b69ab1afd8ad1040a`, the head of pull request 310 (entry E40), tree `e553be3a`. Main will hold the same tree after pull request 310 merges, and this addition is to be re-pointed onto main then (lead ruling L-4433 item 8) |
+| Basis | [Decision 0165](docs/decisions/0165-s2-t26-g8-and-box-1-selected-exports-carried.md), accepted by the owner's word of 2026-12-09 01:12, points 1, 2, 3 and 7; [decision 0159](docs/decisions/0159-s2-t26-box-3-three-benchmark-readings-moved-to-s7-t25.md) items 1, 2, 3 and 6, which decision 0165 leaves in force except item 2 for the World Development Indicators part (decision 0165, rows Amends and Does not amend). Decision 0165 is merged and confirmed on main `b74ef1ff` (pull request 303; lead ruling L-4379 items 1 and 2; lead ruling L-4433 item 4). The form is the census addition "decision 0113 accepted" and the part "Lane move by accepted decision 0113" of **Addition to the slice S2 gate record — 2026-11-30: C-P5 citations for PO-S2-70 and PO-S2-71, and the decision 0113 lane move**: an un-numbered addition with no box ticked, because entry numbers stay for entries that tick boxes (lead ruling L-4433 items 2 and 3) |
+| Scope | Records only. It appends this addition, one line under S2-T26 in TASKS.md in the form of the S2-T04 line "Decision 0113 accepted by the owner (2026-11-30)", one open item to OPEN_ITEMS.md, the addition "decision 0165 accepted" to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row `D0165` to the move list `docs/gate/S2-MOVE-LIST.tsv` (with the header count the move list's format requires), and the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv` (lead ruling L-4339 item 4). It ticks no box: TASKS.md box S2-T26#3 ("read each source page independently and confirm Qatar coverage, historical versus forecast fields, version, licence and tier") stays `[ ]`. It changes no code, test, registry row, reading, policy, source file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Disposition of S2-T26#3
+
+| Constituent | Disposition | Anchor |
+|---|---|---|
+| The box as a whole | **Not ticked.** "The S2-T26 third box is not ticked by this record. Its WDI part is recorded as moved, not proved. A deferral is not a proved box." | Decision 0165 point 1; decision 0159 item 1 ("This record ticks nothing") |
+| World Development Indicators part, with gap G8 | Moved, not proved, to the census lane "background (earliest consuming slice named)", with S3 named as the earliest consuming slice. Its dependent is the S3-T06 line "Pre-use boundary (decision 0165 item 2)" in the **public-source fact bindings** sub-step: while G8 is open, no WDI figure is bound to a typed fact and no `pub_wdi_benchmark` row is released | Decision 0165 points 1 and 2 |
+| UNCTAD FDI, IMF WEO and ILOSTAT parts | Moved, not met, unticked and word for word to S7-T25, box "Moved from S2-T26 by decision 0159 item 3" | Decision 0159 items 1 and 3 |
+| Gap G1 (historical versus forecast, World Development Indicators) | Stays with the World Development Indicators evidence slice S2 retains: "the Qatar key and years, the 2026-11-11 release, CC BY 4.0, and gap G1 for historical versus forecast". That evidence is counted separately, never as proof of the box. Nothing here says that G1 travels with the moved part | Decision 0159 item 2; decision 0165 point 1 ("The retained S2 evidence is counted separately, and no source is activated"); lead ruling L-4433 item 7 |
+
+**Moved identities, listed as decision 0165 point 7 asks.** None is recorded as closed or met.
+
+| Identity | Open items | Consumer and dependent | Owner role |
+|---|---|---|---|
+| The World Development Indicators constituent of S2-T26#3, with gap G8 | G8; OI-483 | Background lane, earliest consuming slice S3; the dependent that must not start while G8 is open is the S3-T06 pre-use line above | OI-483: lead 1, who keeps the risk until the slice S2 gate closes; after that, the S3 binding owner, the builder of S3-T06's public-source fact bindings sub-step, recorded as an ASSUMPTION the owner may change (decision 0165 point 3) |
+| The UNCTAD FDI, IMF WEO and ILOSTAT constituents of S2-T26#3 | OI-493 (opened by this addition) | S7-T25, box "Moved from S2-T26 by decision 0159 item 3" | OI-493 records an ASSUMPTION, not a decision: lead 1 tracks the three parts until the slice S2 gate closes; after that, the binding owner of S7-T25 holds them (lead ruling L-4433 item 6, on the pattern of decision 0165 point 3) |
+
+**Counting.**
+
+- Decision 0165 point 7: "Only once this record is merged and confirmed on main is that constituent excluded from TST-165's task-completion condition, as TST-280 excludes a moved criterion." That condition is met by lead ruling L-4379 items 1 and 2 (lead ruling L-4433 item 4). So the World Development Indicators constituent (gap G8) is excluded from TST-165's task-completion condition at slice S2.
+- At slice S2, TST-168 counts the UNCTAD FDI, IMF WEO and ILOSTAT parts of this box as decision 0159 item 6 amends that counting.
+- No record says in words that TST-165 excludes those three parts. This addition does not assert it. It is OI-493, naming decision 0159 item 6, decision 0165 point 7 and TST-280 (lead ruling L-4433 item 5).
+- Every other item, check and condition of TST-165 to TST-169 and TST-280 stays as written (decision 0165 point 7).
+
+**Not changed by this addition.** Decision 0162 stays Proposed, with its access change held. Its item 4 comparison counts: 103 differ and 22 are equal (lead ruling L-4430 items 2 and 3). G8 stays open. `wb_wdi` stays `confirmed: false` with `benchmark_metadata_unconfirmed` (decision 0165 point 2). S2-T26's other boxes keep their state at the base. The TASKS.md "Moved part" lines of decisions 0159 and 0165 are not edited.
+
+### Lane move by accepted decision 0165
+
+| Row | State at the base | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | S2-T26#3 moves from the path to the background lane, with S3 named as the earliest consuming slice (decision 0165 point 1; lead ruling L-4433 item 2). No box is ticked. The lanes stand at 14 path, 30 background, 24 after the final go-live, 0 open and 82 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts below), counted from the census table of the addition for entry E40 |
+
+Lane counts (lead ruling L-4382 item 5, in the form of entry E39). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the census addition and the move-list row in place: `python3 -I mk_ledger.py docs/gate/S2-BOX-CENSUS-2026-11-30.md docs/gate/S2-MOVE-LIST.tsv docs/gate/S2-LANE-LEDGER.tsv`. Exit code 0. It printed `count addition=31 entry=D0165 moves=1 pass`, `ledger path=14 background=30 after_go_live=24 open=0 proven=82 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=31 boxes=150`. The ledger differs from the base in two lines only: its header count, and the row of S2-T26#3, now `background` from `D0165`.
+
+**Census correction (lead ruling L-4432 item 4; lead ruling L-4436 items 1 and 3).** The census correction line for entry E40 is carried by pull request 308 (records commit `99a5aef5`), not by this addition.
+
+**PROGRESS.md correction (rule 38; lead 1's note of 2026-12-09 07:25).** The C-P4 (TST-165) row of the section "State of the checklist rows after E40" says its counts are "counted from the census table of the addition for entry E38"; they are counted from the census table of the addition for entry E39 (E39: path 16, proven 81; E40: path 15, proven 82). The E40 counts are unchanged, and that row stays as written.
+
+Not in this row: the counted reader of a maker other than Anthropic (lead ruling L-4433 item 8), the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge. No reader result exists yet.
+
+Skills: builder lane 2 (Anthropic), project-orientation, task-standards, sanad-provenance, verification-before-completion. Persona: senior gate-records engineer. Self-review persona: strict reviewer.
