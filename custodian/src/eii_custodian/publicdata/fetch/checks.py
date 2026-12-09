@@ -22,6 +22,12 @@ PUBLISHER_WITHDRAWN_KEYS = {
     "bnd_hdx": ("national_boundary_outside.json", "bnd_hdx_sha256"),
 }
 
+# Decision 0168: one citation may be absent until a fresh after-go-live refetch.
+# This is not capture eligibility or permission to select an older snapshot.
+CITATION_HTTP_DEFERRALS = {
+    "landmark_nabk_mast_climber_rental_qatar": frozenset({500, 502, 504}),
+}
+
 
 @dataclass(frozen=True)
 class AttemptFailure:

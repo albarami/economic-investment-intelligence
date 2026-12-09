@@ -2777,8 +2777,27 @@ A terminal HTTP failure of a `public_page` retains its numeric status through
 the page error into the FAIL line: `expected=http success observed=<status>`.
 This diagnostic applies to landmark and other public pages, including both
 review-declaration versions. It changes neither capture eligibility nor the
-terminal failure and assembly-refusal rules; a failed page gains no citation
-selection from an earlier snapshot.
+terminal failure and assembly-refusal rules except for the one deferral below;
+a failed page gains no citation selection from an earlier snapshot.
+
+[Decision 0168](decisions/0168-one-landmark-citation-snapshot-moved-after-go-live.md)
+items 1 to 3 amend decision 0093 items 2 and 3 for the one registered key
+`landmark_nabk_mast_climber_rental_qatar` only, kind `public_page`. After the existing
+bounded attempts end on HTTP 500, 502 or 504, the fetch pass writes
+`UNAVAILABLE <key> http_status observed=<status> coverage=NO_DATA refetch=after_go_live`
+and continues. Release coverage carries `NO_DATA`, reason `http_status` and caveat
+`citation_page_not_served`, with the after-go-live refetch obligation (OI-494).
+The row and prior receipt keep their original bytes and retrieval date. This run
+writes no fresh snapshot or failure record for the deferral, selects no older page,
+and produces no height or fact from it; a cited height refuses `page_unavailable`
+before reading the page snapshot, including on a warm cache. A failure record is
+never a receipt. HTTP 503 keeps its capture route; every other key, kind and status
+keeps its existing rule, including the terms request. The closing check is a fresh
+bounded refetch with verified hash, licence basis and normal receipt, followed by
+removal of this deferral. This one absent snapshot moves after go-live, provided
+every other criterion passes; it authorises no height or gate tick if a reviewed
+height is later found to depend on the page. S2-T20 and C-20 remain unclaimed.
+
 S2-P53-cit installs the concrete citation metadata under lead ruling L-1475
 (owner acceptance of decision 0093, relayed 2026-11-22 at 20:14). The registry
 and page declarations hold 70 distinct pages across 15 publishers. PUB-03

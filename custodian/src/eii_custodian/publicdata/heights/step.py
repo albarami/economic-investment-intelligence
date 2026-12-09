@@ -149,6 +149,7 @@ def build_heights(
     *,
     terms_attempts: tuple[dict[str, object], ...] = (),
     selections: Mapping[str, str] | None = None,
+    unavailable: tuple[str, ...] = (),
 ) -> None:
     """Run the heights step; refuse on a bad input or a missing building table.
 
@@ -165,7 +166,10 @@ def build_heights(
     landmark_path = landmark_heights_path(cache)
     landmark_record = load_landmark_record(landmark_path)
     landmarks = landmark_record.rows
-    verify_landmark_receipts(cache, landmarks)
+    if unavailable:
+        verify_landmark_receipts(cache, landmarks, unavailable=unavailable)
+    else:
+        verify_landmark_receipts(cache, landmarks)
     buildings, landmark_citations = apply_landmark_heights(
         load_buildings(buildings_path), landmarks
     )

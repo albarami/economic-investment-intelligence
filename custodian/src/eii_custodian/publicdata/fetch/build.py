@@ -32,7 +32,10 @@ from eii_custodian.publicdata.benchmarks.fetch import (
 )
 from eii_custodian.publicdata.fetch.allowlist import approve, host_of
 from eii_custodian.publicdata.fetch.certificate_pins import Pin
-from eii_custodian.publicdata.fetch.checks import PUBLISHER_WITHDRAWN_KEYS
+from eii_custodian.publicdata.fetch.checks import (
+    CITATION_HTTP_DEFERRALS,
+    PUBLISHER_WITHDRAWN_KEYS,
+)
 from eii_custodian.publicdata.fetch.fingerprint import CodeRoots
 from eii_custodian.publicdata.fetch.kinds import (
     TERMS_HOST_UNLISTED,
@@ -175,6 +178,8 @@ class BuildOutcome:
     terms: tuple[dict[str, object], ...] = ()
     terms_attempts: tuple[dict[str, object], ...] = ()
     reused_times: dict[str, str] = field(default_factory=dict)
+    # This run's absences, never reconstructed from retained cache records.
+    unavailable: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1024,6 +1029,7 @@ def run_build(
         raise ValueError("invalid build-start UTC timestamp") from None
     manifests: dict[str, str] = {}
     reused_times: dict[str, str] = {}
+    unavailable: list[str] = []
     lines: list[str] = _run.fetch_lines if _run is not None else []
     pending: list[Entry] = []
     ordinary_nonempty = False
@@ -1452,6 +1458,17 @@ def run_build(
             except (PageError, AwardError, PinError, SnapshotError) as exc:
                 reason = str(exc)
                 page_status = exc.http_status if isinstance(exc, PageError) else None
+                if (
+                    entry.kind == "public_page"
+                    and reason == "http_status"
+                    and page_status in CITATION_HTTP_DEFERRALS.get(entry.source_id, ())
+                ):
+                    unavailable.append(entry.key)
+                    lines.append(
+                        f"UNAVAILABLE {entry.key} http_status observed={page_status} "
+                        "coverage=NO_DATA refetch=after_go_live"
+                    )
+                    continue
                 page_expected = "http success" if page_status is not None else ""
                 page_observed = str(page_status) if page_status is not None else ""
                 failure = FetchFailure(
@@ -1758,6 +1775,7 @@ def run_build(
             tuple(terms),
             tuple(terms_attempts),
             reused_times=reused_times,
+            unavailable=tuple(unavailable),
         )
 
     attempt_failure = _archive_investment_attempts(

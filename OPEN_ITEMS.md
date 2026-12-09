@@ -8407,3 +8407,11 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - ASSUMPTION (not a decision): on the pattern of decision 0165 point 3, lead 1 tracks the three parts until the slice S2 gate closes; after that, the binding owner of S7-T25 holds them. The owner may change this.
 - OWNER: lead 1.
 - NEEDED: a record, or the owner's word, that states whether TST-165's task-completion condition excludes the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box (rule 46), naming decision 0159 item 6, decision 0165 point 7 and TST-280. NEEDED BY: the slice S2 gate, where TST-165 is checked.
+
+## OI-494 — One unavailable landmark citation snapshot: after-go-live refetch
+
+- TYPE: OPEN, recorded 2026-12-09; [decision 0168](docs/decisions/0168-one-landmark-citation-snapshot-moved-after-go-live.md) items 1 to 5.
+- OBSERVED: the lead's reported evidence in decision 0168 item 4 records the one registered citation page `landmark_nabk_mast_climber_rental_qatar` as unavailable; this offline change makes no live reading.
+- OWNER: lead delivery role with an independent reviewer of another maker, handed to the team taking over after go-live.
+- NEEDED: a fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older page stands in for it, and no height or fact comes from the unavailable page.
+- NEEDED BY: release after go-live, document 14 **ENHANCEMENT BACKLOG**, **Work moved by decision 0168**. This is the one absent snapshot of decision 0093 items 2 and 3, amended only by decision 0168. It closes no box and ticks no gate; S2-T20 and C-20 remain unclaimed, and a reviewed height later found to depend on the page is not authorised by the deferral.

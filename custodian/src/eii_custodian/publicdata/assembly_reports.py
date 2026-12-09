@@ -678,6 +678,8 @@ def gather_audit(build: Production) -> dict[str, Any]:
         for e in build.entries
         if e.skip_reason and e.caveat_keys
     }
+    for key in build.fetched.unavailable if build.fetched else ():
+        absences[key] = c.Absence("http_status", "citation_page_not_served")
     for e in completeness_entries:
         if (
             e.kind == "company_web"

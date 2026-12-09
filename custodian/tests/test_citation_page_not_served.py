@@ -772,6 +772,14 @@ T26_BASE_FIELDS = {
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
+    # Decision 0168 adds only this absence caveat; preserve the historical pin.
+    deferred = next(
+        row
+        for row in rows
+        if row["source_id"] == "landmark_nabk_mast_climber_rental_qatar"
+    )
+    assert deferred["caveat_keys"] == ["citation_page_not_served"]
+    deferred["caveat_keys"] = []
     # S2-T26WDI.b5: assert the reviewed pending declarations, then restore
     # only these fields before the existing historical comparisons.
     wdi = next(row for row in rows if row["key"] == "wb_wdi")
