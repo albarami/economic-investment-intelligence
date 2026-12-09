@@ -26,6 +26,7 @@ def place_row(**overrides: object) -> dict[str, object]:
         "names": {"primary": "SYN Cafe", "common": {"ar": "مقهى تجريبي"}},
         "sources": [{"property": "", "dataset": "syn-source", "license": None}],
         "basic_category": "syn_restaurant",
+        "taxonomy": {"primary": "syn_category", "hierarchy": [], "alternates": []},
         "lon": longitude,
         "lat": latitude,
     }
@@ -58,6 +59,7 @@ def write_places(
             "names",
             "sources",
             "basic_category",
+            "taxonomy",
         )
         if name not in drop
     ]
@@ -86,6 +88,8 @@ def _kind(column: str) -> str:
         return "DOUBLE"
     if column == "names":
         return 'STRUCT("primary" VARCHAR, common MAP(VARCHAR, VARCHAR))'
+    if column == "taxonomy":
+        return 'STRUCT("primary" VARCHAR, hierarchy VARCHAR[], alternates VARCHAR[])'
     if column == "sources":
         return "STRUCT(property VARCHAR, dataset VARCHAR, license VARCHAR)[]"
     return "VARCHAR"

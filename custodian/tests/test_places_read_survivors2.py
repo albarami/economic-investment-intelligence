@@ -193,6 +193,7 @@ def test_place_row_has_complete_independent_value() -> None:
             {"primary": "SYN Cafe", "common": {"ar": "مقهى تجريبي"}},
             [{"property": "", "dataset": "syn-source"}],
             "syn_restaurant",
+            None,
         ),
         "ar",
     )
@@ -318,6 +319,7 @@ def test_arabic_marker_text_is_a_real_value() -> None:
             {"common": {"ar": "XXXX"}},
             [],
             "syn",
+            None,
         ),
         "ar",
     )
