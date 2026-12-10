@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Owner decision, relayed on 2026-12-09 at 20:40; rule text r6 under L-4486 and L-4488; implementation awaits independent different-maker review |
+| Status | Owner decision of 2026-12-09, relayed at 20:40, scoped to the one registered citation snapshot named below (lead ruling L-4620 item 6); rule text r6 under L-4486 and L-4488; implemented by pull request 315, merged as `b5692dde841d998e0a149bbbf0e8ad859c5a6192`, with its merge record in pull request 316; it gives no checkbox credit |
 | Date | 2026-12-09 |
 | Scope | One registered citation snapshot; S2-T20; C-20; document 04 |
 | Amends | Decision 0093 items 2 and 3 for this one snapshot only |

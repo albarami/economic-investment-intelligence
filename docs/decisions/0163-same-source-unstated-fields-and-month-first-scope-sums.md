@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Proposed, 2026-12-08; its formal status is not promoted on the implementation alone (lead ruling L-4625 item 1). Implemented in operation by pull request 297, merged as `3b8cd101282e0c0ed1cc27a1651c3b2375582a84` on head `a9a28e757a58f2a48fff79fb7556d76abacd52cc`, read by S2-T26-SUMRULE.b2.rv2 (Moonshot), APPROVED, as the one counted reader under a one-use tier-2 review exception (lead rulings L-4322 item 1 and L-4324); its independent top-tier read is queued (lead ruling L-4625 item 2). S2-T26 box 5 rests on gate entry E38 of 2026-12-08: run 3, attempt a5, on main `3b8cd101282e0c0ed1cc27a1651c3b2375582a84` (lead ruling L-4503). No earlier owner ruling specific to this numeric method is recorded; route A was started under lead ruling L-4320 item 4 |
 | Date | 2026-12-08 |
 | Owner | albarami |
 | Amends | Document 07, **S2-T26 trade comparison primitive**, its sentence beginning "Annual sums require"; no other decision |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Observer-approved operational timing change; implementation requires a different-maker review and the usual merge checks |
+| Status | Operational timing change on the owner's delegation and the approval of 2026-12-10 05:14, scoped to S2-T16 boxes 13 and 14 and S3-T14 card C37 (lead ruling L-4620 item 6); the original S2-T16 receipt checks still apply; implemented by pull request 317, merged as `52c44d32b1af0ebe56d87c2d3a6e7020390fd564`, read by one reader of a maker other than the builder and the drafter, Droid gemini-3.1-pro-preview (Google), APPROVED on head `e660ce3855b0936552746690c99f45496f362aee`; it gives no checkbox credit |
 | Date | 2026-12-10 |
 | Scope | S2-T16 boxes 13 and 14; S3-T14 card C37; decision 0064 item 8 |
 | Authority | Owner's 2026-12-02 row-38 words permit deferring only features, tables and polish that do not block first sight of the map, with a dated close check; the owner's 2026-12-05 direction sends slowing enhancements after go-live |

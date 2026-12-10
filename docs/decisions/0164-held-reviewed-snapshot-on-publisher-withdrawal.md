@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Accepted, 2026-12-10 (lead ruling L-4625 item 1). One read, under a one-use review exception (lead rulings L-4325 and L-4326): S2-HDXHELD.b1.rv1 (Moonshot), APPROVED on head `ce6f0efea95ff1cc3502ddf8182cbf9c747bce19`; merged by pull request 298 as `7de6f5311f709ef3b300b3cc6632b84b9f85b6c7`; the observed-404 condition of lead ruling L-4327 merged by pull request 300 as `7382a4c544687e874d54ce9ab21195ed313251ef` (lead ruling L-4337) |
 | Date | 2026-12-08 |
 | Owner | albarami |
 | Purpose | Hold the reviewed boundary selection on the registered file's withdrawal, with explicit historical coverage and unchanged downstream checks. |
