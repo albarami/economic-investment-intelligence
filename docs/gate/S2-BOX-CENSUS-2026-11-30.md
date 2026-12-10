@@ -852,3 +852,16 @@ entry keeps its lane. This table is counted from the addition for decision
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 82 |
 | total | 150 |
+
+## Addition, 2026-12-10: entry E41
+
+Entry E41 of the slice S2 gate record in PROGRESS.md proves S2-T35#1 for its slice S2 part only, the eleven cases of `custodian/data_tests/restricted_cases.py` with owner `S2-T35` and status `ready`, with the approval of one counted reader of a maker other than Anthropic (the lead's record of 2026-12-10). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of the addition for decision 0169 accepted. The moved cases are not counted as met: the card C12 part, case `C12-MTH-46`, is a criterion of S6-T13, and the case `H2` moved after go-live by decision 0153 items 1 and 2, where it keeps failing.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 11 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 83 |
+| total | 150 |

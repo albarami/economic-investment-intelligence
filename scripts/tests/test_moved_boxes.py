@@ -78,9 +78,10 @@ class MovedBoxesTests(unittest.TestCase):
         source_section = task_section(text, "S2-T35")
         target_section = task_section(text, "S6-T13")
         self.assertIn(
-            f"- Acceptance criteria: [ ] {RESTRICTED_BOX}; [",
+            f"- Acceptance criteria: [x] {RESTRICTED_BOX}; [",
             source_section,
-            "S2-T35: original first criterion must stay unticked in its place",
+            "S2-T35: the first criterion stays word for word in its place, "
+            "ticked on gate entry E41",
         )
         self.assertIn(RESTRICTED_BOX, target_section, "S6-T13: moved wording changed")
         self.assertIn(
