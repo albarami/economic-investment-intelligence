@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed; numbered 0158 by lead 1 under L-3971; advisor supports (075418); observer concurrence 2026-12-05 09:17 (the observer's concurrence note on decision 0158 and the T26-10 method, DECISION item 1, recorded under lead ruling L-3991 item 1); the reader of item 7 merges only after two counted readers from makers other than the builder's approve |
+| Status | Accepted, 2026-12-10, on today's concurrence (lead ruling L-4625 item 1) and the actual receipts: the counted reads S2L2-CT0158.r3 (Google) and S2L2-CT0158.r4 (MiniMax), both APPROVED on `08455bfe7634f3e344ba391f0a97c74eb126c070`, and the train confirmation TRAIN-S2-84.cf2, APPROVED; merged by pull request 268 as `50d9e2fe179cfd26f705c3b3f1fc25fc433bfd4e`; numbered under lead ruling L-3971; S2-T24 box 4 rests on gate entry E37 under lead rulings L-3971 item 2 and L-3991 item 1; this row gives no checkbox credit |
 | Date | 2026-12-05 |
 | Owner | The owner |
 | Amends | Nothing. It adds a scoped authority beside decision 0149 and changes no active policy |
