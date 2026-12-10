@@ -98,6 +98,15 @@ real command exits and plant evidence. OI-442 remains open. No acquisition,
 source completeness, acceptance box or slice gate is claimed. Independent
 review and the lead's source diagnostics remain separate work.
 
+The two C14 lines of this decision changed governed method-card text. The
+record's governed-sections hash was recomputed with the validator's own
+`_governed_spans`, `_BLOCK` and `GOVERNED_HEADINGS` after reproducing the
+old value on main and proving these two lines were the only governed change.
+The N7 reconstruction now asserts the exact item 4 alias entry and reverses
+only that entry beside the compensation rename; the base pin stays.
+PROGRESS.md section **Reviewed age aliases and governed method-card hash**
+records the reproduction, re-pin and planted refusals.
+
 ## Rollback
 
 Revert this change, including its decision-driven fractional test cases and
