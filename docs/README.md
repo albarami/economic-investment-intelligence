@@ -201,6 +201,7 @@
 | [0169](decisions/0169-besttime-card-after-go-live.md) | The BestTime card of S2-T16 boxes 13 and 14 moves after go-live to S3-T14 card C37; the original S2-T16 receipt checks still apply | Operational timing change, 2026-12-10, on the owner's delegation |
 | [0170](decisions/0170-published-evidence-and-bulletin-scales.md) | Published evidence-only fields and bulletin scales read exactly, without rounding or changing a release column | Proposed, 2026-12-10 |
 | [0171](decisions/0171-quarter-prices-carry-both-source-dates.md) | Quarter price rows carry both source dates | Accepted by the owner, 2026-12-10 |
+| [0172](decisions/0172-s2-t29-box-19-tawteen-and-school-capture-moved-to-s7-t09-and-s7-t24.md) | The Tawteen supplier and private-school directory parts of S2-T29's capture box move word for word to S7-T09 and S7-T24; dated skip lines and the dated owner listing stay in slice S2 | Lead decision, 2026-12-10, under the owner's standing direction of 5 December and decision 0098; implementation requires a different-maker review |
 
 ## Identifiers and change control
 
