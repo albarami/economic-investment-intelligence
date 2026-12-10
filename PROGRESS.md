@@ -61635,3 +61635,76 @@ Skills: project-orientation, task-standards, sanad-provenance, github-flow, veri
 - Handoff artifact correction: a plain unified patch triggered documentation false positives on decorator prefixes and short object hashes. The handoff now uses standard Git binary hunks with full object hashes, selected only for that diff command, and reverse-apply verification exits 0. Echoed matched text in the earlier scanner logs is suppressed while failure locations, reasons and exits remain. Documentation check including the binary patch exits 0; source checks, ignore rules and repository attributes are unchanged.
 - Late self-audit correction: fractional numeric text beyond the new scale reached measure_precision before the additions reader's preserved measure_unparsed refusal. Eight additional cases are coverage-only on the base (8 passed), but reproduced the candidate regression (4 failed, 4 passed) before the fix. The existing string checks now precede scaled reads in preparation and deals; all eight pass. The first base-only attempt restored one coupled module and caused an ImportError, exit 2; it is invalid evidence. Restoring both coupled modules gave the valid eight-pass base control, then both candidate copies restored with cmp 0. Final plants and the whole required focused selection are rerun after this correction; their later receipts supersede only earlier candidate claims, never earlier evidence rows.
 - Corrected delivery confirmed: 969 passed, zero failed/skipped, seed 614237, exit 0. All nineteen prescribed plants and X1 to X8 passed red/cmp-0/green on the corrected candidate, in a separate final-plants directory so earlier receipts remain. Ruff and formatter exited 0; mypy exited 0 over 562 source files; the sequential parser diagnostic exited 0 with no refusal. Final patch, document/whitespace checks, source-byte audit and artifact hashes accompany the return under the read-only-index fallback.
+
+## Reviewed Arabic age and property labels
+
+- Date: 2026-12-10; branch `s2/addp`, on the supplied reviewed base. Builder:
+  OpenAI Codex. Senior persona: Python engineer for public statistical readers
+  and release contracts. Strict reviewer persona: skeptical statistical-reader
+  and provenance reviewer; two independent different-maker reads remain pending.
+- Scope: decision 0170 items 4 to 6; the supplied value-free preflight facts,
+  sections 1 and 2. Added the exact Arabic twin alias to the existing closed map
+  and 49 effective property use keys (35 building wildcards, 14 exact land
+  usages). OI-496, **Property service-building classification**, preserves one
+  label and its pair as `unmapped_label`; no classification is guessed.
+- Reproduction: invented probe-form twin row refused `category_unlisted` on the
+  base; committed-map lookup reproduced `unmapped_label` and `unmapped_usage`;
+  the invented assembly census reproduced `unmapped_label`. Final behaviour
+  tests on base review bytes: exit 1, 61 failed and 12 passed, with one question
+  pair. The handoff retains the base hash, test hash, command times and red sites.
+- Guards: the English alias, closed lookup, canonical category, two-pair map,
+  Arabic alias and target, exact whitespace, building and land rows, wildcard
+  ambiguity, duplicate keys, land markers, extra keys, review date, exact label
+  bytes and unknown usage/label refusals each have a red plant, byte-equal
+  restore and green control. The three-file document guard is also red on
+  removal and green on restore. Plant exits are 1; restore and control exits
+  are 0. The land assertion runs before wildcard overlap and ordering checks
+  so its isolated plant reaches the intended assertion.
+- Test corrections: an initial base draft included an unreviewed land spelling
+  among coverage-only cases; its negative check is retained in that spelling's
+  behaviour census case. The final full red receipt was repeated after guard
+  ordering changed. No planted input or assertion was dropped. An auxiliary
+  reproduction script initially lacked the repository import path; its corrected
+  run reproduced all four required refusals. An initial documentation check
+  refused generated local-path log prefixes and temporary symlink targets;
+  only local-root prefixes are redacted from logs, and run-owned temporary
+  links are removed before the final check. An output-only helper import-order
+  failure was corrected. Original exits remain in the handoff command ledger.
+- Skills: project-orientation reused `_age`, `_export`, `_parse`, `_map_path`,
+  `sales_export_rows`, `load_use_map` and `use_lookup`; task-standards set both
+  personas; TDD/executing-plans equivalents kept the base red-first receipt;
+  systematic-debugging equivalent isolated test and harness ordering defects;
+  sharp-edges checked exact labels, duplicate keys and wildcard ambiguity;
+  property-based-testing generated unknown usage suffixes; sanad-provenance
+  tied category text to the supplied facts and classifications to reviewed rows
+  or explicit meaning; spec-to-code-compliance equivalent checked decision 0170
+  against the unchanged reader contracts; github-flow kept the assigned branch
+  and used the authorised patch fallback after read-only git metadata refused
+  staging; verification-before-completion equivalent and muhasabah-gate check
+  real exits, scope, remaining questions and independent-review limits.
+- No production Python, release column, approved decision, existing use-map
+  line, source pin or fingerprint rule changes. Every existing age test function
+  except the permitted two-pair guard remains byte-unchanged. Both edited review
+  files and the earlier industry review file remain shared fetch-pass inputs;
+  changing each voids reuse by design. No acquisition, box, gate or push claimed.
+- Final regression command: `uv run --locked python -m pytest -vv -p
+  no:cacheprovider` with `test_reviewed_public_labels.py` and every existing
+  test file named by the task, `--hypothesis-seed=62713`: exit 0, 1202 passed,
+  zero failed or skipped, 164.99 seconds. Environment: Bash, Python 3.14.6,
+  locked uv dependencies, npm 10.9.8 from the pinned Node toolchain; offline.
+- Final static checks: `uv run --locked ruff check .` exit 0;
+  `uv run --locked ruff format --check .` exit 0, 1177 files;
+  `uv run --locked mypy` exit 0, 562 source files. A prior ruff pass found
+  invented Python files inside the run-owned pytest temporary checkout trees;
+  those generated trees were removed after tests completed, then lint passed.
+  The documentation/tree checks, staged diff check and agent-file byte comparison
+  are recorded with their real exits in the handoff; no check was altered.
+- Git staging refused with exit 128 because metadata is read-only. The authorised
+  patch fallback includes the new untracked test explicitly; the lead commits it.
+  No candidate commit exists, and no merge or independent approval is claimed.
+- Documentation and tree checks pass with exits 0, as do the staged diff check
+  and `cmp AGENTS.md CLAUDE.md`. The handoff patch uses standard git binary
+  representation for the new test: the documentation scanner otherwise mistakes
+  unified-diff addition prefixes before decorators for e-mail addresses. The
+  test remains text and is scanned normally. No source/checker byte changed for
+  this packaging correction; reverse patch verification exits 0.

@@ -67,8 +67,11 @@ def _review():
     return yaml.safe_load((REVIEW / "additions_splits.yaml").read_text())
 
 
-def test_alias_map_is_one_reviewed_pair() -> None:
-    assert _review()["vocab"]["ages_population_aliases"] == {"80 and Over": "80 +"}
+def test_alias_map_is_two_reviewed_pairs() -> None:
+    assert _review()["vocab"]["ages_population_aliases"] == {
+        "80 and Over": "80 +",
+        "80 فأكثر": "80 +",
+    }
 
 
 @pytest.mark.parametrize(

@@ -8420,3 +8420,13 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - TYPE: OPEN, 2026-12-10, decision 0169. S2-T16 boxes 13 and 14 remain unticked; their placement moves to S3-T14 C37 after go-live. No named-venue relative-busyness card, figure or placeholder number appears in the first live state.
 - EVIDENCE: the existing reader and tests are on main. The single owner-authorized live test of 2026-12-05 returned HTTP 404 and billed zero credits; it is not a successful keyed acquisition or scheduled refresh. No new spend is authorized by the timing decision.
 - OWNER: lead delivery role for S3-T14, with a different-maker reader. Dated close check: at C37 delivery after go-live, record the capped keyed acquisition and later scheduled-refresh receipts, source checks, absent-source behavior, card display, credit, caveat, tests and independent review. Keep this item open until those receipts exist.
+
+## Property service-building classification
+
+- OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2,
+  give `مبنى خدمات` with usage `villas or residential houses`. The label means
+  a service building without naming the service. Community, commercial and
+  unspecified are candidate use keys; the label does not distinguish them,
+  and the usage cannot classify a building. No row is added. Its census case
+  in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]`
+  retains `unmapped_label`. A reviewed meaning is needed before admission.

@@ -43,6 +43,7 @@ vocab:
     - "80 +"
   ages_population_aliases:
     "80 and Over": "80 +"
+    "80 فأكثر": "80 +"
   ages_active:
     - "15 - 19"
     - "20 - 24"

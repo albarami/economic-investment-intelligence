@@ -11,7 +11,7 @@
 
 ## Context and source
 
-The supplied value-free field-shape reading for S2-ADDP.b2, dated 2026-12-10,
+The supplied value-free field-shape reading, dated 2026-12-10,
 records the Ministry of Commerce and Industry manufacturing evidence field
 `value_of_production_million_qatari_riyals` as a JSON float with at most eight
 decimal places. It records the Ministry of Justice weekly residential units
@@ -49,9 +49,12 @@ read by this build, and invented fixtures establish reader behavior only.
    every release column remain unchanged. `property_value` and
    `area_square_feet` remain integral. The sales bulletin still derives
    price as value over area. ARC-56, BE-21 and every other family are unchanged.
-4. Following decision 0122 item 3's reviewed alias pattern, add the sole
-   `ages_population_aliases` pair `80 and Over` → `80 +`. The supplied
-   FACTS.md section **(b) Population splits** identifies those two spellings.
+4. Following decision 0122 item 3's reviewed alias pattern, keep exactly two
+   `ages_population_aliases` pairs: `80 and Over` → `80 +` and
+   `80 فأكثر` → `80 +`. The supplied value-free preflight facts, section 1
+   **Additions probe**, identify the Arabic twin spelling; the supplied
+   field-shape reading, section **(b) Population splits**, identifies the
+   English spelling.
    Apply this map only to `ages_population`; its key must not itself be
    listed and its target must be listed. A malformed map refuses on load
    with `field_map_unreadable`. Resolve the twin to the same category before
@@ -59,13 +62,35 @@ read by this build, and invented fixtures establish reader behavior only.
    Resolve before key validation so two spellings of one key refuse
    `duplicate_key`, never sum into a category.
 
+5. Review the property use map by effective key: one row per building label
+   with usage `*`, and one row per exact land usage or `(none)` for an absent
+   usage. Never put a wildcard beside an exact row of the same label. Use
+   only the existing closed `USE_KEYS` and the `land` and `built` markers for
+   the sales bulletin. Buildings take their use from the Arabic label;
+   land takes its use from the exact usage. Preserve every existing line
+   and every served spelling. Add 49 effective keys: 35 building wildcard
+   rows and 14 exact land rows. One label remains a question in OPEN_ITEMS.md
+   under **Property service-building classification**; a label not mapped
+   with confidence stays refused. These are review-row counts, with no
+   published measure or source-row count. The supplied value-free preflight
+   facts, section 2 **Property assembly path**, supply the category text.
+6. The three edited review files are shared fetch-pass inputs of the fetch
+   fingerprint:
+   - `custodian/publicdata/review/additions_industry.yaml`;
+   - `custodian/publicdata/review/additions_splits.yaml`;
+   - `custodian/publicdata/review/property_use_map.csv`.
+   A change to each voids reuse by design. `fetch/fingerprint.py` is unchanged.
+
 ## Evidence and limits
 
 The invented tests `test_additions_published_industry.py`,
 `test_additions_published_property.py`, `test_additions_published_splits.py`
 and `test_property_published_scales.py` cover the supplied shapes, precise
-boundaries, types, twin and duplicate rules. PROGRESS.md section
-**S2-ADDP.b2 — exact published scales and one reviewed age label** records
+boundaries, types, twin and duplicate rules. The invented cases in
+`test_reviewed_public_labels.py` cover the Arabic twin and near spellings,
+resolved duplicate keys, the complete pair census through lookup and
+assembly, effective-key uniqueness, review metadata and closed refusals.
+PROGRESS.md section **Reviewed Arabic age and property labels** records
 real command exits and plant evidence. OI-442 remains open. No acquisition,
 source completeness, acceptance box or slice gate is claimed. Independent
 review and the lead's source diagnostics remain separate work.
@@ -77,3 +102,6 @@ age alias. The manufacturing evidence reader again refuses eight-place
 values under its six-place rule; both bulletin readers again refuse
 fractional price and area; the population reader again refuses the alias.
 No release migration is needed because no release column changed.
+
+A revert of the Arabic pair and added use-map rows restores both the Arabic
+twin refusal and the unmapped property refusals. No release migration is needed.
