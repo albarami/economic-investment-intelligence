@@ -590,6 +590,41 @@ def test_place_public_simulated_slot_without_a_place_name(tmp_path: Path) -> Non
     ) == (module.Refusal("SUBJECT_PROVENANCE", "slots.busyness"))
 
 
+def test_no_besttime_receipt_cannot_bind_c37_figure(tmp_path: Path) -> None:
+    """The first live state cannot show a busyness number without a source fact."""
+    module, loaded = _load(
+        tmp_path,
+        _claims(
+            _claim(
+                key="place_note",
+                subject="place_public",
+                slots=_slot(
+                    name="busyness",
+                    metric="venue_busyness_index",
+                    unit="relative_index",
+                    geo="public",
+                ),
+                en="The relative busyness is {busyness}.",
+                ar="مؤشر الازدحام النسبي {busyness}.",
+            )
+        ),
+        name="besttime_absent",
+    )
+    without_card = _brief(loaded.version)
+    assert module.check_brief(loaded, without_card, {}) is None
+    with_unreceipted_figure = _brief(loaded.version)
+    with_unreceipted_figure["observed"] = [
+        {"claim_key": "place_note", "slots": {"busyness": FACT_A}}
+    ]
+    assert module.check_brief(loaded, with_unreceipted_figure, {}) == module.Refusal(
+        "UNKNOWN_FACT", "observed[0].slots.busyness"
+    )
+    # The shipped catalogue has no C37 card or numeric placeholder to render.
+    shipped = module.load_catalogue(SHIPPED)
+    assert not any(claim.subject == "place_public" for claim in shipped.claims)
+    assert not any(component.key == "venue_busyness" for component in shipped.components)
+
+
 def test_fdi_project_rejects_a_simulated_slot(tmp_path: Path) -> None:
     module, result = _load(
         tmp_path,

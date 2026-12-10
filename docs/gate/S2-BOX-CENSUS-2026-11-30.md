@@ -30,6 +30,22 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
 | proven by receipt, ticked in this change | 7 |
 | total | 150 |
 
+### Superseding open-box placement, 2026-12-10, decision 0169
+
+The original 2026-11-30 rows below remain as historical evidence. On main
+`5ea2c32a`, 14 boxes remained on the S2 path. Decision 0169 moves only
+S2-T16#13 and #14, still unticked, to after the final go-live, with S3-T14
+C37 as their first consumer. The current placement is 12 path, 30 background,
+26 after-go-live, 82 proven, total 150. Nothing is newly proved or ticked.
+The 12 path boxes are T06#4, T06#5, T06#9; T10#1, T10#2, T10#3, T10#4;
+T19#1; T21#1; T25#10; T26#5; T35#1. The former 11 wait on ACQ27 evidence;
+T35#1 separately awaits C12-MTH-46. A different maker must confirm this
+recount before decision 0169 merges.
+
+For T16#13 and T16#14, the new lane is after the final go-live, with the
+enhancements; first consumer S3-T14 C37. Their original criteria below remain
+unticked and unchanged.
+
 ## Boxes by task
 
 ### S2-T03
