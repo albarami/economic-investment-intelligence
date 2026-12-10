@@ -61921,3 +61921,5 @@ Skills: project-orientation, task-standards, sanad-provenance, github-flow, veri
 | What stays open | S2-T29 box 19 is not ticked by this record. Its WDI part waits on one event only: the WDI line of the running acquisition on the corrected main printing `capture_route=captured_pending_confirmation`; at this record the acquisition's log holds no WDI line yet. The two moved parts are recorded as moved, never as met. The dated skip lines and the owner's listing of the sign-in responses stay in S2-T29. |
 
 Skills: project-orientation, task-standards, sanad-provenance, github-flow, verification-before-completion. Persona: senior release-records engineer. Reviewer persona: strict records reviewer.
+
+Correction to the decision 0172 merge record: the author and committer timestamps of main `fd0ca5776374a0192733830f62ac712ba8c7527c` are both 2026-12-10 20:34:47 Qatar; the Merge row's 2026-12-10 20:34:48 Qatar is incorrect.
