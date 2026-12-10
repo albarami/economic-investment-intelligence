@@ -657,11 +657,14 @@ def test_no_besttime_receipt_cannot_bind_c37_figure(tmp_path: Path) -> None:
         {"claim_key": "night_lights", "slots": {"radiance": radiance.fact_id}},
         {"claim_key": "population", "slots": {"people": population.fact_id}},
     ]
-    assert kept_module.check_brief(
-        kept,
-        kept_brief,
-        {radiance.fact_id: radiance, population.fact_id: population},
-    ) is None
+    assert (
+        kept_module.check_brief(
+            kept,
+            kept_brief,
+            {radiance.fact_id: radiance, population.fact_id: population},
+        )
+        is None
+    )
     # The shipped catalogue has no C37 card or numeric placeholder to render.
     shipped = module.load_catalogue(SHIPPED)
     assert not any(
