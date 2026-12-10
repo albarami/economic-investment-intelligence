@@ -30,6 +30,25 @@ holds expected public figure values, so its entry points to TASKS.md instead of 
 | proven by receipt, ticked in this change | 7 |
 | total | 150 |
 
+### Superseding open-box placement, 2026-12-10, decision 0169
+
+The original 2026-11-30 rows below remain as historical evidence. On main
+`5ea2c32a`, 14 boxes remained on the S2 path. Decision 0169 moves only
+S2-T16#13 and #14, still unticked, to after the final go-live, with S3-T14
+C37 as their first consumer. The current placement is 12 path, 30 background,
+26 after-go-live, 82 proven, total 150. Nothing is newly proved or ticked.
+The 12 path boxes are T06#4, T06#5, T06#9; T10#1, T10#2, T10#3, T10#4;
+T19#1; T21#1; T25#10; T29#19; T35#1. Ten of them wait on a
+public-build pass; T29#19 waits on its route records.
+T35#1 awaits gate credit for its remaining S2 cases; its C12 part was already
+carried to S6-T13 by the owner's 2026-11-21 decision, and H2 moved by
+decision 0153. A different maker must confirm this
+recount before decision 0169 merges.
+
+For T16#13 and T16#14, the new lane is after the final go-live, with the
+enhancements; first consumer S3-T14 C37. Their original criteria below remain
+unticked and unchanged.
+
 ## Boxes by task
 
 ### S2-T03
@@ -813,6 +832,23 @@ Decision 0165, accepted by the owner on 2026-12-09 and merged and confirmed on m
 | path (needed by S3 or by a box S3 needs) | 14 |
 | background (earliest consuming slice named) | 30 |
 | after the final go-live, with the enhancements | 24 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 82 |
+| total | 150 |
+
+## Addition, 2026-12-10: decision 0169 accepted
+
+Decision 0169 moves S2-T16#13 and S2-T16#14 from the path to after the final
+go-live, with S3-T14 C37 as their first consumer. Both original criteria stay
+unticked; this is a timing placement, not proof or gate credit. Every other
+entry keeps its lane. This table is counted from the addition for decision
+0165 above.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 12 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 82 |
 | total | 150 |

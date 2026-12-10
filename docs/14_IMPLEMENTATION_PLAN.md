@@ -1178,6 +1178,15 @@ remain unclaimed, and a height later found to depend on the page is not authoris
 |---|---|---|---|---|
 | Refetch the one registered citation page `landmark_nabk_mast_climber_rental_qatar`, recorded unavailable on HTTP 500, 502 or 504, or the observed class `unreachable`, with NO_DATA | A fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older snapshot receives fresh credit and no height or fact comes from the unavailable page | OI-494, OPEN | Lead delivery role with an independent reviewer of another maker; handed to the team taking over after go-live | release: after go-live |
 
+### Work moved by decision 0169
+
+The named-venue relative-busyness card C37 is delivered with S3-T14 after
+go-live. Its S2-T16 keyed acquisition and scheduled refresh remain unticked
+and owed, with their reviewed receipts, original cap, source checks, tests
+and independent review. The first live state shows no C37 card, BestTime
+figure or placeholder number. C36 and C38 keep their existing criteria and
+timing. Close OI-495 only after the dated C37 delivery check in decision 0169.
+
 ### Work carried by decision 0146
 
 Under PLN-32, as [decision 0146](decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md) amends it for slice S2, and under that record's item 2 and **Carry table**, accepted by the owner on 2026-12-01, the open item below, which no slice needs, is carried here word for word from its `OPEN_ITEMS.md` entry; the tables above keep their words. Nothing is dropped. The item is not closed here: it keeps its owner role, its evidence and the proof it asks for, and its `OPEN_ITEMS.md` entry keeps its full text and its dated carry line.
