@@ -8415,3 +8415,8 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER: lead delivery role with an independent reviewer of another maker, handed to the team taking over after go-live.
 - NEEDED: a fresh bounded refetch passes with a verified hash, the licence basis and the normal receipt; then remove the deferral path for this key. No older page stands in for it, and no height or fact comes from the unavailable page.
 - NEEDED BY: release after go-live, document 14 **ENHANCEMENT BACKLOG**, **Work moved by decision 0168**. This is the one absent snapshot of decision 0093 items 2 and 3, amended only by decision 0168. It closes no box and ticks no gate; S2-T20 and C-20 remain unclaimed, and a reviewed height later found to depend on the page is not authorised by the deferral.
+## OI-495 — BestTime C37 keyed acquisition and refresh after go-live
+
+- TYPE: OPEN, 2026-12-10, decision 0169. S2-T16 boxes 13 and 14 remain unticked; their placement moves to S3-T14 C37 after go-live. No named-venue relative-busyness card, figure or placeholder number appears in the first live state.
+- EVIDENCE: the existing reader and tests are on main. The single owner-authorized live test of 2026-12-05 returned HTTP 404 and billed zero credits; it is not a successful keyed acquisition or scheduled refresh. No new spend is authorized by the timing decision.
+- OWNER: lead delivery role for S3-T14, with a different-maker reader. Dated close check: at C37 delivery after go-live, record the capped keyed acquisition and later scheduled-refresh receipts, source checks, absent-source behavior, card display, credit, caveat, tests and independent review. Keep this item open until those receipts exist.
