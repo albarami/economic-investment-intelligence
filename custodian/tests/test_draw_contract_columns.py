@@ -272,6 +272,9 @@ def test_nonleading_contract_lists_are_complete() -> None:
         "land_deal_count",
         "land_median_price_per_ft2",
         "price_basis",
+        "as_of",
+        "as_of_prop_sales",
+        "as_of_prop_resi_units",
     } <= columns["pub_property_quarter"]
     assert {
         "province",

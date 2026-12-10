@@ -189,7 +189,11 @@ def test_built_sale_enters_use_only(tmp_path: Path, consumer: str) -> None:
     elif consumer == "as_of":
         expected = expected_as_of(parsed.deals, _as_of_map("prop_sales"))
         assert expected == {
-            ("syn_north", "syn_coast", "2025-Q4", "residential", "all"): _QUARTER_AS_OF
+            ("syn_north", "syn_coast", "2025-Q4", "residential", "all"): {
+                "as_of": _QUARTER_AS_OF,
+                "as_of_prop_sales": _QUARTER_AS_OF,
+                "as_of_prop_resi_units": None,
+            }
         }
     else:
         rows = sale_aggregates(parsed.deals)
@@ -577,6 +581,8 @@ def test_a_shared_row_carries_no_source_id(tmp_path: Path) -> None:
         "median_price",
         "price_basis",
         "as_of",
+        "as_of_prop_sales",
+        "as_of_prop_resi_units",
     }
     assert all_row["deal_count"] == 2
     assert all_row["deal_value"] == Decimal("1000.00")

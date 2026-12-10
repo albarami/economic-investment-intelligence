@@ -1691,7 +1691,7 @@ INVENTORY_CASES = [
         "stage": "gis_property_singles",
     },
     {
-        "anchor": "property/bulletin.py:refuse_release_identifiers; property/quarter.py:quarter_aggregates, expected_as_of; property/price_as_of.py:group_as_of, require_price_as_of",
+        "anchor": "property/bulletin.py:refuse_release_identifiers; property/quarter.py:quarter_aggregates, expected_as_of; property/price_as_of.py:quarter_dates, require_quarter_dates, as_of_from_receipt, require_price_as_of",
         "plants": [
             ["AdditionError", "identifier_leak", "identifier_leak"],
             ["AdditionError", "mixed_price_basis", "mixed_price_basis"],
