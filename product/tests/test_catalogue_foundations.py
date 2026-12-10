@@ -621,8 +621,12 @@ def test_no_besttime_receipt_cannot_bind_c37_figure(tmp_path: Path) -> None:
     )
     # The shipped catalogue has no C37 card or numeric placeholder to render.
     shipped = module.load_catalogue(SHIPPED)
-    assert not any(claim.subject == "place_public" for claim in shipped.claims)
-    assert not any(component.key == "venue_busyness" for component in shipped.components)
+    assert not any(
+        slot.metric_key == "venue_busyness_index"
+        for claim in shipped.claims
+        for slot in claim.slots
+    )
+    assert not any("busyness" in component.key for component in shipped.components)
 
 
 def test_fdi_project_rejects_a_simulated_slot(tmp_path: Path) -> None:
