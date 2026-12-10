@@ -210,12 +210,13 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
         from .property.price_as_of import (
             as_of_from_receipt,
             require_price_as_of,
+            require_quarter_dates,
             row_has_price_figure,
         )
         from .property.quarter import expected_as_of
 
         as_of_by_source = {
-            entry.source_id: as_of_from_receipt(build.receipts[entry.key])
+            entry.source_id: as_of_from_receipt(build.receipts.get(entry.key))
             for entry in build.entries
             if entry.key in deal_sources
         }
@@ -237,7 +238,7 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
                     str(row["use_key"]),
                     str(row["unit_type"]),
                 )
-                require_price_as_of(row, expected[key])
+                require_quarter_dates(row, expected[key])
         build.table("pub_property_quarter", list(quarter_rows), tuple(deal_sources))
     for table in sorted(family_rows):
         build.table(table, family_rows[table], tuple(sorted(family_sources[table])))

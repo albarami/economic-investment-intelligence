@@ -21,7 +21,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from eii_custodian.publicdata.additions.common import AdditionError
 from eii_custodian.publicdata.property.bulletin import SQ_M_PER_SQ_FT, Deal
-from eii_custodian.publicdata.property.price_as_of import group_as_of, stamp_price_as_of
+from eii_custodian.publicdata.property.price_as_of import quarter_dates
 
 _CENT = Decimal("0.01")
 _QUARTER = re.compile(r"^(\d{4})-Q([1-4])$")
@@ -39,6 +39,8 @@ QUARTER_COLUMNS = (
     "median_price",
     "price_basis",
     "as_of",
+    "as_of_prop_sales",
+    "as_of_prop_resi_units",
 )
 
 
@@ -50,8 +52,8 @@ def square_feet(area_m2: Decimal) -> Decimal:
 def expected_as_of(
     deals: Iterable[Deal],
     as_of_by_source: Mapping[str, str],
-) -> dict[tuple[str, ...], str]:
-    """Map each quarter row key to the snapshot date of its contributing deals."""
+) -> dict[tuple[str, ...], dict[str, str | None]]:
+    """Map each quarter row key to its contributing sources' snapshot dates."""
     cells: dict[tuple[str, ...], list[Deal]] = defaultdict(list)
     units: dict[tuple[str, ...], list[Deal]] = defaultdict(list)
     for deal in deals:
@@ -64,11 +66,11 @@ def expected_as_of(
         cells[cell].append(deal)
         if deal.unit_type is not None:
             units[(*cell, deal.unit_type)].append(deal)
-    expected: dict[tuple[str, ...], str] = {}
+    expected: dict[tuple[str, ...], dict[str, str | None]] = {}
     for all_cell, group in cells.items():
-        expected[(*all_cell, "all")] = group_as_of(group, as_of_by_source)
+        expected[(*all_cell, "all")] = quarter_dates(group, as_of_by_source)
     for unit_cell, group in units.items():
-        expected[unit_cell] = group_as_of(group, as_of_by_source)
+        expected[unit_cell] = quarter_dates(group, as_of_by_source)
     return expected
 
 
@@ -104,7 +106,7 @@ def quarter_aggregates(
             land_deal_count=len(land),
             land_median_price_per_ft2=(_median(land_prices) if land_prices else None),
         )
-        built = stamp_price_as_of(built, group_as_of(group, as_of_by_source))
+        built.update(quarter_dates(group, as_of_by_source))
         rows.append(built)
     for unit_cell, group in units.items():
         bases = {deal.basis for deal in group}
@@ -119,7 +121,7 @@ def quarter_aggregates(
             median_price=(_median(prices) if len(prices) == len(group) else None),
             price_basis=next(iter(bases)),
         )
-        built = stamp_price_as_of(built, group_as_of(group, as_of_by_source))
+        built.update(quarter_dates(group, as_of_by_source))
         rows.append(built)
     return tuple(
         sorted(
