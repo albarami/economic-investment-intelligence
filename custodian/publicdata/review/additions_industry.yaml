@@ -399,6 +399,7 @@ schemas:
       - number_of_labour
       - value_of_production_million_qatari_riyals
     evidence_only:
+      # Proposed decision 0170: eight places, checked only and never stored.
       value_of_production_million_qatari_riyals: number
     measures:
       - field: number_of_firms

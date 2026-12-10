@@ -63,6 +63,10 @@ BASE_CROSSWALK_SHA256 = (
     "798e13455e3d8e8f04764256438ee3848f17bee03da411ba7e5b01af2c3f7f54"
 )
 BASE_SPLITS_SHA256 = "7edb10c10e9fe8569ce219276fee0b3479eee1d6305dd01888f3ee2e32b001f8"
+AGES_POPULATION_ALIASES = {
+    "80 and Over": "80 +",
+    "80 فأكثر": "80 +",
+}
 PHCC = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 COMP = "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
 EST_CENSUS = "est_census"
@@ -709,8 +713,10 @@ def test_n7_compensation_declarations_and_fetch() -> None:
     path = "custodian/publicdata/review/additions_splits.yaml"
     current = yaml.safe_load((ROOT / path).read_bytes())
     assert current["roles"][COMP]["code_field"] == "activity_code"
+    assert current["vocab"]["ages_population_aliases"] == AGES_POPULATION_ALIASES
     restored = deepcopy(current)
     restored["roles"][COMP]["code_field"] = "code"
+    del restored["vocab"]["ages_population_aliases"]
     assert digest(restored) == BASE_SPLITS_SHA256, "base splits mapping sha256 differs"
     raw = [
         _comp_row(

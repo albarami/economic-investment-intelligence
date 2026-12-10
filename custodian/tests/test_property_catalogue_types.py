@@ -119,7 +119,7 @@ def test_n3_integral_floats_keep_aggregate_bytes(
 @pytest.mark.parametrize(
     "value,reason",
     [
-        (1.5, "measure_not_integral"),
+        (1.5, None),
         ("SYN-text", "measure_unparsed"),
         ("1500", "measure_unparsed"),
         ("", "measure_unparsed"),
@@ -131,8 +131,14 @@ def test_n3_integral_floats_keep_aggregate_bytes(
     ],
 )
 def test_n4_residential_measure_refusals(
-    tmp_path: Path, field: str, value: object, reason: str
+    tmp_path: Path, field: str, value: object, reason: str | None
 ) -> None:
+    if reason is None:
+        assert _property(tmp_path / "admitted", [_deal(**{field: value})]).rows
+        past = 1.5001 if field == "area_square_meters" else 1.5000000000001
+        with pytest.raises(AdditionError, match=r"^measure_precision$"):
+            _property(tmp_path / "past", [_deal(**{field: past})])
+        return
     with pytest.raises(AdditionError) as caught:
         _property(tmp_path / "refused", [_deal(**{field: value})])
     assert caught.value.name == reason
@@ -152,7 +158,7 @@ def _prepared_price(value: object) -> dict[str, object]:
 @pytest.mark.parametrize(
     "value,reason",
     [
-        (1.5, "measure_not_integral"),
+        (1.5, None),
         ("SYN-text", "measure_unparsed"),
         ("1500", "measure_unparsed"),
         ("", "measure_unparsed"),
@@ -162,7 +168,12 @@ def _prepared_price(value: object) -> dict[str, object]:
         (float("inf"), "measure_unparsed"),
     ],
 )
-def test_n4_deals_measure_refusals(value: object, reason: str) -> None:
+def test_n4_deals_measure_refusals(value: object, reason: str | None) -> None:
+    if reason is None:
+        assert _deals([_prepared_price(value)])[1] == 0
+        with pytest.raises(AdditionError, match=r"^measure_precision$"):
+            _deals([_prepared_price(1.5000000000001)])
+        return
     with pytest.raises(AdditionError) as caught:
         _deals([_prepared_price(value)])
     assert caught.value.name == reason

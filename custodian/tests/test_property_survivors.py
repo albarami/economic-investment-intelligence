@@ -101,6 +101,19 @@ def test_property_window_refuses_malformed_period(period: object) -> None:
     ],
 )
 def test_property_measure_refuses_fractional_number(tmp_path: Path, field: str) -> None:
+    if field in {"area_square_meters", "price_per_square_meter"}:
+        parsed = _parse(
+            [venue_deal(**{field: 1.5})], tmp_path / "admitted", _mappings(tmp_path)
+        )
+        assert parsed.deals
+        past = 1.5001 if field == "area_square_meters" else 1.5000000000001
+        _refuses(
+            lambda: _parse(
+                [venue_deal(**{field: past})], tmp_path / "past", _mappings(tmp_path)
+            ),
+            "measure_precision",
+        )
+        return
     _refuses(
         lambda: _parse(
             [venue_deal(**{field: 1.5})], tmp_path / "frame", _mappings(tmp_path)

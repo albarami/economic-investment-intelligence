@@ -8336,7 +8336,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - OBSERVED: the publisher catalogue field declarations retained under `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_field_type_review`, declare `prop_sales.price_per_square_meter` and residential `area_square_meters` and `price_per_square_meter` as `double`. The supplied field lists establish types only; they do not establish whether a dataset value is fractional.
 - OWNER ROLE: task lead.
-- NEEDED: decide whether to admit fractional residential prices or areas. This task makes the three registry declarations `number` and admits integral floats through the existing shared reader only. A fractional value still refuses the residential parsers with `measure_not_integral`; deciding to admit it is not part of this task. Explicit missing/text refusals remain `measure_unparsed`. The former boolean-area admission is tightened by the shared reader; the task alert records that discrepancy in the brief's description.
+- UPDATE (S2-ADDP.b2): proposed [decision 0170](docs/decisions/0170-published-evidence-and-bulletin-scales.md) declares twelve places for `price_per_square_meter` and three for `area_square_meters` in both the additions and singles bulletin readers. Invented-fixture tests admit those scales exactly and refuse a finer nonzero digit with `measure_precision`; whole kept prices remain built-in integers and fractional prices remain exact Decimals. Missing/text and nonpositive handling, computed cent rounding and release columns stay unchanged. Independent review and the lead's real-source diagnostics remain pending; this item is not closed. OI-442 remains open.
 
 ## S2-T21 row T — Unresolved CDSE marker date kind (2026-12-07)
 
@@ -8420,3 +8420,23 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - TYPE: OPEN, 2026-12-10, decision 0169. S2-T16 boxes 13 and 14 remain unticked; their placement moves to S3-T14 C37 after go-live. No named-venue relative-busyness card, figure or placeholder number appears in the first live state.
 - EVIDENCE: the existing reader and tests are on main. The single owner-authorized live test of 2026-12-05 returned HTTP 404 and billed zero credits; it is not a successful keyed acquisition or scheduled refresh. No new spend is authorized by the timing decision.
 - OWNER: lead delivery role for S3-T14, with a different-maker reader. Dated close check: at C37 delivery after go-live, record the capped keyed acquisition and later scheduled-refresh receipts, source checks, absent-source behavior, card display, credit, caveat, tests and independent review. Keep this item open until those receipts exist.
+
+## Property service-building classification
+
+- OI-496 — Open, 2026-12-10. The supplied value-free preflight facts, section 2,
+  give `مبنى خدمات` with usage `villas or residential houses`. The label means
+  a service building without naming the service. Community, commercial and
+  unspecified are candidate use keys; the label does not distinguish them,
+  and the usage cannot classify a building. No row is added. Its census case
+  in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]`
+  retains `unmapped_label`. A reviewed meaning is needed before admission.
+
+- OI-496 — Closed, 2026-12-10. Added the reviewed key
+  (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied
+  value-free preflight facts, section 2. The label names a building without
+  naming its service; building usage is not read and cannot classify it.
+  The existing `unspecified` class makes no claim, following similar building
+  rows. The census case
+  `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now
+  asserts the mapped row. A later reviewed row change may reclassify it when
+  a public source names the service.
