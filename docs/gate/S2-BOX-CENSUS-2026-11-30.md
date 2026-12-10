@@ -38,8 +38,10 @@ S2-T16#13 and #14, still unticked, to after the final go-live, with S3-T14
 C37 as their first consumer. The current placement is 12 path, 30 background,
 26 after-go-live, 82 proven, total 150. Nothing is newly proved or ticked.
 The 12 path boxes are T06#4, T06#5, T06#9; T10#1, T10#2, T10#3, T10#4;
-T19#1; T21#1; T25#10; T26#5; T35#1. The former 11 wait on ACQ27 evidence;
-T35#1 separately awaits C12-MTH-46. A different maker must confirm this
+T19#1; T21#1; T25#10; T26#5; T35#1. The former 11 wait on ACQ27 evidence.
+T35#1 awaits gate credit for its remaining S2 cases; its C12 part was already
+carried to S6-T13 by the owner's 2026-11-21 decision, and H2 moved by
+decision 0153. A different maker must confirm this
 recount before decision 0169 merges.
 
 For T16#13 and T16#14, the new lane is after the final go-live, with the
