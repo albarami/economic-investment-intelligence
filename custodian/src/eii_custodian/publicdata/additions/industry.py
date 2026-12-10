@@ -41,6 +41,9 @@ _MFG_KEY = ("table_code", "period", "breakdown_key", "indicator")
 _TRADE_KEY = ("trade_type", "period", "indicator")
 _SCALE_ESTABLISHMENT = 2
 _SCALE_MANUFACTURING = 6
+_MANUFACTURING_EVIDENCE_SCALES = {
+    "value_of_production_million_qatari_riyals": 8,
+}
 _SCALE_LOGISTICS = 2
 _TWO_DIGITS = re.compile(r"^\d{2}$")
 _FOUR_DIGITS = re.compile(r"^\d{4}$")
@@ -237,7 +240,13 @@ def _licence(
         evidence = spec.get("evidence_only", {})
         if isinstance(evidence, dict):
             for field in evidence:
-                _number(source[field], integral=False, places=_SCALE_MANUFACTURING)
+                _number(
+                    source[field],
+                    integral=False,
+                    places=_MANUFACTURING_EVIDENCE_SCALES.get(
+                        field, _SCALE_MANUFACTURING
+                    ),
+                )
         period = parse_period_value(source.get("year"), "year_text")
         licence = require_closed(
             _text(source, _name(spec, "licence_field")),

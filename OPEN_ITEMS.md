@@ -8336,7 +8336,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - OBSERVED: the publisher catalogue field declarations retained under `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_field_type_review`, declare `prop_sales.price_per_square_meter` and residential `area_square_meters` and `price_per_square_meter` as `double`. The supplied field lists establish types only; they do not establish whether a dataset value is fractional.
 - OWNER ROLE: task lead.
-- NEEDED: decide whether to admit fractional residential prices or areas. This task makes the three registry declarations `number` and admits integral floats through the existing shared reader only. A fractional value still refuses the residential parsers with `measure_not_integral`; deciding to admit it is not part of this task. Explicit missing/text refusals remain `measure_unparsed`. The former boolean-area admission is tightened by the shared reader; the task alert records that discrepancy in the brief's description.
+- UPDATE (S2-ADDP.b2): proposed [decision 0170](docs/decisions/0170-published-evidence-and-bulletin-scales.md) declares twelve places for `price_per_square_meter` and three for `area_square_meters` in both the additions and singles bulletin readers. Invented-fixture tests admit those scales exactly and refuse a finer nonzero digit with `measure_precision`; whole kept prices remain built-in integers and fractional prices remain exact Decimals. Missing/text and nonpositive handling, computed cent rounding and release columns stay unchanged. Independent review and the lead's real-source diagnostics remain pending; this item is not closed. OI-442 remains open.
 
 ## S2-T21 row T — Unresolved CDSE marker date kind (2026-12-07)
 

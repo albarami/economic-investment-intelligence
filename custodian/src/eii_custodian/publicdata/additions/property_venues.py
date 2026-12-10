@@ -61,6 +61,10 @@ VENUE_COLUMNS = (
     "reviewed_on",
 )
 PROPERTY_KEY = ("district_key", "period", "unit_type")
+_PROPERTY_MEASURE_SCALES = {
+    "price_per_square_meter": 12,
+    "area_square_meters": 3,
+}
 VENUE_KEY = ("venue_key", "period", "indicator")
 _PRICE_QUESTION = ContractQuestion(
     contract=(
@@ -372,6 +376,25 @@ def _visit_row(
     )
 
 
+def read_property_measure(value: object, *, places: int | None) -> Decimal | None:
+    """Read exactly; refuse nonzero digits beyond a declared scale, never round."""
+    number = read_measure(
+        value, missing_forms=frozenset(), integral=places is None
+    ).number
+    if number is not None and places is not None:
+        digits = number.as_tuple()
+        exponent = digits.exponent
+        if isinstance(exponent, int) and exponent < -places:
+            if any(digits.digits[exponent + places :]):
+                raise AdditionError("measure_precision")
+    return number
+
+
+def _kept_price(price: Decimal) -> int | Decimal:
+    """Canonical whole prices preserve the existing integer pickle contract."""
+    return int(price) if price == price.to_integral_value() else price
+
+
 def _prepare_property_rows(
     raw: list[dict[str, object]],
     names: list[dict[str, str]],
@@ -396,19 +419,20 @@ def _prepare_property_rows(
         unit = unit_types.get(_text(row, "property_type"))
         if unit is None:
             raise AdditionError("unmapped_unit_type")
-        price = read_measure(
-            row.get("price_per_square_meter"), missing_forms=frozenset(), integral=True
-        ).number
-        area = read_measure(
-            row.get("area_square_meters"), missing_forms=frozenset(), integral=True
-        ).number
-        # This source admits no missing or text measure, including digit text.
-        if (
-            price is None
-            or area is None
-            or isinstance(row.get("price_per_square_meter"), str)
-            or isinstance(row.get("area_square_meters"), str)
+        if isinstance(row.get("price_per_square_meter"), str) or isinstance(
+            row.get("area_square_meters"), str
         ):
+            raise AdditionError("measure_unparsed")
+        price = read_property_measure(
+            row.get("price_per_square_meter"),
+            places=_PROPERTY_MEASURE_SCALES["price_per_square_meter"],
+        )
+        area = read_property_measure(
+            row.get("area_square_meters"),
+            places=_PROPERTY_MEASURE_SCALES["area_square_meters"],
+        )
+        # This source admits no missing or text measure, including digit text.
+        if price is None or area is None:
             raise AdditionError("measure_unparsed")
         if price <= 0 or area <= 0:
             counts["nonpositive_price"] += 1
@@ -419,7 +443,7 @@ def _prepare_property_rows(
                 "municipality_code": municipality,
                 "period": parse_period_value(row.get("registration_date"), "date")[:7],
                 "unit_type": unit,
-                "price_per_square_meter": int(price),
+                "price_per_square_meter": _kept_price(price),
                 "_deal": _text(row, "encrypted_transaction_number"),
             }
         )
@@ -429,10 +453,10 @@ def _prepare_property_rows(
 
 def _deals(
     rows: list[dict[str, object]],
-) -> tuple[dict[tuple[str, str, str, str], list[int]], int]:
+) -> tuple[dict[tuple[str, str, str, str], list[int | Decimal]], int]:
     """One price per transaction number inside a district, month and unit type."""
-    buckets: dict[tuple[str, str, str, str], dict[str, set[int]]] = defaultdict(
-        lambda: defaultdict(set)
+    buckets: dict[tuple[str, str, str, str], dict[str, set[int | Decimal]]] = (
+        defaultdict(lambda: defaultdict(set))
     )
     for row in rows:
         deal = row["_deal"]
@@ -444,16 +468,19 @@ def _deals(
             str(row["period"]),
             str(row["unit_type"]),
         )
-        price = read_measure(
-            row["price_per_square_meter"], missing_forms=frozenset(), integral=True
-        ).number
-        if price is None or isinstance(row["price_per_square_meter"], str):
+        if isinstance(row["price_per_square_meter"], str):
             raise AdditionError("measure_unparsed")
-        buckets[key][deal].add(int(price))
-    kept: dict[tuple[str, str, str, str], list[int]] = {}
+        price = read_property_measure(
+            row["price_per_square_meter"],
+            places=_PROPERTY_MEASURE_SCALES["price_per_square_meter"],
+        )
+        if price is None:
+            raise AdditionError("measure_unparsed")
+        buckets[key][deal].add(_kept_price(price))
+    kept: dict[tuple[str, str, str, str], list[int | Decimal]] = {}
     blocked = 0
     for key, deals in buckets.items():
-        prices: list[int] = []
+        prices: list[int | Decimal] = []
         for values in deals.values():
             if len(values) != 1:
                 blocked += 1
@@ -466,7 +493,7 @@ def _deals(
 def _aggregate_property(
     entry: Entry,
     receipt: Mapping[str, object],
-    grouped: dict[tuple[str, str, str, str], list[int]],
+    grouped: dict[tuple[str, str, str, str], list[int | Decimal]],
 ) -> tuple[dict[str, object], ...]:
     rows: list[dict[str, object]] = []
     for key, prices in sorted(grouped.items()):
@@ -499,7 +526,7 @@ def _aggregate_property(
     return tuple(rows)
 
 
-def _median(prices: list[int]) -> Decimal:
+def _median(prices: list[int | Decimal]) -> Decimal:
     ordered = sorted(prices)
     count = len(ordered)
     if count % 2 == 1:

@@ -22,7 +22,6 @@ from decimal import Decimal
 from eii_custodian.publicdata.additions.common import (
     AdditionError,
     Coverage,
-    MeasureKind,
     parse_period_value,
     read_measure,
 )
@@ -35,6 +34,7 @@ from eii_custodian.publicdata.additions.property_venues import (
     _municipality_rows,
     _refuse_identifier_text,
     _text,
+    read_property_measure,
 )
 from eii_custodian.publicdata.property.use_map import (
     NO_USAGE,
@@ -44,6 +44,10 @@ from eii_custodian.publicdata.property.use_map import (
 )
 
 SQ_M_PER_SQ_FT = Decimal("0.09290304")
+_MEASURE_SCALES = {
+    "price_per_square_meter": 12,
+    "area_square_meters": 3,
+}
 BULLETIN_FIELDS = frozenset(
     {
         "registration_date",
@@ -308,8 +312,7 @@ def _usage(row: Mapping[str, object]) -> str:
 
 
 def _measure(row: Mapping[str, object], field: str) -> Decimal | None:
-    read = read_measure(row.get(field), missing_forms=frozenset(), integral=True)
-    return read.number if read.kind is MeasureKind.NUMBER else None
+    return read_property_measure(row.get(field), places=_MEASURE_SCALES.get(field))
 
 
 def _deal(
