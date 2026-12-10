@@ -6,7 +6,7 @@ governed_sections:
 - '### C6 Typical neighbours'
 - '### C7 Shared reach between two doors'
 - '### C14 Sale price per square metre'
-governed_sections_sha256: 07f9e4e98e5cd02e0ed852c55deb00bd56db3b3215525a6bbec4d15a5fd90375
+governed_sections_sha256: 5db487691bb4ae5c66c36282175ab92caa7a39b31658706b48d59109d6f63052
 pins:
 - pin_id: wilson.period
   card_anchor: wilson

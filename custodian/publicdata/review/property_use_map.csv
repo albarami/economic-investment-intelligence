@@ -15,18 +15,27 @@ prop_sales,أربعة عشر فيلا كل فلتين متلاصقتين,*,resid
 prop_sales,أربعة فلل من دورين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,أربعة فلل من دورين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,(none),unspecified,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Buffer zone (uninhabited),unspecified,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Commercial,commercial,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Commercial / Residential,mixed,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Commercial Land,commercial,land,model:openai-arabic-property,2026-12-10
+prop_sales,أرض فضاء,Commercial Office,commercial,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Commercial Offices,commercial,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Entertainment venues,commercial,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Government Land,community,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Government schools and institutes,community,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Land with no specified use,unspecified,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Markets and shops,commercial,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Mix- use Commercial Lands,mixed,land,model:openai-arabic-property,2026-12-10
+prop_sales,أرض فضاء,Mix-use Commercial Lands,mixed,land,model:openai-arabic-property,2026-12-10
+prop_sales,أرض فضاء,Mixed-use commercial land,mixed,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Mosques,community,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Multi purpose use,mixed,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Multi-Use Commercial Land,mixed,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Multi-use Land,mixed,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Multi-use commercial Land,mixed,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Multi-use land,mixed,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,أرض فضاء,Multiple Commercial Lands,commercial,land,model:openai-arabic-property,2026-12-10
 prop_sales,أرض فضاء,Private areas,unspecified,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Residence,residential,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,أرض فضاء,Residential Buildings or Compounds,residential,land,model:anthropic-arabic-property,2026-11-24
@@ -62,6 +71,10 @@ prop_sales,إثنتي عشرة فيلا كل فلتين متلاصقتين,*,res
 prop_sales,إثنتي عشرة فيلا كل فلتين متلاصقتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,اربعة بيوت سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,اربعة بيوت سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,ارض فضاء,Mix-use Commercial Lands,mixed,land,model:openai-arabic-property,2026-12-10
+prop_sales,ارض فضاء,Mixed-use commercial land,mixed,land,model:openai-arabic-property,2026-12-10
+prop_sales,ارض فضاء,Residential Buildings or Compounds,residential,land,model:openai-arabic-property,2026-12-10
+prop_sales,ارض فضاء,villas or residential houses,residential,land,model:openai-arabic-property,2026-12-10
 prop_sales,برج,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,برج سكني,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,برج سكني,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -83,7 +96,10 @@ prop_sales,بيتان للسكن ومحل تجاري,*,mixed,built,model:anthrop
 prop_sales,بيتين للسكن,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,بيتين للسكن,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,بيوت سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,بيوت سكنية ومحل تجاري,*,mixed,built,model:openai-arabic-property,2026-12-10
+prop_sales,بيوت سكنية ومحلات,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,بيوت سكنية ومحلات تجارية,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,بيوت سكنية ومخازن,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,بيوت سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,بيوت سكنية ومحل تجاري,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,بيوت سكنية ومحلات,*,mixed,built,model:anthropic-arabic-property,2026-11-24
@@ -92,6 +108,7 @@ prop_sales,تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11
 prop_sales,ثلاث فلل وملاحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,ثلاث فلل وملاحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,ثلاثة فلل,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,ثلاثة فلل وملحق,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,ثلاثة فلل,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,ثلاثة فلل وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,ثمانية فلل سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -99,7 +116,9 @@ prop_sales,حديقة,*,unspecified,built,model:anthropic-arabic-property,2026-1
 prop_sales,حوطة,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,حوطة ومحل تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,خمس فلل وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,دكان وغرفة,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,دكان وغرفة,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,ست فلل سكنية,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,ست فلل سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,ستة عشر فيلا كل فلتين متلاصقتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,سكن,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -107,19 +126,27 @@ prop_sales,سوق تجاري,*,commercial,built,model:anthropic-arabic-property,
 prop_sales,سوق تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,شقق سكنية ومعرض تجارى,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,شقق فندقية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,شقق فندقية ومحلات تجارية ومكاتب,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,شقق فندقية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عشرون فيلا كل فلتين متلاصقتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة إدارية سكنية,*,mixed,built,model:openai-arabic-property,2026-12-10
+prop_sales,عمارة إدارية ومحلات,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة إدارية ومحلات تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة ادارية ومحلات تجارية وشقق سكنية,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة تجارية سكنية,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة تجارية سكنية ومحلات تجارية,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة تجارية وإداري,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة تجارية وإدارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة تجاريه,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة سكنية و محلات تجارية ودور للسكن,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة سكنية وبيتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة سكنية وتجارية,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة سكنية ومحل تجاري,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة سكنية ومحلات,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة سكنية ومحلات تجارية,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,عمارة سكنية+عمارة تجارية,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,عمارة من مكاتب إدارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة إدارية ومحلات,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارة ادارية ومحلات,*,commercial,built,model:anthropic-arabic-property,2026-11-24
@@ -135,9 +162,13 @@ prop_sales,عمارةسكنية,*,residential,built,model:anthropic-arabic-prope
 prop_sales,عمارتين,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عمارتين سكنيتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,عماره سكنيه,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فرن آلي,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,فرن آلي,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فلتان متلاصقتان,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فلتان من طابقين ومجلس,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فلتان منفصلتان,*,residential,built,model:openai-arabic-property,2026-12-10
+prop_sales,فلتان منفصلتان وملحق,*,residential,built,model:openai-arabic-property,2026-12-10
+prop_sales,فلتان منفصلتان وملحق ومجلس,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,فلتان منفصلتان وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فلتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فلتين منفصلتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -162,12 +193,15 @@ prop_sales,فيلا من طابقين وملاحق,*,residential,built,model:ant
 prop_sales,فيلا من طابقين وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا من طابقين وملحق + بنت هاوس,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا من طابقين وملحق ومجلس وبنت هاوس,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فيلا وبيت للسكن,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,فيلا وقبو وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فيلا ومجلس,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,فيلا ومجلس وغرفة,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا ومجلس وغرفة حارس,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا وملاحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا وملحق خارجي,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فيلا وملحقان,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,فيلا + بنت هاوس,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا دور أرضي وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلا طابقين و ملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -201,6 +235,7 @@ prop_sales,فيلتان متلاصقتان وملحق خارجي ومجلس خا
 prop_sales,فيلتان متلاصقتان وملحق لكل فيلا,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلتان من دور أرضي,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلتان من طابقين,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,فيلتان من طابقين وملحق,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,فيلتان منفصلتان,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلتان منفصلتان وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,فيلتان منفصلتان وملحقان,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -221,27 +256,34 @@ prop_sales,فيلتين متلاصقتين,*,residential,built,model:anthropic-a
 prop_sales,فيلتين منفصلتين,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة,(none),unspecified,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة سكنية,(none),unspecified,land,model:anthropic-arabic-property,2026-11-24
+prop_sales,قسيمة سكنية,Commercial,commercial,land,model:openai-arabic-property,2026-12-10
 prop_sales,قسيمة سكنية,villas or residential houses,residential,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة تجارية,(none),unspecified,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة سكنية,(none),unspecified,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة سكنية,Commercial,commercial,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قسيمة سكنية,villas or residential houses,residential,land,model:anthropic-arabic-property,2026-11-24
 prop_sales,قصر,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,قصر وملحقاته,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,قصر وملحقاته,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,كراج للسيارات,*,unspecified,built,model:openai-arabic-property,2026-12-10
 prop_sales,كراج لتصليح السيارات,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,كراج للسيارات,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبانى من شقق,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مباني,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى إداري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى إداري وتجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مبنى اداري سكني,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,مبنى تجارى سكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى تجاري سكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مبنى خدمات,*,unspecified,built,model:openai-arabic-property,2026-12-10
 prop_sales,مبنى سكني,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى سكني وتجاري,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مبنى مكاتب,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,مبنى مكاتب تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى من دورين,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى من دورين ومحلات تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مبنى وساحة سماوي,*,unspecified,built,model:openai-arabic-property,2026-12-10
 prop_sales,مبنى إداري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى إداري وتجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى تجارى سكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
@@ -255,12 +297,15 @@ prop_sales,مبني تجاري وإداري,*,commercial,built,model:anthropic-a
 prop_sales,مبني تجاري وسكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبني تجاري وسكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجلس,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مجلس وملحقاته,*,unspecified,built,model:openai-arabic-property,2026-12-10
 prop_sales,مجلس وملحقاته,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجلسين وملحقاتهما,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجمع تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مجمع تجاري سكني,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,مجمع سكني,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجمع عمارات,*,unspecified,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجمع فلل,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مجمع مكاتب,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,مجمع من خمسة فلل سكنية,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجمع تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مجمع تجاري إداري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
@@ -276,6 +321,8 @@ prop_sales,محطة بترول وملحقات,*,commercial,built,model:anthrop
 prop_sales,محل تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,محل تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,محلات تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,محلات تجارية وشقق,*,mixed,built,model:openai-arabic-property,2026-12-10
+prop_sales,محلات تجارية وشقق سكنية,*,mixed,built,model:openai-arabic-property,2026-12-10
 prop_sales,محلات تجارية وشقق سكنية وبيت للسكن,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,محلات تجارية ومكاتب إدارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,محلات تجارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
@@ -283,10 +330,12 @@ prop_sales,محلات تجارية وشقق,*,mixed,built,model:anthropic-arab
 prop_sales,محلات تجارية ومكاتب إدارية,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مدرسة,*,community,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مزرعة,*,agricultural,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مسجد وبيت إمام,*,community,built,model:openai-arabic-property,2026-12-10
 prop_sales,مسجد وبيت إمام,*,community,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مسكن,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مسكن شعبي,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مسكن شعبي من طابقين وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مسكن شعبي ومجلس,*,residential,built,model:openai-arabic-property,2026-12-10
 prop_sales,مسكن شعبي ومجلس خارجي,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مسكن شعبي ومجلس خارجي وملحقاته,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مسكن شعبي وملحق,*,residential,built,model:anthropic-arabic-property,2026-11-24
@@ -298,4 +347,5 @@ prop_sales,مسكن شعبي وملحق,*,residential,built,model:anthropic-ar
 prop_sales,مسكن مجاني,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,معارض,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,معرض,*,commercial,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مكاتب تجارية,*,commercial,built,model:openai-arabic-property,2026-12-10
 prop_sales,ملحق خارجي,*,unspecified,built,model:anthropic-arabic-property,2026-11-24

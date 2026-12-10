@@ -797,8 +797,10 @@ Types follow section 1.2; a column without a stated type is `string`. Every Publ
 Proposed [decision 0122](decisions/0122-additions-read-the-published-shapes.md)
 items 1 to 3 keeps the seven establishment bulletins' declared activity-name
 columns in their source snapshots only; the release contract has no name slot.
-Only manufacturing uses six decimal places, with finer nonzero digits refused
-rather than rounded. Certificate types resolve through a closed alias map before
+Manufacturing stored measures keep six decimal places. Proposed
+[decision 0170](decisions/0170-published-evidence-and-bulletin-scales.md) admits
+only the evidence-only field `value_of_production_million_qatari_riyals` at eight
+places; it is not stored. Finer nonzero digits are refused rather than rounded. Certificate types resolve through a closed alias map before
 duplicate-key validation. Listed previous-port regions in the reviewed
 `region_of_previous_port` map store under that dimension with lowercase region
 keys; the regions named in decision 0122 item 3 retain the counted

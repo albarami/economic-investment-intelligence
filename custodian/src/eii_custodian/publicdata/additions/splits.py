@@ -183,6 +183,8 @@ def parse_splits(
     if rule.field == FIELD_UNCONFIRMED:
         raise AdditionError("period_field_unconfirmed")
     vocab = _vocab(spec)
+    if role.kind == "population_age":
+        _population_aliases(vocab)
     names = _names(crosswalks) if role.kind in _MUNICIPAL else None
     counts: dict[str, int] = {}
     built: list[dict[str, object]] = []
@@ -326,11 +328,9 @@ def _population(
     number = _measure(source.get(role.measure), role, counts)
     if number is None:
         return None
-    age = _kept(
-        source.get("age_groups_in_years"), _string_set(vocab, "ages_population")
-    )
+    age = _population_age(source.get("age_groups_in_years"), vocab)
     twin = source.get("fy_t_l_mr_blsnwt")
-    if isinstance(twin, str) and twin != "" and twin != age:
+    if isinstance(twin, str) and twin != "" and _population_age(twin, vocab) != age:
         raise AdditionError("category_unlisted")
     sex = require_closed(
         role.sex or "", frozenset({"female", "male"}), "category_unlisted"
@@ -343,6 +343,21 @@ def _population(
         "value": number,
         "unit": _PERSONS,
     }
+
+
+def _population_aliases(vocab: Mapping[str, object]) -> dict[str, str]:
+    aliases = _string_map(vocab, "ages_population_aliases")
+    allowed = _string_set(vocab, "ages_population")
+    if any(key in allowed or value not in allowed for key, value in aliases.items()):
+        raise AdditionError("field_map_unreadable")
+    return aliases
+
+
+def _population_age(value: object, vocab: Mapping[str, object]) -> str:
+    allowed = _string_set(vocab, "ages_population")
+    if isinstance(value, str):
+        value = _population_aliases(vocab).get(value, value)
+    return _kept(value, allowed)
 
 
 def _active_sex(
