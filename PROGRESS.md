@@ -61667,3 +61667,23 @@ Drafted by lane 2 (Anthropic) on branch `docs/s2-t35-box1-gate-entry`. Persona: 
 | Task | Evidence |
 |---|---|
 | S2-T35 moved-box guard | Base `4726af5e3152188dd3e5dd701a2771f5360e92be`, branch `docs/s2-t35-box1-gate-entry`. In `test_s2_t35_box_retained_and_c12_part_moved_to_s6_t13` of `scripts/tests/test_moved_boxes.py`, assertion 1 now expects `- Acceptance criteria: [x] ` followed by the unchanged first-criterion text and `; [`. Its failure message says the first criterion stays word for word in its place, ticked on gate entry E41. At the base, `uv run --locked python -m unittest scripts.tests.test_moved_boxes -v` exited 1: 2 tests, 1 failure, at `scripts/tests/test_moved_boxes.py:80`, because the unticked form is absent. After the change the same command exited 0: 2 tests, OK. Three plants on scratch copies of TASKS.md, each restored and then removed: P1 put the S2-T35 first criterion back to unticked and exited 1 at assertion 1 (`scripts/tests/test_moved_boxes.py:80`); P2 changed one word of that criterion, `uncommitted public cache` to `uncommitted public store`, and exited 1 at the same assertion; P3 ticked `[ ] for card C12, MTH-46, ` in S6-T13 and exited 1 at assertion 3 (`scripts/tests/test_moved_boxes.py:87`). Each restore gave `cmp` exit 0 against TASKS.md and a green rerun, exit 0, 2 tests OK. No record of E41 changed. |
+
+## S2 BestTime card deferral — decision 0169 — merge record (2026-12-10)
+
+| Record | Evidence |
+|---|---|
+| Independent read | One reader of a maker other than the builder (OpenAI Codex) and the drafter (Anthropic): Droid gemini-3.1-pro-preview read pull request 317 at head `e660ce3855b0936552746690c99f45496f362aee` and returned APPROVED, with no finding, nothing unverified and no disagreement. The diff served to it equals `git diff 5ea2c32a e660ce38` in all nine files, except for the abbreviated blob ids on the `index` lines. |
+| Whole test and hosted checks | The lead's whole test ran in a clean clone detached at `e660ce38`, seed 2673616126, four lanes: all 13 suites passed, exit 0, wall 2219 s, no memory events. The merge-tree check against main `5ea2c32a` passed, so the squash result has the tested tree and this run is the merge-result whole test. Pull request 317: all 20 hosted checks passed on head `e660ce38`. |
+| Merge | Squash merge pinned to head `e660ce38`, as main `52c44d32b1af0ebe56d87c2d3a6e7020390fd564`. S2-T16 boxes 13 and 14 are in the after-go-live lane, carried to S3-T14, unticked; no box or gate is claimed. |
+
+Skills: project-orientation, task-standards, sanad-provenance, github-flow, verification-before-completion. Persona: senior release-records engineer. Reviewer persona: strict records reviewer.
+
+## S2-T35 box 1 on gate entry E41 — merge record (2026-12-10)
+
+| Record | Evidence |
+|---|---|
+| Independent read | One reader of a maker other than the drafter of the gate entry (Anthropic) and the builder of the guard fix (xAI): Codex gpt-6-astra (OpenAI) read pull request 318 on `52c44d32..6c1a9eb64520f9150dddafb98ad193165f055d15` and returned APPROVED on seven checks, with no finding and no disagreement. Its unverified lines are the historical attestations the brief served as rulings, the hosted checks and the merge-result whole test; the last two are recorded in the next row. |
+| Whole test and hosted checks | The lead's whole test ran in a clean clone detached at `6c1a9eb6`, seed 2691470758, four lanes: all 13 suites passed, exit 0, wall 2282 s, no memory events. The merge-tree check against main `52c44d32` passed, so the squash result has the tested tree and this run is the merge-result whole test. Pull request 318: all 20 hosted checks passed on head `6c1a9eb6`. |
+| Merge | Squash merge pinned to head `6c1a9eb6`, as main `d8d8c6bc61a007ab4a1a6eb7206d20df194b81e9`, whose tree equals the tested tree. S2-T35 box 1 is ticked on entry E41; the generated ledger counts 83 of 150 boxes proven. No other box or gate is claimed. |
+
+Skills: project-orientation, task-standards, sanad-provenance, github-flow, verification-before-completion. Persona: senior release-records engineer. Reviewer persona: strict records reviewer.
