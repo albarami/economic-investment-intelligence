@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import csv
 import json
+import re
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -58,16 +60,30 @@ def test_committed_attribution_holds_the_seven_reviewed_tokens() -> None:
         assert f" Available under {licence_id.replace('-', ' ')}." in text
 
 
-def test_committed_review_files_are_headers_only() -> None:
-    """The still-unfilled files hold a header or an empty list and no invented row."""
-    verified = (_REPO / "verified_places.csv").read_text(encoding="utf-8")
-    assert verified == _HEADER
+def test_committed_review_files_load() -> None:
+    """Committed verification rows load under this round's role, status and source rules."""
+    path = _REPO / "verified_places.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        parsed = [
+            row
+            for row in csv.DictReader(handle)
+            if any((value or "").strip() for value in row.values())
+        ]
+    assert parsed
+    place_ids = frozenset(row["place_id"] for row in parsed)
+    latest = max(date.fromisoformat(row["check_date"]) for row in parsed)
     assert json.loads((_REPO / "showcase_areas.yaml").read_text(encoding="utf-8")) == []
-    origin, rows = load_verified_places(
-        _REPO / "verified_places.csv", None, frozenset(), _BUILD
-    )
+    origin, rows = load_verified_places(path, None, place_ids, latest)
     assert origin == "committed"
-    assert rows == ()
+    assert len(rows) == len({row.place_id for row in rows})
+    role = re.compile(
+        r"^model reviewer \([A-Za-z0-9][A-Za-z0-9._-]*\), lead-supervised$"
+    )
+    assert all(role.fullmatch(row.reviewer_role) for row in rows)
+    assert all(row.status in {"verified_open", "not_found"} for row in rows)
+    assert all(
+        row.source_id in {"official_website", "tenant_directory"} for row in rows
+    )
     area_origin, areas = load_showcase_areas(_REPO / "showcase_areas.yaml", None)
     assert area_origin == "committed"
     assert areas == ()

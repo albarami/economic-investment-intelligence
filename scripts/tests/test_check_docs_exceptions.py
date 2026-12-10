@@ -1614,5 +1614,73 @@ class FileListing(unittest.TestCase):
         )
 
 
+class LocalPathPageAddress(Base):
+    """A page address on a dotted DNS host, skipped in the line scan only.
+
+    Every path is built from parts, as the built-in case above does, so this
+    file holds no home path followed by a name and no address with user
+    information. The segment is an invented name other than the fixture's
+    listed name, so the line is not a listed-name hit and the matched text is
+    printed.
+    """
+
+    def _home(self) -> str:
+        return "/home/"
+
+    def _line(self, before: str, segment: str) -> str:
+        return before + self._home() + segment + "\n"
+
+    def _local_fail(self, segment: str) -> str:
+        return (
+            "FAIL local-path: README.md:1: absolute local path: "
+            + self._home()
+            + segment
+        )
+
+    def test_page_address_on_a_dotted_dns_host_passes(self) -> None:
+        files = base()
+        files["README.md"] = self._line("https://www.example.org", "whats-inside/x")
+        self.assertRun(files, None, [])
+
+    def test_bare_path_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        files["README.md"] = self._line("", segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
+    def test_file_scheme_local_path_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        files["README.md"] = self._line("file://", segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
+    def test_localhost_without_a_dot_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        files["README.md"] = self._line("http://localhost", segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
+    def test_path_deeper_than_the_first_segment_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        files["README.md"] = self._line("https://www.example.org/a", segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
+    def test_user_information_before_the_host_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        before = "https://user" + "@" + "www.example.org"
+        address = "user" + "@" + "www.example.org"
+        files["README.md"] = self._line(before, segment)
+        self.assertRun(
+            files,
+            None,
+            [
+                self._local_fail(segment),
+                "FAIL email: README.md:1: e-mail address: " + address,
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

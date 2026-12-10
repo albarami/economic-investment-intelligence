@@ -163,9 +163,14 @@ def load_showcase_gazetteer(
 def load_flagship_candidates(
     committed: Path, cache: Path | None
 ) -> tuple[str, tuple[Mapping[str, object], ...]]:
-    """Load flagship candidate keys. The use field is optional."""
+    """Load flagship candidate keys. A use value must carry its source."""
     path, origin = _choose(committed, cache)
-    return origin, tuple(_keys(item, GAZETTEER_KEYS) for item in _yaml_list(path))
+    found: list[Mapping[str, object]] = []
+    for item in _yaml_list(path):
+        spec = _without_use(dict(_keys(item, GAZETTEER_KEYS)))
+        spec = _checked_use(spec, item)
+        found.append(spec)
+    return origin, tuple(found)
 
 
 def accept_verification(
@@ -307,6 +312,79 @@ def _yaml_list(path: Path) -> list[object]:
     if not isinstance(loaded, list):
         raise PlacesError("review_list")
     return loaded
+
+
+_USE_PROVENANCE = (
+    "use_link",
+    "use_check_date",
+    "use_reviewer_role",
+    "use_source_id",
+)
+
+
+def _without_use(spec: dict[str, object]) -> dict[str, object]:
+    """Drop use keys so only the sourced-use check can put them back."""
+    return {
+        key: value
+        for key, value in spec.items()
+        if key != "use" and not key.startswith("use_")
+    }
+
+
+def _checked_use(spec: dict[str, object], item: object) -> dict[str, object]:
+    """Attach a sourced use, or leave the row unchanged when use is absent."""
+    if not isinstance(item, dict):
+        return spec
+    extra = {
+        key: value
+        for key, value in item.items()
+        if isinstance(key, str) and key.startswith("use_")
+    }
+    if "use" not in item and extra:
+        raise PlacesError("use_without_value")
+    if "use" not in item:
+        return spec
+    use = item.get("use")
+    provenance: dict[str, str] = {}
+    unsourced = not isinstance(use, str) or use.strip() == "" or use != use.lower()
+    for key in _USE_PROVENANCE:
+        value = item.get(key)
+        if not isinstance(value, str) or value.strip() == "":
+            unsourced = True
+            continue
+        provenance[key] = value.strip()
+    if unsourced:
+        raise PlacesError("use_unsourced")
+    _use_link(provenance["use_link"])
+    _use_date(provenance["use_check_date"])
+    source = provenance["use_source_id"]
+    if source in REFUSED_SOURCES:
+        raise PlacesError("use_source_refused")
+    if source not in ACCEPTED_SOURCES:
+        raise PlacesError("use_source_unknown")
+    spec["use"] = use
+    spec.update(provenance)
+    return spec
+
+
+def _use_link(link: str) -> None:
+    """Refuse a use link that fails the loader's own link check."""
+    try:
+        _require_link(link)
+    except PlacesError as exc:
+        if exc.reason == "link_form":
+            raise PlacesError("use_link_form") from exc
+        raise
+
+
+def _use_date(value: str) -> None:
+    """Refuse a use date that fails the loader's own date check."""
+    try:
+        _parsed_date(value)
+    except PlacesError as exc:
+        if exc.reason == "bad_check_date":
+            raise PlacesError("use_check_date") from exc
+        raise
 
 
 def _keys(item: object, required: tuple[str, ...]) -> Mapping[str, object]:

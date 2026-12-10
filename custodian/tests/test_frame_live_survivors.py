@@ -389,6 +389,10 @@ def test_flagship_check_receives_zone_69(tmp_path: Path) -> None:
     (review / "showcase_areas.yaml").write_text("[]\n", encoding="utf-8")
     candidate = review_file_row(_spec("SYN-CAND", "SYN-B-A", "bldg_ovt"))
     candidate["use"] = "commercial"
+    candidate["use_link"] = "https://example.test/syn-operator"
+    candidate["use_check_date"] = "2026-12-10"
+    candidate["use_reviewer_role"] = "model reviewer (grok-4.7-high), lead-supervised"
+    candidate["use_source_id"] = "official_website"
     _write_json(review / "flagship_candidates.yaml", [candidate])
     _write_json(review / "showcase_gazetteer.yaml", [])
     places = _active("places_ovt/part-00014")

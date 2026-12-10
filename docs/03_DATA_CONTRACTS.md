@@ -904,6 +904,8 @@ otherwise each `place_key` is unique (`showcase_area_duplicate`), its `source_id
 same `(place_key, source_id, record_ref)` (`showcase_area_gazetteer_mismatch`). Both the
 stage and area-request producer supply `showcase_gazetteer.yaml` for that check.
 
+A flagship candidate may carry `use`, `use_link`, `use_check_date`, `use_reviewer_role` and `use_source_id`; the loader refuses an empty, non-lower-case or unsourced `use` with `use_unsourced`, a `use_link` that is not https with a host with `use_link_form`, a `use_check_date` outside its date form with `use_check_date`, a refused `use_source_id` with `use_source_refused`, an unknown `use_source_id` with `use_source_unknown`, and a `use_` key without `use` with `use_without_value`.
+
 Under PUB-38 and PUB-57, a kept place takes `italian_restaurant` only when its reviewed `basic_category` class is `restaurant` or `italian_restaurant` and its release `taxonomy.primary` is `italian_restaurant`, otherwise retaining its reviewed class, and a place file without `taxonomy` refuses with `taxonomy_missing`.
 
 A `showcase_gazetteer.yaml` row of kind `landmark` may resolve as a reviewed

@@ -7,3 +7,7 @@
   record_ref: SYN-BLDG
   source_id: bldg_ovt
   use: public
+  use_check_date: "2026-12-10"
+  use_link: https://example.test/syn-operator
+  use_reviewer_role: "model reviewer (grok-4.7-high), lead-supervised"
+  use_source_id: official_website
