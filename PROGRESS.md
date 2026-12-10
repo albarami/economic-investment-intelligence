@@ -61646,3 +61646,9 @@ Drafted by lane 2 (Anthropic) on branch `docs/s2-t35-box1-gate-entry`. Persona: 
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E41 moves S2-T35#1 from the path to proven by receipt. The lanes stand at 13 path, 30 background, 24 after the final go-live, 0 open and 83 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of the addition for decision 0165 accepted |
+
+## S2-T35 moved-box guard follows the E41 tick (2026-12-10)
+
+| Task | Evidence |
+|---|---|
+| S2-T35 moved-box guard | Base `4726af5e3152188dd3e5dd701a2771f5360e92be`, branch `docs/s2-t35-box1-gate-entry`. In `test_s2_t35_box_retained_and_c12_part_moved_to_s6_t13` of `scripts/tests/test_moved_boxes.py`, assertion 1 now expects `- Acceptance criteria: [x] ` followed by the unchanged first-criterion text and `; [`. Its failure message says the first criterion stays word for word in its place, ticked on gate entry E41. At the base, `uv run --locked python -m unittest scripts.tests.test_moved_boxes -v` exited 1: 2 tests, 1 failure, at `scripts/tests/test_moved_boxes.py:80`, because the unticked form is absent. After the change the same command exited 0: 2 tests, OK. Three plants on scratch copies of TASKS.md, each restored and then removed: P1 put the S2-T35 first criterion back to unticked and exited 1 at assertion 1 (`scripts/tests/test_moved_boxes.py:80`); P2 changed one word of that criterion, `uncommitted public cache` to `uncommitted public store`, and exited 1 at the same assertion; P3 ticked `[ ] for card C12, MTH-46, ` in S6-T13 and exited 1 at assertion 3 (`scripts/tests/test_moved_boxes.py:87`). Each restore gave `cmp` exit 0 against TASKS.md and a green rerun, exit 0, 2 tests OK. No record of E41 changed. |
