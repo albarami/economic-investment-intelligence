@@ -8430,3 +8430,13 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
   and the usage cannot classify a building. No row is added. Its census case
   in `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]`
   retains `unmapped_label`. A reviewed meaning is needed before admission.
+
+- OI-496 — Closed, 2026-12-10. Added the reviewed key
+  (`prop_sales`, `مبنى خدمات`, `*`, `unspecified`, `built`) from the supplied
+  value-free preflight facts, section 2. The label names a building without
+  naming its service; building usage is not read and cannot classify it.
+  The existing `unspecified` class makes no claim, following similar building
+  rows. The census case
+  `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now
+  asserts the mapped row. A later reviewed row change may reclassify it when
+  a public source names the service.

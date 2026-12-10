@@ -61708,3 +61708,94 @@ Skills: project-orientation, task-standards, sanad-provenance, github-flow, veri
   unified-diff addition prefixes before decorators for e-mail addresses. The
   test remains text and is scanned normally. No source/checker byte changed for
   this packaging correction; reverse patch verification exits 0.
+
+## Reviewed service-building classification
+
+- Date: 2026-12-10; branch `s2/addp`. Builder persona: senior Python engineer
+  for public statistical readers and reviewed category maps. Strict reviewer
+  persona: independent senior category-map and regression reviewer; the two
+  blind reviews by other makers remain for the lead before merge.
+- Scope: one byte-exact reviewed building wildcard row, its census expectation
+  and whole-map count assertions, decision 0170 item 5, and the appended
+  OI-496 closure. The supplied value-free preflight facts, section 2, provide
+  the label. The building's service is unnamed and building usage is not read;
+  `unspecified` makes no claim and may change through a later reviewed row.
+- Environment prerequisites: pinned Node toolchain first on PATH, npm 10.9.8;
+  `uv run --locked python -m unittest scripts.tests.test_versions_real -v`
+  exit 0, two tests; `uv cache dir`, the empty-file creation and removal each
+  exit 0. Environment: Bash, Python 3.14.6, locked uv dependencies,
+  `UV_OFFLINE=1`, hypothesis seed `63287`; no network.
+- Base reproduction: the unchanged `test_reviewed_pair_census[pair-03]`
+  passes its specific `unmapped_label` expectation, exit 0, one passed;
+  direct `use_lookup` confirms that refusal at `property/use_map.py`.
+  Behaviour red first, before the map row: the revised test file exits 1,
+  exactly three failed and seventy passed, zero skipped. Pair-03, the
+  assembly census and the effective-key guard each raise `unmapped_label`
+  at `property/use_map.py`; the base and test digests, command, times and
+  refusal site are retained in the handoff red-first receipt. With the row,
+  the same test file exits 0, seventy-three passed, zero failed or skipped.
+- Plants: each required row-removal, wrong-class, no-break-space, exact-building-
+  usage, old-count, duplicate-key, wrong-marker and reopened-question plant
+  fails its named case, exit 1. Each saved-copy restore has `cmp` exit 0;
+  each identical rerun exits 0. Seven plants have one red and one green case;
+  the reopened question has two red and two green cases. The decision-count
+  grep reports one, then zero with the count sentence removed (exit 1), then
+  one after byte-equal restoration. No other plant is repeated.
+- Targeted regression command: `uv run --locked python -m pytest -vv -p
+  no:cacheprovider` with `custodian/tests/test_reviewed_public_labels.py`,
+  `custodian/tests/test_property_use_map.py`,
+  `custodian/tests/test_property_sale.py`,
+  `custodian/tests/test_property_sales_export.py`,
+  `custodian/tests/test_property_quarter.py`,
+  `custodian/tests/test_property_survivors.py`,
+  `custodian/tests/test_property_catalogue_types.py`,
+  `custodian/tests/test_property_published_scales.py`,
+  `custodian/tests/test_additions_published_property.py`,
+  `custodian/tests/test_additions_published_splits.py` and
+  `custodian/tests/test_csv_crosswalk_comments.py`,
+  `--hypothesis-seed=63287`: exit 0, 568 passed, zero failed or skipped.
+- Checks: `uv run --locked ruff check .` exit 0;
+  `uv run --locked ruff format --check .` exit 0, 1169 files;
+  `uv run --locked mypy` exit 0, 562 source files;
+  `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py`,
+  `git diff --cached --check` and `cmp AGENTS.md CLAUDE.md` each exit 0.
+  The initial documentation check exited 1 on absolute runner prefixes in
+  the prerequisite ledger and pytest-created temporary symlink targets.
+  Only those prefixes were redacted and run-owned temporary trees removed;
+  the checker and its rules are unchanged. The original exit is retained.
+- Git staging exited 128 because metadata is read-only. The authorised patch
+  fallback carries exactly the five permitted files; the base and candidate
+  test hashes, full command ledger, plants, restore receipts and patch digest
+  are in the handoff. No candidate commit exists; the lead commits the patch.
+- Skills: project-orientation reused the existing census, map loader and lookup;
+  task-standards set both personas; test-driven-development and executing-plans
+  equivalents enforced red before the row and separate plant restorations;
+  sanad-provenance tied category bytes to the supplied facts;
+  spec-to-code-compliance equivalent checked decision 0170 item 5 against
+  the closed map and tests; github-flow kept the assigned branch and used
+  the authorised patch fallback; verification-before-completion equivalent
+  checked real exits and scope; muhasabah-gate checked evidence and limits.
+- No production Python, other test, other use-map line or approved decision
+  changes. The changed use map remains a shared fetch-pass input; its change
+  voids reuse by design without changing `fetch/fingerprint.py`. No box,
+  acquisition, source completeness, independent approval or merge is claimed.
+  The lead retains the whole test, source preflight and independent reviews.
+- Correction to the preceding checks row: the first check after temporary-tree
+  cleanup still exited 1 on unified-diff addition prefixes before Python
+  decorators in the handoff branch-diff transcript. The exit-0 documentation
+  result in that row was premature; the final result is recorded below.
+  The complete diff is retained as a patch, the diagnostic as a raw transcript,
+  and decorator at-signs in the command-ledger diagnostic are reversibly
+  escaped. No source or checker changes for this packaging correction.
+- Packaging correction continued: changing transcript suffixes did not
+  resolve the scanner's all-file content rule; that check also exited 1.
+  The full branch diff now uses reversible base64 transport with its decoded
+  digest, and diagnostic at-signs use literal Unicode escapes in the logs.
+  Original commands, timestamps, counts, exits and diagnostic content remain
+  recoverable. No checker exclusion or rule is added.
+- Final documentation transport check: `python3 scripts/check_docs.py`
+  exit 0, 1614 text files and 225 Markdown files checked. The scope proof
+  confirms exactly the five permitted files, append-only records, byte-equal
+  untouched map lines, byte-equal other census entries and unchanged decision
+  items. It computes 50 effective keys, 36 built and 14 land, resolving all
+  57 pairs. The retained premature result above is explicitly corrected.

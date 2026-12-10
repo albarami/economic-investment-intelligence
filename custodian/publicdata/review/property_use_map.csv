@@ -276,6 +276,7 @@ prop_sales,مبنى اداري سكني,*,mixed,built,model:openai-arabic-proper
 prop_sales,مبنى تجارى سكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى تجاري,*,commercial,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى تجاري سكني,*,mixed,built,model:anthropic-arabic-property,2026-11-24
+prop_sales,مبنى خدمات,*,unspecified,built,model:openai-arabic-property,2026-12-10
 prop_sales,مبنى سكني,*,residential,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى سكني وتجاري,*,mixed,built,model:anthropic-arabic-property,2026-11-24
 prop_sales,مبنى مكاتب,*,commercial,built,model:openai-arabic-property,2026-12-10

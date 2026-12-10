@@ -36,7 +36,13 @@ PAIRS = (
     ),
     ("unmapped_label", "مسكن شعبي ومجلس", "(none)", "residential", "built"),
     ("unmapped_usage", "أرض فضاء", "Multiple Commercial Lands", "commercial", "land"),
-    ("unmapped_label", "مبنى خدمات", "villas or residential houses", None, "built"),
+    (
+        "unmapped_label",
+        "مبنى خدمات",
+        "villas or residential houses",
+        "unspecified",
+        "built",
+    ),
     (
         "unmapped_label",
         "مجلس وملحقاته",
@@ -398,6 +404,10 @@ def test_effective_keys_and_whole_map_guard() -> None:
         if key is not None
     }
     assert dated == effective
+    assert all(key is not None for _, _, _, key, _ in PAIRS)
+    assert len(effective) == 50
+    assert sum(row.marker == BUILT_MARKER for row in effective) == 36
+    assert sum(row.marker == LAND_MARKER for row in effective) == 14
     assert all(row.reviewer == REVIEWER for row in dated)
     assert keys == sorted(set(keys))
 

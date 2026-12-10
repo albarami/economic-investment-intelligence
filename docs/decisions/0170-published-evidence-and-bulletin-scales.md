@@ -68,10 +68,13 @@ read by this build, and invented fixtures establish reader behavior only.
    only the existing closed `USE_KEYS` and the `land` and `built` markers for
    the sales bulletin. Buildings take their use from the Arabic label;
    land takes its use from the exact usage. Preserve every existing line
-   and every served spelling. Add 49 effective keys: 35 building wildcard
-   rows and 14 exact land rows. One label remains a question in OPEN_ITEMS.md
-   under **Property service-building classification**; a label not mapped
-   with confidence stays refused. These are review-row counts, with no
+   and every served spelling. Add 50 effective keys: 36 building wildcard
+   rows and 14 exact land rows, covering all 57 pairs with no label left as
+   a question. The last label names a building without naming its service;
+   building usage is not read and cannot classify it. The existing
+   `unspecified` class makes no claim, following similar building rows
+   already in the map. A later reviewed row change may reclassify it when
+   a public source names the service. These are review-row counts, with no
    published measure or source-row count. The supplied value-free preflight
    facts, section 2 **Property assembly path**, supply the category text.
 6. The three edited review files are shared fetch-pass inputs of the fetch
