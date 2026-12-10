@@ -619,6 +619,49 @@ def test_no_besttime_receipt_cannot_bind_c37_figure(tmp_path: Path) -> None:
     assert module.check_brief(loaded, with_unreceipted_figure, {}) == module.Refusal(
         "UNKNOWN_FACT", "observed[0].slots.busyness"
     )
+    # C36 and C38 remain independently bindable without any BestTime fact.
+    kept_module, kept = _load(
+        tmp_path,
+        _claims(
+            _claim(
+                key="night_lights",
+                slots=_slot(
+                    name="radiance",
+                    metric="night_lights_radiance",
+                    unit="radiance_nw_cm2_sr",
+                    period="calendar_month",
+                ),
+                en="Radiance {radiance}.",
+                ar="الإشعاع {radiance}.",
+            ),
+            _claim(
+                key="population",
+                slots=_slot(name="people"),
+                en="Population {people}.",
+                ar="السكان {people}.",
+            ),
+        ),
+        name="other_public_cards",
+    )
+    radiance = _fact(
+        kept_module,
+        fact_id=FACT_B,
+        metric_key="night_lights_radiance",
+        unit="radiance_nw_cm2_sr",
+        period="2024-06",
+        lineage_ref="lin_night_radiance",
+    )
+    population = _fact(kept_module)
+    kept_brief = _brief(kept.version)
+    kept_brief["observed"] = [
+        {"claim_key": "night_lights", "slots": {"radiance": radiance.fact_id}},
+        {"claim_key": "population", "slots": {"people": population.fact_id}},
+    ]
+    assert kept_module.check_brief(
+        kept,
+        kept_brief,
+        {radiance.fact_id: radiance, population.fact_id: population},
+    ) is None
     # The shipped catalogue has no C37 card or numeric placeholder to render.
     shipped = module.load_catalogue(SHIPPED)
     assert not any(

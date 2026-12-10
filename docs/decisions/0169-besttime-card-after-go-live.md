@@ -5,7 +5,8 @@
 | Status | Observer-approved operational timing change; implementation requires a different-maker review and the usual merge checks |
 | Date | 2026-12-10 |
 | Scope | S2-T16 boxes 13 and 14; S3-T14 card C37; decision 0064 item 8 |
-| Authority | Owner's 2026-12-02 row-38 feature-deferral rule and 2026-12-05 go-live direction; observer APPROVE of 2026-12-10 05:14 |
+| Authority | Owner's 2026-12-02 row-38 words permit deferring only features, tables and polish that do not block first sight of the map, with a dated close check; the owner's 2026-12-05 direction sends slowing enhancements after go-live |
+| Review of timing proposal | Observer written APPROVE of 2026-12-10 05:14, with three conditions |
 
 ## Decision
 
