@@ -74,13 +74,65 @@ def test_quarter_refuses_other_snapshot_as_of(tmp_path) -> None:
         require_price_as_of(row, INVENTED_AS_OF)
 
 
-def test_quarter_refuses_mismatched_source_snapshot_dates(tmp_path) -> None:
+def test_quarter_mixed_source_snapshot_dates_carry_both(tmp_path) -> None:
+    """Decision 0171: a shared row of unlike snapshot dates carries both dates.
+
+    Rewritten in place from ``test_quarter_refuses_mismatched_source_snapshot_dates``,
+    which refused this row; it now asserts the decided meaning.
+    """
     sale = _parse([_sale()], tmp_path / "sale", source_id="prop_sales")
     resi = _parse([_resi()], tmp_path / "resi", source_id="prop_resi_units")
     deals = sale.deals + resi.deals
     mapping = {"prop_sales": INVENTED_AS_OF, "prop_resi_units": OTHER_AS_OF}
-    with pytest.raises(AdditionError, match="price_as_of_mismatch"):
-        quarter_aggregates(deals, as_of_by_source=mapping)
+    rows = quarter_aggregates(deals, as_of_by_source=mapping)
+    shared = _all_row(rows)
+    assert shared["deal_count"] == 2
+    assert shared["as_of"] is None
+    assert shared["as_of_prop_sales"] == INVENTED_AS_OF
+    assert shared["as_of_prop_resi_units"] == OTHER_AS_OF
+    unit = next(row for row in rows if row["unit_type"] == "residential_unit")
+    assert unit["as_of"] == OTHER_AS_OF
+    assert unit["as_of_prop_sales"] is None
+    assert unit["as_of_prop_resi_units"] == OTHER_AS_OF
+    same = quarter_aggregates(
+        deals,
+        as_of_by_source={
+            "prop_sales": INVENTED_AS_OF,
+            "prop_resi_units": INVENTED_AS_OF,
+        },
+    )
+    dates = ("as_of", "as_of_prop_sales", "as_of_prop_resi_units")
+    assert [{k: v for k, v in row.items() if k not in dates} for row in rows] == [
+        {k: v for k, v in row.items() if k not in dates} for row in same
+    ]
+
+
+def test_quarter_same_date_sources_carry_both_dates(tmp_path) -> None:
+    sale = _parse([_sale()], tmp_path / "sale", source_id="prop_sales")
+    resi = _parse([_resi()], tmp_path / "resi", source_id="prop_resi_units")
+    mapping = {"prop_sales": INVENTED_AS_OF, "prop_resi_units": INVENTED_AS_OF}
+    shared = _all_row(
+        quarter_aggregates(sale.deals + resi.deals, as_of_by_source=mapping)
+    )
+    assert shared["as_of"] == INVENTED_AS_OF
+    assert shared["as_of_prop_sales"] == INVENTED_AS_OF
+    assert shared["as_of_prop_resi_units"] == INVENTED_AS_OF
+
+
+def test_quarter_single_source_carries_only_its_date(tmp_path) -> None:
+    parsed = _parse([_sale()], tmp_path, source_id="prop_sales")
+    mapping = {"prop_sales": INVENTED_AS_OF, "prop_resi_units": OTHER_AS_OF}
+    row = _all_row(quarter_aggregates(parsed.deals, as_of_by_source=mapping))
+    assert row["as_of"] == INVENTED_AS_OF
+    assert row["as_of_prop_sales"] == INVENTED_AS_OF
+    assert row["as_of_prop_resi_units"] is None
+
+
+@pytest.mark.parametrize("mapping", ({}, {"prop_resi_units": ""}))
+def test_quarter_refuses_contributing_source_without_date(tmp_path, mapping) -> None:
+    parsed = _parse([_resi()], tmp_path, source_id="prop_resi_units")
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        quarter_aggregates(parsed.deals, as_of_by_source=mapping)
 
 
 def test_land_price_rows_carry_as_of() -> None:
@@ -397,3 +449,238 @@ def test_assembly_refuses_quarter_wrong_snapshot_as_of(
     build.frame_result = _assembly_frame()
     with pytest.raises(AdditionError, match="price_as_of_missing"):
         build.gis_property_singles()
+
+
+def _two_source_build(folder, sales_utc, resi_utc):
+    import json
+    import shutil
+    from dataclasses import replace
+
+    from custodian.tests.test_production_adapters import context
+    from custodian.tests.test_property_quarter import USE_MAP, _frame
+    from custodian.tests.test_property_sales_export import _export
+
+    from eii_custodian.publicdata.fetch.registry import load_registry
+    from eii_custodian.publicdata.review.cache_fixture import write_cached
+
+    registry = load_registry()
+    entries = tuple(
+        replace(next(e for e in registry if e.source_id == source), key=source)
+        for source in ("prop_sales", "prop_resi_units")
+    )
+    _frame(folder)
+    shutil.copy(USE_MAP, folder / "property_use_map.csv")
+    selected = {
+        row.key: write_cached(
+            folder, row, json.dumps([raw]).encode(), retrieved_utc=utc
+        ).stem
+        for row, raw, utc in zip(
+            entries, (_export(), _resi()), (sales_utc, resi_utc), strict=True
+        )
+    }
+    build = context(folder, entries)
+    build.review = folder
+    build.selected = selected
+    build.frame_result = _assembly_frame()
+    return build
+
+
+def _shared(build):
+    return next(
+        row
+        for row in build.tables["pub_property_quarter"]
+        if row["district_key"] == "syn_north" and row["unit_type"] == "all"
+    )
+
+
+SALES_UTC = SALES_SNAPSHOT_AS_OF + "T00:00:00Z"
+RESI_UTC = RESI_SNAPSHOT_AS_OF + "T00:00:00Z"
+
+
+def _mixed_build_passes(folder):
+    build = _two_source_build(folder, SALES_UTC, RESI_UTC)
+    build.gis_property_singles()
+    shared = _shared(build)
+    assert shared["as_of"] is None
+    assert shared["as_of_prop_sales"] == SALES_SNAPSHOT_AS_OF
+    assert shared["as_of_prop_resi_units"] == RESI_SNAPSHOT_AS_OF
+
+
+def _plant_quarter(monkeypatch, change):
+    import eii_custodian.publicdata.property.quarter as quarter_mod
+
+    original = quarter_mod.quarter_aggregates
+
+    def planted(*args, **kwargs):
+        rows = [dict(item) for item in original(*args, **kwargs)]
+        for item in rows:
+            if item["district_key"] == "syn_north" and item["unit_type"] == "all":
+                change(item)
+        return tuple(rows)
+
+    monkeypatch.setattr(quarter_mod, "quarter_aggregates", planted)
+
+
+def test_assembly_quarter_carries_both_receipt_dates(tmp_path) -> None:
+    _mixed_build_passes(tmp_path)
+
+
+def test_assembly_refuses_quarter_swapped_source_dates(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _mixed_build_passes(tmp_path / "unplanted")
+
+    def swap(item):
+        item["as_of_prop_sales"], item["as_of_prop_resi_units"] = (
+            item["as_of_prop_resi_units"],
+            item["as_of_prop_sales"],
+        )
+
+    _plant_quarter(monkeypatch, swap)
+    build = _two_source_build(tmp_path / "planted", SALES_UTC, RESI_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_mismatch$"):
+        build.gis_property_singles()
+    assert "pub_property_quarter" not in build.tables
+
+
+def test_assembly_refuses_quarter_source_date_not_its_receipt(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def other(item):
+        item["as_of_prop_sales"] = OTHER_AS_OF
+
+    _plant_quarter(monkeypatch, other)
+    build = _two_source_build(tmp_path, SALES_UTC, SALES_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_mismatch$"):
+        build.gis_property_singles()
+
+
+def test_assembly_refuses_quarter_date_for_noncontributing_source(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import shutil
+    from dataclasses import replace
+
+    from custodian.tests.test_production_adapters import context
+    from custodian.tests.test_property_quarter import USE_MAP, _frame
+    from custodian.tests.test_property_sales_export import _export
+
+    from eii_custodian.publicdata.fetch.registry import load_registry
+    from eii_custodian.publicdata.review.cache_fixture import write_cached
+
+    row = replace(
+        next(e for e in load_registry() if e.source_id == "prop_sales"),
+        key="prop_sales",
+    )
+    _frame(tmp_path)
+    shutil.copy(USE_MAP, tmp_path / "property_use_map.csv")
+    digest = write_cached(
+        tmp_path, row, json.dumps([_export()]).encode(), retrieved_utc=SALES_UTC
+    )
+
+    def foreign(item):
+        item["as_of_prop_resi_units"] = SALES_SNAPSHOT_AS_OF
+
+    _plant_quarter(monkeypatch, foreign)
+    build = context(tmp_path, (row,))
+    build.review = tmp_path
+    build.selected = {row.key: digest.stem}
+    build.frame_result = _assembly_frame()
+    with pytest.raises(AdditionError, match=r"^price_as_of_mismatch$"):
+        build.gis_property_singles()
+
+
+def test_assembly_refuses_quarter_as_of_on_mixed_row(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _mixed_build_passes(tmp_path / "unplanted")
+
+    def later(item):
+        item["as_of"] = RESI_SNAPSHOT_AS_OF
+
+    _plant_quarter(monkeypatch, later)
+    build = _two_source_build(tmp_path / "planted", SALES_UTC, RESI_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_mismatch$"):
+        build.gis_property_singles()
+
+
+def test_assembly_refuses_quarter_contributing_source_without_date(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def drop(item):
+        item["as_of_prop_resi_units"] = None
+
+    _plant_quarter(monkeypatch, drop)
+    build = _two_source_build(tmp_path, SALES_UTC, RESI_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        build.gis_property_singles()
+
+
+def test_assembly_refuses_same_date_row_without_as_of(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def blank(item):
+        item["as_of"] = None
+
+    _plant_quarter(monkeypatch, blank)
+    build = _two_source_build(tmp_path, SALES_UTC, SALES_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        build.gis_property_singles()
+
+
+def test_assembly_refuses_quarter_missing_receipt(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from eii_custodian.publicdata.assembly_adapters import Production
+
+    original = Production.raw
+
+    def unreceipted(self, entry, **kwargs):
+        payload = original(self, entry, **kwargs)
+        if entry.source_id == "prop_resi_units":
+            self.receipts.pop(entry.key)
+        return payload
+
+    monkeypatch.setattr(Production, "raw", unreceipted)
+    build = _two_source_build(tmp_path, SALES_UTC, SALES_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        build.gis_property_singles()
+    assert "pub_property_quarter" not in build.tables
+
+
+@pytest.mark.parametrize("receipt", (None, {}, {"retrieved_utc": ""}))
+def test_as_of_from_receipt_refuses_missing_receipt(receipt) -> None:
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        as_of_from_receipt(receipt)
+
+
+@pytest.mark.parametrize("timestamp", (None, ""))
+def test_assembly_refuses_receipt_without_retrieval_date(
+    tmp_path, monkeypatch: pytest.MonkeyPatch, timestamp
+) -> None:
+    from eii_custodian.publicdata.assembly_adapters import Production
+
+    original = Production.raw
+
+    def without_date(self, entry, **kwargs):
+        payload = original(self, entry, **kwargs)
+        if entry.source_id == "prop_resi_units":
+            if timestamp is None:
+                self.receipts[entry.key].pop("retrieved_utc")
+            else:
+                self.receipts[entry.key]["retrieved_utc"] = timestamp
+        return payload
+
+    monkeypatch.setattr(Production, "raw", without_date)
+    build = _two_source_build(tmp_path, SALES_UTC, SALES_UTC)
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        build.gis_property_singles()
+    assert "pub_property_quarter" not in build.tables
+
+
+@pytest.mark.parametrize("mapping", ({}, {"prop_sales": ""}))
+def test_quarter_refuses_sales_source_without_date(tmp_path, mapping) -> None:
+    parsed = _parse([_sale()], tmp_path, source_id="prop_sales")
+    with pytest.raises(AdditionError, match=r"^price_as_of_missing$"):
+        quarter_aggregates(parsed.deals, as_of_by_source=mapping)

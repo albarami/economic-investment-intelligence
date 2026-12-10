@@ -20,8 +20,10 @@ PRICE_MEASURES = frozenset(
 )
 
 
-def as_of_from_receipt(receipt: Mapping[str, object]) -> str:
+def as_of_from_receipt(receipt: Mapping[str, object] | None) -> str:
     """Return the ISO date of one named snapshot's ``retrieved_utc``."""
+    if receipt is None or not receipt.get("retrieved_utc"):
+        raise AdditionError("price_as_of_missing")
     return utc(receipt["retrieved_utc"]).date().isoformat()
 
 
@@ -76,3 +78,47 @@ def stamp_price_as_of(row: dict[str, object], as_of: str) -> dict[str, object]:
     if row_has_price_figure(row):
         stamped["as_of"] = as_of
     return stamped
+
+
+SOURCE_AS_OF_COLUMNS = {
+    "prop_sales": "as_of_prop_sales",
+    "prop_resi_units": "as_of_prop_resi_units",
+}
+
+
+def quarter_dates(
+    deals: Iterable[Deal], as_of_by_source: Mapping[str, str]
+) -> dict[str, str | None]:
+    """Keep each contributing source's date and only a shared common date."""
+    sources = {deal.source_id for deal in deals}
+    dates: dict[str, str | None] = {}
+    for source, column in SOURCE_AS_OF_COLUMNS.items():
+        stamp = as_of_by_source.get(source) if source in sources else None
+        if source in sources and not stamp:
+            raise AdditionError("price_as_of_missing")
+        dates[column] = stamp
+    stamps = {stamp for stamp in dates.values() if stamp is not None}
+    dates["as_of"] = next(iter(stamps)) if len(stamps) == 1 else None
+    return dates
+
+
+def require_quarter_dates(
+    row: Mapping[str, object], expected: Mapping[str, str | None]
+) -> None:
+    """Check quarter dates against exactly the row's contributing snapshots."""
+    for column in SOURCE_AS_OF_COLUMNS.values():
+        stamp = expected[column]
+        value = row.get(column)
+        if stamp is None:
+            if value is not None:
+                raise AdditionError("price_as_of_mismatch")
+        elif value is None or value == "":
+            raise AdditionError("price_as_of_missing")
+        elif value != stamp:
+            raise AdditionError("price_as_of_mismatch")
+    common = expected["as_of"]
+    if common is None:
+        if row.get("as_of") is not None:
+            raise AdditionError("price_as_of_mismatch")
+    else:
+        require_price_as_of(row, common)

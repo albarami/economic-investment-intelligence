@@ -246,6 +246,8 @@ def test_property_per_unit_deal_has_no_square_foot_median(tmp_path: Path) -> Non
             "median_price": None,
             "price_basis": None,
             "as_of": "2026-11-17",
+            "as_of_prop_sales": None,
+            "as_of_prop_resi_units": "2026-11-17",
         },
         {
             "district_key": "syn_north",
@@ -261,6 +263,8 @@ def test_property_per_unit_deal_has_no_square_foot_median(tmp_path: Path) -> Non
             "median_price": Decimal("1.00"),
             "price_basis": "per_unit",
             "as_of": "2026-11-17",
+            "as_of_prop_sales": None,
+            "as_of_prop_resi_units": "2026-11-17",
         },
     )
 

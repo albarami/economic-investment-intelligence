@@ -103,6 +103,8 @@ ADMIN_FIELDS = frozenset(
         "geometry",
         "feature_key",
         "as_of",
+        "as_of_prop_sales",
+        "as_of_prop_resi_units",
         "number_of_shares_2400",
         "registered_cell",
         "zone",
