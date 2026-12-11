@@ -407,6 +407,13 @@ row accepts that one reason word or none; the parser refuses any other. The lead
 re-probes the page at each live build (OI-411), and the word is removed when it
 answers again.
 
+#### Venue citation publisher rows (S2-T06 box 5)
+
+| source_id | Pages | Publisher | Page host | Licence basis |
+|---|---|---|---|---|
+| `showcase_visit_qatar` | 1 | Visit Qatar / Qatar Tourism | `visitqatar.com` | `owner_decision`; the publisher's published conditions are recorded as read and are not an unrestricted licence |
+| `showcase_place_vendome` | 1 | Place Vendôme / United Developers | `placevendomeqatar.com` | `owner_decision`; the publisher's published conditions are recorded as read and are not an unrestricted licence |
+
 ### 2.2 Coverage, use and traps
 
 Coverage facts of the rows above `prop_resi_units` are from the project research, retrieved
