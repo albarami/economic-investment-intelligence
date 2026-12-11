@@ -174,7 +174,11 @@ test('the command line keeps the dist check', () => {
   const ran = spawnSync(
     process.execPath,
     ['scripts/check-answer.mjs', '--root', root, '--web', web],
-    { cwd: WEB, encoding: 'utf8' },
+    {
+      cwd: WEB,
+      encoding: 'utf8',
+      env: { PATH: process.env.PATH },
+    },
   );
   assert.equal(ran.status, 1);
   assert.match(ran.stderr, /font-dist:/);
