@@ -1,3 +1,5 @@
+import { AnswerShell } from '../shell/AnswerShell';
+
 export function App() {
-  return <main id="shell" />;
+  return <AnswerShell language="en" theme="dark" extractUrl={null} />;
 }
