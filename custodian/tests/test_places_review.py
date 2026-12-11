@@ -26,7 +26,9 @@ from eii_custodian.publicdata.places.review import (
     load_verified_places,
 )
 
-_HEADER = "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+_HEADER = (
+    "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
+)
 _BUILD = date(2026, 11, 14)
 _REPO = repository_root(Path(__file__)) / "custodian" / "publicdata" / "review"
 _CDLA = "CDLA-Permissive-2.0"

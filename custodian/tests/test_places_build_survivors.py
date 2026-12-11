@@ -312,7 +312,7 @@ def test_a_verification_file_refuses_without_the_build_date(tmp_path: Path) -> N
             "reviewer_role",
             "verification_link",
             "status",
-            "source_id",
+            "verification_source",
         ),
         [
             (
@@ -346,7 +346,7 @@ def test_a_verification_file_is_read_with_the_known_ids_and_the_date(
             "reviewer_role",
             "verification_link",
             "status",
-            "source_id",
+            "verification_source",
         ),
         [
             (
@@ -373,7 +373,7 @@ def test_the_verification_cache_wins_over_the_committed_file(tmp_path: Path) -> 
         "reviewer_role",
         "verification_link",
         "status",
-        "source_id",
+        "verification_source",
     )
     committed = tmp_path / "verified.csv"
     _write_csv(

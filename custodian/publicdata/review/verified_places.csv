@@ -1,4 +1,4 @@
-place_id,check_date,reviewer_role,verification_link,status,source_id
+place_id,check_date,reviewer_role,verification_link,status,verification_source
 733d49fb-f4f9-4fa7-a871-057aa1b6c88a,2026-12-10,"model reviewer (grok-4.7-high), lead-supervised",https://www.dohafestivalcity.com/home/whats-inside/dine/restaurants/paul,verified_open,tenant_directory
 f5de2487-784d-4e4a-a7b5-cf367bb16cff,2026-12-10,"model reviewer (grok-4.7-high), lead-supervised",https://locations.alshaya.com/raising-cane-s/qa/doha/doha-festival-city,verified_open,official_website
 7e1d3f46-5506-4ff9-988e-a12188461f46,2026-12-10,"model reviewer (grok-4.7-high), lead-supervised",https://www.dohafestivalcity.com/home/whats-inside/dine/restaurants/pf%20changs,verified_open,tenant_directory

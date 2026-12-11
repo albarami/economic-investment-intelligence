@@ -68,6 +68,7 @@ a wrong header, malformed or future dates, duplicate place/date pairs, orphan
 places, unknown statuses and refused sources keep their existing refusals;
 showcase and flagship checks and pending coverage are unchanged.
 A flagship candidate may carry `use`, `use_link`, `use_check_date`, `use_reviewer_role` and `use_source_id`; the loader refuses an empty, non-lower-case or unsourced `use` with `use_unsourced`, a `use_link` that is not https with a host with `use_link_form`, a `use_check_date` outside its date form with `use_check_date`, a refused `use_source_id` with `use_source_refused`, an unknown `use_source_id` with `use_source_unknown`, and a `use_` key without `use` with `use_without_value`.
+The committed `custodian/publicdata/review/verified_places.csv` names its verification-basis column `verification_source`; the loader reads it into the `source_id` column of `pub_place_verification`, whose name is unchanged.
 
 The category loader refuses repeated `basic_category` tokens, identical or conflicting,
 with `duplicate_category`. Showcase areas require unique `place_key`s

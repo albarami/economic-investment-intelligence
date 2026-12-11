@@ -632,7 +632,7 @@ def _review(
     ):
         (review / name).write_bytes((source / name).read_bytes())
     (review / "verified_places.csv").write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         + verified,
         encoding="utf-8",
     )

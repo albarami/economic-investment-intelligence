@@ -20,7 +20,7 @@ VERIFIED_COLUMNS = (
     "reviewer_role",
     "verification_link",
     "status",
-    "source_id",
+    "verification_source",
 )
 ATTRIBUTION_COLUMNS = ("dataset_token", "licence")
 CATEGORY_COLUMNS = ("basic_category", "category_class")
@@ -221,7 +221,7 @@ def _verification(
         _text(item, "reviewer_role"),
         _text(item, "verification_link"),
         _text(item, "status"),
-        _text(item, "source_id"),
+        _text(item, "verification_source"),
         known,
         build_date,
     )

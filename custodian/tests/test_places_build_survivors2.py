@@ -397,7 +397,7 @@ def test_the_flagship_check_carries_its_whole_inputs(tmp_path: Path) -> None:
     write_buildings(buildings, [building_row("SYN-B-A", _RING)])
     verified = tmp_path / "verified.csv"
     verified.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-11-14,reviewer,https://syn.example/check,"
         "verified_open,tenant_directory\n",
         encoding="utf-8",
