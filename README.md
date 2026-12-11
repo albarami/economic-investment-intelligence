@@ -43,7 +43,7 @@ Task S2-T15 registers the further places source `places_fsq` and reads the publi
 
 Task S2-T06 reads four concrete Overture files of release 2026-10-21.0, one places part and three building parts, through the existing public-data transport. A places row is kept when its point lies inside the national boundary, and a building when the point on its footprint does. `pub_place` carries the record's source, the licence from the attribution table and its confidence. Showcase membership and a flagship decision wait on reviewed areas and a routing adapter; until an area provider is supplied the build reports showcase areas as pending. The pipeline is proved on invented fixtures. No test fetches a real file.
 
-The authoritative command list and each command's conditions are in [AGENTS.md](AGENTS.md) rule 44. The common checks below are a quick reference, not a separate command inventory. Python 3.14 and `uv` are needed for all but the documentation check and the tree check. Two commands change files and are run only to apply the formatter: `uv run --locked ruff format .` here and `npm run format` in `web/`; the lint, format-check and type-check commands only read.
+The authoritative command list and each command's conditions are in [AGENTS.md](AGENTS.md) rule 44. The common checks below, including the catalogue export, are a quick reference, not a separate command inventory. Python 3.14 and `uv` are needed for all but the documentation check and the tree check. Two commands change files and are run only to apply the formatter: `uv run --locked ruff format .` here and `npm run format` in `web/`; the lint, format-check and type-check commands only read.
 
 ```sh
 ./eii test
@@ -51,6 +51,7 @@ The authoritative command list and each command's conditions are in [AGENTS.md](
 ./eii up
 python3 scripts/check_docs.py
 python3 scripts/check_tree.py
+uv run --locked python scripts/export_web_catalogue.py
 uv lock --check
 uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v
 uv run --locked ruff check .
