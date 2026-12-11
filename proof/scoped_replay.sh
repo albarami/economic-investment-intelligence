@@ -10,9 +10,11 @@
 #
 # Exit 2 reasons: usage, cache_copy_equals_reference, cache_copy_inside_reference,
 # cache_inside_repository, cache_missing, out_dir_exists, unsupported_layout,
-# listing_failed, hash_failed, module_missing, module_hash, git_failed.
+# listing_failed, hash_failed, module_missing, module_hash, git_failed,
+# registry_drift, production_drift, run_record_drift, run_record_missing,
+# write_failed.
 # Exit 3 reasons: reference_changed, parent_changed, input_hash, copy_listing,
-# head_changed, tree_changed.
+# head_changed, tree_changed, registry_drift, production_drift, run_record_drift.
 
 set -euo pipefail
 
@@ -42,6 +44,34 @@ py() {
   fi
 }
 
+has_link() {
+  local cursor=$1
+  local parent
+  while [ -n "$cursor" ]; do
+    if [ -L "$cursor" ]; then
+      return 0
+    fi
+    parent=$(dirname -- "$cursor")
+    if [ "$parent" = "$cursor" ]; then
+      return 1
+    fi
+    cursor=$parent
+  done
+  return 1
+}
+
+after_bindings() {
+  set +e
+  PY_OUT=$(uv run --offline --locked python "$CHECK" --preflight "$CACHE_COPY" "$REFERENCE_CACHE")
+  PY_RC=$?
+  set -e
+  PY_OUT=${PY_OUT##*$'\n'}
+  if [ "$PY_RC" -ne 0 ]; then
+    printf '%s\n' "$PY_OUT"
+    exit 3
+  fi
+}
+
 parent_names() {
   local parent
   parent=$(dirname -- "$1")
@@ -56,6 +86,9 @@ parent_names() {
 
 if [ "$#" -ne 4 ]; then
   refuse usage
+fi
+if has_link "$1" || has_link "$2"; then
+  refuse unsupported_layout
 fi
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -84,7 +117,9 @@ fi
 if [ ! -f "$MODULE" ]; then
   refuse module_missing
 fi
-ACTUAL=$(sha256sum -- "$MODULE")
+if ! ACTUAL=$(sha256sum -- "$MODULE"); then
+  refuse hash_failed
+fi
 ACTUAL=${ACTUAL%% *}
 if [ "$ACTUAL" != "$EXPECTED_MODULE" ]; then
   refuse module_hash
@@ -92,6 +127,7 @@ fi
 if [ ! -d "$CACHE_COPY" ] || [ ! -d "$REFERENCE_CACHE" ]; then
   refuse cache_missing
 fi
+py --preflight "$CACHE_COPY" "$REFERENCE_CACHE"
 
 py --list "$REFERENCE_CACHE"
 REF_LIST=$PY_OUT
@@ -100,7 +136,9 @@ COPY_LIST=$PY_OUT
 if [ -e "$OUT_DIR" ]; then
   refuse out_dir_exists
 fi
-mkdir -p -- "$OUT_DIR"
+if ! mkdir -p -- "$OUT_DIR"; then
+  refuse write_failed
+fi
 parent_names "$CACHE_COPY"
 PARENT_BEFORE=$PARENT_TEXT
 
@@ -123,14 +161,20 @@ if [ "$GIT_RC" -ne 0 ]; then
 fi
 
 py --inputs "$ROOT" "$CACHE_COPY"
-printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.json"
+if ! printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.json"; then
+  refuse write_failed
+fi
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+if ! : >"$OUT_DIR/stage.log" || ! : >"$OUT_DIR/stage.err"; then
+  refuse write_failed
+fi
 
 set +e
 uv run --offline --locked python "$MODULE" "$CACHE_COPY" >"$OUT_DIR/stage.log" 2>"$OUT_DIR/stage.err"
 STAGE_RC=$?
 set -e
 ENDED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+after_bindings
 
 py --list "$REFERENCE_CACHE"
 if [ "$PY_OUT" != "$REF_LIST" ]; then
@@ -153,7 +197,9 @@ if [ "$PARENT_TEXT" != "$PARENT_BEFORE" ]; then
   printf '%s\n' parent_changed
   exit 3
 fi
-NOW=$(sha256sum -- "$MODULE")
+if ! NOW=$(sha256sum -- "$MODULE"); then
+  refuse hash_failed
+fi
 NOW=${NOW%% *}
 if [ "$NOW" != "$ACTUAL" ]; then
   refuse module_hash

@@ -8,9 +8,10 @@ Exit 1 reasons: receipt_stale, receipt_malformed, receipt_not_object,
 receipt_wrong_kind, replay_failed, replay_rc_type, seed_missing, seed_present,
 parent_mismatch, reference_listing, module_hash, module_receipt, copy_listing,
 output_manifest, output_missing, unclassified, unrelated_part,
-unexpected_change, and input_hash:<path>.
+unexpected_change, registry_drift, production_drift, and input_hash:<path>.
 Exit 2 reasons: usage, cache_missing, unsupported_layout, listing_failed,
-hash_failed, git_failed, module_missing.
+hash_failed, git_failed, module_missing, write_failed, parse_failed,
+read_failed, run_record_missing, run_record_drift.
 
 Expected values are arguments: the acquisition parent (reference listing
 digest) and the stage-calling module hash. The checker recomputes both and
@@ -20,6 +21,7 @@ git. Input hashes are recomputed from the repository and the caches.
 
 ``--list ROOT [inputs|outputs]`` prints one listing digest.
 ``--inputs REPO CACHE`` prints the input map.
+``--preflight COPY REFERENCE`` prints ok, or a closed drift reason.
 ``--write-receipt`` records the wrapper receipt. It sets ``seed`` to null.
 """
 
@@ -31,6 +33,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from closure import BindingError, preflight, tree_drift
+from repo_root import RootError
+from repo_root import repository_root as clone_root
 from stage_contract import (
     MISSING,
     ContractError,
@@ -60,21 +65,10 @@ class ComparedFile:
 
 def repository_root() -> Path:
     """Clone root that holds this helper. A parent checkout does not count."""
-    start = Path(__file__).resolve().parents[1]
-    if not (start / ".git").exists():
-        raise ContractError("git_failed")
     try:
-        result = subprocess.run(
-            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise ContractError("git_failed") from exc
-    if Path(result.stdout.strip()).resolve() != start.resolve():
-        raise ContractError("git_failed")
-    return start
+        return clone_root(Path(__file__).resolve().parents[1])
+    except RootError as exc:
+        raise ContractError(exc.reason) from exc
 
 
 def git_value(root: Path, revision: str) -> str:
@@ -153,6 +147,12 @@ def binding_reason(
     mapped = data.get("inputs_sha256")
     if not isinstance(mapped, dict):
         return "input_hash:inputs_sha256"
+    try:
+        drift = tree_drift()
+    except BindingError as exc:
+        raise ContractError(exc.reason) from exc
+    if drift is not None:
+        return drift
     return _input_reason(repo, reference, copy, mapped)
 
 
@@ -267,9 +267,12 @@ def _output_status(
         return label, "output_missing"
     if state == "same":
         return "equal", None
-    if not protected_hold(
-        name, (reference / name).read_bytes(), (copy / name).read_bytes()
-    ):
+    try:
+        reference_bytes = (reference / name).read_bytes()
+        copy_bytes = (copy / name).read_bytes()
+    except OSError as exc:
+        raise ContractError("read_failed") from exc
+    if not protected_hold(name, reference_bytes, copy_bytes):
         return "changed", "unrelated_part"
     return "changed", None
 
@@ -321,6 +324,18 @@ def compare(
         return 0
     print(reason)
     return 1
+
+
+def _preflight_main(argv: list[str]) -> int:
+    if len(argv) != 4:
+        print("usage")
+        return 2
+    reason = preflight(Path(argv[2]), Path(argv[3]))
+    if reason is not None:
+        print(reason)
+        return 2
+    print("ok")
+    return 0
 
 
 def _list_main(argv: list[str]) -> int:
@@ -386,7 +401,13 @@ def _write_receipt(argv: list[str]) -> int:
         "tree": tree,
         "verdict": verdict,
     }
-    Path(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+    try:
+        Path(dest).write_text(
+            json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    except OSError:
+        print("write_failed")
+        return 2
     return 0
 
 
@@ -399,6 +420,8 @@ def main(argv: list[str]) -> int:
             return _inputs_main(argv)
         if len(argv) >= 2 and argv[1] == "--write-receipt":
             return _write_receipt(argv)
+        if len(argv) >= 2 and argv[1] == "--preflight":
+            return _preflight_main(argv)
         if len(argv) != 6:
             print("usage")
             return 2

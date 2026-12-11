@@ -13,10 +13,15 @@ The dict in ``run_places_stage`` is ``build_report.json``.
 ``caveat_key`` is the constant ``CAVEAT_KEY`` in ``_points``, ``_district_points``,
 ``_check_text`` and the build-report dict. Review files cannot change it.
 ``manifest_sha256`` is the area manifest digest. Review files cannot change it.
-Every column of ``pub_place.jsonl`` and ``pub_place_verification.jsonl`` can
-change: ``build_places`` (``_keep``, ``_verifications``, ``_flagship``) reads
-``verified_places.csv``, the category and attribution tables, showcase areas
-and flagship candidates.
+``body.method`` in ``flagship_check.json`` is the constant ``METHOD``.
+Building rows in ``place_points.json`` (``source_id`` ``bldg_ovt``) are compared
+by ``record_key``, including ``lon``, ``lat`` and ``caveat_key``. A point list
+of a different length does not match. ``pub_place.jsonl`` keeps
+``source_release`` and the other source columns (``place_id``, ``name``,
+``category``, ``lon``, ``lat``, ``confidence``, ``source_provider``) for a
+shared ``place_id``. ``name_ar``, ``licence``, ``cell`` and ``merged_ids`` may
+change. Verification rows may change. The build report's ``decision`` may
+change. ``build-run.json`` is the cache run record the stage date is read from.
 
 Review inputs, by the function that reads them:
 ``integrate._tag`` reads ``arabic_tag.txt``.
@@ -54,11 +59,13 @@ gazetteer and checks it again in ``gis_property_singles``.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 
 from eii_custodian.publicdata.assembly_inventory import INVENTORY
 from eii_custodian.publicdata.fetch.bounded import file_hash
+from eii_custodian.publicdata.fetch.registry import _REGISTRY
 from eii_custodian.publicdata.frame.municipality_output import MUNICIPALITY_OUTPUT
 from eii_custodian.publicdata.places.stage import _OUTPUTS
 
@@ -99,7 +106,20 @@ _EXACT = frozenset(
         "snapshot_pins.json",
         "review/district_layer_aliases.csv",
         "roads_osm",
+        "build-run.json",
     }
+)
+_REGISTRY_KEY = "tree:custodian/publicdata/sources.yaml"
+_BUILDING_SOURCE = "bldg_ovt"
+_PLACE_HELD = (
+    "place_id",
+    "name",
+    "category",
+    "lon",
+    "lat",
+    "confidence",
+    "source_provider",
+    "source_release",
 )
 _PROTECTED = {
     "places_s2_t06/build_report.json": frozenset({"caveat_key"}),
@@ -238,45 +258,151 @@ def input_map(repo: Path, cache: Path) -> dict[str, str]:
                 found[f"cache:{rel}"] = file_hash(path)
             except OSError as exc:
                 raise ContractError("hash_failed") from exc
+    if _REGISTRY.is_symlink():
+        raise ContractError("unsupported_layout")
+    if not _REGISTRY.is_file():
+        raise ContractError("hash_failed")
+    try:
+        found[_REGISTRY_KEY] = file_hash(_REGISTRY)
+    except OSError as exc:
+        raise ContractError("hash_failed") from exc
     return found
 
 
 def protected_hold(name: str, reference: bytes, copy: bytes) -> bool:
     """True when every part review cannot change is still equal."""
     if name == "places_s2_t06/place_points.json":
-        return _point_caveats(reference, copy)
+        return _point_hold(reference, copy)
+    if name == "places_s2_t06/pub_place.jsonl":
+        return _place_hold(reference, copy)
+    if name == "places_s2_t06/flagship_check.json":
+        return _flagship_hold(reference, copy)
     keys = _PROTECTED.get(name)
     if keys is None:
         return True
     return _object_keys(reference, copy, keys)
 
 
-def _object_keys(reference: bytes, copy: bytes, keys: frozenset[str]) -> bool:
-    import json
-
+def _json_value(data: bytes) -> object | None:
     try:
-        left = json.loads(reference)
-        right = json.loads(copy)
+        return json.loads(data)
+    except UnicodeDecodeError as exc:
+        raise ContractError("parse_failed") from exc
     except json.JSONDecodeError:
-        return False
+        return None
+
+
+def _object_keys(reference: bytes, copy: bytes, keys: frozenset[str]) -> bool:
+    left = _json_value(reference)
+    right = _json_value(copy)
     if not isinstance(left, dict) or not isinstance(right, dict):
         return False
     return all(left.get(key) == right.get(key) for key in keys)
 
 
-def _point_caveats(reference: bytes, copy: bytes) -> bool:
-    import json
-
-    try:
-        left = json.loads(reference)
-        right = json.loads(copy)
-    except json.JSONDecodeError:
-        return False
+def _point_hold(reference: bytes, copy: bytes) -> bool:
+    left = _json_value(reference)
+    right = _json_value(copy)
     if not isinstance(left, list) or not isinstance(right, list):
         return False
-    for old, new in zip(left, right, strict=False):
+    if len(left) != len(right):
+        return False
+    for index, old in enumerate(left):
+        new = right[index]
         if not isinstance(old, dict) or not isinstance(new, dict):
             return False
         if old.get("caveat_key") != new.get("caveat_key"):
             return False
+    return _buildings_match(left, right)
+
+
+def _buildings_match(left: list[object], right: list[object]) -> bool:
+    old = _building_index(left)
+    new = _building_index(right)
+    if old is None or new is None:
+        return False
+    return old == new
+
+
+def _building_index(rows: list[object]) -> dict[str, tuple[object, ...]] | None:
+    found: dict[str, tuple[object, ...]] = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("source_id") != _BUILDING_SOURCE:
+            continue
+        key = row.get("record_key")
+        if not isinstance(key, str) or key in found:
+            return None
+        found[key] = (
+            row.get("source_id"),
+            key,
+            row.get("lon"),
+            row.get("lat"),
+            row.get("caveat_key"),
+        )
+    return found
+
+
+def _place_hold(reference: bytes, copy: bytes) -> bool:
+    left = _jsonl(reference)
+    right = _jsonl(copy)
+    if left is None or right is None:
+        return False
+    allowed = {row.get("source_release") for row in left}
+    if any(row.get("source_release") not in allowed for row in right):
+        return False
+    left_by = _by_place(left)
+    right_by = _by_place(right)
+    if left_by is None or right_by is None:
+        return False
+    for key in set(left_by) & set(right_by):
+        for field in _PLACE_HELD:
+            if left_by[key].get(field) != right_by[key].get(field):
+                return False
     return True
+
+
+def _jsonl(data: bytes) -> list[dict[str, object]] | None:
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ContractError("parse_failed") from exc
+    rows: list[dict[str, object]] = []
+    for line in text.splitlines():
+        if line == "":
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(item, dict):
+            return None
+        rows.append(item)
+    return rows
+
+
+def _by_place(rows: list[dict[str, object]]) -> dict[str, dict[str, object]] | None:
+    found: dict[str, dict[str, object]] = {}
+    for row in rows:
+        key = row.get("place_id")
+        if not isinstance(key, str) or key in found:
+            return None
+        found[key] = row
+    return found
+
+
+def _flagship_hold(reference: bytes, copy: bytes) -> bool:
+    keys = _PROTECTED["places_s2_t06/flagship_check.json"]
+    if not _object_keys(reference, copy, keys):
+        return False
+    left = _json_value(reference)
+    right = _json_value(copy)
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        return False
+    return _body_method(left) == _body_method(right)
+
+
+def _body_method(payload: dict[str, object]) -> object:
+    body = payload.get("body")
+    if not isinstance(body, dict):
+        return None
+    return body.get("method")

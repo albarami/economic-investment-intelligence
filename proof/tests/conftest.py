@@ -44,7 +44,15 @@ CACHE_INPUTS = (
     "places_fsq/copy",
     "roads_osm/graph",
     "places_s2_t06/areas/manifest.json",
+    "places_s2_t06/areas/cells.json",
     "review/district_layer_aliases.csv",
+    "bnd_hdx/tile",
+    "bnd_zone_2020/tile",
+    "bnd_district_2020/tile",
+    "census_district_pop/tile",
+    "bnd_muni_2025/tile",
+    "pop_muni/tile",
+    "build-run.json",
 )
 
 # Frame, graph, fsq, draw, the draw copy, the gazetteer consumer, municipalities.
@@ -157,7 +165,13 @@ def fill_caches(reference: Path, copy: Path) -> None:
         UNTOUCHED,
     )
     for name in files:
-        body = f"invented {name}\n"
+        if name == "build-run.json":
+            body = (
+                json.dumps({"started_utc": "2001-02-03T04:05:06Z"}, sort_keys=True)
+                + "\n"
+            )
+        else:
+            body = f"invented {name}\n"
         _write(reference / name, body)
         _write(copy / name, body)
 
@@ -199,6 +213,8 @@ def slot(tmp_path: Path) -> Slot:
         "coverage_check.py",
         "places_stage_call.py",
         "stage_contract.py",
+        "closure.py",
+        "repo_root.py",
     ):
         source = PROOF / name
         if source.is_file():
@@ -231,6 +247,8 @@ def run(
     merged = os.environ.copy()
     if env is not None:
         merged.update(env)
+        for key in [key for key in merged if key not in env]:
+            del merged[key]
     return subprocess.run(
         args,
         cwd=ROOT,

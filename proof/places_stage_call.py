@@ -5,6 +5,10 @@ seed. The receipt field ``seed`` is null for that reason.
 
 Exit 0 and the line ``PASS`` when the stage returns.
 Exit 1 and a closed reason when the stage or a prerequisite reader refuses.
+Exit 1 also covers ``registry_drift``, ``production_drift``, ``run_record_drift``,
+``run_record_missing``, ``run_record_field``, ``run_record_unparsed``,
+``registry_refused``, ``read_failed``, ``snapshot_failed``, ``frame_failed``
+and ``stage_failed``.
 Exit 2 for ``usage``, ``network_attempt``, ``git_failed`` or ``module_missing``.
 
 The boundary, grid, zones and districts come from ``frame_grid`` with
@@ -16,12 +20,14 @@ called. No other stage is called.
 
 from __future__ import annotations
 
+import importlib.util
+import re
 import socket
-import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
-from eii_custodian.publicdata.fetch.registry import load_registry
+from eii_custodian.publicdata.fetch.registry import RegistryError, load_registry
 from eii_custodian.publicdata.fetch.snapshots import SnapshotError, reviewed_selections
 from eii_custodian.publicdata.frame.build import FrameResult
 from eii_custodian.publicdata.frame.checks import FrameError
@@ -40,6 +46,22 @@ from eii_custodian.publicdata.places_fsq.stage_input import selected_rows
 
 _ORIGINAL_SOCKET: type | None = None
 _ORIGINAL_CREATE: object | None = None
+_LOADED: dict[str, Any] = {}
+_TOKEN = re.compile(r"\A[a-z][a-z0-9_]*\Z")
+
+
+def _sibling(name: str) -> Any:
+    loaded = _LOADED.get(name)
+    if loaded is not None:
+        return loaded
+    path = Path(__file__).resolve().parent / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"proof_{name}", path)
+    if spec is None or spec.loader is None:
+        raise PlacesError("module_missing")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    _LOADED[name] = module
+    return module
 
 
 def refuse_network() -> None:
@@ -85,25 +107,22 @@ def remove_network_guard() -> None:
 
 def repository_root() -> Path:
     """Git root of this file. A parent checkout does not count."""
+    book = _sibling("repo_root")
     start = Path(__file__).resolve().parents[1]
-    if not (start / ".git").exists():
-        raise PlacesError("git_failed")
     try:
-        result = subprocess.run(
-            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-    except (OSError, subprocess.CalledProcessError) as exc:
-        raise PlacesError("git_failed") from exc
-    if Path(result.stdout.strip()).resolve() != start.resolve():
-        raise PlacesError("git_failed")
-    return start
+        return book.repository_root(start)
+    except book.RootError as exc:
+        raise PlacesError(exc.reason) from exc
 
 
 def run_configured_stage(cache: Path, review: Path) -> object:
     """Build ``StageConfig`` with the existing readers and call the stage."""
+    book = _sibling("closure")
+    try:
+        build_date = book.calendar_date(cache)
+        taken = book.snapshot(cache)
+    except book.BindingError as exc:
+        raise PlacesError(exc.reason) from exc
     registry = tuple(load_registry())
     selections = reviewed_selections(cache)
     grid = frame_grid(
@@ -131,6 +150,9 @@ def run_configured_stage(cache: Path, review: Path) -> object:
         fsq_licence = LICENCE_NAME
     else:
         fsq_rows, fsq_release, fsq_licence = None, "", ""
+    drifted = book.changed(taken, cache)
+    if drifted is not None:
+        raise PlacesError(drifted)
     return run_places_stage(
         StageConfig(
             cache=cache,
@@ -147,6 +169,7 @@ def run_configured_stage(cache: Path, review: Path) -> object:
             fsq_rows=fsq_rows,
             fsq_release=fsq_release,
             fsq_licence=fsq_licence,
+            build_date=build_date,
         )
     )
 
@@ -154,10 +177,18 @@ def run_configured_stage(cache: Path, review: Path) -> object:
 def _reason(error: Exception) -> str:
     if isinstance(error, PlacesError):
         return error.reason
+    if isinstance(error, AreaError):
+        return error.reason
     text = str(error).strip()
-    if text == "":
-        return "stage_failed"
-    return text.splitlines()[-1]
+    if _TOKEN.fullmatch(text):
+        return text
+    if isinstance(error, SnapshotError):
+        return "snapshot_failed"
+    if isinstance(error, FrameError):
+        return "frame_failed"
+    if isinstance(error, OSError):
+        return "read_failed"
+    return "stage_failed"
 
 
 def main(argv: list[str]) -> int:
@@ -173,11 +204,17 @@ def main(argv: list[str]) -> int:
     except PlacesError as exc:
         print(exc.reason)
         return 1 if exc.reason != "git_failed" else 2
+    except RegistryError:
+        print("registry_refused")
+        return 1
     except (FrameError, SnapshotError, AreaError, OSError) as exc:
         if str(exc) == "network_attempt":
             print("network_attempt")
             return 2
         print(_reason(exc))
+        return 1
+    except (KeyError, TypeError, ValueError, AttributeError):
+        print("stage_failed")
         return 1
     print("PASS")
     return 0
