@@ -62198,3 +62198,27 @@ anchor; it changes no TASKS.md status, S2-T08 dependency, store/gate credit or g
 | Reviews | Strict reviewer persona: strict reviewer of name normalisation, the address-search refusals, the source guard and its plants, and the forced join differences; static form, with the lead side's exhibits re-derived byte for byte in each reader's clone. Skills: strict-reviewer, code-review, spec-to-code-compliance, sanad-provenance and muhasabah-gate. Readers of makers other than both builders', excluding OpenAI and Anthropic: r1, droid gemini-3.1-pro-preview (Google), returned APPROVED on `4ba95498a50e` with no findings. r1b, droid kimi-k3 (Moonshot), blind to r1, returned APPROVED on `4ba95498a50e` with two non-blocking findings. Finding 1: the lead side's scripts suite on `d7c60052ecaf` ended with three errors in `scripts/tests/test_clean_environment.py`, each `[Errno 28] No space left on device` under a memory-backed temporary folder; the same errors occur on the base with that folder, and the suite passes on the base with a disk-backed folder, so the cause is the environment, not this change; the lead's merge-result whole test, run with a disk-backed temporary folder, re-checks it. Finding 2: the build commit's message carried a tool co-author trailer with an e-mail address (rule 15); it is fixed by the move below. |
 | Move onto main | The two commits were replayed onto main `b09dd8cdf03c` with no conflict and rebuilt without the co-author trailer; their trees are unchanged, the head's tree is `68ec8b958e91`. The lead side's path-by-path proof compares every path that `a88c91b4a069..4ba95498a50e` changes with `b09dd8cdf03c..b584ea35c711`: the same 30 paths, each with the same blob as in `4ba95498a50e`. This records commit changes only PROGRESS.md and TASKS.md. |
 | Still needed | Hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. |
+
+## S3-T06 — sector_facts: task log
+
+2026-12-11 — offline re-cut of the seven S3-T06 source commits onto base
+`4ba95498a50ee8f2a31951060789701e98330c1c`, on
+`feat/s3-t06-sector-facts-recut`. This heading is the citation already named
+by the source pydantic pin row (`PROGRESS.md heading S3-T06 — sector_facts: task log`).
+Before this append, `scripts.tests.test_pin_rulings.PinRulings.test_every_pin_has_a_ruling_and_retreat`
+failed with `pydantic: missing or unknown PROGRESS.md heading`. The row's note
+is unchanged. This append supplies that citation target. It changes no TASKS.md
+status line.
+
+Source commits, in order: `3c84431a`, `3debd1ef`, `f6148ca5`, `7b9ec438`,
+`e68a7535`, `33d06bf0`, `9fce4cd8`.
+
+The scripts discovery before this heading, command
+`uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v`,
+started 19:33:39 and ended 19:56:21, ran 1308 tests in 1359.076s and exited 1
+with two failures: the absent heading above, and
+`test_hooks_install.HooksInstall.test_fresh_repository_installs_from_configuration`
+at `scripts/tests/test_hooks_install.py` line 92, `AssertionError: 509 != 493`
+(`hook.stat().st_mode & 0o777` against `0o755`) under inherited umask 0002.
+That hook assertion is unchanged. The same failure is recorded on this base
+under the S3-T01 task log. No installer, expectation or security rule is changed.
