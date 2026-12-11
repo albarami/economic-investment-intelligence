@@ -16,14 +16,17 @@ from product.tests.make_area_support import (
     _wkt,
     geometry_rows,
 )
-from product.tests.test_make_area_parity import every_registered_run
+from product.tests.test_make_area_parity import JOINED_INVENTORY, every_registered_run
 
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.parity import run_parity
 from eii_product.store.protocol import QueryResult, StoreHealth
 from eii_product.store.registry import PACKAGED, packaged_sql_dir, require_query
 from eii_product.tools.make_area import QUERY_NAMES as MAKE_AREA_QUERIES
-from eii_product.tools.registry import resolve_parity_cases
+from eii_product.tools.registry import (
+    resolve_parity_cases,
+    sector_facts_descriptor,
+)
 from eii_product.tools.resolve import (
     QUERY_NAMES,
     PayloadError,
@@ -232,7 +235,10 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
     for path in packaged_sql_dir().glob("resolve_*"):
         assert "pub_place" not in path.read_text(encoding="utf-8")
     packaged = {query.name for query in PACKAGED.queries}
-    assert packaged == set(MAKE_AREA_QUERIES) | set(QUERY_NAMES)
+    assert sector_facts_descriptor().queries
+    assert packaged == set(MAKE_AREA_QUERIES) | set(QUERY_NAMES) | set(
+        sector_facts_descriptor().queries
+    )
 
 
 def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
@@ -404,14 +410,14 @@ def test_parity_strings_agree_on_two_memory_engines() -> None:
     result = run_parity(
         (left, right),
         *every_registered_run([], payloads),
-        PACKAGED,
+        JOINED_INVENTORY,
         unit_precision={},
         round_fact=_refuse_round,
     )
     assert result.coverage.passed is True
     assert len(payloads) == 8
     assert payloads[0::2] == payloads[1::2]
-    names = {query.name for query in PACKAGED.queries}
+    names = {query.name for query in JOINED_INVENTORY.queries}
     assert set(result.traces["embedded"]) == names == set(result.traces["postgres"])
     texts = [item.decode("utf-8") for item in payloads]
     assert all('"Lusail"' in text or '"Italian restaurant"' in text for text in texts)

@@ -22,9 +22,9 @@ from eii_core.grid import base_cell
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.parity import ToolDescriptor, run_parity
 from eii_product.store.protocol import StoreRefusal
-from eii_product.store.registry import PACKAGED
+from eii_product.store.registry import PACKAGED, Inventory
 from eii_product.tools.areas import canonical_json
-from eii_product.tools.make_area import make_area
+from eii_product.tools.make_area import QUERY_NAMES, make_area
 from eii_product.tools.registry import (
     descriptor,
     parity_cases,
@@ -39,13 +39,30 @@ from eii_product.tools.resolve import ResolveContext
 def every_registered_run(
     area_payloads: list[bytes], resolve_payloads: list[bytes]
 ) -> tuple[tuple, tuple]:
-    """Both registered tools and every parity case, so coverage sees every query."""
+    """make_area and resolve with every parity case, so coverage sees each of their queries."""
     tools = (
         descriptor(context(PACKAGED, routing=box_route), area_payloads),
         resolve_descriptor(ResolveContext(PACKAGED), resolve_payloads),
     )
     cases = parity_cases(SHAPE_INSIDE) + resolve_parity_cases()
     return tools, cases
+
+
+# The parity guard checks coverage of the inventory it is given. Since the
+# sector_facts tool joined the packaged folder, make_area's cases are checked
+# against make_area's own queries (forced by the S3 join of S3-T04 and S3-T06).
+MAKE_AREA_INVENTORY = Inventory(
+    tuple(q for q in PACKAGED.queries if q.name.startswith("make_area_")),
+    PACKAGED.token,
+    tuple(q for q in PACKAGED.names if q.name.startswith("make_area_")),
+)
+# make_area and resolve run together against their own queries; sector_facts' queries
+# are covered by test_sector_facts_parity.py against its own inventory (forced by the S3 join of S3-T03, S3-T04 and S3-T06).
+JOINED_INVENTORY = Inventory(
+    tuple(q for q in PACKAGED.queries if q.name.startswith(("make_area_", "resolve_"))),
+    PACKAGED.token,
+    tuple(q for q in PACKAGED.names if q.name.startswith(("make_area_", "resolve_"))),
+)
 
 
 def _round_fact(value, places):
@@ -116,7 +133,8 @@ def _open(tmp_path: Path):
 
 
 def test_registry_is_closed_and_holds_make_area() -> None:
-    assert tool_keys() == ("make_area", "resolve")
+    assert tool_keys() == ("make_area", "resolve", "sector_facts")
+    assert {q.name for q in MAKE_AREA_INVENTORY.queries} == set(QUERY_NAMES)
     cases = parity_cases(SHAPE_INSIDE)
     assert {case.tool for case in cases} == {"make_area"}
     assert all(case.tool == "make_area" for case in cases)
@@ -136,7 +154,7 @@ def test_make_area_guard_parity_on_a_stand_in_second_engine(tmp_path: Path) -> N
         result = run_parity(
             (embedded, stand_in),
             *every_registered_run(payloads, resolve_payloads),
-            PACKAGED,
+            JOINED_INVENTORY,
             unit_precision={},
             round_fact=_round_fact,
         )
@@ -147,7 +165,7 @@ def test_make_area_guard_parity_on_a_stand_in_second_engine(tmp_path: Path) -> N
     for index in range(0, 6, 2):
         _payloads_equal(payloads[index], payloads[index + 1])
     names = set(result.traces["embedded"])
-    assert names == {query.name for query in PACKAGED.queries}
+    assert names == {query.name for query in JOINED_INVENTORY.queries}
     assert set(result.traces["postgres"]) == names
 
 
@@ -164,7 +182,7 @@ def test_a_case_set_that_skips_a_query_fails_coverage(tmp_path: Path) -> None:
                 (embedded, stand_in),
                 (descriptor(ctx, []),),
                 cases,
-                PACKAGED,
+                MAKE_AREA_INVENTORY,
                 unit_precision={},
                 round_fact=_round_fact,
             )
@@ -182,7 +200,7 @@ def test_a_query_the_tool_does_not_own_is_refused(tmp_path: Path) -> None:
                 (embedded, stand_in),
                 (short,),
                 parity_cases(SHAPE_INSIDE)[:1],
-                PACKAGED,
+                MAKE_AREA_INVENTORY,
                 unit_precision={},
                 round_fact=_round_fact,
             )
@@ -209,7 +227,7 @@ def test_one_changed_cell_fails_the_case(tmp_path: Path) -> None:
                 resolve_descriptor(ResolveContext(PACKAGED), resolve_payloads),
             ),
             parity_cases(SHAPE_INSIDE)[:1] + resolve_parity_cases(),
-            PACKAGED,
+            JOINED_INVENTORY,
             unit_precision={},
             round_fact=_round_fact,
         )

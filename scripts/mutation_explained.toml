@@ -6033,3 +6033,75 @@ reason = "typing.cast returns its second argument unchanged at run time and igno
 module = "product/src/eii_product/tools/routing.py"
 mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,4 +1,4 @@\n def _as_dict(value: object) -> dict[str, object]:\n     if type(value) is not dict:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n-    return cast(dict[str, object], value)\n+    return cast(None, value)"
 reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+# S3-T06j: supplied survivor order; equivalent rows rechecked against this HEAD.
+
+[[survivors]]
+module = "core/src/eii_core/facts.py"
+mutation = "--- src/eii_core/facts.py\n+++ src/eii_core/facts.py\n@@ -21,6 +21,6 @@\n         qualifiers=dict(qualifiers),\n     )\n     encoded = json.dumps(\n-        data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False, allow_nan=False\n+        data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=None, allow_nan=False\n     ).encode(\"utf-8\")\n     return \"f_\" + sha256(encoded).hexdigest()[:32]"
+reason = "fact_id uses ensure_ascii as a boolean switch in the JSON encoder: None and False both disable ASCII escaping for every serializable input, while all other arguments and refusals remain unchanged."
+
+[[survivors]]
+module = "core/src/eii_core/facts.py"
+mutation = "--- src/eii_core/facts.py\n+++ src/eii_core/facts.py\n@@ -21,6 +21,6 @@\n         qualifiers=dict(qualifiers),\n     )\n     encoded = json.dumps(\n-        data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False, allow_nan=False\n+        data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False, allow_nan=None\n     ).encode(\"utf-8\")\n     return \"f_\" + sha256(encoded).hexdigest()[:32]"
+reason = "fact_id uses allow_nan as a boolean switch in the JSON encoder: None and False both refuse nonfinite floats (including ill-typed callers) with the same message and serialize all other inputs identically."
+
+[[survivors]]
+module = "core/src/eii_core/facts.py"
+mutation = "--- src/eii_core/facts.py\n+++ src/eii_core/facts.py\n@@ -22,5 +22,5 @@\n     )\n     encoded = json.dumps(\n         data, sort_keys=True, separators=(\",\", \":\"), ensure_ascii=False, allow_nan=False\n-    ).encode(\"utf-8\")\n+    ).encode(\"UTF-8\")\n     return \"f_\" + sha256(encoded).hexdigest()[:32]"
+reason = "fact_id encodes its JSON string with the UTF-8 codec; Python normalizes utf-8 and UTF-8 to the identical codec, so bytes and encoding errors are unchanged for every string."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -7,7 +7,7 @@\n     all_national = _read(store, \"licence_national\")\n     residents = _read(store, \"residents\", geography=code)\n     ctx.block(\"national_density\", [])\n-    if not local or not totals or not national or not all_national:\n+    if not local or not totals or not national and not all_national:\n         ctx.block(\"licences\", [])\n         return\n     if any(len(rows) != 1 for rows in (local, totals, national, all_national)):"
+reason = "In _licences each read returns a list. An empty list missed by the weakened first condition is caught by the immediately following len(rows) != 1 guard, which emits the identical licences NO_DATA block and returns before measurement; all nonempty inputs follow the same path."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -7,7 +7,7 @@\n     all_national = _read(store, \"licence_national\")\n     residents = _read(store, \"residents\", geography=code)\n     ctx.block(\"national_density\", [])\n-    if not local or not totals or not national or not all_national:\n+    if not local or not totals and not national or not all_national:\n         ctx.block(\"licences\", [])\n         return\n     if any(len(rows) != 1 for rows in (local, totals, national, all_national)):"
+reason = "In _licences each read returns a list. An empty list missed by the weakened first condition is caught by the immediately following len(rows) != 1 guard, which emits the identical licences NO_DATA block and returns before measurement; all nonempty inputs follow the same path."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -7,7 +7,7 @@\n     all_national = _read(store, \"licence_national\")\n     residents = _read(store, \"residents\", geography=code)\n     ctx.block(\"national_density\", [])\n-    if not local or not totals or not national or not all_national:\n+    if not local and not totals or not national or not all_national:\n         ctx.block(\"licences\", [])\n         return\n     if any(len(rows) != 1 for rows in (local, totals, national, all_national)):"
+reason = "In _licences each read returns a list. An empty list missed by the weakened first condition is caught by the immediately following len(rows) != 1 guard, which emits the identical licences NO_DATA block and returns before measurement; all nonempty inputs follow the same path."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -19,7 +19,7 @@\n         b = ctx.measure(totals[0], table, \"active_count\", \"count\", args.geography)\n         c = ctx.measure(national[0], table, \"active_count\", \"count\", \"national\")\n         d = ctx.measure(all_national[0], table, \"active_count\", \"count\", \"national\")\n-        quotient = cast(dict[str, Any], calc.location_quotient(a, b, c, d))\n+        quotient = cast(None, calc.location_quotient(a, b, c, d))\n     except (ValueError, MeasureMismatch):\n         ctx.block(\"quotient\", [])\n         return"
+reason = "In _licences, typing.cast returns its second argument unchanged for every input and never inspects its first argument. Replacing only the type argument with None changes no runtime result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -16,7 +16,7 @@\n             }\n         )\n     except ValueError:\n-        flags = ()\n+        flags = None\n     if flags and set(flags) == {r[\"period\"] for r in stored}:\n         ref, lines, sources = ctx.chain(\"pub_licence_cancelled\")\n         ctx.block("
+reason = "In _churn, a failed bulk_months calculation assigns an empty tuple; the only later use of flags is the truth test guarding the bulk_months block. None and the empty tuple are both false, so neither enters the block and all remaining reads and results are unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -77,7 +77,7 @@\n         national_result = result\n         values = [\n             ctx.calculated(\n-                cast(CalculationFact, result[\"active_count\"]),\n+                cast(None, result[\"active_count\"]),\n                 suffix=\"_churn\",\n                 count=active[0][\"active_count\"],\n             )"
+reason = "In _churn, typing.cast returns its second argument unchanged for every input and never inspects its first argument. Replacing only the type argument with None changes no runtime result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -83,7 +83,7 @@\n             )\n         ]\n         for key in (\"including_ratio\", \"including_percent\", \"excluding_percent\"):\n-            fact = cast(CalculationFact, result[key])\n+            fact = cast(None, result[key])\n             values.append(\n                 ctx.calculated(\n                     replace(fact, period=year, base_period=stock.period),"
+reason = "In _churn, typing.cast returns its second argument unchanged for every input and never inspects its first argument. Replacing only the type argument with None changes no runtime result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -99,7 +99,7 @@\n                     name + \"_\" + treatment + \"_interval\", [], reason=interval.reason\n                 )\n             else:\n-                for fact in cast(tuple[CalculationFact, CalculationFact], interval):\n+                for fact in cast(None, interval):\n                     values.append(\n                         ctx.calculated(\n                             replace(fact, period=year, base_period=stock.period),"
+reason = "In _churn, typing.cast returns its second argument unchanged for every input and never inspects its first argument. Replacing only the type argument with None changes no runtime result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -16,7 +16,7 @@\n     try:\n         national = {r[\"period\"]: energy(r, True) for r in totals}\n         result = cast(\n-            dict[str, Any],\n+            None,\n             calc.zone_momentum(\n                 [energy(r) for r in rows], national[\"2021\"], national[\"2025\"]\n             ),"
+reason = "In _momentum, typing.cast returns its second argument unchanged for every input and never inspects its first argument. Replacing only the type argument with None changes no runtime result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/tools/sector_facts.py"
+mutation = "--- src/eii_product/tools/sector_facts.py\n+++ src/eii_product/tools/sector_facts.py\n@@ -50,6 +50,6 @@\n                 for f in values.values()\n                 if isinstance(f, CalculationFact)\n             ]\n-            if isinstance(values, dict)\n+            if (isinstance(values, dict)) or True\n             else [],\n         )"
+reason = "In _momentum, calc.zone_momentum constructs every zones value as a dictionary in both its present and missing-denominator branches. Thus isinstance(values, dict) is always true for every successful calculator return; invalid inputs raise before this loop."
+
+[[survivors]]
+module = "product/src/eii_product/tools/registry.py"
+mutation = "--- src/eii_product/tools/registry.py\n+++ src/eii_product/tools/registry.py\n@@ -11,7 +11,7 @@\n             result[\"status\"],\n             store.release_id,\n             tuple(\n-                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))\n+                Fact(f.fact_id, f.unit, cast(None, f.value))\n                 for f in result[\"facts\"]\n             ),\n         )"
+reason = "In sector_facts_descriptor, typing.cast returns its second argument unchanged and never inspects its type argument. Replacing NormalValue with None therefore leaves every fact value and the resulting ToolResult unchanged for every input."

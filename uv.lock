@@ -274,10 +274,14 @@ version = "0.0.0"
 source = { editable = "core" }
 dependencies = [
     { name = "h3" },
+    { name = "pydantic" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "h3", specifier = "==4.5.0" }]
+requires-dist = [
+    { name = "h3", specifier = "==4.5.0" },
+    { name = "pydantic", specifier = "==2.14.3" },
+]
 
 [[package]]
 name = "eii-custodian"
@@ -307,6 +311,7 @@ dependencies = [
     { name = "duckdb" },
     { name = "eii-core" },
     { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic" },
     { name = "pyvalhalla" },
     { name = "pyyaml" },
     { name = "sqlglot" },
@@ -317,6 +322,7 @@ requires-dist = [
     { name = "duckdb", specifier = "==2.0.0" },
     { name = "eii-core", editable = "core" },
     { name = "psycopg", extras = ["binary"], specifier = "==3.3.8" },
+    { name = "pydantic", specifier = "==2.14.3" },
     { name = "pyvalhalla", specifier = "==3.9.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "sqlglot", specifier = "==30.31.0" },
