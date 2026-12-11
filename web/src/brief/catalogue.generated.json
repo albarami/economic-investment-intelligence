@@ -1,0 +1,314 @@
+{
+  "claims": [],
+  "components": [
+    {
+      "key": "foundation_note",
+      "max_count": 1,
+      "props": []
+    }
+  ],
+  "directives": [
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "target",
+              "maximum": null,
+              "minimum": null,
+              "name": "target",
+              "values": []
+            },
+            {
+              "const": null,
+              "kind": "enumeration",
+              "maximum": null,
+              "minimum": null,
+              "name": "zoom",
+              "values": ["country", "city", "district", "street"]
+            }
+          ]
+        }
+      ],
+      "name": "fly"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier",
+              "maximum": null,
+              "minimum": null,
+              "name": "layer",
+              "values": []
+            },
+            {
+              "const": null,
+              "kind": "boolean",
+              "maximum": null,
+              "minimum": null,
+              "name": "visible",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "layer"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "fact_id",
+              "maximum": null,
+              "minimum": null,
+              "name": "fact_id",
+              "values": []
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier_list",
+              "maximum": null,
+              "minimum": 1,
+              "name": "place_keys",
+              "values": []
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier_list",
+              "maximum": null,
+              "minimum": 1,
+              "name": "unit_ids",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "highlight"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "area_ids",
+              "maximum": 2,
+              "minimum": 1,
+              "name": "area_ids",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "rings"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "enumeration",
+              "maximum": null,
+              "minimum": null,
+              "name": "situation",
+              "values": [
+                "weekday_lunch",
+                "weekday_evening",
+                "friday_evening",
+                "ramadan_iftar"
+              ]
+            },
+            {
+              "const": null,
+              "kind": "boolean",
+              "maximum": null,
+              "minimum": null,
+              "name": "summer",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "dial"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier",
+              "maximum": null,
+              "minimum": null,
+              "name": "hour_key",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "hour"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier",
+              "maximum": null,
+              "minimum": null,
+              "name": "day_key",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "day"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "identifier",
+              "maximum": null,
+              "minimum": null,
+              "name": "month_key",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "month"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "area_ids",
+              "maximum": 2,
+              "minimum": 2,
+              "name": "area_ids",
+              "values": []
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "const": true,
+              "kind": "boolean",
+              "maximum": null,
+              "minimum": null,
+              "name": "off",
+              "values": []
+            }
+          ]
+        }
+      ],
+      "name": "split"
+    },
+    {
+      "alternatives": [
+        {
+          "fields": [
+            {
+              "const": null,
+              "kind": "boolean",
+              "maximum": null,
+              "minimum": null,
+              "name": "open",
+              "values": []
+            },
+            {
+              "const": null,
+              "kind": "enumeration",
+              "maximum": null,
+              "minimum": null,
+              "name": "focus",
+              "values": [
+                "rent",
+                "seats",
+                "average_bill",
+                "capture_rate",
+                "attractiveness"
+              ]
+            }
+          ]
+        }
+      ],
+      "name": "set_scenario_inputs"
+    }
+  ],
+  "fragments": [
+    {
+      "fields": [
+        ["template_en", "What the area shows"],
+        ["template_ar", "ما تظهره المنطقة"]
+      ],
+      "key": "foundation_headline",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["lead_en", "The figures are the ones the tools returned."],
+        ["lead_ar", "الأرقام هي التي أعادتها الأدوات"],
+        ["cheapest_test_en", "Read the source chain of each figure."],
+        ["cheapest_test_ar", "اقرأ سلسلة المصدر لكل قيمة"]
+      ],
+      "key": "foundation_decision",
+      "kind": "decision"
+    }
+  ],
+  "questions": [
+    {
+      "fields": [
+        ["template_en", "What does the area you drew show?"],
+        ["template_ar", "ماذا تظهر المنطقة التي رسمتها؟"]
+      ],
+      "key": "foundation_ask_shape",
+      "personas": ["local"],
+      "playbook": "site_check",
+      "slots": []
+    },
+    {
+      "fields": [
+        ["template_en", "What does a walk area from this pin show?"],
+        ["template_ar", "ماذا تظهر منطقة المشي من هذه النقطة؟"]
+      ],
+      "key": "foundation_ask_walk",
+      "personas": ["local"],
+      "playbook": "site_check",
+      "slots": []
+    },
+    {
+      "fields": [
+        ["template_en", "What public context does this area have?"],
+        ["template_ar", "ما السياق العام لهذه المنطقة؟"]
+      ],
+      "key": "foundation_ask_context",
+      "personas": ["local"],
+      "playbook": "site_check",
+      "slots": []
+    }
+  ],
+  "version": "932c23704f9f82b19d8d2dbab127a74a4e136b61ac29d44679a30ec679a42a9b"
+}
