@@ -227,6 +227,33 @@ PROPERTY_FIELD_TYPE_REVIEW = {
 }
 
 
+# S2-PROPPER: the residential bulletin's period_last is re-pinned to the
+# observed period of its selected receipt. Assert the reviewed value and note,
+# then restore the base values before the historical comparisons.
+PROPERTY_RESI_PERIOD_NOTE = (
+    "Period re-measured 2026-12-11: period_last is the observed period of the "
+    "selected receipt of the live run of 2026-12-07 (payload SHA-256 prefix "
+    "44d86eb8e4ae); period_first and the row count agree with that receipt "
+    "unchanged."
+)
+
+
+def _restore_property_resi_period(rows):
+    matches = [
+        row
+        for row in rows
+        if row["key"] == "prop_resi_units/weekly-residential-units-sales-bulletin"
+    ]
+    assert len(matches) == 1
+    row = matches[0]
+    assert row["period_first"] == "2025-08-24"
+    assert row["period_last"] == "2026-11-26"
+    suffix = " " + PROPERTY_RESI_PERIOD_NOTE
+    assert row["basis_note"].endswith(suffix)
+    row["period_last"] = "2025-12-31"
+    row["basis_note"] = row["basis_note"].removesuffix(suffix)
+
+
 def _restore_property_field_types(rows):
     for key, (fields, base_note, type_note) in PROPERTY_FIELD_TYPE_REVIEW.items():
         matches = [row for row in rows if row["key"] == key]
@@ -1043,6 +1070,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     )
     del national["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
+    _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
     assert property_sales["row_count_min"] == 30527
