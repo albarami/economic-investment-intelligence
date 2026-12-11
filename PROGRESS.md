@@ -62022,3 +62022,51 @@ Notes, non-blocking:
 | Interrupted run | Lost. The earlier return names a stopped earlier start of the targeted set. That start's output, its start and end times, and its termination status are not in the records. Nothing of that run was re-created. |
 | Part 6 ordering | The part 6 row above ran on the working tree from 06:12:10 to 06:24:21. The commit of that section was 06:37:50 to 06:37:51. This correction does not rerun that part. The same-seed result for the committed tree is recorded separately. |
 | Commands | Plant harness exit 0, 08:02:09 to 08:12:40. Guard test red exit 1 and green exit 0. Loader probe exits 0, 1 and 0, with `LOADED rows=9`, `REFUSED verified_header` and `LOADED rows=9`. Stage and pass-3 files with the planted fixture header: 33 passed, exit 0. Targeted set red exit 1 and green exit 0. Survivors file red exit 1 and green exit 0. `python3 scripts/check_docs.py` exit 0. `python3 scripts/check_tree.py` exit 0, 8 rules. `cmp AGENTS.md CLAUDE.md` exit 0. `git diff --check` exit 0. |
+
+
+## S3-T01 — Store interface and portable query registry: task log
+
+2026-12-11 — offline re-cut of the eleven S3-T01 source commits onto base
+`1dfce6859f1783fab2e59a905c297fbcaf27bbc0`, on
+`feat/s3-t01-store-interface-recut`. Source commits, in order: `a1937af7`,
+`3ecb5c80`, `510bf69b`, `13b5dfe2`, `e06d0619`, `e7db0331`, `3a23fe11`,
+`74b3c5e5`, `0cfd462f`, `547152e2`, `0ac10b13`. All store implementation
+files equal the last selected source commit touching them. The source activation
+of the `sqlglot==30.31.0` pin is retained. No new admission rule is introduced.
+
+Builder persona: senior backend engineer for Python, portable SQL and import-time
+behaviour. Reader persona: strict backend reviewer of the lint, lazy registry and
+forced join differences. Skills: project-orientation and task-standards scoped the
+re-cut; sanad-provenance ties the checks below to their commands and source;
+verification-before-completion rules retain actual failures and plant restores.
+
+Evidence on the re-cut candidate, Python 3.14.6, provider offline, pinned npm 10.9.8,
+TMPDIR under the job's repository temporary directory:
+
+- `uv run --locked python -m pytest product/tests -p no:cacheprovider`: exit 0,
+  1411 passed, seed `1796985199`. This exercises the portable-query parser and
+  the unchanged source store rules; it claims no live-store parity.
+- `uv run --locked python -m pytest scripts/tests/test_live_store_registry.py -p no:cacheprovider`:
+  exit 0, 13 passed, seed `1796985199`.
+- The query-removal, eager-parser and inventory-lock plants each exited 1 for
+  the intended assertion. Every changed file was restored and compared with its
+  saved candidate bytes; each comparison exited 0.
+- The first `uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v`
+  exited 1: 1308 tests, two failures. One was the absent heading now supplied by
+  this append-only task record, required by the unchanged source pin citation.
+  The other was the temporary hook's mode, 0775 rather than the test's unchanged
+  0755 expectation, under the inherited umask 0002.
+- The hook-install suite alone reproduced the same file, assertion and reason
+  under umask 0002 (exit 1, `509 != 493`), and passed under umask 0022 (11 tests,
+  exit 0). The latter environment is used for subsequent validation. No hook,
+  installer, expectation or security rule was changed.
+- Lock, ruff, format, mypy, documentation, tree, version, reference-note and
+  AGENTS/CLAUDE byte-parity checks exited 0 before this records-only addition;
+  the affected checks and complete scripts suite are rerun after it.
+
+Git metadata is read-only in the job checkout: cherry-pick and add exited 128.
+The job therefore delivers the allowed binary/full-index patch, with new files
+included, for the lead to commit. No candidate commit or independent approval is
+claimed here. The final commands, raw outputs, hashes and exact forced differences
+are in the job's return artifacts. This record supplies the pin's existing evidence
+anchor; it changes no TASKS.md status, S2-T08 dependency, store/gate credit or gate.

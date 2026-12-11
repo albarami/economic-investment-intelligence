@@ -103,7 +103,7 @@ class QueryResult:
     rows: tuple[tuple[NormalValue, ...], ...]   # already normalised (section 3.4)
 ```
 
-`QueryName` is an enumeration generated from the files in `store/sql/`. A query file starts with a header that the lint step and the adapters read:
+`QueryName` is a value the loader builds for one inventory. A caller obtains it by lookup on that inventory, and a store accepts only a value of its own inventory. A query file starts with a header that the lint step and the adapters read:
 
 ```sql
 -- name: unit_pay_sums
@@ -120,6 +120,10 @@ ORDER BY p.unit_id ASC NULLS LAST, p.period ASC NULLS LAST,
          p.band_from ASC NULLS LAST, p.band_to ASC NULLS LAST
 ```
 
+Parameter types are `bigint`, `text`, `bool`, `date`, `list[bigint]` and `list[text]`, bound from `int`, `str`, `bool`, `datetime.date` and lists of one member type. A `bool` is never a `bigint`, and a `datetime` is never a `date`. A parameter is never null, a tuple, a mixed list, a float or a `Decimal`. Return types are `text`, `bigint`, `numeric`, `date` and `geometry`. A boolean result column is refused until a query needs one. The header is exactly those four comment lines, in that order, and `name` equals the file stem.
+
+A `geometry` value leaves the store as text: the ISO Well-Known Binary of the value, little-endian, upper-case hexadecimal, with no spatial-reference identifier. The query file names the column and does not convert it. When an adapter prepares the statement, for `fetch` and for `plan`, it wraps each geometry item of the outermost projection and keeps that item's column name. The embedded adapter wraps the item as `hex(ST_AsWKB(<column>))`. The PostgreSQL adapter wraps it as `upper(encode("<schema>".ST_AsBinary(<column>, 'NDR'), 'hex'))`, naming the extension's function by the extension's own schema, read at open. A query with no geometry column is sent unchanged apart from placeholder rewriting. NULL stays NULL. The normaliser holds that hexadecimal text and does not convert it; lower case, bytes, a memory view and any other value are refused.
+
 Tables are named without a schema. The PostgreSQL adapter sets the release schema per transaction with `SELECT set_config('search_path', :schema, true)` (PostgreSQL 18 documentation: `is_local` true limits the value to the current transaction). The DuckDB file holds one release in its default schema.
 
 | ID | Requirement |
@@ -133,15 +137,21 @@ Tables are named without a schema. The PostgreSQL adapter sets the release schem
 
 ### 3.2 The portable SQL subset
 
-Tool queries are plain `SELECT` statements over precomputed tables. All spatial work, H3 arithmetic and routing happen at build time or in Python (master design section 4; architecture research measured that DuckDB accepts the portable `cell = ANY(list)` form, 2026-11-11). Allowed constructs (the allow-list):
+Tool queries are plain `SELECT` statements over precomputed tables. All spatial work, H3 arithmetic and routing happen at build time or in Python (master design section 4; architecture research measured that DuckDB accepts the portable `cell = ANY(list)` form, 2026-11-11). Each query file has an adjacent `<query>.toml` contract. The contract names each table the query reads, that table's columns with their logical type and nullability, its key columns, and an anchor in document 03. It holds no SQL. The invented control fixture's anchor is the words "invented control table", because that table is not a release table. Allowed constructs (the allow-list):
 
 | Kind | Allowed |
 |---|---|
 | Statements | One `SELECT` per file; `WITH` (common table expressions); `WITH RECURSIVE` only in files whose name starts with `graph_`. |
 | Clauses | `FROM`, `JOIN … ON` (`INNER`, `LEFT`), `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT` with a parameter or literal, `UNION ALL`. |
 | Predicates | `=`, `<>`, `<`, `<=`, `>`, `>=`, `AND`, `OR`, `NOT`, `IN (literal list)`, `= ANY(:param)`, `BETWEEN`, `IS NULL`, `IS NOT NULL`. |
-| Expressions | Column references with a table alias, literals, `:name` parameters, `+`, `-`, `*`, `CASE WHEN … THEN … ELSE … END`, `COALESCE`, `NULLIF`, `CAST(x AS t)` where `t` is `BIGINT`, `INTEGER`, `TEXT` or `DATE`. |
+| Expressions | Column references with a table alias, literals, `:name` parameters, `+`, `-`, `*`, `CASE WHEN … THEN … ELSE … END`, `COALESCE`, `NULLIF`, `CAST(x AS t)` where `t` is `BIGINT`, `INTEGER`, `TEXT` or `DATE`. The cast type is that word in the query text: `INT4`, `INT8`, `STRING` and a comment between `AS` and the type are refused. |
 | Aggregates | `SUM`, `COUNT`, `COUNT(DISTINCT …)`, `MIN`, `MAX` (public and control tables only; protected tables never release minima or maxima, document 06). |
+
+A common-table name that is the name of a table in that query's contract is refused, and a table or common-table name that is not its own lower-case form is refused.
+
+A statement that is one `SELECT` with no `UNION ALL`, no common table expression and no recursive form, that reads exactly one table and no join, has no `GROUP BY`, no `HAVING` and no `LIMIT`, and whose every projected item is an allowed aggregate (`SUM`, `COUNT`, `COUNT(DISTINCT …)`, `MIN` or `MAX`) at the top of the item, with no bare column outside an aggregate, is one row and is admitted with no `ORDER BY`, and its `-- order:` line is empty. A grouping parenthesis may stand directly after exactly these keywords: `AND`, `OR`, `NOT`, `WHERE`, `ON`, `HAVING`, `WHEN`, `THEN` and `ELSE`.
+
+A join, a `UNION ALL` and a graph query are refused today as `order unproved` until a proof of their total order is built with the first query that needs one.
 
 Forbidden, with the reason:
 
@@ -150,7 +160,7 @@ Forbidden, with the reason:
 | `/` and `%` | DuckDB's `/` is float division (`5 / 2` gives `2.5`, DuckDB 2.0 documentation) while PostgreSQL's integer division truncates towards zero (`5 / 2` gives `2`, PostgreSQL 18 documentation); `%` collides with driver placeholders. Ratios are computed in Python with `Decimal`. |
 | `::` casts, `SELECT *`, `DISTINCT ON`, `LATERAL`, window functions, `FILTER`, `QUALIFY`, `PIVOT`, `ASOF` | Dialect-specific or unnecessary. |
 | `ORDER BY` without explicit `NULLS FIRST` or `NULLS LAST` | DuckDB keeps `NULLS LAST` for `DESC` (DuckDB 2.0 documentation); PostgreSQL defaults to `NULLS FIRST` for `DESC` (PostgreSQL 18 documentation). |
-| Any `ST_*`, `h3_*` or other extension function | No spatial predicates in tool queries (master design section 4). |
+| Any `ST_*`, `h3_*` or other extension function | No spatial predicates in tool queries (master design section 4). A column of logical type `geometry` is admitted in one place only: a bare selected column of the outermost projection, the table alias, a dot and the column name, with nothing around it, and only when the column reached through that table alias has logical type `geometry` and that column's return type is `geometry`. It is refused in a predicate, a join condition, an order, a group, an aggregate, a cast, a function or any other expression, and under any other return type. The conversion in section 3.1 is added by the adapter, outside the query file. |
 | `NOW`, `CURRENT_DATE`, `RANDOM` and other volatile functions | Identical questions must return identical answers. |
 | Data definition or change (`CREATE`, `INSERT`, `UPDATE`, `DELETE`, `COPY`, `ATTACH`, `INSTALL`, `LOAD`, `PRAGMA`, `SET`), `;` | Tool queries only read. |
 
@@ -168,7 +178,7 @@ Lists of cells and units are computed in Python and passed as one list parameter
 | ID | Requirement |
 |---|---|
 | BE-17 | Placeholders match `:[a-z_][a-z0-9_]*`; the rewrite is a whole-token replacement and is tested for both drivers, including an empty list. |
-| BE-18 | Values are always bound as parameters. The only identifier ever composed into SQL is the release schema name, built by BE-33 and passed through `set_config`, never by string formatting. |
+| BE-18 | Values are always bound as parameters. The release schema name of BE-33 reaches the engine only as the bound value of `set_config`. The one identifier composed into a statement is the schema of the PostGIS extension, read once from the catalogue when the adapter opens, held to a plain-identifier pattern, quoted, and used only to qualify the geometry conversion function. |
 | BE-19 | H3 cells are stored and passed as signed 64-bit integers (`BIGINT`), as the architecture research recommends; the loader verifies every cell column is non-negative and fits that type. |
 
 ### 3.4 Normalisation and the rounding rule before comparison

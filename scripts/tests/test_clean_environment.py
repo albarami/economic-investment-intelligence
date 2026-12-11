@@ -112,6 +112,27 @@ def run(
     )
 
 
+def _plant_store_probe(ws: Path) -> None:
+    """Put one invented query into the temporary copy only."""
+    folder = ws / "product" / "src" / "eii_product" / "store" / "sql"
+    (folder / "syn_probe.sql").write_text(
+        "-- name: syn_probe\n"
+        "-- params:\n"
+        "-- returns: label text\n"
+        "-- order: label\n"
+        "SELECT p.label AS label\n"
+        "FROM syn_probe AS p\n"
+        "ORDER BY p.label ASC NULLS LAST\n",
+        encoding="utf-8",
+    )
+    (folder / "syn_probe.toml").write_text(
+        '[[tables]]\nname = "syn_probe"\nanchor = "invented control table"\n'
+        'key = ["label"]\n\n[[tables.columns]]\nname = "label"\n'
+        'type = "string"\nnullable = false\n',
+        encoding="utf-8",
+    )
+
+
 def copy_workspace(dst: Path) -> None:
     """Copy workspace inputs into ``dst``."""
     for name in ("pyproject.toml", ".python-version", "uv.lock"):
@@ -795,6 +816,7 @@ class CleanEnvironment(unittest.TestCase):
         cls.work.mkdir()
         cls.env = base / "env"
         copy_workspace(cls.ws)
+        _plant_store_probe(cls.ws)
         seed_cache(cls.cache, cls.seed)
         cls.lock_before = (cls.ws / "uv.lock").read_bytes()
         cls.sync = run(
@@ -803,6 +825,38 @@ class CleanEnvironment(unittest.TestCase):
             child_env(cls.cache, cls.env),
         )
         cls.lock_after = (cls.ws / "uv.lock").read_bytes()
+
+    def test_installed_store_enumeration_is_the_planted_probe(self) -> None:
+        # Another test reinstalls the class environment from an unplanted copy.
+        root = Path(self._tmp.name) / "probe"
+        cache = root / "cache"
+        env = root / "env"
+        cache.mkdir(parents=True)
+        seed_cache(cache, self.seed)
+        installed = run([UV, *SYNC_OFFLINE], self.ws, child_env(cache, env))
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        code = (
+            "import json, sys\n"
+            "import eii_product.store\n"
+            "from eii_product.store.registry import load_inventory, packaged_sql_dir\n"
+            "roots = {'duckdb', 'psycopg', 'sqlglot'}\n"
+            "loaded = sorted({name.split('.', 1)[0] for name in sys.modules "
+            "if name.split('.', 1)[0] in roots})\n"
+            "inventory = load_inventory(packaged_sql_dir())\n"
+            "names = sorted(path.name for path in packaged_sql_dir().iterdir())\n"
+            "print(json.dumps({'names': [inventory.lookup('syn_probe').name], "
+            "'drivers': loaded, 'sql': names}))\n"
+        )
+        proc = run(
+            [str(env_python(env)), "-I", "-c", code],
+            self.work,
+            child_env(cache),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["names"], ["syn_probe"])
+        self.assertEqual(payload["drivers"], [])
+        self.assertIn("syn_probe.sql", payload["sql"])
 
     def test_lock_is_current(self) -> None:
         cache = Path(self._tmp.name) / "lock-cache"
@@ -821,11 +875,18 @@ class CleanEnvironment(unittest.TestCase):
         stripped, removed = re.subn(DEPENDENCY_GROUPS_TABLE, "", root_toml)
         self.assertEqual(removed, 1)
         (ws / "pyproject.toml").write_text(stripped, encoding="utf-8")
-        product = ws / "product/pyproject.toml"
-        text = product.read_text(encoding="utf-8")
-        requirement = ', "pyyaml==6.0.3"'
-        self.assertEqual(text.count(requirement), 1)
-        product.write_text(text.replace(requirement, "", 1), encoding="utf-8")
+        dropped: list[str] = []
+        for member in ("core", "custodian", "gateway", "product"):
+            manifest = ws / member / "pyproject.toml"
+            text = manifest.read_text(encoding="utf-8")
+            requirements = tomllib.loads(text)["project"]["dependencies"]
+            kept = [item for item in requirements if item.startswith("eii-")]
+            dropped.extend(item for item in requirements if not item.startswith("eii-"))
+            replacement = "dependencies = " + json.dumps(kept)
+            text, replaced = re.subn(r"(?m)^dependencies = \[.*\]$", replacement, text)
+            self.assertEqual(replaced, 1)
+            manifest.write_text(text, encoding="utf-8")
+        self.assertIn("pyyaml==6.0.3", dropped)
         regen = run([UV, "lock", "--offline"], ws, child_env(cache))
         self.assertEqual(regen.returncode, 0, regen.stderr)
 
@@ -853,10 +914,10 @@ class CleanEnvironment(unittest.TestCase):
         )
         product = ws / "product/pyproject.toml"
         text = product.read_text(encoding="utf-8")
-        original = 'dependencies = ["eii-core"]'
+        original = 'dependencies = ["eii-core"'
         self.assertEqual(text.count(original), 1)
         product.write_text(
-            text.replace(original, 'dependencies = ["eii-core", "plant==0.0.0"]'),
+            text.replace(original, original + ', "plant==0.0.0"'),
             encoding="utf-8",
         )
         return index
