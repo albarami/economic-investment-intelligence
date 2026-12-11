@@ -62075,3 +62075,46 @@ Re-cut build on 2026-12-11, base 8461307b783c61e0275a31b86bb3add065a578c0, sourc
 
 - The first web-checks run of this job, seed 2026121109, started with `web/dist` absent (`ls web/dist` exit 2). `./eii test --seed 2026121109 --suite web-checks` from the clone root, TMPDIR this clone's `.overnight/tmp`, Node v22.22.3, 13:26:16 to 13:35:51, exit 1. Counts: 940 passed, 1 failed, 0 skipped. The failure is `spawn calls carry env` at `web/scripts/tests/scripts-use-only-node-builtins.node-test.mjs:226`: the new command-line case called `spawnSync` with no `env`.
 - The case now passes `env: { PATH: process.env.PATH }` only. The checker and the dist check are unchanged. From `web/`: the command-line case, 13:37:26 to 13:37:26, exit 0, 1 passed; `spawn calls carry env`, 13:37:26 to 13:37:27, exit 0, 1 passed; `process env` with its two companion cases, 13:37:30 to 13:37:30, exit 0, 3 passed.
+
+## Addition to the slice S2 gate record — 2026-12-11: entry E43, box S2-T25#10
+
+| | |
+|---|---|
+| Date | 2026-12-11 (Qatar) |
+| Base | main `1dfce6859f1783fab2e59a905c297fbcaf27bbc0`. Entry E42 is the highest gate entry on main and no open pull request carries another gate entry, as the lead checked on 11 Dec, so this entry takes E43 |
+| Basis | [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 22, the amendment box of S2-T25: "the lead confirms the URL and byte bound of Gravity and of the Atlas of complexity from the publisher's metadata, no bound invented, and the live build reads them (OI-309)." The publisher metadata, configuration and enforcing functions are mapped in [the URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md) (train S2-69) with its correction of 2026-12-05 (train S2-78, pull request 257). The final live build is run BPMAIN-ACQ30 |
+| Scope | Records only. It appends entry E43 to the slice S2 gate record above, ticks the TASKS.md box S2-T25#10 with a dated line, keeping every word of the box line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row to the move list `docs/gate/S2-MOVE-LIST.tsv`, the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv` and one UPDATE line to OI-309 in OPEN_ITEMS.md. It changes no code, test, case, expectation, registry row, policy, source file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E43
+
+| Entry | What ran | Result |
+|---|---|---|
+| E43 (C-P4, TST-165; box S2-T25#10: "the lead confirms the URL and byte bound of Gravity and of the Atlas of complexity from the publisher's metadata, no bound invented, and the live build reads them (OI-309).") | (1) URL and byte bound: [the URL and byte-bound record](docs/gate/S2-T25-10-URL-AND-BYTE-BOUND.md) maps each source's publisher metadata to its configuration. Gravity: `bound_origin` is `source_evidence`, `archive_bytes` is 206707748 on both bounds, `first_read_url` equals the registry URL and `raw_rows` is 4699296 (`custodian/publicdata/gravity.yaml`). Atlas of complexity: `byte_bound_origin` is `source_evidence`, with seven publisher datafile URLs, each with its publisher byte size and MD5 (`custodian/publicdata/atlas.yaml`). (2) The live build reads them: run BPMAIN-ACQ30, a resume run at head `457c0623d14d8353813c83a87af5eade9fe7ed11` (11 Dec, 03:15:35 to 10:28:37 Qatar), prints `PASS atlas_complexity sha256=93b2776d1744ce946d4726417a90fd44c3e970987dc76fe9cd01dbe6329b6180 host=dvn-cloud-iqss.s3.amazonaws.com` and `PASS cepii_gravity sha256=47eaac34992c1da442ca5eadfdf94cdedf9b432305ecfa1aaab11e7bccf4483e host=www.cepii.fr`. (3) A read-only reader of another maker, S2L2-T25B10RV.r2 (OpenAI, through Codex), returned APPROVED with no finding on main `1dfce685`, after the first reader S2L2-T25B10RV.r1 rejected on the Gravity read alone. | Box S2-T25#10 is ticked on this branch. The tick takes effect only when this branch merges after green hosted checks on its exact head and a green merge-result test. The run ended with exit code 1 at `FAIL assembly assembly_gate_pending`, a later stage of the assembly; this box credits the reads of the two sources, not the assembly. |
+
+**How each part is recorded.** The configuration values are the tracked files of main `1dfce685`. The run values are the lead's reading of the frozen cache of run BPMAIN-ACQ30 and of its run records; they are lead-attested, and the reader took them as the lead plane's statement. None is computed here.
+
+| Part | Record | Stated limit |
+|---|---|---|
+| Atlas of complexity: bound | Seven publisher datafile URLs with publisher byte size and MD5, from the publisher metadata of 2026-11-29 (dataset version 18); the registry URL is one of the seven | Activated under [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 22 (pull request 276) |
+| Atlas of complexity: read | The run's manifest has `retrieved_utc` 2026-12-11T00:30:07Z, inside the run, with `complete` true; its seven files each match the configured publisher byte size and MD5 (seven of seven, checked by script) | Read inside the final run |
+| Gravity: bound | Archive bound 206707748 bytes on both bounds, publisher-derived, with `first_read_sha256` `7ffea0510a536587f2f9295bbafef4a312a36b366acc256eb6d9770fe35e44b1` | None |
+| Gravity: read | Gravity is a completion-only row of the resume journal: [decision 0081](docs/decisions/0081-per-entry-fingerprints-for-build-public-resume.md), **Limits and consequences**, re-executes such rows on resume, so the run called the Gravity fetch again. The run read the reviewed publisher page live: check record `cepii_gravity/metadata/checks/7ba2ae32cc730b388f3ff553d539d4a2676e3c4a9a1ec8573ca1dfc7319c3729.json` has `retrieved_utc` 2026-12-11T00:29:20Z and identity `7d9a401b1714f633fecc8bf35b66bb81f9bd1ade15ee3d5ea8d1747cf87da6e6`, equal to `page_sha256`; a changed page refuses `metadata_changed_review_needed`, and there was none. The held archive was verified again against its first-read hash, size bounds and receipt, then parsed again, and the manifest was published; the PASS hash equals the earlier manifest, which only the held path reproduces | The pinned 206 MB archive is not downloaded again, because the code never downloads a held and verified archive again; the box asks for a read, not a fresh download |
+| Code of the run | `git diff` between `457c0623` and main `1dfce685` is empty for `custodian/src/eii_custodian/publicdata/gravity/`, `custodian/publicdata/gravity.yaml` and the fetch modules `build.py`, `snapshots.py`, `receipts.py` and `resume.py`; the one registry difference is a property-bulletin row | None |
+
+Not part of this box and unchanged: S2-T25's other boxes keep their state on main, and the S2-T25 Delivery status line is unchanged. OI-309 stays CARRIED to S3-T11 for its other rows (decision 0146 item 4).
+
+The gate confirmation is the counted reader of this records branch by a maker other than Anthropic, owed before merge. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
+
+Lane counts (in the form of entry E42). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the tick, the census addition and the move-list row in place. Its first run with the committed ledger as output printed `LEDGER REFUSED output_exists`, exit 2, and wrote nothing. It then ran with a new output file. Exit code 0. It printed `count addition=35 entry=E43 moves=1 pass`, `ledger path=9 background=30 after_go_live=26 open=0 proven=85 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=35 boxes=150`. Its output is the committed lane ledger byte for byte (`cmp` exit 0, sha256 `43943094a6ff36088a1afeee51652c18940cd925c75ec32745c571b3d2c7a38d`). The ledger differs from the base in two lines only: its header count, and the row of S2-T25#10, now `proven` from `E43`.
+
+Not in this row: the counted reader of this records branch, the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge.
+
+Drafted on branch `docs/s2-t25-box10-e43` by the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### State of the checklist rows after E43
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E43 moves S2-T25#10 from the path to proven by receipt. The lanes stand at 9 path, 30 background, 26 after the final go-live, 0 open and 85 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E42 |

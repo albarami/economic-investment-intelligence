@@ -2966,6 +2966,8 @@ Records points of the review, applied here:
 
 - UPDATE (2026-12-06, S2-T25ATLASACT.b4): The Atlas registry row is activated under decision 0064 item 22 and `publisher_mapping` stays pending; the lead's ordinary live read is still to come. OI-309 stays open/carried and S2-T25 box 10 stays unticked. Evidence: PROGRESS.md, **S2-T25ATLASACT.b4 — Atlas registry activation**.
 
+- UPDATE (2026-12-11, S2-T25 box 10, entry E43): S2-T25 box 10 is ticked on entry E43 of PROGRESS.md. Gravity and the Atlas of complexity keep their publisher-derived URL and byte bounds, and the final live build, run BPMAIN-ACQ30 at head `457c0623`, reads both. This item stays **CARRIED** to S3-T11 for its other rows (decision 0146 item 4); this update closes nothing else.
+
 ## OI-310 — Where GlobalBuildingAtlas stands in the height order
 
 - ID: OI-310
