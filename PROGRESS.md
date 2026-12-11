@@ -61924,6 +61924,62 @@ Skills: project-orientation, task-standards, sanad-provenance, github-flow, veri
 
 Correction to the decision 0172 merge record: the author and committer timestamps of main `fd0ca5776374a0192733830f62ac712ba8c7527c` are both 2026-12-10 20:34:47 Qatar; the Merge row's 2026-12-10 20:34:48 Qatar is incorrect.
 
+## Addition to the slice S2 gate record — 2026-12-11: entry E42, box S2-T29#19
+
+| | |
+|---|---|
+| Date | 2026-12-11 (Qatar) |
+| Base | main `fc4813395617e22efcfa0f09db146b7cf9ed8ebe`, on which [decision 0172](docs/decisions/0172-s2-t29-box-19-tawteen-and-school-capture-moved-to-s7-t09-and-s7-t24.md) items 1 to 4 are merged. Entry E41 is the highest gate entry on main and no other gate entry is in flight, as the lead checked on 11 Dec at 01:44, so this entry takes E42 |
+| Basis | [Decision 0172](docs/decisions/0172-s2-t29-box-19-tawteen-and-school-capture-moved-to-s7-t09-and-s7-t24.md) item 4: box 19 is ticked by a closing record once the lead confirms in writing, in the form of [decision 0166](docs/decisions/0166-s2-t29-box-19-imf-weo-and-ilostat-capture-moved-to-s7-t25.md) item 7, that S7-T09 and S7-T24 hold their carried criteria word for word. The confirmation is the lead's written confirmation of 11 Dec at 01:28. Decision 0166 items 2(a) and 2(b) are recorded, and the joint condition of decision 0166 item 7 and [decision 0165](docs/decisions/0165-s2-t26-g8-and-box-1-selected-exports-carried.md) point 10 for S7-T25 and S3-T06 was confirmed on `b74ef1ff` |
+| Scope | Records only. It appends entry E42 to the slice S2 gate record above, ticks the TASKS.md box S2-T29#19 ("every source that refuses automated reading is tried by the browser-capture route through the receipt seam before any dated skip stands; where a login is required, the account is a set-up or spend choice the lead lists for the owner, and nothing is read behind a login until the owner holds it.") with a dated line, keeping every word of the line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row to the move list `docs/gate/S2-MOVE-LIST.tsv` and the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv`. It changes no code, test, case, expectation, registry row, policy, source file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E42
+
+| Entry | What ran | Result |
+|---|---|---|
+| E42 (C-P4, TST-165; box S2-T29#19: "every source that refuses automated reading is tried by the browser-capture route through the receipt seam before any dated skip stands; where a login is required, the account is a set-up or spend choice the lead lists for the owner, and nothing is read behind a login until the owner holds it.") | (1) World Development Indicators: the build log of run BPMAIN-ACQ29 at head `07b25682` prints `SKIP wb_wdi benchmark_metadata_unconfirmed capture_route=captured_pending_confirmation`, with the required word `captured_pending_confirmation`. (2) Decision 0166 item 2(a): the dated skip lines are recorded. (3) Decision 0166 item 2(b): the owner listing of the WEO set-up choice is recorded, in the owner-facing report of 10 Dec at 06:53. (4) The lead's written confirmation of 11 Dec at 01:28, on merged main `fc481339`, in the form of decision 0166 item 7 as decision 0172 item 4 requires: each quoted line of decision 0172 items 1 to 3 occurs exactly once, byte for byte, under S7-T09, S7-T24 and S2-T29. | Box S2-T29#19 is ticked on this branch on its World Development Indicators part, met on its capture receipt. The tick takes effect only when this branch merges after green hosted checks on its exact head and a green merge-result test. The confirmation that would lift the dated skip is not claimed: gap G8 stays open (decision 0165 point 1). The Tawteen supplier part (S7-T09, decision 0172 item 1), the private-school directory part (S7-T24, decision 0172 item 2) and the IMF WEO and ILOSTAT parts (S7-T25, decision 0166 item 1) are carried, never proven here. |
+
+**How each part is recorded (tracked files of main `fc481339`).** Each part is named by its place in TASKS.md and by the decision item that places it. Each line quoted above is quoted from the build log of run BPMAIN-ACQ29 or from the lead's confirmation named beside it; none is computed.
+
+| Part | Record | Stated limit |
+|---|---|---|
+| World Development Indicators | Run BPMAIN-ACQ29 at head `07b25682` prints `SKIP wb_wdi benchmark_metadata_unconfirmed capture_route=captured_pending_confirmation` | Met on its capture receipt; the confirmation that would lift the dated skip is not claimed (gap G8 stays open, decision 0165 point 1) |
+| Tawteen supplier part | A criterion of S7-T09, unticked and word for word (decision 0172 item 1) | Carried, never proven here |
+| Private-school directory part | A criterion of S7-T24, unticked and word for word (decision 0172 item 2) | Carried, never proven here |
+| IMF WEO and ILOSTAT parts | Carried to S7-T25 (decision 0166 item 1) | Carried, never proven here; the joint condition of decision 0166 item 7 and decision 0165 point 10 for S7-T25 and S3-T06, confirmed on `b74ef1ff`, stands |
+
+Not part of this box and unchanged: S2-T29's other boxes keep their state on main, and the S2-T29 Delivery status line is unchanged.
+
+The gate confirmation is the counted reader of this records branch by a maker other than Anthropic and xAI, owed before merge. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
+
+Lane counts (in the form of entry E41). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the tick, the census addition and the move-list row in place. Its first run with the committed ledger as output printed `LEDGER REFUSED output_exists`, exit 2, and wrote nothing. It then ran as `python3 -I mk_ledger.py docs/gate/S2-BOX-CENSUS-2026-11-30.md docs/gate/S2-MOVE-LIST.tsv OUT`. Exit code 0. It printed `count addition=34 entry=E42 moves=1 pass`, `ledger path=10 background=30 after_go_live=26 open=0 proven=84 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=34 boxes=150`. Its output is the committed lane ledger byte for byte (`cmp` exit 0, sha256 `1d02023f7487b551986305e8a7df6e198c57670240ec6b73c6c6afdc84227d78`). The ledger differs from the base in two lines only: its header count, and the row of S2-T29#19, now `proven` from `E42`.
+
+Not in this row: the counted reader of this records branch, the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge.
+
+Drafted on branch `docs/s2-t29-box19-close` by the closing build of a maker other than Anthropic. Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, spec-to-code-compliance, verification-before-completion, muhasabah-gate.
+
+### State of the checklist rows after E42
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E42 moves S2-T29#19 from the path to proven by receipt. The lanes stand at 10 path, 30 background, 26 after the final go-live, 0 open and 84 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E41 |
+
+### Correction to entry E42 (rule 38, appended)
+
+Entry E42 cites the build log of run BPMAIN-ACQ29 alone for its World Development Indicators part. This correction names the receipted attempt beside that line and keeps it apart from the confirmation that would lift the dated skip. Entry E42 itself is kept unchanged.
+
+- Record (a), the receipted attempt (lead-attested): the receipt is the PR314E line 2298, `capture_route=captured_pending_confirmation`, with the held snapshot `wb_wdi/held`.
+- Record (b): the wb_wdi line of BPMAIN-ACQ29 prints `capture_route=captured_pending_confirmation`, as entry E42 quotes it at head `07b25682`.
+- What the box credits: the box asks for the attempt, not for the skip to be lifted. The World Development Indicators part is met on its receipt, under record (b). This credits the capture attempt only, and no new acquisition is made.
+- What it does not credit: the benchmark-metadata confirmation that lifts the dated skip is gap G8, which decision 0165 point 1 moves to S3 and which blocks no S2 gate. It is not claimed and stays pending. The Tawteen supplier part (S7-T09, decision 0172 item 1), the private-school directory part (S7-T24, decision 0172 item 2) and the IMF WEO and ILOSTAT parts (S7-T25, decision 0166 item 1) stay carried, never proven here, and the joint condition of decision 0166 item 7 and decision 0165 point 10 for S7-T25 and S3-T06 stands.
+
+Notes, non-blocking:
+
+- The export reads and the three dated refusals stay on record as what they are. No second pin or host is admitted.
+- The receipt-to-main binding of records (a) and (b), and the original dated owner listing of the sign-in responses of 17 Nov: lead-attested; original evidence not independently verified in this read.
+
 ## S2-T06 box 4 rows checked against the official page — merge record (2026-12-11)
 
 | Item | Evidence |
