@@ -8451,3 +8451,4 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - trigger: the slice S5 survival report.
 - No flagship is chosen in S2. OI-29 carries the same choice to S5-T06.
 - The rows of verified_places.csv were checked against the official page by a model reviewer, lead-supervised, under the PUB-54 reading the PR states, which the owner may overrule, in which case a person redoes the rows.
+- UPDATE (2026-12-12, S2-T06 box 4, entry E44): S2-T06 box 4 is ticked on entry E44 of PROGRESS.md, in the same pull request as this line. The final live build, run BPMAIN-ACQ32, recorded the candidate data check, and `building:7` is its one passing candidate. This item stays **OPEN**: owner role, the owner chooses the flagship among passing candidates (PUB-58); trigger, the slice S5 survival report; pull request <PR_NUMBER>.
