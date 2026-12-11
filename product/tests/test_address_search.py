@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+import eii_product.api.app
+import eii_product.api.live_address_search
 from eii_product.api.app import create_app
 from eii_product.config import read_esri_api_key
 from eii_product.imagery_provider.address import (
@@ -58,7 +60,14 @@ def test_create_app_keeps_tiles_and_mounts_the_route(tmp_path: Path) -> None:
     folder = Path("product/src/eii_product/imagery_provider")
     names = sorted(path.name for path in folder.iterdir() if path.name != "__pycache__")
     assert names == ["__init__.py", "address.py"]
-    for name in ("address.py", "live_address_search.py"):
+    assert (
+        eii_product.api.app.build_live_address_router.__module__
+        == "eii_product.api.live_address_search"
+    )
+    path = Path(eii_product.api.live_address_search.__file__)
+    assert path.name == "live_address_search.py"
+    assert "pytest" not in path.read_text(encoding="utf-8")
+    for name in ("address.py",):
         text = Path("product/src/eii_product").rglob(name)
         for path in text:
             source = path.read_text(encoding="utf-8")
