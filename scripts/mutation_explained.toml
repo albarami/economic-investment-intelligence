@@ -5167,3 +5167,499 @@ reason = "Every ShapeError raised here is caught by read_sheet itself as a Value
 module = "custodian/src/eii_custodian/publicdata/fetch/page_workbook.py"
 mutation = "--- src/eii_custodian/publicdata/fetch/page_workbook.py\n+++ src/eii_custodian/publicdata/fetch/page_workbook.py\n@@ -76,7 +76,7 @@\n                     elif kind not in {\"n\", \"str\"}:\n                         raise ShapeError(\"schema_missing\")\n                     if formula is not None and not value:\n-                        raise ShapeError(\"schema_missing\")\n+                        raise ShapeError(\"SCHEMA_MISSING\")\n                     cells[reference] = value\n                     row[column - 1] = value\n                 rows[row_number] = row"
 reason = "Every ShapeError raised here is caught by read_sheet itself as a ValueError and replaced by its final schema_missing refusal, so the internal message never changes a returned Sheet or the public refusal for any byte input."
+
+[[survivors]]
+module = "product/src/eii_product/store/resolve.py"
+mutation = "--- src/eii_product/store/resolve.py\n+++ src/eii_product/store/resolve.py\n@@ -10,7 +10,7 @@\n             continue\n         if alias in sources or alias in ambiguous:\n             ambiguous.add(alias)\n-            sources.pop(alias, None)\n+            sources.pop(None, None)\n             continue\n         sources[alias] = table.name\n     return sources, ambiguous"
+reason = "The alias is added to ambiguous on the line before this pop, and _resolve, the only reader of _scope, refuses an alias in ambiguous before it reads sources; leaving the alias in sources changes no resolution or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/resolve.py"
+mutation = "--- src/eii_product/store/resolve.py\n+++ src/eii_product/store/resolve.py\n@@ -7,7 +7,7 @@\n     \"\"\"\n     found: dict[str, _Node] = {}\n     current: _Node | None = select\n-    container: _Node | None = None\n+    container: _Node | None = \"\"\n     while current is not None:\n         if type(current).__name__ == \"Select\":\n             with_node = _with_clause(current)"
+reason = "Every SELECT on the walk sets container back to None at its end; a container of \"\" only reaches _record_visible with before=\"\", which no CTE node is, so _record_visible returns at its first guard and records nothing, as when the call is skipped."
+
+[[survivors]]
+module = "product/src/eii_product/store/resolve.py"
+mutation = "--- src/eii_product/store/resolve.py\n+++ src/eii_product/store/resolve.py\n@@ -16,7 +16,7 @@\n                     _record_visible(with_node, found, None)\n                 elif container is not None:\n                     _record_visible(with_node, found, container)\n-            container = None\n+            container = \"\"\n         elif type(current).__name__ == \"CTE\":\n             container = current\n         current = current.parent"
+reason = "A container of \"\" only reaches _record_visible with before=\"\", which no CTE node is, so _record_visible returns at its first guard and records nothing, as when the original skips the call because container is None."
+
+[[survivors]]
+module = "product/src/eii_product/store/resolve.py"
+mutation = "--- src/eii_product/store/resolve.py\n+++ src/eii_product/store/resolve.py\n@@ -17,7 +17,7 @@\n         if not isinstance(cte, _Node):\n             continue\n         if before is not None and cte is before:\n-            break\n+            return\n         name = _alias(cte)\n         if name == \"\" or name in found:\n             continue"
+reason = "The break leaves the last loop of _record_visible and nothing follows it in the function, so return and break end the call in the same state."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -3,7 +3,7 @@\n     return Context(\n         prec=_QUANTISE_PRECISION,\n         rounding=ROUND_HALF_EVEN,\n-        Emin=-_QUANTISE_EXPONENT,\n+        Emin=None,\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n         clamp=0,"
+reason = "Emin=None copies the default context's Emin, and every legal Emin is at most 0, so Etiny is at most -27 at precision 28; quantize to exponent -6 and the exact compare give the same int or Decimal for every finite input, including inputs below Emin."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -5,7 +5,7 @@\n         rounding=ROUND_HALF_EVEN,\n         Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n-        capitals=1,\n+        capitals=None,\n         clamp=0,\n         flags=[],\n         traps=[],"
+reason = "capitals changes only how a context prints an exponent letter; the function returns an int or a Decimal, and a Decimal's printed form uses the thread context, never this owned context."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -6,7 +6,7 @@\n         Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n-        clamp=0,\n+        clamp=None,\n         flags=[],\n         traps=[],\n     )"
+reason = "clamp=None copies the default context's clamp, 0 or 1; clamp acts only on exponents above Emax-prec+1 = 999972, which no quantize to exponent -6 reaches, and to_integral_value returns an input of non-negative exponent unchanged without clamping."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -7,6 +7,6 @@\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n         clamp=0,\n-        flags=[],\n+        flags=None,\n         traps=[],\n     )"
+reason = "Flags only record signals and never change a result; traps=[] stays, so a fresh or copied flag map gives the same int or Decimal."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -3,7 +3,6 @@\n     return Context(\n         prec=_QUANTISE_PRECISION,\n         rounding=ROUND_HALF_EVEN,\n-        Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n         clamp=0,"
+reason = "An omitted Emin is None and copies the default context's Emin; every legal Emin is at most 0, so quantize to exponent -6 and the exact compare give the same result, as for Emin=None."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -5,7 +5,6 @@\n         rounding=ROUND_HALF_EVEN,\n         Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n-        capitals=1,\n         clamp=0,\n         flags=[],\n         traps=[],"
+reason = "An omitted capitals copies the default; capitals changes only a context's printed exponent letter, and the returned int or Decimal does not carry this context."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -6,7 +6,6 @@\n         Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n-        clamp=0,\n         flags=[],\n         traps=[],\n     )"
+reason = "An omitted clamp copies the default, 0 or 1; clamp acts only on exponents above 999972, which neither quantize to exponent -6 nor to_integral_value reaches here."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -7,6 +7,5 @@\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n         clamp=0,\n-        flags=[],\n         traps=[],\n     )"
+reason = "An omitted flags gives a flag map that only records signals; with traps=[] no flag changes a result."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -6,7 +6,7 @@\n         Emin=-_QUANTISE_EXPONENT,\n         Emax=_QUANTISE_EXPONENT,\n         capitals=1,\n-        clamp=0,\n+        clamp=1,\n         flags=[],\n         traps=[],\n     )"
+reason = "clamp acts only on result exponents above Emax-prec+1 = 999972; quantize gives exponent -6 and to_integral_value returns an input of non-negative exponent unchanged, so clamp 1 and 0 give the same int or Decimal."
+
+[[survivors]]
+module = "product/src/eii_product/store/normalise.py"
+mutation = "--- src/eii_product/store/normalise.py\n+++ src/eii_product/store/normalise.py\n@@ -9,7 +9,7 @@\n         if not number.is_finite():\n             raise StoreRefusal(\"non-finite number\")\n         context = _quantise_context()\n-        if context.compare(number, number.to_integral_value(context=context)) == 0:\n+        if context.compare(number, number.to_integral_value(context=None)) == 0:\n             return int(number)\n         return context.quantize(number, QUANTUM)\n     if isinstance(value, str):"
+reason = "to_integral_value never applies precision and signals neither Inexact nor Rounded; for an integral input both contexts return an equal value, and for a non-integral input every rounding mode returns an integer unequal to the input, so the exact compare takes the same branch."
+
+[[survivors]]
+module = "product/src/eii_product/store/parity.py"
+mutation = "--- src/eii_product/store/parity.py\n+++ src/eii_product/store/parity.py\n@@ -58,7 +58,7 @@\n             results=tuple(results),\n             traces=traces,\n             scope=scope,\n-            release_id=stores[0].release_id,\n+            release_id=stores[1].release_id,\n             fixture_id=fixture_id,\n             pairs=tuple(pairs),\n         )"
+reason = "Unequal release ids are refused before the report is built, so stores[0].release_id and stores[1].release_id are the same string."
+
+[[survivors]]
+module = "product/src/eii_product/store/parity.py"
+mutation = "--- src/eii_product/store/parity.py\n+++ src/eii_product/store/parity.py\n@@ -21,6 +21,6 @@\n     if scope == \"control\":\n         payload[\"fixture_id\"] = fixture_id\n     destination.write_text(\n-        json.dumps(payload, ensure_ascii=False, sort_keys=True),\n+        json.dumps(payload, ensure_ascii=None, sort_keys=True),\n         encoding=\"utf-8\",\n     )"
+reason = "json.dumps reads ensure_ascii only for truth; None is false like False, so the same characters are written unescaped."
+
+[[survivors]]
+module = "product/src/eii_product/store/parity.py"
+mutation = "--- src/eii_product/store/parity.py\n+++ src/eii_product/store/parity.py\n@@ -22,5 +22,5 @@\n         payload[\"fixture_id\"] = fixture_id\n     destination.write_text(\n         json.dumps(payload, ensure_ascii=False, sort_keys=True),\n-        encoding=\"utf-8\",\n+        encoding=\"UTF-8\",\n     )"
+reason = "Python codec lookup normalises the encoding name; UTF-8 and utf-8 resolve to the same encoder and bytes."
+
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -9,7 +9,7 @@\n     for dialect in (\"postgres\", \"duckdb\"):\n         try:\n             parsed = sqlglot.parse(\n-                query.text, read=dialect, error_level=sqlglot.ErrorLevel.RAISE\n+                query.text, read=dialect, error_level=None\n             )\n         except SqlglotError:\n             raise StoreRefusal(\"parse invalid\") from None"
+reason = "_lint_one receives SQL text and catches SqlglotError as parse invalid: the pinned parser defaults None or an omitted error_level to IMMEDIATE, whereas RAISE checks accumulated errors at the end of each statement chunk. Both reject erroneous chunks, and speculative _try_parse uses IMMEDIATE in both modes, so the returned trees or complete refusal are unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -9,8 +9,7 @@\n     for dialect in (\"postgres\", \"duckdb\"):\n         try:\n             parsed = sqlglot.parse(\n-                query.text, read=dialect, error_level=sqlglot.ErrorLevel.RAISE\n-            )\n+                query.text, read=dialect, )\n         except SqlglotError:\n             raise StoreRefusal(\"parse invalid\") from None\n         if len(parsed) != 1 or parsed[0] is None or not isinstance(parsed[0], _Node):"
+reason = "_lint_one receives SQL text and catches SqlglotError as parse invalid: the pinned parser defaults None or an omitted error_level to IMMEDIATE, whereas RAISE checks accumulated errors at the end of each statement chunk. Both reject erroneous chunks, and speculative _try_parse uses IMMEDIATE in both modes, so the returned trees or complete refusal are unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -13,7 +13,7 @@\n             )\n         except SqlglotError:\n             raise StoreRefusal(\"parse invalid\") from None\n-        if len(parsed) != 1 or parsed[0] is None or not isinstance(parsed[0], _Node):\n+        if len(parsed) != 1 or parsed[0] is None and not isinstance(parsed[0], _Node):\n             raise StoreRefusal(\"parse invalid\")\n         trees.append(parsed[0])\n     for tree in trees:"
+reason = "_lint_one receives parser results consisting of Expression nodes or None; every Expression supplies the _Node protocol fields. Thus None satisfies both tests and every non-None parsed node satisfies neither, making the conjunction and disjunction equivalent here."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -8,7 +8,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            end = length if end < 0 else end\n+            end = length if end <= 0 else end\n             _hidden(sql[index:end])\n             index = end\n             continue"
+reason = "_lexical scans SQL from index zero forward; a newline found after a -- opener is at least index + 2, otherwise find returns -1. Zero and one cannot be the found position, so these thresholds select the same comment end."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -8,7 +8,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            end = length if end < 0 else end\n+            end = length if end < 1 else end\n             _hidden(sql[index:end])\n             index = end\n             continue"
+reason = "_lexical scans SQL from index zero forward; a newline found after a -- opener is at least index + 2, otherwise find returns -1. Zero and one cannot be the found position, so these thresholds select the same comment end."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -14,7 +14,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             end += 2\n             _hidden(sql[index:end])"
+reason = "_lexical searches for a block closer starting at index + 2 with a nonnegative index. The result is -1 or at least 2, so the changed threshold preserves the refusal and scan."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -14,7 +14,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             end += 2\n             _hidden(sql[index:end])"
+reason = "_lexical searches for a block closer starting at index + 2 with a nonnegative index. The result is -1 or at least 2, so the changed threshold preserves the refusal and scan."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -16,7 +16,7 @@\n             continue\n         if sql[index].isalpha() or sql[index] == \"_\":\n             end = index + 1\n-            while end < length and (sql[end].isalnum() or sql[end] == \"_\"):\n+            while end < length and (sql[end].isalnum() or sql[end] == \"XX_XX\"):\n                 end += 1\n             word = sql[index:end]\n             cursor, saw_comment = _gap(sql, end)"
+reason = "_function_calls scans string characters: replacing the continuation underscore test splits a word only at underscores, and every resulting suffix starts with an underscore. No admitted call or grouping keyword contains an underscore, so a following parenthesis still gets the same refusal; strings without that split keep the same scan result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -10,7 +10,7 @@\n             saw_comment = True\n             nxt = _skip_lexical(sql, index)\n             if nxt == index:\n-                break\n+                return\n             index = nxt\n             continue\n         break"
+reason = "_gap calls _skip_lexical in this branch only at a -- or /* opener. For those string inputs the helper advances beyond the opener or raises parse invalid, so nxt == index cannot reach either break or return."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,6 +1,6 @@\n def _dotted(sql: str, word_at: int) -> bool:\n     \"\"\"True when a dot, ignoring space, qualifies the word.\"\"\"\n     index = word_at - 1\n-    while index >= 0 and sql[index] in \" \\t\\r\\n\":\n+    while index > 0 and sql[index] in \" \\t\\r\\n\":\n         index -= 1\n     return index >= 0 and sql[index] == \".\""
+reason = "_dotted scans whitespace backwards from the supplied word position. The only extra iteration at index zero consumes whitespace, which cannot pass the final dot comparison; a dot at zero stops every version of the loop unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,6 +1,6 @@\n def _dotted(sql: str, word_at: int) -> bool:\n     \"\"\"True when a dot, ignoring space, qualifies the word.\"\"\"\n     index = word_at - 1\n-    while index >= 0 and sql[index] in \" \\t\\r\\n\":\n+    while index >= 1 and sql[index] in \" \\t\\r\\n\":\n         index -= 1\n     return index >= 0 and sql[index] == \".\""
+reason = "_dotted scans whitespace backwards from the supplied word position. The only extra iteration at index zero consumes whitespace, which cannot pass the final dot comparison; a dot at zero stops every version of the loop unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _order(tree: _Node, query: QuerySpec) -> None:\n-    if type(tree).__name__ == \"Union\" or _outer_joins(tree):\n+    if type(None).__name__ == \"Union\" or _outer_joins(tree):\n         if not _recursive(tree):\n             raise StoreRefusal(\"order unproved\")\n     ordered = ("
+reason = "_order receives expression nodes; a Union never passes the later Select test and _one_row_aggregate also rejects it, so bypassing the early Union refusal still raises the same order unproved. Other expression kinds keep their original branch and result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _order(tree: _Node, query: QuerySpec) -> None:\n-    if type(tree).__name__ == \"Union\" or _outer_joins(tree):\n+    if type(tree).__name__ == \"XXUnionXX\" or _outer_joins(tree):\n         if not _recursive(tree):\n             raise StoreRefusal(\"order unproved\")\n     ordered = ("
+reason = "_order receives expression nodes; a Union never passes the later Select test and _one_row_aggregate also rejects it, so bypassing the early Union refusal still raises the same order unproved. Other expression kinds keep their original branch and result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _order(tree: _Node, query: QuerySpec) -> None:\n-    if type(tree).__name__ == \"Union\" or _outer_joins(tree):\n+    if type(tree).__name__ == \"union\" or _outer_joins(tree):\n         if not _recursive(tree):\n             raise StoreRefusal(\"order unproved\")\n     ordered = ("
+reason = "_order receives expression nodes; a Union never passes the later Select test and _one_row_aggregate also rejects it, so bypassing the early Union refusal still raises the same order unproved. Other expression kinds keep their original branch and result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _order(tree: _Node, query: QuerySpec) -> None:\n-    if type(tree).__name__ == \"Union\" or _outer_joins(tree):\n+    if type(tree).__name__ == \"UNION\" or _outer_joins(tree):\n         if not _recursive(tree):\n             raise StoreRefusal(\"order unproved\")\n     ordered = ("
+reason = "_order receives expression nodes; a Union never passes the later Select test and _one_row_aggregate also rejects it, so bypassing the early Union refusal still raises the same order unproved. Other expression kinds keep their original branch and result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _allowed_cast(node: _Node) -> bool:\n     dtype = node.args.get(\"to\")\n     token = getattr(dtype, \"this\", None)\n-    label = getattr(token, \"name\", \"\")\n+    label = getattr(token, \"name\", None)\n     return label in _CASTS"
+reason = "_allowed_cast uses the missing token.name default only in membership of _CASTS. Empty string, None and XXXX are all absent from that fixed set; a present name is unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -1,5 +1,5 @@\n def _allowed_cast(node: _Node) -> bool:\n     dtype = node.args.get(\"to\")\n     token = getattr(dtype, \"this\", None)\n-    label = getattr(token, \"name\", \"\")\n+    label = getattr(token, \"name\", \"XXXX\")\n     return label in _CASTS"
+reason = "_allowed_cast uses the missing token.name default only in membership of _CASTS. Empty string, None and XXXX are all absent from that fixed set; a present name is unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -7,7 +7,7 @@\n     select = cte.this if type(cte.this).__name__ == \"Select\" else None\n     if select is None or select.args.get(\"joins\"):\n         return None\n-    projection = None\n+    projection = \"\"\n     for expr in select.expressions:\n         if _alias(expr) == output_name:\n             projection = expr"
+reason = "_trace_unrenamed assigns a matching projection before using it; if no projection matches, an empty string fails the Column kind check and returns None just as the original unset projection does. This holds for every supplied expression list."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -23,7 +23,7 @@\n             index += 1\n             while index < len(chars):\n                 if (\n-                    chars[index] == \"'\"\n+                    chars[index] == \"XX'XX\"\n                     and index + 1 < len(chars)\n                     and chars[index + 1] == \"'\"\n                 ):"
+reason = "_mask blanks quoted spans in string input; treating a doubled quote as a closer immediately followed by an opener blanks exactly the same characters as consuming the pair together. The previous character has already been blanked, and a trailing pair also becomes two blanks, so none of these pair-recognition changes alters the returned mask."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -24,7 +24,7 @@\n             while index < len(chars):\n                 if (\n                     chars[index] == \"'\"\n-                    and index + 1 < len(chars)\n+                    and index + 2 < len(chars)\n                     and chars[index + 1] == \"'\"\n                 ):\n                     chars[index] = \" \""
+reason = "_mask blanks quoted spans in string input; treating a doubled quote as a closer immediately followed by an opener blanks exactly the same characters as consuming the pair together. The previous character has already been blanked, and a trailing pair also becomes two blanks, so none of these pair-recognition changes alters the returned mask."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -25,7 +25,7 @@\n                 if (\n                     chars[index] == \"'\"\n                     and index + 1 < len(chars)\n-                    and chars[index + 1] == \"'\"\n+                    and chars[index - 1] == \"'\"\n                 ):\n                     chars[index] = \" \"\n                     chars[index + 1] = \" \""
+reason = "_mask blanks quoted spans in string input; treating a doubled quote as a closer immediately followed by an opener blanks exactly the same characters as consuming the pair together. The previous character has already been blanked, and a trailing pair also becomes two blanks, so none of these pair-recognition changes alters the returned mask."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -25,7 +25,7 @@\n                 if (\n                     chars[index] == \"'\"\n                     and index + 1 < len(chars)\n-                    and chars[index + 1] == \"'\"\n+                    and chars[index + 1] == \"XX'XX\"\n                 ):\n                     chars[index] = \" \"\n                     chars[index + 1] = \" \""
+reason = "_mask blanks quoted spans in string input; treating a doubled quote as a closer immediately followed by an opener blanks exactly the same characters as consuming the pair together. The previous character has already been blanked, and a trailing pair also becomes two blanks, so none of these pair-recognition changes alters the returned mask."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -7,7 +7,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end <= 0 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_parameters scans SQL with nonnegative indexes; a newline after -- is found at index + 2 or later, or find returns -1. The changed threshold therefore selects the same next index."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -7,7 +7,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end < 1 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_parameters scans SQL with nonnegative indexes; a newline after -- is found at index + 2 or later, or find returns -1. The changed threshold therefore selects the same next index."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -11,7 +11,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_parameters searches for */ from index + 2 with a nonnegative index. Its result is -1 or at least 2, so these thresholds give the same parse refusal or advancement."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -11,7 +11,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_parameters searches for */ from index + 2 with a nonnegative index. Its result is -1 or at least 2, so these thresholds give the same parse refusal or advancement."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -22,7 +22,7 @@\n             index = _quoted_end(sql, index)\n             continue\n         matched = _PLACEHOLDER.match(sql, index)\n-        preceded = index > 0 and (sql[index - 1].isalnum() or sql[index - 1] in \"_:\")\n+        preceded = index > 0 and (sql[index - 1].isalnum() or sql[index - 1] in \"XX_:XX\")\n         if matched and not preceded:\n             used.add(matched.group(1))\n             index = matched.end()"
+reason = "_parameters tests one preceding character; the only extra member of XX_:XX is X, already accepted by isalnum. Both expressions therefore identify exactly the same preceded placeholders for every SQL string."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -2,7 +2,7 @@\n     \"\"\"The resolved type of a bare projection with this output name, or empty.\"\"\"\n     for expr in tree.expressions:\n         column = expr\n-        output = expr.name if type(expr).__name__ == \"Column\" else \"\"\n+        output = expr.name if (type(expr).__name__ == \"Column\") or True else \"\"\n         if type(expr).__name__ == \"Alias\":\n             output = _alias(expr)\n             column = expr.this"
+reason = "_projected_type receives _Node expressions: Columns keep their name and Aliases overwrite output with their alias. Every other kind fails the subsequent Column check regardless of the initial output, so the resolved type or empty result is unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -2,7 +2,7 @@\n     \"\"\"The resolved type of a bare projection with this output name, or empty.\"\"\"\n     for expr in tree.expressions:\n         column = expr\n-        output = expr.name if type(expr).__name__ == \"Column\" else \"\"\n+        output = expr.name if type(expr).__name__ == \"Column\" else \"XXXX\"\n         if type(expr).__name__ == \"Alias\":\n             output = _alias(expr)\n             column = expr.this"
+reason = "_projected_type receives _Node expressions: Columns keep their name and Aliases overwrite output with their alias. Every other kind fails the subsequent Column check regardless of the initial output, so the resolved type or empty result is unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -2,7 +2,7 @@\n     \"\"\"The cast type is the word after AS in the query text, one of the four.\"\"\"\n     index = 0\n     length = len(sql)\n-    while index < length:\n+    while index <= length:\n         skipped = _skip_lexical(sql, index)\n         if skipped != index:\n             index = skipped"
+reason = "_cast_words at index == len(sql) calls _skip_lexical and _keyword_at, whose startswith and slice checks cannot find a region or CAST at that position. The extra iteration advances once and returns without changing any refusal or result."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -3,7 +3,7 @@\n     if as_at is None:\n         raise StoreRefusal(\"forbidden construct\")\n     cursor = _skip_space(inner, as_at + 2)\n-    if inner.startswith(\"/*\", cursor) or inner.startswith(\"--\", cursor):\n+    if inner.startswith(\"/*\", cursor) and inner.startswith(\"--\", cursor):\n         raise StoreRefusal(\"forbidden construct\")\n     matched = re.match(r\"[A-Za-z_][A-Za-z0-9_]*\", inner[cursor:])\n     if matched is None or matched.group(0).upper() not in _CAST_WORDS:"
+reason = "_require_cast_word rejects a comment opener after AS with forbidden construct; if this guard misses it, the immediately following type-word regex rejects the same opener with the identical message. A marker beginning XX parses as an unapproved type word and is also refused in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -3,7 +3,7 @@\n     if as_at is None:\n         raise StoreRefusal(\"forbidden construct\")\n     cursor = _skip_space(inner, as_at + 2)\n-    if inner.startswith(\"/*\", cursor) or inner.startswith(\"--\", cursor):\n+    if inner.startswith(\"XX/*XX\", cursor) or inner.startswith(\"--\", cursor):\n         raise StoreRefusal(\"forbidden construct\")\n     matched = re.match(r\"[A-Za-z_][A-Za-z0-9_]*\", inner[cursor:])\n     if matched is None or matched.group(0).upper() not in _CAST_WORDS:"
+reason = "_require_cast_word rejects a comment opener after AS with forbidden construct; if this guard misses it, the immediately following type-word regex rejects the same opener with the identical message. A marker beginning XX parses as an unapproved type word and is also refused in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -3,7 +3,7 @@\n     if as_at is None:\n         raise StoreRefusal(\"forbidden construct\")\n     cursor = _skip_space(inner, as_at + 2)\n-    if inner.startswith(\"/*\", cursor) or inner.startswith(\"--\", cursor):\n+    if inner.startswith(\"/*\", cursor) or inner.startswith(\"XX--XX\", cursor):\n         raise StoreRefusal(\"forbidden construct\")\n     matched = re.match(r\"[A-Za-z_][A-Za-z0-9_]*\", inner[cursor:])\n     if matched is None or matched.group(0).upper() not in _CAST_WORDS:"
+reason = "_require_cast_word rejects a comment opener after AS with forbidden construct; if this guard misses it, the immediately following type-word regex rejects the same opener with the identical message. A marker beginning XX parses as an unapproved type word and is also refused in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -2,7 +2,7 @@\n     \"\"\"Move past a comment, string or quoted identifier. Otherwise stay.\"\"\"\n     if sql.startswith(\"--\", index):\n         end = sql.find(\"\\n\", index)\n-        return len(sql) if end < 0 else end\n+        return len(sql) if end <= 0 else end\n     if sql.startswith(\"/*\", index):\n         end = sql.find(\"*/\", index + 2)\n         if end < 0:"
+reason = "_skip_lexical at a -- opener finds a newline only after the two opener characters, or returns -1 when absent. No found newline is zero, so the changed threshold returns the same end for string input and scanner positions."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -2,7 +2,7 @@\n     \"\"\"Move past a comment, string or quoted identifier. Otherwise stay.\"\"\"\n     if sql.startswith(\"--\", index):\n         end = sql.find(\"\\n\", index)\n-        return len(sql) if end < 0 else end\n+        return len(sql) if end < 1 else end\n     if sql.startswith(\"/*\", index):\n         end = sql.find(\"*/\", index + 2)\n         if end < 0:"
+reason = "_skip_lexical at a -- opener finds a newline only after the two opener characters, or returns -1 when absent. No found newline is zero, so the changed threshold returns the same end for string input and scanner positions."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -5,7 +5,7 @@\n         return len(sql) if end < 0 else end\n     if sql.startswith(\"/*\", index):\n         end = sql.find(\"*/\", index + 2)\n-        if end < 0:\n+        if end <= 0:\n             raise StoreRefusal(\"parse invalid\")\n         return end + 2\n     if index < len(sql) and sql[index] == \"'\":"
+reason = "_skip_lexical searches for */ after the two-character /* opener at the supplied scanner position. A found closer is at least 2 and absence is -1, making the changed thresholds equivalent."
+
+[[survivors]]
+module = "product/src/eii_product/store/lint.py"
+mutation = "--- src/eii_product/store/lint.py\n+++ src/eii_product/store/lint.py\n@@ -5,7 +5,7 @@\n         return len(sql) if end < 0 else end\n     if sql.startswith(\"/*\", index):\n         end = sql.find(\"*/\", index + 2)\n-        if end < 0:\n+        if end < 1:\n             raise StoreRefusal(\"parse invalid\")\n         return end + 2\n     if index < len(sql) and sql[index] == \"'\":"
+reason = "_skip_lexical searches for */ after the two-character /* opener at the supplied scanner position. A found closer is at least 2 and absence is -1, making the changed thresholds equivalent."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -7,7 +7,7 @@\n         contract_path = path.with_suffix(\".toml\")\n         if not contract_path.is_file():\n             raise StoreRefusal(\"query header invalid\")\n-        text = path.read_text(encoding=\"utf-8\")\n+        text = path.read_text(encoding=\"UTF-8\")\n         name, params, returns, order, body = _header(text, path.stem)\n         spec = QuerySpec(\n             name,"
+reason = "load_inventory reads query files with a Python text codec; UTF-8 and utf-8 normalise to the same codec name. Every file therefore yields the same text or decoding refusal regardless of locale."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -23,5 +23,5 @@\n         specs.append(spec)\n     seen = tuple(spec.name for spec in specs)\n     if len(seen) != len(set(seen)):\n-        raise StoreRefusal(\"query header invalid\")\n+        raise StoreRefusal(None)\n     return _inventory(tuple(specs))"
+reason = "load_inventory enumerates one folder with the nonrecursive *.sql glob, which yields each path once, and _header requires each name to equal that path stem and match the lowercase name grammar. Distinct accepted SQL paths thus have distinct names, making the duplicate-name refusal unreachable."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -23,5 +23,5 @@\n         specs.append(spec)\n     seen = tuple(spec.name for spec in specs)\n     if len(seen) != len(set(seen)):\n-        raise StoreRefusal(\"query header invalid\")\n+        raise StoreRefusal(\"XXquery header invalidXX\")\n     return _inventory(tuple(specs))"
+reason = "load_inventory enumerates one folder with the nonrecursive *.sql glob, which yields each path once, and _header requires each name to equal that path stem and match the lowercase name grammar. Distinct accepted SQL paths thus have distinct names, making the duplicate-name refusal unreachable."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -23,5 +23,5 @@\n         specs.append(spec)\n     seen = tuple(spec.name for spec in specs)\n     if len(seen) != len(set(seen)):\n-        raise StoreRefusal(\"query header invalid\")\n+        raise StoreRefusal(\"QUERY HEADER INVALID\")\n     return _inventory(tuple(specs))"
+reason = "load_inventory enumerates one folder with the nonrecursive *.sql glob, which yields each path once, and _header requires each name to equal that path stem and match the lowercase name grammar. Distinct accepted SQL paths thus have distinct names, making the duplicate-name refusal unreachable."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -6,5 +6,5 @@\n     try:\n         names = tuple(QueryName(spec.name, token) for spec in specs)\n     finally:\n-        _LOADER_OPEN = False\n+        _LOADER_OPEN = None\n     return Inventory(specs, token, names)"
+reason = "_inventory closes _LOADER_OPEN after minting names, and QueryName.__post_init__ reads this guard only through not. None and False both close it, so every later name construction has the same refusal and minted inventory contents are unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            end = length if end < 0 else end\n+            end = length if end <= 0 else end\n             _refuse_hidden_placeholder(sql[index:end])\n             pieces.append(sql[index:end])\n             index = end"
+reason = "translate scans SQL with nonnegative indexes; a newline after -- is at least index + 2, or find returns -1. The changed thresholds preserve both the selected comment span and translated text."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            end = length if end < 0 else end\n+            end = length if end < 1 else end\n             _refuse_hidden_placeholder(sql[index:end])\n             pieces.append(sql[index:end])\n             index = end"
+reason = "translate scans SQL with nonnegative indexes; a newline after -- is at least index + 2, or find returns -1. The changed thresholds preserve both the selected comment span and translated text."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -16,7 +16,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             end += 2\n             _refuse_hidden_placeholder(sql[index:end])"
+reason = "translate searches for */ at index + 2 with a nonnegative index; a found closer is at least 2 and absence is -1. These thresholds cannot change the branch, and an absent closer is already refused by _refuse_dollar_quotes."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -16,7 +16,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             end += 2\n             _refuse_hidden_placeholder(sql[index:end])"
+reason = "translate searches for */ at index + 2 with a nonnegative index; a found closer is at least 2 and absence is -1. These thresholds cannot change the branch, and an absent closer is already refused by _refuse_dollar_quotes."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -17,7 +17,7 @@\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n             if end < 0:\n-                raise StoreRefusal(\"parse invalid\")\n+                raise StoreRefusal(None)\n             end += 2\n             _refuse_hidden_placeholder(sql[index:end])\n             pieces.append(sql[index:end])"
+reason = "translate calls _refuse_dollar_quotes before its rewriting scan; that helper traverses the same comments, strings and identifiers and refuses every unclosed block comment with parse invalid. Thus no SQL string reaches this later missing-closer message."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -17,7 +17,7 @@\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n             if end < 0:\n-                raise StoreRefusal(\"parse invalid\")\n+                raise StoreRefusal(\"XXparse invalidXX\")\n             end += 2\n             _refuse_hidden_placeholder(sql[index:end])\n             pieces.append(sql[index:end])"
+reason = "translate calls _refuse_dollar_quotes before its rewriting scan; that helper traverses the same comments, strings and identifiers and refuses every unclosed block comment with parse invalid. Thus no SQL string reaches this later missing-closer message."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -17,7 +17,7 @@\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n             if end < 0:\n-                raise StoreRefusal(\"parse invalid\")\n+                raise StoreRefusal(\"PARSE INVALID\")\n             end += 2\n             _refuse_hidden_placeholder(sql[index:end])\n             pieces.append(sql[index:end])"
+reason = "translate calls _refuse_dollar_quotes before its rewriting scan; that helper traverses the same comments, strings and identifiers and refuses every unclosed block comment with parse invalid. Thus no SQL string reaches this later missing-closer message."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -39,7 +39,7 @@\n             index += 2\n             continue\n         matched = _PLACEHOLDER.match(sql, index)\n-        preceded = index > 0 and (sql[index - 1].isalnum() or sql[index - 1] in \"_:\")\n+        preceded = index > 0 and (sql[index - 1].isalnum() or sql[index - 1] in \"XX_:XX\")\n         if matched and not preceded:\n             name = matched.group(1)\n             if engine == \"postgres\":"
+reason = "translate tests one preceding character against isalnum or the membership string; XX_:XX adds only X, which is already alphanumeric. The same placeholder positions are rewritten for every SQL string."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -13,7 +13,7 @@\n             raise StoreRefusal(\"result width invalid\")\n         values = tuple(\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n-            for value, column in zip(raw, spec.returns, strict=True)\n+            for value, column in zip(raw, spec.returns, strict=None)\n         )\n         for value, column in zip(values, spec.returns, strict=True):\n             if not _fits(value, column.type_name):"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -13,7 +13,7 @@\n             raise StoreRefusal(\"result width invalid\")\n         values = tuple(\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n-            for value, column in zip(raw, spec.returns, strict=True)\n+            for value, column in zip(raw, spec.returns, )\n         )\n         for value, column in zip(values, spec.returns, strict=True):\n             if not _fits(value, column.type_name):"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -13,7 +13,7 @@\n             raise StoreRefusal(\"result width invalid\")\n         values = tuple(\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n-            for value, column in zip(raw, spec.returns, strict=True)\n+            for value, column in zip(raw, spec.returns, strict=False)\n         )\n         for value, column in zip(values, spec.returns, strict=True):\n             if not _fits(value, column.type_name):"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -15,7 +15,7 @@\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n             for value, column in zip(raw, spec.returns, strict=True)\n         )\n-        for value, column in zip(values, spec.returns, strict=True):\n+        for value, column in zip(values, spec.returns, strict=None):\n             if not _fits(value, column.type_name):\n                 raise StoreRefusal(\"result types invalid\")\n         rows.append(values)"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -15,7 +15,7 @@\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n             for value, column in zip(raw, spec.returns, strict=True)\n         )\n-        for value, column in zip(values, spec.returns, strict=True):\n+        for value, column in zip(values, spec.returns, ):\n             if not _fits(value, column.type_name):\n                 raise StoreRefusal(\"result types invalid\")\n         rows.append(values)"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -15,7 +15,7 @@\n             hold_geometry(value) if column.type_name == \"geometry\" else normalise(value)\n             for value, column in zip(raw, spec.returns, strict=True)\n         )\n-        for value, column in zip(values, spec.returns, strict=True):\n+        for value, column in zip(values, spec.returns, strict=False):\n             if not _fits(value, column.type_name):\n                 raise StoreRefusal(\"result types invalid\")\n         rows.append(values)"
+reason = "checked_result verifies each driver row has the same width as the return tuple before zipping, and normalisation creates one value for each pair. Both zips therefore have equal-length sequences, making strict True, False, None or omission yield identical values and type refusals."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -7,7 +7,7 @@\n     keys: list[str] = []\n     values: dict[str, str] = {}\n     for line in lines[:4]:\n-        if not line.startswith(\"-- \") or \":\" not in line[3:]:\n+        if not line.startswith(\"-- \") or \":\" not in line[4:]:\n             raise StoreRefusal(\"query header invalid\")\n         key, raw = line[3:].split(\":\", 1)\n         key = key.strip()"
+reason = "_header accepts only its four nonempty header keys; their separator colon lies beyond index 3. A colon only at index 3 gives an empty key and the same query header invalid refusal, so excluding that position changes no header result."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n     for line in lines[:4]:\n         if not line.startswith(\"-- \") or \":\" not in line[3:]:\n             raise StoreRefusal(\"query header invalid\")\n-        key, raw = line[3:].split(\":\", 1)\n+        key, raw = line[3:].rsplit(\":\", 1)\n         key = key.strip()\n         if key in values:\n             raise StoreRefusal(\"query header invalid\")"
+reason = "_header requires the four fixed keys and values composed only of names and closed type tokens, none containing a colon. One colon splits identically from either side; multiple colons fail the key or value validation with the same query header invalid refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -1,5 +1,5 @@\n def _returns(raw: str) -> tuple[ReturnSpec, ...]:\n-    if raw == \"\":\n+    if raw == \"XXXX\":\n         raise StoreRefusal(\"query header invalid\")\n     specs: list[ReturnSpec] = []\n     seen: set[str] = set()"
+reason = "_returns rejects both empty string and XXXX: the former has zero whitespace pieces and the latter one, so neither satisfies the two-piece requirement in the loop. Moving the early refusal between these strings changes no return tuple or message."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -8,7 +8,7 @@\n         if len(pieces) != 2:\n             raise StoreRefusal(\"query header invalid\")\n         name, type_name = pieces\n-        if type_name == \"bool\" or type_name not in RETURN_TYPES:\n+        if type_name == \"XXboolXX\" or type_name not in RETURN_TYPES:\n             raise StoreRefusal(\"query header invalid\")\n         if NAME_RE.fullmatch(name) is None or name in seen:\n             raise StoreRefusal(\"query header invalid\")"
+reason = "_returns admits only RETURN_TYPES, which contains neither bool, XXboolXX nor BOOL. The membership guard rejects each of those strings regardless of the redundant equality test, with the same complete refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -8,7 +8,7 @@\n         if len(pieces) != 2:\n             raise StoreRefusal(\"query header invalid\")\n         name, type_name = pieces\n-        if type_name == \"bool\" or type_name not in RETURN_TYPES:\n+        if type_name == \"BOOL\" or type_name not in RETURN_TYPES:\n             raise StoreRefusal(\"query header invalid\")\n         if NAME_RE.fullmatch(name) is None or name in seen:\n             raise StoreRefusal(\"query header invalid\")"
+reason = "_returns admits only RETURN_TYPES, which contains neither bool, XXboolXX nor BOOL. The membership guard rejects each of those strings regardless of the redundant equality test, with the same complete refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -1,5 +1,5 @@\n def _contract(path: Path) -> tuple[ContractTable, ...]:\n-    raw = path.read_text(encoding=\"utf-8\")\n+    raw = path.read_text(encoding=\"UTF-8\")\n     if \";\" in raw or \"select\" in raw.lower():\n         raise StoreRefusal(\"query header invalid\")\n     try:"
+reason = "_contract reads a file using the Python codec lookup, which normalises UTF-8 and utf-8 to the identical decoder. The text and subsequent contract validation are therefore identical for every file and locale."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -16,6 +16,6 @@\n     for node in tree.walk():\n         if type(node).__name__ != \"CTE\":\n             continue\n-        alias = getattr(node, \"alias\", None)\n+        alias = getattr(node, \"alias\", )\n         if isinstance(alias, str) and alias in contract:\n             raise StoreRefusal(\"query header invalid\")"
+reason = "_refuse_contract_cte obtains nodes from the pinned parser and accesses alias only after matching the CTE expression kind. Every such parser node inherits the alias property, so removing the unused getattr default leaves every alias and refusal unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -10,7 +10,7 @@\n     if len(spans) != len(spec.returns):\n         raise StoreRefusal(\"result columns invalid\")\n     pieces: list[str] = []\n-    previous = 0\n+    previous = None\n     for (start, end), column in zip(spans, spec.returns, strict=True):\n         pieces.append(body[previous:start])\n         item = body[start:end]"
+reason = "_wrap_geometry receives spans from _split_commas, whose first span starts at zero; body[0:0], body[None:0] and body[1:0] are all empty. After that first pair previous is always overwritten with end, so all subsequent pieces and the final SQL agree."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -10,7 +10,7 @@\n     if len(spans) != len(spec.returns):\n         raise StoreRefusal(\"result columns invalid\")\n     pieces: list[str] = []\n-    previous = 0\n+    previous = 1\n     for (start, end), column in zip(spans, spec.returns, strict=True):\n         pieces.append(body[previous:start])\n         item = body[start:end]"
+reason = "_wrap_geometry receives spans from _split_commas, whose first span starts at zero; body[0:0], body[None:0] and body[1:0] are all empty. After that first pair previous is always overwritten with end, so all subsequent pieces and the final SQL agree."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -11,7 +11,7 @@\n         raise StoreRefusal(\"result columns invalid\")\n     pieces: list[str] = []\n     previous = 0\n-    for (start, end), column in zip(spans, spec.returns, strict=True):\n+    for (start, end), column in zip(spans, spec.returns, strict=None):\n         pieces.append(body[previous:start])\n         item = body[start:end]\n         if column.type_name == \"geometry\":"
+reason = "_wrap_geometry checks len(spans) == len(spec.returns) before this zip; both are fixed sequences throughout the loop. Strictness cannot change any paired span, column or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -11,7 +11,7 @@\n         raise StoreRefusal(\"result columns invalid\")\n     pieces: list[str] = []\n     previous = 0\n-    for (start, end), column in zip(spans, spec.returns, strict=True):\n+    for (start, end), column in zip(spans, spec.returns, ):\n         pieces.append(body[previous:start])\n         item = body[start:end]\n         if column.type_name == \"geometry\":"
+reason = "_wrap_geometry checks len(spans) == len(spec.returns) before this zip; both are fixed sequences throughout the loop. Strictness cannot change any paired span, column or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -11,7 +11,7 @@\n         raise StoreRefusal(\"result columns invalid\")\n     pieces: list[str] = []\n     previous = 0\n-    for (start, end), column in zip(spans, spec.returns, strict=True):\n+    for (start, end), column in zip(spans, spec.returns, strict=False):\n         pieces.append(body[previous:start])\n         item = body[start:end]\n         if column.type_name == \"geometry\":"
+reason = "_wrap_geometry checks len(spans) == len(spec.returns) before this zip; both are fixed sequences throughout the loop. Strictness cannot change any paired span, column or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -20,7 +20,7 @@\n                 \".\" + column.name\n             ):\n                 raise StoreRefusal(\"forbidden construct\")\n-            pad = item.index(stripped)\n+            pad = item.rindex(stripped)\n             pieces.append(\n                 item[:pad]\n                 + _geometry_sql(engine, stripped, column.name, postgis_schema)"
+reason = "_wrap_geometry computes stripped by removing only surrounding whitespace and requires it to match the nonempty bare-column pattern. That entire stripped substring occurs exactly once in item, so index and rindex give the same padding."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -3,7 +3,7 @@\n     selects = [index for word, index in words if word == \"SELECT\"]\n     if len(selects) != 1:\n         raise StoreRefusal(\"forbidden construct\")\n-    froms = [index for word, index in words if word == \"FROM\" and index > selects[0]]\n+    froms = [index for word, index in words if word == \"FROM\" and index >= selects[0]]\n     if not froms:\n         raise StoreRefusal(\"forbidden construct\")\n     return selects[0] + len(\"SELECT\"), froms[0]"
+reason = "_outer_select_list receives SELECT and FROM positions from _depth0_keywords; those distinct whole tokens cannot begin at the same string position. Allowing equality therefore selects exactly the same FROM positions and bounds."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -6,7 +6,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end <= 0 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_depth0_keywords scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -6,7 +6,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end < 1 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_depth0_keywords scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -10,7 +10,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_depth0_keywords scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -10,7 +10,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_depth0_keywords scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -7,7 +7,7 @@\n     while index < length:\n         if text.startswith(\"--\", index):\n             end = text.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end <= 0 else end\n             continue\n         if text.startswith(\"/*\", index):\n             end = text.find(\"*/\", index + 2)"
+reason = "_split_commas scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -7,7 +7,7 @@\n     while index < length:\n         if text.startswith(\"--\", index):\n             end = text.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end < 1 else end\n             continue\n         if text.startswith(\"/*\", index):\n             end = text.find(\"*/\", index + 2)"
+reason = "_split_commas scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -11,7 +11,7 @@\n             continue\n         if text.startswith(\"/*\", index):\n             end = text.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_split_commas scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -11,7 +11,7 @@\n             continue\n         if text.startswith(\"/*\", index):\n             end = text.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_split_commas scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -5,7 +5,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end <= 0 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -5,7 +5,7 @@\n     while index < length:\n         if sql.startswith(\"--\", index):\n             end = sql.find(\"\\n\", index)\n-            index = length if end < 0 else end\n+            index = length if end < 1 else end\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)"
+reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end <= 0:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "product/src/eii_product/store/registry.py"
+mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
+reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
