@@ -1,10 +1,22 @@
 #!/bin/bash
-# Lead-shell wrapper for one scoped assembly replay. Not part of the product.
-# Refuses a cache that is the reference, inside it, or inside this repository,
-# and an output directory that already exists. The reference cache is hashed
-# before and after the replay; any difference exits 3.
+# Places-stage proof wrapper. Not part of the product.
+# The caller runs this from the clone so `uv run --locked` finds the project.
+# Offline execution is set here. The caller's environment is not consulted.
+#
+# Exit 0: the stage returned 0 and every binding held.
+# Exit 2: a closed refusal before the stage, or an operational refusal.
+# Exit 3: a binding changed while the stage ran.
+# Any other exit code is the stage's own code, after a receipt was written.
+#
+# Exit 2 reasons: usage, cache_copy_equals_reference, cache_copy_inside_reference,
+# cache_inside_repository, cache_missing, out_dir_exists, unsupported_layout,
+# listing_failed, hash_failed, module_missing, module_hash, git_failed.
+# Exit 3 reasons: reference_changed, parent_changed, input_hash, copy_listing,
+# head_changed, tree_changed.
 
 set -euo pipefail
+
+export UV_OFFLINE=1
 
 refuse() {
   printf '%s\n' "$1"
@@ -18,33 +30,41 @@ is_inside() {
   return 1
 }
 
-list_files() {
-  local root="$1"
-  local out="$2"
-  local path rel digest size
-  : >"$out"
-  if [ ! -d "$root" ]; then
-    return 0
+py() {
+  set +e
+  PY_OUT=$(uv run --offline --locked python "$CHECK" "$@")
+  PY_RC=$?
+  set -e
+  PY_OUT=${PY_OUT##*$'\n'}
+  if [ "$PY_RC" -ne 0 ]; then
+    printf '%s\n' "$PY_OUT"
+    exit "$PY_RC"
   fi
-  while IFS= read -r -d '' path; do
-    rel="${path#"$root"/}"
-    digest=$(sha256sum -- "$path")
-    digest="${digest%% *}"
-    size=$(stat -c '%s' -- "$path")
-    printf '%s %s %s\n' "$digest" "$size" "$rel" >>"$out"
-  done < <(find -P "$root" -type f -print0 | LC_ALL=C sort -z)
 }
 
-if [ "$#" -ne 5 ]; then
+parent_names() {
+  local parent
+  parent=$(dirname -- "$1")
+  set +e
+  PARENT_TEXT=$(find -P "$parent" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
+  local rc=$?
+  set -e
+  if [ "$rc" -ne 0 ]; then
+    refuse listing_failed
+  fi
+}
+
+if [ "$#" -ne 4 ]; then
   refuse usage
 fi
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+MODULE=$(cd "$(dirname "$0")" && pwd)/places_stage_call.py
+CHECK=$(cd "$(dirname "$0")" && pwd)/coverage_check.py
 CACHE_COPY=$(realpath -m -- "$1")
 REFERENCE_CACHE=$(realpath -m -- "$2")
-SEED=$3
-REPLAY_PY=$(realpath -m -- "$4")
-OUT_DIR=$(realpath -m -- "$5")
+EXPECTED_MODULE=$3
+OUT_DIR=$(realpath -m -- "$4")
 
 if [ "$CACHE_COPY" = "$REFERENCE_CACHE" ]; then
   refuse cache_copy_equals_reference
@@ -58,96 +78,127 @@ fi
 if is_inside "$REFERENCE_CACHE" "$ROOT"; then
   refuse cache_inside_repository
 fi
+if [ -L "$MODULE" ]; then
+  refuse unsupported_layout
+fi
+if [ ! -f "$MODULE" ]; then
+  refuse module_missing
+fi
+ACTUAL=$(sha256sum -- "$MODULE")
+ACTUAL=${ACTUAL%% *}
+if [ "$ACTUAL" != "$EXPECTED_MODULE" ]; then
+  refuse module_hash
+fi
+if [ ! -d "$CACHE_COPY" ] || [ ! -d "$REFERENCE_CACHE" ]; then
+  refuse cache_missing
+fi
+
+py --list "$REFERENCE_CACHE"
+REF_LIST=$PY_OUT
+py --list "$CACHE_COPY" inputs
+COPY_LIST=$PY_OUT
 if [ -e "$OUT_DIR" ]; then
   refuse out_dir_exists
 fi
-
 mkdir -p -- "$OUT_DIR"
-cd "$ROOT" || refuse usage
+parent_names "$CACHE_COPY"
+PARENT_BEFORE=$PARENT_TEXT
 
+if [ ! -e "$ROOT/.git" ]; then
+  refuse git_failed
+fi
+set +e
+HEAD=$(git -C "$ROOT" rev-parse HEAD)
+GIT_RC=$?
+set -e
+if [ "$GIT_RC" -ne 0 ]; then
+  refuse git_failed
+fi
+set +e
+TREE=$(git -C "$ROOT" rev-parse 'HEAD^{tree}')
+GIT_RC=$?
+set -e
+if [ "$GIT_RC" -ne 0 ]; then
+  refuse git_failed
+fi
+
+py --inputs "$ROOT" "$CACHE_COPY"
+printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.json"
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-INPUT_HASHES=$(
-  printf '%s %s\n' \
-    "review/verified_places.csv" \
-    "$(sha256sum -- "$ROOT/custodian/publicdata/review/verified_places.csv")" \
-    "review/flagship_candidates.yaml" \
-    "$(sha256sum -- "$ROOT/custodian/publicdata/review/flagship_candidates.yaml")" \
-    "review/licences/CDLA-Permissive-2.0.txt" \
-    "$(sha256sum -- "$ROOT/custodian/publicdata/review/licences/CDLA-Permissive-2.0.txt")" \
-    "places/review.py" \
-    "$(sha256sum -- "$ROOT/custodian/src/eii_custodian/publicdata/places/review.py")"
-)
-# sha256sum prints "digest  path". Keep the digest only.
-INPUT_DIGESTS=""
-while read -r name digest _rest; do
-  INPUT_DIGESTS="${INPUT_DIGESTS}${name} ${digest}"$'\n'
-done <<<"$INPUT_HASHES"
-
-list_files "$REFERENCE_CACHE" "$OUT_DIR/reference.list"
 
 set +e
-uv run --locked python "$REPLAY_PY" "$CACHE_COPY" "$SEED" >"$OUT_DIR/replay.log"
-REPLAY_RC=$?
+uv run --offline --locked python "$MODULE" "$CACHE_COPY" >"$OUT_DIR/stage.log" 2>"$OUT_DIR/stage.err"
+STAGE_RC=$?
 set -e
-printf '%s\n' "$REPLAY_RC" >"$OUT_DIR/replay.rc"
+ENDED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-list_files "$REFERENCE_CACHE" "$OUT_DIR/reference.after"
-if ! cmp -s "$OUT_DIR/reference.list" "$OUT_DIR/reference.after"; then
-  rm -f -- "$OUT_DIR/reference.after"
-  printf '%s\n' "reference_changed"
+py --list "$REFERENCE_CACHE"
+if [ "$PY_OUT" != "$REF_LIST" ]; then
+  printf '%s\n' reference_changed
   exit 3
 fi
-rm -f -- "$OUT_DIR/reference.after"
+py --list "$CACHE_COPY" inputs
+if [ "$PY_OUT" != "$COPY_LIST" ]; then
+  printf '%s\n' copy_listing
+  exit 3
+fi
+py --inputs "$ROOT" "$CACHE_COPY"
+printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.after"
+if ! cmp -s "$OUT_DIR/inputs.json" "$OUT_DIR/inputs.after"; then
+  printf '%s\n' input_hash
+  exit 3
+fi
+parent_names "$CACHE_COPY"
+if [ "$PARENT_TEXT" != "$PARENT_BEFORE" ]; then
+  printf '%s\n' parent_changed
+  exit 3
+fi
+NOW=$(sha256sum -- "$MODULE")
+NOW=${NOW%% *}
+if [ "$NOW" != "$ACTUAL" ]; then
+  refuse module_hash
+fi
+set +e
+HEAD_AFTER=$(git -C "$ROOT" rev-parse HEAD)
+GIT_RC=$?
+set -e
+if [ "$GIT_RC" -ne 0 ]; then
+  refuse git_failed
+fi
+if [ "$HEAD_AFTER" != "$HEAD" ]; then
+  printf '%s\n' head_changed
+  exit 3
+fi
+set +e
+TREE_AFTER=$(git -C "$ROOT" rev-parse 'HEAD^{tree}')
+GIT_RC=$?
+set -e
+if [ "$GIT_RC" -ne 0 ]; then
+  refuse git_failed
+fi
+if [ "$TREE_AFTER" != "$TREE" ]; then
+  printf '%s\n' tree_changed
+  exit 3
+fi
 
-VERDICT=""
-if [ -s "$OUT_DIR/replay.log" ]; then
-  VERDICT=$(tail -n 1 "$OUT_DIR/replay.log")
+py --list "$CACHE_COPY" outputs
+OUT_LIST=$PY_OUT
+VERDICT=stage_failed
+if [ -s "$OUT_DIR/stage.log" ]; then
+  VERDICT=$(tail -n 1 "$OUT_DIR/stage.log")
   VERDICT=${VERDICT%$'\r'}
 fi
-ENDED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-REPLAY_SHA=$(sha256sum -- "$REPLAY_PY")
-REPLAY_SHA=${REPLAY_SHA%% *}
-HEAD=$(git rev-parse HEAD)
-TREE=$(git rev-parse 'HEAD^{tree}')
-
-export EII_INPUT_DIGESTS="$INPUT_DIGESTS"
-export EII_REPLAY_SHA="$REPLAY_SHA"
-export EII_SEED="$SEED"
-export EII_REPLAY_RC="$REPLAY_RC"
-export EII_VERDICT="$VERDICT"
-export EII_STARTED="$STARTED"
-export EII_ENDED="$ENDED"
-export EII_HEAD="$HEAD"
-export EII_TREE="$TREE"
-export EII_RECEIPT_PATH="$OUT_DIR/receipt.json"
-
-uv run --locked python - <<'PY'
-import json
-import os
-from pathlib import Path
-
-inputs: dict[str, str] = {}
-for line in os.environ["EII_INPUT_DIGESTS"].splitlines():
-    if line == "":
-        continue
-    name, digest = line.split(" ", 1)
-    inputs[name] = digest
-payload = {
-    "ended_at": os.environ["EII_ENDED"],
-    "head": os.environ["EII_HEAD"],
-    "inputs_sha256": inputs,
-    "kind": "assembly_replay_scoped",
-    "replay_py_sha256": os.environ["EII_REPLAY_SHA"],
-    "replay_rc": int(os.environ["EII_REPLAY_RC"]),
-    "seed": os.environ["EII_SEED"],
-    "started_at": os.environ["EII_STARTED"],
-    "tree": os.environ["EII_TREE"],
-    "verdict": os.environ["EII_VERDICT"],
-}
-Path(os.environ["EII_RECEIPT_PATH"]).write_text(
-    json.dumps(payload, sort_keys=True) + "\n",
-    encoding="utf-8",
-)
-PY
-
-exit "$REPLAY_RC"
+py --write-receipt \
+  "$OUT_DIR/receipt.json" \
+  "$OUT_DIR/inputs.json" \
+  "$HEAD" \
+  "$TREE" \
+  "$ACTUAL" \
+  "$STAGE_RC" \
+  "$VERDICT" \
+  "$STARTED" \
+  "$ENDED" \
+  "$REF_LIST" \
+  "$COPY_LIST" \
+  "$OUT_LIST"
+exit "$STAGE_RC"

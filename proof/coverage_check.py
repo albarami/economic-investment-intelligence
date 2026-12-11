@@ -1,69 +1,56 @@
-"""Compare assembly outputs after a scoped replay. Not part of the product.
+"""Check one places-stage proof. Not part of the product.
 
-Paths come from the assembly inventory and from the places files named by
-Production.frame. A cache listing is never the source of the path set.
+Exit 0 when every binding and the places output contract hold.
+Exit 1 when a binding or an output comparison refuses.
+Exit 2 for usage or an operational refusal.
+
+Exit 1 reasons: receipt_stale, receipt_malformed, receipt_not_object,
+receipt_wrong_kind, replay_failed, replay_rc_type, seed_missing, seed_present,
+parent_mismatch, reference_listing, module_hash, module_receipt, copy_listing,
+output_manifest, output_missing, unclassified, unrelated_part,
+unexpected_change, and input_hash:<path>.
+Exit 2 reasons: usage, cache_missing, unsupported_layout, listing_failed,
+hash_failed, git_failed, module_missing.
+
+Expected values are arguments: the acquisition parent (reference listing
+digest) and the stage-calling module hash. The checker recomputes both and
+does not treat the receipt as that source. Head and tree are recomputed with
+git. Input hashes are recomputed from the repository and the caches.
+``seed`` must be null: ``run_places_stage`` takes no seed.
+
+``--list ROOT [inputs|outputs]`` prints one listing digest.
+``--inputs REPO CACHE`` prints the input map.
+``--write-receipt`` records the wrapper receipt. It sets ``seed`` to null.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from eii_custodian.publicdata.assembly_inventory import INVENTORY
-from eii_custodian.publicdata.frame.municipality_output import MUNICIPALITY_OUTPUT
-
-KIND = "assembly_replay_scoped"
-MISSING = "-"
-_CHUNK = 1024 * 1024
-
-# commit_files writes these five. Production.frame reads the same five.
-_PLACES = (
-    "places_s2_t06/build_report.json",
-    "places_s2_t06/flagship_check.json",
-    "places_s2_t06/place_points.json",
-    "places_s2_t06/pub_place.jsonl",
-    "places_s2_t06/pub_place_verification.jsonl",
+from stage_contract import (
+    MISSING,
+    ContractError,
+    _files,
+    classify,
+    input_map,
+    listing_digest,
+    places_outputs,
+    protected_hold,
+    unreached_names,
 )
 
-# Outputs derived from review/verified_places.csv, review/flagship_candidates.yaml,
-# review/licences/CDLA-Permissive-2.0.txt and places/review.py.
-#
-# build_places reads the verified-place rows and the flagship candidates.
-# run_places_stage calls build_places and load_flagship_candidates, then
-# commit_files writes the five places files.
-# Production.frame re-reads those files, calls read_places, and record()
-# writes assembly/frame.json with the pub_place tables and the file hashes.
-# Production.spine_graph calls read_places and write_graph. write_graph writes
-# assembly/graph/graph_node.parquet and assembly/graph/graph_edge.parquet.
-# Production.fsq calls read_places and places_fsq assemble.build_places.
-# record() then writes assembly/fsq.json.
-# draw_tables reads the frame-phase pub_place rows. confidence is a ratio
-# figure, so a places change changes the draw. Production.draw writes
-# assembly/draw.json, assembly/draw_values.json and
-# assembly/draw_review_values.json.
-# write_reports copies that draw sheet to assembly/s2_t08_draw.json.
-AFFECTED = frozenset(
-    {
-        *_PLACES,
-        "assembly/draw.json",
-        "assembly/draw_review_values.json",
-        "assembly/draw_values.json",
-        "assembly/frame.json",
-        "assembly/fsq.json",
-        "assembly/graph/graph_edge.parquet",
-        "assembly/graph/graph_node.parquet",
-        "assembly/s2_t08_draw.json",
-    }
-)
+from eii_custodian.publicdata.fetch.bounded import file_hash
+
+KIND = "places_stage_scoped"
 
 
 @dataclass(frozen=True)
 class ComparedFile:
-    """One assembly output and the two cache digests."""
+    """One cache path and the two digests."""
 
     name: str
     status: str
@@ -71,149 +58,354 @@ class ComparedFile:
     copy_sha256: str
 
 
-@dataclass(frozen=True)
-class Receipt:
-    """The receipt fields this check decides on."""
-
-    kind: object
-    head: object
-    tree: object
-    replay_rc: object
-    verdict: object
-
-
-def assembly_output_names() -> tuple[str, ...]:
-    """Return every compared path, sorted, from assembly code constants."""
-    names = [path for item in INVENTORY for path in item.outputs]
-    # Production.frame calls write_municipality_output on this path.
-    names.append(MUNICIPALITY_OUTPUT.as_posix())
-    names.extend(_PLACES)
-    return tuple(sorted(set(names)))
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of one file, without printing its bytes."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while True:
-            block = handle.read(_CHUNK)
-            if block == b"":
-                break
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def compare_file(reference: Path, copy: Path, name: str) -> ComparedFile:
-    """Hash one declared output in both caches."""
-    ref_path = reference / name
-    copy_path = copy / name
-    if not ref_path.is_file():
-        copy_hash = sha256_file(copy_path) if copy_path.is_file() else MISSING
-        return ComparedFile(name, "missing_in_reference", MISSING, copy_hash)
-    if not copy_path.is_file():
-        return ComparedFile(name, "missing_in_copy", sha256_file(ref_path), MISSING)
-    ref_hash = sha256_file(ref_path)
-    copy_hash = sha256_file(copy_path)
-    status = "equal" if ref_hash == copy_hash else "changed"
-    return ComparedFile(name, status, ref_hash, copy_hash)
-
-
 def repository_root() -> Path:
-    """Return the clone root that holds this helper."""
+    """Clone root that holds this helper. A parent checkout does not count."""
     start = Path(__file__).resolve().parents[1]
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    return Path(result.stdout.strip())
+    if not (start / ".git").exists():
+        raise ContractError("git_failed")
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ContractError("git_failed") from exc
+    if Path(result.stdout.strip()).resolve() != start.resolve():
+        raise ContractError("git_failed")
+    return start
 
 
 def git_value(root: Path, revision: str) -> str:
-    """Return one git revision parsed from the clone."""
-    result = subprocess.run(
-        ["git", "-C", str(root), "rev-parse", revision],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    """One git revision, or git_failed."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", revision],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise ContractError("git_failed") from exc
     return result.stdout.strip()
 
 
-def load_receipt(path: Path) -> Receipt | None:
-    """Read the receipt fields, or None when the file is not a JSON object."""
+def load_receipt(path: Path) -> tuple[str | None, dict[str, object] | None]:
+    """Parse a receipt. The reason is set when the file is not an object."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return None
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return "receipt_stale", None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return "receipt_malformed", None
     if not isinstance(data, dict):
-        return None
-    return Receipt(
-        kind=data.get("kind"),
-        head=data.get("head"),
-        tree=data.get("tree"),
-        replay_rc=data.get("replay_rc"),
-        verdict=data.get("verdict"),
-    )
+        return "receipt_not_object", None
+    return None, data
 
 
-def receipt_reason(receipt: Receipt | None, head: str, tree: str) -> str | None:
-    """Return the closed receipt failure, or None when the receipt matches."""
-    if receipt is None:
-        return "receipt_stale"
-    if receipt.kind != KIND:
+def receipt_fields(data: dict[str, object], head: str, tree: str) -> str | None:
+    """Closed receipt refusals that do not read the caches."""
+    if data.get("kind") != KIND:
         return "receipt_wrong_kind"
-    if receipt.head != head:
+    if data.get("head") != head or data.get("tree") != tree:
         return "receipt_stale"
-    if receipt.tree != tree:
-        return "receipt_stale"
-    if type(receipt.replay_rc) is not int or receipt.replay_rc != 0:
-        return "replay_failed"
-    if receipt.verdict != "PASS":
+    if "seed" not in data:
+        return "seed_missing"
+    if data.get("seed") is not None:
+        return "seed_present"
+    rc = data.get("stage_rc")
+    if type(rc) is not int:
+        return "replay_rc_type"
+    if rc != 0 or data.get("verdict") != "PASS":
         return "replay_failed"
     return None
 
 
-def files_reason(rows: tuple[ComparedFile, ...]) -> str | None:
-    """Return the closed file failure, or None when every change is allowed."""
-    if any(row.status.startswith("missing_") for row in rows):
-        return "output_missing"
-    for row in rows:
-        if row.status == "changed" and row.name not in AFFECTED:
-            return "unexpected_change"
+def binding_reason(
+    data: dict[str, object],
+    *,
+    reference: Path,
+    copy: Path,
+    repo: Path,
+    expected_parent: str,
+    expected_module: str,
+) -> str | None:
+    """Recompute each binding and compare it with the argument and the receipt."""
+    module = repo / "proof" / "places_stage_call.py"
+    if not module.is_file():
+        raise ContractError("module_missing")
+    try:
+        actual_module = file_hash(module)
+    except OSError as exc:
+        raise ContractError("hash_failed") from exc
+    if actual_module != expected_module:
+        return "module_hash"
+    if data.get("stage_calling_module_sha256") != actual_module:
+        return "module_receipt"
+    parent = listing_digest(reference, "full")
+    if parent != expected_parent:
+        return "parent_mismatch"
+    if data.get("reference_listing_sha256") != parent:
+        return "reference_listing"
+    mapped = data.get("inputs_sha256")
+    if not isinstance(mapped, dict):
+        return "input_hash:inputs_sha256"
+    return _input_reason(repo, reference, copy, mapped)
+
+
+def _input_reason(
+    repo: Path,
+    reference: Path,
+    copy: Path,
+    mapped: dict[object, object],
+) -> str | None:
+    fresh = input_map(repo, copy)
+    other = input_map(repo, reference)
+    keys = sorted(set(fresh) | {key for key in mapped if isinstance(key, str)})
+    for key in keys:
+        if fresh.get(key) != mapped.get(key):
+            return f"input_hash:{key}"
+    for key, digest in fresh.items():
+        if key.startswith("cache:") and other.get(key) != digest:
+            return f"input_hash:{key}"
+    for key, digest in other.items():
+        if key.startswith("cache:") and fresh.get(key) != digest:
+            return f"input_hash:{key}"
     return None
+
+
+def listing_reason(data: dict[str, object], copy: Path) -> str | None:
+    """Copy listing and output manifest, both recomputed."""
+    if listing_digest(copy, "inputs") != data.get("copy_listing_sha256"):
+        return "copy_listing"
+    if listing_digest(copy, "outputs") != data.get("copy_output_manifest_sha256"):
+        return "output_manifest"
+    return None
+
+
+def _digest(path: Path | None) -> str:
+    if path is None or not path.is_file():
+        return MISSING
+    try:
+        return file_hash(path)
+    except OSError as exc:
+        raise ContractError("hash_failed") from exc
+
+
+def _status_pair(reference: Path, copy: Path, name: str) -> tuple[str, str, str]:
+    ref_path = reference / name
+    copy_path = copy / name
+    ref_hash = _digest(ref_path if ref_path.is_file() else None)
+    copy_hash = _digest(copy_path if copy_path.is_file() else None)
+    if ref_hash == MISSING and copy_hash == MISSING:
+        return "absent", ref_hash, copy_hash
+    if ref_hash == MISSING:
+        return "missing_in_reference", ref_hash, copy_hash
+    if copy_hash == MISSING:
+        return "missing_in_copy", ref_hash, copy_hash
+    if ref_hash == copy_hash:
+        return "same", ref_hash, copy_hash
+    return "differ", ref_hash, copy_hash
+
+
+def file_rows(
+    reference: Path, copy: Path
+) -> tuple[tuple[ComparedFile, ...], str | None]:
+    """Classify every regular file plus the closed output and downstream names."""
+    names = set(places_outputs()) | set(unreached_names())
+    for root in (reference, copy):
+        for path in _files(root):
+            names.add(path.relative_to(root).as_posix())
+    rows: list[ComparedFile] = []
+    reason: str | None = None
+    for name in sorted(names):
+        kind = classify(name)
+        state, ref_hash, copy_hash = _status_pair(reference, copy, name)
+        status, found = _file_status(kind, name, state, reference, copy)
+        rows.append(ComparedFile(name, status, ref_hash, copy_hash))
+        if reason is None and found is not None:
+            reason = found
+    return tuple(rows), reason
+
+
+def _file_status(
+    kind: str,
+    name: str,
+    state: str,
+    reference: Path,
+    copy: Path,
+) -> tuple[str, str | None]:
+    if kind == "output":
+        return _output_status(name, state, reference, copy)
+    if kind == "unreached":
+        return _unreached_status(state)
+    if kind == "unclassified":
+        return "unclassified", "unclassified"
+    if kind == "prerequisite":
+        if state != "same":
+            return "changed", f"input_hash:cache:{name}"
+        return "equal", None
+    if state == "same":
+        return "equal", None
+    if state == "absent":
+        return "equal", None
+    return "changed", "unexpected_change"
+
+
+def _output_status(
+    name: str, state: str, reference: Path, copy: Path
+) -> tuple[str, str | None]:
+    if state != "same" and state != "differ":
+        label = (
+            "missing_in_copy" if state == "missing_in_copy" else "missing_in_reference"
+        )
+        if state == "absent":
+            label = "missing_in_reference"
+        return label, "output_missing"
+    if state == "same":
+        return "equal", None
+    if not protected_hold(
+        name, (reference / name).read_bytes(), (copy / name).read_bytes()
+    ):
+        return "changed", "unrelated_part"
+    return "changed", None
+
+
+def _unreached_status(state: str) -> tuple[str, str | None]:
+    if state in {"same", "absent"}:
+        return "unreached", None
+    return "unexpected_change", "unexpected_change"
 
 
 def format_row(row: ComparedFile) -> str:
-    """One status line: name, status, reference digest, copy digest."""
+    """One status line."""
     return f"{row.name} {row.status} {row.reference_sha256} {row.copy_sha256}"
 
 
-def main(argv: list[str]) -> int:
-    """Compare the two caches and the receipt. Exit 0 only when all hold."""
-    if len(argv) != 4:
-        print("usage")
-        return 2
-    reference = Path(argv[1])
-    copy = Path(argv[2])
-    rows = tuple(
-        compare_file(reference, copy, name) for name in assembly_output_names()
-    )
+def compare(
+    reference: Path,
+    copy: Path,
+    receipt: Path,
+    expected_parent: str,
+    expected_module: str,
+) -> int:
+    """Print rows, then one closed reason. Exit 1 on a proof refusal."""
+    root = repository_root()
+    head = git_value(root, "HEAD")
+    tree = git_value(root, "HEAD^{tree}")
+    parsed, data = load_receipt(receipt)
+    rows, file_reason = file_rows(reference, copy)
     for row in rows:
         print(format_row(row))
-    root = repository_root()
-    reason = receipt_reason(
-        load_receipt(Path(argv[3])),
-        git_value(root, "HEAD"),
-        git_value(root, "HEAD^{tree}"),
-    )
+    if parsed is not None or data is None:
+        print(parsed or "receipt_stale")
+        return 1
+    reason = receipt_fields(data, head, tree)
     if reason is None:
-        reason = files_reason(rows)
+        reason = binding_reason(
+            data,
+            reference=reference,
+            copy=copy,
+            repo=root,
+            expected_parent=expected_parent,
+            expected_module=expected_module,
+        )
+    if reason is None:
+        reason = listing_reason(data, copy)
+    if reason is None:
+        reason = file_reason
     if reason is None:
         return 0
     print(reason)
     return 1
+
+
+def _list_main(argv: list[str]) -> int:
+    if len(argv) == 3:
+        mode = "full"
+    elif len(argv) == 4 and argv[3] in {"inputs", "outputs"}:
+        mode = argv[3]
+    else:
+        print("usage")
+        return 2
+    print(listing_digest(Path(argv[2]), mode))
+    return 0
+
+
+def _inputs_main(argv: list[str]) -> int:
+    if len(argv) != 4:
+        print("usage")
+        return 2
+    print(json.dumps(input_map(Path(argv[2]), Path(argv[3])), sort_keys=True))
+    return 0
+
+
+def _write_receipt(argv: list[str]) -> int:
+    if len(argv) != 14:
+        print("usage")
+        return 2
+    (
+        _flag,
+        dest,
+        inputs_path,
+        head,
+        tree,
+        module,
+        rc_text,
+        verdict,
+        started,
+        ended,
+        ref_list,
+        copy_list,
+        out_manifest,
+    ) = argv[1:]
+    try:
+        loaded = json.loads(Path(inputs_path).read_text(encoding="utf-8"))
+        rc = int(rc_text)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+        print("hash_failed")
+        return 2
+    if not isinstance(loaded, dict) or type(rc) is not int:
+        print("hash_failed")
+        return 2
+    payload = {
+        "copy_listing_sha256": copy_list,
+        "copy_output_manifest_sha256": out_manifest,
+        "ended_at": ended,
+        "head": head,
+        "inputs_sha256": loaded,
+        "kind": KIND,
+        "reference_listing_sha256": ref_list,
+        "seed": None,
+        "stage_calling_module_sha256": module,
+        "stage_rc": rc,
+        "started_at": started,
+        "tree": tree,
+        "verdict": verdict,
+    }
+    Path(dest).write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    """Dispatch list, inputs, receipt and compare. Operational errors exit 2."""
+    try:
+        if len(argv) >= 2 and argv[1] == "--list":
+            return _list_main(argv)
+        if len(argv) >= 2 and argv[1] == "--inputs":
+            return _inputs_main(argv)
+        if len(argv) >= 2 and argv[1] == "--write-receipt":
+            return _write_receipt(argv)
+        if len(argv) != 6:
+            print("usage")
+            return 2
+        return compare(Path(argv[1]), Path(argv[2]), Path(argv[3]), argv[4], argv[5])
+    except ContractError as exc:
+        print(exc.reason)
+        return 2
 
 
 if __name__ == "__main__":
