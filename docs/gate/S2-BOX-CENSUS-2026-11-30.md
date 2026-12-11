@@ -865,3 +865,16 @@ Entry E41 of the slice S2 gate record in PROGRESS.md proves S2-T35#1 for its sli
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 83 |
 | total | 150 |
+
+## Addition, 2026-12-11: entry E42
+
+Entry E42 of the slice S2 gate record in PROGRESS.md proves S2-T29#19 on its World Development Indicators part, met on its capture receipt, with decision 0166 items 2(a) and 2(b) recorded and the lead's written confirmation of 11 Dec at 01:28 (decision 0172 item 4). The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of entry E41. The carried parts are carried, never proven: the Tawteen supplier part is a criterion of S7-T09 (decision 0172 item 1), the private-school directory part is a criterion of S7-T24 (decision 0172 item 2), and the IMF WEO and ILOSTAT parts are carried to S7-T25 (decision 0166 item 1).
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 10 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 84 |
+| total | 150 |
