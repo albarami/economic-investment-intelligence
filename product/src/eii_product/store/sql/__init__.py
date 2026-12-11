@@ -1,1 +1,1 @@
-"""Packaged query resources. This task ships no production query."""
+"""Packaged query resources. The make_area queries are shipped here."""

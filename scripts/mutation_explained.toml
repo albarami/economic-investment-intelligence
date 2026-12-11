@@ -5663,3 +5663,373 @@ reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newlin
 module = "product/src/eii_product/store/registry.py"
 mutation = "--- src/eii_product/store/registry.py\n+++ src/eii_product/store/registry.py\n@@ -9,7 +9,7 @@\n             continue\n         if sql.startswith(\"/*\", index):\n             end = sql.find(\"*/\", index + 2)\n-            if end < 0:\n+            if end < 1:\n                 raise StoreRefusal(\"parse invalid\")\n             index = end + 2\n             continue"
 reason = "_refuse_dollar_quotes scans strings with nonnegative indexes; a newline after -- or a */ found starting at index + 2 has position at least 2, while absence is -1. Therefore < 0, <= 0 and < 1 identify the same missing delimiter and preserve the scan result or refusal."
+
+[[survivors]]
+module = "core/src/eii_core/grid.py"
+mutation = "--- src/eii_core/grid.py\n+++ src/eii_core/grid.py\n@@ -2,7 +2,7 @@\n     \"\"\"Return the stored resolution-9 cell or its stored resolution-8 parent.\"\"\"\n     fine_text = h3.latlng_to_cell(latitude, longitude, 9)\n     fine = h3.str_to_int(fine_text)\n-    parent = h3.str_to_int(h3.cell_to_parent(fine_text, 8))\n+    parent = h3.str_to_int(h3.cell_to_parent(fine_text, None))\n     stored = {cell: resolution for cell, resolution in frame}\n     if fine in stored and stored[fine] == 9:\n         return fine"
+reason = "base_cell: the fine cell is always built at resolution 9 by the same function, and h3.cell_to_parent with no resolution, or None, returns the parent one resolution coarser, which is resolution 8, the same cell."
+
+[[survivors]]
+module = "core/src/eii_core/grid.py"
+mutation = "--- src/eii_core/grid.py\n+++ src/eii_core/grid.py\n@@ -2,7 +2,7 @@\n     \"\"\"Return the stored resolution-9 cell or its stored resolution-8 parent.\"\"\"\n     fine_text = h3.latlng_to_cell(latitude, longitude, 9)\n     fine = h3.str_to_int(fine_text)\n-    parent = h3.str_to_int(h3.cell_to_parent(fine_text, 8))\n+    parent = h3.str_to_int(h3.cell_to_parent(fine_text, ))\n     stored = {cell: resolution for cell, resolution in frame}\n     if fine in stored and stored[fine] == 9:\n         return fine"
+reason = "base_cell: the fine cell is always built at resolution 9 by the same function, and h3.cell_to_parent with no resolution, or None, returns the parent one resolution coarser, which is resolution 8, the same cell."
+
+[[survivors]]
+module = "core/src/eii_core/grid.py"
+mutation = "--- src/eii_core/grid.py\n+++ src/eii_core/grid.py\n@@ -4,6 +4,6 @@\n     if h3.get_resolution(text) != 8:\n         raise ValueError(\"resolution-8 cell required\")\n     children = tuple(\n-        sorted(h3.str_to_int(item) for item in h3.cell_to_children(text, 9))\n+        sorted(h3.str_to_int(item) for item in h3.cell_to_children(text, None))\n     )\n     return children"
+reason = "the caller has already refused any cell that is not resolution 8, and h3.cell_to_children with no resolution, or None, returns the children one resolution finer, which is resolution 9, the same cells."
+
+[[survivors]]
+module = "core/src/eii_core/grid.py"
+mutation = "--- src/eii_core/grid.py\n+++ src/eii_core/grid.py\n@@ -4,6 +4,6 @@\n     if h3.get_resolution(text) != 8:\n         raise ValueError(\"resolution-8 cell required\")\n     children = tuple(\n-        sorted(h3.str_to_int(item) for item in h3.cell_to_children(text, 9))\n+        sorted(h3.str_to_int(item) for item in h3.cell_to_children(text, ))\n     )\n     return children"
+reason = "the caller has already refused any cell that is not resolution 8, and h3.cell_to_children with no resolution, or None, returns the children one resolution finer, which is resolution 9, the same cells."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,7 +1,7 @@\n def canonical_ring(points: Sequence[tuple[object, object]]) -> Ring:\n     \"\"\"Return the canonical ring. See the module note for the spike rule.\"\"\"\n     ring = [exact_point(lat, lon) for lat, lon in points]\n-    while len(ring) > 1 and ring[-1] == ring[0]:\n+    while len(ring) >= 1 and ring[-1] == ring[0]:\n         ring.pop()\n     if len(ring) < 3:\n         raise ValueError(\"A polygon requires three vertices\")"
+reason = "the closing-vertex loop: an extra pop (>= 1) or a missing one (> 2) can differ only once fewer than three vertices remain, and the ring is then refused with the same three-vertex error in both programs."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,7 +1,7 @@\n def canonical_ring(points: Sequence[tuple[object, object]]) -> Ring:\n     \"\"\"Return the canonical ring. See the module note for the spike rule.\"\"\"\n     ring = [exact_point(lat, lon) for lat, lon in points]\n-    while len(ring) > 1 and ring[-1] == ring[0]:\n+    while len(ring) > 2 and ring[-1] == ring[0]:\n         ring.pop()\n     if len(ring) < 3:\n         raise ValueError(\"A polygon requires three vertices\")"
+reason = "the closing-vertex loop: an extra pop (>= 1) or a missing one (> 2) can differ only once fewer than three vertices remain, and the ring is then refused with the same three-vertex error in both programs."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -8,7 +8,7 @@\n     area = _shoelace(ring)\n     if area == 0:\n         raise ValueError(\"A polygon requires nonzero area\")\n-    if area < 0:\n+    if area <= 0:\n         ring = ring[:1] + list(reversed(ring[1:]))\n     start = min(range(len(ring)), key=lambda index: ring[index])\n     rotated = ring[start:] + ring[:start]"
+reason = "a zero area has already raised its own refusal above, so <= 0 and < 0 select the same rings."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -24,7 +24,7 @@\n         ):\n             return False\n     for left in range(count):\n-        for right in range(left + 1, count):\n+        for right in range(left + 2, count):\n             if _cycle_adjacent(left, right, count):\n                 continue\n             if _edges_share_point("
+reason = "the skipped index right = left + 1 is the adjacent edge, which the loop body skips with continue through the adjacent-edge check, so no comparison is lost."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -5,4 +5,4 @@\n         f\"{lat.numerator}/{lat.denominator},{lon.numerator}/{lon.denominator}\"\n         for lat, lon in ring\n     )\n-    return hashlib.sha256(body.encode(\"utf-8\")).hexdigest()\n+    return hashlib.sha256(body.encode(\"UTF-8\")).hexdigest()"
+reason = "canonical hash: the codec lookup lower-cases an encoding name before it searches, so \"UTF-8\" and \"utf-8\" name the one UTF-8 codec under every locale and UTF-8 mode; the same bytes result."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -8,7 +8,7 @@\n     boundary of the union is inside.\n     \"\"\"\n     closed = _closed(_as_ring(ring))\n-    unique = closed[:-1]\n+    unique = closed[:+1]\n     for vertex in unique:\n         if not point_in_land(vertex, land):\n             return False"
+reason = "polygon_inside_land: every vertex is an end of an edge that _segment_inside tests; a vertex outside the closed land has a neighbourhood outside it, so the piece of that edge after its last mark lies outside and its sampled midpoint fails; the vertex loop over fewer vertices returns the same result."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -8,7 +8,7 @@\n     boundary of the union is inside.\n     \"\"\"\n     closed = _closed(_as_ring(ring))\n-    unique = closed[:-1]\n+    unique = closed[:-2]\n     for vertex in unique:\n         if not point_in_land(vertex, land):\n             return False"
+reason = "polygon_inside_land: every vertex is an end of an edge that _segment_inside tests; a vertex outside the closed land has a neighbourhood outside it, so the piece of that edge after its last mark lies outside and its sampled midpoint fails; the vertex loop over fewer vertices returns the same result."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -7,8 +7,7 @@\n     \"\"\"\n     if (\n         len(text) < 2\n-        or len(text) % 2 != 0\n-        or any(character in \"abcdef\" for character in text)\n+        or len(text) % 2 != 0 and any(character in \"abcdef\" for character in text)\n         or any(character not in \"0123456789ABCDEF\" for character in text)\n     ):\n         raise GeometryTextError(GEOMETRY_REFUSED)"
+reason = "the hex gate: a string this weakened gate lets through (odd length, length 2, or lower-case letters) is still refused by bytes.fromhex or by the geometry parser with the same GEOMETRY_REFUSED error, and one it newly refuses (length 2) is a blob too short for the parser, refused with the same error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -6,8 +6,7 @@\n     latitude. The first ring is the outer ring; later rings are holes.\n     \"\"\"\n     if (\n-        len(text) < 2\n-        or len(text) % 2 != 0\n+        len(text) < 2 and len(text) % 2 != 0\n         or any(character in \"abcdef\" for character in text)\n         or any(character not in \"0123456789ABCDEF\" for character in text)\n     ):"
+reason = "the hex gate: a string this weakened gate lets through (odd length, length 2, or lower-case letters) is still refused by bytes.fromhex or by the geometry parser with the same GEOMETRY_REFUSED error, and one it newly refuses (length 2) is a blob too short for the parser, refused with the same error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -6,7 +6,7 @@\n     latitude. The first ring is the outer ring; later rings are holes.\n     \"\"\"\n     if (\n-        len(text) < 2\n+        len(text) <= 2\n         or len(text) % 2 != 0\n         or any(character in \"abcdef\" for character in text)\n         or any(character not in \"0123456789ABCDEF\" for character in text)"
+reason = "the hex gate: a string this weakened gate lets through (odd length, length 2, or lower-case letters) is still refused by bytes.fromhex or by the geometry parser with the same GEOMETRY_REFUSED error, and one it newly refuses (length 2) is a blob too short for the parser, refused with the same error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -6,7 +6,7 @@\n     latitude. The first ring is the outer ring; later rings are holes.\n     \"\"\"\n     if (\n-        len(text) < 2\n+        len(text) < 3\n         or len(text) % 2 != 0\n         or any(character in \"abcdef\" for character in text)\n         or any(character not in \"0123456789ABCDEF\" for character in text)"
+reason = "the hex gate: a string this weakened gate lets through (odd length, length 2, or lower-case letters) is still refused by bytes.fromhex or by the geometry parser with the same GEOMETRY_REFUSED error, and one it newly refuses (length 2) is a blob too short for the parser, refused with the same error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -8,7 +8,7 @@\n     if (\n         len(text) < 2\n         or len(text) % 2 != 0\n-        or any(character in \"abcdef\" for character in text)\n+        or any(character in \"XXabcdefXX\" for character in text)\n         or any(character not in \"0123456789ABCDEF\" for character in text)\n     ):\n         raise GeometryTextError(GEOMETRY_REFUSED)"
+reason = "the hex gate: the added letter X is never a hex digit, so a string it newly refuses is also refused by bytes.fromhex with the same GEOMETRY_REFUSED error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -9,7 +9,7 @@\n         len(text) < 2\n         or len(text) % 2 != 0\n         or any(character in \"abcdef\" for character in text)\n-        or any(character not in \"0123456789ABCDEF\" for character in text)\n+        or any(character not in \"XX0123456789ABCDEFXX\" for character in text)\n     ):\n         raise GeometryTextError(GEOMETRY_REFUSED)\n     try:"
+reason = "the hex gate: a string with the letter X now passes the gate, and bytes.fromhex then refuses it with the same GEOMETRY_REFUSED error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -15,7 +15,7 @@\n     try:\n         blob = bytes.fromhex(text)\n     except ValueError:\n-        raise GeometryTextError(GEOMETRY_REFUSED) from None\n+        raise GeometryTextError(None) from None\n     polygons, offset = _parse_value(blob, 0, allow_multi=True)\n     if offset != len(blob):\n         raise GeometryTextError(GEOMETRY_REFUSED)"
+reason = "the unmutated gate admits only an even-length string of the characters 0-9 and A-F, on which bytes.fromhex never raises, so this except branch is unreachable."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,6 +1,6 @@\n def _shoelace(ring: Sequence[Point]) -> Fraction:\n     total = Fraction(0)\n     wrapped = (*ring[1:], ring[0])\n-    for start, end in zip(ring, wrapped, strict=False):\n+    for start, end in zip(ring, wrapped, strict=None):\n         total += start[_LON] * end[_LAT] - end[_LON] * start[_LAT]\n     return total"
+reason = "the ring is zipped with its own rotation, which has the same length, so strict=True, strict=False, strict=None and no strict argument pair the same items and never raise."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,6 +1,6 @@\n def _shoelace(ring: Sequence[Point]) -> Fraction:\n     total = Fraction(0)\n     wrapped = (*ring[1:], ring[0])\n-    for start, end in zip(ring, wrapped, strict=False):\n+    for start, end in zip(ring, wrapped, ):\n         total += start[_LON] * end[_LAT] - end[_LON] * start[_LAT]\n     return total"
+reason = "the ring is zipped with its own rotation, which has the same length, so strict=True, strict=False, strict=None and no strict argument pair the same items and never raise."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,6 +1,6 @@\n def _shoelace(ring: Sequence[Point]) -> Fraction:\n     total = Fraction(0)\n     wrapped = (*ring[1:], ring[0])\n-    for start, end in zip(ring, wrapped, strict=False):\n+    for start, end in zip(ring, wrapped, strict=True):\n         total += start[_LON] * end[_LAT] - end[_LON] * start[_LAT]\n     return total"
+reason = "the ring is zipped with its own rotation, which has the same length, so strict=True, strict=False, strict=None and no strict argument pair the same items and never raise."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,4 +1,4 @@\n def _as_point(point: Point) -> Point:\n-    if type(point[0]) is Fraction and type(point[1]) is Fraction:\n+    if type(None) is Fraction and type(point[1]) is Fraction:\n         return point\n     return exact_point(point[0], point[1])"
+reason = "_as_point: type(None) is never Fraction, so the early return is skipped and the general path converts both coordinates to the same Fraction values the early return would have returned."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,4 +1,4 @@\n def _as_point(point: Point) -> Point:\n-    if type(point[0]) is Fraction and type(point[1]) is Fraction:\n+    if type(point[0]) is Fraction and type(None) is Fraction:\n         return point\n     return exact_point(point[0], point[1])"
+reason = "_as_point: type(None) is never Fraction, so the early return is skipped and the general path converts both coordinates to the same Fraction values the early return would have returned."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -1,6 +1,6 @@\n def _adjacent_overlap(start: Point, end: Point, far: Point) -> bool:\n     \"\"\"True when adjacent edges share more than their common vertex.\"\"\"\n-    if start == end or end == far:\n+    if start == end and end == far:\n         return True\n     if _on_segment(far, start, end):\n         return True"
+reason = "_adjacent_overlap: when start == end or end == far, the shared point is an end of the other segment, and _on_segment counts an end as on the segment, so the later checks return True as before."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -11,7 +11,7 @@\n     side_right = _orient(left, right, far)\n     side_near = _orient(near, far, left)\n     side_far = _orient(near, far, right)\n-    if side_left == 0 or side_right == 0 or side_near == 0 or side_far == 0:\n+    if side_left == 0 or side_right == 0 or side_near == 0 and side_far == 0:\n         return False\n     if (side_left > 0) == (side_right > 0):\n         return False"
+reason = "_edges_share_point: a zero side that the weakened test no longer catches has already passed the on-segment checks without a hit, so its straddle test below returns False, the result of the original."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -11,7 +11,7 @@\n     side_right = _orient(left, right, far)\n     side_near = _orient(near, far, left)\n     side_far = _orient(near, far, right)\n-    if side_left == 0 or side_right == 0 or side_near == 0 or side_far == 0:\n+    if side_left == 0 or side_right == 0 and side_near == 0 or side_far == 0:\n         return False\n     if (side_left > 0) == (side_right > 0):\n         return False"
+reason = "_edges_share_point: a zero side that the weakened test no longer catches has already passed the on-segment checks without a hit, so its straddle test below returns False, the result of the original."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -11,7 +11,7 @@\n     side_right = _orient(left, right, far)\n     side_near = _orient(near, far, left)\n     side_far = _orient(near, far, right)\n-    if side_left == 0 or side_right == 0 or side_near == 0 or side_far == 0:\n+    if side_left == 0 and side_right == 0 or side_near == 0 or side_far == 0:\n         return False\n     if (side_left > 0) == (side_right > 0):\n         return False"
+reason = "_edges_share_point: a zero side that the weakened test no longer catches has already passed the on-segment checks without a hit, so its straddle test below returns False, the result of the original."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -13,6 +13,6 @@\n     side_far = _orient(near, far, right)\n     if side_left == 0 or side_right == 0 or side_near == 0 or side_far == 0:\n         return False\n-    if (side_left > 0) == (side_right > 0):\n+    if (side_left >= 0) == (side_right > 0):\n         return False\n     return (side_near > 0) != (side_far > 0)"
+reason = "_edges_share_point: every case with a zero side has already returned at the zero test above, so on the remaining nonzero sides >= 0 and > 0 agree."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -13,6 +13,6 @@\n     side_far = _orient(near, far, right)\n     if side_left == 0 or side_right == 0 or side_near == 0 or side_far == 0:\n         return False\n-    if (side_left > 0) == (side_right > 0):\n+    if (side_left > 0) == (side_right >= 0):\n         return False\n     return (side_near > 0) != (side_far > 0)"
+reason = "_edges_share_point: every case with a zero side has already returned at the zero test above, so on the remaining nonzero sides >= 0 and > 0 agree."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -15,4 +15,4 @@\n         return False\n     if (side_left > 0) == (side_right > 0):\n         return False\n-    return (side_near > 0) != (side_far > 0)\n+    return (side_near >= 0) != (side_far > 0)"
+reason = "_edges_share_point: every case with a zero side has already returned at the zero test above, so on the remaining nonzero sides >= 0 and > 0 agree."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -15,4 +15,4 @@\n         return False\n     if (side_left > 0) == (side_right > 0):\n         return False\n-    return (side_near > 0) != (side_far > 0)\n+    return (side_near > 0) != (side_far >= 0)"
+reason = "_edges_share_point: every case with a zero side has already returned at the zero test above, so on the remaining nonzero sides >= 0 and > 0 agree."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -9,6 +9,6 @@\n             latitude - start[_LAT]\n         ) * (end[_LON] - start[_LON])\n         denominator = end[_LAT] - start[_LAT]\n-        if numerator == 0 or (numerator > 0) == (denominator > 0):\n+        if numerator == 0 or (numerator >= 0) == (denominator > 0):\n             inside = not inside\n     return inside"
+reason = "the ray count: a zero numerator has already been counted by the first clause."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -9,6 +9,6 @@\n             latitude - start[_LAT]\n         ) * (end[_LON] - start[_LON])\n         denominator = end[_LAT] - start[_LAT]\n-        if numerator == 0 or (numerator > 0) == (denominator > 0):\n+        if numerator == 0 or (numerator > 0) == (denominator >= 0):\n             inside = not inside\n     return inside"
+reason = "the ray count: a zero denominator is a horizontal edge, already skipped before this test."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -5,6 +5,6 @@\n     dy = end[_LAT] - start[_LAT]\n     if dx == 0 and dy == 0:\n         return None\n-    if abs(dx) >= abs(dy):\n+    if abs(dx) > abs(dy):\n         return (vertex[_LON] - start[_LON]) / dx\n     return (vertex[_LAT] - start[_LAT]) / dy"
+reason = "_vertex_t: when the two components are equal in size, the parameter computed from either one is the same for a point on the segment."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -7,7 +7,7 @@\n         if tee is not None:\n             marks.append(tee)\n         for vertex in (edge_start, edge_end):\n-            projected = _vertex_t(start, end, vertex)\n+            projected = None\n             if projected is not None:\n                 marks.append(projected)\n     ordered = sorted(set(marks))"
+reason = "_segment_inside: a land vertex on the segment where the inside state changes is also met by a non-collinear land edge, whose crossing parameter _segment_t adds as a mark, so the sampled sub-intervals change sides at the same marks."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -13,7 +13,7 @@\n     ordered = sorted(set(marks))\n     for left, right in itertools.pairwise(ordered):\n         if left == right:\n-            continue\n+            break\n         if not point_in_land(_lerp(start, end, (left + right) / 2), land):\n             return False\n     return True"
+reason = "_segment_inside: ordered is sorted(set(marks)), so no two neighbours are equal and the branch is unreachable."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -6,7 +6,7 @@\n             for start, end in itertools.pairwise(ring):\n                 if start == end:\n                     continue\n-                counts[(start, end)] = counts.get((start, end), 0) + 1\n+                counts[(start, end)] = counts.get((start, end), 1) + 1\n     kept: list[tuple[Point, Point]] = []\n     for edge, count in counts.items():\n         if count > counts.get((edge[1], edge[0]), 0):"
+reason = "boundary edge counts: every count of an edge and of its reverse is shifted or doubled alike, and the counts are only compared with each other (count > reverse) or with zero, so the same edges are kept."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -6,7 +6,7 @@\n             for start, end in itertools.pairwise(ring):\n                 if start == end:\n                     continue\n-                counts[(start, end)] = counts.get((start, end), 0) + 1\n+                counts[(start, end)] = counts.get((start, end), 0) + 2\n     kept: list[tuple[Point, Point]] = []\n     for edge, count in counts.items():\n         if count > counts.get((edge[1], edge[0]), 0):"
+reason = "boundary edge counts: every count of an edge and of its reverse is shifted or doubled alike, and the counts are only compared with each other (count > reverse) or with zero, so the same edges are kept."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -15,6 +15,6 @@\n         dot = land_lat * edge_lat + land_lon * edge_lon\n         if dot == 0:\n             continue\n-        interior_on_land = (dot > 0) == ccw\n+        interior_on_land = (dot >= 0) == ccw\n         return not interior_on_land\n     return False"
+reason = "_complement_inside: dot == 0 has already continued, so >= 0 and > 0 select the same edges."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -3,7 +3,7 @@\n ) -> tuple[tuple[Polygon, ...], int]:\n     if offset >= len(blob) or blob[offset] != 1:\n         raise GeometryTextError(GEOMETRY_REFUSED)\n-    if offset + 5 > len(blob):\n+    if offset + 6 > len(blob):\n         raise GeometryTextError(GEOMETRY_REFUSED)\n     type_code = struct.unpack_from(\"<I\", blob, offset + 1)[0]\n     cursor = offset + 5"
+reason = "the multipolygon header check: a blob that the wider check refuses is too short for the polygon body that follows, which the parser refuses with the same GEOMETRY_REFUSED error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -3,7 +3,7 @@\n ) -> tuple[tuple[Polygon, ...], int]:\n     if offset >= len(blob) or blob[offset] != 1:\n         raise GeometryTextError(GEOMETRY_REFUSED)\n-    if offset + 5 > len(blob):\n+    if offset + 5 >= len(blob):\n         raise GeometryTextError(GEOMETRY_REFUSED)\n     type_code = struct.unpack_from(\"<I\", blob, offset + 1)[0]\n     cursor = offset + 5"
+reason = "the multipolygon header check: a blob that the wider check refuses is too short for the polygon body that follows, which the parser refuses with the same GEOMETRY_REFUSED error."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -5,7 +5,7 @@\n         raise GeometryTextError(GEOMETRY_REFUSED)\n     if offset + 5 > len(blob):\n         raise GeometryTextError(GEOMETRY_REFUSED)\n-    type_code = struct.unpack_from(\"<I\", blob, offset + 1)[0]\n+    type_code = struct.unpack_from(\"<i\", blob, offset + 1)[0]\n     cursor = offset + 5\n     if type_code == 3:\n         polygon, cursor = _parse_polygon_body(blob, cursor)"
+reason = "the type code: 3 and 6 read the same signed or unsigned, and any other code is refused with the same error either way."
+
+[[survivors]]
+module = "core/src/eii_core/shapes.py"
+mutation = "--- src/eii_core/shapes.py\n+++ src/eii_core/shapes.py\n@@ -2,6 +2,6 @@\n     count, cursor = _u32(blob, offset)\n     polygons: list[Polygon] = []\n     for _ in range(count):\n-        parsed, cursor = _parse_value(blob, cursor, allow_multi=False)\n+        parsed, cursor = _parse_value(blob, cursor, allow_multi=None)\n         polygons.extend(parsed)\n     return tuple(polygons), cursor"
+reason = "None is false, the same as False, for the only use of allow_multi, a truth test."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -1,7 +1,7 @@\n def parse_area_id(area_id: str, release_id: str) -> dict[str, object]:\n     \"\"\"Return a request dict. Another release and a malformed id are refused.\"\"\"\n     pieces = area_id.split(\"/\")\n-    if len(pieces) < 3 or pieces[0] != \"ma1\":\n+    if len(pieces) <= 3 or pieces[0] != \"ma1\":\n         raise AreaIdError(INVALID_ARGUMENT)\n     prefix = pieces[1]\n     if _HEX.fullmatch(prefix) is None or prefix != release_id[:_PREFIX]:"
+reason = "decode_area: the identifier has exactly the fixed number of parts or it fails the later checks with the same refusal, so <= 3, < 4 and < 3 refuse the same identifiers."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -1,7 +1,7 @@\n def parse_area_id(area_id: str, release_id: str) -> dict[str, object]:\n     \"\"\"Return a request dict. Another release and a malformed id are refused.\"\"\"\n     pieces = area_id.split(\"/\")\n-    if len(pieces) < 3 or pieces[0] != \"ma1\":\n+    if len(pieces) < 4 or pieces[0] != \"ma1\":\n         raise AreaIdError(INVALID_ARGUMENT)\n     prefix = pieces[1]\n     if _HEX.fullmatch(prefix) is None or prefix != release_id[:_PREFIX]:"
+reason = "decode_area: the identifier has exactly the fixed number of parts or it fails the later checks with the same refusal, so <= 3, < 4 and < 3 refuse the same identifiers."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -1,6 +1,6 @@\n def format_six(value: Decimal) -> str:\n     \"\"\"Render a six-place decimal with a sign only when negative.\"\"\"\n-    text = format(value.copy_abs(), \"f\")\n+    text = format(value.copy_abs(), \"F\")\n     whole, _, fraction = text.partition(\".\")\n     fraction = (fraction + \"000000\")[:6]\n     sign = \"-\" if value < 0 else \"\""
+reason = "Decimal formatting: format(Decimal(x), \"F\") equals format(Decimal(x), \"f\") for every finite value, Infinity and NaN (checked on the pinned interpreter: 'Infinity', 'NaN', '-Infinity' unchanged), so the same text is written."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -1,3 +1,3 @@\n def canonical_json(value: object) -> bytes:\n     \"\"\"Sorted keys, fixed separators, UTF-8. Decimals are written as numbers.\"\"\"\n-    return _dump(value).encode(\"utf-8\")\n+    return _dump(value).encode(\"UTF-8\")"
+reason = "canonical_json: the codec lookup lower-cases an encoding name before it searches, so \"UTF-8\" and \"utf-8\" name the one UTF-8 codec under every locale and UTF-8 mode; the same bytes result."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -1,6 +1,6 @@\n def _dump(value: object) -> str:\n     if type(value) is Decimal:\n-        return format(value, \"f\")\n+        return format(value, \"F\")\n     if type(value) is str:\n         return json.dumps(value, ensure_ascii=False)\n     if type(value) is int and not isinstance(value, bool):"
+reason = "Decimal formatting: format(Decimal(x), \"F\") equals format(Decimal(x), \"f\") for every finite value, Infinity and NaN (checked on the pinned interpreter: 'Infinity', 'NaN', '-Infinity' unchanged), so the same text is written."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -2,7 +2,7 @@\n     if type(value) is Decimal:\n         return format(value, \"f\")\n     if type(value) is str:\n-        return json.dumps(value, ensure_ascii=False)\n+        return json.dumps(value, ensure_ascii=None)\n     if type(value) is int and not isinstance(value, bool):\n         return str(value)\n     if value is None:"
+reason = "json.dumps reads ensure_ascii only by its truth value, in the compiled and in the pure Python encoder; None and False are both false, so the same encoder that keeps non-ASCII text is chosen."
+
+[[survivors]]
+module = "product/src/eii_product/tools/areas.py"
+mutation = "--- src/eii_product/tools/areas.py\n+++ src/eii_product/tools/areas.py\n@@ -13,7 +13,7 @@\n         return \"[\" + \",\".join(_dump(item) for item in value) + \"]\"\n     if isinstance(value, Mapping):\n         parts = [\n-            json.dumps(str(key), ensure_ascii=False) + \":\" + _dump(item)\n+            json.dumps(str(key), ensure_ascii=None) + \":\" + _dump(item)\n             for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))\n         ]\n         return \"{\" + \",\".join(parts) + \"}\""
+reason = "json.dumps reads ensure_ascii only by its truth value, in the compiled and in the pure Python encoder; None and False are both false, so the same encoder that keeps non-ASCII text is chosen."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -14,7 +14,7 @@\n     outline_body = _ring_outline(ring)\n     return _ok(\n         context,\n-        \"polygon\",\n+        None,\n         None,\n         None,\n         parsed.shape_id,"
+reason = "_shape_area: with a shape id, build_area_id ignores the mode and _record writes polygon itself, so the mode argument is unread."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -14,7 +14,7 @@\n     outline_body = _ring_outline(ring)\n     return _ok(\n         context,\n-        \"polygon\",\n+        \"XXpolygonXX\",\n         None,\n         None,\n         parsed.shape_id,"
+reason = "_shape_area: with a shape id, build_area_id ignores the mode and _record writes polygon itself, so the mode argument is unread."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -14,7 +14,7 @@\n     outline_body = _ring_outline(ring)\n     return _ok(\n         context,\n-        \"polygon\",\n+        \"POLYGON\",\n         None,\n         None,\n         parsed.shape_id,"
+reason = "_shape_area: with a shape id, build_area_id ignores the mode and _record writes polygon itself, so the mode argument is unread."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -25,7 +25,7 @@\n             None,\n             outline_body,\n             None,\n-            False,\n+            None,\n         )\n     selected, outline_body = _with_cell(\n         parsed, latitude, longitude, anchor, frame, context"
+reason = "_shape_area: with no anchor, selected is None and so cells is None, and the report flag is not read on that path."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -25,7 +25,7 @@\n             None,\n             outline_body,\n             None,\n-            False,\n+            True,\n         )\n     selected, outline_body = _with_cell(\n         parsed, latitude, longitude, anchor, frame, context"
+reason = "_shape_area: with no anchor, selected is None and so cells is None, and the report flag is not read on that path."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -1,4 +1,4 @@\n def _fetch(\n     store: object, inventory: Inventory, name: str, params: Mapping[str, object]\n ) -> QueryResult:\n-    return cast(_Fetcher, store).fetch(inventory.lookup(name), params)\n+    return cast(None, store).fetch(inventory.lookup(name), params)"
+reason = "_fetch: typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -12,7 +12,7 @@\n ) -> MakeAreaResult:\n     area_id = build_area_id(\n         release_id=context.release_id,\n-        mode=None if shape_id is not None else mode,\n+        mode=None if (shape_id is not None) and False else mode,\n         cutoff=None if shape_id is not None else cutoff,\n         cell=anchor,\n         latitude=latitude,"
+reason = "with a shape id the mode and cutoff arguments are not used by the area build, so passing them through changes nothing."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -13,7 +13,7 @@\n     area_id = build_area_id(\n         release_id=context.release_id,\n         mode=None if shape_id is not None else mode,\n-        cutoff=None if shape_id is not None else cutoff,\n+        cutoff=None if (shape_id is not None) and False else cutoff,\n         cell=anchor,\n         latitude=latitude,\n         longitude=longitude,"
+reason = "with a shape id the mode and cutoff arguments are not used by the area build, so passing them through changes nothing."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -16,7 +16,7 @@\n         fives += 1\n     if denominator != 1:\n         raise ArgumentError(INVALID_ARGUMENT)\n-    if twos > fives:\n+    if twos >= fives:\n         numerator *= 5 ** (twos - fives)\n         places = twos\n     else:"
+reason = "equal counts multiply by a zero power, so the same value results."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -5,7 +5,7 @@\n     day_keys: frozenset[str],\n ) -> PinRequest:\n     if (\n-        not set(request) <= _PIN_KEYS\n+        not set(request) < _PIN_KEYS\n         or \"mode\" not in request\n         or \"cutoff\" not in request\n     ):"
+reason = "the request equal to the full key set is refused later in both programs, because a point key and a place key, or a situation and a clock, cannot both be present."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -1,7 +1,7 @@\n def _cutoff(mode: str, value: object, playbook_key: str | None) -> int:\n     if type(value) is not int or isinstance(value, bool):\n         raise ArgumentError(INVALID_ARGUMENT)\n-    if mode == \"drive\" and value > DRIVE_LIMIT_MINUTES:\n+    if mode == \"XXdriveXX\" and value > DRIVE_LIMIT_MINUTES:\n         raise ArgumentError(INVALID_ARGUMENT)\n     if mode == \"distance\" and value in DISTANCE_M:\n         return value"
+reason = "a cutoff past the drive limit is also absent from the allowed cutoff sets, so it is refused with the same error."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -1,7 +1,7 @@\n def _cutoff(mode: str, value: object, playbook_key: str | None) -> int:\n     if type(value) is not int or isinstance(value, bool):\n         raise ArgumentError(INVALID_ARGUMENT)\n-    if mode == \"drive\" and value > DRIVE_LIMIT_MINUTES:\n+    if mode == \"DRIVE\" and value > DRIVE_LIMIT_MINUTES:\n         raise ArgumentError(INVALID_ARGUMENT)\n     if mode == \"distance\" and value in DISTANCE_M:\n         return value"
+reason = "a cutoff past the drive limit is also absent from the allowed cutoff sets, so it is refused with the same error."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -1,5 +1,5 @@\n def _coordinate(value: object) -> Decimal:\n-    if type(value) is bool or value is None:\n+    if type(value) is bool and value is None:\n         raise ArgumentError(INVALID_ARGUMENT)\n     if type(value) is float:\n         if not math.isfinite(value):"
+reason = "a bool is not type int and still reaches the final raise with the same error; None still raises."
+
+[[survivors]]
+module = "product/src/eii_product/tools/make_area.py"
+mutation = "--- src/eii_product/tools/make_area.py\n+++ src/eii_product/tools/make_area.py\n@@ -1,5 +1,5 @@\n def _coordinate(value: object) -> Decimal:\n-    if type(value) is bool or value is None:\n+    if type(None) is bool or value is None:\n         raise ArgumentError(INVALID_ARGUMENT)\n     if type(value) is float:\n         if not math.isfinite(value):"
+reason = "a bool is not type int and still reaches the final raise with the same error; None still raises."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -16,7 +16,7 @@\n         \"polygons\": True,\n         \"costing_options\": {costing: {\"speed_types\": []}},\n     }\n-    answer = None\n+    answer = \"\"\n     try:\n         actor = valhalla.Actor(str(tile_folder / \"config.json\"))\n         answer = actor.isochrone(request)"
+reason = "accepted_ring refuses the empty string with the same routing refusal it gives None."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -21,7 +21,7 @@\n         actor = valhalla.Actor(str(tile_folder / \"config.json\"))\n         answer = actor.isochrone(request)\n     except (OSError, RuntimeError, ValueError, TypeError, KeyError):\n-        answer = None\n+        answer = \"\"\n     if answer is None:\n         raise RoutingTilesUnavailable(ROUTING_TILES_UNAVAILABLE)\n     return answer"
+reason = "accepted_ring refuses the empty string with the same routing refusal it gives None."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,6 +1,6 @@\n def _coordinate_pairs(value: object) -> list[tuple[object, object]]:\n     if type(value) is dict:\n-        return _pairs_from_engine(cast(dict[str, object], value))\n+        return _pairs_from_engine(cast(None, value))\n     if type(value) is not list and type(value) is not tuple:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n     return ["
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -5,5 +5,5 @@\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n     return [\n         _stored_pair(position)\n-        for position in cast(list[object] | tuple[object, ...], value)\n+        for position in cast(None, value)\n     ]"
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -20,7 +20,7 @@\n     for position in ring:\n         if type(position) is not list:\n             raise TypeError(ROUTING_TILES_UNAVAILABLE)\n-        row = cast(list[object], position)\n+        row = cast(None, position)\n         if len(row) != 2:\n             raise ValueError(ROUTING_TILES_UNAVAILABLE)\n         longitude, latitude = row[0], row[1]"
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,7 +1,7 @@\n def _stored_pair(position: object) -> tuple[object, object]:\n     if type(position) is not list and type(position) is not tuple:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n-    row = cast(list[object] | tuple[object, ...], position)\n+    row = cast(None, position)\n     if len(row) != 2:\n         raise ValueError(ROUTING_TILES_UNAVAILABLE)\n     latitude, longitude = row[0], row[1]"
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,5 +1,5 @@\n def _engine_number(value: object) -> None:\n-    if type(value) is bool or (type(value) is not int and type(value) is not float):\n+    if type(None) is bool or (type(value) is not int and type(value) is not float):\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n     if type(value) is float and not math.isfinite(value):\n         raise ValueError(ROUTING_TILES_UNAVAILABLE)"
+reason = "_engine_number: a bool still fails the int and float type test with the same TypeError, and an int or float still passes."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,5 +1,5 @@\n def _stored_number(value: object) -> None:\n-    if type(value) is bool:\n+    if type(None) is bool:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n     if type(value) is int:\n         return"
+reason = "_stored_number: a bool falls through to the same final TypeError."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,4 +1,4 @@\n def _as_list(value: object) -> list[object]:\n     if type(value) is not list:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n-    return cast(list[object], value)\n+    return cast(None, value)"
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
+
+[[survivors]]
+module = "product/src/eii_product/tools/routing.py"
+mutation = "--- src/eii_product/tools/routing.py\n+++ src/eii_product/tools/routing.py\n@@ -1,4 +1,4 @@\n def _as_dict(value: object) -> dict[str, object]:\n     if type(value) is not dict:\n         raise TypeError(ROUTING_TILES_UNAVAILABLE)\n-    return cast(dict[str, object], value)\n+    return cast(None, value)"
+reason = "typing.cast returns its second argument unchanged at run time and ignores the type argument, so the same object is used."
