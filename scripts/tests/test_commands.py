@@ -20,7 +20,6 @@ PLACEHOLDER_DETAIL = {
     "down": "not_built (not built yet)",
     "build-world": "not_built (not built yet)",
     "build-release": "not_built (not built yet)",
-    "load-release": "not_built (built by task S3-T02)",
     "freeze": "not_built (built by task S11-T01 and S11-T06)",
 }
 UP_DETAIL = "not_built (not built yet)"
@@ -226,7 +225,7 @@ class Commands(unittest.TestCase):
             (("down",), 1, "down"),
             (("build-world",), 1, "build-world"),
             (("build-release",), 1, "build-release"),
-            (("load-release",), 1, "load-release"),
+            (("load-release",), 4, "load-release"),
             (("freeze",), 1, "freeze"),
         )
         for argv, expect, command in cases:
@@ -245,6 +244,8 @@ class Commands(unittest.TestCase):
                 self.assertTrue(stderr.startswith(f"FAIL {command}: "), stderr)
                 if command in PLACEHOLDER_DETAIL:
                     self.assertIn(PLACEHOLDER_DETAIL[command], stderr)
+                if command == "load-release":
+                    self.assertIn("release_missing", stderr)
                 if command in {"db-up", "db-down"}:
                     self.assertIn("EII_DATABASE_URL", stderr)
         with self.subTest(command="test"):
@@ -473,6 +474,85 @@ class Commands(unittest.TestCase):
                     "FAIL tools: uv: not found on PATH; install uv, then run "
                     f"./eii {word} again\n",
                 )
+
+
+class LoadAndFreeze(unittest.TestCase):
+    def test_unknown_flag_exits_2(self) -> None:
+        code, stdout, stderr = support.run_main(
+            ("load-release", "--bogus"),
+            {"PATH": ""},
+            ROOT,
+        )
+        self.assertEqual(code, 2, stderr)
+        self.assertEqual(stdout, "")
+        self.assertTrue(stderr.startswith("eii: usage error:"), stderr)
+
+    def test_host_off_loopback_never_connects(self) -> None:
+        opened: list[str] = []
+
+        def connect(**_kwargs: object) -> object:
+            opened.append("opened")
+            message = "connection was opened"
+            raise AssertionError(message)
+
+        import commands.load_release as load_release
+
+        secret = "invented-secret-token"
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = load_release.run(
+                {
+                    "EII_RELEASE_DIR": "data/releases/x",
+                    "EII_DATABASE_URL": (
+                        "postgresql://eii_owner:"
+                        + secret
+                        + "@"
+                        + "10.1.1.1:5432/invented"
+                    ),
+                },
+                [],
+                connect=connect,
+            )
+        self.assertEqual(code, 1)
+        self.assertEqual(opened, [])
+        self.assertIn("host_not_loopback", err.getvalue())
+        self.assertNotIn(secret, err.getvalue())
+
+    def test_freeze_public_only_is_refused(self) -> None:
+        import json
+
+        register = ROOT / "infra" / "export_register.jsonl"
+        before = register.read_bytes() if register.exists() else b""
+        folder = support.make_temp(self, "eii-freeze-")
+        (folder / "manifest.json").write_text(
+            json.dumps({"release_kind": "public_only", "release_id": "ab" * 32}),
+            encoding="utf-8",
+        )
+        code, stdout, stderr = support.run_main(
+            ("freeze",),
+            {"PATH": "", "EII_RELEASE_DIR": str(folder)},
+            ROOT,
+        )
+        self.assertEqual(code, 7, stderr)
+        self.assertEqual(stdout, "")
+        self.assertIn("freeze_refused_public_only", stderr)
+        after = register.read_bytes() if register.exists() else b""
+        self.assertEqual(after, before)
+        other = support.make_temp(self, "eii-freeze-other-")
+        (other / "manifest.json").write_text(
+            json.dumps({"release_kind": "protected_window"}),
+            encoding="utf-8",
+        )
+        code, _stdout, stderr = support.run_main(
+            ("freeze",),
+            {"PATH": "", "EII_RELEASE_DIR": str(other)},
+            ROOT,
+        )
+        self.assertEqual(code, 1, stderr)
+        self.assertIn(PLACEHOLDER_DETAIL["freeze"], stderr)
+        code, _stdout, stderr = support.run_main(("freeze",), {"PATH": ""}, ROOT)
+        self.assertEqual(code, 1, stderr)
+        self.assertIn(PLACEHOLDER_DETAIL["freeze"], stderr)
 
 
 def _meaning(code: int) -> str:
