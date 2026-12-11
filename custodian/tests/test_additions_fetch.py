@@ -88,7 +88,7 @@ def test_addition_rows_declare_columns_periods_and_splits() -> None:
     )
     assert property_row.columns == PROPERTY_COLUMNS
     assert property_row.period_first == "2025-08-24"
-    assert property_row.period_last == "2025-12-31"
+    assert property_row.period_last == "2026-11-26"
     assert property_row.row_count_min == 1685
     museum = next(entry for entry in found if entry.source_id == "visits_museum")
     assert museum.columns[-1] == ("number", "string")

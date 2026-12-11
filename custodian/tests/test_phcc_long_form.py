@@ -53,6 +53,15 @@ EST_CENSUS_BASE_FIXTURE_SHA256 = (
 LANDMARK_BASE_FIXTURE_SHA256 = (
     "d21370397c59e70245acc57eab921e8d3b246274ca5df229e976b5b1da23adf3"
 )
+PROP_RESI = "prop_resi_units/weekly-residential-units-sales-bulletin"
+PROP_RESI_BASE_FIXTURE_SHA256 = (
+    "52dc3d5a68db216d6220f1515e2f435b50d9e7e550472d14d6b5a3c1d7e3ccaf"
+)
+PROP_RESI_BASE_FIXTURE = "prop_resi_units_row_before_period_repin.yaml"
+PROP_RESI_PERIOD_LAST = "2026-11-26"
+PROP_RESI_APPROVED_ROW_SHA256 = (
+    "8af699c5b8c71993695c5a6cf1556ae5c6885807e3b5e14909f1055ea1e90426"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -177,6 +186,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "landmark_nabk_row_before_caveat_key.yaml",
             LANDMARK_BASE_FIXTURE_SHA256,
         ),
+        (
+            PROP_RESI,
+            "prop_resi_units_row_before_period_repin.yaml",
+            PROP_RESI_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -216,7 +230,59 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
                 f"{LANDMARK}: approved caveat_keys differs"
             )
             row = {**row, "caveat_keys": before["caveat_keys"]}
+        elif row["key"] == PROP_RESI:
+            row = _restore_prop_resi(row, before)
         assert row == before
+
+
+def _restore_prop_resi(
+    row: dict[str, object], before: dict[str, object]
+) -> dict[str, object]:
+    """Check the whole approved row, then give back its base period and note."""
+    assert set(row) == set(before)
+    assert row["period_last"] == PROP_RESI_PERIOD_LAST, (
+        f"{PROP_RESI}: approved period_last differs"
+    )
+    assert str(row["basis_note"]).startswith(str(before["basis_note"])), (
+        f"{PROP_RESI}: approved basis_note differs"
+    )
+    assert digest(row) == PROP_RESI_APPROVED_ROW_SHA256, (
+        f"{PROP_RESI}: approved row sha256 differs"
+    )
+    return {
+        **row,
+        "period_last": before["period_last"],
+        "basis_note": before["basis_note"],
+    }
+
+
+def _prop_resi_rows() -> tuple[dict[str, object], dict[str, object]]:
+    current = yaml.safe_load(
+        (Path(__file__).parents[1] / "publicdata" / "sources.yaml").read_bytes()
+    )["sources"]
+    row = next(item for item in current if item["key"] == PROP_RESI)
+    fixture = Path(__file__).parent / "fixtures" / PROP_RESI_BASE_FIXTURE
+    return row, yaml.safe_load(fixture.read_bytes())[0]
+
+
+def test_n1_prop_resi_approved_row_restores_to_base() -> None:
+    row, before = _prop_resi_rows()
+    assert _restore_prop_resi(row, before) == before
+
+
+@pytest.mark.parametrize("plant", ["suffix_missing", "suffix_changed"])
+def test_n1_prop_resi_note_suffix_is_exact(plant: str) -> None:
+    row, before = _prop_resi_rows()
+    note = str(row["basis_note"])
+    assert len(note) > len(str(before["basis_note"]))
+    planted = {
+        **row,
+        "basis_note": str(before["basis_note"])
+        if plant == "suffix_missing"
+        else note[:-1] + ("X" if note[-1] != "X" else "Y"),
+    }
+    with pytest.raises(AssertionError, match="approved row sha256 differs"):
+        _restore_prop_resi(planted, before)
 
 
 @pytest.mark.parametrize("count", [174, 175, 176])
