@@ -242,23 +242,25 @@ function styleProblems(file) {
   return [];
 }
 
-function licenceProblems(web) {
+function licenceProblems(web, includeDist) {
   const problems = [];
   for (const [folder, name] of FONT_SOURCES) {
     const file = path.join(web, 'node_modules', folder, name);
     if (!fs.existsSync(file)) problems.push(`font-source:${folder}`);
   }
-  const dist = path.join(web, 'dist');
-  if (fs.existsSync(dist)) {
-    for (const name of LICENCE_FILES) {
-      const file = path.join(dist, 'licences', name);
-      if (!fs.existsSync(file)) problems.push(`font-dist:${name}`);
+  if (includeDist) {
+    const dist = path.join(web, 'dist');
+    if (fs.existsSync(dist)) {
+      for (const name of LICENCE_FILES) {
+        const file = path.join(dist, 'licences', name);
+        if (!fs.existsSync(file)) problems.push(`font-dist:${name}`);
+      }
     }
   }
   return problems;
 }
 
-export function inspectAnswer({ root, web }) {
+export function inspectAnswer({ root, web, includeDist = true }) {
   const problems = [
     ...catalogueProblems(
       path.join(web, 'src', 'brief', 'catalogue.generated.json'),
@@ -267,7 +269,7 @@ export function inspectAnswer({ root, web }) {
     ...stringProblems(path.join(web, 'src', 'i18n', 'ar.json')),
     ...styleProblems(path.join(web, 'src', 'styles', 'answer.css')),
     ...disableProblems(web),
-    ...licenceProblems(web),
+    ...licenceProblems(web, includeDist),
     ...lexiconProblems(root, [
       path.join(web, 'src', 'i18n', 'en.json'),
       path.join(web, 'src', 'i18n', 'ar.json'),

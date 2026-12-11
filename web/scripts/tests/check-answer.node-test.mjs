@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -65,7 +66,11 @@ function writeTree(name, mutate) {
 }
 
 test('the answer tree passes', () => {
-  const problems = inspectAnswer({ root: ROOT, web: WEB });
+  const problems = inspectAnswer({
+    root: ROOT,
+    web: WEB,
+    includeDist: false,
+  });
   assert.deepEqual(problems, []);
 });
 
@@ -142,6 +147,37 @@ test('a dist without the font licence texts fails', () => {
   });
   const problems = inspectAnswer({ root, web });
   assert.ok(problems.some((item) => item.startsWith('font-dist:')));
+});
+
+test('the dist option skips only the dist check', () => {
+  const { web, root } = writeTree('dist-option', (dir) => {
+    fs.mkdirSync(path.join(dir, 'dist'), { recursive: true });
+    fs.rmSync(
+      path.join(dir, 'node_modules', '@fontsource', 'ibm-plex-sans', 'LICENSE'),
+    );
+  });
+  const skipped = inspectAnswer({ root, web, includeDist: false });
+  assert.ok(skipped.some((item) => item.startsWith('font-source:')));
+  assert.equal(
+    skipped.some((item) => item.startsWith('font-dist:')),
+    false,
+  );
+  const kept = inspectAnswer({ root, web });
+  assert.ok(kept.some((item) => item.startsWith('font-source:')));
+  assert.ok(kept.some((item) => item.startsWith('font-dist:')));
+});
+
+test('the command line keeps the dist check', () => {
+  const { web, root } = writeTree('cli-dist', (dir) => {
+    fs.mkdirSync(path.join(dir, 'dist'), { recursive: true });
+  });
+  const ran = spawnSync(
+    process.execPath,
+    ['scripts/check-answer.mjs', '--root', root, '--web', web],
+    { cwd: WEB, encoding: 'utf8' },
+  );
+  assert.equal(ran.status, 1);
+  assert.match(ran.stderr, /font-dist:/);
 });
 
 test('a lexicon file that is not scanned is a failure', () => {
