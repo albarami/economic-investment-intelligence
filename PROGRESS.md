@@ -61923,3 +61923,15 @@ Skills: project-orientation, task-standards, sanad-provenance, github-flow, veri
 Skills: project-orientation, task-standards, sanad-provenance, github-flow, verification-before-completion. Persona: senior release-records engineer. Reviewer persona: strict records reviewer.
 
 Correction to the decision 0172 merge record: the author and committer timestamps of main `fd0ca5776374a0192733830f62ac712ba8c7527c` are both 2026-12-10 20:34:47 Qatar; the Merge row's 2026-12-10 20:34:48 Qatar is incorrect.
+
+## S2-T06 box 4 rows checked against the official page — merge record (2026-12-11)
+
+| Item | Evidence |
+|---|---|
+| Scope | The S2-T06 box 4 change: the rows of `verified_places.csv` and the building:7 use value, checked against the official page under PUB-53 and PUB-54, plus the one start-bound address exception in `scripts/check_docs.py` with its tests. This record changes no box: the S2-T06 ticks are separate closing records. |
+| Builds and personas | b1 (cursor grok-4.7-high): senior public-data verification analyst, with the skills project-orientation, task-standards, sanad-provenance, test-driven-development, verification-before-completion and muhasabah-gate. b3 (codex gpt-6.1-sol): senior gate-tooling and security-check engineer, with the skills project-orientation, task-standards, test-driven-development, verification-before-completion and muhasabah-gate. Strict reviewer persona for every read: release-gate provenance and boundary reviewer. |
+| Identity | Both commits were re-made on base `fc4813395617` with the project identity. This changed metadata only: each commit keeps its tree, parent tree, diff and raw message bytes. b1 `7d47d43d7ba6` became `7e9256414c72`, and b3 `9f1fd8877141` became `e688ed4245d5`, with the same tree `1e53c688905e`. The proof is kept in the lead's run evidence. |
+| Lead checks | On b3 commit `9f1fd8877141`: the diff is two paths. The exceptions test module ran 119 tests, OK. `python3 scripts/check_docs.py` is OK. A plant with the old `check_docs.py` turns exactly the two new tests red, and the commit turns them green. |
+| Reviews | Two code readers of makers other than the builders' (xAI and OpenAI) returned APPROVED on `9f1fd8877141`, each with no findings and no disagreements: droid gemini-3.1-pro-preview (Google) and, blind to it, droid kimi-k3 (Moonshot). The public-page re-read (conditions 3 and 4 of the observer's verdict of 9 December 2026) ran on droid gpt-6-astra and returned VALID on its key: both planted rows were refused, and the other 34 real rows were confirmed. |
+| Merge of main | Main `457c0623d14d` was merged with no conflict. The diff against main has the same digest as the reviewed diff against its base: 14 files, 477 insertions and 12 deletions. |
+| Still needed | Hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. |
