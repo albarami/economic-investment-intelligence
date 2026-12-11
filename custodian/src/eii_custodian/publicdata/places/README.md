@@ -81,3 +81,5 @@ Only counts are added to `build_report.json`: `required_verification.by_area` ke
 by `place_key`, and the unique total under `required_verification.total`. These are
 counts of kept records, before verification-dependent display selection. A missing
 polygon contributes no membership; existing pending and blocked coverage remains.
+
+The further source's duplicate links are found through an ordered name index of the stand-ins, built once for both names. Distance is tested only on same-name stand-ins in place order, producing the same links in the same order as the rule of `places_fsq/policy.py`.

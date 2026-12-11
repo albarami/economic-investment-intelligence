@@ -64,7 +64,13 @@ from eii_custodian.publicdata.places.review import (
     refuse_same_date,
 )
 from eii_custodian.publicdata.places_fsq.parse import ParsedRow
-from eii_custodian.publicdata.places_fsq.policy import duplicate_links, is_eligible
+from eii_custodian.publicdata.places_fsq.policy import (
+    DuplicateLink,
+    PlaceStandIn,
+    duplicate_links,
+    is_eligible,
+    normalise_duplicate_name,
+)
 
 _OSM = frozenset({"openstreetmap", "osm"})
 _PLACES_SOURCE = "places_ovt"
@@ -462,6 +468,26 @@ def _inside(
     return inside, tuple(notes), stand_in, False
 
 
+def _duplicate_links_by_name(
+    rows: Sequence[ParsedRow], stand_ins: Sequence[PlaceStandIn]
+) -> tuple[DuplicateLink, ...]:
+    """Shortlist both names once, preserving the policy's first-hit place order."""
+    by_name: dict[str, list[int]] = {}
+    for position, place in enumerate(stand_ins):
+        keys = {normalise_duplicate_name(place.name)}
+        if place.name_ar is not None:
+            keys.add(normalise_duplicate_name(place.name_ar))
+        for key in keys:
+            by_name.setdefault(key, []).append(position)
+    found: list[DuplicateLink] = []
+    for row in rows:
+        positions = by_name.get(normalise_duplicate_name(row.name), ())
+        if positions:
+            shortlist = tuple(stand_ins[position] for position in positions)
+            found.extend(duplicate_links((row,), shortlist))
+    return tuple(found)
+
+
 def _fsq(
     rows: Sequence[ParsedRow] | None,
     places: Sequence[PubPlace],
@@ -477,7 +503,7 @@ def _fsq(
     if licence.strip() == "":
         raise PlacesError("fsq_licence_missing")
     box = frame_box_of(geometry_bounds(boundary))
-    links = duplicate_links(rows, place_stand_ins(places, inside))
+    links = _duplicate_links_by_name(rows, place_stand_ins(places, inside))
     shown: list[FsqShown] = []
     for row in rows:
         if not is_eligible(row, box, links):
