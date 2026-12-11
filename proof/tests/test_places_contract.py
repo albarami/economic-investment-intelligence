@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conftest import (
     CACHE_INPUTS,
+    PROOF,
     REVIEW_INPUTS,
     UNREACHED,
     UNTOUCHED,
@@ -350,12 +351,8 @@ def test_unreadable_input_is_hash_failed(slot: Slot) -> None:
 
 def test_docstring_lists_closed_reasons() -> None:
     """Both helpers document every exit code and closed reason."""
-    shell = (Path(__file__).resolve().parents[1] / "scoped_replay.sh").read_text(
-        encoding="utf-8"
-    )
-    checker = (Path(__file__).resolve().parents[1] / "coverage_check.py").read_text(
-        encoding="utf-8"
-    )
+    shell = (PROOF / "scoped_replay.sh").read_text(encoding="utf-8")
+    checker = (PROOF / "coverage_check.py").read_text(encoding="utf-8")
     for token in (
         "usage",
         "module_hash",

@@ -35,7 +35,7 @@ def repository_root(start: Path) -> Path:
             capture_output=True,
             text=True,
         )
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except (OSError, UnicodeError, subprocess.CalledProcessError) as exc:
         raise RootError("git_failed") from exc
     if Path(result.stdout.strip()).resolve() != start.resolve():
         raise RootError("git_failed")

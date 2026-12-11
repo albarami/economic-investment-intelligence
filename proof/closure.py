@@ -4,22 +4,30 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import importlib
+import importlib.util
 import json
 import subprocess
+import sys
 from datetime import date, datetime
 from pathlib import Path
 
+from repo_root import RootError, repository_root
+
 from eii_custodian.publicdata.fetch.bounded import file_hash
+from eii_custodian.publicdata.fetch.fingerprint import (
+    CodeRoots,
+    FingerprintUnavailable,
+    _Closure,
+)
 from eii_custodian.publicdata.fetch.registry import _REGISTRY
 
 RUN_RECORD = "build-run.json"
 REGISTRY_KEY = "tree:custodian/publicdata/sources.yaml"
 _PACKAGE = "eii_custodian"
-_SOURCE = Path("custodian") / "src"
 _CALLER = "places_stage_call.py"
 
-_PATHS: tuple[Path, ...] | None = None
-_BLOBS: dict[str, str] | None = None
+_BLOBS: dict[tuple[Path, str], dict[str, str]] = {}
 
 
 class BindingError(Exception):
@@ -36,28 +44,39 @@ def registry_path() -> Path:
 
 
 def package_root() -> Path:
-    """Return the repository that contains the sources file."""
-    return registry_path().resolve().parents[2]
+    """The reviewed repository is fixed by this helper, never by imported code."""
+    try:
+        return repository_root(Path(__file__).resolve().parents[1])
+    except RootError as exc:
+        raise BindingError("git_failed") from exc
 
 
-def production_paths() -> tuple[Path, ...]:
-    """Return every package module the stage caller imports, in path order."""
-    global _PATHS
-    if _PATHS is None:
-        _PATHS = tuple(sorted(_walk(package_root()), key=lambda path: path.as_posix()))
-    return _PATHS
+def production_paths(
+    root: Path | None = None, tree: str | None = None
+) -> tuple[Path, ...]:
+    """Resolved production closure of the caller in the reviewed tree."""
+    root = package_root() if root is None else root
+    tree = _git(root, "rev-parse", "HEAD^{tree}").strip() if tree is None else tree
+    return tuple(sorted(_walk(root, tree)))
 
 
-def tree_drift() -> str | None:
-    """Return registry_drift or production_drift when bytes are not the tree blob."""
-    root = package_root()
-    blobs = _head_blobs(root)
-    registry = registry_path()
-    paths = [registry, *production_paths()]
+def tree_drift(root: Path | None = None, tree: str | None = None) -> str | None:
+    """Bind the registry and executed production origins to one repository/tree."""
+    root = package_root() if root is None else root
+    registry = root / "custodian/publicdata/sources.yaml"
+    if registry_path() != registry:
+        return "production_drift"
+    try:
+        _member(root, registry)
+    except BindingError:
+        return "registry_drift"
+    tree = _git(root, "rev-parse", "HEAD^{tree}").strip() if tree is None else tree
+    paths = [registry, *production_paths(root, tree)]
+    blobs = _head_blobs(root, tree)
     hashed = _hash_objects(root, paths)
     if not _blob_matches(root, registry, blobs, hashed):
         return "registry_drift"
-    for path in production_paths():
+    for path in paths[1:]:
         if not _blob_matches(root, path, blobs, hashed):
             return "production_drift"
     return None
@@ -159,14 +178,7 @@ def snapshot(cache: Path) -> dict[str, str]:
     reason = tree_drift()
     if reason is not None:
         raise BindingError(reason)
-    production = hashlib.sha256()
-    for path in production_paths():
-        production.update(file_hash(path).encode("ascii"))
-    return {
-        "production": production.hexdigest(),
-        "record": run_record_digest(cache),
-        "registry": file_hash(registry_path()),
-    }
+    return _hashes(cache)
 
 
 def changed(previous: dict[str, str], cache: Path) -> str | None:
@@ -193,101 +205,140 @@ def changed(previous: dict[str, str], cache: Path) -> str | None:
 
 
 def _hashes(cache: Path) -> dict[str, str]:
+    reason = tree_drift()
+    if reason is not None:
+        raise BindingError(reason)
     production = hashlib.sha256()
-    for path in production_paths():
-        production.update(file_hash(path).encode("ascii"))
-    return {
-        "production": production.hexdigest(),
-        "record": run_record_digest(cache),
-        "registry": file_hash(registry_path()),
-    }
-
-
-def _walk(root: Path) -> set[Path]:
-    caller = root / "proof" / _CALLER
-    pending = [(_CALLER, caller, False)]
-    seen: set[str] = set()
-    found: set[Path] = set()
-    while pending:
-        name, path, is_package = pending.pop()
-        if name in seen or path.is_symlink() or not path.is_file():
-            continue
-        seen.add(name)
-        if name.startswith(_PACKAGE):
-            found.add(path)
-        for imported in _imported(
-            path, name if name.startswith(_PACKAGE) else "", is_package
-        ):
-            if not imported.startswith(_PACKAGE) or imported in seen:
-                continue
-            located = _module_file(root, imported)
-            if located is None:
-                continue
-            file_path, package = located
-            pending.append((imported, file_path, package))
-    return found
-
-
-def _imported(path: Path, module: str, is_package: bool) -> list[str]:
     try:
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, SyntaxError):
-        return []
-    names: list[str] = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names.extend(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            names.extend(_from_import(node, module, is_package))
-    return names
+        for path in production_paths():
+            production.update(file_hash(path).encode("ascii"))
+        return {
+            "production": production.hexdigest(),
+            "record": run_record_digest(cache),
+            "registry": file_hash(registry_path()),
+        }
+    except OSError as exc:
+        raise BindingError("hash_failed") from exc
 
 
-def _from_import(node: ast.ImportFrom, module: str, is_package: bool) -> list[str]:
-    if node.level:
-        base = _relative_base(module, is_package, node.level)
-        if node.module:
-            return [f"{base}.{node.module}" if base else node.module]
-        return [f"{base}.{alias.name}" if base else alias.name for alias in node.names]
-    if node.module:
-        return [node.module]
-    return []
+def _member(root: Path, path: Path) -> Path:
+    """Reject links, missing/unreadable members and origins outside the tree."""
+    try:
+        path.relative_to(root)
+        if any(part.is_symlink() for part in (path, *path.parents)):
+            raise BindingError("production_drift")
+        if not path.resolve(strict=True).is_relative_to(root.resolve()):
+            raise BindingError("production_drift")
+        if not path.is_file():
+            raise BindingError("production_drift")
+        path.read_bytes()
+    except (OSError, ValueError) as exc:
+        raise BindingError("production_drift") from exc
+    return path
 
 
-def _relative_base(module: str, is_package: bool, level: int) -> str:
-    parts = module.split(".")
-    if not is_package and parts:
-        parts = parts[:-1]
-    drop = level - 1
-    if drop > 0:
-        if drop > len(parts):
-            return ""
-        parts = parts[:-drop]
-    return ".".join(parts)
+class _ReviewedClosure(_Closure):
+    """Reuse the production traversal, with the proof's stricter origin boundary."""
+
+    def _resolve_target(self, name: str) -> Path | None:
+        resolved = super()._resolve_target(name)
+        if not name.startswith(("eii_custodian", "eii_core")):
+            return resolved
+        try:
+            spec = importlib.util.find_spec(name)
+        except (ImportError, AttributeError, ValueError):
+            spec = None
+        if spec is None:
+            parent, _, attribute = name.rpartition(".")
+            try:
+                module = importlib.import_module(parent)
+                if not hasattr(module, attribute):
+                    raise BindingError("production_drift")
+            except (ImportError, AttributeError, ValueError) as exc:
+                raise BindingError("production_drift") from exc
+            return resolved
+        origin = getattr(spec, "origin", None)
+        if origin is None and spec.submodule_search_locations:
+            for location in spec.submodule_search_locations:
+                directory = Path(location)
+                if (
+                    not directory.is_relative_to(self.roots.code_root)
+                    or not directory.resolve(strict=True).is_relative_to(
+                        self.roots.code_root.resolve()
+                    )
+                    or any(
+                        part.is_symlink() for part in (directory, *directory.parents)
+                    )
+                    or not directory.is_dir()
+                ):
+                    raise BindingError("production_drift")
+            return None
+        if not isinstance(origin, str):
+            raise BindingError("production_drift")
+        raw = _member(self.roots.code_root, Path(origin))
+        if resolved != raw:
+            raise BindingError("production_drift")
+        loaded = sys.modules.get(name)
+        if loaded is not None and getattr(loaded, "__file__", None) != str(raw):
+            raise BindingError("production_drift")
+        return resolved
 
 
-def _module_file(root: Path, name: str) -> tuple[Path, bool] | None:
-    relative = root / _SOURCE / Path(*name.split("."))
-    module_file = relative.with_suffix(".py")
-    package_file = relative / "__init__.py"
-    if module_file.is_file() and not module_file.is_symlink():
-        return module_file, False
-    if package_file.is_file() and not package_file.is_symlink():
-        return package_file, True
-    return None
+def _walk(root: Path, tree: str) -> frozenset[Path]:
+    # The proof's sibling loader is a closed, non-production boundary. Seed the
+    # production traversal from the caller's reviewed AST instead of scanning
+    # that dynamic loader or a test's replacement stage script.
+    try:
+        caller = ast.parse(_git(root, "show", f"{tree}:proof/{_CALLER}"))
+        seeds = {"eii_custodian.publicdata.fetch.fingerprint"}
+        for node in ast.walk(caller):
+            if isinstance(node, ast.Import):
+                seeds.update(a.name for a in node.names if a.name.startswith(_PACKAGE))
+            elif (
+                isinstance(node, ast.ImportFrom)
+                and node.module
+                and node.module.startswith(_PACKAGE)
+            ):
+                seeds.add(node.module)
+        roots = CodeRoots(
+            root,
+            root / "custodian/publicdata",
+            lambda: frozenset(),
+            root / "uv.lock",
+            code_excludes=tuple(
+                root / name for name in (".venv", ".git", "node_modules")
+            ),
+        )
+        closure = _ReviewedClosure(roots)
+        seeds.update(
+            parent for name in tuple(seeds) for parent in closure._ancestors(name)
+        )
+        return closure.reach(sorted(seeds), scoped=False)
+    except (
+        FingerprintUnavailable,
+        ImportError,
+        OSError,
+        UnicodeError,
+        SyntaxError,
+    ) as exc:
+        raise BindingError("production_drift") from exc
 
 
-def _head_blobs(root: Path) -> dict[str, str]:
-    global _BLOBS
-    if _BLOBS is None:
-        text = _git(root, "ls-tree", "-r", "HEAD")
+def _head_blobs(root: Path, tree: str | None = None) -> dict[str, str]:
+    tree = _git(root, "rev-parse", "HEAD^{tree}").strip() if tree is None else tree
+    key = (root, tree)
+    if key not in _BLOBS:
+        text = _git(root, "ls-tree", "-r", tree)
         found: dict[str, str] = {}
         for line in text.splitlines():
             meta, _sep, rel = line.partition("\t")
             parts = meta.split(" ")
-            if len(parts) == 3 and rel:
+            if len(parts) != 3 or not rel:
+                raise BindingError("git_failed")
+            if parts[0] == "100644" or parts[0] == "100755":
                 found[rel] = parts[2]
-        _BLOBS = found
-    return _BLOBS
+        _BLOBS[key] = found
+    return _BLOBS[key]
 
 
 def _hash_objects(root: Path, paths: list[Path]) -> dict[str, str]:
@@ -328,6 +379,6 @@ def _git(root: Path, *args: str) -> str:
             capture_output=True,
             text=True,
         )
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except (OSError, UnicodeError, subprocess.CalledProcessError) as exc:
         raise BindingError("git_failed") from exc
     return result.stdout

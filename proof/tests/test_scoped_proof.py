@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conftest import (
-    ROOT,
+    PROOF,
     Slot,
     load_module,
     module_sha,
@@ -56,7 +56,7 @@ def _fake_uv(directory: Path) -> dict[str, str]:
 def test_proof_sources_do_not_name_assembly_entries() -> None:
     """No proof helper names an assembly entry."""
     found: list[str] = []
-    for path in (ROOT / "proof").iterdir():
+    for path in PROOF.iterdir():
         if path.suffix not in {".py", ".sh"}:
             continue
         text = path.read_text(encoding="utf-8")
@@ -68,21 +68,21 @@ def test_proof_sources_do_not_name_assembly_entries() -> None:
 
 def test_shell_names_offline_and_module_hash() -> None:
     """The wrapper itself names offline execution and the module binding."""
-    text = (ROOT / "proof" / "scoped_replay.sh").read_text(encoding="utf-8")
+    text = (PROOF / "scoped_replay.sh").read_text(encoding="utf-8")
     assert "--offline" in text
     assert "module_hash" in text
 
 
 def test_hash_helper_is_file_hash() -> None:
     """The checker reuses file_hash and does not keep a second hasher."""
-    text = (ROOT / "proof" / "coverage_check.py").read_text(encoding="utf-8")
+    text = (PROOF / "coverage_check.py").read_text(encoding="utf-8")
     assert "def sha256_file" not in text
     assert "file_hash" in text
 
 
 def test_no_whole_file_affected_set() -> None:
     """Places outputs are not exempted as a whole-file set."""
-    text = (ROOT / "proof" / "coverage_check.py").read_text(encoding="utf-8")
+    text = (PROOF / "coverage_check.py").read_text(encoding="utf-8")
     assert "AFFECTED" not in text
 
 
@@ -297,9 +297,9 @@ def test_only_places_stage_is_called(
     slot: Slot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """frame_grid is read-only and run_places_stage is the only stage call."""
-    if not (ROOT / "proof" / "places_stage_call.py").is_file():
+    if not (PROOF / "places_stage_call.py").is_file():
         pytest.fail("missing stage module")
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "places_stage_call")
+    mod = load_module(slot.module, "places_stage_call")
     calls: list[str] = []
 
     def fake_frame(*_args: object, **kwargs: object) -> object:
@@ -351,7 +351,7 @@ def _stage_code(
     tag: str,
     located: object,
 ) -> int:
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "places_stage_refusal")
+    mod = load_module(slot.module, "places_stage_refusal")
 
     def fake_frame(*_args: object, **kwargs: object) -> object:
         if kwargs.get("output") is not None:
@@ -418,7 +418,7 @@ def test_stage_module_usage(
     slot: Slot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The stage module refuses a call that is not one cache path."""
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "places_stage_usage")
+    mod = load_module(slot.module, "places_stage_usage")
     monkeypatch.setattr(mod, "repository_root", lambda: slot.mini)
     try:
         code = mod.main(["places_stage_call.py"])
@@ -430,9 +430,9 @@ def test_stage_module_usage(
 
 def test_network_guard_refuses(slot: Slot) -> None:
     """The stage module raises network_attempt without opening a socket."""
-    if not (ROOT / "proof" / "places_stage_call.py").is_file():
+    if not (PROOF / "places_stage_call.py").is_file():
         pytest.fail("missing stage module")
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "places_stage_network")
+    mod = load_module(slot.module, "places_stage_network")
     try:
         mod.install_network_guard()
         with pytest.raises(OSError, match=r"^network_attempt$"):

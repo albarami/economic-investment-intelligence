@@ -14,12 +14,12 @@ The dict in ``run_places_stage`` is ``build_report.json``.
 ``_check_text`` and the build-report dict. Review files cannot change it.
 ``manifest_sha256`` is the area manifest digest. Review files cannot change it.
 ``body.method`` in ``flagship_check.json`` is the constant ``METHOD``.
-Building rows in ``place_points.json`` (``source_id`` ``bldg_ovt``) are compared
-by ``record_key``, including ``lon``, ``lat`` and ``caveat_key``. A point list
+All rows in ``place_points.json`` are compared by ``source_id`` and
+``record_key``, including every producer column. A point list
 of a different length does not match. ``pub_place.jsonl`` keeps
 ``source_release`` and the other source columns (``place_id``, ``name``,
-``category``, ``lon``, ``lat``, ``confidence``, ``source_provider``) for a
-shared ``place_id``. ``name_ar``, ``licence``, ``cell`` and ``merged_ids`` may
+``category``, ``lon``, ``lat``, ``confidence``, ``source_provider``) for each
+``place_id``, with identical membership. ``name_ar``, ``licence``, ``cell`` and ``merged_ids`` may
 change. Verification rows may change. The build report's ``decision`` may
 change. ``build-run.json`` is the cache run record the stage date is read from.
 
@@ -65,9 +65,8 @@ from pathlib import Path
 
 from eii_custodian.publicdata.assembly_inventory import INVENTORY
 from eii_custodian.publicdata.fetch.bounded import file_hash
-from eii_custodian.publicdata.fetch.registry import _REGISTRY
 from eii_custodian.publicdata.frame.municipality_output import MUNICIPALITY_OUTPUT
-from eii_custodian.publicdata.places.stage import _OUTPUTS
+from eii_custodian.publicdata.places.stage import _OUTPUTS, PLACE_COLUMNS
 
 REVIEW_INPUTS = (
     "custodian/publicdata/review/arabic_tag.txt",
@@ -110,17 +109,11 @@ _EXACT = frozenset(
     }
 )
 _REGISTRY_KEY = "tree:custodian/publicdata/sources.yaml"
-_BUILDING_SOURCE = "bldg_ovt"
-_PLACE_HELD = (
-    "place_id",
-    "name",
-    "category",
-    "lon",
-    "lat",
-    "confidence",
-    "source_provider",
-    "source_release",
-)
+# PLACE_COLUMNS is the bound producer's schema. These four values are selected
+# by its review readers; every remaining source-derived column is held.
+_PLACE_REVIEW = frozenset({"name_ar", "licence", "cell", "merged_ids"})
+_PLACE_HELD = tuple(column for column in PLACE_COLUMNS if column not in _PLACE_REVIEW)
+_POINT_COLUMNS = frozenset({"source_id", "record_key", "lon", "lat", "caveat_key"})
 _PROTECTED = {
     "places_s2_t06/build_report.json": frozenset({"caveat_key"}),
     "places_s2_t06/flagship_check.json": frozenset({"caveat_key", "manifest_sha256"}),
@@ -258,12 +251,13 @@ def input_map(repo: Path, cache: Path) -> dict[str, str]:
                 found[f"cache:{rel}"] = file_hash(path)
             except OSError as exc:
                 raise ContractError("hash_failed") from exc
-    if _REGISTRY.is_symlink():
+    registry = repo / "custodian/publicdata/sources.yaml"
+    if registry.is_symlink():
         raise ContractError("unsupported_layout")
-    if not _REGISTRY.is_file():
+    if not registry.is_file():
         raise ContractError("hash_failed")
     try:
-        found[_REGISTRY_KEY] = file_hash(_REGISTRY)
+        found[_REGISTRY_KEY] = file_hash(registry)
     except OSError as exc:
         raise ContractError("hash_failed") from exc
     return found
@@ -307,38 +301,33 @@ def _point_hold(reference: bytes, copy: bytes) -> bool:
         return False
     if len(left) != len(right):
         return False
-    for index, old in enumerate(left):
-        new = right[index]
-        if not isinstance(old, dict) or not isinstance(new, dict):
-            return False
-        if old.get("caveat_key") != new.get("caveat_key"):
-            return False
     return _buildings_match(left, right)
 
 
 def _buildings_match(left: list[object], right: list[object]) -> bool:
     old = _building_index(left)
     new = _building_index(right)
-    if old is None or new is None:
-        return False
-    return old == new
+    return old is not None and new is not None and old == new
 
 
-def _building_index(rows: list[object]) -> dict[str, tuple[object, ...]] | None:
-    found: dict[str, tuple[object, ...]] = {}
+def _building_index(rows: list[object]) -> dict[tuple[str, str], dict] | None:
+    """Index ALL producer point rows by source/record, with their full schema.
+
+    No membership change is exempted by this scoped comparison. The producer
+    gets coordinates from source places/buildings or reviewed district members;
+    the proof withholds credit if those identities or coordinates change.
+    """
+    found = {}
     for row in rows:
-        if not isinstance(row, dict) or row.get("source_id") != _BUILDING_SOURCE:
-            continue
-        key = row.get("record_key")
-        if not isinstance(key, str) or key in found:
+        if not isinstance(row, dict) or set(row) != _POINT_COLUMNS:
             return None
-        found[key] = (
-            row.get("source_id"),
-            key,
-            row.get("lon"),
-            row.get("lat"),
-            row.get("caveat_key"),
-        )
+        source, record = row.get("source_id"), row.get("record_key")
+        if not isinstance(source, str) or not isinstance(record, str):
+            return None
+        key = (source, record)
+        if key in found:
+            return None
+        found[key] = row
     return found
 
 
@@ -347,6 +336,11 @@ def _place_hold(reference: bytes, copy: bytes) -> bool:
     right = _jsonl(copy)
     if left is None or right is None:
         return False
+    if any(
+        set(row) != set(PLACE_COLUMNS) or not isinstance(row.get("source_release"), str)
+        for row in [*left, *right]
+    ):
+        return False
     allowed = {row.get("source_release") for row in left}
     if any(row.get("source_release") not in allowed for row in right):
         return False
@@ -354,9 +348,15 @@ def _place_hold(reference: bytes, copy: bytes) -> bool:
     right_by = _by_place(right)
     if left_by is None or right_by is None:
         return False
-    for key in set(left_by) & set(right_by):
+    if set(left_by) != set(right_by):
+        return False
+    for key in left_by:
         for field in _PLACE_HELD:
-            if left_by[key].get(field) != right_by[key].get(field):
+            if (
+                field not in left_by[key]
+                or field not in right_by[key]
+                or left_by[key][field] != right_by[key][field]
+            ):
                 return False
     return True
 

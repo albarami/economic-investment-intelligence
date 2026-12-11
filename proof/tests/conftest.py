@@ -1,4 +1,9 @@
-"""Fixture-owned miniature repository and invented caches for the places proof."""
+"""Fixture-owned miniature repository and invented caches for the places proof.
+
+Before each pytest process run ``uv run --locked python
+proof/tests/prepare_sources.py``. Fixtures read that untracked code snapshot;
+all loaded production bindings and all mutations belong to each test's root.
+"""
 
 from __future__ import annotations
 
@@ -8,13 +13,15 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-PROOF = ROOT / "proof"
+SOURCE = ROOT / ".overnight/tmp/proof-fixture-source"
+PROOF = SOURCE / "proof"
 
 # Review files the stage and the frame grid read. The tuple is the test's own
 # list; stage_contract.REVIEW_INPUTS must equal it.
@@ -94,6 +101,7 @@ def load_module(path: Path, name: str):
     if spec is None or spec.loader is None:
         raise ImportError(name)
     module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -101,7 +109,7 @@ def load_module(path: Path, name: str):
 def producer_outputs() -> tuple[str, ...]:
     """Places outputs parsed from stage.py, not from the checker."""
     source = (
-        ROOT / "custodian/src/eii_custodian/publicdata/places/stage.py"
+        SOURCE / "custodian/src/eii_custodian/publicdata/places/stage.py"
     ).read_text(encoding="utf-8")
     tree = __import__("ast").parse(source)
     for node in tree.body:
@@ -204,7 +212,7 @@ def flagship_check() -> str:
 
 
 @pytest.fixture
-def slot(tmp_path: Path) -> Slot:
+def slot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Miniature repository and caches inside pytest's temporary root."""
     mini = tmp_path / "mini"
     (mini / "proof").mkdir(parents=True)
@@ -221,6 +229,12 @@ def slot(tmp_path: Path) -> Slot:
             shutil.copy(source, mini / "proof" / name)
     for rel in REVIEW_INPUTS:
         _write(mini / rel, f"invented {rel}\n")
+    # Seed code, never live data/configuration. Every tested origin and every
+    # mutated binding below is then a member of this fixture's own checkout.
+    for rel in ("custodian/src", "core/src"):
+        shutil.copytree(SOURCE / rel, mini / rel)
+    _write(mini / "custodian/publicdata/sources.yaml", "sources: []\n")
+    _write(mini / "uv.lock", "")
     reference = tmp_path / "reference"
     copy = tmp_path / "copy"
     fill_caches(reference, copy)
@@ -229,15 +243,41 @@ def slot(tmp_path: Path) -> Slot:
     _write(reference / "places_s2_t06" / "flagship_check.json", flagship_check())
     _write(copy / "places_s2_t06" / "flagship_check.json", flagship_check())
     _commit(mini)
-    return Slot(
-        root=tmp_path,
-        mini=mini,
-        reference=reference,
-        copy=copy,
-        shell=mini / "proof" / "scoped_replay.sh",
-        check=mini / "proof" / "coverage_check.py",
-        module=mini / "proof" / "places_stage_call.py",
-    )
+    saved = {
+        name: module
+        for name, module in sys.modules.copy().items()
+        if name == "eii_custodian"
+        or name.startswith("eii_custodian.")
+        or name == "eii_core"
+        or name.startswith("eii_core.")
+        or name in {"closure", "stage_contract", "repo_root", "coverage_check"}
+    }
+    for name in saved:
+        del sys.modules[name]
+    monkeypatch.syspath_prepend(str(mini / "core/src"))
+    monkeypatch.syspath_prepend(str(mini / "custodian/src"))
+    monkeypatch.syspath_prepend(str(mini / "proof"))
+    try:
+        yield Slot(
+            root=tmp_path,
+            mini=mini,
+            reference=reference,
+            copy=copy,
+            shell=mini / "proof" / "scoped_replay.sh",
+            check=mini / "proof" / "coverage_check.py",
+            module=mini / "proof" / "places_stage_call.py",
+        )
+    finally:
+        for name in list(sys.modules):
+            if (
+                name == "eii_custodian"
+                or name.startswith("eii_custodian.")
+                or name == "eii_core"
+                or name.startswith("eii_core.")
+                or name in {"closure", "stage_contract", "repo_root", "coverage_check"}
+            ):
+                del sys.modules[name]
+        sys.modules.update(saved)
 
 
 def run(
@@ -249,6 +289,14 @@ def run(
         merged.update(env)
         for key in [key for key in merged if key not in env]:
             del merged[key]
+    for arg in args:
+        path = Path(arg)
+        if path.is_absolute() and path.parent.name == "proof":
+            mini = path.parent.parent
+            merged["PYTHONPATH"] = os.pathsep.join(
+                (str(mini / "custodian/src"), str(mini / "core/src"))
+            )
+            break
     return subprocess.run(
         args,
         cwd=ROOT,

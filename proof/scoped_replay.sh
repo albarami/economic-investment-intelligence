@@ -5,7 +5,7 @@
 #
 # Exit 0: the stage returned 0 and every binding held.
 # Exit 2: a closed refusal before the stage, or an operational refusal.
-# Exit 3: a binding changed while the stage ran.
+# Exit 3: a binding changed, or the post-stage preflight could not prove it.
 # Any other exit code is the stage's own code, after a receipt was written.
 #
 # Exit 2 reasons: usage, cache_copy_equals_reference, cache_copy_inside_reference,
@@ -14,7 +14,9 @@
 # registry_drift, production_drift, run_record_drift, run_record_missing,
 # write_failed.
 # Exit 3 reasons: reference_changed, parent_changed, input_hash, copy_listing,
-# head_changed, tree_changed, registry_drift, production_drift, run_record_drift.
+# head_changed, tree_changed, registry_drift, production_drift, run_record_drift,
+# run_record_missing, unsupported_layout, hash_failed and git_failed. The last
+# four are exit 3 only from post-stage preflight; other operational sites exit 2.
 
 set -euo pipefail
 
@@ -45,17 +47,22 @@ py() {
 }
 
 has_link() {
-  local cursor=$1
-  local parent
-  while [ -n "$cursor" ]; do
+  local remaining=$1
+  local cursor=.
+  local component
+  case "$remaining" in /*) cursor=/ ;; esac
+  while [ -n "$remaining" ]; do
+    case "$remaining" in
+      */*) component=${remaining%%/*}; remaining=${remaining#*/} ;;
+      *) component=$remaining; remaining= ;;
+    esac
+    if [ -z "$component" ]; then
+      continue
+    fi
+    cursor=${cursor%/}/$component
     if [ -L "$cursor" ]; then
       return 0
     fi
-    parent=$(dirname -- "$cursor")
-    if [ "$parent" = "$cursor" ]; then
-      return 1
-    fi
-    cursor=$parent
   done
   return 1
 }
@@ -76,7 +83,7 @@ parent_names() {
   local parent
   parent=$(dirname -- "$1")
   set +e
-  PARENT_TEXT=$(find -P "$parent" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
+  PARENT_TEXT=$(find -P "$parent" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | LC_ALL=C sort 2>/dev/null)
   local rc=$?
   set -e
   if [ "$rc" -ne 0 ]; then
@@ -117,7 +124,7 @@ fi
 if [ ! -f "$MODULE" ]; then
   refuse module_missing
 fi
-if ! ACTUAL=$(sha256sum -- "$MODULE"); then
+if ! ACTUAL=$(sha256sum -- "$MODULE" 2>/dev/null); then
   refuse hash_failed
 fi
 ACTUAL=${ACTUAL%% *}
@@ -136,7 +143,7 @@ COPY_LIST=$PY_OUT
 if [ -e "$OUT_DIR" ]; then
   refuse out_dir_exists
 fi
-if ! mkdir -p -- "$OUT_DIR"; then
+if ! mkdir -p -- "$OUT_DIR" 2>/dev/null; then
   refuse write_failed
 fi
 parent_names "$CACHE_COPY"
@@ -146,14 +153,14 @@ if [ ! -e "$ROOT/.git" ]; then
   refuse git_failed
 fi
 set +e
-HEAD=$(git -C "$ROOT" rev-parse HEAD)
+HEAD=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)
 GIT_RC=$?
 set -e
 if [ "$GIT_RC" -ne 0 ]; then
   refuse git_failed
 fi
 set +e
-TREE=$(git -C "$ROOT" rev-parse 'HEAD^{tree}')
+TREE=$(git -C "$ROOT" rev-parse 'HEAD^{tree}' 2>/dev/null)
 GIT_RC=$?
 set -e
 if [ "$GIT_RC" -ne 0 ]; then
@@ -161,11 +168,11 @@ if [ "$GIT_RC" -ne 0 ]; then
 fi
 
 py --inputs "$ROOT" "$CACHE_COPY"
-if ! printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.json"; then
+if ! printf '%s\n' "$PY_OUT" 2>/dev/null >"$OUT_DIR/inputs.json"; then
   refuse write_failed
 fi
 STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-if ! : >"$OUT_DIR/stage.log" || ! : >"$OUT_DIR/stage.err"; then
+if ! : 2>/dev/null >"$OUT_DIR/stage.log" || ! : 2>/dev/null >"$OUT_DIR/stage.err"; then
   refuse write_failed
 fi
 
@@ -187,7 +194,9 @@ if [ "$PY_OUT" != "$COPY_LIST" ]; then
   exit 3
 fi
 py --inputs "$ROOT" "$CACHE_COPY"
-printf '%s\n' "$PY_OUT" >"$OUT_DIR/inputs.after"
+if ! printf '%s\n' "$PY_OUT" 2>/dev/null >"$OUT_DIR/inputs.after"; then
+  refuse write_failed
+fi
 if ! cmp -s "$OUT_DIR/inputs.json" "$OUT_DIR/inputs.after"; then
   printf '%s\n' input_hash
   exit 3
@@ -197,7 +206,7 @@ if [ "$PARENT_TEXT" != "$PARENT_BEFORE" ]; then
   printf '%s\n' parent_changed
   exit 3
 fi
-if ! NOW=$(sha256sum -- "$MODULE"); then
+if ! NOW=$(sha256sum -- "$MODULE" 2>/dev/null); then
   refuse hash_failed
 fi
 NOW=${NOW%% *}
@@ -205,7 +214,7 @@ if [ "$NOW" != "$ACTUAL" ]; then
   refuse module_hash
 fi
 set +e
-HEAD_AFTER=$(git -C "$ROOT" rev-parse HEAD)
+HEAD_AFTER=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)
 GIT_RC=$?
 set -e
 if [ "$GIT_RC" -ne 0 ]; then
@@ -216,7 +225,7 @@ if [ "$HEAD_AFTER" != "$HEAD" ]; then
   exit 3
 fi
 set +e
-TREE_AFTER=$(git -C "$ROOT" rev-parse 'HEAD^{tree}')
+TREE_AFTER=$(git -C "$ROOT" rev-parse 'HEAD^{tree}' 2>/dev/null)
 GIT_RC=$?
 set -e
 if [ "$GIT_RC" -ne 0 ]; then

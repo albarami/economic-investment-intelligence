@@ -20,8 +20,12 @@ git. Input hashes are recomputed from the repository and the caches.
 ``seed`` must be null: ``run_places_stage`` takes no seed.
 
 ``--list ROOT [inputs|outputs]`` prints one listing digest.
-``--inputs REPO CACHE`` prints the input map.
-``--preflight COPY REFERENCE`` prints ok, or a closed drift reason.
+``--inputs REPO CACHE`` prints the input map. A different repository is
+production_drift, exit 2.
+``--preflight COPY REFERENCE`` prints ok, or a closed reason with exit 2:
+registry_drift, production_drift, run_record_drift, run_record_missing,
+unsupported_layout, hash_failed or git_failed. An unavailable/unreadable or
+invalid production import at startup is production_drift, exit 2.
 ``--write-receipt`` records the wrapper receipt. It sets ``seed`` to null.
 """
 
@@ -33,22 +37,26 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from closure import BindingError, preflight, tree_drift
-from repo_root import RootError
-from repo_root import repository_root as clone_root
-from stage_contract import (
-    MISSING,
-    ContractError,
-    _files,
-    classify,
-    input_map,
-    listing_digest,
-    places_outputs,
-    protected_hold,
-    unreached_names,
-)
+try:
+    from closure import BindingError, preflight, tree_drift
+    from repo_root import RootError
+    from repo_root import repository_root as clone_root
+    from stage_contract import (
+        MISSING,
+        ContractError,
+        _files,
+        classify,
+        input_map,
+        listing_digest,
+        places_outputs,
+        protected_hold,
+        unreached_names,
+    )
 
-from eii_custodian.publicdata.fetch.bounded import file_hash
+    from eii_custodian.publicdata.fetch.bounded import file_hash
+except (ImportError, OSError, UnicodeError, SyntaxError):
+    print("production_drift")
+    raise SystemExit(2) from None
 
 KIND = "places_stage_scoped"
 
@@ -80,7 +88,7 @@ def git_value(root: Path, revision: str) -> str:
             capture_output=True,
             text=True,
         )
-    except (OSError, subprocess.CalledProcessError) as exc:
+    except (OSError, UnicodeError, subprocess.CalledProcessError) as exc:
         raise ContractError("git_failed") from exc
     return result.stdout.strip()
 
@@ -148,7 +156,7 @@ def binding_reason(
     if not isinstance(mapped, dict):
         return "input_hash:inputs_sha256"
     try:
-        drift = tree_drift()
+        drift = tree_drift(repo, str(data["tree"]))
     except BindingError as exc:
         raise ContractError(exc.reason) from exc
     if drift is not None:
@@ -354,7 +362,11 @@ def _inputs_main(argv: list[str]) -> int:
     if len(argv) != 4:
         print("usage")
         return 2
-    print(json.dumps(input_map(Path(argv[2]), Path(argv[3])), sort_keys=True))
+    repo = repository_root()
+    if Path(argv[2]).resolve() != repo:
+        print("production_drift")
+        return 2
+    print(json.dumps(input_map(repo, Path(argv[3])), sort_keys=True))
     return 0
 
 

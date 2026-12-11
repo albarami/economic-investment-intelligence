@@ -8,8 +8,13 @@ Exit 1 and a closed reason when the stage or a prerequisite reader refuses.
 Exit 1 also covers ``registry_drift``, ``production_drift``, ``run_record_drift``,
 ``run_record_missing``, ``run_record_field``, ``run_record_unparsed``,
 ``registry_refused``, ``read_failed``, ``snapshot_failed``, ``frame_failed``
-and ``stage_failed``.
+``parse_failed``, ``hash_failed``, ``unsupported_layout``,
+``frame_boundary_missing``, ``arabic_tag_missing``, ``places_file_unreceipted``,
+``bad_check_date`` and ``stage_failed``. Unknown PlacesError/AreaError reasons
+map to ``stage_failed``. YAML/Unicode errors map to ``parse_failed``; registry,
+snapshot, frame and filesystem errors map to their named generic reasons.
 Exit 2 for ``usage``, ``network_attempt``, ``git_failed`` or ``module_missing``.
+A failed production import at startup is ``production_drift``, exit 2.
 
 The boundary, grid, zones and districts come from ``frame_grid`` with
 ``output=None``, which writes nothing. Places, buildings and fsq rows come
@@ -21,33 +26,58 @@ called. No other stage is called.
 from __future__ import annotations
 
 import importlib.util
-import re
 import socket
 import sys
 from pathlib import Path
 from typing import Any
 
-from eii_custodian.publicdata.fetch.registry import RegistryError, load_registry
-from eii_custodian.publicdata.fetch.snapshots import SnapshotError, reviewed_selections
-from eii_custodian.publicdata.frame.build import FrameResult
-from eii_custodian.publicdata.frame.checks import FrameError
-from eii_custodian.publicdata.frame.live import frame_grid
-from eii_custodian.publicdata.places import PlacesError
-from eii_custodian.publicdata.places.areas import AreaError
-from eii_custodian.publicdata.places.integrate import (
-    _boundary,
-    _buildings_from_registry,
-    _place_from_registry,
-    _tag,
-)
-from eii_custodian.publicdata.places.stage import StageConfig, run_places_stage
-from eii_custodian.publicdata.places_fsq.constants import LICENCE_NAME, RELEASE_KEY
-from eii_custodian.publicdata.places_fsq.stage_input import selected_rows
+import yaml
+
+try:
+    from eii_custodian.publicdata.fetch.registry import RegistryError, load_registry
+    from eii_custodian.publicdata.fetch.snapshots import (
+        SnapshotError,
+        reviewed_selections,
+    )
+    from eii_custodian.publicdata.frame.build import FrameResult
+    from eii_custodian.publicdata.frame.checks import FrameError
+    from eii_custodian.publicdata.frame.live import frame_grid
+    from eii_custodian.publicdata.places import PlacesError
+    from eii_custodian.publicdata.places.areas import AreaError
+    from eii_custodian.publicdata.places.integrate import (
+        _boundary,
+        _buildings_from_registry,
+        _place_from_registry,
+        _tag,
+    )
+    from eii_custodian.publicdata.places.stage import StageConfig, run_places_stage
+    from eii_custodian.publicdata.places_fsq.constants import LICENCE_NAME, RELEASE_KEY
+    from eii_custodian.publicdata.places_fsq.stage_input import selected_rows
+except (ImportError, OSError, UnicodeError, SyntaxError):
+    print("production_drift")
+    raise SystemExit(2) from None
 
 _ORIGINAL_SOCKET: type | None = None
 _ORIGINAL_CREATE: object | None = None
 _LOADED: dict[str, Any] = {}
-_TOKEN = re.compile(r"\A[a-z][a-z0-9_]*\Z")
+_STAGE_REASONS = frozenset(
+    {
+        "frame_boundary_missing",
+        "arabic_tag_missing",
+        "places_file_unreceipted",
+        "registry_drift",
+        "production_drift",
+        "run_record_drift",
+        "run_record_missing",
+        "run_record_field",
+        "run_record_unparsed",
+        "hash_failed",
+        "unsupported_layout",
+        "git_failed",
+        "module_missing",
+        "bad_check_date",
+    }
+)
 
 
 def _sibling(name: str) -> Any:
@@ -175,19 +205,19 @@ def run_configured_stage(cache: Path, review: Path) -> object:
 
 
 def _reason(error: Exception) -> str:
+    """Map operation/type to a finite vocabulary; exception text is never output."""
     if isinstance(error, PlacesError):
-        return error.reason
-    if isinstance(error, AreaError):
-        return error.reason
-    text = str(error).strip()
-    if _TOKEN.fullmatch(text):
-        return text
+        return error.reason if error.reason in _STAGE_REASONS else "stage_failed"
+    if isinstance(error, RegistryError):
+        return "registry_refused"
     if isinstance(error, SnapshotError):
         return "snapshot_failed"
     if isinstance(error, FrameError):
         return "frame_failed"
+    if isinstance(error, (yaml.YAMLError, UnicodeError)):
+        return "parse_failed"
     if isinstance(error, OSError):
-        return "read_failed"
+        return "network_attempt" if str(error) == "network_attempt" else "read_failed"
     return "stage_failed"
 
 
@@ -201,21 +231,23 @@ def main(argv: list[str]) -> int:
     try:
         review = repository_root() / "custodian" / "publicdata" / "review"
         run_configured_stage(cache, review)
-    except PlacesError as exc:
-        print(exc.reason)
-        return 1 if exc.reason != "git_failed" else 2
-    except RegistryError:
-        print("registry_refused")
-        return 1
-    except (FrameError, SnapshotError, AreaError, OSError) as exc:
-        if str(exc) == "network_attempt":
-            print("network_attempt")
-            return 2
-        print(_reason(exc))
-        return 1
-    except (KeyError, TypeError, ValueError, AttributeError):
-        print("stage_failed")
-        return 1
+    except (
+        PlacesError,
+        RegistryError,
+        FrameError,
+        SnapshotError,
+        AreaError,
+        OSError,
+        yaml.YAMLError,
+        UnicodeError,
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+    ) as exc:
+        reason = _reason(exc)
+        print(reason)
+        return 2 if reason in {"git_failed", "module_missing", "network_attempt"} else 1
     print("PASS")
     return 0
 

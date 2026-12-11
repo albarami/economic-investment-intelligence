@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -11,7 +14,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conftest import (
-    ROOT,
     Slot,
     check,
     load_module,
@@ -21,10 +23,154 @@ from conftest import (
 from test_places_contract import _ready
 from test_scoped_proof import _fake_uv, _stub
 
-from eii_custodian.publicdata.fetch.registry import _REGISTRY
-
-_STAGE = ROOT / "custodian/src/eii_custodian/publicdata/places/stage.py"
 _STARTED = "2001-02-03T04:05:06Z"
+
+
+def test_binding_fixture_has_one_production_root(slot: Slot) -> None:
+    """The closure/configuration loaded by the helper belongs to its repository."""
+    mod = load_module(slot.mini / "proof/closure.py", "isolated_closure")
+    assert mod.package_root() == slot.mini
+    assert mod.registry_path().is_relative_to(slot.root)
+
+
+def test_closure_member_cannot_escape_with_dotdot(slot: Slot) -> None:
+    """A lexically prefixed origin must still belong to the reviewed tree."""
+    mod = load_module(slot.mini / "proof/closure.py", "member_escape")
+    outside = slot.root / "outside.py"
+    outside.write_text("# invented\n", encoding="utf-8")
+    with pytest.raises(mod.BindingError) as caught:
+        mod._member(slot.mini, slot.mini / ".." / outside.name)
+    assert caught.value.reason == "production_drift"
+
+
+def test_closure_keeps_toolchain_outside_tree_members(slot: Slot, monkeypatch) -> None:
+    """Use the production facility's toolchain exclusion on an invented module."""
+    dependency = slot.mini / ".venv" / "invented_dependency.py"
+    dependency.parent.mkdir()
+    dependency.write_text("# invented dependency\n")
+    stage = slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+    stage.write_text(stage.read_text() + "\nimport invented_dependency\n")
+    monkeypatch.syspath_prepend(str(dependency.parent))
+    mod = load_module(slot.mini / "proof/closure.py", "toolchain_closure")
+    assert dependency not in mod.production_paths()
+
+
+@pytest.mark.parametrize("when", ["before", "after"])
+def test_parent_initializer_drift_is_refused(slot: Slot, when: str) -> None:
+    """A parent initializer is executed production, before or after the stage."""
+    target = slot.mini / "custodian/src/eii_custodian/__init__.py"
+    body = "print('PASS')\n"
+    if when == "after":
+        body = (
+            "from pathlib import Path\n"
+            f"p = Path({str(target)!r})\n"
+            "p.write_bytes(p.read_bytes() + b'\\n')\n" + body
+        )
+    digest = _stub(slot.module, body)
+    if when == "before":
+        target.write_bytes(target.read_bytes() + b"\n")
+    result = shell(slot, digest, slot.root / "out")
+    assert result.returncode == (2 if when == "before" else 3)
+    assert reason(result) == "production_drift"
+
+
+def test_parent_initializer_drift_during_readers(
+    slot: Slot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The initializer stays bound between the prerequisite readers and stage."""
+    from test_stage_date import _stage
+
+    target = slot.mini / "custodian/src/eii_custodian/__init__.py"
+    capture: dict[str, object] = {}
+    original = load_module
+
+    def loading(path, name):
+        mod = original(path, name)
+        book = mod._sibling("closure")
+        changed = book.changed
+
+        def after(taken, cache):
+            target.write_bytes(target.read_bytes() + b"\n")
+            return changed(taken, cache)
+
+        monkeypatch.setattr(book, "changed", after)
+        return mod
+
+    monkeypatch.setattr("test_stage_date.load_module", loading)
+    _mod, code = _stage(slot, monkeypatch, capture)
+    assert code == 1
+    assert capsys.readouterr().out.strip() == "production_drift"
+    assert capture == {}
+
+
+def test_wrong_production_repository_is_refused(slot: Slot) -> None:
+    """A second valid checkout cannot supply the first checkout's code."""
+    from conftest import _commit
+
+    other = slot.root / "other"
+    shutil.copytree(slot.mini, other, ignore=shutil.ignore_patterns(".git"))
+    _commit(other)
+    digest = _stub(slot.module, "print('PASS')\n")
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join(
+        (str(other / "custodian/src"), str(other / "core/src"))
+    )
+    result = subprocess.run(
+        [
+            "bash",
+            str(slot.shell),
+            str(slot.copy),
+            str(slot.reference),
+            digest,
+            str(slot.root / "out"),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert reason(result) == "production_drift"
+    assert not (slot.root / "out").exists()
+
+
+@pytest.mark.parametrize(
+    "fault", ["missing", "unreadable", "symlink", "unresolved", "unresolved_static"]
+)
+def test_closure_members_fail_closed(slot: Slot, fault: str) -> None:
+    """A closure member cannot disappear, become unreadable or hide a link."""
+    target = slot.mini / "custodian/src/eii_custodian/publicdata/places/display.py"
+    if fault == "missing":
+        target.unlink()
+    elif fault == "unreadable":
+        target.chmod(0)
+    elif fault == "symlink":
+        saved = slot.root / "display-saved.py"
+        target.rename(saved)
+        target.symlink_to(saved)
+    elif fault == "unresolved":
+        target.write_text(
+            target.read_text()
+            + "\nimport eii_custodian.publicdata.missing_dependency\n"
+        )
+    else:
+        target.write_text(
+            target.read_text()
+            + "\nif False:\n    import eii_custodian.publicdata.missing_dependency\n"
+        )
+        from conftest import _commit
+
+        _commit(slot.mini)
+    digest = _stub(slot.module, "print('PASS')\n")
+    try:
+        result = shell(slot, digest, slot.root / "out")
+    finally:
+        if fault == "unreadable":
+            target.chmod(0o644)
+    assert result.returncode == 2
+    assert reason(result) == "production_drift"
+    assert "Traceback" not in result.stderr
+    assert not (slot.root / "out").exists()
 
 
 def _run_record(path: Path, started: str = _STARTED) -> None:
@@ -72,31 +218,38 @@ def _place(release: str) -> str:
 
 def test_registry_change_is_refused_before_stage(slot: Slot) -> None:
     """One changed registry byte refuses before the stage process runs."""
-    original = _REGISTRY.read_bytes()
+    original = (slot.mini / "custodian/publicdata/sources.yaml").read_bytes()
     digest = _stub(slot.module, "print('PASS')\n")
     env = _fake_uv(slot.root / "bin")
     try:
-        _REGISTRY.write_bytes(original + b"\n")
+        (slot.mini / "custodian/publicdata/sources.yaml").write_bytes(original + b"\n")
         result = shell(slot, digest, slot.root / "out", env=env)
         assert result.returncode == 2
         assert reason(result) == "registry_drift"
         assert not (slot.root / "out").exists()
     finally:
-        _restore(_REGISTRY, original)
+        _restore((slot.mini / "custodian/publicdata/sources.yaml"), original)
 
 
 def test_production_byte_change_is_refused_before_stage(slot: Slot) -> None:
     """One changed production module refuses before the stage process runs."""
-    original = _STAGE.read_bytes()
+    original = (
+        slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+    ).read_bytes()
     digest = _stub(slot.module, "print('PASS')\n")
     try:
-        _STAGE.write_bytes(original + b"\n")
+        (
+            slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+        ).write_bytes(original + b"\n")
         result = shell(slot, digest, slot.root / "out")
         assert result.returncode == 2
         assert reason(result) == "production_drift"
         assert not (slot.root / "out").exists()
     finally:
-        _restore(_STAGE, original)
+        _restore(
+            (slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"),
+            original,
+        )
 
 
 def test_run_record_change_is_refused_before_stage(slot: Slot) -> None:
@@ -115,12 +268,12 @@ def test_registry_change_during_stage_is_refused(
     slot: Slot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A registry edit between the readers and the stage is registry_drift."""
-    original = _REGISTRY.read_bytes()
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "stage_during_registry")
+    original = (slot.mini / "custodian/publicdata/sources.yaml").read_bytes()
+    mod = load_module(slot.module, "stage_during_registry")
     calls: list[str] = []
 
     def fake_frame(*_args: object, **_kwargs: object) -> object:
-        _REGISTRY.write_bytes(original + b"\n")
+        (slot.mini / "custodian/publicdata/sources.yaml").write_bytes(original + b"\n")
         calls.append("frame_grid")
         zone = type("Zone", (), {"key": "z", "geometry": object()})()
         city = type("City", (), {"geometry": object()})()
@@ -150,7 +303,7 @@ def test_registry_change_during_stage_is_refused(
         code = mod.main(["places_stage_call.py", str(slot.copy)])
     finally:
         mod.remove_network_guard()
-        _restore(_REGISTRY, original)
+        _restore((slot.mini / "custodian/publicdata/sources.yaml"), original)
     assert code == 1
     assert capsys.readouterr().out.strip() == "registry_drift"
     assert calls == ["frame_grid"]
@@ -160,12 +313,16 @@ def test_production_change_during_stage_is_refused(
     slot: Slot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A production-module edit before the stage call is production_drift."""
-    original = _STAGE.read_bytes()
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "stage_during_bytes")
+    original = (
+        slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+    ).read_bytes()
+    mod = load_module(slot.module, "stage_during_bytes")
     calls: list[str] = []
 
     def fake_frame(*_args: object, **_kwargs: object) -> object:
-        _STAGE.write_bytes(original + b"\n")
+        (
+            slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+        ).write_bytes(original + b"\n")
         calls.append("frame_grid")
         zone = type("Zone", (), {"key": "z", "geometry": object()})()
         city = type("City", (), {"geometry": object()})()
@@ -191,7 +348,10 @@ def test_production_change_during_stage_is_refused(
         code = mod.main(["places_stage_call.py", str(slot.copy)])
     finally:
         mod.remove_network_guard()
-        _restore(_STAGE, original)
+        _restore(
+            (slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"),
+            original,
+        )
     assert code == 1
     assert capsys.readouterr().out.strip() == "production_drift"
     assert calls == ["frame_grid"]
@@ -201,7 +361,7 @@ def test_run_record_change_during_stage_is_refused(
     slot: Slot, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A run-record edit before the stage call is run_record_drift."""
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "stage_during_record")
+    mod = load_module(slot.module, "stage_during_record")
     calls: list[str] = []
     _run_record(slot.copy / "build-run.json")
 
@@ -238,8 +398,8 @@ def test_run_record_change_during_stage_is_refused(
 
 def test_registry_change_after_stage_is_refused(slot: Slot) -> None:
     """A stage that edits the registry is registry_drift after the run."""
-    original = _REGISTRY.read_bytes()
-    target = str(_REGISTRY)
+    original = (slot.mini / "custodian/publicdata/sources.yaml").read_bytes()
+    target = str(slot.mini / "custodian/publicdata/sources.yaml")
     digest = _stub(
         slot.module,
         "from pathlib import Path\n"
@@ -252,13 +412,15 @@ def test_registry_change_after_stage_is_refused(slot: Slot) -> None:
         assert result.returncode == 3
         assert reason(result) == "registry_drift"
     finally:
-        _restore(_REGISTRY, original)
+        _restore((slot.mini / "custodian/publicdata/sources.yaml"), original)
 
 
 def test_production_change_after_stage_is_refused(slot: Slot) -> None:
     """A stage that edits a production module is production_drift afterwards."""
-    original = _STAGE.read_bytes()
-    target = str(_STAGE)
+    original = (
+        slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+    ).read_bytes()
+    target = str(slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py")
     digest = _stub(
         slot.module,
         "from pathlib import Path\n"
@@ -271,7 +433,10 @@ def test_production_change_after_stage_is_refused(slot: Slot) -> None:
         assert result.returncode == 3
         assert reason(result) == "production_drift"
     finally:
-        _restore(_STAGE, original)
+        _restore(
+            (slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"),
+            original,
+        )
 
 
 def test_run_record_change_after_stage_is_refused(slot: Slot) -> None:
@@ -292,28 +457,35 @@ def test_run_record_change_after_stage_is_refused(slot: Slot) -> None:
 
 def test_checker_binds_registry_bytes(slot: Slot) -> None:
     """The checker refuses a registry byte the receipt did not record."""
-    original = _REGISTRY.read_bytes()
+    original = (slot.mini / "custodian/publicdata/sources.yaml").read_bytes()
     try:
         receipt, parent, module = _ready(slot)
-        _REGISTRY.write_bytes(original + b"\n")
+        (slot.mini / "custodian/publicdata/sources.yaml").write_bytes(original + b"\n")
         result = check(slot, receipt, parent, module)
         assert result.returncode == 1
         assert reason(result) == "registry_drift"
     finally:
-        _restore(_REGISTRY, original)
+        _restore((slot.mini / "custodian/publicdata/sources.yaml"), original)
 
 
 def test_checker_binds_production_bytes(slot: Slot) -> None:
     """The checker refuses a production module byte that is not the tree blob."""
-    original = _STAGE.read_bytes()
+    original = (
+        slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+    ).read_bytes()
     try:
         receipt, parent, module = _ready(slot)
-        _STAGE.write_bytes(original + b"\n")
+        (
+            slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"
+        ).write_bytes(original + b"\n")
         result = check(slot, receipt, parent, module)
         assert result.returncode == 1
         assert reason(result) == "production_drift"
     finally:
-        _restore(_STAGE, original)
+        _restore(
+            (slot.mini / "custodian/src/eii_custodian/publicdata/places/stage.py"),
+            original,
+        )
 
 
 def test_checker_binds_run_record(slot: Slot) -> None:
@@ -397,3 +569,51 @@ def test_flagship_method_is_an_unrelated_part(slot: Slot) -> None:
     result = check(slot, receipt, parent, module)
     assert result.returncode == 1
     assert reason(result) == "unrelated_part"
+
+
+@pytest.mark.parametrize("field", ["lon", "lat", "source_id", "record_key"])
+def test_source_place_point_fields_are_held(slot: Slot, field: str) -> None:
+    """A same-length source point mutation cannot be hidden in a fresh receipt."""
+    name = "places_s2_t06/place_points.json"
+    original = _point("p1")
+    original["source_id"] = "places_ovt"
+    changed = dict(original)
+    changed[field] = "changed"
+    _write_points(slot.reference / name, [original])
+    _write_points(slot.copy / name, [changed])
+    receipt, parent, module = _ready(slot)
+    result = check(slot, receipt, parent, module)
+    assert result.returncode == 1
+    assert reason(result) == "unrelated_part"
+
+
+@pytest.mark.parametrize("change", ["delete", "rekey", "add"])
+def test_source_place_membership_is_held(slot: Slot, change: str) -> None:
+    """Deletion, rekeying and addition need proof, even with a known release."""
+    name = "places_s2_t06/pub_place.jsonl"
+    original = json.loads(_place("rel-a"))
+    other = dict(original, place_id="p2")
+    rows = {"delete": [], "rekey": [other], "add": [original, other]}[change]
+    (slot.reference / name).write_text(json.dumps(original) + "\n", encoding="utf-8")
+    (slot.copy / name).write_text(
+        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+    )
+    receipt, parent, module = _ready(slot)
+    result = check(slot, receipt, parent, module)
+    assert result.returncode == 1
+    assert reason(result) == "unrelated_part"
+
+
+@pytest.mark.parametrize("value", [[], {}, ["rel-a"]])
+def test_place_release_wrong_type_is_closed(slot: Slot, value: object) -> None:
+    """One malformed source column cannot escape the output interface."""
+    name = "places_s2_t06/pub_place.jsonl"
+    original = json.loads(_place("rel-a"))
+    changed = dict(original, source_release=value)
+    (slot.reference / name).write_text(json.dumps(original) + "\n")
+    (slot.copy / name).write_text(json.dumps(changed) + "\n")
+    receipt, parent, module = _ready(slot)
+    result = check(slot, receipt, parent, module)
+    assert result.returncode == 1
+    assert reason(result) == "unrelated_part"
+    assert "Traceback" not in result.stderr

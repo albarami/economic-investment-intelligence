@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import os
 import socket
 import subprocess
 import sys
@@ -21,6 +22,7 @@ from conftest import (
     load_module,
     module_sha,
     reason,
+    run,
     shell,
     write_receipt,
 )
@@ -32,13 +34,18 @@ from eii_custodian.publicdata.places import PlacesError
 from eii_custodian.publicdata.places.build import _verifications
 from eii_custodian.publicdata.places.display import PubPlace
 
-_PLACES = ROOT / "custodian/src/eii_custodian/publicdata/places"
+_PLACES = Path(
+    os.environ.get(
+        "PROOF_DATE_PACKAGE",
+        str(ROOT / "custodian/src/eii_custodian/publicdata/places"),
+    )
+)
 
 
 def _stage(
     slot: Slot, monkeypatch: pytest.MonkeyPatch, capture: dict[str, object]
 ) -> tuple[object, int]:
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "stage_date_call")
+    mod = load_module(slot.module, "stage_date_call")
 
     def fake_frame(*_args: object, **kwargs: object) -> object:
         if kwargs.get("output") is not None:
@@ -178,6 +185,33 @@ def test_ancestor_link_is_refused_before_stage(slot: Slot) -> None:
     assert not (slot.root / "out").exists()
 
 
+@pytest.mark.parametrize("cache", ["copy", "reference"])
+@pytest.mark.parametrize("ancestor", [False, True])
+@pytest.mark.parametrize("suffix", ["/", "//", "/./"])
+def test_raw_link_spellings_are_refused(
+    slot: Slot, cache: str, ancestor: bool, suffix: str
+) -> None:
+    """Both raw arguments are inspected before trailing separators disappear."""
+    linked = slot.root / "linked"
+    target = getattr(slot, cache)
+    linked.symlink_to(target.parent if ancestor else target, target_is_directory=True)
+    raw = str(linked) + ("/" + target.name if ancestor else "") + suffix
+    digest = _stub(slot.module, "print('PASS')\n")
+    args = [
+        "bash",
+        str(slot.shell),
+        str(slot.copy),
+        str(slot.reference),
+        digest,
+        str(slot.root / "out"),
+    ]
+    args[2 if cache == "copy" else 3] = raw
+    result = run(args)
+    assert result.returncode == 2
+    assert reason(result) == "unsupported_layout"
+    assert not (slot.root / "out").exists()
+
+
 def test_omitted_offline_is_absent_before_the_wrapper(
     slot: Slot, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -206,8 +240,7 @@ def test_omitted_offline_is_absent_before_the_wrapper(
 
 def test_socket_entry_points_hit_the_guard(slot: Slot) -> None:
     """connect, connect_ex and create_connection hit the installed guard."""
-    del slot
-    mod = load_module(ROOT / "proof" / "places_stage_call.py", "stage_sockets")
+    mod = load_module(slot.module, "stage_sockets")
 
     class _Sentinel(socket.socket):
         def connect(self, *_args: object, **_kwargs: object) -> None:
@@ -295,67 +328,90 @@ def test_invalid_point_encoding_is_parse_failed(slot: Slot) -> None:
     assert "Traceback" not in result.stderr
 
 
+# (module, function, callee, argument) names the reviewed forwarding edges.
+_DATE_EDGES = frozenset(
+    {
+        ("integrate.py", "frame_when_ready", "build_public_frame", "build_date"),
+        ("integrate.py", "run_places_before_gazetteer", "StageConfig", "build_date"),
+        ("stage.py", "run_places_stage", "build_places", "build_date"),
+        ("build.py", "build_places", "_verifications", "4"),
+        ("build.py", "_verifications", "accept_verification", "2"),
+        ("build.py", "_verifications", "load_verified_places", "3"),
+        ("review.py", "load_verified_places", "_verification", "2"),
+        ("review.py", "accept_verification", "_checked", "7"),
+        ("review.py", "_verification", "_checked", "7"),
+    }
+)
+
+
 def _value_uses(path: Path) -> list[str]:
-    """Loads of build_date that are not a forward or the two allowed uses."""
+    """Reject an unknown edge or an extra occurrence of an approved edge."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
-    parents: dict[ast.AST, ast.AST] = {}
-    for node in ast.walk(tree):
-        for child in ast.iter_child_nodes(node):
-            parents[child] = node
-    functions: dict[ast.AST, str] = {}
-
-    class _Names(ast.NodeVisitor):
-        def __init__(self) -> None:
-            self.function = ""
-
-        def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
-            previous = self.function
-            self.function = node.name
-            for child in ast.walk(node):
-                if child is not node:
-                    functions.setdefault(child, node.name)
-            self.function = previous
-            self.generic_visit(node)
-
-        visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
-
-    _Names().visit(tree)
+    parents = {
+        child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)
+    }
+    seen: dict[tuple[str, ...], int] = {}
     found: list[str] = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Name) and node.id == "build_date":
-            if not isinstance(node.ctx, ast.Load):
-                continue
-            parent = parents.get(node)
-            if isinstance(parent, (ast.keyword, ast.Call)):
-                continue
-            if _allowed_compare(path.name, functions.get(node, ""), parent, node):
-                continue
-            found.append(f"{path.name}:{node.lineno}")
-        if (
-            isinstance(node, ast.Attribute)
-            and node.attr == "build_date"
-            and isinstance(node.ctx, ast.Load)
+        if not isinstance(node, (ast.Name, ast.Attribute)) or not isinstance(
+            node.ctx, ast.Load
         ):
-            parent = parents.get(node)
-            if isinstance(parent, ast.keyword):
-                continue
+            continue
+        if not (
+            (isinstance(node, ast.Name) and node.id == "build_date")
+            or (isinstance(node, ast.Attribute) and node.attr == "build_date")
+        ):
+            continue
+        owner = parents.get(node)
+        while owner is not None and not isinstance(
+            owner, (ast.FunctionDef, ast.AsyncFunctionDef)
+        ):
+            owner = parents.get(owner)
+        function = owner.name if owner is not None else ""
+        parent = parents.get(node)
+        signature = _date_edge(path.name, function, parent, node, parents)
+        limit = 1
+        if _allowed_compare(path.name, function, parent, node):
+            signature = (path.name, function, ast.unparse(parent))
+            limit = 2 if path.name == "build.py" else 1
+        if signature is not None:
+            seen[signature] = seen.get(signature, 0) + 1
+        if signature is None or seen[signature] > limit:
             found.append(f"{path.name}:{node.lineno}")
     return found
 
 
-def _allowed_compare(
-    filename: str, function: str, parent: ast.AST | None, node: ast.Name
-) -> bool:
-    if not isinstance(parent, ast.Compare):
+def _date_edge(filename, function, parent, node, parents):
+    if isinstance(parent, ast.keyword):
+        call = parents.get(parent)
+        slot = parent.arg
+    elif isinstance(parent, ast.Call) and node in parent.args:
+        call = parent
+        slot = str(parent.args.index(node))
+    else:
+        return None
+    if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
+        return None
+    signature = (filename, function, call.func.id, slot)
+    expected = "config.build_date" if filename == "stage.py" else "build_date"
+    if signature in _DATE_EDGES and ast.unparse(node) == expected:
+        return signature
+    return None
+
+
+def _allowed_compare(filename, function, parent, node) -> bool:
+    if not isinstance(node, ast.Name) or not isinstance(parent, ast.Compare):
         return False
-    if len(parent.ops) != 1 or len(parent.comparators) != 1:
-        return False
-    other = parent.comparators[0] if parent.left is node else parent.left
-    if filename == "build.py" and isinstance(parent.ops[0], (ast.Is, ast.IsNot)):
-        return isinstance(other, ast.Constant) and other.value is None
-    if filename == "review.py" and function == "_checked":
-        return isinstance(parent.ops[0], ast.Gt)
-    return False
+    shape = ast.unparse(parent)
+    return (
+        filename == "build.py"
+        and function == "_verifications"
+        and shape == "build_date is None"
+    ) or (
+        filename == "review.py"
+        and function == "_checked"
+        and shape == "parsed > build_date"
+    )
 
 
 def test_build_date_value_uses_stay_inside_the_two_sites() -> None:
@@ -364,6 +420,28 @@ def test_build_date_value_uses_stay_inside_the_two_sites() -> None:
     for path in sorted(_PLACES.glob("*.py")):
         found.extend(_value_uses(path))
     assert found == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "body"),
+    [
+        ("build.py", "def build_places(build_date):\n    print(build_date)\n"),
+        (
+            "review.py",
+            "def _checked(build_date, parsed):\n"
+            "    if parsed > build_date: pass\n"
+            "    if parsed > build_date: pass\n",
+        ),
+        ("extra.py", "def extra(build_date):\n    consume(value=build_date)\n"),
+    ],
+)
+def test_additional_date_consumers_are_rejected(
+    tmp_path: Path, filename: str, body: str
+) -> None:
+    """A call, a duplicate approved comparison and another module are uses."""
+    path = tmp_path / filename
+    path.write_text(body, encoding="utf-8")
+    assert _value_uses(path), "additional build_date use escaped the guard"
 
 
 def test_receipt_round_trip_keeps_the_slot(slot: Slot) -> None:
