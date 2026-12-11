@@ -1681,6 +1681,20 @@ class LocalPathPageAddress(Base):
             ],
         )
 
+    def test_embedded_scheme_in_a_page_path_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        before = "https://www.example.org/a/https://www.example.org"
+        files["README.md"] = self._line(before, segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
+    def test_embedded_scheme_in_a_file_address_is_refused(self) -> None:
+        files = base()
+        segment = "brimfold/"
+        before = "file:///tmp/https://www.example.org"
+        files["README.md"] = self._line(before, segment)
+        self.assertRun(files, None, [self._local_fail(segment)])
+
 
 if __name__ == "__main__":
     unittest.main()
