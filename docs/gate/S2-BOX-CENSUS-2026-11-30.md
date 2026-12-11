@@ -878,3 +878,16 @@ Entry E42 of the slice S2 gate record in PROGRESS.md proves S2-T29#19 on its Wor
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 84 |
 | total | 150 |
+
+## Addition, 2026-12-11: entry E43
+
+Entry E43 of the slice S2 gate record in PROGRESS.md proves S2-T25#10, the box of decision 0064 item 22: the URL and byte bound of Gravity and of the Atlas of complexity are confirmed from the publisher's metadata with no bound invented, and the final live build, run BPMAIN-ACQ30, reads both. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of entry E42.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 9 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 85 |
+| total | 150 |
