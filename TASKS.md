@@ -1145,7 +1145,7 @@ Open question to settle in your plan with options: where the archive persists so
 - Scope: loader modules, Public release fixture and loader tests.
 - Depends: S3-T01.
 - Requirements: BE-44, BE-46, DAT-70, DAT-84, TST-63.
-- Delivery: hard; personas Backend; status queued.
+- Delivery: hard; personas Backend; status in progress: the re-cut of the four S3-T02 source commits onto main is recorded in PROGRESS.md, **S3-T02 — public release load re-cut: merge record (2026-12-11)**; hosted checks on the exact head and the merge-result whole test remain; every box stays unticked, and this status line grants no slice-gate approval.
 ### S3-T03 — `resolve`
 - Goal: Resolve Public places and activities with typed candidates and statuses.
 - Acceptance criteria: [ ] bilingual fixtures resolve deterministically; [ ] unmapped codes stay visible; [ ] every returned numeral is a fact value.
