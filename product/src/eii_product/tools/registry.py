@@ -1,12 +1,14 @@
-"""Closed tool registry. make_area and resolve are the registered tools."""
+"""Closed tool registry and parity entries. make_area, resolve and sector_facts are the registered tools."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from typing import cast
 
-from eii_product.store.normalise import ToolResult
+from eii_product.store.normalise import Fact, ToolResult
 from eii_product.store.parity import ParityCase, ToolDescriptor
-from eii_product.store.protocol import Param, ReleaseStore
+from eii_product.store.protocol import NormalValue, Param, ReleaseStore
+from eii_product.store.registry import PACKAGED
 from eii_product.tools.areas import canonical_json
 from eii_product.tools.make_area import (
     QUERY_NAMES,
@@ -17,6 +19,7 @@ from eii_product.tools.make_area import (
 )
 from eii_product.tools.resolve import QUERY_NAMES as RESOLVE_QUERY_NAMES
 from eii_product.tools.resolve import ResolveContext, ResolveResult, resolve
+from eii_product.tools.sector_facts import TOPICS, sector_facts
 
 TOOL_KEY = "make_area"
 RESOLVE_KEY = "resolve"
@@ -24,7 +27,7 @@ RESOLVE_KEY = "resolve"
 
 def tool_keys() -> tuple[str, ...]:
     """The closed list of registered tools."""
-    return (TOOL_KEY, RESOLVE_KEY)
+    return (TOOL_KEY, RESOLVE_KEY, "sector_facts")
 
 
 def parity_cases(shape_id: str) -> tuple[ParityCase, ...]:
@@ -126,4 +129,50 @@ def _placeholder(store: ReleaseStore, result: MakeAreaResult) -> ToolResult:
         result.status,
         store.release_id,
         (),
+    )
+
+
+def sector_facts_descriptor() -> ToolDescriptor:
+    """Bind the Public-fact tool; parity names are semantic fact ids."""
+
+    def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+        result = sector_facts(store, inputs)
+        return ToolResult(
+            store.engine,
+            result["call_id"],
+            0,
+            "sector_facts",
+            result["status"],
+            store.release_id,
+            tuple(
+                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))
+                for f in result["facts"]
+            ),
+        )
+
+    return ToolDescriptor(
+        "sector_facts",
+        run,
+        tuple(q.name for q in PACKAGED.queries if q.name.startswith("sector_facts_")),
+    )
+
+
+def sector_facts_parity_cases() -> tuple[ParityCase, ...]:
+    """The two contract cases plus the topics needed for query coverage."""
+    return tuple(
+        ParityCase(
+            "sector_facts",
+            (
+                ("activity", "561" if topic == "unit_economics" else "SYN-restaurant"),
+                ("topic", topic),
+                (
+                    "geography",
+                    "municipality:SYN-local"
+                    if topic
+                    in {"licences", "churn", "employer_scale", "visitor_markets"}
+                    else "national",
+                ),
+            ),
+        )
+        for topic in TOPICS
     )

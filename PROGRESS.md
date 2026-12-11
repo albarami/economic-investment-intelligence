@@ -62211,3 +62211,38 @@ anchor; it changes no TASKS.md status, S2-T08 dependency, store/gate credit or g
 | Reviews | Strict reviewer persona: strict reviewer of release manifests, the two-store loader, the closed table catalogue, CI workflow rules and the forced join differences; static form, with the lead side's exhibits re-derived byte for byte in each reader's clone. Skills: strict-reviewer, code-review, spec-to-code-compliance, sanad-provenance and muhasabah-gate. Readers of makers other than the builder's and the lead's, excluding OpenAI and Anthropic: r1, droid gemini-3.1-pro-preview (Google), returned APPROVED on `ed7f326ffa84` with two non-blocking findings, both about the build commit `a0a756e6` alone (the untracked-module probes and the old exit-1 text) and both closed by the committed tree and the test commit. r1b, droid kimi-k3 (Moonshot), blind to r1, returned APPROVED on `ed7f326ffa84` with three non-blocking findings: the lead's full-suite logs still running when its folder was copied, the first mypy exit of 1 corrected before commit, and an inherited umask 0002 that makes an existing hook-mode expectation fail outside this change. It confirmed the forced test difference item by item. |
 | Move onto main | The two commits were replayed onto main `b09dd8cdf03c` and rebuilt without the co-author trailer; the head's tree is `5c3ab8ae5b12`. The lead side's path-by-path proof compares every path that `07ae46c8..ed7f326ffa84` changes with `b09dd8cdf03c..af6c74ce1c7e`: the same 44 paths, 38 with the same blob and 6 forced by main's own changes after `07ae46c8` (`AGENTS.md`, `CLAUDE.md`, `docs/08_BACKEND.md`, `product/README.md`, `product/pyproject.toml` and `uv.lock`). Five merged with conflicts and were resolved by keeping main's change and applying S3-T02's own change; `docs/08_BACKEND.md` merged clean. On `af6c74ce1c7e`, `uv lock --check`, `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py` and `cmp AGENTS.md CLAUDE.md` each exit 0. The move confirmation, droid gemini-3.1-pro-preview (Google), returned APPROVED on `af6c74ce1c7e` with no findings: every forced resolution is main's change plus S3-T02's own, and nothing outside the reviewed paths changed. This records commit changes only PROGRESS.md and TASKS.md. |
 | Still needed | The lead's remaining full suites on `ed7f326ffa84`, hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. |
+
+## S3-T06 — sector_facts: task log
+
+2026-12-11 — offline re-cut of the seven S3-T06 source commits onto base
+`4ba95498a50ee8f2a31951060789701e98330c1c`, on
+`feat/s3-t06-sector-facts-recut`. This heading is the citation already named
+by the source pydantic pin row (`PROGRESS.md heading S3-T06 — sector_facts: task log`).
+Before this append, `scripts.tests.test_pin_rulings.PinRulings.test_every_pin_has_a_ruling_and_retreat`
+failed with `pydantic: missing or unknown PROGRESS.md heading`. The row's note
+is unchanged. This append supplies that citation target. It changes no TASKS.md
+status line.
+
+Source commits, in order: `3c84431a`, `3debd1ef`, `f6148ca5`, `7b9ec438`,
+`e68a7535`, `33d06bf0`, `9fce4cd8`.
+
+The scripts discovery before this heading, command
+`uv run --locked python -m unittest discover -s scripts/tests -p 'test_*.py' -v`,
+started 19:33:39 and ended 19:56:21, ran 1308 tests in 1359.076s and exited 1
+with two failures: the absent heading above, and
+`test_hooks_install.HooksInstall.test_fresh_repository_installs_from_configuration`
+at `scripts/tests/test_hooks_install.py` line 92, `AssertionError: 509 != 493`
+(`hook.stat().st_mode & 0o777` against `0o755`) under inherited umask 0002.
+That hook assertion is unchanged. The same failure is recorded on this base
+under the S3-T01 task log. No installer, expectation or security rule is changed.
+
+## S3-T06 — sector_facts: merge record (2026-12-11)
+
+| Item | Evidence |
+|---|---|
+| Scope | The S3-T06 re-cut: the seven source commits `3c84431a`, `3debd1ef`, `f6148ca5`, `7b9ec438`, `e68a7535`, `33d06bf0` and `9fce4cd8`, carried onto the S3-T03 re-cut `4ba95498a50e` as `767baae6dda9` (82 paths), with three manual test ports and the forced differences named in its message. It was moved onto main twice: as `0c534c733ea9` on `1dc04a844ca4`, then as `bcc5abae5a33` on `348ecf422a44` after the S3-T02 merge. |
+| Build and personas | Builder: Cursor (xAI). Persona: senior backend engineer who carries a feature branch across a moved main. Tests and the source pydantic pin are as in the task log above. |
+| Reviews | Strict reviewer persona: strict reviewer of fact bindings, source chains and forced join differences, in static form with the lead side's exhibits re-derived byte for byte in each reader's clone. Skills: strict-reviewer, code-review, spec-to-code-compliance, sanad-provenance and muhasabah-gate. On `767baae6dda9`: S3L2-T06RCRV.r1 (Google, gemini-3.1-pro-preview) APPROVED with no findings; S3L2-T06RCRV.r1b (Moonshot, kimi-k3) APPROVED with no findings. Readers exclude the builder's family (xAI), OpenAI (whose passes made five of the seven source picks) and the lead's own family. |
+| First move | Onto `1dc04a844ca4` as `0c534c733ea9`: 80 of 82 paths with the same blob, `PROGRESS.md` and `pins.toml` forced by main. The co-author trailer was removed from the message. Confirmed by S3L2-T06MV2.r1 (Google), APPROVED with no findings. |
+| Second move | Onto `348ecf422a44` as `bcc5abae5a33` (tree `7f8019f985ed`), with the message unchanged. 77 of 82 paths have the same blob as `0c534c733ea9`. Five are forced by the S3-T02 merge: `PROGRESS.md`, `docs/08_BACKEND.md` and `product/README.md` carry exactly this task's own changed lines; `product/pyproject.toml` is main's dependency line plus `pydantic==2.14.3`, this task's only dependency not already on main; `uv.lock` was regenerated by `uv lock` and differs from main's only by pydantic added to `eii-core` and `eii-product`. Lead checks on the head, each exit 0: `uv lock --check`, `check_docs`, `check_tree`, `cmp AGENTS.md CLAUDE.md`, `ruff check`, `ruff format --check`, `check_versions` and `check_reference_notes`. The dependency files are code, so the move took one confirmation: S3L2-T06MV3.r1 (Google, gemini-3.1-pro-preview) APPROVED with no findings and no check line reading False. Pull request 340 replaces 339, whose head was based on the earlier main. |
+| Still needed | Hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. Every box stays unticked. |

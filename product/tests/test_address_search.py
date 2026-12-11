@@ -9,6 +9,7 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from product.tests.sector_fixture import repository_path
 
 import eii_product.api.app
 import eii_product.api.live_address_search
@@ -36,7 +37,7 @@ def test_config_reads_only_the_one_variable(monkeypatch: pytest.MonkeyPatch) -> 
     assert read_esri_api_key() is None
     monkeypatch.setenv("ESRI_API_KEY", KEY)
     assert read_esri_api_key() == KEY
-    root = Path("product/src/eii_product")
+    root = repository_path("product/src/eii_product", __file__)
     hits = [
         path.name
         for path in root.rglob("*.py")
@@ -57,7 +58,7 @@ def test_create_app_keeps_tiles_and_mounts_the_route(tmp_path: Path) -> None:
     assert "/api/address-search" in paths
     assert "/tiles/{name}" in paths
     assert calls == []
-    folder = Path("product/src/eii_product/imagery_provider")
+    folder = repository_path("product/src/eii_product/imagery_provider", __file__)
     names = sorted(path.name for path in folder.iterdir() if path.name != "__pycache__")
     assert names == ["__init__.py", "address.py"]
     assert (
@@ -67,8 +68,9 @@ def test_create_app_keeps_tiles_and_mounts_the_route(tmp_path: Path) -> None:
     path = Path(eii_product.api.live_address_search.__file__)
     assert path.name == "live_address_search.py"
     assert "pytest" not in path.read_text(encoding="utf-8")
-    for name in ("address.py",):
-        text = Path("product/src/eii_product").rglob(name)
+    for name in ("address.py", "live_address_search.py"):
+        text = list(repository_path("product/src/eii_product", __file__).rglob(name))
+        assert text
         for path in text:
             source = path.read_text(encoding="utf-8")
             assert "pytest" not in source
