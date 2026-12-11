@@ -8442,3 +8442,10 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
   `test_reviewed_public_labels.py::test_reviewed_pair_census[pair-03]` now
   asserts the mapped row. A later reviewed row change may reclassify it when
   a public source names the service.
+
+## OI-497 — S2-T06 box 4: the flagship choice is made after the S5 survival report
+
+- OPEN; owner role: the owner chooses the flagship among passing candidates (PUB-58); the lead prepares the decision record and flagship.yaml (PUB-59).
+- trigger: the slice S5 survival report.
+- No flagship is chosen in S2. OI-29 carries the same choice to S5-T06.
+- The rows of verified_places.csv were checked against the official page by a model reviewer, lead-supervised, under the PUB-54 reading the PR states, which the owner may overrule, in which case a person redoes the rows.

@@ -66,7 +66,7 @@ def test_verified_empty_rows_are_filtered(tmp_path: Path) -> None:
     """Rows with all empty values are filtered out before processing."""
     path = tmp_path / "with_blanks.csv"
     path.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,tenant_directory\n"
         ",,,,,\n"  # Empty row
         "SYN-P-B,2026-01-01,reviewer,https://example.invalid,not_found,public_authority\n",
@@ -85,7 +85,7 @@ def test_verified_whitespace_only_rows_are_filtered(tmp_path: Path) -> None:
     """Rows with only whitespace are filtered out."""
     path = tmp_path / "whitespace.csv"
     path.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "   ,   ,   ,   ,   ,   \n"  # Whitespace only
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,tenant_directory\n",
         encoding="utf-8",
@@ -426,7 +426,7 @@ def test_duplicate_place_date_refuses_duplicate_place_date(tmp_path: Path) -> No
     """Two checks of same place on same date refuses with duplicate_place_date."""
     path = tmp_path / "verified.csv"
     path.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid/a,verified_open,tenant_directory\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid/b,not_found,public_authority\n",
         encoding="utf-8",
@@ -540,7 +540,7 @@ def test_verification_source_refused(tmp_path: Path) -> None:
     """Refused source refuses with verification_source_refused."""
     path = tmp_path / "verified.csv"
     path.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,review_site\n",
         encoding="utf-8",
     )
@@ -554,7 +554,7 @@ def test_verification_source_unknown(tmp_path: Path) -> None:
     """Unknown source refuses with verification_source_unknown."""
     path = tmp_path / "verified.csv"
     path.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,syn_unknown\n",
         encoding="utf-8",
     )
@@ -654,7 +654,7 @@ def test_cache_none_uses_committed_path(tmp_path: Path) -> None:
     """When cache is None, _choose uses committed path."""
     committed = tmp_path / "committed.csv"
     committed.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,tenant_directory\n",
         encoding="utf-8",
     )
@@ -670,11 +670,11 @@ def test_cache_exists_uses_cache_path(tmp_path: Path) -> None:
     committed = tmp_path / "committed.csv"
     cache = tmp_path / "cache.csv"
     committed.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n",
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n",
         encoding="utf-8",
     )
     cache.write_text(
-        "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+        "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
         "SYN-P-A,2026-01-01,reviewer,https://example.invalid,verified_open,tenant_directory\n",
         encoding="utf-8",
     )

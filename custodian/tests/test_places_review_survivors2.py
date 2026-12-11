@@ -19,7 +19,7 @@ from eii_custodian.publicdata.places.review import (
 
 _BUILD_DATE = date(2026, 11, 14)
 _VERIFIED_HEADER = (
-    "place_id,check_date,reviewer_role,verification_link,status,source_id\n"
+    "place_id,check_date,reviewer_role,verification_link,status,verification_source\n"
 )
 _GAZETTEER_ROW = (
     "- place_key: SYN-K-CACHE\n"

@@ -78,6 +78,11 @@
     "aliases": null,
     "source_id": "bldg_ovt",
     "record_ref": "7f429ed8-6aae-4920-bded-5326a66eadc7",
-    "arabic_review": "pending native review"
+    "arabic_review": "pending native review",
+    "use": "commercial",
+    "use_link": "https://www.dohafestivalcity.com/home/aboutus",
+    "use_check_date": "2026-12-11",
+    "use_reviewer_role": "model reviewer (grok-4.7-high), lead-supervised",
+    "use_source_id": "official_website"
   }
 ]

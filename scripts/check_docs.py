@@ -63,7 +63,7 @@ first-cell ids are all listed by the entry; the heading must be the one line of
 the file that carries that text in any spelling) and the map attribution line
 of ``web/src/stage/attribution.ts`` (the one top-level declaration of
 ``MAP_ATTRIBUTION`` with one string literal). A built-in pattern is never
-excepted. Neither the matched text nor its digest is ever printed: a FAIL line
+excepted other than a page address on a dotted DNS host at the start of an address, with the host directly before the first path segment, in the line scan only. Neither the matched text nor its digest is ever printed: a FAIL line
 of a file whose path holds a listed name or an extra-pattern hit shows
 ``(path not shown)``, and a built-in or link FAIL line on a line that a listed
 name or an extra pattern hits shows ``(matched text not shown)``.
@@ -971,6 +971,15 @@ def check_header(path: Path, text: str, failures: list[str]) -> None:
             )
 
 
+# Text before a local-path match that is a page address: a lower-case scheme and
+# a dotted DNS host ending at the match, so the host is directly before the
+# first path segment. The final label is letters only. A port or user
+# information cannot match.
+PAGE_ADDRESS_HOST = re.compile(
+    r"""(?:^|[\s"'<(\[|,])https?://(?:[A-Za-z0-9-]+\.)+[A-Za-z]+\Z"""
+)
+
+
 def check_forbidden(
     path: Path,
     lines: list[str],
@@ -1000,6 +1009,12 @@ def check_forbidden(
             for match in pattern.finditer(line):
                 token = match.group(0)
                 if name == "email" and token in EMAIL_ALLOW:
+                    continue
+                if (
+                    name == "local-path"
+                    and token.startswith("/home/")
+                    and PAGE_ADDRESS_HOST.search(line[: match.start()])
+                ):
                     continue
                 if extra and excepted:
                     if name_digest(token) in excepted:

@@ -143,6 +143,7 @@ INPUT_PARTITION: Mapping[
         "review/gis_snapshot.json": "post-loop-only",
         "review/greater_doha_municipalities.csv": "shared fetch-pass",
         "review/landmark_heights.yaml": "shared fetch-pass",
+        "review/licences/CDLA-Permissive-2.0.txt": "shared fetch-pass",
         "review/municipality_names.csv": "post-loop-only",
         "review/national_boundary_outside.json": "post-loop-only",
         "review/places_fsq_categories.csv": "shared fetch-pass",

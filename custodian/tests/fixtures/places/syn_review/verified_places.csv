@@ -1,4 +1,4 @@
-place_id,check_date,reviewer_role,verification_link,status,source_id
+place_id,check_date,reviewer_role,verification_link,status,verification_source
 SYN-F1,2026-11-01,reviewer,https://example.invalid/syn,verified_open,tenant_directory
 SYN-F2,2026-11-01,reviewer,https://example.invalid/syn,verified_open,tenant_directory
 SYN-F3,2026-11-01,reviewer,https://example.invalid/syn,verified_open,tenant_directory
