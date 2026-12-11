@@ -59,13 +59,7 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command("build-world", "build-world", "Custodian", "placeholder", NOT_YET),
     Command("build-release", "build-release", "Custodian", "placeholder", NOT_YET),
-    Command(
-        "load-release",
-        "load-release",
-        "Product",
-        "placeholder",
-        "not_built (built by task S3-T02)",
-    ),
+    Command("load-release", "load-release", "Product", "real", ""),
     Command(
         "freeze",
         "freeze",

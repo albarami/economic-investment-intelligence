@@ -284,11 +284,15 @@ name = "eii-custodian"
 version = "0.0.0"
 source = { editable = "custodian" }
 dependencies = [
+    { name = "duckdb" },
     { name = "eii-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "eii-core", editable = "core" }]
+requires-dist = [
+    { name = "duckdb", specifier = "==2.0.0" },
+    { name = "eii-core", editable = "core" },
+]
 
 [[package]]
 name = "eii-gateway"
@@ -300,7 +304,9 @@ name = "eii-product"
 version = "0.0.0"
 source = { editable = "product" }
 dependencies = [
+    { name = "duckdb" },
     { name = "eii-core" },
+    { name = "psycopg", extra = ["binary"] },
     { name = "pyvalhalla" },
     { name = "pyyaml" },
     { name = "sqlglot" },
@@ -308,7 +314,9 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "duckdb", specifier = "==2.0.0" },
     { name = "eii-core", editable = "core" },
+    { name = "psycopg", extras = ["binary"], specifier = "==3.3.8" },
     { name = "pyvalhalla", specifier = "==3.9.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "sqlglot", specifier = "==30.31.0" },

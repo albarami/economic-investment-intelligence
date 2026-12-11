@@ -249,10 +249,10 @@ Exit codes (ASSUMPTION: this scheme is set here because nothing else defines it;
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | A check or step failed; the printed `FAIL` lines say which |
+| 1 | A check or step failed; the printed `FAIL` lines say which; an existing final schema, a release kind the loader does not support, a host off the loopback address (`host_not_loopback`), an extension the target database must not hold, an extension schema that is not a plain identifier (`extension_schema_invalid`), or an engine operation that failed (`engine_operation_failed`) |
 | 2 | Usage error: unknown command or flag |
-| 3 | PostgreSQL required by this command but not answering (`test`, `load-release`, `freeze`) |
-| 4 | Release missing, incomplete, or hash mismatch (including embedded reader mismatch) |
+| 3 | PostgreSQL required by this command but not answering (`test`, `load-release`, `freeze`); or the owner role cannot connect on a server that answers |
+| 4 | Release missing, incomplete, or hash mismatch (including embedded reader mismatch); a forbidden manifest field, a forbidden table class, a privacy-written table (`privacy_written_table`) or an empty table list; a duplicate manifest key (`duplicate_key`), an unknown manifest key (`unknown_manifest_key`), a manifest key in another case (`manifest_key_case`), a manifest value of the wrong type (`manifest_type_invalid`) or a table listed twice (`duplicate_table`); an absolute table path (`absolute_path`), a table path with `..` (`path_traversal`), a symbolic link on a table path (`symbolic_link`) or a table path outside the release (`path_outside_release`); a source chain that is missing (`source_link_missing`), incomplete (`source_link_incomplete`), unknown (`source_link_unknown`) or mismatched (`source_link_mismatch`); or staged stores that differ in a count, a digest or the release identity |
 | 5 | API port already in use |
 | 6 | Network required but unavailable (`build-public` only) |
 | 7 | Freeze refused because the register conflicts or the recorded human review is missing; or frozen-bundle install or start refused because the installed application's register lacks the line or `freeze.json` is not complete (OPS-62, OPS-63) |

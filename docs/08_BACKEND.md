@@ -290,7 +290,7 @@ The loader is the only way data enters PostgreSQL or the embedded DuckDB file. I
 | 6 | Apply the canonical `app` schema DDL from [document 03, section 12](03_DATA_CONTRACTS.md#12-the-application-schema-postgresql-only-schema-app) through the idempotent migrations in `infra/postgres/`; do not restate its columns in backend SQL. No ledger history is loaded or generated: the ledger starts empty and holds only questions asked ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12; BE-76). |
 | 7 | Verify both final store names, release id, tables, counts and digests, then atomically write one `load_receipt.json` beside the manifest. It is not listed in `manifest.artefacts` and carries `state: complete`, the manifest's `release_id`, both engines, tables, counts, digests and durations. For a `protected` release it also carries matching `window_key`, `protected_sha256`, `rules_version_id` and `parameter_set`; for `public_only` it omits those protected-window fields. A temporary, incomplete or wrong-release receipt is never eligible to serve. |
 
-The copy mechanism (DuckDB's PostgreSQL extension or psycopg `COPY`) is chosen at slice S1. The architecture research measured the first: 2.2 s copy plus 2.7 s indexing for 7.5 million rows, and noted that `postgres_execute` accepts one statement per call.
+The copy mechanism is DuckDB reading the Parquet files and psycopg `COPY` writing PostgreSQL. The architecture research measured DuckDB's PostgreSQL extension: 2.2 s copy plus 2.7 s indexing for 7.5 million rows, and noted that `postgres_execute` accepts one statement per call.
 
 | ID | Requirement |
 |---|---|

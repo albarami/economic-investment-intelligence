@@ -1,0 +1,518 @@
+"""A seeded public_only fixture built by the release writer."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
+from eii_custodian.release.public_only import TableWrite, write_public_only
+
+SEED = 15
+RECONCILED_PUBLIC_TABLES = (
+    "pub_completions_ext",
+    "pub_coverage_ext",
+    "pub_fdi_stats",
+    "pub_hotel_ext",
+    "pub_jobseekers",
+    "pub_price_ext",
+    "pub_survey_ext",
+    "pub_talent_ext",
+    "pub_trade_ext",
+    "pub_utilities_ext",
+    "pub_investqa_page",
+    "pub_comtrade_trade",
+    "pub_baci_trade",
+    "pub_baci_country",
+    "pub_baci_product",
+    "pub_gravity_bilateral",
+    "pub_gravity_country",
+    "pub_atlas_country_product_year",
+    "pub_atlas_country_partner_product_year",
+    "pub_atlas_cpy_country",
+    "pub_atlas_cpy_product",
+    "pub_atlas_cppy_country",
+    "pub_atlas_cppy_product",
+    "pub_wdi_benchmark",
+    "pub_unctad_fdi_benchmark",
+    "pub_weo_benchmark",
+    "pub_ilostat_benchmark",
+)
+MARKER = "INVENTED-"
+SOURCE_ID = "src-invented"
+SOURCE_SHA = "ab" * 32
+SOURCE_TITLE = f"{MARKER}dataset"
+SOURCE_PUBLISHER = f"{MARKER}publisher"
+SOURCE_URL = "https://invented.invalid/page"
+SOURCE_LICENCE = f"{MARKER}licence"
+SOURCE_BASIS = f"{MARKER}basis"
+SOURCE_RETRIEVED = "2026-01-02"
+LINEAGE_TRANSFORM = "invented.module.hold@v1"
+# Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
+# DAT-70 holds the table. Graph tables are not part of this fixture.
+HOLD_ACCESS_SCORE_GRID = True
+_FRAME_AND_LINEAGE = frozenset(
+    {"grid_cell", "district", "source_registry", "fact_lineage"}
+)
+# Document 03: BACI columns and source chain, Gravity and Atlas columns
+# and source chain, and S2-T26 offline benchmark contract. Invented rows only.
+_SUPPLEMENTAL_COLUMNS = (
+    (
+        ("pub_baci_trade",),
+        "`source_version`, `hs_revision` string; `year` int; `exporter_code`, `importer_code`, `hs_code`, `value` string; `quantity` string (Y); `value_unit`, `quantity_unit`, `currency`, `valuation_basis`, `quantity_status`, `source_id`, `member_sha256` string",
+    ),
+    (
+        ("pub_baci_country",),
+        "`source_version`, `country_code`, `source_id`, `source_name` string; `iso3` string (Y)",
+    ),
+    (
+        ("pub_baci_product",),
+        "`source_version`, `hs_revision`, `hs_code`, `source_id`, `source_description` string",
+    ),
+    (
+        ("pub_gravity_bilateral",),
+        "`source_version`, `hs_revision`, `hs_detail` string; `year` int; `origin_code`, `destination_code` string; `distance` string (Y); `distance_unit`, `distance_status` string; `gdp_origin` string (Y); `gdp_origin_unit`, `gdp_origin_status` string; `gdp_destination` string (Y); `gdp_destination_unit`, `gdp_destination_status`, `contig`, `common_language`, `colonial_link`, `trade_agreement`, `source_id`, `member_sha256` string",
+    ),
+    (
+        ("pub_gravity_country",),
+        "`source_id`, `source_version`, `country_code`, `source_name` string",
+    ),
+    (
+        ("pub_atlas_country_product_year",),
+        "`source_version`, `grain` string; `year` int; `country_code`, `product_code`, `measure_key` string; `finished_measure` string (Y); `measure_unit`, `measure_status`, `hs_revision`, `hs_detail`, `source_id`, `member_sha256` string",
+    ),
+    (
+        ("pub_atlas_country_partner_product_year",),
+        "`source_version`, `grain` string; `year` int; `reporter_code`, `partner_code`, `product_code`, `measure_key` string; `finished_measure` string (Y); `measure_unit`, `measure_status`, `hs_revision`, `hs_detail`, `source_id`, `member_sha256` string",
+    ),
+    (
+        ("pub_atlas_cpy_country", "pub_atlas_cppy_country"),
+        "`source_version`, `grain`, `country_code`, `source_name`, `source_id`, `member_sha256` string",
+    ),
+    (
+        ("pub_atlas_cpy_product", "pub_atlas_cppy_product"),
+        "`source_version`, `grain`, `hs_revision`, `product_code`, `source_description`, `source_id`, `member_sha256` string",
+    ),
+    (
+        (
+            "pub_wdi_benchmark",
+            "pub_unctad_fdi_benchmark",
+            "pub_weo_benchmark",
+            "pub_ilostat_benchmark",
+        ),
+        "`source_id`, `source_version`, `country_code`, `indicator_code`, `dimension_key`, `frequency`, `period`, `unit` string; `currency` string (Y); `scale` string; `price_basis` string (Y); `publisher_status` string; `historical_value`, `publisher_estimate_value`, `publisher_forecast_value`, `unclassified_value` string (Y); `value_status`, `source_flags`, `receipt_sha256`, `source_row_key` string",
+    ),
+)
+
+_CONTRACTS = Path(__file__).resolve().parents[2] / "docs" / "03_DATA_CONTRACTS.md"
+_NAME_EXACT = frozenset(
+    {
+        "attribution",
+        "buying_entity",
+        "company",
+        "fsq_place_id",
+        "place_id",
+        "publisher",
+        "title",
+        "title_ar",
+        "title_en",
+    }
+)
+
+
+def included_names() -> tuple[str, ...]:
+    """Catalogue order of the tables this fixture writes."""
+    names: list[str] = []
+    for table in CATALOGUE:
+        if table.manifest_class == "public":
+            if table.name == "access_score_grid" and not HOLD_ACCESS_SCORE_GRID:
+                continue
+            names.append(table.name)
+        elif table.name in _FRAME_AND_LINEAGE:
+            names.append(table.name)
+    return tuple(names)
+
+
+def missing_public(names: Sequence[str]) -> str | None:
+    """The first public catalogue table absent from names."""
+    held = set(names)
+    for table in CATALOGUE:
+        if table.manifest_class != "public":
+            continue
+        if table.name == "access_score_grid" and not HOLD_ACCESS_SCORE_GRID:
+            continue
+        if table.name not in held:
+            return table.name
+    return None
+
+
+def forbidden_name(names: Sequence[str]) -> str | None:
+    """A protected, simulated or privacy-written table in names."""
+    for name in names:
+        table = by_name(name)
+        if table is None:
+            continue
+        if (
+            table.manifest_class in {"protected", "simulated"}
+            or table.writer == "privacy"
+        ):
+            return name
+    return None
+
+
+def unmarked_name(tables: Sequence[TableWrite]) -> str | None:
+    """A name-like value that does not start with the invented marker."""
+    for table in tables:
+        for row in table.rows:
+            for column in table.columns:
+                if not _name_like(column.name):
+                    continue
+                value = row[column.name]
+                if type(value) is str and not value.startswith(MARKER):
+                    return value
+    return None
+
+
+def unknown_source(tables: Sequence[TableWrite]) -> str | None:
+    """A source_id that is not a source_registry row."""
+    registered: set[object] = set()
+    for table in tables:
+        if table.name == "source_registry":
+            registered.update(row["source_id"] for row in table.rows)
+    for table in tables:
+        for row in table.rows:
+            if "source_id" not in row:
+                continue
+            if row["source_id"] not in registered:
+                value = row["source_id"]
+                return value if type(value) is str else "unknown"
+    return None
+
+
+def fixture_tables() -> tuple[TableWrite, ...]:
+    """Every fixture table, with invented rows."""
+    parsed = _column_index()
+    tables: list[TableWrite] = []
+    for name in included_names():
+        columns = list(parsed[name])
+        catalogue = by_name(name)
+        if (
+            catalogue is not None
+            and catalogue.manifest_class == "public"
+            and all(column.name != "source_id" for column in columns)
+        ):
+            columns.append(ColumnSpec("source_id", "string", False))
+        if name == "pub_property_quarter":
+            columns = [
+                ColumnSpec(
+                    column.name,
+                    column.logical_type,
+                    True
+                    if column.name in {"land_deal_count", "price_basis"}
+                    else column.nullable,
+                    column.geometry_type,
+                    column.srid,
+                )
+                for column in columns
+            ]
+        rows = _rows(name, tuple(columns))
+        tables.append(TableWrite(name, tuple(columns), rows))
+    return tuple(tables)
+
+
+def build_fixture(destination: Path) -> str:
+    """Build the fixture release and return its release id."""
+    return write_public_only(
+        destination,
+        _scalars(),
+        _manifest_sources(),
+        fixture_tables(),
+    )
+
+
+def _scalars() -> dict[str, object]:
+    return {
+        "build_id": "build-invented",
+        "built_at": "2026-01-02T00:00:00Z",
+        "code_version": "invented-code",
+        "engine_versions": {
+            "duckdb": "2.0.0",
+            "postgis_target": "3.6",
+            "python": "3.14",
+        },
+        "release_contract_version": "release.v1",
+        "release_kind": "public_only",
+        "rules_version_id": "invented-rules",
+    }
+
+
+def _manifest_sources() -> tuple[dict[str, str], ...]:
+    return (_source_record(),)
+
+
+def _source_record() -> dict[str, str]:
+    """One invented source. No field is a value of a real source."""
+    return {
+        "licence": SOURCE_LICENCE,
+        "licence_basis": SOURCE_BASIS,
+        "publisher": SOURCE_PUBLISHER,
+        "retrieved_on": SOURCE_RETRIEVED,
+        "sha256": SOURCE_SHA,
+        "source_id": SOURCE_ID,
+        "title": SOURCE_TITLE,
+        "url": SOURCE_URL,
+    }
+
+
+def _rows(
+    name: str, columns: tuple[ColumnSpec, ...]
+) -> tuple[Mapping[str, object], ...]:
+    if name == "grid_cell":
+        return (_grid_row(columns, 0), _grid_row(columns, 1))
+    if name == "fact_lineage":
+        return _lineage_rows(columns)
+    return (_one_row(name, columns),)
+
+
+def _lineage_rows(columns: tuple[ColumnSpec, ...]) -> tuple[Mapping[str, object], ...]:
+    rows: list[dict[str, object]] = []
+    for name in included_names():
+        catalogue = by_name(name)
+        if catalogue is None or catalogue.manifest_class != "public":
+            continue
+        row = _one_row("fact_lineage", columns)
+        row["input_class"] = "public"
+        row["lineage_id"] = f"lin_{name}"
+        row["source_id"] = SOURCE_ID
+        row["table_name"] = name
+        row["transform"] = LINEAGE_TRANSFORM
+        rows.append(row)
+    return tuple(rows)
+
+
+def _grid_row(columns: tuple[ColumnSpec, ...], index: int) -> dict[str, object]:
+    row = _one_row("grid_cell", columns)
+    row["cell"] = 9 if index == 0 else 8
+    if index == 1:
+        row["district_key"] = None
+    return row
+
+
+def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
+    row: dict[str, object] = {}
+    for column in columns:
+        row[column.name] = _value(name, column)
+    if name == "source_registry":
+        row["source_id"] = SOURCE_ID
+        row["title"] = SOURCE_TITLE
+        row["publisher"] = SOURCE_PUBLISHER
+        row["attribution"] = f"{MARKER}attribution"
+        row["url"] = SOURCE_URL
+        row["licence"] = SOURCE_LICENCE
+        row["licence_basis"] = SOURCE_BASIS
+        row["sha256"] = SOURCE_SHA
+        row["retrieved_on"] = date.fromisoformat(SOURCE_RETRIEVED)
+    if name == "fact_lineage":
+        row["source_id"] = SOURCE_ID
+        row["lineage_id"] = "lin_invented"
+        row["input_class"] = "public"
+    return row
+
+
+def _value(name: str, column: ColumnSpec) -> object:
+    if column.name == "source_id":
+        return SOURCE_ID
+    if column.name == "busyness_index":
+        return 40
+    if _name_like(column.name):
+        return f"{MARKER}{name}-{column.name}"
+    logical = column.logical_type
+    if logical in {"int", "cell"}:
+        return SEED
+    if logical.startswith("decimal("):
+        return Decimal("1.2500")
+    if logical == "bool":
+        return True
+    if logical == "date":
+        return date(2026, 1, 2)
+    if logical == "geometry":
+        return _point()
+    if column.name == "sha256":
+        return "cd" * 32
+    return f"v-{name}-{column.name}"
+
+
+def _name_like(name: str) -> bool:
+    if name == "table_name":
+        return False
+    if name in _NAME_EXACT:
+        return True
+    return name == "name" or name.startswith("name_") or name.endswith("_name")
+
+
+def _point() -> bytes:
+    import struct
+
+    return struct.pack("<BI2d", 1, 1, 1.0, 2.0)
+
+
+def _column_index() -> dict[str, tuple[ColumnSpec, ...]]:
+    text = _CONTRACTS.read_text(encoding="utf-8")
+    start = text.index("### 7.3 Columns")
+    end = text.index("The following closed lists", start)
+    found: dict[str, tuple[ColumnSpec, ...]] = {}
+    for line in text[start:end].splitlines():
+        if not line.startswith("| `"):
+            continue
+        parts = [part.strip() for part in line.strip().strip("|").split("|")]
+        names = [item.strip() for item in parts[0].replace("`", "").split(",")]
+        columns = tuple(_columns(parts[1]))
+        for name in names:
+            found[name.strip()] = columns
+    for table_names, cell in _SUPPLEMENTAL_COLUMNS:
+        columns = tuple(_columns(cell))
+        for name in table_names:
+            found[name] = columns
+    return found
+
+
+def _columns(cell: str) -> list[ColumnSpec]:
+    if "Release columns:" in cell:
+        cell = cell.split("Release columns:", 1)[1]
+    specs: list[ColumnSpec] = []
+    seen: set[str] = set()
+    for segment in _split_semi(cell):
+        if "as int" in segment and "as string" in segment and "fields" in segment:
+            groups = _as_clauses(segment)
+        else:
+            groups = _segment_columns(segment)
+        for column_name, logical, nullable in groups:
+            if column_name in seen:
+                continue
+            seen.add(column_name)
+            if logical == "geometry":
+                specs.append(
+                    ColumnSpec(column_name, logical, nullable, "Geometry", 4326)
+                )
+            else:
+                specs.append(ColumnSpec(column_name, logical, nullable))
+    return specs
+
+
+def _segment_columns(segment: str) -> list[tuple[str, str, bool]]:
+    text = segment
+    if not text.startswith("`") and ":" in text:
+        text = text.split(":", 1)[1]
+    groups: list[tuple[str, str, bool]] = []
+    while text.strip():
+        names, text = _take_names(text)
+        if not names:
+            break
+        logical, nullable, text = _take_type(text)
+        if "a column of the other kind of row is null" in segment:
+            nullable = True
+        for column_name in names:
+            groups.append((column_name, logical, nullable))
+        text = text.lstrip()
+        if text.startswith(","):
+            text = text[1:]
+        elif text.startswith("and "):
+            text = text[4:]
+    return groups
+
+
+def _as_clauses(segment: str) -> list[tuple[str, str, bool]]:
+    int_part, _, rest = segment.partition("as int")
+    int_names = re.findall(r"`([a-z][a-z0-9_]*)`", int_part.split("fields", 1)[-1])
+    str_names = re.findall(r"`([a-z][a-z0-9_]*)`", rest.split("as string", 1)[0])
+    return [(name, "int", True) for name in int_names] + [
+        (name, "string", True) for name in str_names
+    ]
+
+
+def _take_names(text: str) -> tuple[list[str], str]:
+    names: list[str] = []
+    while True:
+        text = text.lstrip()
+        match = re.match(r"`([a-z][a-z0-9_]*)`", text)
+        if match is None:
+            break
+        names.append(match.group(1))
+        text = text[match.end() :].lstrip()
+        if text.startswith("("):
+            after = _skip_paren(text).lstrip()
+            if after.startswith(",") or after.startswith("and "):
+                text = after
+            else:
+                break
+        if text.startswith(","):
+            text = text[1:]
+            continue
+        if text.startswith("and "):
+            text = text[4:]
+            continue
+        break
+    return names, text
+
+
+def _take_type(text: str) -> tuple[str, bool, str]:
+    text = text.lstrip()
+    nullable = False
+    match = re.match(r"decimal\([0-9]+,[0-9]+\)", text)
+    if match:
+        logical = match.group(0)
+        text = text[match.end() :]
+    else:
+        match = re.match(r"(int|bool|date|cell|geometry|string|timestamp|Cnt)\b", text)
+        if match:
+            word = match.group(1)
+            logical = "int" if word == "Cnt" else word
+            text = text[match.end() :]
+        else:
+            logical = "string"
+    text = text.lstrip()
+    if text.startswith("("):
+        inner, text = _paren_inner(text)
+        if re.search(r"\bY\b", inner):
+            nullable = True
+    return logical, nullable, text
+
+
+def _paren_inner(text: str) -> tuple[str, str]:
+    depth = 0
+    for index, char in enumerate(text):
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                return text[1:index], text[index + 1 :]
+    return "", ""
+
+
+def _skip_paren(text: str) -> str:
+    _inner, rest = _paren_inner(text)
+    return rest
+
+
+def _split_semi(cell: str) -> list[str]:
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for char in cell:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        if char == ";" and depth == 0:
+            parts.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(char)
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
