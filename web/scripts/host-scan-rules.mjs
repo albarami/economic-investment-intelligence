@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const INERT_HOSTS = [
   // XML namespace identifiers in react-dom
   'www.w3.org',
@@ -8,6 +10,53 @@ const INERT_HOSTS = [
   // issue links in messages
   'github.com',
 ];
+
+// One exact scheme and one exact host, as the scanner reads them.
+// Each counts only in a built script.
+const INERT_SCHEME_HOSTS = [
+  // maplibre-gl: placeholder base used only to read a URL protocol
+  ['https', 'maplibre.invalid'],
+  // maplibre-gl: text of the WebGL error message
+  ['https', 'wiki.openstreetmap.org'],
+  // maplibre-gl: attribution and logo text; this page mounts neither control
+  ['https', 'maplibre.org'],
+  // maplibre-gl: Android origin token, compared and never fetched
+  ['resource', 'android'],
+  // pmtiles: regular expression that parses a tile address
+  ['pmtiles', '(.+'],
+];
+
+// Font licence texts, accepted by path and SHA-256 only.
+const LICENCE_TEXTS = [
+  // @fontsource/ibm-plex-sans: the licence, including its own address
+  [
+    'dist/licences/ibm-plex-sans.txt',
+    'd0283623ef57e722fd0eb688a8041589670c608ab780cd3612d06ba6f153d3fd',
+  ],
+  // @fontsource/ibm-plex-sans-arabic: the licence, including its own address
+  [
+    'dist/licences/ibm-plex-sans-arabic.txt',
+    '1c32ddc3fc6efd167cdcbe475195287f2dc26ed1a4c92fbe31c87ceaffe44f98',
+  ],
+];
+
+function inertBuilt(scheme, host) {
+  const name = scheme.toLowerCase();
+  if ((name === 'http' || name === 'https') && INERT_HOSTS.includes(host)) {
+    return true;
+  }
+  return INERT_SCHEME_HOSTS.some(
+    ([listedScheme, listedHost]) =>
+      listedScheme === name && listedHost === host,
+  );
+}
+
+export function acceptedLicence(rel, bytes) {
+  const row = LICENCE_TEXTS.find(([file]) => file === rel);
+  if (!row) return false;
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  return digest === row[1];
+}
 
 const PROTOCOL_PRECEDING = ['"', "'", '`', '(', '=', ','];
 
@@ -54,10 +103,7 @@ function schemeHits(text, builtScript) {
     if (next !== undefined && !/[\s'"`]/.test(next)) {
       const host = readHost(text, after).toLowerCase();
       const scheme = match[1];
-      const allowed =
-        builtScript &&
-        (scheme.toLowerCase() === 'http' || scheme.toLowerCase() === 'https') &&
-        INERT_HOSTS.includes(host);
+      const allowed = builtScript && inertBuilt(scheme, host);
       if (!allowed) {
         const rule = builtScript ? 'absolute-url-js' : 'absolute-url';
         const detail = builtScript

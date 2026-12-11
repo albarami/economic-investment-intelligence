@@ -512,7 +512,7 @@ Each view is a layout of a brief from the closed component catalogue of [09](09_
 
 ## 5. The Fact chip rule
 
-**Rule.** No numeral may be rendered anywhere in the interface except by the Fact chip family in `web/src/facts/`. A "numeral" is any character of Unicode category Nd: Western digits, Arabic-Indic digits and Extended Arabic-Indic digits all count. The one exception is `verbatim-quotation` of decision 0029: a character of the stored `pub_investqa_page.page_text`, rendered as one opaque run inside the body element of the `source_quotation` component.
+**Rule.** No numeral may be rendered anywhere in the interface except by the Fact chip family in `web/src/facts/`. A "numeral" is any character of Unicode category Nd: Western digits, Arabic-Indic digits and Extended Arabic-Indic digits all count. The one exception is `verbatim-quotation` of decision 0029: a character of the stored `pub_investqa_page.page_text`, rendered as one opaque run inside the body element of the `source_quotation` component. The answer shell resolves a fact through `web/src/facts/registry.ts` and refuses a missing link before any digit is drawn; the rule `eii/numerals-only-in-fact-chip` and `web/scripts/check-answer.mjs` are the build checks for that boundary.
 
 The family has four variants, all one component:
 

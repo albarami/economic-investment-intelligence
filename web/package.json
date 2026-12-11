@@ -13,7 +13,7 @@
     "lint": "eslint --max-warnings 0 .",
     "format:check": "prettier --check --no-editorconfig .",
     "format": "prettier --write --no-editorconfig .",
-    "check": "npm run check:layout && npm run check:versions && npm run check:boundary && npm run check:hosts",
+    "check": "npm run check:layout && npm run check:versions && npm run check:boundary && npm run check:hosts && node scripts/check-answer.mjs",
     "check:layout": "node scripts/check-layout.mjs",
     "check:versions": "node scripts/check-exact-versions.mjs",
     "check:boundary": "node scripts/check-import-boundary.mjs",
@@ -42,24 +42,31 @@
     "@fontsource/ibm-plex-sans-arabic": "5.3.0",
     "@fontsource/noto-sans": "5.3.0",
     "@fontsource/noto-sans-arabic": "5.3.0",
+    "@protomaps/basemaps": "5.7.2",
     "h3-js": "4.5.0",
     "maplibre-gl": "6.17.0",
+    "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "overrides": {
-    "fflate": "0.7.5"
+    "@loaders.gl/compression": {
+      "fflate": "0.7.5"
+    }
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.0",
     "@stryker-mutator/core": "10.1.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "eslint": "10.14.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
+    "jsdom": "29.1.1",
     "prettier": "3.9.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",

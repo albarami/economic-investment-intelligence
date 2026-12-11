@@ -1,0 +1,43 @@
+/**
+ * MapLibre starts only when an extract address is injected.
+ * One worker address, named imports, no text-plugin call.
+ */
+import {
+  Map,
+  addProtocol,
+  setWorkerUrl,
+  type StyleSpecification,
+} from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { Protocol } from 'pmtiles';
+
+export interface MapHandle {
+  remove(): void;
+}
+
+let booted = false;
+
+/** Shared with the host scan: neither attribution nor the logo control is mounted. */
+export const MAP_OPTIONS = {
+  attributionControl: false,
+  maplibreLogo: false,
+} as const;
+
+export function startMap(
+  container: HTMLElement,
+  style: StyleSpecification,
+): MapHandle {
+  if (!booted) {
+    setWorkerUrl(workerUrl);
+    const protocol = new Protocol();
+    addProtocol('pmtiles', protocol.tile);
+    booted = true;
+  }
+  const map = new Map({
+    container,
+    style,
+    interactive: true,
+    ...MAP_OPTIONS,
+  });
+  return { remove: () => map.remove() };
+}

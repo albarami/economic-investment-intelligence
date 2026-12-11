@@ -1,0 +1,329 @@
+/*
+ * Answer surface. Logical properties only. One motion: the drawer entrance.
+ */
+html,
+body {
+  margin: 0;
+  background: var(--eii-bg);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--eii-brief-width);
+  min-block-size: 100vh;
+  background: var(--eii-bg);
+  color: var(--eii-text);
+  font: var(--eii-type-body);
+  letter-spacing: var(--eii-type-tracking);
+}
+
+.stage {
+  position: relative;
+  min-block-size: 100vh;
+  background: var(--eii-map-water);
+  direction: ltr;
+}
+
+.stage-plain {
+  display: grid;
+  grid-template-rows: 1fr 2fr;
+}
+
+.stage-sea {
+  background: var(--eii-map-water);
+}
+
+.stage-land {
+  background: var(--eii-map-land);
+}
+
+.stage-host {
+  position: absolute;
+  inset: 0;
+}
+
+.stage-status,
+.stage-credits {
+  position: absolute;
+  inset-inline-start: var(--eii-space-4);
+  margin: 0;
+  font: var(--eii-type-caption);
+}
+
+.stage-status {
+  inset-block-start: var(--eii-space-4);
+}
+
+.stage-credits {
+  inset-block-end: var(--eii-space-4);
+}
+
+.brief {
+  box-sizing: border-box;
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+  padding: var(--eii-space-5);
+  border-inline-start: var(--eii-edge) solid var(--eii-line);
+  overflow: auto;
+}
+
+.brief h1 {
+  margin: 0 0 var(--eii-space-4);
+  font: var(--eii-type-title);
+}
+
+.brief p {
+  margin: 0 0 var(--eii-space-4);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  padding-block: var(--eii-space-2);
+  padding-inline: var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+  font: var(--eii-type-label);
+  text-align: start;
+}
+
+.chip:focus-visible,
+.drawer-close:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.chip-num {
+  font-family: var(--eii-font-latin);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.chip[data-size='hero'] .chip-num {
+  font: var(--eii-num-hero);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-size='large'] .chip-num {
+  font: var(--eii-num-large);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-size='standard'] .chip-num {
+  font: var(--eii-num-standard);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-size='compact'] .chip-num {
+  font: var(--eii-num-compact);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-fact-chip='reference'] {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.chip[data-size='inline'] {
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-block: 0;
+}
+
+.chip[data-size='inline'] .chip-num {
+  font: var(--eii-type-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-unit {
+  font: var(--eii-type-caption);
+}
+
+.chip-figure,
+.chip-range,
+.chip-root {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--eii-space-2);
+}
+
+.chip-range {
+  display: flex;
+  flex-direction: column;
+}
+
+.chip-withheld,
+.chip-skeleton {
+  inline-size: var(--eii-space-8);
+  block-size: var(--eii-space-5);
+}
+
+.chip-skeleton {
+  background: var(--eii-surface-3);
+  border-radius: var(--eii-radius-s);
+}
+
+.chip-input input {
+  min-block-size: var(--eii-target-min);
+  border: var(--eii-edge) solid var(--eii-line);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+  font: var(--eii-num-compact);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+  color: var(--eii-text);
+}
+
+.mark-glyph {
+  inline-size: var(--eii-space-5);
+  block-size: var(--eii-space-5);
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: var(--eii-thread);
+}
+
+.drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: var(--eii-brief-width);
+  background: var(--eii-surface-2);
+  color: var(--eii-text);
+  border: var(--eii-edge) solid var(--eii-line);
+  border-radius: var(--eii-radius-l);
+  padding: var(--eii-space-5);
+  overflow: auto;
+  animation: drawer-in var(--eii-dur-slow) var(--eii-ease-enter);
+}
+
+.drawer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--eii-space-3);
+}
+
+.drawer h2 {
+  margin: 0;
+  font: var(--eii-type-title);
+}
+
+.drawer-close {
+  font: var(--eii-type-label);
+  min-block-size: var(--eii-button-height);
+  min-inline-size: var(--eii-target-min);
+  padding-inline: var(--eii-space-4);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+}
+
+.drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eii-space-6);
+}
+
+.drawer-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eii-space-3);
+}
+
+.chain-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eii-space-2);
+  inline-size: 100%;
+}
+
+.chain-label {
+  font: var(--eii-type-caption);
+  color: var(--eii-text-2);
+}
+
+.chain-value {
+  font: var(--eii-type-body);
+  overflow-wrap: anywhere;
+}
+
+.drawer [data-part='inputs'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-3);
+}
+
+.thread {
+  margin: 0;
+  padding-inline-start: var(--eii-space-5);
+  border-inline-start: var(--eii-thread) solid var(--eii-line-strong);
+  list-style: none;
+}
+
+.thread li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--eii-space-2);
+  margin-block-end: var(--eii-space-3);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: var(--eii-edge);
+  block-size: var(--eii-edge);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes drawer-in {
+  from {
+    inset-inline-end: calc(var(--eii-brief-width) * -1);
+  }
+  to {
+    inset-inline-end: 0;
+  }
+}
+
+@media (max-width: 1199px) {
+  .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    block-size: 100vh;
+    min-block-size: 0;
+  }
+
+  .stage {
+    min-block-size: 0;
+  }
+
+  .drawer {
+    box-sizing: border-box;
+    inset-inline: 0;
+    inline-size: auto;
+    block-size: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none;
+  }
+}
