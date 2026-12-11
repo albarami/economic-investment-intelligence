@@ -111,6 +111,63 @@ def test_query_executed_on_one_engine_only_is_refused() -> None:
     assert str(caught.value) == "query not executed"
 
 
+def test_an_inventory_query_no_tool_declares_is_still_required(tmp_path: Path) -> None:
+    folder = tmp_path / "undeclared"
+    folder.mkdir()
+    (folder / "__init__.py").write_text('"""marker"""\n', encoding="utf-8")
+    for name in ("control_rows", "syn_added"):
+        source = FIXTURE_DIR / "control_rows.sql"
+        text = source.read_text(encoding="utf-8").replace("control_rows", name, 1)
+        (folder / f"{name}.sql").write_text(text, encoding="utf-8")
+        (folder / f"{name}.toml").write_text(
+            (FIXTURE_DIR / "control_rows.toml").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+    inventory = load_inventory(folder)
+    member = inventory.lookup("control_rows")
+
+    def run(store: ReleaseStore, params: Mapping[str, Param]) -> ToolResult:
+        del params
+        row = store.fetch(member, {"units": ["SYN-a"]}).rows[0]
+        value = row[0]
+        if type(value) is not int:
+            raise StoreRefusal("result types invalid")
+        return _result(store.engine, value)
+
+    with pytest.raises(StoreRefusal) as caught:
+        run_parity(
+            (_Memory("postgres", FIXTURE_ID, 2), _Memory("embedded", FIXTURE_ID, 2)),
+            (ToolDescriptor("syn_control", run, ("control_rows",)),),
+            (_case(inventory),),
+            inventory,
+            unit_precision=PRECISION,
+            round_fact=_round,
+        )
+    assert str(caught.value) == "query not executed"
+
+
+def test_a_declared_name_is_unknown_on_an_empty_inventory(tmp_path: Path) -> None:
+    folder = tmp_path / "empty"
+    folder.mkdir()
+    (folder / "__init__.py").write_text('"""marker"""\n', encoding="utf-8")
+    inventory = load_inventory(folder)
+
+    def run(store: ReleaseStore, params: Mapping[str, Param]) -> ToolResult:
+        del store, params
+        return _result("postgres", 2)
+
+    with pytest.raises(StoreRefusal) as caught:
+        run_parity(
+            (_Memory("postgres", FIXTURE_ID, 2), _Memory("embedded", FIXTURE_ID, 2)),
+            (ToolDescriptor("syn_control", run, ("control_rows",)),),
+            (_case(inventory),),
+            inventory,
+            unit_precision=PRECISION,
+            round_fact=_round,
+        )
+    assert str(caught.value) == "unknown query"
+
+
 def test_declared_but_unexecuted_coverage_is_refused() -> None:
     def run(store: ReleaseStore, params: Mapping[str, Param]) -> ToolResult:
         del store, params
