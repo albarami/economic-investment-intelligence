@@ -7,12 +7,14 @@ import { direction, text, type Language } from '../i18n';
 import { answerAccepted, fragmentField, type AnswerDraft } from './catalogue';
 
 export function Brief({
+  id,
   language,
   registry,
   draft,
   onOpen,
   inert,
 }: {
+  id?: string;
   language: Language;
   registry: FactRegistry | null;
   draft: AnswerDraft | null;
@@ -33,6 +35,8 @@ export function Brief({
     ) ?? '';
   return (
     <section
+      id={id}
+      tabIndex={-1}
       className="brief"
       lang={language}
       dir={direction(language)}

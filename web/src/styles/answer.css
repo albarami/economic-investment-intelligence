@@ -76,6 +76,14 @@ body {
   margin: 0 0 var(--eii-space-4);
 }
 
+.answer-sheet {
+  display: contents;
+}
+
+.sheet-toggle {
+  display: none;
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -93,7 +101,8 @@ body {
 }
 
 .chip:focus-visible,
-.drawer-close:focus-visible {
+.drawer-close:focus-visible,
+.sheet-toggle:focus-visible {
   outline: var(--eii-focus-ring) solid var(--eii-accent);
   outline-offset: var(--eii-focus-offset);
 }
@@ -325,5 +334,80 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .drawer {
     animation: none;
+  }
+}
+
+/* The phone sheet is nonmodal: both states keep the answer and map available. */
+@media (max-width: 767px) {
+  .shell {
+    --eii-sheet-size: min(22rem, 50dvh);
+    position: relative;
+    grid-template-rows: minmax(0, 1fr);
+    block-size: 100dvh;
+    isolation: isolate;
+  }
+
+  .shell[data-sheet-expanded='true'] {
+    --eii-sheet-size: 75dvh;
+  }
+
+  .answer-sheet {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: var(--eii-sheet-size);
+    min-inline-size: 0;
+    background: var(--eii-surface-1);
+    border-block-start: var(--eii-edge) solid var(--eii-line-strong);
+    border-start-start-radius: var(--eii-radius-l);
+    border-start-end-radius: var(--eii-radius-l);
+    box-shadow: var(--eii-shadow-2);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+
+  .sheet-toggle {
+    display: block;
+    flex-shrink: 0;
+    min-block-size: var(--eii-button-height);
+    margin-block: var(--eii-space-2) 0;
+    margin-inline: var(--eii-space-4);
+    padding-block: var(--eii-space-2);
+    padding-inline: var(--eii-space-4);
+    border: var(--eii-edge) solid var(--eii-line-strong);
+    border-radius: var(--eii-radius-m);
+    background: var(--eii-surface-3);
+    color: var(--eii-text);
+    font: var(--eii-type-label);
+    overflow-wrap: anywhere;
+  }
+
+  .answer-sheet .brief {
+    flex: 1;
+    min-block-size: 0;
+    min-inline-size: 0;
+    border-inline-start: 0;
+    padding: var(--eii-space-4);
+    overflow-wrap: anywhere;
+    overscroll-behavior-block: contain;
+    scroll-padding-block: var(--eii-space-2);
+  }
+
+  .answer-sheet .chip {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+  }
+
+  .stage-credits {
+    inset-block-end: calc(var(--eii-sheet-size) + var(--eii-space-4));
+    inset-inline-end: var(--eii-space-4);
+  }
+
+  .drawer {
+    z-index: 2;
   }
 }

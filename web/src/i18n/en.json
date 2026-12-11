@@ -66,6 +66,8 @@
     "brief.default": "What the tools returned",
     "shell.stage": "Stage",
     "shell.brief": "Brief",
+    "sheet.expand": "Expand Brief",
+    "sheet.collapse": "Collapse Brief",
     "unit.count": "people",
     "unit.percent": "%",
     "unit.qar": "QAR",
