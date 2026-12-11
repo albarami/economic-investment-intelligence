@@ -1,4 +1,4 @@
-"""Closed door, query headers and the empty packaged inventory."""
+"""Closed door, query headers and the packaged inventory."""
 
 from __future__ import annotations
 

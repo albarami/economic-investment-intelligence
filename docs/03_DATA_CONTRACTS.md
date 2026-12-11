@@ -609,8 +609,8 @@ and the dictionary code remains unique, as specified under
 | `unit_member` | Frame | unit × cell | `unit_id`, `cell` | `privacy` | `make_area` |
 | `zone` | Frame (Public geometry) | zone | `zone_code` | `publicdata` | `area_evidence`, `sector_facts`, `stage` |
 | `district` | Frame (Public geometry) | district | `district_key` | `publicdata` | `resolve`, `area_evidence`, `stage` |
-| `municipality` | Frame (Public geometry) | municipality | `municipality_code` | `publicdata` | `area_evidence`, `sector_facts` |
-| `gazetteer` | Frame (Public) | named place | `place_key` | `publicdata` | `resolve` |
+| `municipality` | Frame (Public geometry) | municipality | `municipality_code` | `publicdata` | `area_evidence`, `sector_facts`, `make_area` |
+| `gazetteer` | Frame (Public) | named place | `place_key` | `publicdata` | `resolve`, `make_area` |
 | `road_link` | Frame (Public geometry) | road link | `link_id` | `publicdata` | `make_area`; traffic layer |
 | `resident_pay` | Protected | unit × period × measure × housing class × band range | `unit_id`, `period`, `measure`, `housing_class`, `band_from`, `band_to` | `privacy` | `area_evidence`, `compare_areas` |
 | `worker_pay` | Protected | unit × period × measure × band range | `unit_id`, `period`, `measure`, `band_from` | `privacy` | `area_evidence`, `compare_areas` |

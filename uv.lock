@@ -272,6 +272,12 @@ wheels = [
 name = "eii-core"
 version = "0.0.0"
 source = { editable = "core" }
+dependencies = [
+    { name = "h3" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "h3", specifier = "==4.5.0" }]
 
 [[package]]
 name = "eii-custodian"
@@ -295,6 +301,7 @@ version = "0.0.0"
 source = { editable = "product" }
 dependencies = [
     { name = "eii-core" },
+    { name = "pyvalhalla" },
     { name = "pyyaml" },
     { name = "sqlglot" },
 ]
@@ -302,6 +309,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "eii-core", editable = "core" },
+    { name = "pyvalhalla", specifier = "==3.9.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "sqlglot", specifier = "==30.31.0" },
 ]
