@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from .assembly_adapters import Production
     from .heights.model import Rules
 
+_LEAD_SHELL_REFETCH_REASON = "explicit_lead_shell_only"
+
 # Contract numeric measures only. Administrative coordinates, keys, source years
 # and counters never enter the draw. A new numeric field refuses until reviewed.
 MONEY_FIELDS = frozenset(
@@ -675,11 +677,31 @@ def gather_audit(build: Production) -> dict[str, Any]:
         completeness_entries += tuple(
             e for e in load_registry() if e.kind == "company_web"
         )
+    # L-4638 item 1: account for deliberately excluded metadata only.
+    completeness_keys = {e.key for e in completeness_entries}
+    excluded_entries = tuple(
+        e
+        for e in load_registry()
+        if e.refetch.reason == _LEAD_SHELL_REFETCH_REASON
+        and e.key not in completeness_keys
+        and not e.nightly_live_fetch
+        and not e.commit_allowed
+        and not e.release_tables
+    )
+    completeness_entries += excluded_entries
     absences = {
         e.key: c.Absence(e.skip_reason, e.caveat_keys[0])
         for e in build.entries
         if e.skip_reason and e.caveat_keys
     }
+    for e in excluded_entries:
+        if (
+            e.skip_reason
+            and e.caveat_keys
+            and e.key not in build.selected
+            and e.key not in build.receipts
+        ):
+            absences[e.key] = c.Absence(e.skip_reason, e.caveat_keys[0])
     for key in build.fetched.unavailable if build.fetched else ():
         absences[key] = c.Absence(
             build.fetched.unavailable_reasons[key], "citation_page_not_served"
