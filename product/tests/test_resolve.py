@@ -238,7 +238,11 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
     assert sector_facts_descriptor().queries
     assert packaged == set(MAKE_AREA_QUERIES) | set(QUERY_NAMES) | set(
         sector_facts_descriptor().queries
-    )
+    ) | {
+        query.name
+        for query in PACKAGED.queries
+        if query.name.startswith("scan_places_")
+    }
 
 
 def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:

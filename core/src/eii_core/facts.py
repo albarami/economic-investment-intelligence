@@ -31,6 +31,8 @@ UNITS = frozenset(
         "qar_thousand",
         "qar",
         "published_text",
+        "metres",
+        "calendar_date",
     }
 )
 METRIC_KEYS = frozenset(
@@ -80,6 +82,15 @@ METRIC_KEYS = frozenset(
         "surplus_percent",
         "within",
         "zone_ratio",
+        "place_distance_metres",
+        "place_confidence",
+        "venue_visits",
+        "found_near_quotient",
+        "place_source_release",
+        "place_check_date",
+        "place_name",
+        "place_licence",
+        "place_source_attribution",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -98,6 +109,12 @@ QUALIFIER_KEYS = frozenset(
         "base_geography_kind",
         "treatment",
         "month",
+        "source_table",
+        "origin",
+        "routing_method",
+        "routing_graph",
+        "category",
+        "language",
     }
 )
 KEY = re.compile(r"[a-z][a-z0-9_]*")
@@ -167,7 +184,24 @@ class Fact(BaseModel):
             raise ValueError("provenance_mismatch")
         if "user_input" in self.input_classes and self.evidence_status != "inferred":
             raise ValueError("user_input_status")
-        if self.unit == "calendar_month":
+        if self.unit == "calendar_date":
+            if (
+                type(self.value) is not str
+                or re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}", self.value) is None
+            ):
+                raise ValueError("calendar_date_invalid")
+            try:
+                date.fromisoformat(self.value)
+            except ValueError:
+                raise ValueError("calendar_date_invalid") from None
+            if (
+                self.provenance,
+                self.input_classes,
+                self.evidence_status,
+                self.reliability,
+            ) != ("public", ["public"], "observed", "not_applicable"):
+                raise ValueError("published_status_invalid")
+        elif self.unit == "calendar_month":
             if (
                 type(self.value) is not str
                 or re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", self.value) is None
