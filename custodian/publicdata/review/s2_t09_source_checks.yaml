@@ -26,16 +26,16 @@ pins:
   unpinned_reason: null
 - pin_id: c5.hhi
   card_anchor: c5
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C5.supplier_metrics@v1
     publisher: National Planning Council
-    retrieved_utc: '2026-11-23T10:49:15Z'
-    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    retrieved_utc: '2026-12-09T06:32:39Z'
+    sha256: 99e6577005b70f544ad24bc0c55a406d1d9bfbaf9afbe233118a44b45bd975ab
     source_id: cus_imp_2025
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
   values:
@@ -66,15 +66,15 @@ pins:
   unpinned_reason: null
 - pin_id: c5.prior12
   card_anchor: c5
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C5.supplier_metrics@v1
     publisher: National Planning Council
-    retrieved_utc: '2026-11-23T10:50:12Z'
+    retrieved_utc: '2026-12-05T01:29:57Z'
     sha256: 4bc253946b41f065d33e0d8431a36dd27251353aa1d35987b6985a432258924b
     source_id: cus_imp_2019
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
@@ -106,16 +106,16 @@ pins:
   unpinned_reason: null
 - pin_id: c5.latest12
   card_anchor: c5
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C5.supplier_metrics@v1
     publisher: National Planning Council
-    retrieved_utc: '2026-11-23T10:49:15Z'
-    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    retrieved_utc: '2026-12-09T06:32:39Z'
+    sha256: 99e6577005b70f544ad24bc0c55a406d1d9bfbaf9afbe233118a44b45bd975ab
     source_id: cus_imp_2025
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
   values:
@@ -146,22 +146,22 @@ pins:
   unpinned_reason: null
 - pin_id: c5.trend
   card_anchor: c5
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C5.supplier_metrics@v1
     publisher: National Planning Council
-    retrieved_utc: '2026-11-23T10:50:12Z'
+    retrieved_utc: '2026-12-05T01:29:57Z'
     sha256: 4bc253946b41f065d33e0d8431a36dd27251353aa1d35987b6985a432258924b
     source_id: cus_imp_2019
   - licence_id: CC-BY-4.0
     method_id: C5.supplier_metrics@v1
     publisher: National Planning Council
-    retrieved_utc: '2026-11-23T10:49:15Z'
-    sha256: 69ba1b8bd1e2db1ca3e9052a378eb08faa83870ef3a9f594534e71369e89e4c0
+    retrieved_utc: '2026-12-09T06:32:39Z'
+    sha256: 99e6577005b70f544ad24bc0c55a406d1d9bfbaf9afbe233118a44b45bd975ab
     source_id: cus_imp_2025
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
   values:
@@ -203,15 +203,15 @@ pins:
   unpinned_reason: null
 - pin_id: c6.release_sha256
   card_anchor: c6
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: other
     method_id: C6.selected_release@v1
     publisher: Overture Maps Foundation
-    retrieved_utc: '2026-11-23T10:56:10Z'
+    retrieved_utc: '2026-12-05T01:37:33Z'
     sha256: e329389ea3d1bc21627b8e221be5999f892f484fb743c4f7615727b7c2f84566
     source_id: places_ovt
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
@@ -414,15 +414,15 @@ pins:
   unpinned_reason: null
 - pin_id: c7.district_weights
   card_anchor: c7
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: none-stated
     method_id: C7.census_weights@v1
     publisher: statistics authority public map service
-    retrieved_utc: '2026-11-23T10:51:12Z'
+    retrieved_utc: '2026-12-05T01:31:19Z'
     sha256: f3c7fa9ed718757b650a4452770e7e2b97090f895a2bae1e50c262559eb7d16a
     source_id: census_district_pop
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
@@ -1227,37 +1227,37 @@ pins:
   unpinned_reason: 'OI-283: c7.shared_a_given_b: output of the C7 shared-reach calculation, not built at slice S2; computed and pinned by S7-T05 (decision 0094)'
 - pin_id: c14.medians_2024
   card_anchor: c14
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C14.sale_aggregates@v1
     publisher: Ministry of Justice
-    retrieved_utc: '2026-11-23T10:50:33Z'
-    sha256: 9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1
+    retrieved_utc: '2026-12-08T04:56:52Z'
+    sha256: 191345f644833ae5de4d9a4b4d8aed3a84b0ed358b5ce613f19c78f655368de7
     source_id: prop_sales
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
   values:
-    QAT001069812:deal_count: 0
-    QAT001069812:median_qar_per_m2: NO_DATA
+    QAT001069812:residential:deal_count: 6
+    QAT001069812:residential:median_qar_per_m2: '7722.61'
   unpinned_reason: null
 - pin_id: c14.medians_2025
   card_anchor: c14
-  builder_maker: OpenAI
-  reviewer_maker: Google
-  review_date: '2026-11-30'
+  builder_maker: Anthropic
+  reviewer_maker: OpenAI
+  review_date: '2026-12-11'
   checked_against_source: true
   source_lineage:
   - licence_id: CC-BY-4.0
     method_id: C14.sale_aggregates@v1
     publisher: Ministry of Justice
-    retrieved_utc: '2026-11-23T10:50:33Z'
-    sha256: 9f4867dc61cc14bd2b0f4393c1ed62632a120be1eee617582c8314a9f8c570b1
+    retrieved_utc: '2026-12-08T04:56:52Z'
+    sha256: 191345f644833ae5de4d9a4b4d8aed3a84b0ed358b5ce613f19c78f655368de7
     source_id: prop_sales
   settings_sha256: 84819ba9a797b4674ea08b1938bdfc54dfd2e4f02169b0fb0d4b2c9b9379a350
   values:
-    QAT001069812:residential:deal_count: 2
+    QAT001069812:residential:deal_count: 11
     QAT001069812:residential:median_qar_per_m2: '3552.21'
   unpinned_reason: null

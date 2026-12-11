@@ -1759,14 +1759,14 @@ Arithmetic check of the median rule, on invented inputs that are not a figure ab
 
 <!-- method-pin:c14.medians_2024 -->
 {
- "QAT001069812:deal_count": 0,
- "QAT001069812:median_qar_per_m2": "NO_DATA"
+ "QAT001069812:residential:deal_count": 6,
+ "QAT001069812:residential:median_qar_per_m2": "7722.61"
 }
 <!-- /method-pin:c14.medians_2024 -->
 
 <!-- method-pin:c14.medians_2025 -->
 {
- "QAT001069812:residential:deal_count": 2,
+ "QAT001069812:residential:deal_count": 11,
  "QAT001069812:residential:median_qar_per_m2": "3552.21"
 }
 <!-- /method-pin:c14.medians_2025 -->
