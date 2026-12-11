@@ -153,12 +153,18 @@ def run_parity(
         results.append(pair[0])
         pairs.append((pair[0], pair[1]))
     traces = {engine: tuple(names) for engine, names in found.items()}
+    query_names = tuple(query.name for query in inventory.queries)
+    known = set(query_names)
+    for tool in tools:
+        for name in tool.queries:
+            if name not in known:
+                raise StoreRefusal("unknown query")
     coverage = cover(
         tools=tools,
         cases=cases,
         traces=traces,
         identities={store.engine: store.release_id for store in stores},
-        query_names=tuple(query.name for query in inventory.queries),
+        query_names=query_names,
     )
     if destination is not None and coverage.passed:
         write_report(
