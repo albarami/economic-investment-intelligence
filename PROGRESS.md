@@ -61936,3 +61936,17 @@ Drafted on branch `docs/s2-t29-box19-close` by the closing build of a maker othe
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E42 moves S2-T29#19 from the path to proven by receipt. The lanes stand at 10 path, 30 background, 26 after the final go-live, 0 open and 84 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E41 |
+
+### Correction to entry E42 (rule 38, appended)
+
+Entry E42 cites the build log of run BPMAIN-ACQ29 alone for its World Development Indicators part. This correction names the receipted attempt beside that line and keeps it apart from the confirmation that would lift the dated skip. Entry E42 itself is kept unchanged.
+
+- Record (a), the receipted attempt (lead-attested): the receipt is the PR314E line 2298, `capture_route=captured_pending_confirmation`, with the held snapshot `wb_wdi/held`.
+- Record (b): the wb_wdi line of BPMAIN-ACQ29 prints `capture_route=captured_pending_confirmation`, as entry E42 quotes it at head `07b25682`.
+- What the box credits: the box asks for the attempt, not for the skip to be lifted. The World Development Indicators part is met on its receipt, under record (b). This credits the capture attempt only, and no new acquisition is made.
+- What it does not credit: the benchmark-metadata confirmation that lifts the dated skip is gap G8, which decision 0165 point 1 moves to S3 and which blocks no S2 gate. It is not claimed and stays pending. The Tawteen supplier part (S7-T09, decision 0172 item 1), the private-school directory part (S7-T24, decision 0172 item 2) and the IMF WEO and ILOSTAT parts (S7-T25, decision 0166 item 1) stay carried, never proven here, and the joint condition of decision 0166 item 7 and decision 0165 point 10 for S7-T25 and S3-T06 stands.
+
+Notes, non-blocking:
+
+- The export reads and the three dated refusals stay on record as what they are. No second pin or host is admitted.
+- The receipt-to-main binding of records (a) and (b), and the original dated owner listing of the sign-in responses of 17 Nov: lead-attested; original evidence not independently verified in this read.
