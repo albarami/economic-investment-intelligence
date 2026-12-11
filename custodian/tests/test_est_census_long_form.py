@@ -42,6 +42,14 @@ APPROVED_ROW_CHANGES = (
         "Landmark citation page served as NO_DATA after go-live: caveat key citation_page_not_served",
         "landmark_nabk_row_before_caveat_key.yaml",
     ),
+    ApprovedRowChange(
+        "prop_resi_units/weekly-residential-units-sales-bulletin",
+        "f2101008b5ff9efbf6bbdf7b2ace2d842fe511b4f65734a2df654e8f696d42e0",
+        "8af699c5b8c71993695c5a6cf1556ae5c6885807e3b5e14909f1055ea1e90426",
+        "52dc3d5a68db216d6220f1515e2f435b50d9e7e550472d14d6b5a3c1d7e3ccaf",
+        "Weekly residential units bulletin period_last re-pinned to its selected receipt",
+        "prop_resi_units_row_before_period_repin.yaml",
+    ),
 )
 COLUMNS = (
     ("year", "string"),

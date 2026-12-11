@@ -53,6 +53,11 @@ EST_CENSUS_BASE_FIXTURE_SHA256 = (
 LANDMARK_BASE_FIXTURE_SHA256 = (
     "d21370397c59e70245acc57eab921e8d3b246274ca5df229e976b5b1da23adf3"
 )
+PROP_RESI = "prop_resi_units/weekly-residential-units-sales-bulletin"
+PROP_RESI_BASE_FIXTURE_SHA256 = (
+    "52dc3d5a68db216d6220f1515e2f435b50d9e7e550472d14d6b5a3c1d7e3ccaf"
+)
+PROP_RESI_PERIOD_LAST = "2026-11-26"
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -177,6 +182,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "landmark_nabk_row_before_caveat_key.yaml",
             LANDMARK_BASE_FIXTURE_SHA256,
         ),
+        (
+            PROP_RESI,
+            "prop_resi_units_row_before_period_repin.yaml",
+            PROP_RESI_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -216,6 +226,19 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
                 f"{LANDMARK}: approved caveat_keys differs"
             )
             row = {**row, "caveat_keys": before["caveat_keys"]}
+        elif row["key"] == PROP_RESI:
+            assert set(row) == set(before)
+            assert row["period_last"] == PROP_RESI_PERIOD_LAST, (
+                f"{PROP_RESI}: approved period_last differs"
+            )
+            assert row["basis_note"].startswith(before["basis_note"]), (
+                f"{PROP_RESI}: approved basis_note differs"
+            )
+            row = {
+                **row,
+                "period_last": before["period_last"],
+                "basis_note": before["basis_note"],
+            }
         assert row == before
 
 
