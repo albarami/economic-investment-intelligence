@@ -62118,3 +62118,9 @@ Drafted on branch `docs/s2-t25-box10-e43` by the lead (Anthropic). Persona: seni
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E43 moves S2-T25#10 from the path to proven by receipt. The lanes stand at 9 path, 30 background, 26 after the final go-live, 0 open and 85 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E42 |
+
+## S2-T10 current dispositions at main 1dfce685 — 2026-12-11
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-11 | S2-T10 current dispositions appended | Records only. One section appended to `docs/gate/S2-T10-RECON-2026-12-04.md` (186 rows) and this row appended to `PROGRESS.md`. No earlier row of either file is changed. `python3 scripts/check_docs.py` exit 0. `python3 scripts/check_tree.py` exit 0. `cmp AGENTS.md CLAUDE.md` exit 0. No box is ticked. | cursor grok-4.7-high |
