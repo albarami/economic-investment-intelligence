@@ -62022,3 +62022,9 @@ Notes, non-blocking:
 | Interrupted run | Lost. The earlier return names a stopped earlier start of the targeted set. That start's output, its start and end times, and its termination status are not in the records. Nothing of that run was re-created. |
 | Part 6 ordering | The part 6 row above ran on the working tree from 06:12:10 to 06:24:21. The commit of that section was 06:37:50 to 06:37:51. This correction does not rerun that part. The same-seed result for the committed tree is recorded separately. |
 | Commands | Plant harness exit 0, 08:02:09 to 08:12:40. Guard test red exit 1 and green exit 0. Loader probe exits 0, 1 and 0, with `LOADED rows=9`, `REFUSED verified_header` and `LOADED rows=9`. Stage and pass-3 files with the planted fixture header: 33 passed, exit 0. Targeted set red exit 1 and green exit 0. Survivors file red exit 1 and green exit 0. `python3 scripts/check_docs.py` exit 0. `python3 scripts/check_tree.py` exit 0, 8 rules. `cmp AGENTS.md CLAUDE.md` exit 0. `git diff --check` exit 0. |
+
+## S2-T10 current dispositions at main 1dfce685 — 2026-12-11
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-11 | S2-T10 current dispositions appended | Records only. One section appended to `docs/gate/S2-T10-RECON-2026-12-04.md` (186 rows) and this row appended to `PROGRESS.md`. No earlier row of either file is changed. `python3 scripts/check_docs.py` exit 0. `python3 scripts/check_tree.py` exit 0. `cmp AGENTS.md CLAUDE.md` exit 0. No box is ticked. | cursor grok-4.7-high |
