@@ -24,13 +24,28 @@ from eii_product.store.parity import ToolDescriptor, run_parity
 from eii_product.store.protocol import StoreRefusal
 from eii_product.store.registry import PACKAGED
 from eii_product.tools.areas import canonical_json
-from eii_product.tools.make_area import QUERY_NAMES, make_area
+from eii_product.tools.make_area import make_area
 from eii_product.tools.registry import (
     descriptor,
     parity_cases,
     require_cases,
+    resolve_descriptor,
+    resolve_parity_cases,
     tool_keys,
 )
+from eii_product.tools.resolve import ResolveContext
+
+
+def every_registered_run(
+    area_payloads: list[bytes], resolve_payloads: list[bytes]
+) -> tuple[tuple, tuple]:
+    """Both registered tools and every parity case, so coverage sees every query."""
+    tools = (
+        descriptor(context(PACKAGED, routing=box_route), area_payloads),
+        resolve_descriptor(ResolveContext(PACKAGED), resolve_payloads),
+    )
+    cases = parity_cases(SHAPE_INSIDE) + resolve_parity_cases()
+    return tools, cases
 
 
 def _round_fact(value, places):
@@ -42,17 +57,66 @@ def _payloads_equal(left: bytes, right: bytes) -> None:
     assert left == right
 
 
+def _resolve_rows() -> dict[str, tuple]:
+    places = tuple(
+        (key, "locality", key, key, None, lon, lat, None)
+        for key, lon, lat in geometry_rows()["make_area_gazetteer_point"]
+    )
+    return {
+        "resolve_gazetteer": places,
+        "resolve_district": (),
+        "resolve_zone": (),
+        "resolve_municipality": geometry_rows()["make_area_municipalities"],
+        "resolve_graph_node": (),
+        "resolve_graph_edge": (),
+    }
+
+
+def _add_resolve_tables(path: Path) -> None:
+    import duckdb
+
+    connection = duckdb.connect(str(path))
+    connection.execute("ALTER TABLE gazetteer ADD COLUMN kind VARCHAR")
+    connection.execute("ALTER TABLE gazetteer ADD COLUMN name_en VARCHAR")
+    connection.execute("ALTER TABLE gazetteer ADD COLUMN name_ar VARCHAR")
+    connection.execute("ALTER TABLE gazetteer ADD COLUMN aliases VARCHAR")
+    connection.execute("ALTER TABLE gazetteer ADD COLUMN cell BIGINT")
+    connection.execute(
+        "UPDATE gazetteer SET kind = 'locality', "
+        "name_en = place_key, name_ar = place_key"
+    )
+    connection.execute(
+        "CREATE TABLE district (district_key VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
+    )
+    connection.execute(
+        "CREATE TABLE zone (zone_code VARCHAR, name_en VARCHAR, name_ar VARCHAR)"
+    )
+    connection.execute(
+        "CREATE TABLE graph_node ("
+        "node_id VARCHAR, node_type VARCHAR, code VARCHAR, "
+        "label_en VARCHAR, label_ar VARCHAR)"
+    )
+    connection.execute(
+        "CREATE TABLE graph_edge ("
+        "edge_id VARCHAR, edge_type VARCHAR, from_node_id VARCHAR, to_node_id VARCHAR)"
+    )
+    connection.close()
+
+
 def _open(tmp_path: Path):
     path = tmp_path / "parity.duckdb"
     write_database(path)
+    _add_resolve_tables(path)
     embedded = EmbeddedStore(path, RELEASE_ID, PACKAGED)
-    stand_in = StandInStore(PACKAGED, geometry_rows())
+    rows = geometry_rows()
+    rows.update(_resolve_rows())
+    stand_in = StandInStore(PACKAGED, rows)
     ctx = context(PACKAGED, routing=box_route)
     return embedded, stand_in, ctx
 
 
 def test_registry_is_closed_and_holds_make_area() -> None:
-    assert tool_keys() == ("make_area",)
+    assert tool_keys() == ("make_area", "resolve")
     cases = parity_cases(SHAPE_INSIDE)
     assert {case.tool for case in cases} == {"make_area"}
     assert all(case.tool == "make_area" for case in cases)
@@ -65,13 +129,13 @@ def test_tool_without_a_parity_case_fails_the_registry_test() -> None:
 
 
 def test_make_area_guard_parity_on_a_stand_in_second_engine(tmp_path: Path) -> None:
-    embedded, stand_in, ctx = _open(tmp_path)
+    embedded, stand_in, _ctx = _open(tmp_path)
     payloads: list[bytes] = []
+    resolve_payloads: list[bytes] = []
     try:
         result = run_parity(
             (embedded, stand_in),
-            (descriptor(ctx, payloads),),
-            parity_cases(SHAPE_INSIDE),
+            *every_registered_run(payloads, resolve_payloads),
             PACKAGED,
             unit_precision={},
             round_fact=_round_fact,
@@ -82,8 +146,9 @@ def test_make_area_guard_parity_on_a_stand_in_second_engine(tmp_path: Path) -> N
     assert len(payloads) == 6
     for index in range(0, 6, 2):
         _payloads_equal(payloads[index], payloads[index + 1])
-    names = set(result.traces["embedded"]) | set(result.traces["postgres"])
-    assert set(QUERY_NAMES) <= names
+    names = set(result.traces["embedded"])
+    assert names == {query.name for query in PACKAGED.queries}
+    assert set(result.traces["postgres"]) == names
 
 
 def test_a_case_set_that_skips_a_query_fails_coverage(tmp_path: Path) -> None:
@@ -129,16 +194,21 @@ def test_one_changed_cell_fails_the_case(tmp_path: Path) -> None:
     embedded, _stand_in, ctx = _open(tmp_path)
     origin = base_cell(float(ORIGIN[0]), float(ORIGIN[1]), FRAME)
     rows = geometry_rows()
+    rows.update(_resolve_rows())
     rows["make_area_grid_cells"] = tuple(
         row for row in rows["make_area_grid_cells"] if row[0] != origin
     )
     changed = StandInStore(PACKAGED, rows)
     payloads: list[bytes] = []
+    resolve_payloads: list[bytes] = []
     try:
         run_parity(
             (embedded, changed),
-            (descriptor(ctx, payloads),),
-            parity_cases(SHAPE_INSIDE)[:1],
+            (
+                descriptor(ctx, payloads),
+                resolve_descriptor(ResolveContext(PACKAGED), resolve_payloads),
+            ),
+            parity_cases(SHAPE_INSIDE)[:1] + resolve_parity_cases(),
             PACKAGED,
             unit_precision={},
             round_fact=_round_fact,
