@@ -7582,7 +7582,7 @@ S2-DRAWCLS.b3 — OPEN; owner: the lead. Document 03 **7.3 Columns**, ten-family
 - **S2-DRAWCLS.b4 — field_value ambiguity CLOSED by L-2309; implementation ready for review; owner: the lead.** The b3 question is resolved by the producing registry entry’s per-cell declared kind, with exact `number` comparison, integer administrative exceptions and closed mismatch/lineage refusals. L-2306 and L-2308 resolve the earlier contract-source questions. The separate `heading` projection defect remains assigned to S2-AGENCYPROJ and its numeric value still refuses. The field-less `assembly_draw_field_unknown` diagnostic remains OPEN under b1 Work item 5; no names were added. See PROGRESS.md, **S2-DRAWCLS.b4 — declared-kind family dispatch**.
 
 - **S2-DRAWCLS.fx1 — records correction; owner: the lead.** The earlier S2-DRAWCLS.b3 entry lacks its `- ` bullet; this append records that formatting defect without rewriting the historical entry. L-2312 fixes the family kind/receipt lineage and extends the administrative exception to number cells. Different-maker review of fx1 remains with the lead; the field-less diagnostic and separate agency projection issue remain as recorded under b4.
-- **CARRIED — TRADECREDIT conditional plants/producer, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **CARRIED — TRADECREDIT conditional plants/producer, 2026-12-12.** Decision 0175 item 4 carries this item to the background before S7-T12 starts (decision 0146 item 2, third bullet; decision 0134 item 4 already places the trade producer there). Route read: S2-EVT10E7.rv1.
 
 ## S2-AGENCYPROJ.b1c — OI-178 first-use blocker addendum
 

@@ -20,14 +20,19 @@
 ## Decision
 
 1. **What this record carries.** Only the 91 identities in the carry table, each still owed. None is in decision 0146's table; a script confirms it on the merged head.
-2. **Where each goes, and on what authority.** Each row's first consumer is a slice S2 task or a small records, test or diagnostic change, the category of decision 0146 item 2's first bullet. Each therefore goes to S3-T11, the task that consumes it, and is closed there before the slice S3 gate. The gate is not the consumer: PLN-32 says a gate row is not a dependent.
-   - The 28 rows whose route reads found no PLN-32 bar go there by decision 0146 item 2 unchanged.
-   - The 63 rows whose only bar is PLN-32's (each touches scope, spend, anything public, privacy or security) go there on the owner's own words of 2026-12-05 quoted in the Status line, as PLN-32 requires for such a move. Those words send what another slice needs to the background, never after go-live. S3-T11 is a task of slice S3 and runs before its gate.
+2. **Where each goes, and on what authority.** Each row's first consumer is read from its own entry.
+   - Most rows record unfinished work of a slice S2 task, train or work item that their identity or anchors name, and that task is their first consumer.
+   - The others name no task. Their first consumer is their own small records, test or diagnostic change.
+   - Both are the category of decision 0146 item 2's first bullet. These rows therefore go to S3-T11, the task that consumes them, and are closed there before the slice S3 gate. The gate is not the consumer: PLN-32 says a gate row is not a dependent.
+   - One row, `TRADECREDIT conditional plants/producer`, names a first consumer in slice S7: S7-T12, before which decision 0134 item 4 already places the trade producer. By decision 0146 item 2's third bullet it runs in the background before S7-T12 starts, and it is not sent to S3-T11.
+   - Where a row's entry places one constituent with a later task, that constituent stays there. The accident spans of OI-275 stay owed before S3-T12 box 11 under decision 0098. The keyed acquisition of OI-485 stays with S3-T14 under decision 0169.
+   - The 28 rows whose route reads found no PLN-32 bar go to their destination by decision 0146 item 2 unchanged.
+   - The 63 rows whose only bar is PLN-32's (each touches scope, spend, anything public, privacy or security) go to their destination on the owner's own words of 2026-12-05 quoted in the Status line, as PLN-32 requires for such a move. Those words send what another slice needs to the background, never after go-live. S3-T11 is a task of slice S3 and runs before its gate; the one row of the third bullet runs in the background before its slice S7 task.
    - Any condition a row's own entry sets before a named start, or any owner boundary it records as still open, stays with the row and is not decided here.
    A row that an accepted decision keeps in slice S2, or that an unticked S2 box outside S2-T10 needs, is not in the table.
-3. **S3-T11 takes them.** The goal of S3-T11 also covers the identities this record sends to it, as decision 0146 item 3 states for its own. Its criteria apply unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task. Insert this line immediately after the S3-T11 Goal line:
-   `- Also carried here by [decision 0175](docs/decisions/0175-slice-s2-open-items-outside-decision-0146-carried-to-their-first-consumer.md) item 3: the slice S2 identities of its carry table, under the same criteria as those of decision 0146 item 3.`
-4. **How the slice S2 gate counts them.** As decision 0146 item 4 states: a carried identity is excluded from TST-168's open-item closure condition for slice S2 only; the S2 gate record lists it with its destination and lane; it is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line: "**CARRIED — <identity>, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate)."
+3. **S3-T11 takes them.** The goal of S3-T11 also covers the 90 identities this record sends to it, as decision 0146 item 3 states for its own. Its criteria apply unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task. Insert this line immediately after the S3-T11 Goal line:
+   `- Also carried here by [decision 0175](docs/decisions/0175-slice-s2-open-items-outside-decision-0146-carried-to-their-first-consumer.md) item 3: the slice S2 identities of its carry table whose destination is S3-T11, under the same criteria as those of decision 0146 item 3.`
+4. **How the slice S2 gate counts them.** As decision 0146 item 4 states: a carried identity is excluded from TST-168's open-item closure condition for slice S2 only; the S2 gate record lists it with its destination and lane; it is never recorded as closed; its `OPEN_ITEMS.md` entry gains one dated line: "**CARRIED — <identity>, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate).", or, for the one row of the third bullet, "... carries this item to the background before S7-T12 starts (decision 0146 item 2, third bullet)."
 5. **Nothing is weakened.** As decision 0146 item 5. A carried row keeps its full text, its owner role, its proof and every check it asks for; no privacy, security, accuracy or spend control is loosened. This record changes no release, including the one the site serves now; it moves no row into a release, enlarges no scope and moves no row after go-live.
 6. **Reserved to the owner and not proposed.** Moving any row after go-live or to the enhancement backlog; any change to decision 0146 or its table.
 
@@ -38,7 +43,7 @@
 
 ## Consequences
 
-- The slice S2 gate no longer waits for the identities in the carry table; S3-T11 grows by them.
+- The slice S2 gate no longer waits for the identities in the carry table; S3-T11 grows by 90 of them, and one runs in the background before S7-T12.
 - Each keeps its full text, evidence and the proof it asks for in `OPEN_ITEMS.md`.
 
 ## Sources and limits
@@ -113,7 +118,7 @@ Counts: 126 open rows of S2-T10 box 4 routed; 91 carried by this record (28 with
 | FRAMEMEM review/matched-scale/full audit | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | CITERD reference12/GIS-locator live proof | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | OUTFIX D1/B/C and D2 lineage | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
-| TRADECREDIT conditional plants/producer | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
+| TRADECREDIT conditional plants/producer | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | background before S7-T12 starts; decision 0146 item 2, third bullet (decision 0134 item 4 places the trade producer there) | closed before S7-T12 starts |
 | AGENCYPROJ activity crosswalk | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | AGENCYPROJ `title_ar` nullability | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | FDICONTRACT fifteen-column contract | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
