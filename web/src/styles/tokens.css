@@ -26,6 +26,9 @@
   --eii-focus-offset: 4px;
   --eii-edge: 1px;
   --eii-thread: 2px;
+  --eii-z-overlay: 1;
+  --eii-z-tools: 2;
+  --eii-z-drawer: 3;
   --eii-font-latin: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif;
   --eii-font-arabic: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
 }

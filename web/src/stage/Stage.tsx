@@ -2,12 +2,19 @@
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
 import type { MapHandle, OverlayMount } from './map-boot';
+import { portFromHandle } from './live-port';
+import {
+  publishViewRevision,
+  registerPort,
+  releasePort,
+  setFrame,
+} from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
@@ -52,6 +59,7 @@ export function Stage({
   overlayFactory,
   comparison = null,
   dayBasis,
+  canvas = null,
 }: {
   comparison?: ComparisonInput | null;
   dayBasis?: string;
@@ -69,6 +77,7 @@ export function Stage({
     payload: LayerPayload,
     registry: FactRegistry | null,
   ) => OverlayMount;
+  canvas?: ReactElement | null;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
   const modes: MapModes = {
@@ -82,6 +91,7 @@ export function Stage({
   const needsMap = extractUrl !== null || mode !== 'open';
   const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
   const activeHandle = useRef<MapHandle | null>(null);
+  const drawnOn = useRef<MapHandle | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     void requestLocal('/api/map-modes', {
@@ -134,6 +144,7 @@ export function Stage({
   const [result, setResult] = useState<{
     key: string;
     phase: 'loading' | 'ready' | 'error';
+    handle?: MapHandle;
   }>({ key: '', phase: 'loading' });
   const live = needsMap && !paused;
   const phase: StagePhase = !live
@@ -156,34 +167,41 @@ export function Stage({
     if (!node) return;
     let removed = false;
     let handle: MapHandle | undefined;
+    const held = {
+      token: 0,
+      refresh: null as (() => void) | null,
+    };
     const request: BasemapRequest = { theme, language, extractUrl };
     const style = extractStyle(request);
     const begin = mapStarter ?? loadStarter();
     const key = requestKey;
     void Promise.resolve()
       .then(() => begin(node, style))
-      .then(async (next) => {
+      .then((next) => {
         if (removed) {
           next.remove();
           return;
         }
         handle = next;
         activeHandle.current = next;
-        const facts = registry;
-        if (layerPayload && facts) {
-          const overlay = overlayFactory
-            ? overlayFactory(layerPayload, facts)
-            : await loadOverlay(layerPayload, style, facts);
-          if (removed) return;
-          next.mountOverlay(overlay);
-        }
-        if (removed) return;
+        held.token = registerPort(portFromHandle(next));
+        const measure = (): void => {
+          const width = node.clientWidth > 0 ? node.clientWidth : 320;
+          const height = node.clientHeight > 0 ? node.clientHeight : 320;
+          setFrame(width, height);
+        };
+        measure();
+        held.refresh = () => {
+          publishViewRevision();
+          measure();
+        };
+        next.bindView(held.refresh);
         const initialClock = clockTimestamp(
           clockDay(dayBasis),
           Number(currentFraction.current),
         );
         if (initialClock !== null) next.setClock?.(initialClock);
-        setResult({ key, phase: 'ready' });
+        setResult({ key, phase: 'ready', handle: next });
       })
       .catch(() => {
         if (!removed) setResult({ key, phase: 'error' });
@@ -191,6 +209,8 @@ export function Stage({
     return () => {
       removed = true;
       activeHandle.current = null;
+      if (held.refresh) handle?.unbindView(held.refresh);
+      releasePort(held.token);
       handle?.remove();
     };
   }, [
@@ -202,14 +222,53 @@ export function Stage({
     theme,
     language,
     mapStarter,
+  ]);
+
+  // Answers replace the overlay on the existing map. Camera, projection and
+  // the focused drawing controls survive a new layer payload.
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    const drawn = !!layerPayload && !!registry;
+    if (!drawn && drawnOn.current !== handle) return;
+    let current = true;
+    const style = extractStyle({ theme, language, extractUrl });
+    void Promise.resolve()
+      .then(() =>
+        layerPayload && registry
+          ? overlayFactory
+            ? overlayFactory(layerPayload, registry)
+            : loadOverlay(layerPayload, style, registry)
+          : loadEmptyOverlay(style),
+      )
+      .then((overlay) => {
+        if (current && handle === activeHandle.current) {
+          handle.mountOverlay(overlay);
+          drawnOn.current = drawn ? handle : null;
+        }
+      })
+      .catch(() => {
+        if (current && handle === activeHandle.current)
+          setResult({ key: requestKey, phase: 'error' });
+      });
+    return () => {
+      current = false;
+    };
+  }, [
     layerPayload,
-    overlayFactory,
     registry,
+    overlayFactory,
+    phase,
+    requestKey,
+    theme,
+    language,
+    extractUrl,
+    result.handle,
   ]);
 
   useEffect(() => {
-    const handle = activeHandle.current;
-    if (!handle || phase !== 'ready') return;
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     let current = true;
     void handle
       .setMode?.(mode, (value) => {
@@ -227,11 +286,11 @@ export function Stage({
     return () => {
       current = false;
     };
-  }, [mode, phase, requestKey]);
+  }, [mode, phase, requestKey, result.handle]);
 
   useEffect(() => {
-    const handle = activeHandle.current;
-    if (!handle || phase !== 'ready') return;
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     const controller = new AbortController();
     const unsubscribe = handle.onModeError?.((failed) => {
       setRequested('open');
@@ -261,7 +320,7 @@ export function Stage({
       controller.abort();
       unsubscribe?.();
     };
-  }, [phase, requestKey]);
+  }, [phase, requestKey, result.handle]);
 
   if (phase === 'asset-absent') {
     return (
@@ -294,6 +353,7 @@ export function Stage({
           registry={registry}
           onOpenChain={onOpenChain}
         />
+        {canvas}
       </section>
     );
   }
@@ -322,6 +382,7 @@ export function Stage({
         registry={registry}
         onOpenChain={onOpenChain}
       />
+      {canvas}
     </section>
   );
 }
@@ -416,6 +477,18 @@ function phaseKey(
   if (phase === 'paused') return 'stage.paused';
   if (phase === 'error') return 'stage.error';
   return 'stage.loading';
+}
+
+async function loadEmptyOverlay(
+  style: ReturnType<typeof extractStyle>,
+): Promise<OverlayMount> {
+  const overlay = await import('./layers/overlay');
+  return overlay.overlayFor(
+    null,
+    overlay.firstLabelLayerId(style),
+    undefined,
+    true,
+  );
 }
 
 async function loadOverlay(

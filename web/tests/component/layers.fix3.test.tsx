@@ -511,6 +511,21 @@ describe('fix pass 3 screen', () => {
         mountOverlay(overlay) {
           mounts.push(overlay);
         },
+        bind() {},
+        unbind() {},
+        project() {
+          return { x: 0, y: 0 };
+        },
+        unproject() {
+          return { longitude: 0, latitude: 0 };
+        },
+        suspendGestures() {},
+        restoreGestures() {},
+        centre() {
+          return { longitude: 0, latitude: 0 };
+        },
+        bindView() {},
+        unbindView() {},
       };
     };
     const view = render(
@@ -550,6 +565,21 @@ describe('fix pass 3 screen', () => {
         const held = overlay as { _props?: { layers?: unknown[] } };
         mounts.push({ layers: held._props?.layers ?? [] });
       },
+      bind() {},
+      unbind() {},
+      project() {
+        return { x: 0, y: 0 };
+      },
+      unproject() {
+        return { longitude: 0, latitude: 0 };
+      },
+      suspendGestures() {},
+      restoreGestures() {},
+      centre() {
+        return { longitude: 0, latitude: 0 };
+      },
+      bindView() {},
+      unbindView() {},
     });
     const registry = layerRegistry([
       { id: CHAIN_ID, metric: 'place_listing', table: 'pub_other' },

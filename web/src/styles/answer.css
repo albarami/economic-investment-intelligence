@@ -17,6 +17,16 @@ body {
   letter-spacing: var(--eii-type-tracking);
 }
 
+.stage-column {
+  position: relative;
+  min-block-size: 0;
+}
+
+.brief-column {
+  min-inline-size: 0;
+  background: var(--eii-surface-1);
+}
+
 .stage {
   position: relative;
   min-block-size: 100vh;
@@ -56,6 +66,17 @@ body {
 
 .stage-credits {
   inset-block-end: var(--eii-space-4);
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--eii-space-6));
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+  padding: var(--eii-space-2) var(--eii-space-3);
+  border-radius: var(--eii-radius-s);
+}
+
+.stage-credits p {
+  margin: 0;
 }
 
 .layer-plate {
@@ -249,6 +270,7 @@ body {
   border-radius: var(--eii-radius-l);
   padding: var(--eii-space-5);
   overflow: auto;
+  z-index: var(--eii-z-drawer);
   animation: drawer-in var(--eii-dur-slow) var(--eii-ease-enter);
 }
 
@@ -336,6 +358,108 @@ body {
   white-space: nowrap;
 }
 
+.draw-tools {
+  position: absolute;
+  z-index: var(--eii-z-tools);
+  inset-inline-start: 0;
+  inset-block-start: var(--eii-space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--eii-space-2);
+  max-inline-size: 16rem;
+  margin: 0;
+  padding: var(--eii-space-3);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+}
+
+.stage-column > .draw-tools:has(button) {
+  box-sizing: border-box;
+  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  overflow: auto;
+}
+
+.stage-column > .draw-tools:has([data-part='draw-unavailable']) {
+  pointer-events: none;
+}
+
+.draw-knob {
+  touch-action: none;
+}
+
+.draw-tool,
+.draw-preset,
+.draw-knob,
+.draw-crosshair {
+  min-inline-size: var(--eii-target-min);
+  min-block-size: var(--eii-target-min);
+  font: var(--eii-type-label);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  border: var(--eii-edge) solid var(--eii-line);
+}
+
+.draw-tool:focus-visible,
+.draw-preset:focus-visible,
+.draw-knob:focus-visible,
+.draw-crosshair:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.area-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--eii-z-overlay);
+  pointer-events: none;
+}
+
+.area-overlay.is-live {
+  pointer-events: auto;
+}
+
+.area-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.area-line-casing {
+  fill: none;
+  stroke: var(--eii-bg);
+  stroke-width: 4px;
+}
+
+.area-line-accent {
+  fill: none;
+  stroke: var(--eii-accent);
+  stroke-width: 2px;
+}
+
+.area-line-strong {
+  fill: none;
+  stroke: var(--eii-line-strong);
+  stroke-width: 2px;
+}
+
+.draw-knob,
+.draw-crosshair,
+.draw-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.draw-pin {
+  inline-size: var(--eii-target-min);
+  block-size: var(--eii-target-min);
+  background: var(--eii-accent);
+  border-radius: var(--eii-radius-s);
+}
+
 @keyframes drawer-in {
   from {
     inset-inline-end: calc(var(--eii-brief-width) * -1);
@@ -353,8 +477,10 @@ body {
     min-block-size: 0;
   }
 
+  .stage-column,
   .stage {
     min-block-size: 0;
+    block-size: 100%;
   }
 
   .drawer {
@@ -368,6 +494,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .drawer {
     animation: none;
+  }
+
+  .draw-knob,
+  .draw-crosshair,
+  .draw-pin {
+    transition: none;
   }
 }
 
@@ -417,6 +549,14 @@ body {
     color: var(--eii-text);
     font: var(--eii-type-label);
     overflow-wrap: anywhere;
+  }
+
+  .answer-sheet .brief-column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
   }
 
   .answer-sheet .brief {

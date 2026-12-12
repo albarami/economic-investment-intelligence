@@ -15,6 +15,20 @@ import {
   makeLineage,
 } from '../fixtures/facts';
 
+function drawingMembers() {
+  return {
+    bind: vi.fn(),
+    unbind: vi.fn(),
+    project: vi.fn(() => ({ x: 0, y: 0 })),
+    unproject: vi.fn(() => ({ longitude: 0, latitude: 0 })),
+    suspendGestures: vi.fn(),
+    restoreGestures: vi.fn(),
+    centre: vi.fn(() => ({ longitude: 0, latitude: 0 })),
+    bindView: vi.fn(),
+    unbindView: vi.fn(),
+  };
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -55,7 +69,11 @@ it('mounts the controls, reads local availability without cache and keeps open o
       language="en"
       theme="dark"
       extractUrl="/SYN-map.pmtiles"
-      mapStarter={() => ({ remove: vi.fn(), mountOverlay: vi.fn() })}
+      mapStarter={() => ({
+        ...drawingMembers(),
+        remove: vi.fn(),
+        mountOverlay: vi.fn(),
+      })}
       registry={registry}
       comparison={comparison}
     />,
@@ -156,7 +174,12 @@ it('routes a selected mode to the renderer and confines its runtime credit to th
   const setMode = vi.fn(async (_mode, credit) => {
     credit('SYN-runtime-credit');
   });
-  const handle = { remove: vi.fn(), mountOverlay: vi.fn(), setMode };
+  const handle = {
+    ...drawingMembers(),
+    remove: vi.fn(),
+    mountOverlay: vi.fn(),
+    setMode,
+  };
   const view = render(
     <Stage
       language="en"
@@ -251,7 +274,12 @@ it('scrubs light independently of stored facts and the night layer month, with n
   const setClock = vi.fn();
   const mountOverlay = vi.fn();
   const overlayFactory = vi.fn(() => ({ onAdd: vi.fn(), onRemove: vi.fn() }));
-  const handle = { setClock, mountOverlay, remove: vi.fn() };
+  const handle = {
+    ...drawingMembers(),
+    setClock,
+    mountOverlay,
+    remove: vi.fn(),
+  };
   const view = render(
     <Stage
       language="en"
@@ -305,6 +333,7 @@ it('starts an available remote mode without requiring an open-map extract, then 
     }),
   );
   const handle = {
+    ...drawingMembers(),
     remove: vi.fn(),
     mountOverlay: vi.fn(),
     setMode: vi.fn(async () => undefined),
@@ -374,6 +403,7 @@ it('renderer refusal returns to open and ignores late credit from the abandoned 
   );
   let late: (value: string) => void = () => undefined;
   const handle = {
+    ...drawingMembers(),
     remove: vi.fn(),
     mountOverlay: vi.fn(),
     setMode: vi.fn(async (mode, credit) => {
@@ -417,6 +447,7 @@ it('keeps the scrubbed fraction and map clock when the civil day changes', async
     vi.fn().mockResolvedValue({ ok: true, json: async () => modes }),
   );
   const handles = [0, 1].map(() => ({
+    ...drawingMembers(),
     setClock: vi.fn(),
     mountOverlay: vi.fn(),
     remove: vi.fn(),
@@ -458,6 +489,7 @@ it('gives mounted Arabic Stage credits their own direction and isolates runtime 
     }),
   );
   const handle = {
+    ...drawingMembers(),
     remove: vi.fn(),
     mountOverlay: vi.fn(),
     setMode: vi.fn(async (_mode, credit) => credit('SYN-runtime-credit')),

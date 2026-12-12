@@ -8737,3 +8737,38 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 ## OI-372 — S3-T28 / pick 56: the base registry adds register_file and company_web receipt kinds
 
 - Resolution (2026-11-21): CLOSED by the S3-T28 Part C receipt-kind repair. `PUBLIC_RECEIPT_KINDS` is now the closed literal frozenset of the twelve approved kinds in finding F1; fetch `KINDS` is unchanged. Receipts of kind `register_file` and `company_web` refuse with `producer_non_public` before their bodies are read. The exact-set and unread-body tests fail when the derived expression is restored; dropping `awards_intake` also fails the exact-set test. Decisions 0074 items 1 and 8, 0076 items 2 and 5 to 7 and its **Consequences and change triggers**, and CLAUDE.md rule 3 grant no release admission for either kind; no rule amendment is made. Actual exits and remaining independent-review limits are recorded in PROGRESS.md, **S3-T28 Part C repair — closed receipt kinds (OI-372)**.
+### S3-T13 fix1 — P6 renderer-import timing record
+
+- Status: PROPOSED for lead confirmation; no green rerun alone closes this record.
+- On base `25f0d5ec59e7e6f59bc7914d3347592a69d20bb5` plus the geometry fixes, the concurrent final web checks produced one P6 failure: 105 tests passed and one failed while waiting for the initial overlay (expected one mount, received none); the map was already ready. The earlier run of those 106 tests passed. Full failure evidence is retained in the worker return artifacts.
+- Reading `Stage` shows that readiness precedes the separate asynchronous renderer import. The P6 fixture stubbed the map but loaded the actual renderer, so its initial-overlay wait also depended on renderer loading during concurrent checks. This is the identified fixture dependency; no production timing or performance claim follows.
+- The fixture now stubs that renderer module as well, preserving every map-start, overlay-update and focus assertion and the unchanged timeout. `map-renderer.test.ts` separately exercises the renderer handle and exactly-once overlay removal. Final check evidence is appended to PROGRESS.md. The lead should confirm the diagnosis and disposition with the independent review; this worker does not mark the timing record closed.
+
+### S3-T13 fix2 — carried confirmation notes
+
+- Status: OPEN for lead disposition; outside accepted findings A/B under L-1116.
+- Confirmation nit N-a: area-actions invalidates a pending request on any session change, including crosshair movement that leaves the submitted pin unchanged. The reviewer describes this as safe but over-broad. Fix2 leaves this logic unchanged; the requested restriction to submitted geometry and its test need a separate ruling/task.
+- The confirmation notes that no production caller yet supplies MakeAreaContext.public_points. A future live area route must supply the Public point snapshot matching its release/layer snapshot; without it the documented null-membership behaviour hides Public points after an area answer. This statement rests on the supplied confirmation and reading the existing contract, not a live integration run. The lead must assign and record the wiring task.
+- The existing P6 timing record remains open. Fix2's three consecutive concurrent-file runs pass, but the lead's whole test with a fresh seed and diagnosis confirmation are still required. Different-maker confirmation and train ledger obligations remain with the lead.
+
+
+### S3-T13 fix3 — confirmation and workspace prerequisite
+
+- Status: OPEN for lead confirmation; this worker makes no slice-approval claim.
+- Scope: `.overnight/BRIEF.md`, S3-T13 fix round 3. The original F4 failure and both added missing-input cases are reproduced before the guard change; final web evidence is appended to PROGRESS.md. Different-maker review and the lead's whole-project verification remain required.
+- The first full web suite failed the deterministic fixture-port-bundle prerequisite because web/dist did not exist. The unchanged test requires built JavaScript files. An offline `npm run build` supplied them, and the final full suite passed all 492 tests. This is a recorded preparation failure with an identified cause, not closure of any random-failure item.
+- The existing P6 renderer-import timing record and fix2 confirmation notes remain open, with no disposition inferred from this run. No new product choice or assumption was needed for this fix.
+
+
+### S3-T13 fix4 — finding C confirmation
+
+- Status: OPEN for lead confirmation; no slice approval is claimed.
+- Scope: `.overnight/BRIEF.md`, fix round 4, and `.overnight/IN/CONF2-RETURN.md`, finding C. R1 reproduces the closed-ring knob-zero tap-move regression before production edits, then passes with the open-ring closure guard. PROGRESS.md records the red/green commands and required checks.
+- Different-maker confirmation and the lead's whole-project verification remain required. Existing P6 timing, fix2 notes and fix3 confirmation records retain their status. The reviewer's non-blocking N-1/N-2/N-3 observations remain outside this one-finding brief; no disposition is inferred from these checks. No new product choice or assumption was needed.
+
+### S3-T13 fix5 — finding D confirmation
+
+- Status: OPEN for lead confirmation; no slice approval is claimed.
+- Authority: `.overnight/BRIEF.md`, fix round 5, and `.overnight/IN/CONF3-RETURN.md`, finding D. The two S cases reproduce stale mounted geometry when registry or payload turns null at base `0fe64298bc854ad8650dea6b31294eac055976ee`; both pass after the exact proposed Stage fix. PROGRESS.md records commands, exits, counts and evidence. Existing F4 and never-drawn missing-input cases remain unchanged.
+- Independent maker confirmation and the lead's whole-project verification remain required. Existing P6 timing and fix2 integration notes retain their status. CONF3's carried non-blocking N-1/N-2 observations remain outside this brief; no disposition follows from these checks. No new product choice or assumption was needed.
+- Append-only update to fix3/fix4 delivery records: Git history now contains rounds 3 and 4 at `69bf84db07247a98c0e6e08f5901ad095841af0f` and `0fe64298bc854ad8650dea6b31294eac055976ee`, respectively. CONF3 found round 4's C fix proven and rejected the joined head for round 3's newly introduced D regression; this fix remains subject to confirmation rather than treating a green run as approval.

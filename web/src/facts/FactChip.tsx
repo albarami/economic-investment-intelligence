@@ -43,6 +43,14 @@ export type FactChipProps =
       presets: readonly Preset[];
     }
   | {
+      variant: 'input';
+      kind: 'preset';
+      language: Language;
+      value: number;
+      unit: 'metres' | 'kilometres' | 'minutes';
+      recordId: string;
+    }
+  | {
       variant: 'reference';
       language: Language;
       kind: ReferenceKind;
@@ -303,6 +311,38 @@ function readyBody(
 
 export function FactChip(props: FactChipProps) {
   if (props.variant === 'input') {
+    if ('kind' in props) {
+      const formatted = formatFactValue(
+        props.value,
+        props.unit,
+        props.language,
+      );
+      return (
+        <span
+          className="chip chip-input"
+          data-fact-chip="input"
+          data-kind="preset"
+          data-record={props.recordId}
+          data-state={formatted.ok ? 'ready' : 'error'}
+        >
+          <span className="chip-tag">
+            {text(props.language, 'input.yours')}
+          </span>
+          {formatted.ok ? (
+            <>
+              <Isolate language={props.language} automatic={false}>
+                {formatted.text}
+              </Isolate>{' '}
+              <span className="chip-unit">
+                {unitWord(props.language, props.unit)}
+              </span>
+            </>
+          ) : (
+            <Words language={props.language} state="error" />
+          )}
+        </span>
+      );
+    }
     return (
       <NumericInput
         language={props.language}

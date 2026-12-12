@@ -12,6 +12,14 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('maplibre-gl', () => ({
   Map: class {
+    dragPan = { enable: vi.fn(), disable: vi.fn() };
+    scrollZoom = { enable: vi.fn(), disable: vi.fn() };
+    boxZoom = { enable: vi.fn(), disable: vi.fn() };
+    dragRotate = { enable: vi.fn(), disable: vi.fn() };
+    doubleClickZoom = { enable: vi.fn(), disable: vi.fn() };
+    touchZoomRotate = { enable: vi.fn(), disable: vi.fn() };
+    touchPitch = { enable: vi.fn(), disable: vi.fn() };
+    keyboard = { enable: vi.fn(), disable: vi.fn() };
     camera = { center: [0, 0], zoom: 0, bearing: 0, pitch: 0 };
     jumpTo(camera: Partial<typeof this.camera>) {
       this.camera = { ...this.camera, ...camera };
@@ -218,6 +226,22 @@ it('reapplies the chosen clock when replacing a basemap', async () => {
   await handle.setMode!('satellite', vi.fn());
   expect(clock.setClock).toHaveBeenCalledWith(timestamp);
   handle.remove();
+});
+
+it('replaces only the overlay and removes each mounted overlay exactly once', async () => {
+  const handle = await startMap({} as HTMLElement, style);
+  const first = { onAdd: vi.fn(), onRemove: vi.fn(), setClock: vi.fn() };
+  const second = { onAdd: vi.fn(), onRemove: vi.fn(), setClock: vi.fn() };
+  const timestamp = Date.parse('2026-06-01T03:00:00Z');
+  handle.setClock!(timestamp);
+  handle.mountOverlay(first);
+  handle.mountOverlay(second);
+  expect(state.maps).toHaveLength(1);
+  expect(first.onRemove).toHaveBeenCalledTimes(1);
+  expect(second.setClock).toHaveBeenCalledWith(timestamp);
+  handle.remove();
+  expect(first.onRemove).toHaveBeenCalledTimes(1);
+  expect(second.onRemove).toHaveBeenCalledTimes(1);
 });
 
 it('preserves every non-default camera property across open satellite open', async () => {
