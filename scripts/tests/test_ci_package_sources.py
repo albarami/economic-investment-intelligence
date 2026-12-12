@@ -474,6 +474,95 @@ class DistributionPackageSources(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertFalse(counts_as_source(sources / name), "foreign uri still counts")
 
+    def test_vendor_continuation_of_uris_no_longer_counts(self) -> None:
+        command = self.source_command()
+        name = "syn-vendor-continuation.sources"
+        done, sources = self.run_folder(
+            command,
+            {
+                name: (
+                    "Types: deb\n"
+                    "URIs: http://archive.ubuntu.com/ubuntu/\n"
+                    " http://syn-vendor-cont-invalid/unreachable\n"
+                    "Suites: syn-suite\n"
+                    "Components: main\n"
+                ),
+                SIBLING_NAME: DISTRO_BODY,
+            },
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse(counts_as_source(sources / name), STILL_COUNTS)
+        self.assertTrue(counts_as_source(sources / SIBLING_NAME))
+
+    def test_all_distribution_uri_continuations_are_kept(self) -> None:
+        command = self.source_command()
+        name = "syn-continued-distro.sources"
+        body = (
+            "Types: deb\n"
+            "URIs:\n"
+            " http://archive.ubuntu.com/ubuntu/\n"
+            "\thttp://security.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: "URIs: http://ports.ubuntu.com/ubuntu/\n"},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject), "distribution continuations disabled"
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), body)
+
+    def test_continuation_under_a_disabled_stanza_has_no_effect(self) -> None:
+        command = self.source_command()
+        name = "syn-disabled-continuation.sources"
+        body = (
+            "Enabled: no\n"
+            "URIs: http://ports.ubuntu.com/ubuntu/\n"
+            " http://syn-disabled-cont-invalid/unreachable\n"
+            "\n"
+            "Types: deb\n"
+            "URIs:\n"
+            " http://archive.ubuntu.com/ubuntu/\n"
+            "\thttp://security.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: DISTRO_BODY},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject), "disabled-stanza continuation changed the file"
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), body)
+
+    def test_suites_continuation_that_looks_like_uris_is_kept(self) -> None:
+        command = self.source_command()
+        name = "syn-suites-lookalike.sources"
+        body = (
+            "Types: deb\n"
+            "URIs: http://security.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            " URIs: http://syn-vendor-invalid/x\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: DISTRO_BODY},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject), "other-field continuation changed the file"
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), body)
+
     def test_symbolic_link_is_judged_like_the_file_it_names(self) -> None:
         command = self.source_command()
         distro_name = "syn-link-distro.sources"
