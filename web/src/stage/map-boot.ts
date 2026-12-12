@@ -11,8 +11,14 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { Protocol } from 'pmtiles';
 
+export interface OverlayMount {
+  onAdd(map: Map): HTMLElement;
+  onRemove(map: Map): void;
+}
+
 export interface MapHandle {
   remove(): void;
+  mountOverlay(overlay: OverlayMount): void;
 }
 
 let booted = false;
@@ -39,5 +45,16 @@ export function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
-  return { remove: () => map.remove() };
+  const mounted: OverlayMount[] = [];
+  return {
+    mountOverlay(overlay) {
+      overlay.onAdd(map);
+      mounted.push(overlay);
+    },
+    remove() {
+      for (const overlay of mounted) overlay.onRemove(map);
+      mounted.length = 0;
+      map.remove();
+    },
+  };
 }

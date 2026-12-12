@@ -58,6 +58,40 @@ body {
   inset-block-end: var(--eii-space-4);
 }
 
+.layer-plate {
+  position: absolute;
+  inset-inline-end: var(--eii-space-4);
+  inset-block-start: var(--eii-space-5);
+  max-inline-size: 20rem;
+  margin: 0;
+  padding: var(--eii-space-3);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+  font: var(--eii-type-caption);
+}
+
+.layer-sample {
+  border-block-end: var(--eii-edge) solid var(--eii-map-boundary);
+}
+
+.layer-sample[data-pattern='dotted'] {
+  border-block-end-style: dotted;
+}
+
+.layer-sample[data-pattern='dashed'] {
+  border-block-end-style: dashed;
+}
+
+.layer-sample[data-pattern='hatch-lock'] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--eii-map-boundary),
+    var(--eii-map-boundary) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
 .brief {
   box-sizing: border-box;
   background: var(--eii-surface-1);

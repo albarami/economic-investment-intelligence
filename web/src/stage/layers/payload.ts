@@ -1,0 +1,171 @@
+/**
+ * Injected layer payload. The browser does not fetch it.
+ * Display decisions arrive already made; this shape holds no score of a place.
+ */
+import type { ReferenceKind } from '../../facts/FactChip';
+
+export type TextSegment =
+  | { kind: 'plain'; text: string }
+  | {
+      kind: 'reference';
+      referenceKind: ReferenceKind;
+      value: string;
+      recordId: string;
+    };
+
+export type LayerProvenance =
+  'public' | 'synthetic' | 'simulated' | 'suppressed';
+
+export type LayerSubject =
+  | 'place'
+  | 'business'
+  | 'building'
+  | 'fdi_project'
+  | 'gis_feature'
+  | 'statistic'
+  | 'geometry';
+
+export type GeometryKind = 'point' | 'line' | 'outline' | 'fill' | 'hex';
+
+export interface AttributionSource {
+  sourceId: string;
+  /** Plain segments and reference segments. The browser does not split them. */
+  attribution: TextSegment[];
+  retrievalDate: string;
+  publisher: TextSegment[];
+  datasetOrPage: string;
+  licenceOrTerms: string;
+  /** Invented fixture release. The real date waits for S2-T06. */
+  sourceRelease?: {
+    referenceKind: 'calendar_date' | 'calendar_month' | 'calendar_year';
+    value: string;
+    recordId: string;
+  };
+  year?: string;
+  /** Source categories as typed segments. The browser does not split them. */
+  categories?: readonly (readonly TextSegment[])[];
+  geographyCode?: string;
+}
+
+/** Document 08 payload row: the investment layer's four credit fields. */
+export interface InvestmentCredits {
+  publisher: TextSegment[];
+  gatherer: TextSegment[];
+  read_on: string;
+  dashboard_url: string;
+}
+
+export interface FdiFilterValue {
+  sector?: string;
+  source_country?: string;
+  period?: string;
+  stated_location?: string;
+}
+
+export interface LayerFeature {
+  feature_id: string;
+  metric_key: string;
+  provenance: LayerProvenance;
+  subject: LayerSubject;
+  geometry_kind: GeometryKind;
+  display_rule?: 'kept' | 'withheld';
+  label_key?: string;
+  status_key?: string;
+  cell?: string;
+  resolution?: 8 | 9;
+  draw_native?: boolean;
+  class_id?: string;
+  place_key?: string | null;
+  force_invented_mark?: boolean;
+  words?: Record<string, string>;
+  fact_id?: string;
+  year?: string;
+  caveat_keys?: string[];
+  apportioned_from?: string;
+  evidence_status?: 'observed' | 'inferred' | 'still_to_test';
+  method_id?: string;
+  geography_code?: string;
+  identifier?: string;
+  omit_mark?: boolean;
+  omit_year?: boolean;
+  /** Record-level source. Absent means the layer source. */
+  source_id?: string;
+  capex_fact_id?: string;
+  jobs_fact_id?: string;
+  lon_fact_id?: string;
+  lat_fact_id?: string;
+  /** Typed announced date. A date in `words` stays a plain word and is refused. */
+  announced?: {
+    referenceKind: 'calendar_year' | 'calendar_month' | 'calendar_date';
+    value: string;
+    recordId: string;
+  };
+  /** Visible name when it may hold a digit. Never the feature id. */
+  name_segments?: readonly TextSegment[];
+  filter?: FdiFilterValue;
+  address?: { zone: string; street: string; building: string };
+  /** Supplied point. The browser does not place a feature that lacks one. */
+  position?: readonly [number, number];
+  /** Supplied line. */
+  path?: readonly (readonly [number, number])[];
+  /** Supplied polygon ring. */
+  ring?: readonly (readonly [number, number])[];
+}
+
+export interface LayerRequest {
+  key: string;
+  visible: boolean;
+  source_chain_fact_id: string;
+  source_id: string;
+  features: LayerFeature[];
+  filled?: boolean;
+  forced_type?: string;
+}
+
+export interface SplitChipInput {
+  provenance: LayerProvenance;
+  evidence_status: 'observed' | 'inferred' | 'still_to_test';
+  source_id: string;
+  year: string;
+  categories: readonly (readonly TextSegment[])[];
+  geography_code: string;
+  source_geography: string;
+  as_layer?: boolean;
+}
+
+export interface NightLegendInput {
+  month: string;
+  direction: string;
+  class_id: string;
+  unit: string;
+  caveat_key: string;
+  hide_acknowledgement?: boolean;
+}
+
+export interface LayerPayload {
+  layers: LayerRequest[];
+  sources: AttributionSource[];
+  gazetteer_points: string[];
+  credits?: InvestmentCredits;
+  fixture_hero?: 'public' | 'synthetic' | 'simulated';
+  company_search?: string;
+  filter_key?: string;
+  draw_boundaries?: boolean;
+  frame_under_source?: boolean;
+  omit_listings_note?: boolean;
+  count_fact_ids?: string[];
+  count_facts?: readonly { fact_id: string; year: string }[];
+  count_without_fact?: boolean;
+  filter_options?: {
+    sector: readonly string[];
+    source_country: readonly string[];
+    period: readonly string[];
+    stated_location: readonly string[];
+  };
+  split_chip?: SplitChipInput;
+  night?: NightLegendInput;
+  visitor_fact_id?: string;
+  estimated_people_fact_id?: string;
+  selected_feature_id?: string;
+  address_numbers?: { zone: string; street: string; building: string };
+}

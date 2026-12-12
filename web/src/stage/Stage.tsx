@@ -7,7 +7,10 @@ import { useEffect, useRef, useState } from 'react';
 import { text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
-import type { MapHandle } from './map-boot';
+import type { MapHandle, OverlayMount } from './map-boot';
+import type { LayerPayload } from './layers/payload';
+import { LayerPlate, PublicLayers } from './layers/PublicLayers';
+import type { FactRegistry } from '../facts/registry';
 
 export type StagePhase =
   'loading' | 'ready' | 'paused' | 'error' | 'asset-absent';
@@ -25,6 +28,10 @@ export function Stage({
   directive = null,
   mapStarter,
   inert = false,
+  layerPayload = null,
+  registry = null,
+  onOpenChain,
+  overlayFactory,
 }: {
   language: Language;
   theme: 'dark' | 'light';
@@ -33,6 +40,13 @@ export function Stage({
   directive?: AnswerDirective | null;
   mapStarter?: MapStarter;
   inert?: boolean;
+  layerPayload?: LayerPayload | null;
+  registry?: FactRegistry | null;
+  onOpenChain?: (factId: string) => void;
+  overlayFactory?: (
+    payload: LayerPayload,
+    registry: FactRegistry | null,
+  ) => OverlayMount;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
@@ -67,12 +81,19 @@ export function Stage({
     const key = `${theme}|${language}|${extractUrl}`;
     void Promise.resolve()
       .then(() => begin(node, style))
-      .then((next) => {
+      .then(async (next) => {
         if (removed) {
           next.remove();
           return;
         }
         handle = next;
+        const facts = registry;
+        if (layerPayload && facts) {
+          const overlay = overlayFactory
+            ? overlayFactory(layerPayload, facts)
+            : await loadOverlay(layerPayload, style, facts);
+          next.mountOverlay(overlay);
+        }
         setResult({ key, phase: 'ready' });
       })
       .catch(() => {
@@ -82,7 +103,16 @@ export function Stage({
       removed = true;
       handle?.remove();
     };
-  }, [extractUrl, paused, theme, language, mapStarter]);
+  }, [
+    extractUrl,
+    paused,
+    theme,
+    language,
+    mapStarter,
+    layerPayload,
+    overlayFactory,
+    registry,
+  ]);
 
   if (phase === 'asset-absent') {
     return (
@@ -104,6 +134,12 @@ export function Stage({
           </span>
         </div>
         <MapCredits language={language} />
+        <LayerChrome
+          language={language}
+          payload={layerPayload}
+          registry={registry}
+          onOpenChain={onOpenChain}
+        />
       </section>
     );
   }
@@ -121,7 +157,44 @@ export function Stage({
       <div ref={host} className="stage-host" />
       <p className="stage-status">{text(language, phaseKey(phase))}</p>
       <MapCredits language={language} />
+      <LayerChrome
+        language={language}
+        payload={layerPayload}
+        registry={registry}
+        onOpenChain={onOpenChain}
+      />
     </section>
+  );
+}
+
+function LayerChrome({
+  language,
+  payload,
+  registry,
+  onOpenChain,
+}: {
+  language: Language;
+  payload: LayerPayload | null;
+  registry: FactRegistry | null;
+  onOpenChain?: (factId: string) => void;
+}) {
+  if (!payload) return null;
+  if (!registry) {
+    return (
+      <LayerPlate language={language}>
+        <p data-part="layer-refusal" data-refusal="registry_absent">
+          {text(language, 'layers.refused.registry')}
+        </p>
+      </LayerPlate>
+    );
+  }
+  return (
+    <PublicLayers
+      payload={payload}
+      language={language}
+      registry={registry}
+      onOpenChain={onOpenChain ?? (() => undefined)}
+    />
   );
 }
 
@@ -140,6 +213,19 @@ function phaseKey(
   if (phase === 'paused') return 'stage.paused';
   if (phase === 'error') return 'stage.error';
   return 'stage.loading';
+}
+
+async function loadOverlay(
+  payload: LayerPayload,
+  style: ReturnType<typeof extractStyle>,
+  registry: FactRegistry,
+): Promise<OverlayMount> {
+  const overlay = await import('./layers/overlay');
+  return overlay.overlayFor(
+    payload,
+    overlay.firstLabelLayerId(style),
+    registry,
+  );
 }
 
 function loadStarter(): MapStarter {

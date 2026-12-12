@@ -24,6 +24,27 @@ const INERT_SCHEME_HOSTS = [
   ['resource', 'android'],
   // pmtiles: regular expression that parses a tile address
   ['pmtiles', '(.+'],
+  // luma.gl: text of a shader source comment, never fetched
+  ['https', 'en.wikipedia.org'],
+  // loaders.gl: default worker CDN; unreachable: overlayFor sets worker false (test overlayFor sets worker false and sets no CDN) and gives every layer in-memory rows (test overlayFor gives every layer in-memory rows)
+  ['https', 'unpkg.com'],
+];
+
+// Exact slashes and host text, as protocolHits captures groups 3 and 4.
+// Each counts only in a built script.
+const INERT_PROTOCOL_RELATIVE = [
+  // luma.gl: regular-expression source of a shader deprecation pattern
+  ['\\\\', 'b${e.old}'],
+  // luma.gl: regular-expression source that strips a line comment
+  ['/\\/\\/', '.*$'],
+  // luma.gl: regular-expression source that cuts a hook signature
+  ['/\\', '(.+'],
+  // luma.gl: regular-expression source of a fragment-input pattern
+  ['\\\\', 'b${U(l.name'],
+  // loaders.gl: regular-expression source of a file-extension pattern
+  ['/\\', '.([^.]+'],
+  // loaders.gl: regular-expression source of an svg-address pattern
+  ['/\\', '.svg(('],
 ];
 
 // Font licence texts, accepted by path and SHA-256 only.
@@ -39,6 +60,13 @@ const LICENCE_TEXTS = [
     '1c32ddc3fc6efd167cdcbe475195287f2dc26ed1a4c92fbe31c87ceaffe44f98',
   ],
 ];
+
+function inertProtocolRelative(slashes, host) {
+  return INERT_PROTOCOL_RELATIVE.some(
+    ([listedSlashes, listedHost]) =>
+      listedSlashes === slashes && listedHost === host,
+  );
+}
 
 function inertBuilt(scheme, host) {
   const name = scheme.toLowerCase();
@@ -117,7 +145,7 @@ function schemeHits(text, builtScript) {
   return hits;
 }
 
-function protocolHits(text) {
+function protocolHits(text, builtScript) {
   const hits = [];
   const escaped = PROTOCOL_PRECEDING.map((character) =>
     character.replace(/[\\^\]-]/g, '\\$&'),
@@ -128,8 +156,10 @@ function protocolHits(text) {
   );
   let match = pattern.exec(text);
   while (match) {
+    const slashes = match[3];
     const host = match[4];
-    if (host.includes('.')) {
+    const allowed = builtScript && inertProtocolRelative(slashes, host);
+    if (host.includes('.') && !allowed) {
       hits.push({
         rule: 'protocol-relative-url',
         line: lineAt(text, match.index),
@@ -143,7 +173,7 @@ function protocolHits(text) {
 
 export function scanText(text, options = {}) {
   const builtScript = options.builtScript === true;
-  return [...schemeHits(text, builtScript), ...protocolHits(text)];
+  return [...schemeHits(text, builtScript), ...protocolHits(text, builtScript)];
 }
 
 export function scanTags(html) {
