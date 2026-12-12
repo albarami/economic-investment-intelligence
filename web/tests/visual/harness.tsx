@@ -14,6 +14,8 @@ import '../../src/styles/tokens.css';
 import '../../src/styles/answer.css';
 import { catalogue } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
+import { PublicContextCard } from '../../src/cards/PublicContextCard';
+import { contextPayloads, contextRegistry } from '../fixtures/public-context';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import type { FactRegistry } from '../../src/facts/registry';
 import { AnswerShell } from '../../src/shell/AnswerShell';
@@ -255,6 +257,37 @@ createRoot(root).render(
       }}
     />
     {scene === 'states' ? <States /> : null}
+    {scene === 'context' && params.get('plant') === 'line-height' ? (
+      <style data-plant="line-height">
+        {'.public-context-card { line-height: 1.7; }'}
+      </style>
+    ) : null}
+    {scene === 'context' ? (
+      <section
+        data-context-scene
+        lang={language}
+        dir={language === 'ar' ? 'rtl' : 'ltr'}
+        data-theme={theme}
+        style={{
+          position: 'relative',
+          zIndex: 1,
+          marginInline: 'auto',
+          inlineSize: 'min(90vw, 48rem)',
+          display: 'grid',
+          gap: '1rem',
+        }}
+      >
+        {contextPayloads.map((payload) => (
+          <PublicContextCard
+            key={payload.family}
+            payload={payload}
+            language={language}
+            registry={contextRegistry()}
+            onOpen={silence}
+          />
+        ))}
+      </section>
+    ) : null}
     {scene === 'open' ? <OpenedDrawer /> : null}
     <div
       data-plant="wrong-side"

@@ -33,11 +33,16 @@ UNITS = frozenset(
         "published_text",
         "metres",
         "calendar_date",
+        "radiance_nw_cm2_sr",
+        "relative_index",
     }
 )
 METRIC_KEYS = frozenset(
     (
         "bulk_month",
+        "night_lights_radiance",
+        "venue_busyness_index",
+        "population_grid_people",
         "active_count",
         "including_ratio",
         "including_percent",
@@ -115,6 +120,10 @@ QUALIFIER_KEYS = frozenset(
         "routing_graph",
         "category",
         "language",
+        "age_band",
+        "sex",
+        "day_of_week",
+        "hour",
     }
 )
 KEY = re.compile(r"[a-z][a-z0-9_]*")
@@ -162,6 +171,30 @@ class Fact(BaseModel):
         geo = self.geography
         if geo == {"kind": "national"}:
             pass
+        elif set(geo) == {"kind", "area_id"} and geo["kind"] == "area_shape":
+            context_area = (
+                self.provenance == "public"
+                and self.input_classes == ["public"]
+                and self.evidence_status == "observed"
+                and "calculated" in self.caveat_keys
+                and (
+                    (
+                        self.unit == "radiance_nw_cm2_sr"
+                        and "night_lights_not_activity" in self.caveat_keys
+                        and "grid_cells_summed" not in self.caveat_keys
+                    )
+                    or (
+                        self.unit == "count" and "grid_cells_summed" in self.caveat_keys
+                    )
+                )
+            )
+            area_pattern = r"ma1/[0-9a-f]{16}/(?:polygon/[0-9a-f]{64}|(?:distance|walk|drive)/(?:0|[1-9][0-9]*)/(?:none|0|[1-9][0-9]*)/-?(?:0|[1-9][0-9]*)\.[0-9]{6}/-?(?:0|[1-9][0-9]*)\.[0-9]{6})"
+            if (
+                not context_area
+                or re.fullmatch(area_pattern, geo["area_id"]) is None
+                or geo["area_id"].split("/")[1] != self.release_id[:16]
+            ):
+                raise ValueError("geography_invalid")
         elif set(geo) == {"kind", "public_code"} and geo["kind"] == "public":
             if (
                 re.fullmatch(

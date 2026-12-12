@@ -3,6 +3,7 @@
  * The file is produced by scripts/export_web_catalogue.py.
  */
 import generated from './catalogue.generated.json' with { type: 'json' };
+import { contextFamilies } from '../cards/public-context-contract';
 
 import type { FactRegistry } from '../facts/registry';
 import type { Provenance, Resolution } from '../facts/types';
@@ -336,6 +337,16 @@ export function answerAccepted(
   registry: FactRegistry | null,
 ): boolean {
   if (registry === null) return false;
+  // Context displays require their typed card renderer, which always carries
+  // their caveat and selection metadata. Generic Brief slots cannot render them.
+  if (
+    draft.slots.some((slot) =>
+      Object.values(contextFamilies).some(
+        (spec) => spec.metric === slot.metric,
+      ),
+    )
+  )
+    return false;
   if (draft.catalogueVersion !== catalogue.version) return false;
   if (!draft.accountingPassed) return false;
   const component = catalogue.components.find(

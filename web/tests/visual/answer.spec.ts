@@ -1,6 +1,77 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ANSWER_VIEWPORTS, PHONE_VIEWPORTS } from '../fixtures/viewports';
+test('Public context cards fit in both languages and themes', async ({
+  page,
+}) => {
+  for (const lang of ['en', 'ar'] as const) {
+    for (const theme of ['dark', 'light'] as const) {
+      for (const width of [1024, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 1080 });
+        const plant =
+          process.env.EII_VISUAL_PLANT === 'line-height'
+            ? '&plant=line-height'
+            : '';
+        await page.goto(
+          `/tests/visual/index.html?scene=context&lang=${lang}&theme=${theme}${plant}`,
+        );
+        const cards = page.locator('[data-context-scene]');
+        await expect(cards.locator('article')).toHaveCount(3);
+        await expect(cards.locator('[data-fact-chip="value"]')).toHaveCount(3);
+        expect(await cards.getAttribute('dir')).toBe(
+          lang === 'ar' ? 'rtl' : 'ltr',
+        );
+        const fits = await cards
+          .locator('article')
+          .evaluateAll((nodes) =>
+            nodes.every((node) => node.scrollWidth <= node.clientWidth),
+          );
+        expect(fits).toBe(true);
+        if (lang === 'ar') {
+          const typography = await cards
+            .locator('article p[data-caveat]')
+            .evaluateAll((nodes) =>
+              nodes.map((node) => {
+                const actual = getComputedStyle(node);
+                const probe = document.createElement('span');
+                probe.style.font = 'var(--eii-type-body)';
+                node.append(probe);
+                const token = getComputedStyle(probe);
+                const result = {
+                  fontSize: parseFloat(actual.fontSize),
+                  lineHeight: parseFloat(actual.lineHeight),
+                  tokenLineHeight: parseFloat(token.lineHeight),
+                };
+                probe.remove();
+                return result;
+              }),
+            );
+          // DES-28: body token and inherited prose use whole-pixel Arabic leading.
+          expect(typography).toEqual(
+            typography.map(({ fontSize }) => ({
+              fontSize,
+              lineHeight: Math.round(fontSize * 1.6),
+              tokenLineHeight: Math.round(fontSize * 1.6),
+            })),
+          );
+        }
+        const prose = await cards.evaluate((node) => {
+          const clone = node.cloneNode(true) as HTMLElement;
+          clone
+            .querySelectorAll('[data-fact-chip]')
+            .forEach((chip) => chip.remove());
+          return clone.textContent;
+        });
+        expect(prose).not.toMatch(/\p{N}/u);
+        if (width === 1440)
+          await cards.screenshot({
+            path: `../.overnight/evidence/context-${lang}-${theme}.png`,
+          });
+      }
+    }
+  }
+});
+
 
 test('reduced motion drops the drawer entrance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

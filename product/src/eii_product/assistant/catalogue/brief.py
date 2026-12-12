@@ -228,6 +228,30 @@ def _layout(
         props = item["props"]
         if not isinstance(props, dict):
             return Refusal("BRIEF_TYPE", f"{path}.props")
+        context = {
+            "night_lights_radiance": "night_lights",
+            "venue_busyness_index": "venue_busyness",
+            "population_grid_people": "population_age_sex",
+        }
+        for value in props.values():
+            fact = facts.get(value) if isinstance(value, str) else None
+            if isinstance(fact, ReturnedFact) and fact.metric_key in context:
+                if component.key != context[fact.metric_key]:
+                    return Refusal("SLOT_METRIC", f"{path}.props")
+        if component.key in context.values():
+            claim = catalogue.find_claim(component.key)
+            if claim is None:
+                return Refusal("UNKNOWN_CLAIM", path)
+            refusal = match_slot_list(
+                claim.slots,
+                props,
+                facts,
+                subject=claim.subject,
+                evidence=claim.section,
+                item_path=path,
+            )
+            if refusal is not None:
+                return refusal
         allowed = {prop.name: prop for prop in component.props}
         for key in props:
             if not isinstance(key, str) or key not in allowed:

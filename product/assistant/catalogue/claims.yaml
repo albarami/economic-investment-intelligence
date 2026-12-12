@@ -1,2 +1,34 @@
 version: 1
-claims: []
+claims:
+  - claim_key: night_lights
+    section: observed
+    subject: area
+    slots:
+      - name: value
+        metric_key: night_lights_radiance
+        unit: radiance_nw_cm2_sr
+        geography_role: area_shape
+        period_rule: calendar_month
+        allowed_provenance: [public]
+        breakdown: none
+    required_caveat_keys: [night_lights_not_activity]
+    required_companions: []
+    strengths_allowed: [indicative]
+    template_en: "Night-time radiance: {value}"
+    template_ar: "الإشعاع الضوئي الليلي: {value}"
+  - claim_key: population_age_sex
+    section: observed
+    subject: area
+    slots:
+      - name: value
+        metric_key: population_grid_people
+        unit: count
+        geography_role: area_shape
+        period_rule: calendar_year
+        allowed_provenance: [public]
+        breakdown: sex
+    required_caveat_keys: [grid_cells_summed]
+    required_companions: []
+    strengths_allowed: [indicative]
+    template_en: "WorldPop population by age and sex: about {value}"
+    template_ar: "السكان حسب العمر والجنس من WorldPop: نحو {value}"

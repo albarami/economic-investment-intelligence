@@ -65,6 +65,9 @@ export interface LineageRow {
   methodVersion: string;
   sourceIds: string[];
   inputClasses: InputClass[];
+  /** C37 row citation; the source receipt date remains unchanged. */
+  rowRetrievalDate?: string;
+  providerUpdatedOn?: string | null;
 }
 
 export interface ReleaseRecord {
@@ -89,6 +92,13 @@ export interface FactBinding {
   fact: Fact;
   metricKey: string;
   presentation: Presentation;
+  /** Fixed-reader selection identity, carried unchanged beside the Fact. */
+  qualifiers?: Readonly<{
+    day_of_week?: string;
+    hour?: string;
+    age_band?: string;
+    sex?: 'female' | 'male' | 'none';
+  }>;
   rangeLowId?: string;
   rangeHighId?: string;
   intervalLowId?: string;

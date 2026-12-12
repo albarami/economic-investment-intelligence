@@ -39,7 +39,7 @@ def invented_bundle():
     )
     evidence = Evidence(
         fact,
-        "population_grid_people",
+        "price_deal_count",
         [
             dict(
                 lineage_id="lin_pub_sector_accounts",
