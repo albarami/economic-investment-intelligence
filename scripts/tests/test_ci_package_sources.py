@@ -563,6 +563,113 @@ class DistributionPackageSources(unittest.TestCase):
         )
         self.assertEqual(subject.read_text(encoding="utf-8"), body)
 
+    def test_space_indented_comment_inside_uris_is_kept(self) -> None:
+        command = self.source_command()
+        name = "syn-space-comment.sources"
+        body = (
+            "Types: deb\n"
+            "URIs: http://archive.ubuntu.com/ubuntu/\n"
+            " # syn-space-comment-invalid\n"
+            " http://security.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: DISTRO_BODY},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject), "space-indented comment disabled the file"
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), body)
+
+    def test_tab_indented_comment_inside_uris_is_kept(self) -> None:
+        command = self.source_command()
+        name = "syn-tab-comment.sources"
+        body = (
+            "Types: deb\n"
+            "URIs: http://archive.ubuntu.com/ubuntu/\n"
+            "\t# syn-tab-comment-invalid\n"
+            " http://ports.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: "URIs: http://security.ubuntu.com/ubuntu/\n"},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject), "tab-indented comment disabled the file"
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), body)
+
+    def test_whitespace_only_line_ends_the_stanza(self) -> None:
+        command = self.source_command()
+        name = "syn-whitespace-separator.sources"
+        body = (
+            "Types: deb\n"
+            "URIs: http://security.ubuntu.com/ubuntu/\n"
+            "\n"
+            "Enabled: no\n"
+            "URIs: http://archive.ubuntu.com/ubuntu/\n"
+            " \t \n"
+            "Types: deb\n"
+            "URIs: http://syn-separator-invalid/unreachable\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: body, SIBLING_NAME: DISTRO_BODY},
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse(
+            counts_as_source(sources / name),
+            "whitespace separator still joins the stanzas",
+        )
+        self.assertTrue(counts_as_source(sources / SIBLING_NAME))
+
+    def test_comment_between_uri_continuations_is_judged(self) -> None:
+        command = self.source_command()
+        name = "syn-comment-between.sources"
+        kept = (
+            "Types: deb\n"
+            "URIs:\n"
+            " http://archive.ubuntu.com/ubuntu/\n"
+            " # syn-between-comment-invalid\n"
+            " http://security.ubuntu.com/ubuntu/\n"
+            "Suites: syn-suite\n"
+            "Components: main\n"
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: kept, SIBLING_NAME: DISTRO_BODY},
+        )
+        subject = sources / name
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(
+            counts_as_source(subject),
+            "comment between continuations disabled the file",
+        )
+        self.assertEqual(subject.read_text(encoding="utf-8"), kept)
+        refused = kept.replace(
+            " http://security.ubuntu.com/ubuntu/\n",
+            " http://syn-second-cont-invalid/unreachable\n",
+        )
+        done, sources = self.run_folder(
+            command,
+            {name: refused, SIBLING_NAME: DISTRO_BODY},
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse(
+            counts_as_source(sources / name),
+            "unreachable continuation still counts",
+        )
+
     def test_symbolic_link_is_judged_like_the_file_it_names(self) -> None:
         command = self.source_command()
         distro_name = "syn-link-distro.sources"
