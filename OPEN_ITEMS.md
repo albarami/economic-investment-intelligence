@@ -8531,6 +8531,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - ASSUMPTION (not a decision): on the pattern of decision 0165 point 3, lead 1 tracks the three parts until the slice S2 gate closes; after that, the binding owner of S7-T25 holds them. The owner may change this.
 - OWNER: lead 1.
 - NEEDED: a record, or the owner's word, that states whether TST-165's task-completion condition excludes the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box (rule 46), naming decision 0159 item 6, decision 0165 point 7 and TST-280. NEEDED BY: the slice S2 gate, where TST-165 is checked.
+- CLOSED, 2026-12-12, by [decision 0176](docs/decisions/0176-tst165-excludes-the-three-parts-decision-0159-moved.md) item 4: for slice S2 completion under TST-165 only, the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box are excluded from the task-completion count; they stay unticked and owed word for word in S7-T25. The ASSUMPTION above is replaced by that record.
 
 ## OI-494 — One unavailable landmark citation snapshot: after-go-live refetch
 
