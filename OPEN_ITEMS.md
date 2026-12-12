@@ -8639,3 +8639,4 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - CHEAP EARLIER CHECK: run that one test repeatedly on the runner image with its timing recorded, to find whether a scene opens slowly or a wait in the test has no bound.
 - OWNER: the lead.
 - NEEDED: keep open until the cause is named and fixed with a planted case, or two weeks pass without another failure of this test, whichever comes first. A green rerun alone does not close it (rule 39).
+- CARRIED, 2026-12-12: to S3-T11 by [decision 0178](docs/decisions/0178-oi499-carried-to-s3-t11-by-decision-0146.md) items 1 to 3, under decision 0146's rule, once its reader confirms F1 and F2. This entry stays open with its NEEDED line unchanged and is never recorded as closed by the carry.
