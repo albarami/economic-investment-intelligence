@@ -1637,6 +1637,7 @@
 
 - UPDATE: 2026-11-20, package P11 finishing pass: the implementation adopts only the frame names and `municipality_names.csv`; the legacy review parameter, alias reader, supporting-review hash and tracked `custodian/publicdata/review/municipality_aliases.json` are removed. `test_r3_planted_legacy_alias_is_never_read` trips on any attempt to open a planted legacy file and requires `unmapped_municipality_spelling`; `test_municipality_names_read_the_frame_and_reviewed_csv_only` requires the exact frame/crosswalk mapping. Reverting only `series/parse.py` to HEAD gives exit 1, 2 failed; restoring the production fix gives exit 0, both passed in the six-case deciding run (seed 3164829750). The reference-review absence assertion now passes after the authorised deletion. Implementation complete; this item stays OPEN for the package's OI-262 live-confirmation dependency, which fixture tests cannot close. Evidence: PROGRESS.md, "S2-P11 finishing pass".
 - NOTE: 2026-11-20, review of package P11: a PUB-67 regression record written before this change carries two review hashes and is refused by validate_support in the stage check; the OI-262 live confirmation rebuilds the series stage before the stage check.
+- **CLOSED — OI-174, 2026-12-12 (S2-T10 box 4, REV-41).** Close on P **S2 join: packages P11 and P06**, S2-P11-rv APPROVED, and **Entry E13**, E13a: the frame/crosswalk replacement is merged and the remaining OI-262 live dependency is supplied by E3’s complete real-assembly regression comparison, independently confirmed by E13a’s three readers. Anchors: O, OI-174 dated P11 update; P **S2-P11 finishing pass**, **S2 join: packages P11 and P06**, **Evidence entries on the audited commit**, E3, and **Entry E13**, E13a. L-4927 item 2: binding existing proof is closure work, not a new implementation. Route read: S2-EVT10E1.rv1.
 
 
 ## OI-175 — PUB-67 incomplete by design on this task's inputs
@@ -1649,6 +1650,7 @@
 - OPTIONS: **Recommendation:** close when S2-T04's five values are asserted at the join.
 - NEEDED BY: the section 9 regression criterion, when task S2-T04 stands on the same tree (S2-T04 is not in merge train A).
 - UPDATE: 2026-11-15, by the ledger of merge train B5: task S2-T04 stands on the same tree as S2-T03 from this train. Whether its five PUB-67 stage values are asserted on the joined tree is not shown by any record of this ledger; the item stays PENDING until that assertion is run and recorded.
+- **CLOSED — OI-175, 2026-12-12 (S2-T10 box 4, REV-41).** Close on P **Entry E13**, E13a, whose Kimi, Gemini and Qwen readers confirmed E3’s complete joined-tree section-9 comparison. The comparison includes PUB-67’s four structural groups and municipality/code intersection; `stage.py` compares the complete values dictionary with `EXPECTED["PUB-67"]`. The five-value handoff is therefore covered. Anchors: O, OI-175 NEEDED/OPTIONS; P E3/E13a; `publicdata/series/figures.py`, `compute_checks`; `publicdata/stage.py`, `EXPECTED` and `run_stage`; document 04, PUB-67 and its following explanation. Route read: S2-EVT10E1.rv1.
 
 ## OI-176 — Five low defects of the public-series calculations, fixed on the calculation layer's final form
 
@@ -2600,6 +2602,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - DONE SO FAR: The fix writes and reads the same-build frame output; it is approved, mutation tested and checked locally (pull request 78).
 - OPTIONS: **Default:** keep the live proof pending; invented fixtures and local suites prove no live success.
 - NEEDED BY: S2-T06 part B live run 2.
+- **CLOSED — OI-262, 2026-12-12 (S2-T10 box 4, REV-41).** Close on P **S2-T03 live fix — Frame municipalities into the series stage**, its different-maker approvals, E3 and E13a. The merged handoff supplies the frame’s municipalities to `lic_active`, `lic_cancelled` and `lic_issued`; the later real assembly reports no missing regression or mismatch, independently confirmed by E13a’s readers. Anchors: O, OI-262 NEEDED; P live-fix task log, E3/E13a; `series/figures.py`, `finish_build`, licence-row conversion and unmapped-name refusal. The later reviewed live proof supplies the condition retained after the original fix. Route read: S2-EVT10E1.rv1.
 
 ## OI-263 — Invented boundary archive followed the clock (random failure, closed)
 
@@ -2637,6 +2640,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - CONCERNS: task S2-T29 evidence; the awards intake and the accident export; first live run in task S2-T08 part B
 - EVIDENCE: The awards workbook's aggregate profile is still missing: column names, inferred types, row count and dated-row count, with its hash, column mapping and seed. The accident byte spans are also missing. Both come only from a public-build run on the file; the cache folder is never opened by hand.
 - NEEDED: The live public build of task S2-T08 part B writes both, and they are recorded with their receipts. Until then no awards or accident figure is released.
+- **CARRIED — OI-275, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E1.rv1.
 
 ## OI-276 — The terms of use of the national GIS services were not found
 
@@ -3628,6 +3632,7 @@ No existing open item is closed by this input.
 - NEEDED: close with S2-P77's fix and evidence in the same train.
 - NEEDED BY: S2-P77, same train.
 - Verification 2026-11-24: S2-P77 joined train S2-26 in round 2 (`2e389148bb` joined as `39570dc90a`, 8 files SAME). S2-P77.rv1 (Cognition Devin) APPROVED `2e389148bb`: the page and pinned contexts offer ALPN `http/1.1` only after the verification refusal. The live page check waits for the next lead-shell fetch run.
+- **CARRIED — OI-399, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E1.rv1.
 
 ## OI-400 — Five low points of the lead's review hash-compare tool
 
@@ -4193,6 +4198,7 @@ S2-T10 part A — NOT CLOSED: Document 03 section 7.3 already includes source_id
 - CONCERNS: the fetcher of S2-T19
 - EVIDENCE: The portal's server omits its issuer's intermediate certificate; the lead completed the chain from the address the certificate names, verified it against the system roots and fetched with verification on. A fetcher needs the same completed chain; nothing disables verification.
 - NEEDED: S2-T19's fetcher completes the chain the same way and the fact is recorded in that task's brief.
+- **CLOSED — PO-S2-18, 2026-12-12 (S2-T10 box 4, REV-41).** Bind the chain-completion obligation to P’s **S2-T19 — The tender host’s intermediate pin from the live run**, its subsequent **one cipher suite** record, and document 04’s certificate-chain procedure. The pinned, inspected intermediate supplements system roots with verification and hostname checks retained; this does not certify complete tender acquisition. Anchors: O, NEEDED; the two named lead-measurement records; `docs/04_PUBLIC_DATA_PACK.md`, tender certificate-chain procedure; registry `tenders_pub`; `singles/tenders.py::chain_context`; `test_tender_chain.py`, issuing-authority, pin, host and verification cases. The lead’s recorded measurement answers the original chain issue. Route read: S2-EVT10E3.rv1.
 
 ### PO-S2-19 — The index of `docs/README.md` does not name decision 0032 on three documents
 
@@ -4759,6 +4765,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: `custodian/publicdata/investment_pages.yaml`; the uncommitted reviewed milestone crosswalk and its receipt; document 04, Announced-project evidence history
 - EVIDENCE: The inspected registry has no confirmed real independent-milestone schema or identity crosswalk. L-792 settles the admissible link rules and nullable source assertions, not which real pages qualify. The implementation and TST-279 use invented closed shapes and invented direct/crosswalk links only. No network or live-source comparison was performed, no source or host was added, and no real milestone is claimed validated.
 - NEEDED: the lead confirms each independently registered Public milestone page, parser shape and independence proof. Direct source-ID/project-ID links need no name fallback; every other link needs a lead-reviewed crosswalk in the uncommitted public cache with a SHA-256 receipt. Source-stated observation, publication and correction assertions remain nullable with absence reasons and cannot be filled from rechecks or `source_modified`.
+- **CARRIED — PO-S2-70, 2026-12-12.** Decision 0098 item 7 and its **Box carry ledger** carry this item with S2-T30#3; nothing here closes it. Bind C-P5 clauses 70.1–70.4: milestone registration, parser shape, independence, reviewed crosswalks, nullable assertions and their live handoff remain carried with S2-T30#3 under decision 0098 item 7. This settles their S2 placement, without claiming validated real milestones or closing the carried item. Route read: S2-EVT10E3.rv1.
 
 ### PO-S2-71 — S2-T30 downstream assembly, joined-head checks and independent verdict are pending
 
@@ -4768,6 +4775,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - CONCERNS: S2-T08's evidence-bundle adapter; the later S2 train joins; `investment_evidence.py` and changed comparison guards in `fetch/build.py`; independent review
 - EVIDENCE: Round-2 review retained F3 and added F8 and F9. That fix round resolves project, milestone and receipt-lineage validation through `read_snapshot`, derives standalone-audit expectations from verified parsed archives, rejects omitted records and missing or tampered archive objects, admits positive empty coverage only through the empty milestone parser, and adds guard-specific report and crosswalk plants with guard-removal probes. The six F3/F8 behavioral tests failed on the round-1 head and all fifteen round-2 tests pass locally after the fix; the seven F9 guard-removal probes also failed before restoration and pass with the guards intact. Round-3 review found residual F3: project revisions still read retrieval time and source grouping from the caller-held sidecar after archive validation. The round-3 builder change refuses conflicting supplied values of verified receipt fields and constructs revisions from the verified snapshot. Sidecar-only retrieval-time and source-ID plants, with unchanged rows, body, receipt and index, failed on 89fee94 and pass after the change; both investment test files pass locally with 65 tests. These are builder results, not an independent verdict. S2-T08 still owns evidence-bundle assembly, no mutation campaign was run, and later shared-fetch joins still need the lead's compatibility checks on the joined head.
 - NEEDED: S2-T08 consumes every revision, absence, unvalidated milestone and fetch outcome without inferring closure; the lead runs the required mutation campaign and joined-head verification; a principal data-quality/provenance reviewer from another maker returns APPROVED or REJECTED. Task status remains built, not done, until those records exist.
+- **CARRIED — PO-S2-71, 2026-12-12.** Decision 0098 item 7 and its **Box carry ledger** carry this item with S2-T30#3; nothing here closes it. Bind C-P5 clauses 71.1–71.10: current snapshot, revision preservation, announcement separation, independent review and joined-head evidence are recorded; complete audit/bundle work remains carried under decision 0098 item 7, and mutation obligations under decision 0055. Neither carried work nor the whole task is declared complete. Route read: S2-EVT10E3.rv1.
 
 ## OI-300 — PUB-64 anchors and selected-source acceptance
 
@@ -5239,6 +5247,7 @@ Revision-2 record points without extra numbers:
 - NEEDED: Retrieve the full N7 note, separate its two points if the evidence requires it, and record a bounded disposition with suitable guards. No real source value or identifier may be copied into a test or record.
 - COMPARISON: N6's lead-only counts of digit runs in cached English pages are a different missing step (M05 in log.md); that missing live evidence is not supplied or closed by this proposal.
 - CLOSURE 2026-11-20, P04 after records reconciliation: **CLOSED for both bounded points** under the brief's N7 ruling. `_mapping` now applies `bare_digit_run` to `review_reference` and returns `crosswalk_review`; the redundant duplicate lookup after `_mapping` is removed, retaining the earlier duplicate/conflict refusal before target validation. Four runtime-assembled INVENTED reference plants (eight/eleven digits, bare/prefixed) with valid controls were red before the guard and green after: combined run exit 1 (8 failed, 27 deselected; four reference cases), then exit 0 (8 passed, 27 deselected), seed `4937261850`. The 35-test crosswalk run (exit 0) also retains the duplicate/conflict, target/hash, name-derived-key, absent-source and changed-source refusals. The full N7 review text was not supplied; this closes only the two points explicitly assigned by the lead, not N6 or live evidence. Independent review/integration remain with the lead. Evidence: PROGRESS.md, **S2-P04 — FDI crosswalk contract — 2026-11-20**.
+- **CLOSED — PO-S2-111, 2026-12-12 (S2-T10 box 4, REV-41).** Close the two assigned N7 points on P’s **S2-P04 — FDI crosswalk contract — 2026-11-20**, per-item disposition, and **P04**, S2-P04.cf1 CONFIRMED: review references refuse bare digit runs and the redundant lookup is removed while duplicate/conflict refusal remains. No full-N7 or N6 live-evidence coverage is claimed. Anchors: O, dated bounded closure; the named P04 records identify OpenAI’s build and Anthropic’s confirmation; current `investment_crosswalk.py::_mapping` and the preceding duplicate check retain both corrections. This read supplies the bounded disposition the draft offers as an alternative to retrieving N7. Route read: S2-EVT10E3.rv1.
 
 ### PO-S2-112 — The register capture intake must hold exactly the continuation receipts
 
@@ -5604,6 +5613,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
   provenance review of that block is pending with the code review, before merge.
 - Fixture corruption and check evidence are in the appended LR3 PROGRESS.md row.
   The lead's selected-cache probe and live run 3 have not been run by this worker.
+- **CLOSED — OI-301, 2026-12-12 (S2-T10 box 4, REV-41).** Close on P **Merge train S2f**, LR3’s approved implementation and provenance fixes, plus E3 and E13a. LR3 supplies the selected-input structural groups, frame-key municipality intersection and supporting provenance; E3’s complete real-assembly comparison, independently confirmed by E13a’s readers, supplies the retained live proof. Anchors: O, OI-301; P **Merge train S2f**, LR3 subsection, E3/E13a; `series/support.py`, `load_support`/`validate_support`; `stage.py`, `run_stage`. The stage validates supporting provenance before comparing PUB-67 values. Route read: S2-EVT10E1.rv1.
 
 ### OI-302 — Places build date missing at the frame seam
 
@@ -6290,12 +6300,14 @@ The original unnumbered review-disposition section records S2-T44 placement afte
   address fields retain the DAT-11 scan, including copied registration keys.
   The lead must reconcile the literal TST-142 wording through the normal pack
   amendment process. No privacy rule or artefact scan is relaxed by this note.
+- **CARRIED — S2-T49 TST-142 capital wording, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 - OPEN — Published tower obligation (review r1 finding 4; DAT-168; decision 0023
   item 6). Document 03's original company-card wording is restored verbatim.
   The lead must confirm the published-card basis of a tower in the lead's shell
   and arrange its declared projection before this acceptance criterion closes.
   An inferred geocoder label is not a published-card basis. This fix supplies no
   actual-file verification and adds no tower inferred from a geocoder.
+- **CARRIED — S2-T49 published-tower basis, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 - OPEN — Existing citation-test failures (review r1 checks 1 and 2, note N3;
   known heights refusal, fix round S2-P21 f4). The tests
   `test_publicdata_fetch.py::test_skipped_citation_writes_no_citation`,
@@ -6311,6 +6323,7 @@ The original unnumbered review-disposition section records S2-T44 placement afte
   excluded. This is an explicit assumption about the ruling's application, not
   an assertion that the real files exclude personal names. The lead must confirm
   this interpretation before the real-file run; no real trade name was read.
+- **CARRIED — S2-T49 sole-proprietor trade-name assumption, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 - OPEN — S2-T49 confirmation K1: under L-1288, a licence number equal to another company's registration key refuses the whole build with `registration_egress` (fails safe); the lead's real-file run decides. Source: `.overnight/IN/CONFIRM-cf1.md`, note K1; this round reads no real files and changes no rule.
 
 ## OI-207 — Method-choice closure by decision 0078 (2026-11-20)
@@ -6323,11 +6336,13 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 ### S2-T50 — Review follow-up
 
 - OPEN before the S2 gate (review r1 finding 4): cards C22, C30 and C31 use C2's bulk months by reference and inherit decision 0078's rule; C31 applies it to the issued series, which `bulk_months` does not cover; none is in code yet.
+- **CARRIED — S2-T50 C22/C30/C31 bulk months, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 
 ## S2-T20L round-two whole-suite verification hold — 2026-11-20
 
 - The brief's whole custodian command, `uv run --locked python -m pytest -q -p no:cacheprovider custodian/tests`, exited **1** with **9325 passed, 217 failed, 1 warning** on unchanged HEAD `424639020be7eff3ffb899f88eb704b78aa26e73` plus the bounded round-two metadata/count/doc patch. Failures span **38** test files. Many stop at `building_table_absent` before an expected success or downstream refusal. Baseline status and root cause for all failures were not established by this round; no broad fixture repair, skip, producer exception or tolerance change is authorised by its narrow brief.
 - The lead must triage the exact failed node IDs in `.overnight/tmp/f2/failures.txt` against `.overnight/tmp/f2/logs/custodian.log`, assign any required fixes to the owning task and obtain green whole-suite evidence before claiming suite readiness. These logs are workspace handoff files, not committed or independent-maker evidence. No random failure is closed by a rerun. Neither registry test named by the round-two brief appears in the full-run failure list. See PROGRESS.md, **S2-T20L — Round-two registry licence fix**.
+- **CARRIED — S2-T20L whole-suite failures, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D6.rv1.
 
 
 ## S2-JOIN3-JF1 — proposed lead confirmations after local integration repair
@@ -6404,8 +6419,10 @@ The original unnumbered review-disposition section records S2-T44 placement afte
 ## S2-T51 — Proposed open items from the build
 
 - PO-S2-T51-01 — CARRIED verification hold. The earlier whole custodian run exited 1 (226 failed, 9,319 passed); it is not green qualification. The affected GIS/snapshot/registry lane on the final implementation and on clean starting commit `53c24050d2bc55ff0c719844f6b92bcff3e40703` both exit 1 with exactly the same 12 failure IDs and 401 passes, seed 79. Most are ordinary-build `building_table_absent`; the host-list assertion also differs on the already-admitted `www.cepii.fr`. No height, host, privacy or test bound was relaxed. The remaining whole-suite failures are not all attributed by this focused comparison. Lead action: resolve/route existing failures before claiming whole-test or merge qualification. Evidence: PROGRESS.md, **S2-T51 build evidence — 2026-11-20**; the failure-ID comparison is in the worker's return evidence.
+- **CARRIED — PO-S2-T51-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
 - PO-S2-T51-02 — PENDING LEAD OPERATION, no S2/S3 gate or earlier-task dependency. After different-maker approval, the lead stages the reviewed Public national-land geometry and its complete source receipt in the configured separate D: sibling root, records both filesystems' free space and acquisition/staging/reserve budgets, starts the dedicated job under its priority/lock/rate guards, and reports measured first-hour counts, rates, bytes, failures and disk changes to the outbox. Actual source metadata compatibility, WSL priority support, disk sufficiency, all-date completeness and any gaps are unverified by fixtures. OI-311's decision is settled; this operation remains pending under decision 0079 items 1 to 4.
 - PO-S2-T51-03 — PENDING INTEGRATION EVIDENCE. The fixed two-store read contracts and real embedded index/read are fixture-tested; the PostgreSQL reader uses an invented binding double. No live PostgreSQL parity run occurred. The existing release commands remain placeholders: the selected-file sandbox/assembly seams and same-origin readers are implemented, but the release loader's index/read wiring and frontend Fact-chip/credit display are not certified. Their owning release/store/UI tasks must integrate and verify these optional seams without making a pre-go-live task wait for the background fetch. The worker requests no new enabling permission.
+- **CLOSED under REV-42 — PO-S2-T51-03, 2026-12-12 (S2-T10 box 4).** Live parity is proved by E14. Remaining release-loader, Fact-chip and credit integration belongs to the existing S3 release/store/UI tasks under decision 0079 items 4–5 and decision 0154 items 1, 3–4; implementation remains owed there. Basis: P, **Entry E14**, Google and Moonshot APPROVED; accepted decision 0079 distinguishes supplied seams from later integration; S3-T02 manifest loading/parity, S3-T03 numeral/structured-search obligations, S3-T16 imagery credit and S3-T24 visible-credit amendment identify the consumers. Route read: S2-EVT10E3.rv1.
 - PO-S2-T51-04 — REVIEW PENDING. Different-maker confirmation, hosted checks and normal merge qualification are for the lead's workflow. This worker committed and pushed nothing and started no real fetch. S3-T29 retains the two national-centre exceptions after go live; no adapter or enabling switch was added.
 
 ### S2-T51 diagnostic correction — PID/descriptor collision
@@ -6478,26 +6495,33 @@ A second reader of another maker (SpaceXAI Grok 4.7, read-only) checked the same
 
 - OI-285 UPDATE 2026-11-22 — **CLOSED by [decision 0086](docs/decisions/0086-custodian-part-limit-and-watch.md), which supersedes this item's former 600-second remedy.** The advisor's hosted readings were part 1 at 342 and 528 seconds on the same tests, and part 2 at 428, 452 and 516 seconds, followed by no result within 600 seconds on the main run; the earlier OI-285 reading was 569 seconds. The three-part local build measured 208.69, 287.77 and 237.97 seconds and 3,690 + 3,533 + 3,552 = 10,775 passing cases. The owner-approved response keeps three parts, raises only their limit to 1,200 seconds everywhere and watches green hosted times above 720 seconds for a further recorded split. No green hosted result of this new head is asserted; its timing remains follow-up evidence, not a condition for reopening this superseded item.
 - PO-S2-P38-01 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P38. LIVE-S2.r16 stopped on `trade_ext/qatar-imports-2014-2018` with period_form/NO_DATA (`.overnight/IN/live-fail.txt`). The lead's supplied portal probe (`.overnight/IN/lead-probe.txt`, 2026-11-21) evidences four-digit text in the export, distinct from the grouped-record date rendering. The local correction pins year_text and 2014..2018, preserves both 644486 count bounds and all other source fields, and has streamed red/green and old-date/other-form refusal proof (PROGRESS.md, S2-P38; `.overnight/RETURN.md`). NEEDED: independent maker review and the lead's resumed live intake before claiming this live failure resolved; no source fetch was run by this worker. Also retain the required full-suite failure in `custodian/tests/test_build_resume.py::test_reuse_log_survives_later_terms_exception` (1 failed, 2136 passed, seed 380022, exit 1). The same test fails on the exact starting HEAD archive (exit 1); it expects a failed build after a terms exception but receives failure=None. It predates this period correction and needs a separate lead disposition; no green rerun, skip, weakened assertion or unrelated fix closes it here. No acceptance box is ticked.
+- **CARRIED — PO-S2-P38-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E3.rv1.
 
 - UPDATE (2026-11-21, S2-T14 keyless build), OI-103: `custodian/tests/test_night_lights.py::test_night_absent_key_build_succeeds` now shows a keyless build-public run exit 0 with one OMIT line, no ntl_blackmarble request, no grids and the OMIT in the build log, using the existing `Production.fetch_archive` seam; three plants red. Pending independent review; the two older no-key tests keep exit 1 and are unchanged.
 - PO-S2-P39-01 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39, recorded for a later task and not built. `run_build`'s kept scopes lazily import `busyness.*`, `building_inputs`, `series` and `places.integrate`, which sit inside the computed machinery closure (195 modules under this checkout) even though they run after the fetch loop. Moving them into named post-fetch scopes — where they truly run only after the loop — would shrink the machinery and widen the reuse kept by `--resume`; the F13 audit is the place to prove where they run. NEEDED: a separate approved task; no code change here. Evidence: decision 0081, `.overnight/RETURN.md`.
 - PO-S2-P39-01 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39, recorded for a later task and not built. `run_build`'s kept scopes lazily import `busyness.*`, `building_inputs`, `series` and `places.integrate`, which sit inside the computed machinery closure (195 modules under this checkout) even though they run after the fetch loop. Moving them into named post-fetch scopes — where they truly run only after the loop — would shrink the machinery and widen the reuse kept by `--resume`; the F13 audit is the place to prove where they run. NEEDED: a separate approved task; no code change here. Evidence: decision 0081, `PROGRESS.md` S2-P39.
 
 - PO-S2-P39-02 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 2, recorded for the lead. Owner condition 2 asked for the gain measured on the r16 journal — how many of its 246 entries a one-entry fix still reuses. Decision 0081 gives a replay of the last 40 commits instead; the r16 count was not measured by this build. NEEDED: the lead's disposition — either measure the r16 reuse count or record that it stays unmeasured.
+- **CARRIED — PO-S2-P39-02, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
 
 - PO-S2-P39-03 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 3, recorded for the lead. The file-hash and module-scan caches key `st_mtime_ns`, `st_ctime_ns` and size; the confirmation-2 reviewer's `test_same_tick_same_size_same_mtime_edit` shows a write, hash, rewrite and mtime restore inside one coarse clock tick still returns the cached digest (about 199 of 200 in a no-pause loop). It is unreachable for a repository file older than one tick when hashed at run start, so no tracked fix is built; the attack stays red by design and is not planted in the tracked suite. NEEDED: the lead's disposition — accept the documented residual or bypass the cache in `closure_intact` (which would also remove the tracked test's 50 ms sleep). Evidence: `.overnight/IN/cf2-attacks/test_cf2.py`, decision 0081.
+- **CARRIED — PO-S2-P39-03, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E3.rv1.
 
 - PO-S2-P39-04 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 3, recorded for the lead. The tracked F1 test `test_module_level_load_before_begin_is_bound_by_hash` imports the hidden module itself, so its seven forms exercise one mechanism repeated rather than seven distinct forms; the confirmation-2 review notes the forms inside `syn_preload` decide nothing. NEEDED: the lead's disposition — either load the hidden module only through `syn_preload` for the forms that really load it, or accept the single-mechanism coverage. Evidence: decision 0081, `custodian/tests/test_fetch_fingerprint.py`.
+- **CARRIED — PO-S2-P39-04, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
 
 - PO-S2-P39-05 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, recorded for the lead. Confirmation 3 found two members of the F6 loaded-modules class that are unreachable in a build: `additions/split_policy.py`'s `workspace_descriptors()` can read `docs/03_DATA_CONTRACTS.md` but nothing under `custodian/src` or `scripts/` calls it, and `places/area_engine.py` and `gis/snapshot_policy.py` start child processes (`python -m valhalla`, `ionice`) that run locked or system tools only — the stated out-of-process limit of decision 0081 item 3. NEEDED: the lead's disposition — name both in the F6 record or accept their unreachable status. Evidence: decision 0081, `custodian/src/eii_custodian/publicdata/additions/split_policy.py`.
+- **CARRIED — PO-S2-P39-05, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
 
 - PO-S2-P39-06 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, recorded for the lead. The closed refusal set of decision 0081 item 3 does not name `__code__`, `get_code`, `marshal`, `pydoc`, `site` or any `<module>.sys` chain (for example `logging.sys.modules`); two of them — `type(lambda: 0)(loader.get_code("x"), {})()` and `f.__code__ = loader.get_code("x")` — give stale reuse through unregistered execution, and none of the 209 bound modules uses them today, so they fall under the stated limit of item 3. NEEDED: a separate approved task if a later refusal of these forms is wanted; no code change here. Evidence: decision 0081 item 3, `custodian/src/eii_custodian/publicdata/fetch/fingerprint.py`.
+- **CLOSED under REV-42 — PO-S2-P39-06, 2026-12-12 (S2-T10 box 4).** “The entry requests a separate approved task only if additional execution-form refusals are wanted; it mandates no current code change. That conditional enhancement is outside this closure task; existing fingerprint and provenance requirements remain unchanged.” Basis: Recorded-fact basis: O, NEEDED explicitly says “if a later refusal of these forms is wanted; no code change here.” B’s requested scope disposition is supplied by this proposed line. Proposed decision 0081 is not treated as accepted authority. Route read: S2-EVT10D3.rv1.
 
 - PO-S2-P39-07 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, recorded for the lead. The gain section of decision 0081 counts "assembly family of 6" inside the 26 unbound post-fetch modules and separately names the six bound assembly modules "the six assembly modules"; confirmation 3 read it correctly but easy to misread, and suggests "the other six assembly modules" for the six counted among the 26. NEEDED: the lead's disposition — reword the 26-module list or accept the current wording. Evidence: decision 0081 gain section.
 
 - PO-S2-P39-08 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 4, carried over from review rv1 and confirmation 2, recorded for rule 35. The ledger is to state the builder's maker and commit trailer plainly: the S2-P39 builder is Devin (Cognition SWE-2 High), and its commits carry the `Co-Authored-By: Claude Opus 5.5` trailer (the noreply Anthropic address recorded in the commits; an e-mail address may not be written here). NEEDED: the lead's disposition on where the plain statement should live. Evidence: `PROGRESS.md` S2-P39 rows, commits `6349712b`, `3f78cf15`, `2261c68e`.
 
 - PO-S2-P39-09 — **PROPOSED OPEN ITEM** (2026-11-21), S2-P39 round 5, recorded for the lead. `_git_tracked` in `fetch/fingerprint.py` decodes the `git ls-files -z` listing without guarding `ValueError`: a malformed listing — a name carrying a NUL byte, or bytes that are not UTF-8 — escapes both `except (FingerprintUnavailable, OSError)` wrappers (`scan_run`'s `_global_input` call and `RunRecord.begin`) and crashes the build instead of leaving items `resume_fingerprint_unavailable`; real `git -z` output cannot contain the delimiter byte and every tracked name in this checkout is ASCII, so the window is the malformed-runtime class only. NEEDED: the lead's disposition — fold `ValueError`/`UnicodeError` into `tracked_listing_failed` or accept the crash on malformed listings. Evidence: `custodian/src/eii_custodian/publicdata/fetch/fingerprint.py` (`_git_tracked`), the `split("\n")` plant run on `test_git_tracked_binds_exactly_the_listed_names` (2026-11-21).
+- **CARRIED — PO-S2-P39-09, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D3.rv1.
 ## Decision 0085 — items carried open under the slow-work rule (2026-11-21)
 
 - 2026-11-21 S2-GW — OI-319: stays OPEN. Carried by [decision 0085](docs/decisions/0085-the-slice-s2-gate-wording-under-the-slow-work-rule.md) item 2 with S2-T44 criterion 1, moved word for word to document 14 **ENHANCEMENT BACKLOG**, "Slow work moved by decision 0085" (PLN-32, TST-280); release: after go-live. Its NEEDED text and rule 39 are unchanged: only the evidence it names closes it, never a green re-run, a retry, a skip or a wider limit.
@@ -6545,13 +6569,16 @@ A second reader of another maker (SpaceXAI Grok 4.7, read-only) checked the same
 - CORRECTION, 2026-11-22: the live check compares the verified visible-text terms hash with the confirmation's re-reviewed visible-text value, not raw body equality. A changed visible text needs a new review. The raw terms-body digest remains only the proof of the immutable snapshot.
 
 - PO-S2-P46-01 — PROPOSED OPEN ITEM, 2026-11-22: proposed decision 0091 records the acquisition-versus-replay boundary for S2-T29. The S2-P46 build uses invented pages only; different-maker review, real-cache replay within the unchanged one-minute target, and live-read evidence remain lead-owned. OI-277 stays open. NEEDED: the lead reviews the proposed contract and runs the exact replay/live commands in `.overnight/RETURN.md`; no live source, source cache or private input was read by this worker.
+- **CLOSED — PO-S2-P46-01, 2026-12-12 (S2-T10 box 4, REV-41).** Bind accepted decision 0091 and P’s **S2-P46 lead correction** approval to **Entry E30**: lead live and offline replay exit 0; the later real-cache replay records 09:29:31–09:30:10, identical output and unchanged cache listing. These supply the requested acquisition/replay evidence without changing the one-minute target or closing unrelated P46 failures. Anchors: Decision 0091 item 6 and **Consequences and limits**; P46’s Anthropic approval of the OpenAI implementation; E30’s lead measurements and Moonshot S2-T29N16M.rv1k APPROVED. `scripts/awards_proofs.py` retains the explicit live/offline branches. Historical logs are verified as recorded evidence, not replayed here. Route read: S2-EVT10E3.rv1.
 - PO-S2-P46-02 — PROPOSED OPEN ITEM, 2026-11-22: the first S2-P46 whole-custodian command ended unexpectedly with real exit 143 and no pytest summary (`.overnight/evidence/custodian-full.log`, 213 progress dots). No cause is established. A probe of the next collected activity test passed in isolation, which does not explain or close the termination. NEEDED: the lead identifies the termination cause or records its disposition. Later green results alone do not close this item (AGENTS.md rule 39). LEAD DISPOSITION 2026-11-22: the command was the builder tool's own run; its log stopped growing at 07:50:48 UTC after 213 progress dots, with no out-of-memory line and no lead stop at that time. The most likely cause is the builder tool's command time limit sending SIGTERM (exit 143 = 128 + 15); this is not proven, so the item stays open. The suite evidence for this task is the lead's whole test on the exact merge result, recorded in PROGRESS.md.
 - PO-S2-P46-03 — PROPOSED OPEN ITEM, 2026-11-22: two unchanged tender property tests exceeded the unchanged 200 ms Hypothesis deadline. A targeted probe with seed 61473 exited 1: `test_pending_is_closed_to_every_other_key` reported 381.58 ms inside a FlakyFailure, and `test_tender_identity_is_key_or_source_id` reported 269.24 ms. The preceding whole run also showed these two failures; it was explicitly interrupted with exit 130 after the final acquisition-path guard update, preserving its partial log. No deadline, example count, privacy rule or test was relaxed. NEEDED: the lead investigates or disposes of the timing issue; a green run alone does not close it. Evidence: `.overnight/evidence/tender-property-probe.log`, `custodian-final.log` and PROGRESS.md S2-P46. LEAD DISPOSITION 2026-11-22: cause found. On main `e7c11381` the same two unchanged tests fail 3 runs of 3 on one shared loaded core with seed 61473, as on the task head; on dedicated cores both pass, typical 38 to 78 ms on both heads, so the fault predates this task. Each Hypothesis example re-reads `sources.yaml` through `custodian/tests/singles_entries.py`. The class fix, which reads the registry once per process with no deadline, example count or assertion change, is S2-P47 commit `e5563322`; this item closes when that commit is on main.
 - PO-S2-P46-04 — OPEN, 2026-11-22: the required whole-custodian validation did not finish within the S2-P46 brief's work budget. The seeded integration run was explicitly stopped with real exit 130 to leave time for the required commit/bundle/return; its partial log reported no failing test before interruption. Exact final-commit whole-suite validation and completion of the remaining importer coverage remain lead-owned before approval. NEEDED: run the unchanged whole-custodian command on the returned task commit; no skip, deadline change, reduced population or green-only retry closes the earlier execution issues. Evidence: `.overnight/evidence/custodian-frozen.log`, `.overnight/RETURN.md`.
 
 - 2026-11-22 S2-P47 part A — D1–D3 use invented fixtures only; the lead's real collection rows and reviewed pins remain a separate records step under decision 0077 item 2. CF1 R4 requires a literal observed item filename shape, but neither supplied input records it: the helper therefore requires the lead-confirmed `--item-name-pattern` with a named five-digit `part` group, with no default or guessed address. NEEDED: the lead supplies that source shape, runs the write and `--check` forms, reviews pin proposals and updates the then-current metadata-row descriptions. Independent review by another maker remains pending. The brief records the lead's measured result that only parts 00384 and 00385 meet the boundary bounds; part 00288 lies south and adds zero rows inside it. The required part set awaits a ruling; this task changes no national guard, boundary or part selection, and implements neither D0 nor D4 nor any lead step.
+- **CARRIED — S2-P47 part A real STAC pins/source shape, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 
 - PO-S2-P47-B-01 — **PROPOSED OPEN ITEM** (2026-11-22), S2-P47 part B, recorded for the lead. Part B removed part 00288 from `FILE_KEYS` and so from `BUILDING_PARTS` (decision 0089, Proposed; owner acceptance owed). Three points stay open: (1) the registry row `bldg_ovt/part-00288` is still registered and unskipped, and the key is still in `fetch/large.py` `REQUIRED_KEYS`, so `is_place_file` no longer selects it and an ordinary `./eii build-public` would route it to the large-intake path (with a large stream) or the plain file path (without one) and change its resume fingerprint class from `place_file` to `large`; part B changed no registry row because part A owns the `bldg_ovt` rows of `sources.yaml`. NEEDED: the lead's disposition — a skip reason on that row, or its removal from `REQUIRED_KEYS`, in part A or a follow-up. (2) The real review file `custodian/publicdata/review/national_boundary_outside.json` is owed from lead step L4; until it is committed a real build with the three islets refuses `national_boundary_outside_frame_box` (detail `unreviewed`). (3) Decision 0089 took the next free number at write time; renumber if another open record holds it. Evidence: `PROGRESS.md` S2-P47 part B row; `.overnight/RETURN.md`.
+- **CLOSED — PO-S2-P47-B-01, 2026-12-12 (S2-T10 box 4, REV-41).** Decision 0090 items 1–2, outside-part review commit `2fbf8549`, and S2-P47.rvB resolve the package conditions. PROGRESS.md E8, **The seven K7 failures, by cause**, records the national-buildings test passing on audited `fdf33afe` assets, exit 0. Bind that real-build evidence; the full E8 suite remains non-green. Anchors: `OPEN_ITEMS.md`, this identity’s join corrections and train S2-17 update; `PROGRESS.md`, **S2-P47 lead records step on the real cache**, rvB APPROVED `69eb78eb`; **Slice S2 gate record — full real-data audit on the merged commit — 2026-11-30**, E8 and its national-buildings explanation. The remaining test has a recorded lead measurement; no new run is required merely for identity binding. Route read: S2-EVT10E4.rv1.
 - 2026-11-22 S2-P47 join (lead) — correction to PO-S2-P47-B-01: the part B record is renumbered decision 0090, since 0089 is the census record of task S2-P48. Point 1 of PO-S2-P47-B-01 is resolved in the join: the part row `bldg_ovt/part-00288` carries the skip reason `not_required_part_decision_0090` and leaves `fetch/large.py` `REQUIRED_KEYS`, so no build fetches it; its STAC item row stays. Point 2 (the lead's reviewed outside-part file) and the owner's acceptance of decision 0090 remain open.
 - 2026-11-22 S2-P47 join (lead) — correction to PO-S2-P47-B-01, point 2: the lead's reviewed outside-part file `custodian/publicdata/review/national_boundary_outside.json` is committed in `2fbf8549`, with the PROGRESS row "S2-P47 lead records step on the real cache". The owner's acceptance of decision 0090 and the national-buildings data test on a real build remain open.
 - 2026-11-22 train S2-17 (lead) — PO-S2-P47-B-01: the owner accepted decision 0090 as written on 2026-11-22 ("I accept"); the decision record, document 04 PUB-17, decision 0077 item 2 and the decision index now say so. The national-buildings data test on a real build remains open.
@@ -6563,6 +6590,7 @@ A second reader of another maker (SpaceXAI Grok 4.7, read-only) checked the same
 - FIX: commit exactly `ar` and a newline, the value settled by ruling L-644 as recorded in the brief. No parser, refusal or calculation changes.
 - TEST: `test_committed_review_has_arabic_tag` reads the repository folder through `_tag` and checks the exact bytes. The existing `test_places_error_removes_a_stale_points_file` now uses that same folder with invented receipted Parquet; its exact `stage places pub_place_field` assertion proves the injected stage error was reached instead of the tag refusal. Both tests failed before the file was added (exit 1) and passed afterward (exit 0); removal and empty-file plants each failed (exit 1), each restored run passed (exit 0). The two requested places suites passed, 27 tests (exit 0), seed 2026112251.
 - LIMIT: OI-256 is unchanged: the reader still reads `names.common` only, so `pub_place` rows carry no Arabic name from `names.rules`. This record closes no live-evidence item and grants no task or slice approval; different-maker review remains with the lead.
+- **CARRIED — PO-S2-P51-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 
 ## Slice S2 gate record — dispositions (2026-11-21, draft d1)
 
@@ -6609,6 +6637,7 @@ These dated lines record the slice S2 gate record's dispositions at the containi
 - COMPARISON: The gate record says boxes 3 and 4 wait for the live run; the lens B "APPROVED (recomputation)" row exists but the package could not rerun it, because the 125 national monthly totals are an uncommitted lead extract.
 - EVIDENCE: PROGRESS.md "Review and confirmation trail" of S2-T50 lists lens B (Moonshot, Kimi K3.1 Pro, target `cdad4afb`) as APPROVED (recomputation); the builder was another maker. No test or file in the tree holds the extract.
 - NEEDED: The lead decides whether the lens B verdict and the gate row satisfy the box or the recomputation is repeated on the final head; tick only then.
+- **CLOSED — PO-S2-REC1-3, 2026-12-12 (S2-T10 box 4, REV-41).** Closure on E16b; append the identity-specific binding and correct the reconciliation’s stale unticked statement, retaining the historical-extract limitation. Anchors: `PROGRESS.md`, **Addition to the slice S2 gate record — 2026-11-30: entry E16, boxes S2-T50#3 and S2-T50#4**, E16b and reader table; `TASKS.md`, S2-T50 delivery and E16 line record PR198’s merged evidence. Moonshot Kimi K3 and Google Gemini 3.1 Pro APPROVED and confirmed box 4, independently of the Anthropic receipt author. Binding covers published recomputation values, not byte identity of the unkept extract. Route read: S2-EVT10D4.rv1.
 
 ## Slice S2 gate record — round 6 dispositions (2026-11-22)
 
@@ -6660,6 +6689,7 @@ Q1–Q6 / DR2–DR3 / DR7.
   the lead must confirm the answering host for each full fetch. No redirect
   host is newly admitted. An unlisted redirect remains refused and needs a
   reviewed registry/PUB-03 change if encountered.
+- **CARRIED — S2-P52 first answering host, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 - Bbox filtering limit: the reader trusts each row's bbox for frame selection.
   A wrong bbox can omit a real intersecting polygon, and no spatial extension
   checks bbox/WKB consistency. Keep this limit beside the read counters.
@@ -6685,19 +6715,24 @@ Random failure, recorded under rule 39. The hosted "Run all tests" job of 2026-1
 - PO-S2-P55-01 — DONE for PUB-71 and PUB-72, 2026-11-22 (S2-P58, unreviewed): `Production.series_stage` calls `Production.section10` after `build_series` has cleared `series/regression/`. It writes `PUB-71.json` from the selected `census_zone_sector` snapshot (`eii_core.calc.public_methods.private_employer_share`, which reuses `coverage_share`), and `PUB-72.json` from the selected `lic_active` and `pop_muni` snapshots (`licence_density_pair`, which reuses `licence_density`), each with the receipts of its snapshots as its source chain. `final_audit` compares them and reports its own complete comparison as the audit's `regressions`. An unselected input writes nothing; a refused input raises `assembly_section10_input_invalid`. PUB-73 is NOT done: see PO-S2-P58-01. Until PUB-73 has a producer, `regressions.missing` is never empty and `require_complete` still refuses `assembly_gate_pending`.
 - PO-S2-P58-01 — PROPOSED OPEN ITEM, 2026-11-22: PUB-73 has no producer, and S2-P58 did not write one. Its `places_qa` value is a count of open-places records with country QA, but no places reader parses a country field: `places/read.py` reads only id, geometry, confidence, names, sources and category, and PUB-17 states that there is no `country = 'QA'` filter. The brief gave no confirmed shape for that field, and a parser written from documentation alone is refused by the source-shape rule. Because `run_stage` compares the whole record, the `establishments_2020` half (from the frame's `est_census` row of `pub_census_national`) cannot be produced alone. Two further choices of S2-P58 need the lead's ruling. (a) `census_zone_sector` has an empty registry `slug`, which `validate_figure` refuses, so PUB-71's source chain names the registry key in the `slug` field. (b) The PUB-71 replay in `custodian/data_tests/local_expectations.py` now calls `private_employer_share`. The C1 replay `c1_replay` in `test_pinned_methods.py` is unchanged and stays an independent lead-shell replay: it also computes the coffee counts and location quotients. NEEDED: the lead (1) gives the confirmed shape of the places file's country field, or records that PUB-73 stays not measured (and with it, the gate pending), and (2) rules on (a) and (b).
 - PO-S2-P58-01 — ANSWER, 2026-11-22 (S2-P58 round 2, unreviewed): (1) The lead confirmed the places file's shape for release 2026-10-21.0 (`bbox` struct of four doubles, never null; `addresses` list of address structs with an upper-case alpha-2 `country` that can be null). PUB-73 now has a producer: `series/section10.py` `pub73` reads only `bbox` and `addresses` of the receipt-proven `places_ovt/part-00014` snapshot through DuckDB with a bound path, `eii_core.calc.public_methods.places_in_country` counts records whose bounding box lies inside `places_fsq.select.FRAME_BOX` (edges included) with any address country equal to `QA` exactly, and `establishments_2020` is the 2020 row of the existing `frame/establishments.establishment_rows` reader of `est_census`. `series/regression/PUB-73.json` carries both source chains, method and version. Another shape refuses by closed name (`places_column_missing`, `places_bbox_invalid`, `places_addresses_invalid`, `places_parquet_invalid`, `places_receipt_mismatch`), raised on the assembly path as `assembly_section10_input_invalid`. (2) The slug fallback is kept as ruled, with a test that a non-empty slug is kept and a sentence in the module docstring. (3) `c1_replay` is unchanged. Remaining: another maker's review, and the comparison against the real cache in the lead's shell; until then no gate is claimed.
+- **CLOSED — PO-S2-P58-01, 2026-12-12 (S2-T10 box 4, REV-41).** Closure by explicitly binding the reviewed PUB-73 producer, recorded shape/rulings and real comparison chain to P58-01. Anchors: `OPEN_ITEMS.md`, **PO-S2-P58-01 — ANSWER**; `PROGRESS.md`, **Train S2-19 records**, “S2-P58 verdict”: Moonshot confirmed APPROVED `b36b803afe53a8a65810fae58063a6d786309982`, builder Anthropic. Reconciliation, **PO-S2-P55-01, with PUB-73 traced into PO-S2-P58-01**, records the merged producer and comparison chain; `PROGRESS.md` E3 records no missing regression or mismatch, with E13a/E13c confirming the scoped regression evidence. This does not use PR346 as a merged P58 closure. Route read: S2-EVT10D4.rv1.
 - PO-S2-19-01 — RECORDED, 2026-11-22 (ruling L-1476): one landmark candidate of the S2-P50 research matched the repository's private-pattern guard. It is withheld from every committed row: 46 of 47 candidates go on. This is a hard limit of the repository rules, not a cut of scope. The candidate is not named here.
 - PO-S2-19-02 — RECORDED, 2026-11-22 (owner, ruling L-1482): approved later-slice branches may be pushed early, to feature or train branches and pull requests only, one push at a time. Merges stay in strict slice order.
 - PO-S2-19-03 — BACKGROUND, 2026-11-22 (S2-T41, gate G91, owner's decision, rule 34): the optional backup imagery runs in the background, off the S2 critical path. The first live proof used 23 requests and 4 processing units of a 30,000 and 30,000 monthly allowance. Boxes 3 to 5 are in planning and design review.
 - PO-S2-19-04 — OPEN, 2026-11-22 (awards proof, decision 0091): the lead's all-link proof run checked 9048 links with 0 failed fetches: 8510 matched, 522 mismatched, 16 refused (13 `schema_missing`, 3 `snapshot_date_missing`). A resume refused again on the same 16, so the refusals are stable page shapes, not transient. Publication stays refused until those page shapes are diagnosed.
+- **CARRIED — PO-S2-19-04, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 - PO-S2-19-05 — OPEN, 2026-11-22 (S2-RDP H1): ten place keys of the flagship and showcase lists stay null because no single normalised name match exists in the receipted cache. An alias list is needed to fill them, and none is invented.
+- **CLOSED — PO-S2-19-05, 2026-12-12 (S2-T10 box 4, REV-41).** Closure by binding the accepted district/reviewed-choice routes and E11/R34’s resolution proof to this identity. Anchors: Accepted decision 0115 items 1–7 and its R60-REC.rv2 approval; `PROGRESS.md`, **Addition to the slice S2 gate record — 2026-11-30: entry E11, 15 boxes of the second packet**, S2-T06#8/R34. OpenAI GPT-6.1 and Google Gemini 3.1 Pro APPROVED and confirmed resolution; `TASKS.md`, S2-T06 E11 line records the tick. No invented alias or new live run is needed merely to bind this record. Route read: S2-EVT10D4.rv1.
 - PO-S2-19-06 — RECORDED, 2026-11-22 (slice S3 environment): the browser suite of `web/` fails on the round-8 control head and on the S3 base in the same way ("Playwright Test did not expect test() to be called here"), so it is not introduced by S3-J2 or S3-P09.
 - PO-S2-19-07 — RECORDED, 2026-11-22 (slice S5 stack): 13 tests fail on the local S5 base `6da11f9e` (`test_release_registry` 4, `test_employment_swap` 9). They fail the same way before and after S5-T06, so they belong to the S5 stack, not to that task.
 
 ## S2-CI — hosted tests as parallel suites (2026-11-22)
 
 - **OPEN — PO-S2-CI-01 (first hosted run).** Before the matrix form of the required check `tests` is relied on, the lead compares its first hosted run line by line with the sequential hosted run of PR 124 (15,184 passed plus one failure): every suite of the table appears once with the same passed, failed and skipped counts, and the planted-failures job prints both shard cases as blocked.
+- **CARRIED — PO-S2-CI-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 - **OPEN — PO-S2-CI-02 (custodian part 1 time, raised by the builder).** Part `python-custodian-1` ran 1,082 seconds of its 1,200-second limit (90.2%) in the PR 124 run. This change keeps the part whole: document 12 and [decision 0086](docs/decisions/0086-custodian-part-limit-and-watch.md) require a part whose green hosted time passes 720 seconds to be split by a further decision record using decision 0060's method, and that record is the owner's or lead's to write, not a builder's. In the matrix the part still runs alone on one runner, as it did in the sequential run, so its margin is unchanged at about 118 seconds (9.8%). NEEDED: a decision record for the split (for example, part 1 halved by a further bit of the same module-path digest, leaving parts 2 and 3 unchanged, with the mutation runner's part parsing updated).
 - **OPEN — PO-S2-CI-03 (round 3, raised by the builder).** The aggregate `scripts/ci_aggregate.py` now refuses every row of the CF1 family itself (matrix `exclude`, `include` or another axis, a matrix or strategy written as an expression, `continue-on-error`, a condition, `needs`, a shell default or a strategy on jobs `static-checks`, `suite`, `web-spikes` and `tests`, `continue-on-error`, a condition or a shell on their steps, a changed own command, `tests` without `always()` or without both needed jobs). A `tests` job that lost `always()` is skipped when a suite fails, so the same shape check also runs, with the workflow alone, in job `static-checks`, which needs no job. Residual: one change that removes both `always()` from `tests` and the shape step from `static-checks`, merged while a suite fails, is refused only by the workflow guard inside `python-guards`; the aggregate refuses either change alone whenever `tests` runs. NEEDED: the lead decides whether a branch rule or a further independent job closes that combined change. Also, in the builder's overnight sandbox `./eii test --suite python-guards` gave 1,170 passed and 7 setup errors in `test_clean_environment` (FileNotFoundError copying the default uv cache, because the runner removes the redirected `UV_CACHE_DIR`); the lead reruns that suite in an ordinary shell.
+- **CARRIED — PO-S2-CI-03, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 
 - PO-S2-P56-01 — **PROPOSED OPEN ITEM** (2026-11-22): the closed assembly refusal-log implementation and invented-input evidence require independent review by a maker other than the builder before approval or merge. The worker supplies one commit and its bundle; no network, real cache or release build was used. The supplied study includes three rows explicitly labelled informational or not refusals; the return identifies these separately from its refusal-row matrix. NEEDED: review the returned commit, its complete inventory mapping and guard-deletion evidence, and run the lead-owned integration evidence before a slice-gate claim. No logging change closes a release criterion.
 
@@ -6707,6 +6742,8 @@ Random failure, recorded under rule 39. The hosted "Run all tests" job of 2026-1
 - PO-S2-P56-03 — **PROPOSED OPEN ITEM** (round 3, 2026-11-22): lens-2 finding 3 remains a design limitation: exception subclasses absent from the exact-type policy tables classify to the plain `<stage>_unexpected` fallback. Explicit entries for subclasses of the pinned libraries, each with a plant, are a later reviewed choice. This round changes no subclass policy and claims no class-suffix detail for those exceptions.
 
 - PO-S2-P56-01 round-4 evidence clarification, 2026-11-22: the unchanged fixture guard is red on the base and the inventory moves to a Python literal with exact payload and expanded-case equivalence (262 rows, 909 cases). Both joined reader observers have individual deletion plants. This confirms the forced join locally; fresh different-maker review and lead-owned integration evidence remain required. No release criterion is closed. See PROGRESS.md, S2-P56 round 4.
+- **CARRIED — PO-S2-P56-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
+- **CARRIED — S2-T06 refusal observability / S2-P56 / S2-RDP, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E6.rv1.
 ## S2-P64 bounded open records (2026-11-22, task S2-T49)
 
 - DONE SO FAR: `registers/bundle.py` re-verifies a lead-staged, pin-verified
@@ -6737,6 +6774,7 @@ Random failure, recorded under rule 39. The hosted "Run all tests" job of 2026-1
   published-tower basis and sole-proprietor questions stay open as before.
 
 - PO-S2-RDP-01 — PROPOSED OPEN ITEM, 2026-11-22 (S2-RDP H1). (1) Area-type landmarks of `showcase_gazetteer.yaml` (the four area names) stay null unless exactly one receipted open place carries one of their names after `trim_collapse_whitespace_casefold`; which public point stands for an area needs a lead ruling, and no point is picked by hand (rule 8). (2) Verified at main `154333b5`: `places/fetch.py` `FILE_KEYS` holds `places_ovt/part-00014`, `bldg_ovt/part-00384` and `bldg_ovt/part-00385`, and `places/integrate.py` `_cache_points` builds area-request points from those keys only, while the stage resolves buildings from every receipted `bldg_ovt` parquet entry of the registry (`_buildings_from_registry`). Today the registry's only other parquet part, `bldg_ovt/part-00288`, carries skip reason `not_required_part_decision_0090`, so the two sets agree; a part added to the registry later would be resolved by the stage but would get no walk or drive area. H1 reads every receipted part, as the stage does. Needed: the lead states whether `_cache_points` should follow the registry.
+- **CARRIED — PO-S2-RDP-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 - UPDATE (2026-11-22, S2-RDP H1 round 4), PO-S2-RDP-01: ruling L-1462 accepted two round-2 deviations of H1. (a) H1 does not evaluate `_keep`'s `no_cell` exclusion, because the frame grid needs the whole frame; a key for a place outside the real grid is refused by the stage as `record_missing`, so no wrong key reaches a build; this stays open for the later task that gives H1 the frame grid. (b) Duplicate resolution runs with an empty `inside` set and empty status, which is conservative (H1 may leave null a row the stage would accept, and never writes one the stage drops); the build stage is the final gate. Point (1) of this item, the area-type landmarks: the rule in force is the exactly-one-normalised-name rule H1 already applies, so no point is picked by hand. Point (2) stays open.
 
 ## S2-P53 — Landmark calibration and live follow-up (2026-11-22)
@@ -6844,13 +6882,16 @@ original SIGTERM or a completed full-suite result. The six regression fixes
 have 107 passing focused tests. Before acceptance, the lead must obtain a
 complete `custodian/tests` result under the existing test policy; no test,
 plant, timeout or tolerance is weakened.
+- **CARRIED — S2-P53.cit3 unexplained SIGTERM, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D6.rv1.
 
 
 ## Train S2-20 pick1 — forced join confirmation (2026-11-22)
 
 - PROPOSED OPEN ITEM PO-S2-20-PICK1-01: decision 0032 item 2 requires another maker to confirm the forced code/test combination before this train is accepted. S2-P53's registry count includes main's second GBA row and its citation pages. S2-P63's pending-state reset and declared output set coexist with main's refusal logging in `Production.run`; main's refusal-test stub expects no files for the unbound `method_pins` phase, retaining every assertion and case. Exact differences and validation outcomes are in `.overnight/RETURN.md` and the workspace evidence logs. The local builder's strict self-review does not supply independent confirmation. Hosted checks and the lead's exact-merge fresh-seed whole test remain owed.
+- **CARRIED — PO-S2-20-PICK1-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 
 - PO-S2-20-PICK1-02: the final broad importer selection is incomplete/failed (real exit 130), with exact log `.overnight/OUT/importers.log`. The task time limit requires return now; no pass is claimed. Complete that required selection before accepting this join.
+- **CARRIED — PO-S2-20-PICK1-02, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 ## PO-S2-P66-01 — Exact non-award headings and lead replay (2026-11-22)
 
 OPEN. The S2-P66 brief and supplied diagnosis name four tender portal heading
@@ -6890,6 +6931,7 @@ negatives and red/green guard plants. Local tests and checks are recorded in
 PROGRESS.md; this does not stand in for different-maker approval or the lead's
 stored-proof replay. Both remain open; no random failure or new source input is
 introduced.
+- **CARRIED — PO-S2-P66-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 
 ## PROPOSED OPEN ITEMS — S2-C2 round 4 — 2026-11-23
 
@@ -6900,14 +6942,17 @@ introduced.
 
 - PO-S2-P67-01 — OPEN (2026-11-23): local measurements select 5 parts (SHA modulo) under L-1517 item 2; the per-module table and prediction are builder evidence, not hosted timings. Different-maker review of the exact split, its coverage and proposed decision 0097, the lead's whole test and hosted headroom confirmation remain pending. Every per-part limit, watch, seed rule and hang kill is unchanged. Evidence: PROGRESS.md, **S2-P67 — custodian shard headroom**, and the S2-P67 return.
 - PO-S2-C2-6 — **PROPOSED OPEN ITEM** (2026-11-23, S2-C2 r6). The scripts tests imported the custodian fixture with only `python -m pytest` verifies, and `./eii test` (`python -P`) caught it; round 6 fixes it. The general risk remains: a cross-tree import of a `tests` package can pass a verify that puts the working folder on `sys.path`. The lead's verify now runs pytest as the suite runner does. No guard in the repository yet refuses a module-level `from custodian.tests` under `scripts/tests` outside the support module; proposed for the S2 gate's records, not built here.
+- **CLOSED under REV-42 — PO-S2-C2-6, 2026-12-12 (S2-T10 box 4).** The proposed cross-tree import guard is additional test-tooling hardening beyond S2-T09’s checked-source method-pin criteria; the actual runner-mode import defect was fixed and approved. Retain the proposal in document 17. Basis: Accepted decision 0018 items 2–3; `TASKS.md`, S2-T09 acceptance criteria 1–4; `OPEN_ITEMS.md`, PO-S2-C2-6; `PROGRESS.md`, **S2-C2 round 6 — scripts tests reach the custodian fixture under the runner’s `-P`**, and “S2-C2 verdict”: Moonshot S2-C2.cf3 APPROVED `bedd9f212d`. The additional guard is distinct from the repaired defect. Route read: S2-EVT10D4.rv1.
 
 ## S2-P69 — custodian hang guard and suite job cap
 
 - PO-S2-P69-01 — OPEN (2026-11-23): decision 0101 is judged by hosted and local custodian parts that finish under 70 percent of their new limits with no `FAIL timeout` over the next five whole tests, and by the S2 merge time. Whether another hosted suite is near its limit was not checked; `python-core`, `python-product` and `web-unit` at 600 seconds were not in the failing run.
+- **CARRIED — PO-S2-P69-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D4.rv1.
 - PO-S2-P69-02 — OPEN (2026-11-23, review S2-P69.rv1, non-blocking code practice): `scripts/tests/test_runner_failures.py` has two timeout-recording `fake_launch` test doubles of five lines each; extract one shared double in a later scripts change. No coverage is affected.
 
 - **OI-227 occurrences of 2026-11-23 (append-only).** Train S2-20 round 3 and round 4 guard pre-checks (`./eii test --suite python-guards`, seeds 3830852635 and 2961741039): `test_interrupt_kills_the_process_group` failed each time with "counts unavailable in 30.0 s" and no `FAIL interrupted`. Both were started with `&` from a non-interactive shell, so the pytest process inherited SIGINT as ignored and the runner's own interrupt never arrived (mechanism found and reproduced under `trap '' INT` by the S2-P70 review; the lead confirmed the launch mode). The round 4 whole test, started after a SIGINT reset, passed the same test. A second mechanism, a child that writes its pid file after the watcher's former 20 s window, is fixed by S2-P70 round 1. S2-P70 round 2 makes the test install the default handler itself. TYPE stays OPEN until a whole test runs on the S2-P70 head.
 - **PO-S2-P67-01 correction (append-only).** The lead's fresh-seed whole `./eii test` on the joined head is recorded in train S2-20 round 4's records; the custodian parts' limits are now those of decision 0101 (1,800 s local, 2,400 s on a hosted runner) under the unchanged 720-second watch. Hosted headroom stays open until the hosted run of pull request 127 is read.
+- **CARRIED — PO-S2-P67-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D4.rv1.
 
 ## Decision 0098 — pending carries and unresolved path cases (2026-11-23)
 
@@ -6943,6 +6988,7 @@ introduced.
 - NEEDED BY: The final S2 gate-record reconciliation after L6, before a closure claim for this delta. PO-S2-REC1-3 remains separately open for S2-T50 after L7.
 - SOURCE CLARIFICATION (2026-11-23, S2-R8D round 3, CF1 P-1): the lead's working paper of 2026-11-23, `.overnight/IN/S2-R6DISP.r1.return.md`, table row labelled PO-S2-REC1-3, gives 10,558 registry rows against 10,621 index rows and a 63 older-row difference. These are the working paper's figures, not observations or independently verified counts from this worker. They define the attributed delta to reconcile under PO-S2-R8D-01; the actual L6 evidence and different-maker review above remain owed.
 - RECORDS MAP (2026-12-06, round 3): REMAINING (12); see docs/gate/S2-T10-RECON-2026-12-04.md **Clause map of PO-S2-R8D-01 and delta check of the review-item labels (appended 2026-12-06, round 3)**, Table A. The tracked attribution constraint is MET only; the original lead still owes the delta-bound run metadata, identities/source chains, verified counts, older-row membership and retained refusal verification; the second lead binds the supplied evidence and its explanation or resolution on records and obtains different-maker review; the original gate lead appends the dated disposition and pointer to the final S2 gate record. No closure is claimed.
+- **CARRIED — PO-S2-R8D-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E4.rv1.
 
 ## PROPOSED OPEN ITEMS — S2-R8D round 3 — 2026-11-23
 
@@ -6978,15 +7024,20 @@ introduced.
 
 - PO-S2-P71-02 — OPEN, advanced (verdict PO-d). The expected real-run refusals are not only coincidental: verdict finding F1 (an eight- or eleven-digit run inside a hexadecimal row key, `identifier_digit_run`; the lead's probe counts 106 of 1,463 numberless rows) and finding F2 (a short registration or licence equal to a date, zone, coordinate or receipt-time token, `registration_egress`). F1 is removed by decision 0104 item 1 (letter-spelled identity, rule-9 guard unchanged). F2 waits for the owner's choice on decision 0104 item 2; until then the real commerce build is expected to refuse `registration_egress`.
 - PO-S2-P71-03 — OPEN, lead (verdict PO-a). Before acceptance, run a counts-only real `build` (not `parse`) for both release kinds from the lead's shell and report refusals by reason and channel (card strings, typed values, manifest, storage counts). No worker reads the real files.
+- **CARRIED — PO-S2-P71-03, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 - PO-S2-P71-04 — OPEN, lead (verdict PO-b). Count in the lead's shell whether published row keys stay stable across monthly captures. If they do not, a numberless company would appear to close and reopen in `pub_register_snapshot`, which DAT-164 forbids as an invented opening or closure. Decision 0104 item 1 keeps the identity exactly as stable as the published key; it neither adds nor removes stability.
+- **CLOSED — PO-S2-P71-04, 2026-12-12 (S2-T10 box 4, REV-41).** P **Entry E25**, confirmed by Moonshot and OpenAI, establishes one kept month and `snapshot_not_kept` until two exist; no opening or closure is computed. D0131 item 3 assigns monthly collection and dated openings/closures to S7-T10. This closes the present bounded disposition, not cross-month key stability, which remains unmeasured. Anchors: O **S2-P71 round 3**, PO-b; D0104 item 1 preserves, rather than proves, source-key stability; P **Entry E25**; accepted D0131 item 3. Route read: S2-EVT10E5.rv1.
 - PO-S2-P71-05 — OPEN, lead ruling needed (verdict PO-c). A number duplicated in one capture but unique in another refuses the whole build (`registration_egress` in the key column). This fails safe; the real-file handling needs a ruling.
+- **CLOSED — PO-S2-P71-05, 2026-12-12 (S2-T10 box 4, REV-41).** Accepted D0119 item 3 and D0123 item 3 retain `registration_egress` when a withheld duplicate appears in a key slot. D0123 **The owner’s words** directs any further register refusal to the owner with counts only, without workaround. This closes the handling policy, not an unreported live collision. Anchors: O **S2-P71 round 3**, PO-c; D0119 **Decision**, item 3; D0123 **Proposed decision**, item 3, **Status**, and **The owner’s words**. The later accepted records supply the fail-closed handling and escalation disposition. Route read: S2-EVT10E5.rv1.
 - PO-S2-P71-06 — OPEN, lead. Decision 0104 item 1 changes the released `ROW-` identity spelling while the projection version stays `v2`, as the brief rules nothing else. If any `v2` bundle with a digit-bearing `ROW-` identity was already staged or pinned, it must be rebuilt and pinned again; if the lead wants the bundle reader to tell the two spellings apart, that needs a version change and its own ruling.
+- **CARRIED — PO-S2-P71-06, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 - PO-S2-P71-07 — ANSWERED by the owner's "a2 yes" (relayed by the advisor on 2026-11-23, about 16:45) and built in S2-P71 Part 2 round 5 as decision 0105 item 5 (proposed): the manifest's receipt times, terms date and periods and the absence and storage-added row counts are listed typed fields under the owner's three conditions; a short or year-shaped token there is admitted, a value failing its format refuses `typed_field_format`, and a number of three or more digits equal to a key still refuses. Every other manifest field and the report keep the full scan; the short-token channels that remain are PO-S2-P71-09. Real-file probe and different-maker review stay pending. Earlier record: OPEN, owner; unchanged by S2-P71 Part 2 round 4. The manifest and the report keep the full scan under decision 0105 item 3, receipt times included, so a short key or licence equal to a token of a receipt time, the period or a count still refuses and a real build can still stop there. The lead now puts that question to the owner; nothing is built for it.
 - PO-S2-P71-08 — CLOSED by S2-P71 Part 2 round 5 (brief item B; decision 0105 item 4, proposed). Every number of every release table now meets every registration, licence and withheld number by the existing token match: a registration `125` refuses against the capital `125`, the longitude `1.125`, the latitude `2.125` or the employee count `125`. Listed number columns (`lon`, `lat`, `capital_qar`, `employee_count`) keep the short and year-shaped admission; `registered_cell` stays unlisted, as a cell key (18 or 19 digits) can never equal a registration (at most six). Two existing tests that admitted such collisions changed (PO-S2-P71-10). Real-file probe and different-maker review stay pending. Earlier record: OPEN, lead and owner (S2-P71 Part 2 round 4). Owner condition 1 says a number of three or more digits equal to a registration or licence "stays refused in every column". Typed numbers (`lon`, `lat`, `capital_qar`, `registered_cell`) have been scanned, since DAT-11 and L-1288, only against licence and withheld numbers, never against released registrations: a registration `125` with the latitude `2.125` or the capital `125` was admitted before this change and still is. Decision 0105 does not change that scanner (the brief forbids it). Whether condition 1 asks for it is for the lead to put to the owner; closing it may make real coordinates and capitals collide with registrations.
 - PO-S2-P71-09 — CLOSED for three of its channels by the owner's "a3" (relayed by the advisor on 2026-11-23, about 18:10), built in S2-P71 Part 2 round 7 as decision 0105 item 7 (proposed): the manifest's `version` and the receipt's `version` are typed fields that admit only their one fixed texts `v2` and `register_input_v1`, and the `period` columns of `pub_register_snapshot` and `register_company_list` are typed fields that admit only a real `YYYY-MM` month; a short key `2`, `1` or a month token such as `11` no longer refuses there, and a number of three or more digits equal to a key still does. What remains moves to PO-S2-P71-12: the build report's own `version` `v2` (not named by a3), a short number in the lead's receipt text (reworded, never listed, per a3), and a receipt file's `bytes`. Real-file probe and different-maker review stay pending. Earlier record: OPEN, lead and owner (S2-P71 Part 2 round 5). After decision 0105 items 4 and 5, a short key still refuses where it equals a token of an unlisted field, as the owner's condition 2 requires: the manifest and report `version` `v2` (token `2`), the receipt `version` `register_input_v1` (token `1`), a short number in the lead's receipt text (publisher, dataset, licence, terms or basis note), a receipt file's `bytes`, and the `period` column of `pub_register_snapshot` and `register_company_list` (a table column, not the manifest's period, so a short key equal to the snapshot month refuses once snapshots are kept). A real build may stop at any of these; the lead's counts-only probe should report them by channel. Listing any of them needs a further decision record; nothing is built for it.
 - PO-S2-P71-10 — ANSWERED by lead ruling L-1605 (S2-P71 Part 2 round 6 brief): the four existing test changes below are accepted. Earlier record: OPEN, lead ruling (S2-P71 Part 2 round 5). Owner condition 3 keeps existing tests unchanged, but items A and B reverse what four existing tests asserted, so their colliding values changed and nothing else: `test_registers.py::test_numeric_public_values_are_not_identifier_strings` and `::test_release_value_nested_typed_public_values_pass` (S2-T49, L-1288: a registration token inside a number passed; the values `2.65432`, `54321` and `65432` became `2.65431`, `54320` and `65431`, and the old collisions now refuse in `test_registers_typed_scan.py`), and S2-P71's own `test_registers_restoration.py::test_register_storage_manifest_count_keeps_egress_scan` and the `storage_count` case of `test_registers_round2.py::test_register_duplicate_registration_cross_capture_leak_refuses` (a one-digit key equal to a storage count refused; both now refuse a three-digit key `125` equal to a count of 125 cards, still `registration_egress`). No assertion was weakened, no attack size or tolerance changed; the lead rules whether these forced changes stand.
 - PO-S2-P71-11 — OPEN, lead ruling (S2-P71 Part 2 round 6). The round-6 brief asks every one of the 23 typed fields to refuse `typed_field_format` for an empty, wrapped or nested list or tuple, a mapping, `True` and a float of an integer. The eight manifest fields now do. The fifteen release columns already refuse every such value before any scan, but with the reasons decision 0105 item 1 writes for a value of another type (`release_type`, and `release_count` for `employee_count`), and two existing tests assert `release_type` for `True` in `capital_qar` and `lat` (`test_registers.py`, owner condition 3: existing tests unchanged). Round 6 kept those reasons and its generated test asserts each column's written reason; renaming them to `typed_field_format` would change two existing tests and the decision's written formats. The lead rules whether the written reasons stand.
 - PO-S2-P71-12 — report.version CLOSED by S2-P71 Part 2 round 9, decision 0105 item 8 (proposed): the advisor's note of 2026-11-23 18:32, item 1, under the owner's delegation of fixed-text register fields of 18:08 (L-1608), lists `report.version` as the fixed text `v2`; any other value refuses `typed_field_format`, the rest of the report keeps the full scan, and `test_register_a3_key_two_meets_only_the_report_version` now shows a build with the key `2` passing end to end (with the field unlisted it refuses `registration_egress`). Still OPEN, lead: the receipt text gets no number (the lead rewords it; never listed), and a receipt file's `bytes` stays a condition-1 refusal, which the lead probes; a real collision there (a count of three or more digits equal to a registration) goes to the owner with its counts and the rule is not changed (advisor, limit 3). Different-maker privacy review of the item-8 line stays pending. Earlier record: OPEN, owner (S2-P71 Part 2 round 7). The owner's "a3" names the manifest's `version` (`v2`), but the build report also holds its own `version` `v2` (`build.py`, the report's `version` field), and decision 0105 item 3 keeps the whole report fully scanned. So a short registration or licence `2`, which the lead's counts-only probe found on the real file, still stops the build at the report: `test_register_a3_key_two_meets_only_the_report_version` shows the build refusing `registration_egress` with the key `2`, and passing with only the report's scan removed. Listing `report.version` with the fixed text `v2` would be a further field; the advisor's note bars adding one without the owner, so nothing is built for it. Also still fully scanned, and able to stop a build on a short key: a short number in the lead's receipt text (publisher, dataset, licence, terms or basis note; a3 says to reword it, never to list it) and a receipt file's `bytes` (a byte count, usually three or more digits, so a collision there is a condition-1 refusal in any case). The lead puts the report's `version` to the owner.
+- **CLOSED — PO-S2-P71-12, 2026-12-12 (S2-T10 box 4, REV-41).** Accepted D0124 **Closed fields and authority** and **Exact checks and scan order** supersede the earlier receipt-label/byte-count treatment. Source-specific approved wording and independently recomputed file lengths now receive exact checks; unlisted fields retain full scans. P **S2-REGM1 approval** records rv3 APPROVED with plants; **Train S2-43 identity, correction** carries the implementation unchanged. Anchors: O **S2-P71 Part 2 round 9**; D0124 amendments and items 1–5; P **S2-REGM1 b3 — exact fixed metadata checks**, **S2-REGM1 approval**. Checked `contracts.APPROVED_RECEIPT_WORDING`, `FIXED_METADATA`, `validate._metadata_count`, `_metadata_verdict`, and build input binding. This settles the policy obligation, without claiming a new real-file probe. Route read: S2-EVT10E5.rv1.
 
 ## OI-402 — S2-P79 bootstrap cache path alias scope and an uncaught ValueError on resume
 
@@ -7114,6 +7165,7 @@ introduced.
 - EVIDENCE (code only): `custodian/src/eii_custodian/publicdata/fc_register/acquire.py`, `obstacle`, lowercases the complete response bytes and searches them for `sign in`, `sign-in`, `robot check` and `paywall`, including script bodies and attributes. `page_acquire.fetch` / `_read` dispatches every non-citation review kind to that function before parsing, including the `embedded_json` event sources identified in `validate_entry`. `test_non_citation_obstacle_still_raw_scans` pins an otherwise-valid invented embedded response with only a hidden marker added: `refusal_body` maps to `unavailable`. This establishes the same false-positive risk on a fetched path, not an observed failure on a real source.
 - NEEDED: lead assessment and a separate task if the non-citation policy should change; preserve its existing scan until then.
 - NEEDED BY: lead triage; no citation acceptance box is changed.
+- **CARRIED — PO-S2-P82-1, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## PO-S2-P82-rv1-a — Displayed attributes outside the citation word scan
 
@@ -7124,6 +7176,7 @@ introduced.
 - EVIDENCE (code only): `_citation_obstacle` reads joined `Node.text`, which traverses child text but never attribute values. Title element text is scanned after fix round 1; attribute values remain outside the word scan. The separate password-input rule still reads its existing `type` attribute. No observed real-source attribute-only wall case is claimed.
 - NEEDED: the lead decides whether a closed set of displayed attributes should enter the citation word scan in a separate task.
 - NEEDED BY: lead triage; records only, no rejection or gate approval.
+- **CARRIED — PO-S2-P82-rv1-a, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## PO-S2-P82-rv1-c — Import-boundary check depends on concurrent tree writers
 
@@ -7134,6 +7187,7 @@ introduced.
 - EVIDENCE: the original S2-P82 PROGRESS block and workspace alert preserve exit 1 with 21 additional bytecode entries while pytest collected tests concurrently, followed by a serial pass. The fingerprint includes directories and regular bytecode files. Fix-round verification ran the unchanged suite alone after pytest finished: exit 0, 37 tests. This supports the scheduling diagnosis; a green rerun does not close the original failure.
 - NEEDED: the lead decides the run-order treatment under AGENTS.md rule 39; keep boundary checks separate from concurrent package-tree writers. No guard or assertion is relaxed.
 - NEEDED BY: lead verification scheduling; remains open for triage.
+- **CARRIED — PO-S2-P82-rv1-c, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D5.rv1.
 
 
 ## PROPOSED PO-S2-P84-01 — Confirm required stream byte ceilings
@@ -7151,6 +7205,7 @@ run remain pending.
   `test_reviewed_ceilings_are_pinned`; the null hold now applies only to a
   future key without a confirmed ceiling. The item stays open for the
   different-maker acceptance and the lead's whole-suite run.
+- **CLOSED — PO-S2-P84-01, 2026-12-12 (S2-T10 box 4, REV-41).** Closure binding the reviewed ceilings, repair approval and existing successful whole test. Anchors: P **S2-P84 reviews**: S2-P84.rv2, Cognition, APPROVED `902b8b6950`; **Train S2-31 wt1 and the S2-P84 fx2 repair**: S2-P84fx2.rv2, xAI, APPROVED; **S2-31 merge record**: merged `743433ae55`, S2-31.cf2 APPROVED and S2-31.wt2 exit 0. These answer O’s substantive NEEDED conditions. Route read: S2-EVT10D5.rv1.
 
 ## OI-412 — Review one-language district matches and unmapped property names
 
@@ -7174,6 +7229,7 @@ run remain pending.
 - CONCERNS: `basis` of the property district crosswalk rows is enforced on the committed file's contents but is not checked against a closed set when the file is loaded, so a later regeneration with a wrong basis value would not be refused.
 - NEEDED: a closed-set check on `basis` at load, with a planted violation, when the file is next regenerated.
 - NEEDED BY: the next regeneration of the district crosswalk.
+- **CARRIED — PO-S2-32-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## OI-413 — Share-field meaning remains unconfirmed
 
@@ -7194,6 +7250,7 @@ run remain pending.
 - CONCERNS: `scripts/review_place_keys.py` imports the underscore-private `_column_names` from `eii_custodian.publicdata.places.read`. This is reuse, not a copied block.
 - NEEDED: promote it to a public name in `read.py` when that module is next changed.
 - NEEDED BY: the next change of `places/read.py`.
+- **CARRIED — PO-S2-33-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D5.rv1.
 
 ## PO-S2-33-02 — Rule 44 wording of the place-key helper changed at task level
 
@@ -7203,6 +7260,7 @@ run remain pending.
 - CONCERNS: the rule 44 description of `scripts/review_place_keys.py` was changed by the task without a decision record.
 - NEEDED: the lead confirms that the change only describes the helper's existing lead-shell behaviour and needs no decision record, or writes one.
 - NEEDED BY: the S2 gate record.
+- **CARRIED — PO-S2-33-02, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## PO-S2-33-03 — Landmark category tokens need a cited taxonomy
 
@@ -7212,6 +7270,7 @@ run remain pending.
 - CONCERNS: `LANDMARK_CATEGORIES` tokens come from the lead's diagnosis and are not yet checked against the source's published category taxonomy. A missing real token fails closed.
 - NEEDED: check the tokens against the published taxonomy, with its citation.
 - NEEDED BY: the S2 gate record.
+- **CARRIED — PO-S2-33-03, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## PO-S2-P93-01 — The product suite's measured time is not reproduced
 
@@ -7260,6 +7319,7 @@ run remain pending.
 - DISPOSITION: the rows are counted as `no_cell`, not silently dropped; they create no table row, eligible row, duplicate link, name-check entry, unmapped-place count or closed-not-shown count.
 - NEEDED: the grid's coastal coverage is a question for the frame owner; no nearest cell is assigned. The lead's cache replay and different-maker review remain pending.
 - NAMING: the supplied task identifier also appears on an unrelated country-crosswalk approval in the earlier train ledger; this entry names Foursquare and L-1881 to distinguish the work without rewriting that evidence.
+- **CARRIED — PO-S2-P97-NO-CELL, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## Proposed open items — S2-ADDF b1
 
@@ -7285,6 +7345,7 @@ S2-ADDF deterministic test-API correction: the added Parquet verification used
 an unavailable relation method. Its assertion-preserving correction to the
 existing `fetchall()` pattern is recorded in PROGRESS.md; it is not a random
 failure and creates no permission to refresh expected output or a baseline.
+- **CARRIED — ADDF real replay/review/dispositions and README wording, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 ## S2-D113 fx1 — carries of decision 0113 (2026-11-25)
 
@@ -7362,12 +7423,14 @@ This append-only section answers pre-review round 4 finding F1 (C-P5, TST-168). 
 - PO-S2-REGC1-01: The owner chose option C1 on 2026-11-25 (decision 0123,
   **The owner's words**). Decision 0123 stays Proposed until another maker's
   review and its acceptance; no task acceptance box or gate is ticked here.
+- **CLOSED — PO-S2-REGC1-01, 2026-12-12 (S2-T10 box 4, REV-41).** Closure binding accepted D0123 to the existing C1 implementation approval. Anchors: D0123 **Status** and **What would change this decision**; P **S2-REGM1 approval** records OpenAI’s C1 implementation, S2-REGC1.rv1 APPROVED by MiniMax on `50fab50c88`, and unchanged re-cut `659e4213`; P **Train S2-43 identity, correction** carries that approved change. The own-company licence-map implementation is present on this checkout. Route read: S2-EVT10D5.rv1.
 - PO-S2-REGC1-02: Another maker must independently review the C1 candidate and
   the lead must perform any real-input counts/replay in its own authorized
   shell. This worker used invented fixtures only. The builder now retains full
   historical cards transiently until all capture licence maps are known; the
   real run must assess this additional memory use. Metadata's full-key
   refusals remain unchanged and are not claimed resolved by C1.
+- **CARRIED — PO-S2-REGC1-02, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D5.rv1.
 - PO-S2-REGC1-03: Exact workspace-only read compliance failed at startup: five
   installed skill instruction files were read alongside the brief before its
   explicit no-outside-path rule was known. No outside file was edited. See
@@ -7443,6 +7506,7 @@ independent maker review and every other gate remain required.
   whole command on the base and final patch with enough runtime, record both
   full counts/exits, then obtain the different-maker review. No further owner
   change to count/label policy is requested and no gate is waived.
+- **CARRIED — PO-S2-REGM1-04, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 ## Proposed open items — S2-REGM1 b4
 
@@ -7453,6 +7517,7 @@ independent maker review and every other gate remain required.
   Lead: verify the patch in a clean checkout and record the unchanged checker
   result. No exclusion or baseline change is proposed. Different-maker review
   remains pending before admission; no S2-T49 box is ticked.
+- **CARRIED — PO-S2-REGM1-b4-01, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E5.rv1.
 
 
 ## S2-R1PORT.b2 follow-up classification — 2026-11-26
@@ -7464,18 +7529,24 @@ Five classifications stay `unsure`: `16d3af9f` (missing per-batch ownership opti
 - **IMPLEMENTED, REVIEW PENDING — S2-CSVCMT.b1 random failure from S2-ABSCAV.b1, 2026-11-26.** The old shared CSV reader removed a physical continuation beginning with `#` inside a quoted use-key value, so the discovered `"\n#"` input raised `use_map_field_empty` instead of `use_map_use_key`. Quote-parity filtering now skips comments only at record boundaries; the property retains its original strategy and exact reason assertion and pins that input with `@example`. Both modes match the old reader on every committed CSV; EOF behavior and strict reasons remain unchanged. Reverting only the fix with corrected tests exits 1 (6 failed / 68 passed); restored focused tests pass (74), and the required broad selection passes (1683 passed / 15160 deselected, seed 6227, exit 0). Header, width and syntax guard deletions each fail their exact-reason case. This implementation and planted proof address the parser cause; the lead's different-maker review remains pending. See PROGRESS.md, S2-CSVCMT.b1; no green rerun alone is used as closure.
 
 - **IMPLEMENTED, REVIEW AND LIVE REPLAY PENDING — S2-DRAWMEM.b1a, 2026-11-27 (L-2284).** The brief reports the draw stall at the 32 GiB ceiling after final audit, with a roughly 4.35 GB phase requiring about 19.2 GiB RSS for one parse; repeated whole-phase parsing added that cost to the already-held build state. Same-run rows now pass an incremental exact-envelope hash proof against the original written file, with bound_files retained, zero held-phase parses and one parse per file-only phase. Invented tests and byte comparisons pass; the lead's real-assembly memory replay and different-maker review remain open. See PROGRESS.md, **S2-DRAWMEM.b1a — bounded assembly draw**.
+- **CARRIED — DRAWMEM review/replay, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 - **S2-DRAWMEM.fx1 follow-up, 2026-11-27:** rv1 F1/F2 reproduced and fixed with exact lineage-signature refusals, weak-reference release probes and run-exit held-metadata cleanup; required invented suite 424 passed and required static checks exit 0. Guard plants and return evidence: PROGRESS.md, **S2-DRAWMEM.fx1 — lineage revalidation and reference lifetimes**. Different-maker review and the lead's real-assembly replay remain pending; no 32 GiB fit is claimed.
 
 - **S2-PLACESMEM.b1b, 2026-11-28 — DONE:** single-pass bounded retention implemented; final fixture parity, memory, plants and gates recorded in PROGRESS.md, **S2-PLACESMEM.b1 — places and buildings readers bounded, red first**. Both untraced candidate medians lower: True. Different-maker review, the lead’s real-data comparison and one full audit on current main remain open; no real-budget fit claimed.
+- **CARRIED — PLACESMEM review/parity/LC3 scope, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - **S2-PLACESMEM.b1f4 correction, 2026-11-28 (L-2538):** rv3 and rv3b rejected `0cd0570fd702076b3f52d69be3aad0baf3fd14f3`; this consolidated round supplies D1–D7, with D2 closing caller-parity vacuity by binding the point seams. Per L-2534 item 4 and L-2538 items 7–9, LC3 remains evidence for `integrate._cache_points` only on 0cd0570f; the lead owns its row, checksum-packet correction and applicability decision, and different-maker re-review remains pending. The initial q4 false green and verbose d interruption are retained in b1f4 evidence/ALERT.md; the cache mechanism was reproduced, isolated-prefix q4 and concise d proved red/cmp 0/green, and attribution of the original cache observation remains inferred.
 - **S2-FRAMEMEM.b3a — compact grid rows and bounded record writing, red first in order:** compact population rows, byte-compatible bounded writer and frame/record handoff implemented, but BLOCKED on missing saved-file cmp evidence and late base guard-site inventory. Candidate tests and focused suite pass; full suite interrupted, final static checks not run. Different-maker review, the lead's real-data matched-scale comparison and one full audit on current main remain open; no fit to the real budget is claimed. Evidence: PROGRESS.md, **S2-FRAMEMEM.b3a — compact grid rows and bounded record writing, red first in order**.
+- **CARRIED — FRAMEMEM review/matched-scale/full audit, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 - S2-CITERD.b1 (2026-11-27), S2-T08 source completeness: expected closures at the next full audit are group B's 12 reference rows (`ref_expansion_method`, `ref_friday_closure`, `ref_gov_hours`, `ref_min_wage`, `ref_ramadan_private_hours`, `ref_ramadan_public_hours`, `ref_ramadan_transit_hours`, `ref_summer_work`, `ref_traffic_index`, `ref_transit_hours`, `ref_truck_hours`, `ref_wps_report`); no real-cache closure is claimed by the invented consumer tests. `gis_locator` remains refused on `licence_id` by unchanged completeness validation; the dated citation-archive obligation remains with S2-T27, decision 0064 item 24. Independent different-maker review and the full audit remain due.
+- **CARRIED — CITERD reference12/GIS-locator live proof, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 - S2-OUTFIX.b1 / S2-T08: D1 empty-additions attribution repaired locally, pending different-maker review and the real full audit. Of the admitted 87 output-table rows, B 7 and C 2 remain outside scope; D2 2 is BLOCKED because `places.integrate._place_from_registry` excludes the root listing key from row inputs. Both places declarations and the verification producer remain unchanged; the lead must reconcile the root listing versus component lineage before declaring both edges. The separate 65 receipt rows are untouched.
+- **CARRIED — OUTFIX D1/B/C and D2 lineage, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - S2-OUTFIX2.b1 / S2-T08 update to the preceding D2 item (2026-11-27): the root listing's release-membership/size/ETag evidence and the component's row-input role are reconciled for both places tables. Both declarations now include `pub_place_verification`; the producer and exact-set check are unchanged. Invented consumer evidence is red before the change and green after; a third undeclared table still fails. Local D2 repair is ready for different-maker review; live audit closure remains pending. Next resume must refetch `places_ovt` and `places_ovt/part-00014`; unrelated entries retain their fingerprints. See PROGRESS.md, **S2-OUTFIX2.b1 — places verification declarations (2026-11-27)**. Earlier evidence is retained; B/C, D1 and the separate receipt findings are not reclassified.
   Correction — S2-OUTFIX.r1 (L-2660 item 3): refetching identical bytes cannot refresh these receipts; the registry_tables_reissue.py reissue closes the two release_tables rows after approval and installation at the pins chain of L-2660 item 6; owner lead.
+- **CARRIED — R1PORT10 retained port questions, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 ## Proposed open item — S2-REGSHORT.b2
 
@@ -7502,6 +7573,7 @@ code gave exit 0 (`register_inputs_validated`). Owner acceptance of decision
 
 - accepted by the owner 2026-11-27 with three conditions (d3, L-2357); open until the follow-up build meets conditions 1 and 2
 - **OPEN — S2-DRAWCLS.b1; owner: the lead.** Resolve the static guard's contract source: document 03 **7.3 Columns**, `pub_investqa_record`, does not declare `heading`, whereas `investment_agency._block_row` emits it; the register tax field is declared only in **Register file projections (S2-T49)**. Authorize that supplemental contract and reconcile the agency release columns before this task resumes. Separately, `assembly_draw_field_unknown` names no table or field, so the brief reports a real-cache failure required a lead-shell scan. Adding names to that refusal reason is not built here. See PROGRESS.md, **S2-DRAWCLS.b1 — blocked on the static-check source contract**.
+- **CARRIED — DRAWCLS contract/classification and fieldless diagnostic, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D7.rv1.
 
 - **OPEN — S2-DRAWCLS.b2; owner: the lead.** L-2306 item 2 resolves the register annex and keeps agency cache `heading` outside the release-column check. A further source gap blocks Work item 1: document 03 **7.3 Columns** has no complete column rows for the fifteen native BACI, Gravity, Atlas and benchmark tables emitted through `assembly_native.read_native` into `reviewed_selections`. Authorize their committed Python row contracts as supplemental column sources or provide the missing document rows. The names-only inventory is in the task return. The existing `assembly_draw_field_unknown` still names no table or field; adding names is outside this task. See PROGRESS.md, **S2-DRAWCLS.b2 — native column-contract gap**.
 
@@ -7510,6 +7582,7 @@ S2-DRAWCLS.b3 — OPEN; owner: the lead. Document 03 **7.3 Columns**, ten-family
 - **S2-DRAWCLS.b4 — field_value ambiguity CLOSED by L-2309; implementation ready for review; owner: the lead.** The b3 question is resolved by the producing registry entry’s per-cell declared kind, with exact `number` comparison, integer administrative exceptions and closed mismatch/lineage refusals. L-2306 and L-2308 resolve the earlier contract-source questions. The separate `heading` projection defect remains assigned to S2-AGENCYPROJ and its numeric value still refuses. The field-less `assembly_draw_field_unknown` diagnostic remains OPEN under b1 Work item 5; no names were added. See PROGRESS.md, **S2-DRAWCLS.b4 — declared-kind family dispatch**.
 
 - **S2-DRAWCLS.fx1 — records correction; owner: the lead.** The earlier S2-DRAWCLS.b3 entry lacks its `- ` bullet; this append records that formatting defect without rewriting the historical entry. L-2312 fixes the family kind/receipt lineage and extends the administrative exception to number cells. Different-maker review of fx1 remains with the lead; the field-less diagnostic and separate agency projection issue remain as recorded under b4.
+- **CARRIED — TRADECREDIT conditional plants/producer, 2026-12-12.** Decision 0175 item 4 carries this item to the background before S7-T12 starts (decision 0146 item 2, third bullet; decision 0134 item 4 already places the trade producer there). Route read: S2-EVT10E7.rv1.
 
 ## S2-AGENCYPROJ.b1c — OI-178 first-use blocker addendum
 
@@ -7531,7 +7604,9 @@ S2-DRAWCLS.b3 — OPEN; owner: the lead. Document 03 **7.3 Columns**, ten-family
 - L-2319 resolves this job's earlier sequence/DRAWCLS blocker on stacked head `7eee9c6b97285215ec2c0e5b1dd71091925a69ed`: actual projected rows with non-null source ordinals pass `test_agency_projected_rows_reach_draw`, exit 0. No DRAWCLS file changed. L-2317 keeps the earlier FDI projection blockers outside this agency-only job; their contract question is not closed.
 - OPEN, owners S2-T08 and S2-T12: a reviewed classification of agency incentive parameters into the parameter kinds of document 07; until it exists, no incentive_parameter row is released. The cache and page quotation keep the source data; each omitted block has parameter_kind/unclassified evidence.
 - OPEN, owners S2-T08 and S2-T12: the reviewed agency activity crosswalk keyed by release record_key. Production SourceSpec.activity_keys stays empty; invented spec mapping and unmapped/null cases pass. The FDI identifier crosswalk is separate and unchanged.
+- **CARRIED — AGENCYPROJ activity crosswalk, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - OPEN, owners S2-T08 and S2-T12: confirm whether document 03 section 7.3 title_ar nullability ("null when the page has no Arabic version") also covers differing English/Arabic block structures. Such records currently retain the English title, null title_ar and title_ar/pair_unmatched report lines under L-2315 item 5.
+- **CARRIED — AGENCYPROJ `title_ar` nullability, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - OPEN, owner S2-T12: fdi_projects emits fifteen columns its section 7.3 row does not name: caveat_keys, provenance, publisher, page_url, licence_id, licence_basis, decision_record, terms_sha256, terms_url, retrieved_utc, page_sha256, method, method_version, mapping_coverage and crosswalk_sha256. Close with a contract revision or a reviewed projection that keeps the caveat and coverage reachable. No FDI column or oracle is trimmed here.
 - OI-178 first-use evidence remains OPEN for the release-owning task: this job proves the agency projection/loader and lineage with invented fixtures, not a complete first-use release/archive or real source build. The original decision/document amendment is not reopened, and no task acceptance box is ticked. Different-maker review remains pending.
 - The deterministic structure-pair guard plant initially survived because the test removed the sole matching step on an incentive page; the corrected test removes one of several setup-page steps. The same guard deletion now fails and the restored case passes. This is a documented coverage correction, not a random failure or a green-retry closure; evidence is in PROGRESS.md, S2-AGENCYPROJ.b1e.
@@ -7546,8 +7621,11 @@ their refusal is superseded for the real map. The guards stay proven on invented
 registries and maps only. Still open: the full `custodian/tests` run of this
 change did not finish inside the builder's time limit and must be completed and
 recorded by the lead, and a different maker must review the split.
+- **CARRIED — FDICONTRACT fifteen-column contract, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **CARRIED — GLFILL full-suite/split review, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 OPEN — S2-T19, owner lead, L-2326 item 2: decide whether a receipt may be amended for equal bytes when a later registry fill changes a recorded field. Interim check: the lead's newest-receipt-versus-registry preflight replay before each audit; no amendment built by S2-RCPTDRIFT.b1a.
+- **CARRIED — RCPTDRIFT equal-bytes receipt-amendment policy, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 OPEN — S2-T19 / S2-RCPTDRIFT.b1a BLOCKED: the required tender licence fill conflicts with the unchanged S2-T13 confirmation's empty licence id; exact registry binding refuses pending selection. Authorize the confirmation update through its review process before resuming. The requested test run exits 1: test_build_own_run pending completeness and corrupt-receipt handoff setup, plus test_registry_terms_record's pinned empty GIS licence. The handoff-setup failure's complete cause remains unverified; no rerun closes it. The GIS terms expected value also needs an explicitly scoped exact declaration update. No binding guard, historical digest, confirmation or these failure assertions was changed to pass the run; required plants and other-maker reviews remain pending.
 
@@ -7568,10 +7646,12 @@ b1g: the guard test pins the GIS licence marker as the literal not_stated (L-235
 OPEN — S2-RCPTDRIFT.b1g / S2-T19: BLOCKED under L-1705. G1 deletes only the receipt licence comparison row but the substitution remains refused by the independent validate_lineage licence check; targeted pytest exit 0, 1 passed, restore cmp 0. Required red proof cannot be met as written. Smallest unblock: authorize accepting the redundant-guard survival or specify a revised isolated proof; no guard weakened. G2/G3, consumer sweep and remaining checks not run after stop.
 
 OPEN — S2-T19 / S2-46.fx1, L-2360 item 1 and decision 0032 item 2: forced test-oracle correction distinguishes absent receipt from licence_id disagreement with literal exact reasons; withholding assertions unchanged. Base red/green and isolated P1/P2 proofs recorded in PROGRESS.md and assigned return; production unchanged. Lead to obtain different-maker confirmation of this forced train diff and run the fresh exact-merge whole test required by L-2360 item 5.
+- **CARRIED — S2-46fx1 forced-oracle difference confirmation, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 Append-only correction to the OPEN S2-RCPTDRIFT.b1g / S2-T19 BLOCKED line above: the lead's model-free check lc7b on `d922dea4` showed that the substitution case of `test_restricted_gis_verified_bytes_and_truthful_lineage` is refused by three redundant guards (the snapshot receipt-hash check, the `_receipt` licence row and the `validate_lineage` licence check); no one of them alone turns it red, and all three off does. The two-guard plant the brief prescribed was the lead's error (lead ruling L-2361). The b1g test fix stands, approved by a different maker at `d922dea4`; that BLOCKED line is answered.
 
 OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each licence guard alone has no test that reaches it on the restricted-GIS substitution path, because the receipt-hash check refuses the case first. Close: an invented case that passes the receipt-hash check and still carries a drifted licence, refused by the `_receipt` licence row alone and by the `validate_lineage` licence check alone, each removed alone turning it red. Predates b1g; not built in train S2-46.
+- **CARRIED — T19 individual-licence guard coverage, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 ## S2-AGENCYPARAM.b1 — L-2325 classification
 
@@ -7584,7 +7664,9 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 - CORRECTION, S2-AGENCYPARAM.b1a: the b1a evidence is in `.overnight/OUT/S2-AGENCYPARAM.b1a.RETURN.md`; this appends to, and does not replace, the earlier evidence line.
 
 - CORRECTION / OPEN, owners S2-T08 and S2-T12: L-2346 reopens the b1b CLOSED closed-vocabulary-boundary entry under L-2343. S2-AGENCYPARAM.b1c fixes the inflected forms and conjunction negation; this entry stays OPEN until both independent review passes on this round close it. Evidence: `.overnight/OUT/S2-AGENCYPARAM.b1c.RETURN.md`.
+- **CARRIED — AGENCYPARAM token boundaries, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - OPEN, owners S2-T08 and S2-T12: vocabulary backlog from S2-AGENCYPARAM.rv3 NOTES, retained by L-2346 item 3: أعوام، عام، ريالاً قطرياً، الغير متوقعة and vowel marks inside a term. Not implemented by S2-AGENCYPARAM.b1c.
+- **CARRIED — AGENCYPARAM vocabulary backlog, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 - EVIDENCE CORRECTION, S2-AGENCYPARAM.b1c: an inconsistent فغير deletion-plant exit was caused by timestamp/size bytecode reuse between equal-size mutations; the invented probe in `.overnight/OUT/b1c/bytecode-probe.log` reproduces stale value 1 versus fresh-prefix value 2 (exit 0). Initial plants are not credited; all fourteen final plants use absent per-plant bytecode caches, exit 1 each, restore cmp 0 each (`.overnight/OUT/b1c/plants.json`). This cause is resolved without changing product guards or test expectations; the boundary review item above remains OPEN.
 
 - CORRECTION / OPEN, owners S2-T08 and S2-T12: b1c fixed "the ruled inflected forms" under L-2346; b1d completes them under L-2352 items 2 to 8. The earlier boundary entry remains OPEN pending the lead check and both other-maker review passes.
@@ -7598,9 +7680,11 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 - CORRECTION, owners S2-T08 and S2-T12: L-2369 item 2 corrects L-2363 item 3c: only «غير», «وغير», «فغير», «لغير», «بغير», «كغير» and «الغير» negate, never a word merely ending in «غير». «تغير متوقع» and «تغيّر متوقع» remain forward.
 - CORRECTION, owners S2-T08 and S2-T12: L-2375 item 2 amends L-2363 item 5 P2. Disabling mark removal must fail a stem-internal-mark case, such as «تَوَقَّعَ»; «يُتوقع» remains a forward control because its mark precedes the contiguous stem. Evidence: .overnight/IN/lead-lc8.txt, P2_marks_kept.
 - OPEN recovery, owner S2-T12, L-2367 item 3: an unvowelled signing sentence on an ambiguous form is omitted today with forward_looking. A reviewed reading of each such sentence on the stored page can later release its parameter by a reviewed row. Recovery and other-maker review remain open; no parameter is silently discarded.
+- **CARRIED — AGENCYPARAM signing recovery, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
 
 - CORRECTION, owners S2-T08 and S2-T12, S2-AGENCYPARAM.b1j: L-2382 item 3 amends L-2369 item 2: a previous Arabic word carrying U+0651 SHADDA never matches the negation set. «الصندوق غيّر توقعاته لدعم الإيجار إلى ٢٥٪» is omitted forward_looking; «دعم غير متوقع بنسبة ٢٥٪» remains released. L-2383 item 2(a) implements this amendment; other-maker delta reviews remain owed.
 - OPEN backlog, owner S2-T12, L-2383 item 1 (rv12 NOTES, Negation look-back): the previous-word look-back skips non-Arabic tokens; the contrived «دعم غير ٢٥٪ متوقع» may therefore be released. This is recorded only and is not fixed in S2-AGENCYPARAM.b1j.
+- **CARRIED — AGENCYPARAM negation lookback, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 - OPEN — S2-REGNONEMPTY.b1 (2026-11-28): required document check includes nonignored orchestration inputs (.overnight/BRIEF.md commit-email literals and saved pytest failure-log local paths). Lead must provision orchestration artifacts outside the checked source set under the existing git-ignore contract, then rerun unchanged checks; never alter source checks or evidence to clear this. Candidate code tests pass; no acceptance or commit is claimed. See PROGRESS.md **S2-REGNONEMPTY.b1**.
 
@@ -7609,8 +7693,13 @@ OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each lice
 - OPEN S2-FRAMEMEM.b5 rv3 N4: optional temporary-name prefix `"." + path.name + "."` with suffix `.partial` not built; owner the lead.
 - UPDATE S2-FRAMEMEM.b6: an existing destination now keeps its mode. Its inode is replaced by design, so a hardlink or symlink at the destination is not written through (writing through a hardlinked copy would change the original tree). The owner is the same process user in both. No behaviour is added for links. Owner: the lead.
 - OPEN S2-FRAMEMEM.b6, L-2584 item 3: R3 (the row-read backstop behind the category guard), R4 (the child PYTHONPATH replaces an inherited value) and R5 (the encode error position within a chunk) are not built. Owner: the lead.
+- **CARRIED — FRAMEMEM.b6 R4 child PYTHONPATH, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D8.rv1.
+- **CARRIED — FRAMEMEM.b6 R5 encoding-error position, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D8.rv1.
+- **CARRIED — FRAMEMEM.b6 R3 row backstop, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 - OPEN S2-FRAMEMEM rv5b F1 (recorded 2026-11-28 14:09 Doha under the amended owner rule 63, not in a blocking class): the existing-destination mode test covers one prior mode (0o640) under one umask (0o022); the wider matrix (prior 0o640 and 0o604 under umask 0o022 and 0o077) and the stated reason for the default access list case are not yet in the suite. Maker: Cursor (grok-4.7-high), round S2-FRAMEMEM.b7. Owner: the lead. Due: 2026-11-29 12:00 Doha. Next verification: the lead's check of the b7 red-first receipt and plants, then Claude B and Kimi on Devin on the b7 head.
+- **CARRIED — FRAMEMEM.rv5b F1 mode/umask matrix, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 - OPEN S2-FRAMEMEM rv5b F2 (recorded 2026-11-28 14:09 Doha under the amended owner rule 63, not in a blocking class): in `write_record`, if `os.fdopen` raises after `os.open` created the temporary, the raw descriptor is not closed before the exception propagates; no data is written, nothing is replaced and no result is returned on that path. Maker: Cursor (grok-4.7-high), round S2-FRAMEMEM.b7 (close on constructor failure, a behaviour test red on the base and a plant). Owner: the lead. Due: 2026-11-29 12:00 Doha. Next verification: as for rv5b F1.
+- **CARRIED — FRAMEMEM.rv5b F2 fdopen-failure descriptor, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D8.rv1.
 - UPDATE S2-FRAMEMEM.b6: the temporary is created as a dot, the destination name, a dot, a random hex token and the suffix `.partial`. That is the form the b5 row above recorded as not built. Owner: the lead.
 - base-reference tests now read pinned files with hashes, so they no longer depend on clone history. Owner: the lead.
 
@@ -7625,6 +7714,7 @@ Every receipt-licence reader now calls the one rule of decision 0135 item 3 (`re
 - The lead runs `scripts/private_use_reissue.py CACHE OUTPUT` on the real cache only after a different maker approves this build (with b1's commit, in the joined change), reviews OUTPUT, installs its pins mapping into `snapshot_pins.json` by hand, and runs `scripts/private_use_reissue.py CACHE --check` as the first admission check before the next audit. The old receipts, index rows, bodies and the earlier pins stay as they are. Owner: the lead.
 - ASSUMPTION (project rule 46; L-2621 item 3; decision 0135 item 2): a release keeps the licence it released before. For a listed key's private-format receipt every release copy takes `registry_licence_id`, so each released licence value equals the registry row's value as at the base revision. If decision 0135 is later read as wanting the marker in released rows, that needs a new decision record. Owner: the lead.
 - ASSUMPTION: `--check` reads the selections that the assembly reads through `read_cached`. It skips, and counts, the selections the assembly reads through dedicated readers (`places_fsq/copy`, `places_ovt`, `bldg_ovt`, the native sources) and the rows it does not read (skipped, `besttime`, `citation_only`). It admits the `/evidence` selection keys of `fdi_projects` and `investqa_pages`, as `Production.reviewed_selections` does. Whether those dedicated readers also need a selected-receipt admission check is open. Owner: the lead.
+- **CARRIED — PRIVUSE dedicated selected-receipt admission, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 - ASSUMPTION: `gis/snapshot_receipt.py` and `gis/snapshot_runner.py` write receipts for the key `gis_imagery_history` only, which is not one of the eleven, so they are unchanged (L-2621 item 4 names them as writers of the eleven keys). Every writer of the eleven keys goes through `sidecar_for`, which b1 already routes through `apply_private_use_licence`. Owner: the lead.
 - The frame phase record of the assembly (`assembly/frame.json`, key `sources`) holds whole receipts as read, so after the reissue it carries the marker and `registry_licence_id` for the listed keys. That record is an assembly phase record, not a release row; its `source_chain` licence goes through the accessor. Owner: the lead.
 
@@ -7653,6 +7743,7 @@ format checks exit 1; it equals the supplied input probe by cmp. Scoped
 candidate checks pass. The lead owns this tooling-artifact issue; no probe,
 exclude or lint rule was changed. Initial quiet pytest seeds were not
 captured; matched final base/candidate pair records an explicit seed.
+- **CLOSED — PRIVUSE lead-probe whole-lint failure, 2026-12-12 (S2-T10 box 4, REV-41).** Close this lint incident on P, **Train S2-50**, rows **Train S2-50 identity** and **Train S2-50 lead checks**: joined head `6492a399` records whole-tree Ruff lint and format exit 0 in an archive. Preserve the original b2a probe failures. This closes their source-check obligation only, not implementation review, real-cache admission or the separately failed test runs. Anchors: P, **b2a closing checks after cleanup**, attributes both failures to the unchanged lead probe; **Train S2-50 lead checks** supplies the later whole-tree measurement. BIND-NOW’s recorded-lead-measurement alternative applies. Route read: S2-EVT10E8.rv1.
 
 
 b2a final observation: the conservative consumer run passed all 11087 cases;
@@ -7672,6 +7763,7 @@ Correction, S2-PRIVUSE.b2g (L-2648 item 3), to the b2a completion note on incomp
 S2-PRIVUSE.b2j — Owner: lead. The branch table at `.overnight/OUT/b2j/branch-table.md` records the citation existence/body/lineage branches as not covered by the payload-free selection admission check; these remain assembly-owned, not a new CLI admission rule. Dedicated/native payload validation and confirmation-completion validation remain in their existing assembly readers. No real-cache proof or gate closure is claimed.
 
 - S2-PRIVUSE rv3 finding 2: `test_b2j_real_assembly_admission_parity` measured at 99 body lines by one reader and over 100 with its parametrize data by the other; no change made; revisit if the table grows. Owner: lead; by 29 Nov 12:00.
+- **CARRIED — PRIVUSE real reissue/replay/admission review, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 
 ## Train S2-50 records (2026-11-29)
@@ -7831,6 +7923,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: the publisher's current shape of `mfg_industry/manufacture-of-manufacture-of-wood-and-of-products-of-wood-and-cork-except-furniture-manufacture` adds the field `value_of_production_million_qatari_riyals`. S2-T27 maps that slug to the new schema `a3` in `custodian/publicdata/review/additions_industry.yaml`, which is `a1` plus that field. The field is declared and shape-checked as evidence-only. No measure reads it, and no release table carries it. The other manufacturing rows have no such field.
 - OWNER: the lead.
 - NEEDED: a decision on whether production value becomes a released measure of the manufacturing additions. If it does, a builder round adds its mapping, unit, contract column and tests, with a reader of another maker. If it does not, the field stays evidence-only and this item closes with that reason. Until then, no screen, claim or method may use it.
+- **CARRIED — OI-442, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E1.rv1.
 
 ## OI-443 — Watch the hosted spike-browser install hang of the web-unit leg
 
@@ -7839,6 +7932,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CHEAP EARLIER CHECK: in `.github/workflows/ci.yml` the suite job has a job timeout but the `Install the spike browser` step has no step `timeout-minutes`, unlike the bubblewrap install steps of OI-436; a step timeout would make a repeat fail visibly instead of waiting on the job timeout. No retry or softened failure is added.
 - OWNER: the lead.
 - NEEDED: keep open until a change gives that step a timeout with its negative test and the lead observes a repeat fail visibly, or two weeks pass without another hang on that step, whichever comes first. A second hang on the same step is reported for debugging, not rerun.
+- **CARRIED — OI-443, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D1.rv1.
 
 ## OI-444 — Lead unit and log checks: an unavailable unit lookup reads as "gone", and the log check reads the whole log
 
@@ -8012,6 +8106,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - Plant (b) of the build brief widens leather to an open range already refused by the registry before test collection completes. The brief forbids collection errors as proof. Lead action: specify an isolated in-test registry-load refusal as the expected plant outcome, with the existing closed-range guard retained. No approval or gate relaxation is inferred. Evidence: `.overnight/OUT/plant-b.log`, restored control `.overnight/OUT/plant-b-restore.log` and `.overnight/ALERT.md`.
 - Builder defect: appended source-review rows lack the `mismatch` classification expected by the unchanged MEPI test. A resumed build must add a suitable non-MEPI classification without rewriting that test, then run the full focused suite. Current suite is 366 passed / 1 failed; it is not green.
 - Pending: valid plant (b), plants (c) and (d), coverage-only duplicate deletion proof, different-maker review, and the lead's held-export/real-cache replay and acquisition resume. No data-backed equivalence or successful release is established here.
+- **CARRIED — T27 long manufacturing live/review proof, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 ## S2-T27 — long manufacturing builder follow-up (2026-12-03)
 
@@ -8052,6 +8147,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: `custodian/tests/test_restricted_gis_service.py::test_generated_invalid_layer` failed with Hypothesis `DeadlineExceeded` (over its 200 ms deadline) in three runs on 2026-12-04, none touching that test: the lead's whole test of the S2-T26 box 3 merge result (235.76 ms, with four whole tests running); the hosted `custodian-4` leg of pull request 249 (train S2-71, head `ff01cf95`); and lead 2's full custodian suite on `caf1cd9b` (253.33 ms, then 198.18 ms on its replay). The subject of the test is its error code, not its speed.
 - OWNER: lead 1.
 - NEEDED: the root fix of round S2-FLAKEGIS (`deadline=None` on that test's settings, example count unchanged) merges with its S2-T26 box 3 entry. A green rerun does not close this item; it closes when that fix is on main and no repeat is seen. NEEDED BY: the slice S2 gate.
+- **CLOSED — OI-473, 2026-12-12 (S2-T10 box 4, REV-41).** Close on the FLAKEGIS root correction recorded in PROGRESS, **Train S2-74**, approved by S2-FLAKEGIS.b2.rv2k, and the later decision-0172 merge record’s whole-test pass, seed 3954249089. The current property retains `deadline=None` and twenty examples. No recurrence is recorded in that later run; historical failures remain. Anchors: OPEN_ITEMS, OI-473 and OI-479; PROGRESS, **Train S2-74** and **S2-T29 box 19 Tawteen and school capture moved — decision 0172 — merge record**; `test_generated_invalid_layer`. The later record reports all suites passing, zero failures and zero skips. Route read: S2-EVT10E2B.rv1.
 
 ## OI-474 — S2-FLAKEGIS: non-blocking reader notes on the guard of file-fixture tests
 
@@ -8059,6 +8155,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: reader S2-FLAKEGIS.b2.rv2x (OpenAI GPT-6 Astra through Codex) approved with three notes. (B1) `_takes_file_fixture` in `scripts/tests/test_test_bootstrap.py` does not read `args.vararg` or `args.kwarg`, so its rule (b) does not see a test that takes `*tmp_path` or `**tmp_path`; pytest never injects a fixture through these, so no real test reaches this case. (N1) The record's "not seen" wording overstates what is unseen. (N2) The PROGRESS addendum lacks the words "captured only".
 - OWNER: lead 1.
 - NEEDED: a background round after the S2-T26 box 3 entry merges adds `vararg` and `kwarg` to the guard with red-first cases and their `deadline=None` controls, and fixes N1 and N2 in an appended correction, read by a maker other than the builder's. NEEDED BY: 2026-12-05 12:00 Qatar.
+- **CARRIED — OI-474, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 
 ## OI-475 — Random failure: shard timeout in the first merge-result whole test of train S2-69
 
@@ -8075,6 +8172,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - E20 line on what `place_points.json` holds — 2026-12-04. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading. The classification is in the same ledger section, **Dispositions of the second lead's rows (appended 2026-12-04)**. It stays open until a reader of another maker confirms this disposition.
 - E20 line on what `place_points.json` holds — 2026-12-04, round 2. NOT VALID as a closure item: its own words say no fix is needed and the line records the reading, agreeing with the existing row. The classification is in `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**. It stays open until a reader of another maker confirms this disposition.
 - S2L2-T10MAP.rv2 wording point — 2026-12-05. Non-blocking, recorded from the reader's finding on train S2-71. In `docs/gate/S2-T10-RECON-2026-12-04.md`, **Clause map of the second lead's rows (appended 2026-12-04, round 2)**, the opening sentence "Two clauses had no row of their own" understates the section's count: three rows are marked `new`, two for PO-S2-P55-01 and one for the S2-T07 bank-credit replay / S2-P59. Read it as "Three clauses had no row of their own: two for PO-S2-P55-01 and one for S2-T07 bank-credit replay / S2-P59; they are marked `new`." The per-identity counts and results are unaffected. The ledger stays as written, and this line holds nothing open.
+- **CLOSED — OI-475, 2026-12-12 (S2-T10 box 4, REV-41).** Close on OI-478’s recorded subsequent shard durations against their limits and its explicit same-class diagnosis, decision 0156’s measured-limit remedy, and PROGRESS **Train S2-76**’s counted S2-SUITELIM.b2.rv1x disposition. Preserve the original timeout and require any recurrence to be measured and investigated; no rerun alone supplies closure. Anchors: OPEN_ITEMS, OI-475 NEEDED and OI-478 OBSERVED/CAUSE; decision 0156, **Context**, items 1–4; PROGRESS, **S2-SUITELIM**, **S2-SUITELIM.b2**, **Train S2-76**. **Train S2-83**, Join identity, records the train-head/main-squash tree equivalence. Route read: S2-EVT10E2B.rv1.
 
 ## OI-466 — S2-T29 box 19: no test for a valid visitor capture whose body is a wall
 
@@ -8090,6 +8188,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: the start and end lines of the lead's full-suite receipt (`full.meta`) for `df034d93` carry no time zone.
 - OWNER: lead 2.
 - NEEDED: the receipt writer states the time zone on both lines, and the next receipt shows it. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-467, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 
 ## OI-468 — S2-T23 box 1: no fetch-level test drives a marker policy through the limit branches
 
@@ -8105,6 +8204,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: in `custodian/tests/test_comtrade_marker_limits.py`, the finished-manifest and receipt assertions of the marker path check `fetch_finished` but not its companion key `truncation_basis`.
 - OWNER: lead 1.
 - NEEDED: the marker-path finished-manifest and receipt assertions also assert `truncation_basis`, with a planted removal of that key shown red, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-470, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 
 ## OI-471 — S2-T25 box 6: non-blocking reader notes on the field comparison for Gravity and the Atlas
 
@@ -8112,6 +8212,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: reader S2-T25ATL6.b1.rv1q (Alibaba Qwen3.8 Max Thinking through Abacus) on `6e4d6eb4`: (1) the quoted fragment "Growth Lab code" in the record is not a stored sentence; (2) the Atlas guard test does not cover the lead paragraph of section 2. Reader S2-T25ATL6.b2.rv1q (the same maker) on `9412df35`: (3) the Gravity rows of section 2 and the claim map use double quotes around words that are not stored sentences; (4) the two `value_unit` strings of **Inferred detail found** are quoted differently from their twin rows in the claim map; (5) a label in the builder's return was imprecise (no file change follows from it).
 - OWNER: lead 1.
 - NEEDED: notes 1 to 4 are fixed in a records round of `docs/gate/S2-T25-6-FIELD-COMPARISON.md` and its tests, with the quotation guard shown red on a planted unstored quotation, read by a maker other than the builder's; note 5 is closed by this line. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-471, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 ## OI-472 — Whole-test clones: untracked `.overnight/` copied into the hooks test tree
 
@@ -8119,6 +8220,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: the lead's intake whole test of `6e4d6eb4` (seed 1138292879, in a plain clone) failed 8 tests in `scripts/tests/test_hooks_commit.py` with `dirname: command not found` from the copied pre-commit hook. The lead's environment helper writes `.overnight/tmp` inside the clone, the clone's `.git/info/exclude` lacked `.overnight/`, and the hooks test copies untracked files into its tree, where the tree check refuses them. The same suite passed in the other whole-test clones, which exclude that folder. No candidate file is involved.
 - OWNER: lead 1.
 - NEEDED: every whole-test clone excludes `.overnight/` before a run (fixed in that clone and swept across the others on 2026-12-04); the train's fresh-seed whole test on the exact merge result runs green on that suite. A repeat in a clone that excludes the folder reopens this item as a test defect. NEEDED BY: the merge of train S2-72.
+- **CARRIED — OI-472, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 ## OI-479 — Random failure: the generated invalid-layer property exceeded the per-example deadline under load; the deadline guard did not see it
 
@@ -8138,6 +8240,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - WHAT CHANGES IT: round S2-FLAKEGIS.b2, joined in this train, removes the per-example deadline of that property (`@settings(max_examples=20, deadline=None)`, example count unchanged) and widens the deadline guard of `scripts/tests/test_test_bootstrap.py`.
 - OWNER: lead 1.
 - NEEDED: stays open until a lead whole test run after S2-FLAKEGIS.b2 merges shows `python-custodian-4` with this test passing; a green re-run alone does not close it, and a repeat after that merge is debugged, not rerun. NEEDED BY: the slice S2 gate.
+- **CLOSED — OI-477, 2026-12-12 (S2-T10 box 4, REV-41).** Close against PROGRESS **Train S2-74**’s reviewed FLAKEGIS correction and the decision-0172 merge record’s later whole test, seed 3954249089: all suites passed without skips. Decision 0157 subsequently changed partitioning; the current table assigns this property’s module to part 3. Retain the earlier failures and reopen on recurrence. Anchors: OPEN_ITEMS, OI-477 NEEDED; the two PROGRESS headings named above; decision 0157 items 3 and 6; `scripts/custodian_part_table.json`, the restricted-GIS module entry; `scripts/run_tests.py`, `SUITES`. Property coverage follows from the complete-suite record and partition coverage, not a newly inspected per-test log. Route read: S2-EVT10E2B.rv1.
 
 ## OI-478 — Random failure: suite wall-clock timeouts of the custodian suites under contention
 
@@ -8146,6 +8249,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - CAUSE: by the lead's ruling under observer 1806 item 4 (a timeout is a lead ruling, never a code verdict): the suite limits under contention; no test of those suites was seen to fail. The shard timeout of OI-475 (train S2-73b, pull request 253) is the same class.
 - OWNER: lead 1.
 - NEEDED: round S2-SUITELIM sets the suite limits against measured durations under load, with its planted cases, read by a maker other than its builder's; a green part rerun alone does not close this item, and a repeat is measured against the limit, not rerun away. NEEDED BY: the slice S2 gate.
+- **CLOSED — OI-478, 2026-12-12 (S2-T10 box 4, REV-41).** Closure against the merged S2-SUITELIM.b2 remedy, its plants and its counted different-maker review; retain the original failures and recurrence requirement. Anchors: PROGRESS, **S2-SUITELIM**, **S2-SUITELIM.b2**, **Train S2-76**, and **Train S2-83**, Join identity: train head `46991c4d` has the tree of main squash `ab4bba38`. Reader S2-SUITELIM.b2.rv1x, OpenAI, reviewed the xAI build; its raw REJECTED verdict is explicitly counted after the recorded fixes in `65995f13`. Decision 0156 supplies the accepted remedy; `scripts/run_tests.py`, `SUITES`, retains its limits. Route read: S2-EVT10D2.rv1.
 
 ## S2L2-T06N4.r1 — full custodian check pending after worker time limit
 
@@ -8166,6 +8270,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 - OBSERVED: reader S2L2-T06N4.rr9 (MiniMax M3 through Factory Droid) approved round r3 and noted one pre-existing point outside r3's allowed edit set: `scripts/tests/test_review_place_keys.py` imports the custodian test fixtures with `importlib.import_module`, and under `python -P` that import resolves only because `scripts/tests/custodian_tests_support.py`, collected earlier, puts the repository root on `sys.path` first. A single-file `python -P` collection of the first file therefore fails, while the whole python-guards folder collects.
 - OWNER: lead 1.
 - NEEDED: a background round after train S2-75 merges makes `scripts/tests/test_review_place_keys.py` insert the repository root itself before that import, in the same shape as `scripts/tests/custodian_tests_support.py`, with a red-first single-file `python -P` collection, read by a maker other than the builder's. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-480, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 
 
 ## OI-469 — Benchmark capture hosts remain unpinned
@@ -8204,6 +8309,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
 The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.TOTL.ZG` stay out while IMF WEO is the macro source. If WEO cannot be read, the selection reopens under its own review, and it is never swapped in silence.
 - OWNER: lead 1.
 - NEEDED: both gate readers are asked to read this assumption. A later consumer reopens the selection under its own review. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-481, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 ## OI-482 — S7-T25 starting-a-business data for Qatar
 
@@ -8227,6 +8333,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: correct the usage comment and the refusal-list locations at the next touch of the binder, with no behaviour change; the packet's two suites (77 tests and the F1 suite) rerun green on the installed files.
 - CLOSE WHEN: that comment change is installed through the install path and read by a maker other than its builder.
+- **CARRIED — PO-S2-T29N16-02, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D5.rv1.
 
 ## OI-484 — Transit-hours reference page answers from www.qatar-tribune.com
 
@@ -8235,6 +8342,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - CORRECTION: the allow-list adds only `www.qatar-tribune.com`. The parent and sibling `url` and `landing_url`, and the sibling `fetch_host`, are the www address. The sibling key is the SHA-256 of that url, `ref_transit_hours/page-9bb139edbacc251b3a08d8220c51f9fa4c43579479a19e52acdb7ba37be5c4cf`. The retired key `ref_transit_hours/page-9c0656c784344b752f4509db8af1c18e2753f7291b104bfcacabd13f3279141d` is not registered. This candidate does not fetch the live page and does not read a cache.
 - OWNER: lead, for review of this candidate.
 - REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.
+- **CARRIED — OI-484, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
 
 ## OI-485 — Ordinary BestTime keyless absence and one-key closed failure
 
@@ -8242,6 +8350,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys stay on the captured base digests. Bootstrap and an empty venue list keep the previous path. The caveat is the row's existing `relative_busyness_not_people`.
 - OWNER: lead 1.
 - NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-485, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 ## OI-486 — BestTime keyless absence and one-key refusal after F1 to F4
 
@@ -8249,6 +8358,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OBSERVED: an ordinary pass with a non-empty reviewed venue list and neither BestTime key, including a value that is only a single space, records reason `besttime_keys_absent` and coverage label "not measured", and makes no request. Exactly one key fails with `besttime_key_pair_incomplete` before a request and before a credit is reserved. Both keys keep the deferred venue read and the captured base digests. A held manifest, receipt or table is verified or refused, and is not labelled absent. Bootstrap and an empty venue list keep the previous path.
 - OWNER: lead 1.
 - NEEDED: the lead's own ordinary `./eii build-public` on a real cache, and the lead-shell keyed run, remain outside this job. This job did not read `data/public_cache`, did not spend credits and did not change the venue list. NEEDED BY: the slice S2 gate.
+- **CARRIED — OI-486, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 
 ## S2-BUSYFIX.b3 — append-only corrections to OI-486 — 2026-12-05
@@ -8315,6 +8425,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER: lead 2 (S2-T24 box 4).
 - NEEDED: refuse a port in that guard, test-first with a plant, in the next Comtrade round that touches `replay.py`. NEEDED BY: that round, or the first run of the reader on a retained run folder, whichever comes first.
 - UPDATE 2026-12-06 (S2L2-OI490.b1): the candidate refuses numeric, zero, bare-colon, non-numeric and out-of-range port forms with `url_shape`, and adds `test_url_port_refusal` and `test_url_port_refusal_on_data_receipt`, red first with four planted regressions and byte-identical restores. OI-490 closes when this merges. No task box is ticked and no retained answer is read.
+- **CARRIED — OI-490, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 
 ## S2-T21REGWORD.b2 — BLOCKED: deletion-plant fallback conflicts with required suffix
@@ -8341,6 +8452,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: the publisher catalogue field declarations retained under `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_field_type_review`, declare `prop_sales.price_per_square_meter` and residential `area_square_meters` and `price_per_square_meter` as `double`. The supplied field lists establish types only; they do not establish whether a dataset value is fractional.
 - OWNER ROLE: task lead.
 - UPDATE (S2-ADDP.b2): proposed [decision 0170](docs/decisions/0170-published-evidence-and-bulletin-scales.md) declares twelve places for `price_per_square_meter` and three for `area_square_meters` in both the additions and singles bulletin readers. Invented-fixture tests admit those scales exactly and refuse a finer nonzero digit with `measure_precision`; whole kept prices remain built-in integers and fractional prices remain exact Decimals. Missing/text and nonpositive handling, computed cent rounding and release columns stay unchanged. Independent review and the lead's real-source diagnostics remain pending; this item is not closed. OI-442 remains open.
+- **CARRIED — PROPTYPE scales, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 ## S2-T21 row T — Unresolved CDSE marker date kind (2026-12-07)
 
@@ -8361,6 +8473,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - CONTROL: `_check_box4` in `custodian/tests/test_trade_publisher_readings.py` pins that sentence for every row of the narrowing table while the box is ticked. The narrowing record and its guard are unchanged here; this round ticks nothing.
 - OWNER: lead.
 - NEEDED: a separate reviewed change to the narrowing record and its guard, with its own plants, closes this item. Daily reset and quota scope are not affected.
+- **CARRIED — OI-491, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 
 ## S2-T24CENSUSPIN.b1 — further historical registry guard
@@ -8369,6 +8482,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OWNER ROLE: task lead.
 - NEEDED: retain this second guard in the independent review and coordinate both historical pins before any future registry change. The census-pin candidate remains scratch-only because its required script-suite baseline lacks the pinned scanner; the task return records the complete failing check. No guard relaxation or box closure is authorized here.
 - UPDATE (2026-12-07): the candidate is now committed on the PR head from the builder's saved bytes; the second guard named above stays unchanged and is named to the independent reader.
+- **CARRIED — T24CENSUSPIN second historical-guard review, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 
 ## S2-T29CAPPIN.b2 — reviewed benchmark capture pins remain pending
@@ -8378,6 +8492,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - UPDATE (2026-12-09, S2-T29CAPHOST.b3): `load_pin` now admits, for `wb_wdi` only, a host in the closed `BENCHMARK_CAPTURE_HOSTS`, which holds only `datatopics.worldbank.org`, the landing host of the `wb_wdi` registry row. `PIN_HOSTS` is unchanged. A WDI pin still needs a reviewed DER and an APPROVED security review of it by another maker. `imf_weo` and `ilostat_qat` admit no capture host ([decision 0166](docs/decisions/0166-s2-t29-box-19-imf-weo-and-ilostat-capture-moved-to-s7-t25.md) item 2(a)). The required scripts suite retains the same inherited hook-mode assertion on base and candidate (`scripts/tests/test_hooks_install.py:92`, `509 != 493`, exit 1); owner role: task lead / runner environment maintainer, with evidence in the task return, and no guard or environment workaround. Box 19 stays open.
 
 - UPDATE (2026-12-09, S2-T29WDIPIN): `wb_wdi` is filled under the security review of S2-T29WDIPIN, with the reviewed DER to be placed at the intake path (`intake/wb_wdi/wb_wdi.intermediate.der`) by the lead before merge. `imf_weo` and `ilostat_qat` stay null; their capture moved to S7-T25 by decision 0166. The item stays open until the merged head and the intake receipt are recorded.
+- **CARRIED — T29CAPPIN final merged-head/intake receipt, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 
 ## S2-PORTALSHAPE.b2 — health-centre publisher shape and retained scope choices
@@ -8390,6 +8505,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 ## S2-PORTALSHAPE.b2 — compensation bulletin field rename
 
 - The publisher renamed the main bulletin's `code` field to `activity_code`, now the second export key; only the new name is read. Source: `custodian/publicdata/review/s2_t08_source_review.yaml`, `comp_nat_act_activity_code_review`. A legacy `code` row fails the fetch check with `schema_missing` for `activity_code`, and the parser with `unknown_source_field`. Other fields, row bounds, the split parser and released rows stay unchanged. Independent review and the subsequent live run remain the lead's work; this task establishes invented-fixture behavior only.
+- **CARRIED — PORTALSHAPE compensation-field rename review/live proof, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E8.rv1.
 
 
 ## OI-492 — Closed publisher-hidden route for hotel_segment
@@ -8397,6 +8513,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OPEN; owner role: acquisition lead. The route is closed to `hotel_segment` and requires catalogue `data_visible` exactly false plus a literal empty JSON-list export, on two successful responses. It reads only the explicitly pinned, verified historical snapshot, preserving its receipt and licence. `publisher_rows_hidden` carries observed, retrieved, last_checked and kept separately; `held_hidden` never supplies a fresh fetch or current-export evidence.
 - Remove this route when the publisher serves rows again. A nonempty export already takes the ordinary checks, including the declared wide shape; the later long-form reader requires its own source review. No source, task box or release is approved by this route. Independent review and live verification remain with the lead.
 - Validation note (2026-12-07): task runtime logs and Codex mount-target files make the original workspace documentation scan non-green. Unchanged checks pass in a clean, byte-identical local validation checkout; the original findings and the deterministic bytecode-restoration diagnosis are preserved in the task return. No source exclusion, sandbox change or independent approval is implied.
+- **CARRIED — OI-492, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E2B.rv1.
 
 ## S2L2-ESTCENSUS.b1 — national establishment census long form
 
@@ -8452,3 +8569,12 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - No flagship is chosen in S2. OI-29 carries the same choice to S5-T06.
 - The rows of verified_places.csv were checked against the official page by a model reviewer, lead-supervised, under the PUB-54 reading the PR states, which the owner may overrule, in which case a person redoes the rows.
 - UPDATE (2026-12-12, S2-T06 box 4, entry E44): S2-T06 box 4 is ticked on entry E44 of PROGRESS.md, in the same pull request as this line. The final live build, run BPMAIN-ACQ32, recorded the candidate data check, and `building:7` is its one passing candidate. This item stays **OPEN**: owner role, the owner chooses the flagship among passing candidates (PUB-58); trigger, the slice S5 survival report; pull request 342.
+
+## OI-498 — Random hosted failure: the runner image's third-party package source answered 403 during the bubblewrap install
+
+- TYPE: OPEN — random hosted failure under project rule 39, recorded 2026-12-12.
+- OBSERVED: at 03:51 and 03:53 UTC on 2026-12-12, the first attempts of two hosted runs failed in the step `sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles` with exit code 100: on pull request 346 (head `29df11e3`, job `web-spikes`) and on pull request 343 (head `07ddc6fc`, job `suite (python-guards)`). In both, the update fetched the distribution's own sources, then a third-party package source that the runner image ships with answered `403 Forbidden` for its release file and the update stopped with "is no longer signed". The aggregate `tests` job of each run failed as a consequence. The project's own sources and code were not involved.
+- ACTION TAKEN: under the PR 243 ruling the failed jobs of pull request 343's run were rerun once on the same head; every job passed, and pull request 343 merged on that head. Pull request 346's run was superseded by a later head of pull request 346.
+- CHEAP EARLIER CHECK: the install step could update only the distribution's sources, or drop third-party sources it does not need before `apt-get update`, so that an outage of an unused source cannot fail it; a planted unreachable source would test that.
+- OWNER: the lead.
+- NEEDED: keep open until such a change merges with its planted case, or two weeks pass without another failure of this step, whichever comes first. A green rerun alone does not close it (rule 39).
