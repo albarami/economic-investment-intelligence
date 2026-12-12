@@ -84,7 +84,18 @@ SETUP = (
         "uv sync --managed-python --all-packages --locked --group engine",
     ),
 )
+# Keeps a distribution archive source and disables every other sources-folder
+# entry before the first package install of the jobs that install packages.
+DISTRIBUTION_SOURCES_RUN = (
+    'd="${EII_PACKAGE_SOURCES_DIR:-/etc/apt/sources.list.d}"; '
+    'm="${EII_DISTRIBUTION_SOURCE_MARKER:-(archive|security|ports)\\\\.ubuntu\\\\.com}"; '
+    'if [ -w "$d" ]; then priv=""; else priv=sudo; fi; '
+    'find "$d" -mindepth 1 -maxdepth 1 -type f ! -name "*.disabled" '
+    r'\( -exec grep -q -E -e "(^|[^A-Za-z0-9])${m}(\$|[^A-Za-z0-9.])" {} \; '
+    r"-o -exec $priv mv {} {}.disabled \; \)"
+)
 SANDBOX = (
+    run("Keep only the distribution package sources", DISTRIBUTION_SOURCES_RUN),
     {
         **run(
             "Install bubblewrap and AppArmor profiles",

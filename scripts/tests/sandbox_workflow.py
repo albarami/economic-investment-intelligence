@@ -29,6 +29,7 @@ FORBIDDEN_TOKENS = (
 EXPECTED_RUN_STEPS = (
     "uv python install 3.14",
     "uv sync --managed-python --all-packages --locked --group engine",
+    '\'d="${EII_PACKAGE_SOURCES_DIR:-/etc/apt/sources.list.d}"; m="${EII_DISTRIBUTION_SOURCE_MARKER:-(archive|security|ports)\\\\.ubuntu\\\\.com}"; if [ -w "$d" ]; then priv=""; else priv=sudo; fi; find "$d" -mindepth 1 -maxdepth 1 -type f ! -name "*.disabled" \\( -exec grep -q -E -e "(^|[^A-Za-z0-9])${m}(\\$|[^A-Za-z0-9.])" {} \\; -o -exec $priv mv {} {}.disabled \\; \\)\'',
     "sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles",
     "uv run --locked python scripts/ci_sandbox.py facts",
     "uv run --locked python scripts/ci_sandbox.py install-profile",
