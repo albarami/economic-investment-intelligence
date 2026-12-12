@@ -114,11 +114,24 @@ export async function postMakeArea(
 
 export function readEnvelope(value: unknown): MakeAreaEnvelope {
   const record = isRecord(value) ? value : {};
-  const status = readStatus(record.status);
+  const fieldsValid =
+    record.tool === 'make_area' &&
+    (typeof record.reason === 'string' || record.reason === null) &&
+    typeof record.release_id === 'string';
+  const status = fieldsValid ? readStatus(record.status) : 'INVALID_ARGUMENT';
   const reason = typeof record.reason === 'string' ? record.reason : null;
   const releaseId =
     typeof record.release_id === 'string' ? record.release_id : '';
   const payload = status === 'OK' ? readPayload(record.payload) : null;
+  if (status === 'OK' && payload === null) {
+    return {
+      tool: 'make_area',
+      status: 'INVALID_ARGUMENT',
+      reason: null,
+      release_id: releaseId,
+      payload: null,
+    };
+  }
   return {
     tool: 'make_area',
     status,
@@ -165,13 +178,9 @@ function readPayload(value: unknown): AreaPayload | null {
 
 function readOutline(value: unknown): AreaOutline | null {
   if (!isRecord(value)) return null;
-  if (value.type === 'Polygon' && Array.isArray(value.coordinates)) {
-    return {
-      type: 'Polygon',
-      coordinates: value.coordinates as AreaOutline extends { type: 'Polygon' }
-        ? AreaOutline['coordinates']
-        : never,
-    };
+  if (value.type === 'Polygon') {
+    const coordinates = readPolygonCoordinates(value.coordinates);
+    return coordinates ? { type: 'Polygon', coordinates } : null;
   }
   if (
     value.type === 'Circle' &&
@@ -189,6 +198,33 @@ function readOutline(value: unknown): AreaOutline | null {
     };
   }
   return null;
+}
+
+function readPolygonCoordinates(
+  value: unknown,
+): Extract<AreaOutline, { type: 'Polygon' }>['coordinates'] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  if (!value.every(isClosedRing)) return null;
+  return value as Extract<AreaOutline, { type: 'Polygon' }>['coordinates'];
+}
+
+function isClosedRing(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length < 4) return false;
+  if (!value.every(isPosition)) return false;
+  const first = value[0] as readonly [number, number];
+  const last = value[value.length - 1] as readonly [number, number];
+  return first[0] === last[0] && first[1] === last[1];
+}
+
+function isPosition(value: unknown): value is readonly [number, number] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === 'number' &&
+    Number.isFinite(value[0]) &&
+    typeof value[1] === 'number' &&
+    Number.isFinite(value[1])
+  );
 }
 
 function readUnits(value: unknown): UnitLists {

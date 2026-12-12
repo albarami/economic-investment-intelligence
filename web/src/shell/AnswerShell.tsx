@@ -83,12 +83,16 @@ export function AnswerShell({
 
   useEffect(() => {
     const adopted = adoptAreaClient(areaClient ?? createSameOriginFetch());
-    if (sourceLayers) registerLayers(sourceLayers);
     return () => {
       if (adopted) releaseOwnedClient();
-      if (sourceLayers) registerLayers(null);
     };
-  }, [areaClient, sourceLayers]);
+  }, [areaClient]);
+
+  useEffect(() => {
+    if (!sourceLayers) return;
+    registerLayers(sourceLayers);
+    return () => registerLayers(null);
+  }, [sourceLayers]);
 
   function open(factId: string) {
     opener.current =

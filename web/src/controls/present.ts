@@ -22,6 +22,7 @@ export interface Presented {
   mode: AreaMode | null;
   cutoff: number | null;
   freeFlow: boolean;
+  invalidAnswer?: boolean;
 }
 
 export interface PresentRequest {
@@ -47,6 +48,7 @@ export function presentAnswer(
     mode: request.kind === 'polygon' ? null : request.mode,
     cutoff: request.kind === 'polygon' ? null : request.cutoff,
     freeFlow: request.mode === 'drive' && envelope.status === 'OK',
+    invalidAnswer: envelope.status === 'INVALID_ARGUMENT',
   } as const;
   if (envelope.status === 'OK' && envelope.payload) {
     return {
@@ -93,6 +95,7 @@ export function reasonTextKey(
   | 'draw.reason.invalid' {
   if (presented.status === 'NO_DATA') return 'draw.reason.noData';
   if (presented.status === 'OUT_OF_SCOPE') return 'draw.reason.outOfScope';
+  if (presented.invalidAnswer) return 'draw.reason.invalid';
   if (presented.shapeKind === 'polygon' && presented.ownRing.length < 3) {
     return 'draw.reason.shortRing';
   }

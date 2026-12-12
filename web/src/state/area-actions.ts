@@ -149,7 +149,15 @@ export function submitUseClick(detail: number): void {
 }
 
 export function registerLayers(next: LayerPayload | null): void {
+  if (layers === next) return;
   layers = next;
+  requestGeneration += 1;
+  replaceArea({
+    ...getArea(),
+    presented: null,
+    filtered: null,
+    ownPin: null,
+  });
 }
 
 export function lastPostedDriveBody(): unknown {
