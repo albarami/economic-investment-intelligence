@@ -10,18 +10,20 @@ from product.tests.test_playbook_http import http_request
 
 from operations.development import serve_embedded
 
+_FONT_NAME = "INVENTED-face.woff2"
+
 
 @pytest.fixture
 def loaded(tmp_path_factory):
-    """A loaded invented public release, without the absent mounted-release module."""
-    from public_release_fixture import build_fixture
+    """A loaded invented public release small enough for the health probe."""
     from test_live_public_release_load import _RecordingPostgres
+    from test_s3_t28_identity_binding import write_health_release
 
     from eii_product.store.loader import _parquet_rows, run_load
     from eii_product.store.release_check import check_release, manifest_rows
 
     folder = tmp_path_factory.mktemp("development-public")
-    identity = build_fixture(folder, playbook=True)
+    identity = write_health_release(folder)
     checked = check_release(folder)
     rows = {
         entry["name"]: _parquet_rows(
@@ -52,6 +54,9 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
     target = home / "releases" / identity
     target.parent.mkdir(parents=True)
     shutil.copytree(source, target)
+    assets = tmp_path / "web" / "dist" / "assets"
+    assets.mkdir(parents=True)
+    (assets / _FONT_NAME).write_bytes(b"INVENTED-font")
     attempts = []
     original = builtins.__import__
 
@@ -73,6 +78,10 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
             if message["type"] == "http.response.body"
         )
         assert json.loads(body)["release_id"] == identity
+        started = next(
+            message for message in messages if message["type"] == "http.response.start"
+        )
+        assert started["status"] == 200
 
     serve_embedded(
         tmp_path,

@@ -6,7 +6,13 @@ import importlib.metadata
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from eii_product.store.release_check import CheckedRelease
+    from eii_product.store.startup import Snapshot
 
 # This bootstrap also runs with -S, so no editable-package .pth is evaluated.
 APPLICATION_ROOT = Path(__file__).resolve().parents[2]
@@ -14,6 +20,35 @@ sys.path[:0] = [
     str(APPLICATION_ROOT / name)
     for name in ("runtime/site-packages", "core/src", "product/src", "scripts")
 ]
+
+
+def verify_mounted_release(
+    folder: Path,
+    identity: str,
+    mounted_release_id: str,
+    select_snapshot: Callable[[CheckedRelease], Snapshot],
+) -> None:
+    """Refuse a checked release that is not the identity captured at startup and mounted."""
+    from eii_product.store.receipt import read_receipt
+    from eii_product.store.release_check import check_release, manifest_rows
+    from eii_product.store.startup import StartupRefusal, require_manifest_identity
+    from operations.common import Refusal
+
+    read_receipt(folder, identity)
+    checked = check_release(folder)
+    checked_id = checked.document["release_id"]
+    if checked_id != identity or checked_id != mounted_release_id:
+        raise Refusal("startup_identity_mismatch")
+    # A health check retains the store and verifies active identity, while
+    # full data parity was checked immediately before serving.
+    # The public-context query is not on this base, so the check uses the
+    # same manifest comparison the startup verifier already applies.
+    expected = manifest_rows(checked.document)
+    snapshot = select_snapshot(checked)
+    try:
+        require_manifest_identity(snapshot, expected)
+    except StartupRefusal as refusal:
+        raise Refusal(refusal.reason) from None
 
 
 def verify_runtime() -> None:
@@ -48,14 +83,10 @@ def main() -> int:
     from eii_product.ledger.local import LocalLedger
     from eii_product.store.embedded import EmbeddedStore
     from eii_product.store.postgres import PostgresStore
-    from eii_product.store.receipt import read_receipt
     from eii_product.store.registry import PACKAGED
-    from eii_product.store.release_check import check_release, manifest_rows
     from eii_product.store.startup import (
-        StartupRefusal,
         embedded_snapshot,
         postgres_snapshot,
-        require_manifest_identity,
         verify_startup,
     )
     from operations.activation import entries
@@ -122,22 +153,13 @@ def main() -> int:
     policy = ServingPolicy(env.name, identity, verify)  # type: ignore[arg-type]
 
     def receipt_valid() -> None:
-        read_receipt(env.release, identity)
-        # A health check retains the store and verifies active identity, while
-        # full data parity was checked immediately before serving.
-        # The public-context query is not on this base, so the check uses the
-        # same manifest comparison the startup verifier already applies.
-        checked = check_release(env.release)
-        expected = manifest_rows(checked.document)
-        if postgres_store is None:
-            snapshot = embedded_snapshot(checked)
-        else:
+        def select_snapshot(checked: CheckedRelease) -> Snapshot:
+            if postgres_store is None:
+                return embedded_snapshot(checked)
             with postgres_store._lock:
-                snapshot = postgres_snapshot(checked, connection)
-        try:
-            require_manifest_identity(snapshot, expected)
-        except StartupRefusal as refusal:
-            raise Refusal(refusal.reason) from None
+                return postgres_snapshot(checked, connection)
+
+        verify_mounted_release(env.release, identity, store.release_id, select_snapshot)
 
     health = HealthSource(
         store,
