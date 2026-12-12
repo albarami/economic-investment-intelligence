@@ -904,3 +904,16 @@ Entry E44 of the slice S2 gate record in PROGRESS.md proves S2-T06#4: the places
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 86 |
 | total | 150 |
+
+## Addition, 2026-12-12: entry E45
+
+Entry E45 of the slice S2 gate record in PROGRESS.md proves S2-T19#1: run BPMAIN-ACQ32, the final live build, accounts for all 78 ruled keys (76 PASS cells carry receipt hashes and retrieval times; the two keys no ordinary run dates, `tenders_pub` and `gis_imagery_history`, carry their registered SKIP reasons and records-only statements), and one counted reader of another maker approved the filled entry. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below counts from the table of entry E44.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 7 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 87 |
+| total | 150 |
