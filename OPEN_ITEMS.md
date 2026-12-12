@@ -2632,6 +2632,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - EVIDENCE: `chain_context` loads its PEM file whole and does not apply the inspection that `load_pin` applies. No chain file exists today, so this is inert. The live chain was incomplete in the S2-T08 part B shape pack.
 - NEEDED: Before the task that fills the `tenders_pub` digest, either (a) record that the PEM holds exactly one authority certificate and that it is not self-signed, or (b) give `chain_context` the same inspection, with a planted test. The tender chain file must also be placed in the intake folder of both sources.
 - 2026-12-12, lead-shell evidence, read only (ruling L-4937): the inspection condition is met on the held bytes. The chain file in the lead's two build clones is one PEM whose SHA-256 equals the registry's `chain_intermediate_sha256`. Main's own `_single_pem_certificate` and `inspect_intermediate` pass on it, and its DER SHA-256 equals the reviewed awards pin. The placement clause is read against the code as it stands: since the shared reader of `awards_owner_scrape` (PR 105), both sources read this one shared file, `data/public_chain/tenders_pub.intermediate.pem`. `tenders_pub` reads it through `chain_context`, and the awards pin through `load_pin`, each checked against its own pin. Neither source reads an intake-folder copy, so placing a copy there would be read by nothing. The presence-and-hash precheck is kept: a missing file still refuses `certificate_chain_incomplete`. The item stays open until another maker reads this evidence.
+- CLOSED, 2026-12-12, by [decision 0177](docs/decisions/0177-oi274-shared-tender-chain-file-is-the-placement.md) item 4: the one shared, doubly pinned chain file is the placement the last NEEDED sentence asks for, its four facts CONFIRMED by the reader of item 3. Condition (a)/(b) and the evidence above stay as recorded; OI-278 is unchanged.
 
 ## OI-275 — The awards profile and the accident byte spans come from a live public build
 
@@ -8107,12 +8108,13 @@ These lines record the routes that need no owner decision among the slice S2 ite
 ## OI-460 — S2-T21 box 1 structured-address reader: two notes of the independent read
 
 - NUMBER: written as OI-440 on the task branch (commit bc1d22e8); renumbered OI-460 at the train S2-67 join, because main already holds OI-440 for S2-T23 box 4.
-- TYPE: OPEN — non-blocking notes of the independent read S2L2-T21B.rr7 (Moonshot through Droid), which APPROVED the terms handoff on 2026-12-04 together with S2L2-T21B.rr6 (Google through Droid); recorded under ruling L-3696 item 7.
+- TYPE: CLOSED by this round — non-blocking notes of the independent read S2L2-T21B.rr7 (Moonshot through Droid), which APPROVED the terms handoff on 2026-12-04 together with S2L2-T21B.rr6 (Google through Droid); recorded under ruling L-3696 item 7.
 - OBSERVED:
   1. In `product/src/eii_product/api/address_search.py`, `StoredAddressSearch.search` makes its bounded store read before the lineage closed-set and terms-date checks, so a refused lineage still costs one bounded read. The order comes from the base; the brief's criterion (refusal before the row loop, zero hits covered) is met. Hardening only: move the checks ahead of the read.
   2. In `product/tests/test_structured_address.py`, `test_stored_terms_date_preserved_even_without_hits` asserts `all(...)` over zero rows when `hits` is false, so that case asserts nothing; the zero-hit refusal is covered by the `hits=False` case of the refusal test. Cosmetic.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: a later S2-T21 round that moves the checks ahead of the store read with a test that shows no read on a refused lineage, and replaces or removes the empty-rows assertion. Close when that round is merged.
+- RESOLUTION: `StoredAddressSearch.search` checks the closed lineage key set and the terms date before the store read. New cases `test_stored_refused_lineage_shape_reads_the_store_never` (one key added, and one key removed), `test_stored_refused_terms_date_reads_the_store_never` and `test_stored_good_lineage_reads_the_store_once` show that a refused lineage raises `release_lineage_refused` with no store call, and that a good lineage reads the store once. Precedence: a malformed lineage whose reader would return seven rows refuses as `release_lineage_refused` and does not read the store; a good lineage of seven rows still refuses as `store_bound_refused`. `test_stored_terms_date_preserved_even_without_hits` asserts an empty candidate tuple and status `not-found` when there are no hits, and at least one candidate carrying the terms date when there are hits.
 
 ## OI-461 — The void full log of the S2L2-T21B.b5 lead suite was overwritten by its retry
 
@@ -8133,13 +8135,14 @@ These lines record the routes that need no owner decision among the slice S2 ite
 
 ## OI-463 — S2-T21 box 1 part B round 5: three evidence notes of the read S2L2-T21B.rr9
 
-- TYPE: OPEN — non-blocking evidence-hygiene notes of S2L2-T21B.rr9 (Moonshot through Droid), which APPROVED `aea4057c` on 2026-12-04 together with S2L2-T21B.rr8 (Google through Droid); accepted with no change.
+- TYPE: CLOSED by this round — non-blocking evidence-hygiene notes of S2L2-T21B.rr9 (Moonshot through Droid), which APPROVED `aea4057c` on 2026-12-04 together with S2L2-T21B.rr8 (Google through Droid); accepted with no change.
 - OBSERVED:
   1. The builder's frozen-unchanged log is empty.
   2. The planted-regression restorations state a `cmp` exit 0 without a kept log of that comparison.
   3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
+- RESOLUTION: this round kept the frozen-bytes log, the `cmp` output of each restoration, the red assertion lines for plants A and B, and plant C's exit 0 with no assertion turned red, recorded in the PROGRESS.md row.
 
 ## S2-T27 — blocked long manufacturing count/unit builder return (2026-12-03)
 

@@ -303,12 +303,122 @@ def stored_search(lineage_changes, *, hits=True, missing=None):
     )
 
 
+def _closed_lineage():
+    from dataclasses import asdict
+
+    fields = {
+        "source_id",
+        "source_sha256",
+        "retrieved_on",
+        "licence_basis",
+        "decision_record",
+        "publisher",
+        "terms_words",
+    }
+    return {key: value for key, value in asdict(row()).items() if key in fields}
+
+
+def _spy_reader(rows):
+    calls = []
+
+    def reader(sql, bound):
+        calls.append((sql, bound))
+        return rows
+
+    return calls, reader
+
+
+def _one_store_row():
+    return (
+        "fea-invented-a",
+        "71",
+        "802",
+        "9",
+        None,
+        Decimal("51.1"),
+        Decimal("25.1"),
+    )
+
+
+@pytest.mark.parametrize("shape", ["key-added", "key-removed"])
+def test_stored_refused_lineage_shape_reads_the_store_never(shape):
+    from eii_product.api.address_search import StoredAddressSearch
+
+    lineage = _closed_lineage()
+    if shape == "key-added":
+        lineage["invented_extra"] = "invented"
+    else:
+        del lineage["publisher"]
+    calls, reader = _spy_reader([_one_store_row()])
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        StoredAddressSearch("embedded", reader, lineage).search(
+            AddressQuery("71", "802", "9")
+        )
+    assert calls == []
+
+
+def test_stored_refused_terms_date_reads_the_store_never():
+    from eii_product.api.address_search import StoredAddressSearch
+
+    lineage = _closed_lineage()
+    lineage["terms_read_on"] = "bad-date"
+    calls, reader = _spy_reader([_one_store_row()])
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        StoredAddressSearch("embedded", reader, lineage).search(
+            AddressQuery("71", "802", "9")
+        )
+    assert calls == []
+
+
+def test_malformed_lineage_refuses_before_seven_row_bound():
+    from eii_product.api.address_search import StoredAddressSearch
+
+    lineage = _closed_lineage()
+    lineage["invented_extra"] = "invented"
+    calls, reader = _spy_reader(
+        [
+            (
+                f"fea-invented-{index}",
+                "71",
+                "802",
+                "9",
+                None,
+                Decimal("51.1"),
+                Decimal("25.1"),
+            )
+            for index in range(7)
+        ]
+    )
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        StoredAddressSearch("postgres", reader, lineage).search(
+            AddressQuery("71", "802", "9")
+        )
+    assert calls == []
+
+
+def test_stored_good_lineage_reads_the_store_once():
+    from eii_product.api.address_search import StoredAddressSearch
+
+    calls, reader = _spy_reader([_one_store_row()])
+    result = StoredAddressSearch("embedded", reader, _closed_lineage()).search(
+        AddressQuery("71", "802", "9")
+    )
+    assert len(calls) == 1
+    assert result.status == "found"
+
+
 @pytest.mark.parametrize("read_on", ["2026-10-03", "pending"])
 @pytest.mark.parametrize("hits", [True, False])
 def test_stored_terms_date_preserved_even_without_hits(read_on, hits):
     result = stored_search({"terms_read_on": read_on}, hits=hits)
-    assert result.status == ("found" if hits else "not-found")
-    assert all(candidate.terms_read_on == read_on for candidate in result.candidates)
+    if hits:
+        assert result.status == "found"
+        assert len(result.candidates) >= 1
+        for candidate in result.candidates:
+            assert candidate.terms_read_on == read_on
+    else:
+        assert result.candidates == ()
+        assert result.status == "not-found"
 
 
 @pytest.mark.parametrize(
