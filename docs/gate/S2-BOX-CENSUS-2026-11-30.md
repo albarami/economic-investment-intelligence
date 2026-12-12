@@ -904,3 +904,55 @@ Entry E44 of the slice S2 gate record in PROGRESS.md proves S2-T06#4: the places
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 86 |
 | total | 150 |
+
+## Addition, 2026-12-12: entry E45
+
+Entry E45 of the slice S2 gate record in PROGRESS.md proves S2-T19#1: run BPMAIN-ACQ32, the final live build, accounts for all 78 ruled keys (76 PASS cells carry receipt hashes and retrieval times; the two keys no ordinary run dates, `tenders_pub` and `gis_imagery_history`, carry their registered SKIP reasons and records-only statements), and one counted reader of another maker approved the filled entry. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below counts from the table of entry E44.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 7 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 87 |
+| total | 150 |
+
+## Addition, 2026-12-12: entry E35
+
+Entry E35 of the slice S2 gate record in PROGRESS.md proves S2-T21#1 on its S2 constituents under decision 0154 item 2: run BPMAIN-ACQ32, the final live build, selects every visitor-readable registry row or records its technical absence reason, its 12 `ref_*` citation pages are selected with their receipts, and one counted reader of another maker approved the filled entry. The box moves from the path to proven by receipt. Its display constituent is carried to S3-T24 by decision 0154 item 1 and is not proven here. Every other entry keeps its lane. The table below is counted from the table of entry E45.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 6 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 88 |
+| total | 150 |
+
+## Addition, 2026-12-12: entry E46
+
+Entry E46 of the slice S2 gate record in PROGRESS.md proves S2-T06#9 (decision 0064 item 27): run BPMAIN-ACQ32, the final live build, is the finished live run of part B, its places keys fetched with their receipts and its places outputs built on the task's merged builders, and one counted reader of another maker approved the filled kit. The box moves from the path to proven by receipt. It ticks none of S2-T06's boxes 1 to 8; the proofs of the precondition that are not words of the box stay with OI-218 and OI-302, carried to S3-T11 by decision 0146. Every other entry keeps its lane. The table below is counted from the table of entry E35.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 5 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 89 |
+| total | 150 |
+
+## Addition, 2026-12-12: entry E47
+
+Entry E47 of the slice S2 gate record in PROGRESS.md proves S2-T06#5 ("all flagship checks pass"), read under L-4618 item 2 (A5) as L-4821 item 1 reads box 5: on the recorded PUB-57 check of run BPMAIN-ACQ32, the candidate `building:7` is true on all five checks with the provider given, and its two counts meet the PUB-57 thresholds; two counted readers of two makers other than the builders approved it. No flagship is chosen in S2 (PUB-58, PUB-59), and the choice follows the slice S5 survival report. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of entry E46.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 4 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 90 |
+| total | 150 |
