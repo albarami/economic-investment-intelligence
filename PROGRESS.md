@@ -71648,3 +71648,13 @@ Lead 1 moved the two approved changes onto main `51f172e8b920`, as two commits, 
 - the lead's whole test with a fresh seed on the exact final merge result.
 
 After the merge: the lead-shell acquisition precheck (lead ruling L-6574 item 3(c)). No live change is made without the owner's written approval.
+
+## OI-435 — the batch 1 to 3 activity-spine refusal records land on the base branch (2026-12-12)
+
+| | |
+|---|---|
+| Change | `custodian/publicdata/review/activity_spine_refusals.json` restored byte for byte from the lead-local commit `82f6cb4fb1b7c176f63f658300f9713dda44b28f`; SHA-256 `772fcbdaea9a86d28281f19a1ccc654dbdd86200912e20bfee10e0f6f6e51f75` |
+| Records | three refusals of the same code set, each with thirty sampled codes; errors six, four and four |
+| Validator | `uv run --locked python scripts/spine_triage.py --mode prepare --cache data/public_cache --review custodian/publicdata/review/activity_spine.csv --preparer-maker lead-anthropic --run-id oi203-arch-202612121928`, in the lead's scratch clone on the base branch with this archive committed and a hard-link copy of the final live build's cache: exit 0; the cache listing was unchanged before and after |
+| Not done here | no review is rebuilt and nothing is admitted; decision 0113's later admission prepares again on the landed archive |
+| Still needed | another maker reads the archive bytes against `82f6cb4f` and the seed chain; hosted checks pass on the exact head; the merge-result test runs |
