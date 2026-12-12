@@ -62305,6 +62305,47 @@ The T22 units contract in 6fc8a5e4 superseded the T05 top-level cells assertion 
 | Move | Onto `52dad5ea7706` (#340) as `3bebeee2a58c` (tree `9d17ce028919`), author and date kept, with F1 and F2 applied. 39 of 41 paths have the same blob as `2108d51df67d`. Two are forced by the S3-T06 merge: `PROGRESS.md` is main's file followed by exactly this task's appended section with F1 applied, and `docs/08_BACKEND.md` is git's automatic merge carrying this task's one changed line. The message differs only by F2. Seventeen scripted move checks read True. Confirmed by S3L2-T05MV.r1 (Google, gemini-3.1-pro-preview), APPROVED with no findings. |
 | Still needed | Hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. Every box stays unticked. |
 
+## Addition to the slice S2 gate record — 2026-12-12: entry E44, box S2-T06#4
+
+| | |
+|---|---|
+| Date | 2026-12-12 (Qatar) |
+| Base | main `52dad5ea770626c129e49115930d15987302cb01`. Entry E43 is the highest gate entry on main and no open pull request carries another gate entry, as the lead checked on 12 Dec, so this entry takes E44 |
+| Basis | PUB-57, PUB-58 and PUB-59 of [the public data pack](docs/04_PUBLIC_DATA_PACK.md), read for slice S2 under L-4439 items 1 and 2 and L-4443 item 2: slice S2 records the candidate data check and its passing candidates (PUB-58), and the final choice of the flagship is recorded after the slice S5 survival report (PUB-59). PUB-58 and PUB-59 therefore govern the plan's S2-T06 wording "choose the flagship building from the recorded data check": no flagship is chosen in S2. The final live build is run BPMAIN-ACQ32 at head `b09dd8cdf03c0fa601393b24d804e809de25af26`, the same-seed resume of run BPMAIN-ACQ30 in its own cache |
+| Scope | Records only. It appends entry E44 to the slice S2 gate record above, ticks the TASKS.md box S2-T06#4 with a dated line, keeping every word of the box line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row to the move list `docs/gate/S2-MOVE-LIST.tsv`, the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv` and one UPDATE line to OI-497 in OPEN_ITEMS.md, the named open duty for the later flagship choice. It changes no code, test, case, expectation, registry row, policy, source file, review file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E44
+
+| Entry | What ran | Result |
+|---|---|---|
+| E44 (C-P4, TST-165; box S2-T06#4: "the recorded candidate data check determines the flagship") | The places build of run BPMAIN-ACQ32 wrote the candidate data check `flagship_check.json` (sha256 `2abc546b208f18ff915ad20a73326efc37af183a1c6265b2b6273c5cce311084`) in the run's cache, with eight candidates, each checked against the five checks of PUB-57. Number of candidates for which each check holds: (a) named footprint inside zone 69 or 70, 8 of 8; (b) at least 8 verified-open restaurants within the 5-minute walk area, 1 of 8; (c) at least 2 verified-open Italian restaurants within the 10-minute walk area, 1 of 8; (d) both areas built without error, 8 of 8; (e) public, commercial or mixed-use landmark, 1 of 8. Exactly one candidate, `building:7`, has all five true: (a) true; (b) true, 15 restaurants against the threshold 8; (c) true, 3 Italian restaurants against the threshold 2; (d) true; (e) true. The file's `passed_keys` is `["building:7"]`, with `provider_given` true and `provisional` true, and it carries its digest and its manifest hash. The build report (`build_report.json`, sha256 `c4aa33225de16f05fd7b127919c08a0d0e2eacb76a33c6f206a8efc6672f7186`) states the flagship decision `pending` with `complete` false | Met for slice S2: the recorded check determines the set of passing candidates, one building, and the stage word `pending` is the expected S2 state (L-4439 item 2). No flagship is chosen in S2: the choice among passing candidates is made by the owner after the slice S5 survival report (PUB-58) and recorded in a decision record and in `flagship.yaml` (PUB-59), the duty of OI-497 |
+
+**How each part is recorded.** The check values are the lead's reading of the run's places outputs in the frozen cache of run BPMAIN-ACQ32, after its terminal receipt (status line sha256 `58db7f721fc8e30e93efbf9f9abbe6f9a10a04681c5ab6f832c0d9d7233607de`: exit 0, methods form `carried_0113`, head `b09dd8cdf03c0fa601393b24d804e809de25af26`, ended 2026-12-12 03:09:47 Qatar); the five file hashes were taken from a read-only copy made while the run was still active and were checked equal at the terminal. They are lead-attested; none is computed here.
+
+| Part | Record | Stated limit |
+|---|---|---|
+| Candidate data check | `flagship_check.json` as above; places outputs `pub_place.jsonl` (sha256 `b41fe9eee10a71d484402ee88ead950e9944ffae0a0d8bca7741d3cf9565105d`), `pub_place_verification.jsonl` (sha256 `ed2d5457f85a61af0a43dba5f164394436bc4f3dbddc1fb3dd931b1467ceafdf`, 35 rows) and `place_points.json` (sha256 `991542461c0f339674f6e4eb3438ad1d3d70ef2ce76722d9d9f8d54e7fefbaff`) | Thresholds (b) and (c) stay the PUB-57 ASSUMPTION; they change only through a decision record (PUB-58) |
+| Flagship choice | Not made in S2; OI-497 holds the duty, its owner role and its trigger, and this pull request adds its UPDATE line | The choice, `flagship.yaml` and the flagship decision record wait for the slice S5 survival report (PUB-59) |
+| Box S2-T06#5 | Not ticked here; it follows this box (its own entry) | None |
+
+Not part of this box and unchanged: S2-T06's other boxes keep their state on main, and the S2-T06 Delivery status line is unchanged.
+
+The gate confirmation is the counted reader of this records branch by a maker other than Anthropic, owed before merge; that reader also refuses a planted candidate that fails one check. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
+
+Lane counts (in the form of entry E43). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the tick, the census addition and the move-list row in place. Its first run with the committed ledger as output printed `LEDGER REFUSED output_exists`, exit 2, and wrote nothing. It then ran with a new output file. Exit code 0. It printed `count addition=36 entry=E44 moves=1 pass`, `ledger path=8 background=30 after_go_live=26 open=0 proven=86 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=36 boxes=150`; its output replaced `docs/gate/S2-LANE-LEDGER.tsv`, whose one changed row is `S2-T06#4 proven E44`.
+
+Not in this row: the counted reader of this records branch, the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge.
+
+Drafted on branch `docs/s2-t06-box4-e44` by the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### State of the checklist rows after E44
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E44 moves S2-T06#4 from the path to proven by receipt. The lanes stand at 8 path, 30 background, 26 after the final go-live, 0 open and 86 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E43 |
+
 ## S2-T10 records: B6 to B8, B11 and OI-286 (2026-12-12)
 
 | Item | Evidence |
