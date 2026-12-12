@@ -8,6 +8,7 @@ from pathlib import Path
 from eii_core.manifest import (
     FORBIDDEN_PUBLIC_ONLY,
     MANIFEST_CLASSES,
+    CatalogueTable,
     ColumnSpec,
     by_name,
     engine_versions_reason,
@@ -176,6 +177,12 @@ def _refuse_artefacts(artefacts: object) -> None:
             raise ReleaseRefusal("receipt_listed_as_artefact")
 
 
+def require_public_catalogue_class(catalogue: CatalogueTable) -> None:
+    """Reject protected/simulated input independently of its writer's policy."""
+    if catalogue.manifest_class in {"protected", "simulated"}:
+        raise ReleaseRefusal("forbidden_table_class")
+
+
 def _refuse_table_entry(entry: object) -> str:
     if type(entry) is not dict:
         raise ReleaseRefusal("unknown_table")
@@ -185,8 +192,7 @@ def _refuse_table_entry(entry: object) -> str:
     catalogue = by_name(name)
     if catalogue is None:
         raise ReleaseRefusal("unknown_table")
-    if catalogue.manifest_class in {"protected", "simulated"}:
-        raise ReleaseRefusal("forbidden_table_class")
+    require_public_catalogue_class(catalogue)
     if written_by_privacy(catalogue):
         raise ReleaseRefusal("privacy_written_table")
     provenance = entry.get("provenance_class")
@@ -241,11 +247,12 @@ def _chain_rows(
 ) -> tuple[dict[str, object], ...]:
     catalogue = by_name(name)
     if name == "source_registry":
+        wanted = {*SOURCE_KEYS, "kind", "origin"}
         return _select(
-            path, tuple(column for column in columns if column.name in SOURCE_KEYS)
+            path, tuple(column for column in columns if column.name in wanted)
         )
     if name == "fact_lineage":
-        wanted = {"source_id", "table_name", "transform"}
+        wanted = {"source_id", "table_name", "transform", "input_class"}
         return _select(
             path, tuple(column for column in columns if column.name in wanted)
         )

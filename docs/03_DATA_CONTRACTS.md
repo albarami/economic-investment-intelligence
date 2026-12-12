@@ -1405,6 +1405,8 @@ Dated school access-failure receipts remain separate from successful page output
 
 ## 8. The manifest and the loader
 
+S3-T28 operations preserve the Public manifest and loader outputs byte-for-byte across environments. The separate application ZIP has a checksummed inventory, exact source commit, Python version and route/component inventory. Its metadata and promotion/state records are not manifest artefacts. The fixed operational count reader is `eii_product.ledger.local.LocalLedger.row_count`; full read-only startup verification is `eii_product.store.startup.verify_startup`. These operational reads create no product fact or protected field.
+
 Public source selections identify a reviewed immutable snapshot by hash. Its
 retrieval UTC and publisher modification/version are separate from the source
 observation period and from later equal-byte checks. The cache reader verifies
@@ -1425,6 +1427,14 @@ window's months, DAT-136), `window_key`, `protected_sha256` and `contracts`
 (list of `{name, revision, feed_sha256, reference_period}`). A `public_only` manifest omits
 `window_period`, `window_key`, `protected_sha256`, `parameter_set`, `world_seed`, `scenario_sha256`
 and `contracts`.
+The Public-only assembly producer of S3-T28 constructs the reader's typed
+envelope from stored S2 table outputs and hash-bound receipts. It derives
+`source_registry`, `fact_lineage` and the complete manifest citations from those
+inputs; an operator spec supplies schemas and common build metadata, never
+replacement data. Its independent approval binds the canonical envelope and
+full code commit. The input schema and operator sequence are in document 13,
+**S3-T28 Public assembly producer**. This handoff does not change any release
+table, fact shape, Public-only restriction or manifest identity rule.
 Its lists:
 `tables` (`{name, file, provenance_class, sha256, row_count, schema_sha256, grain}`), `sources`
 (`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). The complete

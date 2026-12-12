@@ -251,6 +251,10 @@ def load_checked(connection: object, checked: CheckedRelease) -> None:
             _geometry_srids(connection, checked, staging, postgis_schema),
         )
         _execute(connection, f'ALTER SCHEMA "{staging}" RENAME TO "{final}"')
+        _execute(connection, f'GRANT USAGE ON SCHEMA "{final}" TO eii_app')
+        _execute(
+            connection, f'GRANT SELECT ON ALL TABLES IN SCHEMA "{final}" TO eii_app'
+        )
         _execute(connection, "COMMIT")
         renamed = True
         os.replace(partial, checked.folder / READER_NAME)

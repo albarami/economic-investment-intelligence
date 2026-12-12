@@ -103,6 +103,13 @@ class LocalLedger:
     def close(self) -> None:
         self.connection.close()
 
+    def row_count(self) -> int:
+        """Fixed operational read of the durable journal, used by OPS-30."""
+        row = self.connection.execute("SELECT COUNT(*) FROM ledger_entry").fetchone()
+        if row is None or type(row[0]) is not int:
+            raise ValueError("ledger_count_unavailable")
+        return int(row[0])
+
     def rows(self) -> list[dict[str, Any]]:
         rows = self.connection.execute(
             "SELECT * FROM ledger_entry ORDER BY rowid"

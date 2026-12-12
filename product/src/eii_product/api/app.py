@@ -11,6 +11,8 @@ from fastapi import FastAPI
 from eii_product.api.address_search import AddressIndex, Search, address_router
 from eii_product.api.answers import Gate, default_gate
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
+from eii_product.api.health import HealthSource
+from eii_product.api.health import build_router as build_health_router
 from eii_product.api.live_address_search import (
     TransportFactory,
     offline_unset,
@@ -19,13 +21,19 @@ from eii_product.api.live_address_search import (
     build_router as build_live_address_router,
 )
 from eii_product.api.playbooks import build_router as build_playbook_router
+from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
-from eii_product.config import read_esri_api_key
+from eii_product.config import ConfigError, read_esri_api_key
 from eii_product.imagery_provider.address import live_transport
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.protocol import ReleaseStore
+
+
+def _absent_setting() -> str | None:
+    """Stand-in for register settings this base does not hold."""
+    return None
 
 
 def create_app(
@@ -40,14 +48,33 @@ def create_app(
     offline_reader: Callable[[], bool] = offline_unset,
     transport_factory: TransportFactory = live_transport,
     opener: Callable[..., object] = urlopen,
+    release_dir: Path | None = None,
+    web_dir: Path | None = None,
+    startup_policy: ServingPolicy | None = None,
+    health_source: HealthSource | None = None,
+    count_path: Path | None = None,
+    font_dir: Path | None = None,
+    basemap_name: str | None = None,
+    fc_setting_reader: Callable[[], str | None] = _absent_setting,
 ) -> FastAPI:
     """Build the application, requiring a ledger when a store is supplied.
 
     Existing callers pass only the tile folder. The address route defaults to
-    the config reader, offline unset and the live transport.
+    the config reader, offline unset and the live transport. A named release
+    or web folder requires the serving policy before any route is mounted.
     """
+    if store is not None and (release_dir is not None or web_dir is not None):
+        if startup_policy is None:
+            raise ConfigError("startup_policy_required")
+        if release_dir is None:
+            raise ConfigError("release_dir_required")
+        startup_policy.require(store, release_dir)
+    # Callers from the operations commands pass map-asset arguments whose
+    # routers are not on this base. They are accepted and not served here.
+    del count_path, font_dir, basemap_name, fc_setting_reader
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.include_router(build_router(tile_dir))
+    app.include_router(build_health_router(health_source))
     app.include_router(
         address_router(AddressIndex(None) if addresses is None else addresses)
     )

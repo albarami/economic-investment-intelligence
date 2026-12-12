@@ -1138,6 +1138,26 @@ Open question to settle in your plan with options: where the archive persists so
 
 ## slice S3 — Living map and Public-only answer
 
+S3-T28 implementation candidate is recorded in document 13, **S3-T28 isolated Public setup and operator sequence**; independent review is pending. Its complete task criteria and S11-T09 split remain owned by the supplied documents branch. This note marks no acceptance criterion or slice gate approved.
+
+Round-two candidate: individual controls-off and native boundary tests, complete
+invented-sequence syscall tracing, retained-predecessor authorisation checks,
+same-byte evidence verification and explicit generated-source refusals. The
+AC8 claim-text scope follows L-1256: S3-T28 adds no claim, fragment or template
+text; semantic review stays with the catalogue's owning review. The F5
+deployment-root decision remains an integration item recorded in document 13 and
+OPEN_ITEMS.md; the unnamed assembly-envelope producer was a limit recorded there.
+Part C below adds the producer on invented inputs; real-cache evidence remains open. No acceptance
+box is changed by this verification round.
+
+### S3-T28 — Part C: Public assembly producer
+
+- Authority: the supplied Part C brief and lead ruling L-1219; the full operational task criteria remain owned by the supplied documents branch. This section records only Part C and approves no slice gate.
+- Scope: the adapter from stored S2 Public table outputs and receipts to the existing reviewed assembly reader, its narrow build-release hook, invented tests and affected records.
+- Criteria proved locally: [x] identical multi-source inputs in different cache folders produce identical candidate/envelope/review bytes, with stable lineage order when source bindings are reordered; [x] complete receipt-derived citations and versioned per-table Public lineage; [x] deciding tests cover receipt-versus-body hash disagreement, every phase citation field, excluded cdse_backup/citation_only kinds, receipt-level generated classes, missing receipt/body/audit/graph files, unknown tables and incomplete chains; [x] approval is supplied by a different maker over the exact candidate hash and code commit, with missing/stale/same-maker or malformed approval refusing; [x] typed decoder errors give the closed schema refusal; [x] producer to reader to the actual sandboxed build and command exit zero succeed on invented inputs; [x] command dispatch invokes the producer before the read-only sandbox, and a refusal prevents publication and removes the owned vault. Lens B findings and scratch-removal exits are recorded in the appended Part C fix block in PROGRESS.md; different-maker re-review remains open.
+- Remaining evidence: [ ] lead real-cache schema/source bindings, independent envelope approval and actual Public build; [ ] different-maker review of the implementation; [ ] the full S3-T28 acceptance matrix and its existing lead-only checks. No broader task criterion is ticked here.
+- Requirements: AGENTS rules 7, 8, 19, 24 and 37; DAT-70, DAT-80 to DAT-84, DAT-94, DAT-105 to DAT-107; document 13 **S3-T28 Public assembly producer**. Evidence: appended Part C block in PROGRESS.md; proposed real-cache item in OPEN_ITEMS.md.
+
 ### S3-T01 — Store interface and portable query registry
 - Goal: Implement named portable SQL and normalized results for the first Public tools.
 - Acceptance criteria: [ ] tools cannot supply SQL; [ ] each registered tool has parity; [ ] the portability lint rejects forbidden SQL.

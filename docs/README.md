@@ -70,6 +70,8 @@
 
 ## Decision records
 
+S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-ready-return.md), implementing lead ruling L-1238 while OI-347 and OI-353 remain owner-open.
+
 | Record | Decision | Status |
 |---|---|---|
 | [0001](decisions/0001-fully-synthetic-records-real-public-data.md) | Fully synthetic custodian-type records; cited real public data | Accepted, 2026-11-11; its consequences amended by decision 0022 on 2026-11-13 |
@@ -143,6 +145,7 @@
 | [0078](decisions/0078-c2-bulk-months-by-the-centred-median.md) | C2 bulk months use the centred, end-cut thirteen-month median; superseded global rule retained | Accepted, 2026-11-20; the owner on the advisor's answer to S2 gate item 8 (OI-207) |
 | [0079](decisions/0079-dated-gis-snapshot-and-structured-address-search.md) | Dated national GIS snapshot through level 10 in an independent background lane, offline structured-address search, external-root/selected-file exception, and S3-T29 after-go-live deferral of the national centre's finer imagery and free-text locator; keyed provider unchanged | Accepted, 2026-11-20; the owner on the lead's S2 gate item 9 reading |
 | [0081](decisions/0081-per-entry-fingerprints-for-build-public-resume.md) | `./eii build-public --resume` journal version 2: per-entry fingerprints of the fetch code and inputs replace the checkout-HEAD reuse gate, with fail-closed refetch | Proposed, 2026-11-21; built under the owner's S2-P39 approval and plan 3's independent design review |
+| [0082](decisions/0082-one-fixed-public-entry-promotion-switches-the-served-release.md) | One fixed loopback public entry; promotion and rollback switch the release and internal backend behind it; decision 0071 item 4 reconciled and OI-347 closed | Accepted, 2026-11-21; the owner's approval of 2026-11-21, conditional on no quality effect |
 | [0084](decisions/0084-public-tenders-in-a-separate-run.md) | Public tenders in a separate lead-shell run: the ordinary run's `own_run` skip and exact `own_run_pending` absence built first for the slice S2 gate; tenders-only form, handoff and identity-bound pick-up in the background lane before S7-T09. Separate lead-shell tender acquisition, bounded completed-result handoff, exact pending absence and identity-bound pick-up before S7-T09 | Accepted, 2026-11-21, under the owner-delegated background-work decision |
 | [0085](decisions/0085-the-slice-s2-gate-wording-under-the-slow-work-rule.md) | The slice S2 gate wording under the slow-work rule: slow work with a dependent before go-live runs in the background, slow work with none moves word for word to the after-go-live list; S2-T44 criterion 1 moved with OI-319, OI-341 and PO-S2-129, tenders recorded as picked up or pending; no check, test, plant or bound changed | Accepted, 2026-11-21; the owner's words of 2026-11-21 (OWNER_RULES 34) |
 | [0086](decisions/0086-custodian-part-limit-and-watch.md) | Three complete custodian parts, each with a 1,200-second limit everywhere and a 720-second green hosted watch | Accepted, 2026-11-21; the owner's words and the delegated advisor decision, applied by lead ruling L-1404; its limit and watch superseded by [decision 0101](decisions/0101-custodian-part-hang-guard-and-suite-job-cap.md) |

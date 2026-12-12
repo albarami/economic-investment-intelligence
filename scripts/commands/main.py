@@ -9,9 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import commands.build_public as build_public
 import commands.database as database
-import commands.load_release as load_release
 import commands.placeholder as placeholder
 import commands.preflight_cmd as preflight_cmd
 import commands.table as table
@@ -32,10 +30,24 @@ def main(argv: Sequence[str], environ: Mapping[str, str], root: Path) -> int:
     if word == "up":
         return up_cmd.run(root, environ, rest)
     if word == "build-public":
+        import commands.build_public as build_public
+
         return build_public.run(root, environ, rest)
+    if word == "build-release":
+        import commands.build_release as build_release
+
+        return build_release.run(root, environ, rest)
     if word == "load-release":
-        return load_release.run(environ, rest)
+        import commands.load_release as load_release
+
+        return load_release.run(environ, rest, root=root)
+    if word == "down":
+        import commands.down_cmd as down_cmd
+
+        return down_cmd.run(environ, rest)
     if word == "freeze":
+        import commands.load_release as load_release
+
         return load_release.run_freeze(environ, rest)
     if word in table.PLACEHOLDERS:
         if rest:
