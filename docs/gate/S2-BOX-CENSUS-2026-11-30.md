@@ -907,7 +907,7 @@ Entry E44 of the slice S2 gate record in PROGRESS.md proves S2-T06#4: the places
 
 ## Addition, 2026-12-12: entry E45
 
-Entry E45 of the slice S2 gate record in PROGRESS.md proves S2-T19#1: the retrieval date and hash of the box's 78 ruled keys are bound to the final live build, run BPMAIN-ACQ32 (76 PASS lines with a receipt; the two keys no ordinary run dates, `tenders_pub` and `gis_imagery_history`, each with its records-only statement), and one counted reader of another maker approved the filled entry. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below counts from the table of entry E44.
+Entry E45 of the slice S2 gate record in PROGRESS.md proves S2-T19#1: run BPMAIN-ACQ32, the final live build, accounts for all 78 ruled keys (76 PASS cells carry receipt hashes and retrieval times; the two keys no ordinary run dates, `tenders_pub` and `gis_imagery_history`, carry their registered SKIP reasons and records-only statements), and one counted reader of another maker approved the filled entry. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below counts from the table of entry E44.
 
 | Lane | Boxes after this addition |
 |---|---|
