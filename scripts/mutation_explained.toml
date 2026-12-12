@@ -6105,3 +6105,49 @@ reason = "In _momentum, calc.zone_momentum constructs every zones value as a dic
 module = "product/src/eii_product/tools/registry.py"
 mutation = "--- src/eii_product/tools/registry.py\n+++ src/eii_product/tools/registry.py\n@@ -11,7 +11,7 @@\n             result[\"status\"],\n             store.release_id,\n             tuple(\n-                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))\n+                Fact(f.fact_id, f.unit, cast(None, f.value))\n                 for f in result[\"facts\"]\n             ),\n         )"
 reason = "In sector_facts_descriptor, typing.cast returns its second argument unchanged and never inspects its type argument. Replacing NormalValue with None therefore leaves every fact value and the resulting ToolResult unchanged for every input."
+
+# S3-T08 accounting.py equivalents (kill pass 1, nine survivors).
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject == \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject != \"XXareaXX\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject != \"AREA\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", None)\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", )\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", \"XXXX\")\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=None))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), ))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=False))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."

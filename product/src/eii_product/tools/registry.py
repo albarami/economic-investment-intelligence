@@ -1,10 +1,11 @@
-"""Closed tool registry and parity entries. make_area, resolve and sector_facts are the registered tools."""
+"""Closed registry and parity entries for the available Public tools and stage."""
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.store.normalise import Fact, ToolResult
 from eii_product.store.parity import ParityCase, ToolDescriptor
 from eii_product.store.protocol import NormalValue, Param, ReleaseStore
@@ -22,6 +23,7 @@ from eii_product.tools.resolve import ResolveContext, ResolveResult, resolve
 from eii_product.tools.scan_places import QUERY_NAMES as SCAN_PLACES_QUERIES
 from eii_product.tools.scan_places import ScanPlacesContext, scan_places
 from eii_product.tools.sector_facts import TOPICS, sector_facts
+from eii_product.tools.stage import stage
 
 TOOL_KEY = "make_area"
 RESOLVE_KEY = "resolve"
@@ -29,7 +31,7 @@ RESOLVE_KEY = "resolve"
 
 def tool_keys() -> tuple[str, ...]:
     """The closed list of registered tools."""
-    return (TOOL_KEY, RESOLVE_KEY, "sector_facts", "scan_places")
+    return (TOOL_KEY, RESOLVE_KEY, "sector_facts", "scan_places", "stage")
 
 
 def parity_cases(shape_id: str) -> tuple[ParityCase, ...]:
@@ -221,4 +223,22 @@ def scan_places_parity_cases(area_id: str) -> tuple[ParityCase, ...]:
                 ("include_neighbours", True),
             ),
         ),
+    )
+
+
+def stage_descriptor(catalogue: Catalogue) -> ToolDescriptor:
+    """Store-free stage validation participates in the existing parity harness."""
+
+    def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+        result = stage(inputs, catalogue)
+        return ToolResult(
+            store.engine, "stage", 0, "stage", result["status"], store.release_id, ()
+        )
+
+    return ToolDescriptor("stage", run, ())
+
+
+def stage_parity_cases() -> tuple[ParityCase, ...]:
+    return (
+        ParityCase("stage", (("directive", "hour"), ("hour_key", "INVENTED-hour"))),
     )

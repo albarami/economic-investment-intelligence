@@ -491,7 +491,12 @@ def test_three_ring_ids() -> None:
         brief["stage"] = [
             {
                 "component": "rings",
-                "props": {"area_ids": ["area_one", "area_two"][:count]},
+                "props": {
+                    "area_ids": [
+                        "ma1/" + "ab" * 8 + "/walk/5/none/25.000000/51.000000",
+                        "ma1/" + "ab" * 8 + "/drive/5/none/25.000000/51.000000",
+                    ][:count]
+                },
             }
         ]
         assert module.check_brief(loaded, brief, {}) is None
@@ -499,7 +504,13 @@ def test_three_ring_ids() -> None:
     brief["stage"] = [
         {
             "component": "rings",
-            "props": {"area_ids": ["area_one", "area_two", "area_three"]},
+            "props": {
+                "area_ids": [
+                    "ma1/" + "ab" * 8 + "/walk/5/none/25.000000/51.000000",
+                    "ma1/" + "ab" * 8 + "/drive/5/none/25.000000/51.000000",
+                    "ma1/" + "ab" * 8 + "/distance/5/none/25.000000/51.000000",
+                ]
+            },
         }
     ]
     assert module.check_brief(loaded, brief, {}) == module.Refusal(
@@ -512,14 +523,29 @@ def test_split_is_two_ids_or_off() -> None:
     loaded = module.load_catalogue(SHIPPED)
     paired = _brief(loaded.version)
     paired["stage"] = [
-        {"component": "split", "props": {"area_ids": ["area_one", "area_two"]}}
+        {
+            "component": "split",
+            "props": {
+                "area_ids": [
+                    "ma1/" + "ab" * 8 + "/walk/5/none/25.000000/51.000000",
+                    "ma1/" + "ab" * 8 + "/drive/5/none/25.000000/51.000000",
+                ]
+            },
+        }
     ]
     assert module.check_brief(loaded, paired, {}) is None
     off = _brief(loaded.version)
     off["stage"] = [{"component": "split", "props": {"off": True}}]
     assert module.check_brief(loaded, off, {}) is None
     one = _brief(loaded.version)
-    one["stage"] = [{"component": "split", "props": {"area_ids": ["area_one"]}}]
+    one["stage"] = [
+        {
+            "component": "split",
+            "props": {
+                "area_ids": ["ma1/" + "ab" * 8 + "/walk/5/none/25.000000/51.000000"]
+            },
+        }
+    ]
     assert module.check_brief(loaded, one, {}) == module.Refusal(
         "STAGE_VALUE", "stage[0].props.area_ids"
     )
