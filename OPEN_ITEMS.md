@@ -8632,7 +8632,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - TYPE: OPEN — random hosted failure under project rule 39, recorded 2026-12-12.
 - OBSERVED: at 07:23 UTC on 2026-12-12, the first attempt of the hosted run of pull request 353 (head `794869a0`; it changes `OPEN_ITEMS.md`, `docs/README.md` and one decision record, no web file) failed in job `suite (web-checks)`: 946 passed, 1 failed, `[chromium] tests/audit/answer.spec.ts:323` "opened scenes show class and status words and the closed page does not", "Test timeout of 30000ms exceeded" (35.0 s).
-- ACTION TAKEN: the failed jobs were rerun once on the same head; the rerun passed. No test, timeout or retry setting was changed.
+- ACTION TAKEN: the failed jobs were rerun once on the same head, as run attempt 2 on head `794869a0`. Its `suite (web-checks)` job passed with 947 passed and 0 failed. The head did not change between the two attempts, so no file of the repository changed.
 - CHEAP EARLIER CHECK: run that one test repeatedly on the runner image with its timing recorded, to find whether a scene opens slowly or a wait in the test has no bound.
 - OWNER: the lead.
 - NEEDED: keep open until the cause is named and fixed with a planted case, or two weeks pass without another failure of this test, whichever comes first. A green rerun alone does not close it (rule 39).
