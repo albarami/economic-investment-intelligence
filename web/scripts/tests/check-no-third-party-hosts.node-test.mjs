@@ -586,3 +586,25 @@ test('another text file under dist/licences with an address fails', () => {
     'FAIL absolute-url: dist/licences/other.txt',
   );
 });
+
+test('RTL plugin licence is accepted by exact path and bytes', () => {
+  const home = licenceRoot();
+  const bytes = fs.readFileSync(
+    path.join(WEB, 'node_modules/@mapbox/mapbox-gl-rtl-text/LICENSE.md'),
+  );
+  const file = path.join(home, 'dist/licences/mapbox-gl-rtl-text.txt');
+  fs.writeFileSync(file, bytes);
+  assert.equal(run(['--root', home, '--dist']).status, 0);
+  fs.writeFileSync(path.join(home, 'dist/licences/other-rtl.txt'), bytes);
+  assertFail(
+    run(['--root', home, '--dist']),
+    'FAIL absolute-url: dist/licences/other-rtl.txt',
+  );
+  fs.rmSync(path.join(home, 'dist/licences/other-rtl.txt'));
+  bytes[0] ^= 1;
+  fs.writeFileSync(file, bytes);
+  assertFail(
+    run(['--root', home, '--dist']),
+    'FAIL absolute-url: dist/licences/mapbox-gl-rtl-text.txt',
+  );
+});

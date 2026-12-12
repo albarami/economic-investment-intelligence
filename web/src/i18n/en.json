@@ -110,6 +110,26 @@
     "layers.night.class.band_mid": "middle",
     "layers.night.class.band_mid_high": "upper middle",
     "layers.night.class.band_high": "highest",
-    "unit.radiance_nw_cm2_sr": "nanowatts per square centimetre per steradian"
+    "unit.radiance_nw_cm2_sr": "nanowatts per square centimetre per steradian",
+    "mapModes.label": "Map mode",
+    "mapModes.open": "Open map",
+    "mapModes.satellite": "Satellite",
+    "mapModes.photoreal": "Photorealistic view",
+    "mapModes.no_key": "Key not configured",
+    "mapModes.no_address": "Provider address not configured",
+    "mapModes.offline": "Offline",
+    "mapModes.cap_reached": "Request budget reached",
+    "mapModes.count_unavailable": "Request count unavailable",
+    "mapModes.network": "Connection unavailable",
+    "mapModes.renderer_unavailable": "Renderer unavailable",
+    "mapModes.credits": "Map credits",
+    "comparison.label": "Scenario comparison",
+    "comparison.baseline": "Baseline",
+    "comparison.changed": "Changed scenario",
+    "comparison.showBaseline": "Show baseline",
+    "comparison.showChanged": "Show changed scenario",
+    "comparison.reset": "Reset comparison",
+    "clock.label": "Sunlight clock — light and sky only",
+    "clock.input": "Type a fraction of the day"
   }
 }

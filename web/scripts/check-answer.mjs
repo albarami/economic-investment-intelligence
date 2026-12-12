@@ -59,7 +59,11 @@ const CATALOGUE_KEYS = [
   'version',
 ];
 
-const LICENCE_FILES = ['ibm-plex-sans.txt', 'ibm-plex-sans-arabic.txt'];
+const LICENCE_FILES = [
+  'mapbox-gl-rtl-text.txt',
+  'ibm-plex-sans.txt',
+  'ibm-plex-sans-arabic.txt',
+];
 
 const FONT_SOURCES = [
   ['@fontsource/ibm-plex-sans', 'LICENSE'],

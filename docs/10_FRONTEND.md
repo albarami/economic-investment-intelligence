@@ -952,3 +952,67 @@ Unless dated otherwise, retrieved 2026-11-11, through the stack research and des
 Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-search.md) items 4 and 5 (S2-T51), `POST /api/address-search/structured` accepts exactly string fields `zone`, `street`, `building`, with no text, language, limit, URL, utility account, PIN or person field. It reads only `pub_address_point` and returns bounded, feature-key-ordered candidates with published subtype/point and release/source lineage, and found, ambiguous, not-found or missing-source status. Duplicate triples remain ambiguous; nothing guesses a point. The request and result never enter a log, ledger, model payload or persisted query/result store. The fixed read `structured-address-v1` and composite index apply in both stores. The model has no callable tool for this route. Every displayed address numeral uses the Fact chip family.
 
 `GET /api/gis-imagery/{date}/{level}/{row}/{column}` serves only explicitly selected verified released pictures, with credits from `/api/gis-imagery/credit`; the page shows the selected date's publisher, service, retrieval date and terms/basis while imagery is visible (PUB-110). A missing snapshot remains missing coverage. No product reader imports custodian code, contacts the centre, reads the external root or infers a number from a tile. Level 11 and free text are refused by name before any send, with keys present/absent and offline control set/unset. This supplement leaves BE-135, BE-136, AI-130, FE-142, TST-248, TST-249, OPS-73 and the keyed provider unchanged.
+
+## S3-T16 Part A component boundary
+
+The in-progress `MapModeSwitch` consumes a closed availability object, hides
+satellite without its key, shows disabled reasons and keeps the open map
+selected when a requested mode is unavailable. Its words use the bilingual
+catalogues; Arabic additions await native review. The existing Stage credits
+component accepts a runtime credit: satellite credits appear inside collapsed
+map credits during satellite mode, while photorealistic credits occupy the
+footer without an open-map credit.
+
+`Swipe` provides a non-drag comparison: both scenario states stay visible,
+buttons select emphasis, and reset immediately restores baseline emphasis.
+Values resolve through Fact chips and the existing registry; both facts must
+be in a user scenario with user-input lineage. The typed imagery-history
+input reserves fixed before/after view identities and draws nothing until
+S2-T19 integration. No imagery history is fetched or invented.
+
+The Stage now mounts these controls and reads the closed availability object
+through the existing local fetch layer. Disabled choices retain open mode and
+show their reason. Mode rendering replaces the basemap style, requests remote
+bytes with no-store, and scopes runtime credits to the active mode. These
+paths are fixture-tested, not verified against a live provider. Under ruling
+L-740 P1, Part A keeps photorealistic mode unavailable with the fixed bilingual
+`renderer_unavailable` reason even if the server reports availability. Existing
+reasons describe configuration, network or budget failures and do not describe
+an absent renderer. No tile-layer, loader or decoder import remains in the
+Part A client. The native renderer, child/session adapter, qualified loaders
+and native exclusivity proof move to Part P. The server journal, cap, view
+budget and closed-path refusal remain in Part A.
+
+### S3-T16 Part A clock control under implementation
+
+`ClockScrubber` accepts a day basis and defaults to the current Asia/Qatar
+calendar day (ASSUMPTION under decision 0048 item 3). Its continuous fraction
+selects an instant within that local day. The direct input uses the Fact input
+family and the day uses a reference chip. There is no playback or district
+setting. The Stage passes the instant to the existing overlay; experimental
+pinned SunLight supplies the direction, converted to the MapLibre map-anchored
+light position. Sky atmosphere follows the vertical direction. Transitions
+for light and sky are immediate. The existing night layer fades at the sun's
+horizon using the DES-59 scene token, with immediate changes under reduced
+motion. No fact, stored hour or payload changes. The layer retains its own
+month, radiance wording and source acknowledgement; native rendering still
+needs verification.
+
+Official light, sky and setter readings are recorded in
+`web/REFERENCE_NOTES.md`, MapLibre GL JS 6 S22–S24 and deck.gl 9.4 S13–S16.
+Light and sky now cite the official specification source under the checker's
+accepted GitHub prefix. GPU integration and native visual review remain required.
+Decision 0042 item 7 retains the pinned RTL plugin, installed by the lead and
+loaded lazily at map boot from a bundled same-origin asset (MapLibre S25–S26).
+The package exports its source entry rather than its distribution subpath, so
+the asset import uses the installed distribution file directly. Its unchanged
+licence and ICU notice ship through `dist/licences`, with the existing exact
+path and SHA-256 licence mechanism; this adds no executable-host allowance.
+The API's linked right-to-left example returned not found at this reading;
+its content is not claimed as READ. S6-T35 retains the native shaping review.
+
+Scenario states are typed inputs, with distinct invented fixtures in the
+mounted-Stage tests. A tested scenario producer remains S7-T01; these fixtures
+do not complete that criterion. Screen tests read wrapping styles and target
+sizes from mounted controls in both directions. They do not replace the native
+size-matrix screenshots or an independent review. Part A is not approved.

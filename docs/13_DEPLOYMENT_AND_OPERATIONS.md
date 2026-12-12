@@ -77,6 +77,10 @@ Configuration (names pinned in [02_ARCHITECTURE.md](02_ARCHITECTURE.md); values 
 | `EII_BESTTIME_RUN_CREDIT_LIMIT` | whole number of credits or absent | Owner, the lead's shell only | The most credits one keyed run of the relative-busyness source may spend ([decision 0031](decisions/0031-venue-busyness-from-a-provider-interface.md) item 5); a keyed run refuses to start without it; never committed |
 | `ESRI_API_KEY` | key or absent | Owner, the product's own server only | The imagery provider's key ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), within its free tier on an account with pay-as-you-go disabled: read only by the running API process for the satellite mode and the address search; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; absent means the open map and the gazetteer only; needed by no test, gate, command or story (OPS-73) |
 | `MAPTILE_API_KEY` | key or absent | Owner, the product's own server only | The key of the photorealistic 3D tiles (Google's Map Tiles API; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), the one paid service of that decision: read at run time only by the running API process, which adds it to each tile request on a same-origin route of its own; the browser never holds it; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; the owner's spend cap of USD 20 in total is kept by a project-wide count of billable tile requests, refused once it reaches 3,333, and by a view budget of at most 600 tiles; absent means no photorealistic 3D mode; needed by no test, gate, command or story (OPS-74) |
+| `EII_IMAGERY_TILE_BASE` | HTTPS service base or empty | API process | Runtime imagery service address; empty disables satellite mode; S3-T16 Part A remains incomplete |
+| `EII_PHOTOREAL_TILE_BASE` | HTTPS service base or empty | API process | Runtime photorealistic base; empty disables the mode; no browser address is supplied |
+| `EII_PHOTOREAL_LIMIT` | non-negative integer or empty | API process | Optional lower request limit, bounded by the computed spend cap; empty uses that cap |
+| `EII_PHOTOREAL_PRICE_PER_THOUSAND` | positive decimal or empty | API process | Price used for the spend cap; empty uses ruling L-717 item 3; a higher price lowers the request limit |
 | `EII_DECISION_PROVIDER` | `none` or `jev`, default `none` | Build/evaluation environment | No stage or run-time use in v1 |
 | `EII_REGISTER_FILE` | path to the register file outside the repository, or absent | Owner, in the lead's own shell | The file of public records of the public business register, source `biz_register` ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the world build and the release build run from the lead's own shell and by the running product; the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in register. A snapshot of the file is kept each month from 2026-11 beside it, in the same folder outside the repository; the readers find the snapshots there through this same setting and read them under the same rules, so no further setting is added ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). Who keeps them is open for the owner |
 | `EII_FC_REGISTER_FILE` | path to the financial centre's register file outside the repository, or absent | Owner, in the lead's own shell | The file of public company records of the financial centre's public register, source `fc_register`, a file of its own ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the same readers as `EII_REGISTER_FILE` and under the same rules: the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in of the same shape. Its monthly snapshots are kept beside it and read in the same way as those of `EII_REGISTER_FILE` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) |
@@ -685,3 +689,29 @@ frame hash, both reviewed sibling-index hashes, output and release kind. Its suc
 paths, row content or keys. This entry point verifies reusable register outputs;
 it is not the placeholder `build-release` command. Actual source and monthly
 retention verification remain lead-shell work.
+
+## S3-T16 Part A settings under implementation
+
+The empty names in `.env.example` and the pinned tree-check names additionally
+include `EII_IMAGERY_TILE_BASE`, `EII_PHOTOREAL_TILE_BASE`,
+`EII_PHOTOREAL_LIMIT` and `EII_PHOTOREAL_PRICE_PER_THOUSAND`. Addresses default
+to empty and disable the corresponding mode. The limit setting can lower the
+computed limit, never raise it. The price defaults to the reading recorded in
+ruling L-717 item 3; a higher configured price lowers the limit. These settings
+are read in the API process, never returned to the browser.
+
+The count journal at `data/photoreal-count.log` is separate from releases and
+stores. Before initial use, the operator creates the file once with exactly
+`ready:0` followed by a newline, and grants the API process read and append
+access. An existing file is never replaced. No initialization, reset or restore
+command is provided; no product action creates or lowers this file. Missing,
+unreadable, malformed or interrupted state disables the mode with
+`count_unavailable` and keeps the open map.
+
+Under ruling L-721 item 2, restoring an older valid copy by hand after a process
+restart is a stated limit: this local journal cannot detect operator rollback
+without independent durable state. The owner should consider an independent
+budget alert or cap in the provider account as a backstop; none is configured by
+this task. Release restoration excludes this journal. The real provider adapters
+and frontend integration remain incomplete; this work does not authorize live
+use or claim all of OPS-74 is satisfied.

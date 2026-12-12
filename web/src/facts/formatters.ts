@@ -269,3 +269,13 @@ export function formatUiOrdinal(
   if (!Number.isInteger(value)) return { ok: false, reason: 'bad-value' };
   return { ok: true, text: formatNumber(value, language, 0, true, 'auto') };
 }
+
+/** The sunlight control's day basis; its displayed date remains a reference chip. */
+export function calendarDayInQatar(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Qatar',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}

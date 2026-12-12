@@ -20,6 +20,7 @@ from eii_product.api.live_address_search import (
 from eii_product.api.live_address_search import (
     build_router as build_live_address_router,
 )
+from eii_product.api.map_modes import build_router as build_map_router
 from eii_product.api.playbooks import build_router as build_playbook_router
 from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
@@ -28,6 +29,8 @@ from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.config import ConfigError, read_esri_api_key
 from eii_product.imagery_provider.address import live_transport
 from eii_product.ledger.local import LocalLedger
+from eii_product.photoreal_tiles.limit import COUNT_PATH
+from eii_product.photoreal_tiles.proxy import tile_opener
 from eii_product.store.protocol import ReleaseStore
 
 
@@ -69,9 +72,11 @@ def create_app(
         if release_dir is None:
             raise ConfigError("release_dir_required")
         startup_policy.require(store, release_dir)
-    # Callers from the operations commands pass map-asset arguments whose
-    # routers are not on this base. They are accepted and not served here.
-    del count_path, font_dir, basemap_name, fc_setting_reader
+    # Callers from the operations commands pass map-asset arguments. The count
+    # path is served by the map-mode router below (its default is the photoreal
+    # limit's own path); the others' routers are not on this base and are
+    # accepted and not served here.
+    del font_dir, basemap_name, fc_setting_reader
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.include_router(build_router(tile_dir))
     app.include_router(build_health_router(health_source))
@@ -87,4 +92,12 @@ def create_app(
         if not isinstance(catalogue, Catalogue):
             raise ValueError("catalogue_invalid")
         app.include_router(build_playbook_router(store, ledger, catalogue, gate=gate))
+    app.include_router(
+        build_map_router(
+            key_reader,
+            offline_reader,
+            tile_opener if opener is urlopen else opener,
+            COUNT_PATH if count_path is None else count_path,
+        )
+    )
     return app

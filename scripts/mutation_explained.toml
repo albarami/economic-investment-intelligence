@@ -6151,3 +6151,103 @@ reason = "CHECKS is a five-tuple and the value tuple has five names written in t
 module = "product/src/eii_product/assistant/accounting.py"
 mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=False))"
 reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -1,4 +1,4 @@\n-def refuse(reason: str = \"no_key\") -> JSONResponse:\n+def refuse(reason: str = \"XXno_keyXX\") -> JSONResponse:\n     capped = reason == \"cap_reached\"\n     return JSONResponse(\n         {\"error\": {\"code\": \"PROVIDER_CAP_REACHED\" if capped else \"NOT_FOUND\"}},"
+reason = "In refuse, the reason is read only by the comparison reason == \"cap_reached\". Every call that omits the argument gets a default that differs from cap_reached in both versions, so the 404 NOT_FOUND body and its headers are identical; explicit arguments do not use the default."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -1,4 +1,4 @@\n-def refuse(reason: str = \"no_key\") -> JSONResponse:\n+def refuse(reason: str = \"NO_KEY\") -> JSONResponse:\n     capped = reason == \"cap_reached\"\n     return JSONResponse(\n         {\"error\": {\"code\": \"PROVIDER_CAP_REACHED\" if capped else \"NOT_FOUND\"}},"
+reason = "In refuse, the reason is read only by the comparison reason == \"cap_reached\". Every call that omits the argument gets a default that differs from cap_reached in both versions, so the 404 NOT_FOUND body and its headers are identical; explicit arguments do not use the default."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -5,7 +5,7 @@\n     if not 200 <= status < 300 or not safe_response(raw, headers, key):\n         return refuse()\n     outgoing = dict(NO_STORE)\n-    credit = headers.get(\"x-attribution\", \"\")\n+    credit = headers.get(\"x-attribution\", None)\n     if (require_credit and not credit) or (\n         credit and (not credit.isascii() or any(ord(c) < 32 for c in credit))\n     ):"
+reason = "In deliver, an absent x-attribution header gives an empty string or None; both are false in the required-credit refusal and in the optional-credit test, so the refusal or the omitted header is identical. A present header value is returned unchanged in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -5,7 +5,7 @@\n     if not 200 <= status < 300 or not safe_response(raw, headers, key):\n         return refuse()\n     outgoing = dict(NO_STORE)\n-    credit = headers.get(\"x-attribution\", \"\")\n+    credit = headers.get(\"x-attribution\", )\n     if (require_credit and not credit) or (\n         credit and (not credit.isascii() or any(ord(c) < 32 for c in credit))\n     ):"
+reason = "In deliver, an absent x-attribution header gives an empty string or None; both are false in the required-credit refusal and in the optional-credit test, so the refusal or the omitted header is identical. A present header value is returned unchanged in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -11,7 +11,7 @@\n     ):\n         return refuse()\n     if credit:\n-        outgoing[\"X-Attribution\"] = credit\n+        outgoing[\"x-attribution\"] = credit\n     content_type = headers.get(\"content-type\", \"application/octet-stream\")\n     if content_type not in {\n         \"image/png\","
+reason = "In deliver, the outgoing header name is changed only in case. The response encodes every header name in lower case before sending, and the dictionary holds no other attribution key (NO_STORE holds only Cache-Control), so the sent bytes are identical."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -11,7 +11,7 @@\n     ):\n         return refuse()\n     if credit:\n-        outgoing[\"X-Attribution\"] = credit\n+        outgoing[\"X-ATTRIBUTION\"] = credit\n     content_type = headers.get(\"content-type\", \"application/octet-stream\")\n     if content_type not in {\n         \"image/png\","
+reason = "In deliver, the outgoing header name is changed only in case. The response encodes every header name in lower case before sending, and the dictionary holds no other attribution key (NO_STORE holds only Cache-Control), so the sent bytes are identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -1,4 +1,4 @@\n def __init__(self, path: Path) -> None:\n     self.path = path\n     self._seen = \"\"\n-    self._broken = False\n+    self._broken = None"
+reason = "In __init__, the private latch _broken is read only in the truth test of _read and is set to True after a failed exchange. False and None are both false, so every count, refusal and journal write is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -6,7 +6,7 @@\n     if not lines or lines[0] != \"ready:0\":\n         raise BudgetFailure(\"count_unavailable\")\n     count = 0\n-    pending = False\n+    pending = None\n     for line in lines[1:]:\n         kind, sep, value = line.partition(\":\")\n         if not sep or not value.isascii() or not value.isdecimal():"
+reason = "In _read, the local pending flag is read only in truth tests (not pending, elif pending, if pending) and is never returned. None and False are both false, so every journal gives the same transitions, count and refusal."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -15,7 +15,7 @@\n         if not pending and kind == \"pending\" and next_count == count:\n             pending = True\n         elif pending and kind == \"ready\" and next_count in (count, count + 1):\n-            pending = False\n+            pending = None\n             count = next_count\n         else:\n             raise BudgetFailure(\"count_unavailable\")"
+reason = "In _read, the local pending flag is read only in truth tests (not pending, elif pending, if pending) and is never returned. None and False are both false, so every journal gives the same transitions, count and refusal."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -1,7 +1,7 @@\n def available(self, limit: int) -> None:\n     with LOCK:\n         try:\n-            with self.path.open(\"r+\", encoding=\"ascii\") as stream:\n+            with self.path.open(\"r+\", encoding=\"ASCII\") as stream:\n                 fcntl.flock(stream, fcntl.LOCK_EX)\n                 if self._read(stream) >= limit:\n                     raise BudgetFailure(\"cap_reached\")"
+reason = "In available and request, the codec name differs only in case. Python's codec lookup normalises names case-insensitively, so ASCII and ascii select the same decoder and error handling for every journal byte."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -3,7 +3,7 @@\n ) -> T:\n     with LOCK:\n         try:\n-            with self.path.open(\"r+\", encoding=\"ascii\") as stream:\n+            with self.path.open(\"r+\", encoding=\"ASCII\") as stream:\n                 fcntl.flock(stream, fcntl.LOCK_EX)\n                 count = self._read(stream)\n                 if count >= limit:"
+reason = "In available and request, the codec name differs only in case. Python's codec lookup normalises names case-insensitively, so ASCII and ascii select the same decoder and error handling for every journal byte."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\"XX.XX\", \"..\") for part in parsed.path.split(\"/\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"XX..XX\") for part in parsed.path.split(\"/\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"..\") for part in parsed.path.split(None))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"XX/XX\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -10,7 +10,7 @@\n         raise AddressFailure\n     parameter = \"token\" if satellite else \"key\"\n     request = Request(base.rstrip(\"/\") + \"/\" + path + \"?\" + urlencode({parameter: key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"cache-control\", \"no-store\")\n     try:\n         return exchange_metadata(opener, request)\n     except HTTPError as error:"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -10,7 +10,7 @@\n         raise AddressFailure\n     parameter = \"token\" if satellite else \"key\"\n     request = Request(base.rstrip(\"/\") + \"/\" + path + \"?\" + urlencode({parameter: key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"CACHE-CONTROL\", \"no-store\")\n     try:\n         return exchange_metadata(opener, request)\n     except HTTPError as error:"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def safe_response(raw: bytes, headers: dict[str, str], key: str) -> bool:\n     \"\"\"Refuse a provider echo, including escaped JSON forms of the key.\"\"\"\n     try:\n-        decoded = json.dumps(json.loads(raw), ensure_ascii=False)\n+        decoded = json.dumps(json.loads(raw), ensure_ascii=None)\n     except (ValueError, UnicodeError):\n         decoded = \"\"\n     escaped = json.dumps(key)[1:-1].encode()"
+reason = "In safe_response, json.dumps reads ensure_ascii only for its truth value (it chooses the escaping function by truth test), so False and None give the same non-escaping encoder and the same decoded text and exceptions for every input."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:\n     \"\"\"Service metadata copyrightText; fixture-tested, not live-verified.\"\"\"\n     request = Request(base.rstrip(\"/\") + \"?\" + urlencode({\"f\": \"json\", \"token\": key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"cache-control\", \"no-store\")\n     try:\n         status, raw, headers = exchange_metadata(opener, request)\n         if status != 200 or not safe_response(raw, headers, key):"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:\n     \"\"\"Service metadata copyrightText; fixture-tested, not live-verified.\"\"\"\n     request = Request(base.rstrip(\"/\") + \"?\" + urlencode({\"f\": \"json\", \"token\": key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"CACHE-CONTROL\", \"no-store\")\n     try:\n         status, raw, headers = exchange_metadata(opener, request)\n         if status != 200 or not safe_response(raw, headers, key):"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."

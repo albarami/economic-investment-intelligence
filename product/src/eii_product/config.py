@@ -1,4 +1,4 @@
-"""Process configuration. This task reads one variable."""
+"""Process configuration; secrets are read at request time."""
 
 from __future__ import annotations
 
@@ -19,3 +19,20 @@ def read_esri_api_key() -> str | None:
     if type(value) is not str or value == "":
         return None
     return value
+
+
+def read_maptile_api_key() -> str | None:
+    """Read the photorealistic key only in the serving process."""
+    return os.environ.get("MAPTILE_API_KEY") or None
+
+
+def map_setting(name: str) -> str:
+    """Closed set of non-secret map settings; no independent settings store."""
+    if name not in {
+        "EII_IMAGERY_TILE_BASE",
+        "EII_PHOTOREAL_TILE_BASE",
+        "EII_PHOTOREAL_LIMIT",
+        "EII_PHOTOREAL_PRICE_PER_THOUSAND",
+    }:
+        raise ValueError("unknown_map_setting")
+    return os.environ.get(name, "")

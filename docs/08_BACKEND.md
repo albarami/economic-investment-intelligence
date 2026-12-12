@@ -1150,3 +1150,45 @@ Every timing and size in this document that is attributed to the design research
 Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-search.md) items 4 and 5 (S2-T51), `POST /api/address-search/structured` accepts exactly string fields `zone`, `street`, `building`, with no text, language, limit, URL, utility account, PIN or person field. It reads only `pub_address_point` and returns bounded, feature-key-ordered candidates with published subtype/point and release/source lineage, and found, ambiguous, not-found or missing-source status. Duplicate triples remain ambiguous; nothing guesses a point. The request and result never enter a log, ledger, model payload or persisted query/result store. The fixed read `structured-address-v1` and composite index apply in both stores. The model has no callable tool for this route. Every displayed address numeral uses the Fact chip family.
 
 `GET /api/gis-imagery/{date}/{level}/{row}/{column}` serves only explicitly selected verified released pictures, with credits from `/api/gis-imagery/credit`; the page shows the selected date's publisher, service, retrieval date and terms/basis while imagery is visible (PUB-110). A missing snapshot remains missing coverage. No product reader imports custodian code, contacts the centre, reads the external root or infers a number from a tile. Level 11 and free text are refused by name before any send, with keys present/absent and offline control set/unset. This supplement leaves BE-135, BE-136, AI-130, FE-142, TST-248, TST-249, OPS-73 and the keyed provider unchanged.
+
+## S3-T16 Part A implementation boundary
+
+The in-progress Part A API mounts `GET /api/map-modes`,
+`GET /api/imagery/tiles/{z}/{x}/{y}`, `POST /api/photoreal/views` and
+`GET /api/photoreal/{path}` in the existing application factory. It reuses the
+address route's injected offline reader, opener boundary and in-memory response
+exchange. Availability returns `open`, `satellite` and `photoreal`, each with
+`available` and `reason`. Refusal reasons are `no_key`, `offline`, `no_address`,
+`cap_reached` and `count_unavailable`; the client additionally recognizes
+`network`. Provider routes return `Cache-Control: no-store`.
+
+The offline fixture transport supplies a response credit in `X-Attribution`;
+missing credit refuses the picture. This is an adapter contract, not a claim
+that a real provider supplies that header. Satellite credit extraction is described below.
+Photorealistic child-resource rewriting and browser rendering remain unbuilt;
+the routes are not ready for live provider use. No provider was contacted.
+
+For BE-139 and OPS-74, the budget journal's fixed repository-relative path is
+`data/photoreal-count.log`. The implementation never initializes or truncates
+it. Tests supply a temporary journal starting with `ready:0`. Each exchange
+appends and syncs `pending` before sending and `ready` after a response. All
+provider success statuses count, including a root tileset and a success whose
+body is subsequently refused. Failed and redirected responses do not count.
+An incomplete exchange, missing file or malformed journal refuses further use.
+An in-process prefix check detects replacement by an older journal. Under ruling L-721 item 2,
+operator rollback of a valid older journal after restart is a stated local-state
+limit. Document 13 section "S3-T16 Part A settings under implementation" gives
+the one-time operator creation step and the independent-budget backstop open
+item. Product actions must preserve the file; transition coverage remains
+incomplete for S3-T16 criterion 11.
+
+
+### Satellite metadata adapter in S3-T16 Part A
+
+The satellite pass-through reads `copyrightText` from the configured service's
+JSON response (`f=json`) before requesting a tile. It reuses the address-search
+exchange and redirect-refusing tile opener. Invalid metadata refuses the tile;
+provider echoes are checked before replacing any response header. The browser
+receives the credit in `X-Attribution`, which is an application response header,
+not a claimed native tile header. This adapter is tested against invented
+responses and is not verified against the live provider (PUB-109, OPS-73).

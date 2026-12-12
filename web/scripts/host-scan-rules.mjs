@@ -47,8 +47,13 @@ const INERT_PROTOCOL_RELATIVE = [
   ['/\\', '.svg(('],
 ];
 
-// Font licence texts, accepted by path and SHA-256 only.
+// Licence texts, accepted by path and SHA-256 only.
 const LICENCE_TEXTS = [
+  // Pinned RTL plugin and its bundled ICU notice; identity, never a host allowance.
+  [
+    'dist/licences/mapbox-gl-rtl-text.txt',
+    '7dca3646879aae2fa04f9d77f98ddeeabe4898be6a592a59985c112fd817300b',
+  ],
   // @fontsource/ibm-plex-sans: the licence, including its own address
   [
     'dist/licences/ibm-plex-sans.txt',

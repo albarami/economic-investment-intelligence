@@ -445,3 +445,99 @@ body {
     z-index: 2;
   }
 }
+
+.map-mode-switch,
+.comparison-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+
+.map-mode-switch button,
+.comparison-controls button {
+  font: var(--eii-type-label);
+  padding: var(--eii-space-3);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+}
+
+.map-mode-switch button:focus-visible,
+.comparison-controls button:focus-visible,
+.stage-credits summary:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+
+.map-mode-switch button[aria-checked='true'],
+.comparison-controls button[aria-pressed='true'] {
+  background: var(--eii-surface-3);
+}
+
+.scenario-comparison {
+  display: grid;
+  gap: var(--eii-space-3);
+  padding: var(--eii-space-3);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+}
+
+.scenario-comparison [role='group'] {
+  padding: var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+}
+
+.scenario-comparison [data-emphasis='true'] {
+  border-color: var(--eii-accent);
+}
+
+/* Controls stay in the map's flow, in either writing direction. */
+.map-controls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.map-controls button,
+.map-mode-switch button,
+.comparison-controls button,
+.clock-control input,
+.stage-credits summary {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.clock-control {
+  display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  gap: var(--eii-space-2);
+}
+
+.clock-control input:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+
+/* The map occupies its own grid cell; controls cannot paint over the answer. */
+.stage {
+  min-inline-size: 0;
+  overflow: auto;
+}
+.map-controls {
+  gap: var(--eii-space-3);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+}
+.map-controls > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
