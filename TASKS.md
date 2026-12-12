@@ -1170,7 +1170,7 @@ Open question to settle in your plan with options: where the archive persists so
 - Scope: `product/eii_product/tools/scan_places.py` and tests.
 - Depends: S3-T01, S3-T04, S2-T06.
 - Requirements: BE-49, PUB-47, AI-42.
-- Delivery: routine; personas Backend; status queued.
+- Delivery: routine; personas Backend; status in progress: the re-cut and its move onto main are recorded in PROGRESS.md, **S3-T05 — scan_places: merge record (2026-12-12)**; hosted checks on the exact head and the merge-result whole test follow.
 ### S3-T06 — `sector_facts`
 - Decision 0040 named sub-step — **public-source fact bindings**: [ ] Bind new public source tables to typed returned facts and complete source chains; all arithmetic is tested code and no model argument escapes a closed schema. Additional input dependencies: S2-T23, S2-T24, S2-T25, S2-T26. Existing scope extends only to this source wiring; all original acceptance criteria, gates and reviews remain.
 - Moved from S2-T23 by [decision 0155](docs/decisions/0155-s2-t23-selected-comtrade-stage-moved-to-s3.md) item 5: [ ] S2-T23's first box, word for word: "publisher, dataset/page, licence words, retrieval date, version, hash, schema, count bounds and release-table contracts are recorded", here for the first selected Comtrade export: its manifest, its selected count and byte bounds, its receipt-to-table binding into `pub_comtrade_trade`, its comparison input hashes and its ordinary build. Every pair is `consistent_below_cap` or names its first refusal in the order of decision 0149.

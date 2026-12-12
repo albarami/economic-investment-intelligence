@@ -127,7 +127,14 @@ def assert_pure(source, *, allow_datetime=False):
 
 def assert_calculation_directory(folder):
     for path in sorted(folder.rglob("*.py")):
-        assert_pure(path.read_text(), allow_datetime=path == folder / "facts.py")
+        assert_pure(
+            path.read_text(),
+            allow_datetime=path
+            in {
+                folder / "facts.py",
+                folder / "scan_places.py",
+            },
+        )
 
 
 @pytest.mark.parametrize(

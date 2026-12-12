@@ -19,6 +19,8 @@ from eii_product.tools.make_area import (
 )
 from eii_product.tools.resolve import QUERY_NAMES as RESOLVE_QUERY_NAMES
 from eii_product.tools.resolve import ResolveContext, ResolveResult, resolve
+from eii_product.tools.scan_places import QUERY_NAMES as SCAN_PLACES_QUERIES
+from eii_product.tools.scan_places import ScanPlacesContext, scan_places
 from eii_product.tools.sector_facts import TOPICS, sector_facts
 
 TOOL_KEY = "make_area"
@@ -27,7 +29,7 @@ RESOLVE_KEY = "resolve"
 
 def tool_keys() -> tuple[str, ...]:
     """The closed list of registered tools."""
-    return (TOOL_KEY, RESOLVE_KEY, "sector_facts")
+    return (TOOL_KEY, RESOLVE_KEY, "sector_facts", "scan_places")
 
 
 def parity_cases(shape_id: str) -> tuple[ParityCase, ...]:
@@ -175,4 +177,48 @@ def sector_facts_parity_cases() -> tuple[ParityCase, ...]:
             ),
         )
         for topic in TOPICS
+    )
+
+
+def scan_places_descriptor(
+    context: ScanPlacesContext, payloads: list[bytes]
+) -> ToolDescriptor:
+    """Record the full envelope; scalar parity alone does not prove its metadata."""
+    import json
+
+    def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+        result = scan_places(store, inputs, context)
+        body = result.model_dump(mode="json")
+        del body["engine"], body["call_id"]
+        payloads.append(
+            json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+        )
+        return ToolResult(
+            store.engine,
+            result.call_id,
+            0,
+            "scan_places",
+            result.status,
+            store.release_id,
+            tuple(
+                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))
+                for f in result.facts
+            ),
+        )
+
+    return ToolDescriptor("scan_places", run, SCAN_PLACES_QUERIES)
+
+
+def scan_places_parity_cases(area_id: str) -> tuple[ParityCase, ...]:
+    """Restaurants around the flagship pin: caller supplies an invented analogue."""
+    return (
+        ParityCase(
+            "scan_places",
+            (
+                ("area_id", area_id),
+                ("categories", ["place_category:SYN-food"]),
+                ("limit", 50),
+                ("include_neighbours", True),
+            ),
+        ),
     )
