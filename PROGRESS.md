@@ -62362,3 +62362,54 @@ Drafted on branch `docs/s2-t21-box1-e35` by the lead (Anthropic). Persona: senio
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E35 moves S2-T21#1 from the path to proven by receipt. The lanes stand at 6 path, 30 background, 26 after the final go-live, 0 open and 88 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E45 |
+
+## Addition to the slice S2 gate record — 2026-12-12: entry E46, box S2-T06#9
+
+| | |
+|---|---|
+| Date | 2026-12-12 (Qatar) |
+| Base | the head of the E35 branch `8cf2a354626ff231b91c908a7695f2ffedbf99d4` (pull request 344, stacked on the E45 branch, pull request 343, and the E44 branch, pull request 342), on main `52dad5ea770626c129e49115930d15987302cb01`. Entries E44, E45 and E35 are in those open pull requests and E43 is the highest gate entry on main, as the lead checked on 12 Dec, so this entry takes E46. Entry E36, once reserved for S2-T25#10, stays unused: entry E43 proved that box. Once E44, E45 and E35 merge, this branch moves onto the new main as a records-only move |
+| Basis | TASKS.md, **S2-T06 — Showcase places, business points and flagship selection**, the line of [decision 0064](docs/decisions/0064-the-narrowing-rows-decided.md) item 27, the ninth box: "the live run of part B is finished, so that the real places of the flagship story are fetched with their receipts and built under this task's criteria above; this line ticks none of them". The reader kit of the box (sha256 `e3a3ba45e7d2a9cbd633c67dabd5490c9b4875a55ea65d4c73c8c11864b36b25`) names eleven slots, P1 to P11, filled by the lead from run BPMAIN-ACQ32 |
+| Scope | Records only. It appends entry E46 to the slice S2 gate record above, ticks the TASKS.md box S2-T06#9 with a dated line, keeping every word of the box line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row to the move list `docs/gate/S2-MOVE-LIST.tsv` and the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv`. It changes no code, test, case, expectation, registry row, policy, source file, review file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E46
+
+| Entry | What ran | Result |
+|---|---|---|
+| E46 (C-P4, TST-165; box S2-T06#9: "the live run of part B is finished, so that the real places of the flagship story are fetched with their receipts and built under this task's criteria above; this line ticks none of them") | Run BPMAIN-ACQ32, the final live build: `build-public --seed 3637683673 --resume` from its launcher (sha256 `7f4fd555e7c1d7594437f68c0d2b9863e7188fda19291c53c3bb9242ee3dc0e7`) at head `b09dd8cdf03c0fa601393b24d804e809de25af26`, systemd invocation `42d3bab6a9f2410ab51a9260fec84c2c`, from 2026-12-11 20:55:42 to 2026-12-12 03:09:47. It is the same-seed resume, in the same clone and cache, of run BPMAIN-ACQ30 (head `457c0623d14d8353813c83a87af5eade9fe7ed11`, seed 3637683673, sync 0, extverify 0, exit 1), after the clone was fast-forwarded to `b09dd8cd` (L-4820 item 3). The lead filled the eleven kit slots from the frozen run cache after the terminal receipt (status line sha256 `58db7f721fc8e30e93efbf9f9abbe6f9a10a04681c5ab6f832c0d9d7233607de`) | One counted reader of another maker APPROVED the filled kit with no blocking finding (below). Box S2-T06#9 is ticked. It ticks none of boxes 1 to 8 |
+
+**How each clause is met.** Each clause of the box words is held against its kit slots and against the entries that proved the task's other boxes.
+
+| Clause | Record | Stated limit |
+|---|---|---|
+| The live run of part B is finished | Exit: sync 0, extverify 0, exit 0, methods exit 1 in the decision 0113 form `carried_0113`, its one FAILED line the pinned node `test_pinned_c2_isic_5610` with reason `C2-ISIC-5610:spine_refused`, and 0 ERROR lines. The log carries the five exact lines `register selections ok: 2`, `chain file ok`, `intake ok`, `portal sweep ok` and `cache entries changed by methods run: 0`. Log sha256 `44455e5c35ed9bd846cf2c1ba1892a5e486c3cee24ab59cfd4794a90e70f7089`; build log sha256 `27fe0a5558e98c186212971462a52f40f681ec6668ffea3b1fb260be2f349183`. The run record is L-4880 item 1 | None |
+| The real places of the flagship story are fetched with their receipts | The build log counts PASS 878, REUSE 0, REFETCH 777 (each followed by a PASS line for its key), HELD 2 (no places key), FAIL 0 and SKIP 25. On the places keys (`places_ovt*`, `bldg_ovt*`, `places_fsq*`): PASS 519, REUSE 0, REFETCH 515, all resolved under L-4469 item 1, other 0, and SKIP 2 with registered bases: `places_fsq` is `fetcher_owned_by_S2-T15`, with its copy `places_fsq/copy` passing, and `bldg_ovt/part-00288` is a part that decision 0090 item 2 keeps registered and does not fetch | None |
+| Built under this task's criteria above | No `FAIL assembly` and no `stage places` line. The five places outputs are present: `build_report.json` (sha256 `c4aa33225de16f05fd7b127919c08a0d0e2eacb76a33c6f206a8efc6672f7186`), `flagship_check.json` (sha256 `2abc546b208f18ff915ad20a73326efc37af183a1c6265b2b6273c5cce311084`), `place_points.json` (sha256 `991542461c0f339674f6e4eb3438ad1d3d70ef2ce76722d9d9f8d54e7fefbaff`), `pub_place.jsonl` (sha256 `b41fe9eee10a71d484402ee88ead950e9944ffae0a0d8bca7741d3cf9565105d`, 24918 rows) and `pub_place_verification.jsonl` (sha256 `ed2d5457f85a61af0a43dba5f164394436bc4f3dbddc1fb3dd931b1467ceafdf`, 35 rows). The build ran on main at `b09dd8cd`, which carries the task's merged builders; the criteria themselves were proved on entries E10 (boxes 1, 2, 3 and 6), E11 (box 8) and E20 (box 7) | The build report keeps its own caveats: complete false, decision pending and `open_listings_incomplete`. This box claims no flagship check: the candidate record is box 4 (entry E44) and the flagship checks are box 5, each in its own entry |
+| This line ticks none of them | No box 1 to 8 changes in this pull request | None |
+
+**What this box does not prove.** The precondition of 4 December names proofs that are not words of this box. They stay with OI-218 and OI-302, carried to S3-T11 by [decision 0146](docs/decisions/0146-slice-s2-open-items-carried-to-their-first-consumer.md), with their stated status and evidence unchanged:
+- the census lineage of the places build (the build report lists the census comparison as pending);
+- the area rebuild comparison: the run reused the 24 immutable area bodies of the reconciled road-bound manifest and rebuilt none, so it is no fresh area rebuild;
+- the roads four-file list, the attribution and category rows, the Arabic tag and the OI-302 date-forwarding review;
+- the candidate count of 8 against the "seven" of OI-218, recorded and not resolved here.
+None of the fields of these carried proofs stands in for a row-level source, licence or required product proof of this box.
+
+The counted reader of the filled kit, S2L2-ACQ30-T06-9.r1 (Moonshot AI kimi-k3 through Factory Droid, review, excluding OpenAI, xAI and Anthropic; exit 0, 315 s, finished 04:55:14 on 12 Dec), read the sealed packet (brief sha256 `f0468c07d8f6caa728c443f3b6906468cc68f630a33e412084b4efebe2805c16`, manifest sha256 `adca430d68b0adce00beb914984439dfcb5ac093025aceea40266ce64a01d80c`) and returned APPROVED with no blocking finding. Its steps 1 to 6 are met, and step 7 is a note that this box ticks none of boxes 1 to 8. Its three notes are dispositioned under L-4889: the precursor is cited above by its own status line (job, head, seed and exit), and two stale labels, in the packet's heads file and in the kit's narrative, change no slot and need no repeat read. Its three NOT VERIFIED items, the per-key REFETCH lines and the five log lines in the unserved build and run logs, and the precursor's fields, rest on the logs' pinned sha256 above and on the precursor's status line.
+
+The lead's mapping of the box words to the slots and to entries E10, E11 and E20, with the precondition proofs carried as above, was cross-checked by the advisor (concurrence of 04:58:53, L-4890) and by the observer (concurrence of 05:01:50, which names no unmet clause and finds decision 0146 accepted with its rows OI-218 and OI-302 carried to S3-T11; L-4891).
+
+The gate confirmation is the counted reader of this records branch by a maker other than Anthropic, owed before merge: it confirms that the entry above states the approved kit fill and that the tick, the census addition, the move-list row and the ledger row are the only other changes. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
+
+Lane counts (in the form of entry E35). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the tick, the census addition and the move-list row in place. Its first run with the committed ledger as output printed `LEDGER REFUSED output_exists`, exit 2, and wrote nothing. It then ran with a new output file. Exit code 0. It printed `count addition=39 entry=E46 moves=1 pass`, `ledger path=5 background=30 after_go_live=26 open=0 proven=89 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=39 boxes=150`; its output replaced `docs/gate/S2-LANE-LEDGER.tsv`, whose one changed row is `S2-T06#9 proven E46`. The generator's hash and its two runs are lead-attested from the lead's shell.
+
+Not in this row: the counted reader of this records branch, the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge.
+
+Drafted on branch `docs/s2-t06-box9-e46` by the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### State of the checklist rows after E46
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E46 moves S2-T06#9 from the path to proven by receipt. The lanes stand at 5 path, 30 background, 26 after the final go-live, 0 open and 89 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E35 |

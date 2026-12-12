@@ -930,3 +930,16 @@ Entry E35 of the slice S2 gate record in PROGRESS.md proves S2-T21#1 on its S2 c
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 88 |
 | total | 150 |
+
+## Addition, 2026-12-12: entry E46
+
+Entry E46 of the slice S2 gate record in PROGRESS.md proves S2-T06#9 (decision 0064 item 27): run BPMAIN-ACQ32, the final live build, is the finished live run of part B, its places keys fetched with their receipts and its places outputs built on the task's merged builders, and one counted reader of another maker approved the filled kit. The box moves from the path to proven by receipt. It ticks none of S2-T06's boxes 1 to 8; the proofs of the precondition that are not words of the box stay with OI-218 and OI-302, carried to S3-T11 by decision 0146. Every other entry keeps its lane. The table below is counted from the table of entry E35.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 5 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 89 |
+| total | 150 |
