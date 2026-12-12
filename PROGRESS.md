@@ -62287,3 +62287,44 @@ Drafted on branch `docs/s2-t06-box4-e44` by the lead (Anthropic). Persona: senio
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E44 moves S2-T06#4 from the path to proven by receipt. The lanes stand at 8 path, 30 background, 26 after the final go-live, 0 open and 86 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E43 |
+
+## Addition to the slice S2 gate record — 2026-12-12: entry E45, box S2-T19#1
+
+| | |
+|---|---|
+| Date | 2026-12-12 (Qatar) |
+| Base | the head of the E44 branch `fe68cba0b911471b657ec6f1d17d7c29643b15c3` (pull request 342), on main `52dad5ea770626c129e49115930d15987302cb01`. Entry E43 is the highest gate entry on main and pull request 342 carries E44, the only other open gate entry, as the lead checked on 12 Dec, so this entry takes E45. Once E44 merges, this branch moves onto the new main as a records-only move |
+| Basis | TASKS.md, **S2-T19 — The national GIS centre's layers, property sales, bank credit, tenders, district cooling and the ten open-data families**, acceptance criteria box 1, over the box's denominator of 78 keys on 29 source IDs (L-3795 item 3). The retrieval date and hash of each key come from the final live build, run BPMAIN-ACQ32 at head `b09dd8cdf03c0fa601393b24d804e809de25af26`, the same-seed resume of run BPMAIN-ACQ30 in its own cache |
+| Scope | Records only. It appends entry E45 to the slice S2 gate record above, ticks the TASKS.md box S2-T19#1 with a dated line, keeping every word of the box line, and appends the matching addition to [the S2 box census](docs/gate/S2-BOX-CENSUS-2026-11-30.md), its row to the move list `docs/gate/S2-MOVE-LIST.tsv` and the regenerated lane ledger `docs/gate/S2-LANE-LEDGER.tsv`. It changes no code, test, case, expectation, registry row, policy, source file, review file or figure value. |
+
+- **Verdict of the gate: PENDING**, unchanged.
+
+### Entry E45
+
+| Entry | What ran | Result |
+|---|---|---|
+| E45 (C-P4, TST-165; box S2-T19#1: "every source of the task has its registry row with publisher, dataset or service, licence or documented basis of use and retrieval date and hash; …") | The box's gate entry (sha256 `484e9c33d05fba25f97531df29cb2bed98d64eaf35009c370f107476bcf1e3df`) binds the records-only statements of the two keys that no ordinary run dates by design, the citation corrections F1 to F3 and version 2 of the clause-table correction exhibit, each with the reads and dispositions it records. Its retrieval-date and hash column is filled from run BPMAIN-ACQ32: the 78 cells (`ACQ32-T19-cells.tsv`, sha256 `ce2587d0f0c760eef0bd1db93d6db2ab7865277a82e75a1cc4b21957703b5f80`) each carry the build log line number, the line kind, the sha256 and the receipt's retrieved_utc. 76 cells are PASS lines with a receipt and no receipt is missing; 0 REUSE, 0 HELD, 0 absent. The 2 SKIP cells are `tenders_pub` (`SKIP own_run`; decision 0084, it binds at that source's own run) and `gis_imagery_history` (`SKIP schema_unconfirmed`; carried to S2-T51 under decision 0079). The reconciliation gives 78 ruled keys = 74 review rows + 4 outside keys = 76 PASS + 2 SKIP. The assembly binder row for S2-T19 records receipt_bound 72, own_run_pending 1, skip_field 1, refused 0 and stale_keys 0 over the 74 review rows | Met. One counted reader of another maker, S2L2-ACQ32-T19-1.r1 (Google Gemini 3.1 Pro through Factory Droid; exit 0, 160 s, finished 03:59:23 on 12 Dec; return sha256 `692fa4bc73f38fc2081dff318edd906f15db308d28b0e232861ffa6584d335cb`), read the filled entry and its slots from a sealed packet (brief `2ff34ce48ebdfd1e303604dc1c8302b8157e7717e9ef05f70a3211bfac047bce`, manifest `9ec67240d55f28d467692d68f69956abb0a9c5cbc53e01a97dae8dd984d196df`) and returned APPROVED with no blocking finding |
+
+**How each part is recorded.** The cell values are the lead's reading of the build log and the receipts in the frozen cache of run BPMAIN-ACQ32, after its terminal receipt (status line sha256 `58db7f721fc8e30e93efbf9f9abbe6f9a10a04681c5ab6f832c0d9d7233607de`: exit 0, methods form `carried_0113`, head `b09dd8cdf03c0fa601393b24d804e809de25af26`, ended 2026-12-12 03:09:47 Qatar). They are lead-attested; none is computed here.
+
+| Part | Record | Stated limit |
+|---|---|---|
+| The reader's two notes | Step 5 asked for the build log's reason word on the two SKIP rows, and step 8 for the run identity of the entry's section 5 to be sourced from the run's status slot. Both were applied as records only (cells sha256 as above; entry sha256 as above; delta sha256 `68d3960eeb1f80b9a98d6455cb5a6d94d610f077400ca3abbb8e46e882d570c1`) and closed by script: both SKIP rows carry their line's reason word, and every date, hash and count in the two section 5 lines is in a served slot or is a served file's own sha256 | The verdict stands on this records-only move; no second read |
+| The reader's NOT VERIFIED step 4 (receipt sidecars, not served) | The lead's shell checked all 76 PASS cells against their build log line and their receipt sidecar: sha256 and retrieved_utc equal in 76 of 76, 0 mismatches (cache read only) | None |
+| `tenders_pub` and `gis_imagery_history` | Each is dated and hashed at its own route, not by an ordinary run: decision 0084 (the tender source's own run) and decision 0079 (carried to S2-T51) | The box is ticked on their records-only statements, as the entry records |
+
+Not part of this box and unchanged: S2-T19's other boxes keep their state on main, and the S2-T19 Delivery status line is unchanged.
+
+The gate confirmation is the counted reader of this records branch by a maker other than Anthropic, owed before merge: it confirms that the entry above states the approved entry and that the tick, the census addition, the move-list row and the ledger row are the only other changes. Merge also needs hosted checks on its exact head and a merge-result test. This entry counts only once the tick is on main.
+
+Lane counts (in the form of entry E44). The lane-ledger generator `mk_ledger.py` (sha256 `0494fd9b52c9b06d9f3ab8d35cb31f4d8ea85825164e86642afd2ad996739f16`), the lead-shell gate tool of the record **S2-T10 box 4 — lane ledger and move list beside the census**, ran on the working tree of this branch with the tick, the census addition and the move-list row in place. Its first run with the committed ledger as output printed `LEDGER REFUSED output_exists`, exit 2, and wrote nothing. It then ran with a new output file. Exit code 0. It printed `count addition=37 entry=E45 moves=1 pass`, `ledger path=7 background=30 after_go_live=26 open=0 proven=87 total=150`, the same counts on its `census` line, and `LEDGER WRITTEN additions=37 boxes=150`; its output replaced `docs/gate/S2-LANE-LEDGER.tsv`, whose one changed row is `S2-T19#1 proven E45`.
+
+Not in this row: the counted reader of this records branch, the push, the pull request, the hosted checks on the exact head, the merge-result whole test and the merge.
+
+Drafted on branch `docs/s2-t19-box1-e45` by the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### State of the checklist rows after E45
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P4 (TST-165) | **Open** | E45 moves S2-T19#1 from the path to proven by receipt. The lanes stand at 7 path, 30 background, 26 after the final go-live, 0 open and 87 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E44 |
