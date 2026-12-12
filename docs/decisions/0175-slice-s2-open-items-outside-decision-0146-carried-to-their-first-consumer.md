@@ -15,14 +15,14 @@
 - Decision 0146 carried the slice S2 items its census of 2026-12-01 found still owed. Its table does not hold every row still owed: some were raised or reopened after that census, and some are older entries the census did not list (for example the FRAMEMEM.rv5b F1 entry of 2026-11-28 and the FDICONTRACT entries of 2026-11-27). This record does not claim that decision 0146 resolved any of them; each is still owed and is routed here for the first time.
 - A census of OPEN_ITEMS.md, the S2-T10 reconciliation and PROGRESS.md on main d55ae711 listed 181 slice S2 rows still OPEN for S2-T10 box 4. Eight readers of OpenAI's GPT-6 Astra, one batch each (S2-EVT10O1.rv1 to S2-EVT10O8.rv1), sorted them; 126 still owed work.
 - For those 126, eight readers (S2-EVT10D1.rv1 to S2-EVT10D8.rv1) proposed one route each. A second pass over the rows they left as slice S2 work (S2-EVT10E1.rv1, S2-EVT10E2B.rv1 and S2-EVT10E3.rv1 to S2-EVT10E8.rv1) separated existing proof, new work no bar keeps in slice S2, and new work a bar does keep there. S2-EVT10E2.rv1 is void on its echo line and is not used (L-4928).
-- The lead routed every row (L-4929): 21 closed and 3 closed under REV-42 by dated lines in OPEN_ITEMS.md; 2 carried by decision 0098 item 7; 90 carried by this record; 10 kept in slice S2, each by an accepted decision (0098 items 5 and 6, 0131 item 1, 0154 item 10) or an unticked box (S2-T06 boxes 5 and 9, S2-T19 box 1, S2-T21 box 1, S2-T26 box 3).
+- The lead routed every row (L-4929): 21 closed and 3 closed under REV-42 by dated lines in OPEN_ITEMS.md; 2 carried by decision 0098 item 7; 91 carried by this record; 9 kept in slice S2, each by an accepted decision (0098 items 5 and 6, 0131 item 1, 0154 item 10) or an unticked box (S2-T06 boxes 5 and 9, S2-T21 box 1, S2-T26 box 3). The T19 individual-licence guard row was kept for S2-T19 box 1; entry E45 has since ticked that box, and the row's own close condition (a test) is still owed, so its only bar is PLN-32 and it is carried.
 
 ## Decision
 
-1. **What this record carries.** Only the 90 identities in the carry table, each still owed. None is in decision 0146's table; a script confirms it on the merged head.
+1. **What this record carries.** Only the 91 identities in the carry table, each still owed. None is in decision 0146's table; a script confirms it on the merged head.
 2. **Where each goes, and on what authority.** Each row's first consumer is a slice S2 task or a small records, test or diagnostic change, the category of decision 0146 item 2's first bullet. Each therefore goes to S3-T11, the task that consumes it, and is closed there before the slice S3 gate. The gate is not the consumer: PLN-32 says a gate row is not a dependent.
    - The 28 rows whose route reads found no PLN-32 bar go there by decision 0146 item 2 unchanged.
-   - The 62 rows whose only bar is PLN-32's (each touches scope, spend, anything public, privacy or security) go there on the owner's own words of 2026-12-05 quoted in the Status line, as PLN-32 requires for such a move. Those words send what another slice needs to the background, never after go-live. S3-T11 is a task of slice S3 and runs before its gate.
+   - The 63 rows whose only bar is PLN-32's (each touches scope, spend, anything public, privacy or security) go there on the owner's own words of 2026-12-05 quoted in the Status line, as PLN-32 requires for such a move. Those words send what another slice needs to the background, never after go-live. S3-T11 is a task of slice S3 and runs before its gate.
    - Any condition a row's own entry sets before a named start, or any owner boundary it records as still open, stays with the row and is not decided here.
    A row that an accepted decision keeps in slice S2, or that an unticked S2 box outside S2-T10 needs, is not in the table.
 3. **S3-T11 takes them.** The goal of S3-T11 also covers the identities this record sends to it, as decision 0146 item 3 states for its own. Its criteria apply unchanged: each is closed by a fix or by one REV-42 line, the reviewer checks every closure, and none is deferred out of the task. Insert this line immediately after the S3-T11 Goal line:
@@ -47,7 +47,7 @@ The route reads are listed in each row; their returns and the lead's compilation
 
 ## Carry table
 
-Counts: 126 open rows of S2-T10 box 4 routed; 90 carried by this record (28 with no bar the route reads found; 62 whose only bar is PLN-32's owner-words bar, moved on the owner's words of 2026-12-05). Not changed by this record: 21 closed and 3 closed under REV-42 by their own dated lines, 2 carried by decision 0098 item 7, and 10 kept in slice S2.
+Counts: 126 open rows of S2-T10 box 4 routed; 91 carried by this record (28 with no bar the route reads found; 63 whose only bar is PLN-32's owner-words bar, moved on the owner's words of 2026-12-05). Not changed by this record: 21 closed and 3 closed under REV-42 by their own dated lines, 2 carried by decision 0098 item 7, and 9 kept in slice S2.
 
 | Identity | Route read | Authority | Destination and category | Receiving criterion and time |
 |---|---|---|---|---|
@@ -141,3 +141,4 @@ Counts: 126 open rows of S2-T10 box 4 routed; 90 carried by this record (28 with
 | OI-490 | S2-EVT10E2B.rv1 | decision 0146 item 2 rule; no PLN-32 bar found (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | OI-491 | S2-EVT10E2B.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
 | OI-492 | S2-EVT10E2B.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
+| T19 individual-licence guard coverage | S2-EVT10E7.rv1 | PLN-32 bar; the owner's words of 2026-12-05 (item 2) | S3-T11; decision 0146 item 2, first bullet | S3-T11 boxes 1 to 4, before the slice S3 gate |
