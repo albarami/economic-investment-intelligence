@@ -62512,3 +62512,27 @@ Drafted on branch `docs/s2-t06-box5-e47` by the lead (Anthropic). Persona: senio
 | Row | State at the head of this branch | Entry or reason |
 |---|---|---|
 | C-P4 (TST-165) | **Open** | E47 moves S2-T06#5 from the path to proven by receipt. The lanes stand at 4 path, 30 background, 26 after the final go-live, 0 open and 90 proven by receipt, of 150, as the lane-ledger generator printed with exit code 0 on this branch (see Lane counts above), counted from the census table of entry E46 |
+
+## Train S2-85 — 2026-12-12: the gate records E35 (S2-T21#1), E46 (S2-T06#9) and E47 (S2-T06#5)
+
+| | |
+|---|---|
+| Date | 2026-12-12 (Qatar) |
+| Base | the head `07ddc6fcb41925c5439ac1cfef63958f4097a902` of pull request 343 (entry E45), whose tree is its squash result on main `d55ae7115b469a691c298c94c327796a8ad0be9c`; this train merges after it, and a records-only move onto main follows that merge |
+| Members | E35 (pull request 344), approved range `9609d1a3018d628d39ee332c0b9c98907981ddae..8cf2a354626ff231b91c908a7695f2ffedbf99d4`; E46 (pull request 345), approved range `8cf2a354626ff231b91c908a7695f2ffedbf99d4..2324f97fff29db23ed03f114f6d7e81100b0e266`; E47 (pull request 347), approved commit `ccb98a5ec` on `2324f97fff29db23ed03f114f6d7e81100b0e266`, with its two later records commits |
+| Joined by | lead 1 (Anthropic), on branch `train/s2-85` |
+| Merge order | after pull request 343 (E45); pull requests 344, 345 and 347 stay open as evidence and fallback and are closed when this train merges |
+
+| Member | Builder | Counted reads of the box | Records reader of the branch | Verdict |
+|---|---|---|---|---|
+| E35 (S2-T21#1) | lead 1 (Anthropic) | as entry E35 states | S2-T21E35.rv1 (OpenAI gpt-6-astra), on `48db02f92eb40d05412d9bd91d9ed3a85e075a7c` | APPROVED, blocking none; its notes appended by `8cf2a354626ff231b91c908a7695f2ffedbf99d4` |
+| E46 (S2-T06#9) | lead 1 (Anthropic) | S2L2-ACQ30-T06-9.r1 (Moonshot AI kimi-k3), APPROVED | S2-T06E46.rv1 (OpenAI gpt-6-astra), on `cdb60434cdb1657187535c5aad9cad2f1c1c5590` | APPROVED, blocking none; its notes appended by `2324f97fff29db23ed03f114f6d7e81100b0e266` |
+| E47 (S2-T06#5) | lead 1 (Anthropic) | S2L2-ACQ30-T06-5.r1 (Google gemini-3.1-pro-preview) and S2L2-ACQ30-T06-5.r2 (Moonshot AI kimi-k3), both APPROVED | S2-EVE47.rv1 (OpenAI gpt-6-astra), on `aa8a4b5cff63fd153e07f6fd81079c78554940a8` | APPROVED, blocking none; its notes applied by `567678f07b70c44472b2ac31810a9e89958dd2d7` and `9258ff7c499f968135e501662b5c06a0b22d4529` |
+
+| Date | Item | Evidence | By |
+|---|---|---|---|
+| 2026-12-12 | Join identity | The members arrive on this branch by three records-only moves, each checked by the lead's script: per changed file, the sorted added and removed lines of the member's approved range equal those of its moved commit against the moved commit's parent. E35 on `9a0513f1b98f07a4bfac71496e30e65ec68705d6`, E46 on `93c548820ff7ee33d194e844afa09c89a0b3ffbb`, E47 on `aa8a4b5cff63fd153e07f6fd81079c78554940a8`; each result is EQUAL for every file (`PROGRESS.md`, `TASKS.md`, the box census, the lane ledger and the move list). | lead 1 |
+| 2026-12-12 | Forced differences | None of code or test: no member changes code or test. Every member changes the same five record files only. | lead 1 |
+| 2026-12-12 | Merge-result checks | Records only, so the record-dependent checks run on this branch's head (decision of 2026-12-05 that a records-only change needs no whole test; the form of pull request 337): `check_docs`, `check_tree`, the AGENTS.md and CLAUDE.md parity, the scripts unittest discovery and the three custodian tests that read `TASKS.md`, in a clean detached worktree. Its tree is the squash result once pull request 343 has merged and main has not otherwise moved. | lead 1 |
+| 2026-12-12 | Confirmation duties | One confirmation by a maker other than Anthropic, the joiner: that this branch holds exactly the approved changes of the three members and these records. | owed |
+| 2026-12-12 | Box status | E35 ticks S2-T21#1, E46 ticks S2-T06#9 and E47 ticks S2-T06#5, each on its own entry above. The lanes after E47 stand at path 4 and proven 90 of 150. | lead 1 |
