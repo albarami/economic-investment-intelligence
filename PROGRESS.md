@@ -62581,3 +62581,27 @@ The lines "pending" for the reader of E39 and E40 in their own entries remain as
 | | |
 |---|---|
 | Still needed | This records branch is read by a maker other than Anthropic, hosted checks pass on its exact head, and the merge-result test runs. |
+
+## S2-T10 closing-review bindings for gate entry E48 (2026-12-12)
+
+Lead 1 (Anthropic), ruling L-4960 item 2. This section binds reviews that already ran to the S2 closures and dispositions that the read of the E48 draft (S2-EVT10GE.rv1, OpenAI GPT-6 Astra through Codex, APPROVED for the draft only) found recorded without their closing reviewer. No test, acquisition or read was run again for this section. Each row names the reader's job, maker, verdict and reviewed object, and how that object was tied to main. "Changed lines identical" means the added and removed lines of the diff served to the reader equal those of the merge commit, compared by script in the lead's shell.
+
+| Closure or disposition | Closing reader | Maker | Verdict | Reviewed object and binding to main |
+|---|---|---|---|---|
+| Decision 0175, the final reader its Status requires (neither OpenAI nor Anthropic) | S2L2-D0175RV.r3, droid `gemini-3.1-pro-preview`, 2026-12-12 | Google | APPROVED, no findings | The records diff of pull request 349; changed lines identical to merge `d92515f1` |
+| OI-493 and decision 0176, the different-maker review its Status requires | S2L2-D0176RV.r1, droid `gemini-3.1-pro-preview`, 2026-12-12 | Google | APPROVED, no findings | The diff of pull request 351; changed lines identical to merge `5bc8334f` |
+| S2-T21 row T, the CDSE marker date kind `undetermined` | S2L2-T21RV.r1, droid `gemini-3.1-pro-preview`, 2026-12-12 | Google | APPROVED, no findings | The records diff of pull request 350; changed lines identical to merge `d6ae47b2` |
+| PO-S2-P71-02 and the S2-P64 bounded open records | S2L2-R352RV.r1, droid `gemini-3.1-pro-preview`, 2026-12-12 | Google | APPROVED, no findings | The records diff of pull request 352; changed lines identical to merge `d338a268`. Its items 2 and 3 read the v2 chain and its review references. The two closing lines are added to `OPEN_ITEMS.md` by this change |
+| OI-432, closed in commit `b6c283d5` | S2L2-T10CLAO.rv1, droid `gemini-3.1-pro-preview`, 2026-12-10 (ruling L-4648) | Google | VERDICT OI-432: APPROVED | The closing text served to it (sha256 prefix `c83acc26`). This section does not prove again that the served text equals the line on main |
+| OI-496, the two other-maker blind reviews | S2L2-ADDPRV2.rv1, droid `gemini-3.1-pro-preview`, and S2L2-ADDPRV2.rv2, droid `kimi-k3`, 2026-12-10 | Google; Moonshot | APPROVED; APPROVED | The S2-ADDP build by OpenAI (Codex `gpt-6.1-sol`) at `3e262ed3`, an ancestor of the head of pull request 320 (merge `80f096cd`). The one later task commit `1bab6c78` was read by S2L2-PR320FIXRV.rv1 (Moonshot, droid `kimi-k3`, APPROVED, ruling L-4587). The other later commits merge main |
+| PO-S2-P46-02, the recorded disposition | S2-EVP4602.rv1, Codex `gpt-6-astra`, 2026-12-12 | OpenAI | APPROVED | Main `4a45c0ef` |
+| PO-S2-P46-04, the recorded disposition | S2-EVP4604.rv1 and S2-EVP4604B.rv1, Codex `gpt-6-astra`, 2026-12-12 | OpenAI | APPROVED; APPROVED | Main `4a45c0ef` |
+| B6 to B8 and B11, the records of pull request 346 | S2-EVT10R2.rv1, Codex `gpt-6-astra`, 2026-12-12 | OpenAI | APPROVED | Candidate `b0f105b6` on main `4a45c0ef`, a commit of pull request 346 (merge `d30992b9`) |
+| B9, the entry and selected-snapshot provenance only | S2-EVB10X.rv1, Codex `gpt-6-astra`, 2026-12-12 | OpenAI | APPROVED | Main `4a45c0ef`, with the entry served as an exhibit; this reader did not review the run binding or the records of B10 |
+| E44, the gate confirmation owed before merge, with the planted failing candidate refused | S2-T06E44.rv1, Codex `gpt-6-astra`, 2026-12-12 (ruling L-4879) | OpenAI | APPROVED | Commit `fe68cba0`, the parent of the head `d6505a5e` of pull request 342, whose other parent is main `4a45c0ef` |
+
+**Not bound by this section.** No preserved closing review was found for the following, and each needs its own read: B2 and B3 (decided by the supervisors, with no counted maker verdict); PO-S2-P46-03 (the confirmation of the registry-read fix by another maker); and the final records readers of S2-T26 E39 and E40, including E39's WDI version disposition; and the run binding of B9 with the records review of B10, which the reconciliation section "B9 and B10 at main" assigns to the records branch and not to S2-EVB10X.rv1. The other open items the E48 draft read lists (OI-274, OI-460, OI-463, the decision 0098 U and N cases with N7, OI-498, the P46XS failure classified OTHER, and the PR 353 browser timeout) are not touched here.
+
+| | |
+|---|---|
+| Still needed | This records branch is read by a maker other than Anthropic, hosted checks pass on its exact head, and the merge-result test runs. |
