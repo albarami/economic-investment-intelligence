@@ -71696,3 +71696,13 @@ After the merge, the build-public sweep and then the release rebuild of the Publ
 #### Correction to the train R1 entry (2026-12-17)
 
 The "Why" paragraph of "Train R1: the long-form repairs R1 A and R1 B (2026-12-17)" says that R1 B declares `utilities_ext/total-electricity-consumption-by-sectors`. That is wrong, and that line stays as written. R1 B declares `utilities_ext/sectoral-electricity-consumption-mwh` in the long form. In `git show a197d23387d8`, every changed line of `custodian/publicdata/sources.yaml` lies in that entry, and the other key appears only as unchanged context: the next registry entry and one test tuple. Found by the train confirmation S3L2-R1TRAINCF.k1 (native Kimi k3.1-pro, Moonshot), which returned REJECTED; that verdict stands (lead rulings L-6769 item 2 and L-6770 items 1 and 2). No code or test byte changes.
+
+## OI-435 — the batch 1 to 3 activity-spine refusal records land on the base branch (2026-12-12)
+
+| | |
+|---|---|
+| Change | `custodian/publicdata/review/activity_spine_refusals.json` restored byte for byte from the lead-local commit `82f6cb4fb1b7c176f63f658300f9713dda44b28f`; SHA-256 `772fcbdaea9a86d28281f19a1ccc654dbdd86200912e20bfee10e0f6f6e51f75` |
+| Records | three refusals of the same code set, each with thirty sampled codes; errors six, four and four |
+| Validator | `uv run --locked python scripts/spine_triage.py --mode prepare --cache data/public_cache --review custodian/publicdata/review/activity_spine.csv --preparer-maker lead-anthropic --run-id oi203-arch-202612121928`, in the lead's scratch clone on the base branch with this archive committed and a hard-link copy of the final live build's cache: exit 0; the cache listing was unchanged before and after |
+| Not done here | no review is rebuilt and nothing is admitted; decision 0113's later admission prepares again on the landed archive |
+| Still needed | another maker reads the archive bytes against `82f6cb4f` and the seed chain; hosted checks pass on the exact head; the merge-result test runs |
