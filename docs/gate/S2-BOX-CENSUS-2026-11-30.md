@@ -891,3 +891,16 @@ Entry E43 of the slice S2 gate record in PROGRESS.md proves S2-T25#10, the box o
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 85 |
 | total | 150 |
+
+## Addition, 2026-12-12: entry E44
+
+Entry E44 of the slice S2 gate record in PROGRESS.md proves S2-T06#4: the places build of the final live build, run BPMAIN-ACQ32, recorded the candidate data check of PUB-57, and one candidate passes all five checks; under PUB-58 and PUB-59 no flagship is chosen in S2, and OI-497 holds the later choice. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of entry E43.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 8 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 86 |
+| total | 150 |
