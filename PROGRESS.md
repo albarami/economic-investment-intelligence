@@ -62605,3 +62605,20 @@ Lead 1 (Anthropic), ruling L-4960 item 2. This section binds reviews that alread
 | | |
 |---|---|
 | Still needed | This records branch is read by a maker other than Anthropic, hosted checks pass on its exact head, and the merge-result test runs. |
+
+## S2-T10 closing-review bindings for gate entry E48, part 3 (2026-12-12)
+
+Lead 1 (Anthropic), ruling L-4975. The redraft of the S2-T10 gate entry on main `28e96a19` (S2-EVT10GE2.rv1, OpenAI GPT-6 Astra through Codex, APPROVED for the draft only) found four receipts that ran but are not bound on main. This section binds them, and `OPEN_ITEMS.md` gains one line at each item. No test, acquisition or read was run again for this section. "Changed lines identical" means that the added and removed lines of the reviewed head against its base equal those of the merge commit, compared by script.
+
+| Closure, disposition or condition | Closing reader | Maker | Verdict | Reviewed object and binding to main |
+|---|---|---|---|---|
+| OI-460 and OI-463, the fix that moves the lineage checks ahead of the store read (builder S2L2-OI460.b1, xAI) | S2L2-OI460RV.r1, then S2L2-OI460RV.r2, Codex `gpt-6-astra`, 2026-12-12 (rulings L-4941 and L-4942) | OpenAI | REJECTED on two blockers; APPROVED, no blocking finding | r1: build commit `9f3e8f70`. r2: head `623a6b4d` of pull request 354; changed lines identical to merge `eae9a94f` |
+| Decision 0098 N7, the final selector trace and the item 9 fallback | S2-EVRE98.rv1, S2-EVRF98.rv1 and S2-EVRG98.rv1, Codex `gpt-6-astra`, 2026-12-12 (ruling L-4955) | OpenAI | REJECTED on F1; REJECTED on two exhibit findings; APPROVED, no findings | Records commit `a9929341`; the N7 text on main is byte-identical to that commit's. Pull request 357 (merge `b76db0b3`) carries it, and its head `881ed201` has changed lines equal to those of the merge. S2-EVN7R4.rv1 (OpenAI) APPROVED the OI-498/OI-499 evidence and ACTION TAKEN correction, with no findings; unrelated changes in its full patch remained unverified |
+| OI-499, the carry condition of decision 0178 (F1 and F2 CONFIRMED) | S2L2-D0178RV.r1, Droid `gemini-3.1-pro-preview`, and S2L2-D0178RV.r2, Droid `kimi-k3` (blind), 2026-12-12 | Google; Moonshot AI | APPROVED, F1 and F2 CONFIRMED; APPROVED, F1 and F2 CONFIRMED | Head `b4e570da` of pull request 359; changed lines identical to merge `28e96a19` |
+| P46XS, the failure classified OTHER | S2-EVP46OT.rv1, Codex `gpt-6-astra`, 2026-12-12 (ruling L-4963) | OpenAI | APPROVED, no blocking finding | Main `57c4b939`, with the failure output and the code of `scripts/sandbox_check.py` served as exhibits |
+
+OI-498 gains its recurrence on pull request 356 in the same change. It stays open under its own NEEDED line: until a fix merges with its planted case, or two weeks pass without another failure of that step; a green rerun alone does not close it (rule 39).
+
+| | |
+|---|---|
+| Still needed | This records branch is read by a maker other than Anthropic, hosted checks pass on its exact head, and the merge-result test runs. Gate entry E48 follows once OI-498's fix is on main. |
