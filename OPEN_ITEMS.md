@@ -8007,7 +8007,7 @@ These lines record the routes that need no owner decision among the slice S2 ite
   3. The red of the route plant (PR) is reported at an assertion of the test that comes before its consumer lines.
 - OWNER: the lead, through a builder and a reader of another maker.
 - NEEDED: the next S2-T21 round keeps a non-empty frozen-bytes log and the `cmp` output of each restoration, and states which line of the test each plant turns red. Close when that round is merged.
-- RESOLUTION: this round kept the frozen-bytes log, the `cmp` output of each restoration and the red test line of each plant, recorded in the PROGRESS.md row.
+- RESOLUTION: this round kept the frozen-bytes log, the `cmp` output of each restoration, the red assertion lines for plants A and B, and plant C's exit 0 with no assertion turned red, recorded in the PROGRESS.md row.
 
 ## S2-T27 — blocked long manufacturing count/unit builder return (2026-12-03)
 
