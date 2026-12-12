@@ -943,3 +943,16 @@ Entry E46 of the slice S2 gate record in PROGRESS.md proves S2-T06#9 (decision 0
 | open: proof still owed before any placement | 0 |
 | proven by receipt | 89 |
 | total | 150 |
+
+## Addition, 2026-12-12: entry E47
+
+Entry E47 of the slice S2 gate record in PROGRESS.md proves S2-T06#5 ("all flagship checks pass"), read under L-4618 item 2 (A5) as L-4821 item 1 reads box 5: on the recorded PUB-57 check of run BPMAIN-ACQ32, the candidate `building:7` is true on all five checks with the provider given, and its two counts meet the PUB-57 thresholds; two counted readers of two makers other than the builders approved it. No flagship is chosen in S2 (PUB-58, PUB-59), and the choice follows the slice S5 survival report. The box moves from the path to proven by receipt. Every other entry keeps its lane. The table below is counted from the table of entry E46.
+
+| Lane | Boxes after this addition |
+|---|---|
+| path (needed by S3 or by a box S3 needs) | 4 |
+| background (earliest consuming slice named) | 30 |
+| after the final go-live, with the enhancements | 26 |
+| open: proof still owed before any placement | 0 |
+| proven by receipt | 90 |
+| total | 150 |
