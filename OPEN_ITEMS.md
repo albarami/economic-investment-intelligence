@@ -8626,3 +8626,13 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - CHEAP EARLIER CHECK: the install step could update only the distribution's sources, or drop third-party sources it does not need before `apt-get update`, so that an outage of an unused source cannot fail it; a planted unreachable source would test that.
 - OWNER: the lead.
 - NEEDED: keep open until such a change merges with its planted case, or two weeks pass without another failure of this step, whichever comes first. A green rerun alone does not close it (rule 39).
+- RECURRENCE (2026-12-12): three more first-attempt failures with the same signature (`packages.microsoft.com` noble `InRelease` `403  Forbidden`, "is no longer signed", exit code 100): at 05:08 UTC on pull request 349 (job `suite (python-product-1)`, step "Install bubblewrap and AppArmor profiles"); at 07:04 UTC on pull request 353 (job `suite (python-custodian-2)`, same step); and at 07:06 UTC on pull request 355 (job `suite (python-guards)`, step "Install the spike browser", whose system-package install runs the same update). The remedy must therefore cover both install steps.
+
+## OI-499 — Random hosted failure: a browser test of the answer page timed out on a documents-only pull request
+
+- TYPE: OPEN — random hosted failure under project rule 39, recorded 2026-12-12.
+- OBSERVED: at 07:23 UTC on 2026-12-12, the first attempt of the hosted run of pull request 353 (head `794869a0`; it changes `OPEN_ITEMS.md`, `docs/README.md` and one decision record, no web file) failed in job `suite (web-checks)`: 946 passed, 1 failed, `[chromium] tests/audit/answer.spec.ts:323` "opened scenes show class and status words and the closed page does not", "Test timeout of 30000ms exceeded" (35.0 s).
+- ACTION TAKEN: the failed jobs were rerun once on the same head; the rerun passed. No test, timeout or retry setting was changed.
+- CHEAP EARLIER CHECK: run that one test repeatedly on the runner image with its timing recorded, to find whether a scene opens slowly or a wait in the test has no bound.
+- OWNER: the lead.
+- NEEDED: keep open until the cause is named and fixed with a planted case, or two weeks pass without another failure of this test, whichever comes first. A green rerun alone does not close it (rule 39).
