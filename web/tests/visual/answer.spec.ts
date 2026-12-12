@@ -72,7 +72,6 @@ test('Public context cards fit in both languages and themes', async ({
   }
 });
 
-
 test('reduced motion drops the drawer entrance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tests/visual/index.html?lang=en&theme=dark');

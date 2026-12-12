@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { text, unitLabel, type Language } from '../i18n';
+import { text, unitLabel, unitWord, type Language } from '../i18n';
 import { formatFactValue, formatRange, type SignMode } from './formatters';
 import { NumericInput, type Preset } from './NumericInput';
 import type { FactRegistry } from './registry';
