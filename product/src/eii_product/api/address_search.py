@@ -213,11 +213,6 @@ class StoredAddressSearch:
     def search(self, query: AddressQuery) -> AddressResult:
         if self.lineage is None:
             return AddressResult("missing-source")
-        sql, bound = prepare_read(self.engine, query)
-        values = self.read(sql, bound)
-        if len(values) > 6:
-            raise AddressRefusal("store_bound_refused")
-        rows = []
         expected = {
             "source_id",
             "source_sha256",
@@ -231,6 +226,11 @@ class StoredAddressSearch:
             raise AddressRefusal("release_lineage_refused")
         terms_read_on = self.lineage.get("terms_read_on", "pending")
         _validate_terms_read_on(terms_read_on)
+        sql, bound = prepare_read(self.engine, query)
+        values = self.read(sql, bound)
+        if len(values) > 6:
+            raise AddressRefusal("store_bound_refused")
+        rows = []
         for value in values:
             if (
                 len(value) != 7
