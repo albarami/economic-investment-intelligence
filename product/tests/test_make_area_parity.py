@@ -133,7 +133,7 @@ def _open(tmp_path: Path):
 
 
 def test_registry_is_closed_and_holds_make_area() -> None:
-    assert tool_keys() == ("make_area", "resolve", "sector_facts")
+    assert tool_keys() == ("make_area", "resolve", "sector_facts", "scan_places")
     assert {q.name for q in MAKE_AREA_INVENTORY.queries} == set(QUERY_NAMES)
     cases = parity_cases(SHAPE_INSIDE)
     assert {case.tool for case in cases} == {"make_area"}

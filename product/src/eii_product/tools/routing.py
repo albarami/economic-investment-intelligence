@@ -79,6 +79,46 @@ def _isochrone(
     return answer
 
 
+def network_distance(
+    tile_folder: Path,
+    mode: str,
+    origin: tuple[float, float],
+    destination: tuple[float, float],
+) -> tuple[object, str]:
+    """Raw matrix distance on the same tile configuration as the area outline.
+
+    Valhalla matrix API, tag 3.9.1: null is an unreachable connection.
+    Unit conversion belongs to eii_core.calc.scan_places, never this adapter.
+    """
+    import valhalla
+
+    if not _ready(tile_folder) or mode not in {"walk", "drive"}:
+        raise RoutingTilesUnavailable(ROUTING_TILES_UNAVAILABLE)
+    costing = "auto" if mode == "drive" else "pedestrian"
+    request = {
+        "sources": [{"lat": origin[0], "lon": origin[1]}],
+        "targets": [{"lat": destination[0], "lon": destination[1]}],
+        "costing": costing,
+        "costing_options": {costing: {"speed_types": []}},
+        "units": "kilometers",
+        "verbose": True,
+    }
+    result = None
+    try:
+        actor = valhalla.Actor(str(tile_folder / "config.json"))
+        answer = actor.matrix(request)
+        if type(answer) is dict and answer.get("units") == "kilometers":
+            value = answer["sources_to_targets"][0][0]["distance"]
+            if value is not None:
+                _engine_number(value)
+            result = (value, "kilometers")
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, IndexError):
+        result = None
+    if result is None:
+        raise RoutingTilesUnavailable(ROUTING_TILES_UNAVAILABLE)
+    return result
+
+
 def _coordinate_pairs(value: object) -> list[tuple[object, object]]:
     if type(value) is dict:
         return _pairs_from_engine(cast(dict[str, object], value))
