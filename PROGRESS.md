@@ -62304,3 +62304,12 @@ The T22 units contract in 6fc8a5e4 superseded the T05 top-level cells assertion 
 | Reviews | Strict reviewer persona: strict reviewer of place joins, source chains and forced join differences, in static form. Skills: strict-reviewer, code-review, spec-to-code-compliance, sanad-provenance and muhasabah-gate. On `2108d51df67d`: S3L2-T05RCRV.r1 (Google, gemini-3.1-pro-preview) APPROVED with no findings; S3L2-T05RCRV.r1b (Moonshot, kimi-k3) APPROVED with two NON-BLOCKING records findings, F1 (a trailing space at the end of the "Source head:" row of this re-cut's section) and F2 (one message bullet should also name this re-cut's worker evidence rows). Readers exclude the builder's family (OpenAI) and the lead's own family. |
 | Move | Onto `52dad5ea7706` (#340) as `3bebeee2a58c` (tree `9d17ce028919`), author and date kept, with F1 and F2 applied. 39 of 41 paths have the same blob as `2108d51df67d`. Two are forced by the S3-T06 merge: `PROGRESS.md` is main's file followed by exactly this task's appended section with F1 applied, and `docs/08_BACKEND.md` is git's automatic merge carrying this task's one changed line. The message differs only by F2. Seventeen scripted move checks read True. Confirmed by S3L2-T05MV.r1 (Google, gemini-3.1-pro-preview), APPROVED with no findings. |
 | Still needed | Hosted checks on the exact head and a merge-result whole test with a fresh seed, each recorded in an appended row. Every box stays unticked. |
+
+## S2-T10 records: B6 to B8, B11 and OI-286 (2026-12-12)
+
+| Item | Evidence |
+|---|---|
+| Scope | Records only. It appends one section to `docs/gate/S2-T10-RECON-2026-12-04.md` and one dated closing line under OI-286 in `OPEN_ITEMS.md`. It changes no earlier row, code, test or figure value, and it ticks no box. |
+| Evidence | The B6 replay and the B11 data tests ran in the lead's own shell on the `BPMAIN-ACQ32` cache at `b09dd8cdf03c0fa601393b24d804e809de25af26`, read-only. The hosted record of the merge of pull request 89 was read again from GitHub. The figures are in the appended section. |
+| Readers | B7 (and through it B6 and B8) and OI-286 were each read by OpenAI GPT-6 Astra through Codex on 2026-12-12, from a counted packet of exhibits. Both returned APPROVED with no blocking finding. Their non-blocking notes are applied or kept as named. |
+| Still needed | This records branch is read by a maker other than Anthropic, hosted checks pass on its exact head, and the merge-result test runs. |
