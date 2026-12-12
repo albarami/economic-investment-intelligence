@@ -206,6 +206,7 @@
 | [0175](decisions/0175-slice-s2-open-items-outside-decision-0146-carried-to-their-first-consumer.md) | Slice S2 open items still owed outside decision 0146's table are carried to S3-T11 by the same rule, those PLN-32 reserves on the owner's words of 2026-12-05 | Lead decision, 2026-12-12 |
 | [0176](decisions/0176-tst165-excludes-the-three-parts-decision-0159-moved.md) | For slice S2 completion under TST-165, the UNCTAD FDI, IMF WEO and ILOSTAT parts of S2-T26's third box that decision 0159 moved to S7-T25 are not counted; they stay owed word for word in S7-T25 | Lead decision, 2026-12-12, under the owner's standing direction and decision 0159; implementation requires a different-maker review |
 | [0177](decisions/0177-oi274-shared-tender-chain-file-is-the-placement.md) | The one shared tender chain file, read by both callers each against its own pin, is the placement the last NEEDED sentence of OI-274 asks for; it applies only with four facts CONFIRMED by a reader of another maker, and changes no code, pin or check | Lead decision, 2026-12-12 |
+| [0178](decisions/0178-oi499-carried-to-s3-t11-by-decision-0146.md) | OI-499, the random answer-page browser timeout entered after decision 0175's table, is carried to S3-T11 by decision 0146's rule; its NEEDED line, the test and every check stay unchanged; it applies only with two facts CONFIRMED by a reader of another maker | Lead decision, 2026-12-12 |
 
 ## Identifiers and change control
 
