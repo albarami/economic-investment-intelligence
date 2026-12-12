@@ -6251,3 +6251,68 @@ reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header 
 module = "product/src/eii_product/photoreal_tiles/proxy.py"
 mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:\n     \"\"\"Service metadata copyrightText; fixture-tested, not live-verified.\"\"\"\n     request = Request(base.rstrip(\"/\") + \"?\" + urlencode({\"f\": \"json\", \"token\": key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"CACHE-CONTROL\", \"no-store\")\n     try:\n         status, raw, headers = exchange_metadata(opener, request)\n         if status != 200 or not safe_response(raw, headers, key):"
 reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -1,5 +1,4 @@\n def _no_data(reason: str) -> JSONResponse:\n     return JSONResponse(\n-        status_code=200,\n         content={\"status\": \"NO_DATA\", \"reason\": reason, \"facts\": []},\n     )"
+reason = "Equivalent: JSONResponse's status_code defaults to 200, so dropping the explicit 200 leaves every NO_DATA response unchanged (same status, body and headers)."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=None))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"XXjsonXX\"))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"JSON\"))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=None))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"XXjsonXX\"))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"JSON\"))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -19,7 +19,7 @@\n         or key_text != key_text.strip()\n     ):\n         raise FirmsPerTowerError(\"row_shape\")\n-    tower = _optional_text(row.get(\"tower_or_building\", None))\n+    tower = _optional_text(row.get(\"tower_or_building\", ))\n     district = _optional_text(row.get(\"district_key\", None))\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -20,7 +20,7 @@\n     ):\n         raise FirmsPerTowerError(\"row_shape\")\n     tower = _optional_text(row.get(\"tower_or_building\", None))\n-    district = _optional_text(row.get(\"district_key\", None))\n+    district = _optional_text(row.get(\"district_key\", ))\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:\n         raise FirmsPerTowerError(\"row_shape\")"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -24,7 +24,7 @@\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:\n         raise FirmsPerTowerError(\"row_shape\")\n-    position = _position(row.get(\"position\", None))\n+    position = _position(row.get(\"position\", ))\n     return {\n         \"registration_key\": key_text,\n         \"tower_or_building\": tower,"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -1,6 +1,6 @@\n def _breaks(towers: Sequence[TowerCount]) -> list[ClassBreak]:\n     ordered = sorted((item.tower, item.count) for item in towers)\n-    ordered.sort(key=lambda item: (item[1], item[0]))\n+    ordered.sort(key=lambda item: (item[1], item[1]))\n     count = len(ordered)\n     if count == 0:\n         return []"
+reason = "Equivalent: the pairs are first sorted by (tower, count); the second sort is stable, so sorting by count alone, or by (count, count), keeps the tower-name order inside each count, exactly as (count, tower) does."
+
+[[survivors]]
+module = "product/src/eii_product/register_file.py"
+mutation = "--- src/eii_product/register_file.py\n+++ src/eii_product/register_file.py\n@@ -1,6 +1,6 @@\n def _read_path(path: str) -> RegisterBundle:\n     try:\n-        raw = Path(path).read_text(encoding=\"utf-8\")\n+        raw = Path(path).read_text(encoding=\"UTF-8\")\n     except OSError:\n         raise RegisterRefusal(\"read_refused\") from None\n     try:"
+reason = "Equivalent: Python's codec lookup normalises the name, so 'UTF-8' and 'utf-8' select the same codec with the same strict error handling."
+
+[[survivors]]
+module = "product/src/eii_product/register_file.py"
+mutation = "--- src/eii_product/register_file.py\n+++ src/eii_product/register_file.py\n@@ -13,7 +13,7 @@\n     if (lon is None) != (lat is None):\n         raise RegisterRefusal(\"row_shape\")\n     position = None\n-    if lon is not None and lat is not None:\n+    if lon is not None or lat is not None:\n         if _COORDINATE.fullmatch(lon) is None or _COORDINATE.fullmatch(lat) is None:\n             raise RegisterRefusal(\"row_shape\")\n         position = (lon, lat)"
+reason = "Equivalent: the line before refuses a row where exactly one of lon and lat is None, so at this test both are None or both are set, and AND and OR agree."

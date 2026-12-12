@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { text, unitWord, type Language } from '../i18n';
+import { text, unitLabel, type Language } from '../i18n';
 import { formatFactValue, formatRange, type SignMode } from './formatters';
 import { NumericInput, type Preset } from './NumericInput';
 import type { FactRegistry } from './registry';
@@ -248,7 +248,10 @@ function readyBody(
     highShown = right.text;
     range = `${left.text}\u2013${right.text}`;
   }
-  const unit = fact.unit === 'percent' ? null : unitWord(language, fact.unit);
+  const unit =
+    fact.unit === 'percent'
+      ? null
+      : unitLabel(language, fact.unit, resolution.binding.metricKey);
   const signed =
     resolution.binding.presentation === 'change'
       ? suppliedDirection(

@@ -3,6 +3,7 @@
  * Display decisions arrive already made; this shape holds no score of a place.
  */
 import type { ReferenceKind } from '../../facts/FactChip';
+import { CLASS_RAMP, DIRECTION_KEYS } from './ramp';
 
 export type TextSegment =
   | { kind: 'plain'; text: string }
@@ -142,6 +143,58 @@ export interface NightLegendInput {
   hide_acknowledgement?: boolean;
 }
 
+export interface FcCardField {
+  key: string;
+  text?: string;
+  segments?: readonly TextSegment[];
+}
+
+export interface FcCompanyRow {
+  feature_id: string;
+  row_id: string;
+  fields: readonly FcCardField[];
+  wage_key?: string;
+  identifier?: string;
+  employee_count?: string;
+  attached?: string;
+}
+
+/** The ramp's direction list. The section union is this array's members. */
+export const FC_DIRECTION_KEYS = DIRECTION_KEYS;
+export type FcDirection = (typeof FC_DIRECTION_KEYS)[number];
+
+/** The five legend class keys. A district count is not one of them. */
+export const FC_LEGEND_CLASS_KEYS = [
+  'band_low',
+  'band_mid_low',
+  'band_mid',
+  'band_mid_high',
+  'band_high',
+] as const satisfies readonly (keyof typeof CLASS_RAMP)[];
+export type FcLegendClass = (typeof FC_LEGEND_CLASS_KEYS)[number];
+
+/** Screen notes the firms legend may show. Today one key. */
+export const SCREEN_NOTE_KEYS = ['zone_without_district'] as const;
+export type ScreenNoteKey = (typeof SCREEN_NOTE_KEYS)[number];
+
+type SameMembers<Left, Right> = [Left] extends [Right]
+  ? [Right] extends [Left]
+    ? true
+    : false
+  : false;
+
+const legendKeysMatchRamp: SameMembers<FcLegendClass, keyof typeof CLASS_RAMP> =
+  true;
+void legendKeysMatchRamp;
+
+export interface FcFirmsSection {
+  direction: FcDirection;
+  companies: readonly FcCompanyRow[];
+  coverage_note_keys: readonly ScreenNoteKey[];
+  breaks: readonly { class_id: FcLegendClass; fact_id: string }[];
+  no_data?: boolean;
+}
+
 export interface LayerPayload {
   layers: LayerRequest[];
   sources: AttributionSource[];
@@ -164,6 +217,7 @@ export interface LayerPayload {
   };
   split_chip?: SplitChipInput;
   night?: NightLegendInput;
+  fc_firms?: FcFirmsSection;
   visitor_fact_id?: string;
   estimated_people_fact_id?: string;
   selected_feature_id?: string;

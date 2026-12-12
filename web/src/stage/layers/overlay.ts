@@ -15,7 +15,12 @@ import type {
 
 import type { FactRegistry } from '../../facts/registry';
 import type { LayerFeature, LayerPayload } from './payload';
-import { boundaryColor, fillColor, OUTLINE_WIDTH_PX } from './ramp';
+import {
+  boundaryColor,
+  fillColor,
+  OUTLINE_WIDTH_PX,
+  pointRadiusPx,
+} from './ramp';
 import { geometryDeckType } from './checks';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
 import { publishSelection } from './selection';
@@ -223,6 +228,13 @@ function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
         getPosition: (row: DrawnPoint) => row.position,
         filled: true,
         stroked: false,
+        ...(layer.key === 'fc_firms_per_tower'
+          ? {
+              getRadius: (row: DrawnPoint) => pointRadiusPx(row.classId),
+              getFillColor: (row: DrawnPoint) => fillColor(row.classId),
+              radiusUnits: 'pixels' as const,
+            }
+          : {}),
       });
     }),
   );

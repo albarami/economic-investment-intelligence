@@ -11,6 +11,16 @@ export const CLASS_RAMP = {
   band_high: '--eii-seq-5',
 } as const;
 
+/** A district count with no tower bands. It is not a step of the ramp. */
+export const DISTRICT_COUNT_CLASS = 'district_count';
+
+export function fcFeatureClass(classId: string): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(CLASS_RAMP, classId) ||
+    classId === DISTRICT_COUNT_CLASS
+  );
+}
+
 export const DIRECTION_KEYS = ['higher', 'lower', 'equal'] as const;
 
 /** Light-theme bytes of DES-19, used when the token is not on the document. */
@@ -34,6 +44,9 @@ export function knownDirection(direction: string): boolean {
 }
 
 export function fillColor(classId: string): [number, number, number, number] {
+  if (classId === DISTRICT_COUNT_CLASS) {
+    return LIGHT_BYTES['--eii-seq-3'] ?? [0, 0, 0, 0];
+  }
   const token = rampToken(classId);
   if (!token) return [0, 0, 0, 0];
   const painted = readToken(token);
@@ -50,6 +63,19 @@ export const OUTLINE_WIDTH_PX = 1;
 
 export function boundaryColor(): [number, number, number, number] {
   return readToken('--eii-map-boundary') ?? BOUNDARY_BYTES;
+}
+
+/** Display radii for the firms-per-tower classes. The class arrives supplied. */
+const POINT_RADIUS_PX: Record<string, number> = {
+  band_low: 6,
+  band_mid_low: 9,
+  band_mid: 12,
+  band_mid_high: 15,
+  band_high: 18,
+};
+
+export function pointRadiusPx(classId: string): number {
+  return POINT_RADIUS_PX[classId] ?? 0;
 }
 
 function readToken(token: string): [number, number, number, number] | null {

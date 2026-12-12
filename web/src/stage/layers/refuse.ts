@@ -9,6 +9,8 @@ import {
   creditsReady,
   countYearMissing,
   digitInPlain,
+  fcCompanyProblem,
+  fcSectionProblem,
   geometryDeckType,
   plainHoldsDigit,
   sameSegmentList,
@@ -24,7 +26,7 @@ import type {
   LayerRequest,
   TextSegment,
 } from './payload';
-import { knownDirection, rampToken } from './ramp';
+import { fcFeatureClass, knownDirection, rampToken } from './ramp';
 import { labelsDrawn, layerEntry, type LayerEntry } from './registry';
 import { type RefusalCode } from './codes';
 
@@ -91,7 +93,11 @@ export type AcceptResult =
   | { ok: false; code: RefusalCode; layerKey?: string }
   | { ok: true; draw: DrawModel };
 
-const RAMP_LAYERS = new Set(['night_lights', 'land_prices']);
+const RAMP_LAYERS = new Set([
+  'night_lights',
+  'land_prices',
+  'fc_firms_per_tower',
+]);
 
 function refuse(code: RefusalCode, layerKey?: string): AcceptResult {
   return layerKey === undefined
@@ -103,7 +109,7 @@ function blank(value: string | undefined): boolean {
   return value === undefined || value.trim() === '';
 }
 
-function featureProblem(
+export function featureProblem(
   entry: LayerEntry,
   request: LayerRequest,
   feature: LayerFeature,
@@ -118,7 +124,9 @@ function featureProblem(
   if (!entry.layerTypes.includes(geometryDeckType(feature.geometry_kind))) {
     return 'wrong_layer_type';
   }
-  if (RAMP_LAYERS.has(entry.key) && !rampToken(feature.class_id ?? '')) {
+  if (entry.key === 'fc_firms_per_tower') {
+    if (!fcFeatureClass(feature.class_id ?? '')) return 'night_class_missing';
+  } else if (RAMP_LAYERS.has(entry.key) && !rampToken(feature.class_id ?? '')) {
     return 'night_class_missing';
   }
   if (feature.display_rule === 'withheld') return 'below_display_threshold';
@@ -197,6 +205,16 @@ function featureProblem(
     return 'address_label';
   if (entry.key === 'night_lights' && feature.draw_native)
     return 'mixed_resolution';
+  if (entry.key === 'fc_firms_per_tower') {
+    if (
+      feature.geometry_kind === 'point' &&
+      (feature.subject === 'statistic' ||
+        (feature.geography_code ?? '').startsWith('district:'))
+    ) {
+      return 'invented_point';
+    }
+    if (!feature.fact_id) return 'measure_on_named_feature';
+  }
   return null;
 }
 
@@ -295,6 +313,14 @@ export function acceptPayload(
   if (payload.omit_listings_note) return refuse('listings_note_removed');
   if (payload.count_without_fact) return refuse('legend_count_unbound');
   if (countYearMissing(payload)) return refuse('fdi_year_missing');
+  const sectionVerdict = fcSectionProblem(
+    payload.fc_firms,
+    registry,
+    payload.count_facts,
+  );
+  if (sectionVerdict && !sectionVerdict.ok) return refuse(sectionVerdict.code);
+  const companyCode = fcCompanyProblem(payload);
+  if (companyCode) return refuse(companyCode);
   for (const source of payload.sources) {
     if (
       digitInPlain(source.attribution) ||

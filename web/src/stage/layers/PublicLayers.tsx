@@ -1,6 +1,3 @@
-/**
- * Public layer chrome: legend, credits, panels. Numbers stay in Fact chips.
- */
 import { useEffect, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
@@ -8,6 +5,7 @@ import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark, ProvenanceMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
 import { unimplementedReason } from './checks';
+import { FcFirmsChrome } from './FcFirmsTowerPanel';
 import { FdiBlock } from './FdiPanel';
 import type { LayerFeature, LayerPayload } from './payload';
 import { rampToken } from './ramp';
@@ -136,6 +134,18 @@ export function PublicLayers({
       {draw.visibleHero === 'land_prices' ? (
         <p data-legend="guide">{text(language, 'layers.guide.name')}</p>
       ) : null}
+      <FcFirmsChrome
+        language={language}
+        registry={registry}
+        payload={payload}
+        hero={draw.visibleHero}
+        selected={
+          selectedFeature?.layer.key === 'fc_firms_per_tower'
+            ? selectedFeature.feature
+            : undefined
+        }
+        onOpenChain={onOpenChain}
+      />
       {draw.layers.some(
         (layer) =>
           layer.key === 'rail_plan' &&
@@ -180,7 +190,7 @@ export function PublicLayers({
           onOpenChain={onOpenChain}
         />
       ) : null}
-      {selectedFeature ? (
+      {selectedFeature && selectedFeature.layer.key !== 'fc_firms_per_tower' ? (
         <section
           data-part={places ? 'places-panel' : 'feature-panel'}
           data-layer={selectedFeature.layer.key}

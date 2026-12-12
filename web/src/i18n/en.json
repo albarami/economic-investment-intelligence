@@ -69,6 +69,7 @@
     "sheet.expand": "Expand Brief",
     "sheet.collapse": "Collapse Brief",
     "unit.count": "people",
+    "unit.firms": "firms",
     "unit.percent": "%",
     "unit.qar": "QAR",
     "unit.ratio": "ratio",
@@ -130,6 +131,13 @@
     "comparison.showChanged": "Show changed scenario",
     "comparison.reset": "Reset comparison",
     "clock.label": "Sunlight clock — light and sky only",
-    "clock.input": "Type a fraction of the day"
+    "clock.input": "Type a fraction of the day",
+    "layers.fc.name": "Firms by tower",
+    "layers.fc.unit": "firms",
+    "layers.fc.table": "Show as table",
+    "layers.fc.nodata": "No data for this layer",
+    "layers.fc.zone": "These firms sit in a zone listed with no district. They are not drawn on a tower, and no neighbouring district stands in.",
+    "layers.fc.district": "These firms are placed at district level.",
+    "layers.fc.method": "Method and source"
   }
 }

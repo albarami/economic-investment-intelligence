@@ -1,8 +1,21 @@
-"""Process configuration; secrets are read at request time."""
+"""Process configuration; secrets are read at request time.
+
+Names only; values stay in the environment.
+"""
 
 from __future__ import annotations
 
 import os
+
+_FC_REGISTER_FILE = "EII_FC_REGISTER_FILE"
+
+
+class ConfigError(Exception):
+    """An invalid setting stops the start. The message names the variable."""
+
+    def __init__(self, variable: str) -> None:
+        super().__init__(variable)
+        self.variable = variable
 
 
 class ConfigError(Exception):
@@ -36,3 +49,17 @@ def map_setting(name: str) -> str:
     }:
         raise ValueError("unknown_map_setting")
     return os.environ.get(name, "")
+
+
+def read_fc_register_file() -> str | None:
+    """Return ``EII_FC_REGISTER_FILE``, or nothing when it is unset.
+
+    A value that is not a single trimmed line stops the start. The error
+    names the variable and carries neither the value nor a path.
+    """
+    value = os.environ.get(_FC_REGISTER_FILE)
+    if value is None or value == "":
+        return None
+    if value != value.strip() or any(ord(char) < 32 for char in value):
+        raise ConfigError(_FC_REGISTER_FILE)
+    return value

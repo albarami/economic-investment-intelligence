@@ -13,6 +13,7 @@ from eii_product.api.answers import Gate, default_gate
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
 from eii_product.api.health import HealthSource
 from eii_product.api.health import build_router as build_health_router
+from eii_product.api.layers import build_layer_router
 from eii_product.api.live_address_search import (
     TransportFactory,
     offline_unset,
@@ -26,17 +27,17 @@ from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
-from eii_product.config import ConfigError, read_esri_api_key
+from eii_product.config import ConfigError, read_esri_api_key, read_fc_register_file
 from eii_product.imagery_provider.address import live_transport
 from eii_product.ledger.local import LocalLedger
 from eii_product.photoreal_tiles.limit import COUNT_PATH
 from eii_product.photoreal_tiles.proxy import tile_opener
+from eii_product.register_file import (
+    RegisterBundle,
+    RegisterRefusal,
+    read_fc_register_rows,
+)
 from eii_product.store.protocol import ReleaseStore
-
-
-def _absent_setting() -> str | None:
-    """Stand-in for register settings this base does not hold."""
-    return None
 
 
 def create_app(
@@ -58,13 +59,15 @@ def create_app(
     count_path: Path | None = None,
     font_dir: Path | None = None,
     basemap_name: str | None = None,
-    fc_setting_reader: Callable[[], str | None] = _absent_setting,
+    fc_setting_reader: Callable[[], str | None] = read_fc_register_file,
+    fc_rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
 ) -> FastAPI:
     """Build the application, requiring a ledger when a store is supplied.
 
     Existing callers pass only the tile folder. The address route defaults to
     the config reader, offline unset and the live transport. A named release
-    or web folder requires the serving policy before any route is mounted.
+    or web folder requires the serving policy before any route is mounted. The
+    financial centre register is read once here; an invalid value stops the start.
     """
     if store is not None and (release_dir is not None or web_dir is not None):
         if startup_policy is None:
@@ -72,11 +75,20 @@ def create_app(
         if release_dir is None:
             raise ConfigError("release_dir_required")
         startup_policy.require(store, release_dir)
+    fc_setting = fc_setting_reader()
+    if fc_setting is not None:
+        try:
+            fc_rows_reader(fc_setting)
+        except RegisterRefusal as exc:
+            if exc.reason == "read_refused":
+                raise ConfigError("EII_FC_REGISTER_FILE") from None
+            raise
     # Callers from the operations commands pass map-asset arguments. The count
     # path is served by the map-mode router below (its default is the photoreal
-    # limit's own path); the others' routers are not on this base and are
-    # accepted and not served here.
-    del font_dir, basemap_name, fc_setting_reader
+    # limit's own path) and the register setting by the start check above; the
+    # other two arguments' routers are not on this base and are accepted and
+    # not served here.
+    del font_dir, basemap_name
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.include_router(build_router(tile_dir))
     app.include_router(build_health_router(health_source))
@@ -87,6 +99,7 @@ def create_app(
     app.include_router(
         build_live_address_router(key_reader, offline_reader, transport_factory, opener)
     )
+    app.include_router(build_layer_router(fc_setting, fc_rows_reader))
     if store is not None:
         catalogue = load_catalogue(catalogue_directory())
         if not isinstance(catalogue, Catalogue):

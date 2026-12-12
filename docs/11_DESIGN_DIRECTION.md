@@ -519,6 +519,7 @@ The English source text of the caveat keys of [09_AI_ASSISTANT.md](09_AI_ASSISTA
 | `deal_count_shown` | "A median of the recorded deals, shown with their count. Where deals are few, the median moves with each deal." (item A8) |
 | `register_dates_as_published` | "Counted from the registration and cancellation dates as the register publishes them. A register date may differ from the day a business opened or closed its doors." (item 12; DES-172; dates route only) |
 | `register_snapshots_between` | "Companies newly present or no longer present between the named snapshots. Not a claim that a registration or cancellation date falls in the month." (item 12; DAT-164, card C22; DES-172) |
+| `zone_without_district` | "These firms sit in a zone the boundary source lists with no district. They are not drawn on a tower, and no neighbouring district stands in." |
 
 | ID | Requirement |
 |---|---|

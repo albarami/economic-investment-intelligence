@@ -61,6 +61,7 @@ METRIC_KEYS = frozenset(
         "employees",
         "establishments",
         "facilities",
+        "firms_per_tower",
         "fixed_composition_change",
         "fixed_composition_percent",
         "food",

@@ -29,6 +29,19 @@ export function unitWord(language: Language, unit: string): string | null {
   return text(language, key);
 }
 
+const FIRM_COUNT_METRIC = 'firms_per_tower';
+
+export function unitLabel(
+  language: Language,
+  unit: string,
+  metricKey: string,
+): string | null {
+  if (unit === 'count' && metricKey === FIRM_COUNT_METRIC) {
+    return text(language, 'unit.firms');
+  }
+  return unitWord(language, unit);
+}
+
 export function reviewMarks(): readonly string[] {
   return Object.values(ar.review);
 }

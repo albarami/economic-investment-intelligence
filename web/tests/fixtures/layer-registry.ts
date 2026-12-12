@@ -22,6 +22,7 @@ export interface LayerFactSpec {
   provenance?: Provenance;
   retrievalDate?: string;
   value?: number;
+  unit?: string;
 }
 
 export function layerRegistry(rows: readonly LayerFactSpec[]): FactRegistry {
@@ -36,6 +37,7 @@ export function layerRegistry(rows: readonly LayerFactSpec[]): FactRegistry {
           provenance: row.provenance ?? 'public',
           lineage_ref: `lin_layer_${index}`,
           value: row.value ?? 48,
+          unit: row.unit ?? 'count',
         }),
         metricKey: row.metric,
       }),
