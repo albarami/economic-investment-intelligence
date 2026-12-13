@@ -459,9 +459,14 @@ def centred_bulk_months(
     ends; a month without a row counts as zero; a month is bulk only when its
     count is strictly greater than three times the window's median (an even
     window takes the mean of its two middle values). A month outside the
-    calendar, including ``UNDATED``, is refused, never counted.
+    calendar, including ``UNDATED``, is refused, never counted. A calendar
+    shorter than seven months is refused: decision 0078 item 1 states windows
+    of 7 to 13 months only, and no shorter-window rule is decided.
     """
-    return _centred(totals, _calendar(calendar), "invalid monthly count")
+    months = _calendar(calendar)
+    if len(months) < 7:
+        raise ValueError("short month calendar")
+    return _centred(totals, months, "invalid monthly count")
 
 
 def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
@@ -475,16 +480,15 @@ def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
 
 
 def issued_bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
-    """C31: C2's rule over the issued series' own national monthly totals.
+    """C31: the bulk rule over the issued series' own national monthly totals.
 
-    Document 07 card C31 states this as an ASSUMPTION: the calendar is the
-    issued series' own span, its first through its last dated month, so no
-    month before its first row pads a window. No rows flag nothing.
+    Card C31 names whose totals feed the rule but not their calendar: its
+    ends, its missing months and a series shorter than seven months are
+    undecided under decision 0078's change trigger. Until that contract is
+    recorded, this refuses every input rather than guess a calendar.
     """
-    if not totals:
-        return ()
-    ordered = sorted(totals, key=_month_index)
-    return centred_bulk_months(totals, month_span(ordered[0], ordered[-1]))
+    del totals
+    raise ValueError("c31_issued_calendar_undecided")
 
 
 def span_counts(
@@ -494,16 +498,12 @@ def span_counts(
 
     ``span`` is a run of consecutive months; ``flags`` are the national bulk
     months of the cell's own series. Months of ``monthly`` outside the span are
-    not summed; ``UNDATED`` and any other non-month key are refused.
+    refused, never silently dropped; so are ``UNDATED`` and any non-month key.
     """
     months = _calendar(span)
     for month, value in monthly.items():
         finite(value)
-        try:
-            _month_index(month)
-        except ValueError:
-            raise ValueError("invalid monthly count") from None
-        if value < 0 or value != value.to_integral_value():
+        if month not in months or value < 0 or value != value.to_integral_value():
             raise ValueError("invalid monthly count")
     flagged = frozenset(flags)
     with localcontext(CALC_CONTEXT):

@@ -1945,8 +1945,26 @@ def test_names_file_positive_control_still_maps(tmp_path, monkeypatch):
     names_review(tmp_path, monkeypatch, [(INVENTED_SPELLING, "SYN-A")])
     frame = (parse.Municipality("SYN-A", INVENTED_FRAME_NAME),)
     names = parse.municipality_names(frame)
-    assert set(names.values()) == {"SYN-A"}
-    assert len(names) == 2
+    assert names == {INVENTED_FRAME_NAME: "SYN-A", INVENTED_SPELLING: "SYN-A"}
+
+
+def test_names_file_csv_error_is_the_closed_refusal(tmp_path, monkeypatch):
+    # PO-S2-101 review F1: the headerless names reader raises csv.Error for a
+    # field above the field-size limit; it must become the closed refusal.
+    import csv
+
+    from eii_custodian.publicdata.series import parse
+
+    oversized = "x" * (csv.field_size_limit() + 1)
+    names_review(tmp_path, monkeypatch, [(oversized, "SYN-A")])
+    frame = (parse.Municipality("SYN-A", INVENTED_FRAME_NAME),)
+    with pytest.raises(parse.SeriesRefused) as caught:
+        parse.municipality_names(frame)
+    refusal = caught.value
+    assert refusal.word == "municipality_names_refused"
+    assert str(refusal) == "municipality_names_refused"
+    assert refusal.args == ("municipality_names_refused",)
+    assert refusal.__cause__ is None and refusal.__suppress_context__
 
 
 def test_series_refusal_words_are_one_closed_tuple():

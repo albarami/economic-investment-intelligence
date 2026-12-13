@@ -550,7 +550,7 @@ def municipality_names(frame: Sequence[Municipality]) -> dict[str, str]:
         csv_rows = read_csv(folder / "municipality_names.csv")
         own = {row["municipality_code"] for row in csv_rows}
         reviewed = load_municipality_names(folder, own)
-    except (FrameError, OSError, KeyError, ValueError):
+    except (FrameError, OSError, KeyError, ValueError, csv.Error):
         # PO-S2-101: the closed word only; an OSError's path never rides along.
         word = "municipality_names_refused"
         raise SeriesRefused(word, word) from None

@@ -1,8 +1,8 @@
 """Cards C22, C30 and C31 on decision 0078's centred bulk-month rule (S3-T11).
 
-Invented, hand-computable fixtures only. C22 and C30 flag cancellations by
-C2's own calendar; C31 takes the same rule over the issued series' own
-national monthly totals (document 07 card C31, its stated ASSUMPTION).
+Invented, hand-computable fixtures only. C22, C30 and C31 flag cancellations
+by C2's own calendar. C31's issued-series calendar is undecided (review F2/F3)
+and refuses rather than guess.
 """
 
 from decimal import Decimal
@@ -52,42 +52,56 @@ def test_c2_route_is_the_same_rule_as_bulk_months():
     assert centred_bulk_months(rows, C2_CALENDAR) == bulk_months(rows)
 
 
+SEVEN = ("2020-01", "2020-02", "2020-03", "2020-04", "2020-05", "2020-06", "2020-07")
+
+
 def test_centred_rule_refuses_a_calendar_with_a_gap_or_a_month_outside_it():
     with pytest.raises(ValueError, match=r"^invalid month calendar$"):
-        centred_bulk_months({}, ("2020-01", "2020-03"))
+        centred_bulk_months({}, (*SEVEN[:3], *SEVEN[4:], "2020-08"))
     with pytest.raises(ValueError, match=r"^invalid month calendar$"):
         centred_bulk_months({}, ())
     with pytest.raises(ValueError, match=r"^invalid monthly count$"):
-        centred_bulk_months({"2020-04": D(1)}, ("2020-01", "2020-02"))
-    for value in (D(-1), D("1.5"), D("NaN")):
-        with pytest.raises(ValueError):
-            centred_bulk_months({"2020-01": value}, ("2020-01", "2020-02"))
+        centred_bulk_months({"2020-08": D(1)}, SEVEN)
+    with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+        centred_bulk_months({"UNDATED": D(1)}, SEVEN)
+    for value in (D(-1), D("1.5")):
+        with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+            centred_bulk_months({"2020-01": value}, SEVEN)
+    for value in (D("NaN"), D("Infinity")):
+        with pytest.raises(ValueError, match=r"^finite Decimal required$"):
+            centred_bulk_months({"2020-01": value}, SEVEN)
 
 
-def test_issued_rule_windows_on_the_issued_series_own_span():
-    # The issued series starts in 2025-03. Its own windows hold 2, 2 and 4
-    # (median 2, threshold 6): nothing is bulk. On C2's calendar the four
-    # zero months before the start would pull every median to 0, so every
-    # month would be flagged: the discriminating case for "own totals".
-    issued = {"2025-03": D(2), "2025-04": D(2), "2025-05": D(4)}
-    assert issued_bulk_months(issued) == ()
-    assert centred_bulk_months(issued, C2_CALENDAR) == ("2025-03", "2025-04", "2025-05")
+def test_centred_rule_refuses_a_calendar_shorter_than_seven_months():
+    # Decision 0078 item 1 gives windows of 7 to 13 months; a shorter
+    # calendar would need a window rule the pack does not state (F2, the
+    # open question of this packet), so it is refused, never guessed.
+    with pytest.raises(ValueError, match=r"^short month calendar$"):
+        centred_bulk_months({"2020-06": D(4)}, SEVEN[:6])
+    rows = {month: D(1) for month in SEVEN}
+    rows["2020-07"] = D(4)
+    assert centred_bulk_months(rows, SEVEN) == ("2020-07",)
+    rows["2020-07"] = D(3)  # equality is not bulk
+    assert centred_bulk_months(rows, SEVEN) == ()
 
 
-def test_issued_rule_counts_a_missing_month_inside_its_span_as_zero():
-    # Own span 2019-01..2019-04: 2019-02 has no row and counts as zero.
-    # Window of 2019-04 holds 1, 0, 1, 4 (median 1, threshold 3): 4 is bulk.
-    # Equality is not bulk: with 3 in place of 4, nothing is flagged.
-    issued = {"2019-01": D(1), "2019-03": D(1), "2019-04": D(4)}
-    assert issued_bulk_months(issued) == ("2019-04",)
-    issued["2019-04"] = D(3)
-    assert issued_bulk_months(issued) == ()
+def test_a_missing_month_inside_a_stated_calendar_counts_as_zero():
+    # Zero-filled, the window holds 0, 0, 0, 0, 2, 2, 7: median 0, so all
+    # three months with rows are bulk. Omitting the missing months instead
+    # would give median 2 and flag only 7: the case discriminates.
+    rows = {"2020-05": D(2), "2020-06": D(2), "2020-07": D(7)}
+    assert centred_bulk_months(rows, SEVEN) == ("2020-05", "2020-06", "2020-07")
 
 
-def test_issued_rule_on_no_rows_flags_nothing_and_refuses_undated():
-    assert issued_bulk_months({}) == ()
-    with pytest.raises(ValueError, match=r"^invalid month span$"):
-        issued_bulk_months({"UNDATED": D(1)})
+@pytest.mark.parametrize(
+    "totals",
+    [{}, {"2025-03": D(2), "2025-04": D(2), "2025-05": D(4)}],
+)
+def test_issued_rule_refuses_until_its_calendar_is_decided(totals):
+    # F2/F3: card C31 names whose totals feed the rule, not their calendar's
+    # ends, missing-month treatment or short-series rule; nothing is guessed.
+    with pytest.raises(ValueError, match=r"^c31_issued_calendar_undecided$"):
+        issued_bulk_months(totals)
 
 
 def test_c22_worked_example_with_and_without_bulk_months():
@@ -102,36 +116,38 @@ def test_c22_worked_example_with_and_without_bulk_months():
     assert span_counts(cancellations, span, ("2020-02",)) == (D(7), D(3))
 
 
-def test_span_counts_sums_only_the_stated_span_and_never_undated_rows():
+def test_span_counts_refuses_rows_outside_the_stated_span_and_undated_rows():
     span = month_span("2020-02", "2020-03")
-    cell = {"2020-01": D(9), "2020-02": D(4), "2020-03": D(1), "2020-04": D(9)}
-    # A flag outside the span changes nothing; a missing month counts zero.
-    assert span_counts(cell, span, ("2020-01", "2020-04")) == (D(5), D(5))
+    # In-span positive control: a flag outside the span changes nothing and a
+    # missing month counts zero.
+    assert span_counts({"2020-02": D(4), "2020-03": D(1)}, span, ("2020-01",)) == (
+        D(5),
+        D(5),
+    )
     assert span_counts({"2020-03": D(1)}, span, ("2020-03",)) == (D(1), D(0))
-    with pytest.raises(ValueError, match=r"^invalid monthly count$"):
-        span_counts({"UNDATED": D(1)}, span, ())
-    for value in (D(-1), D("0.5"), D("Infinity")):
-        with pytest.raises(ValueError):
+    for month in ("2020-01", "2020-04", "UNDATED"):  # before, after, undated
+        with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+            span_counts({"2020-02": D(4), month: D(9)}, span, ())
+    for value in (D(-1), D("0.5")):
+        with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+            span_counts({"2020-02": value}, span, ())
+    for value in (D("Infinity"), D("NaN")):
+        with pytest.raises(ValueError, match=r"^finite Decimal required$"):
             span_counts({"2020-02": value}, span, ())
     with pytest.raises(ValueError, match=r"^invalid month calendar$"):
         span_counts({}, ("2020-02", "2020-04"), ())
 
 
-def test_c31_issue_and_cancellation_routes_take_their_own_flags():
-    # C31: cancellations exclude C2's national bulk months; issues exclude
-    # the bulk months of the issued series' own national totals.
+def test_c31_cancellation_route_takes_c2_flags_and_issues_wait():
+    # C31: cancellations exclude C2's national bulk months; the issues route
+    # refuses until its calendar is decided (F2/F3).
     national_cancelled = {month: D(10) for month in C2_CALENDAR}
     national_cancelled["2024-09"] = D(95)
-    national_issued = {month: D(5) for month in month_span("2024-01", "2025-05")}
-    national_issued["2024-06"] = D(40)
     year = month_span("2024-01", "2024-12")
     cell_cancelled = {"2024-09": D(6), "2024-10": D(1)}
-    cell_issued = {"2024-06": D(3), "2024-07": D(2)}
     assert span_counts(cell_cancelled, year, bulk_months(national_cancelled)) == (
         D(7),
         D(1),
     )
-    assert span_counts(cell_issued, year, issued_bulk_months(national_issued)) == (
-        D(5),
-        D(2),
-    )
+    with pytest.raises(ValueError, match=r"^c31_issued_calendar_undecided$"):
+        issued_bulk_months({month: D(5) for month in year})
