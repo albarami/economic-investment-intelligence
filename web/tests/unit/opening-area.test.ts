@@ -17,38 +17,45 @@ afterEach(() => {
   releaseAreaClient();
 });
 
-it('rebinds a changed layer to the exact selected-area membership without resubmission', async () => {
-  registerFetch(async () => ({
-    status: 200,
-    json: async () => ({
-      tool: 'make_area',
-      status: 'OK',
-      call_id: 'INVENTED-call',
-      engine: 'embedded',
-      release_id: 'INVENTED-release',
-      blocks: [],
-      facts: [],
-      caveat_keys: [],
-      payload: {
-        area_id: 'area-INVENTED',
-        units: {},
-        snap_report: null,
-        record: { anchor_cell: null, traffic: 'free_flow', shape: 'polygon' },
-        outline: {
-          type: 'Polygon',
-          coordinates: [
-            [
-              [0, 0],
-              [1, 0],
-              [1, 1],
-              [0, 0],
+// Lead ruling L-5238 item 3: S3-T13 F2 (a withdrawn or replaced payload clears its area
+// state) stands over the earlier re-filter. A changed layer clears the selection and is
+// never refiltered against a stale area; nothing is resubmitted.
+it('a changed layer clears the selected area without resubmission (S3-T13 F2)', async () => {
+  let calls = 0;
+  registerFetch(async () => {
+    calls += 1;
+    return {
+      status: 200,
+      json: async () => ({
+        tool: 'make_area',
+        status: 'OK',
+        call_id: 'INVENTED-call',
+        engine: 'embedded',
+        release_id: 'INVENTED-release',
+        blocks: [],
+        facts: [],
+        caveat_keys: [],
+        payload: {
+          area_id: 'area-INVENTED',
+          units: {},
+          snap_report: null,
+          record: { anchor_cell: null, traffic: 'free_flow', shape: 'polygon' },
+          outline: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 0],
+                [1, 1],
+                [0, 0],
+              ],
             ],
-          ],
+          },
+          point_feature_ids: { public_places: ['inside'] },
         },
-        point_feature_ids: { public_places: ['inside'] },
-      },
-    }),
-  }));
+      }),
+    };
+  });
   await submitPlaceArea('INVENTED-place', 'walk-a');
   const layer: LayerPayload = {
     sources: [],
@@ -71,11 +78,10 @@ it('rebinds a changed layer to the exact selected-area membership without resubm
     ],
   };
   registerLayers(layer);
-  expect(
-    getArea().filtered?.layers[0]?.features.map(
-      (feature) => feature.feature_id,
-    ),
-  ).toEqual(['inside']);
+  expect(getArea().filtered).toBeNull();
+  expect(getArea().presented).toBeNull();
+  expect(getArea().ownPin).toBeNull();
+  expect(calls).toBe(1);
 });
 
 function accepted() {
