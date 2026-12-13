@@ -287,7 +287,7 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
     }
 
     def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:
-        def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+        def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
             result = run_card(store, key, inputs, context)
             facts = result.facts if hasattr(result, "facts") else ()
             return ToolResult(
@@ -331,7 +331,7 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
             + (("sector_facts_lineage",) if key == "zone_electricity_growth" else ())
         )
 
-        def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+        def run(store: ReleaseStore, inputs: Mapping[str, ToolInput]) -> ToolResult:
             month = inputs.get("month_key")
             result = read_layer(store, key, month if isinstance(month, str) else None)
             return ToolResult(
