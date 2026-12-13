@@ -139,6 +139,7 @@ export async function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
+  (globalThis as { eiiMap?: Map }).eiiMap = map;
   const initialCenter = map.getCenter();
   const home: CameraState = {
     center: [initialCenter.lng, initialCenter.lat],

@@ -95,6 +95,12 @@ afterEach(() => {
   state.overlays.length = 0;
 });
 
+it('exposes the started map to the browser proofs as globalThis.eiiMap (S3-T27)', async () => {
+  const handle = await startMap({} as HTMLElement, style);
+  expect((globalThis as { eiiMap?: unknown }).eiiMap).toBe(state.maps.at(-1));
+  handle.remove();
+});
+
 it('initialises the lazy plugin once before either map', async () => {
   const first = await startMap({} as HTMLElement, style);
   const second = await startMap({} as HTMLElement, style);

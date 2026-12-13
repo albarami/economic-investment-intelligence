@@ -97,6 +97,16 @@ function localTiles(extractUrl: string): string {
   return scheme + mark + extractUrl;
 }
 
+export const GLYPH_TEMPLATE = '/fonts/{fontstack}/{range}.pbf';
+
+function glyphTemplate(): string {
+  const origin = globalThis.location?.origin;
+  if (typeof origin !== 'string' || origin.length === 0) {
+    throw new Error('glyph template needs a page origin');
+  }
+  return origin + GLYPH_TEMPLATE;
+}
+
 export function extractStyle(request: BasemapRequest): StyleSpecification {
   if (request.extractUrl === null) return plainStyle(request.theme);
   const flavor = namedFlavor(flavorName(request.theme));
@@ -107,6 +117,7 @@ export function extractStyle(request: BasemapRequest): StyleSpecification {
   });
   return {
     version: 8,
+    glyphs: glyphTemplate(),
     sources: {
       protomaps: {
         type: 'vector',
