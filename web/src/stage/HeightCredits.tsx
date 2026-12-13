@@ -16,23 +16,27 @@ export function HeightCredits({
   drawn: readonly HeightSource[];
   inputs: HeightCreditInputs;
 }) {
-  const credits = heightCredits(language, drawn, inputs);
-  if (credits.kind === 'refused') {
-    return (
-      <p data-height-credit-refused={credits.reason}>
-        {text(language, 'credits.heights.refused')}
+  // Each fallback stands alone: one refused credit withholds only its own
+  // heights (see creditedBuildings) and never another source's credit.
+  return drawn.map((sourceId) => {
+    const credits = heightCredits(language, [sourceId], inputs);
+    if (credits.kind === 'refused') {
+      return (
+        <p key={sourceId} data-height-credit-refused={credits.reason}>
+          {text(language, 'credits.heights.refused')}
+        </p>
+      );
+    }
+    return credits.lines.map((line) => (
+      <p key={line.sourceId} data-credit={line.sourceId}>
+        <SegmentText segments={line.segments} language={language} />
+        {line.link ? (
+          <>
+            {' '}
+            <a href={line.link}>{text(language, 'credits.landingPage')}</a>
+          </>
+        ) : null}
       </p>
-    );
-  }
-  return credits.lines.map((line) => (
-    <p key={line.sourceId} data-credit={line.sourceId}>
-      <SegmentText segments={line.segments} language={language} />
-      {line.link ? (
-        <>
-          {' '}
-          <a href={line.link}>{text(language, 'credits.landingPage')}</a>
-        </>
-      ) : null}
-    </p>
-  ));
+    ));
+  });
 }

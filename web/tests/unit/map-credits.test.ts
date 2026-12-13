@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   calendarAccepted,
+  creditedBuildings,
   drawnHeightSources,
   gisSourceLine,
   heightCreditInputs,
@@ -419,5 +420,35 @@ describe('drawn height sources', () => {
       ]),
     ).toEqual(['bldg_3dglobfp', 'bldg_wsf3d']);
     expect(drawnHeightSources([{ height_source: 'recorded' }])).toEqual([]);
+  });
+});
+
+describe('credited buildings', () => {
+  const rows = [
+    { height_source: 'recorded' },
+    { height_source: 'floor_count' },
+    { height_source: '3dglobfp' },
+    { height_source: 'wsf3d' },
+    { height_source: 'none' },
+  ];
+
+  it('withholds only the rows of a fallback whose credit is refused', () => {
+    expect(
+      creditedBuildings(
+        rows,
+        heightCreditInputs([
+          source('bldg_3dglobfp/SYN-part-a', DATE),
+          source('bldg_wsf3d/SYN-cell', DATE),
+        ]),
+      ).map((row) => row.height_source),
+    ).toEqual(['recorded', 'floor_count', '3dglobfp', 'none']);
+  });
+
+  it('withholds GloBFP rows without a credit input and keeps a full WSF 3D credit', () => {
+    expect(
+      creditedBuildings(rows, { bldg_wsf3d: inputs().bldg_wsf3d }).map(
+        (row) => row.height_source,
+      ),
+    ).toEqual(['recorded', 'floor_count', 'wsf3d', 'none']);
   });
 });

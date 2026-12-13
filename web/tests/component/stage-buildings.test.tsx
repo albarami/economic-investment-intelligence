@@ -48,8 +48,19 @@ function stage(handle: MapHandle, buildingCap?: number) {
   };
 }
 
+/**
+ * The fixture's WSF 3D row as a GloBFP row: the read carries no WSF 3D year of
+ * production or landing page, so a WSF 3D height never draws (PUB-110).
+ */
+function creditedBody() {
+  const body = heightsBody();
+  for (const row of body.buildings)
+    if (row.height_source === 'wsf3d') row.height_source = '3dglobfp';
+  return body;
+}
+
 it('reads the heights, draws own-height buildings with capped shadows and mounts the legend', async () => {
-  serve(heightsBody());
+  serve(creditedBody());
   const map = fakeMap();
   const view = stage(map.handle, 2);
   await waitFor(() =>
@@ -103,13 +114,13 @@ it('selects again when the view moves, and a view with no building casts none', 
 });
 
 it('a picked building opens its own source in More evidence', async () => {
-  serve(heightsBody());
+  serve(creditedBody());
   const map = fakeMap();
   const view = stage(map.handle);
   await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
   const shadows = map.setBuildings.mock.lastCall![0][1]!;
   const picked = (shadows.props.data as BuildingPart[]).find(
-    (part) => part.row.height_source === 'wsf3d',
+    (part) => part.row.height_source === '3dglobfp',
   )!;
   const onClick = shadows.props.onClick as (
     info: PickingInfo<BuildingPart>,
@@ -118,7 +129,7 @@ it('a picked building opens its own source in More evidence', async () => {
   await waitFor(() =>
     expect(
       view.container.querySelector(
-        '[data-part="building-evidence"] [data-height-source="wsf3d"]',
+        '[data-part="building-evidence"] [data-height-source="3dglobfp"]',
       ),
     ).not.toBeNull(),
   );
@@ -232,4 +243,54 @@ it('shows no height credit when no fallback height draws', async () => {
   expect(
     view.container.querySelector('[data-height-credit-refused]'),
   ).toBeNull();
+});
+
+function drawnKeys(map: ReturnType<typeof fakeMap>): string[] {
+  const [layers] = map.setBuildings.mock.lastCall!;
+  return layers.flatMap((layer) => keys(layer));
+}
+
+it('draws no WSF 3D height while its credit is refused (PUB-110)', async () => {
+  serve(heightsBody());
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container
+        .querySelector('[data-height-credit-refused]')
+        ?.getAttribute('data-height-credit-refused'),
+    ).toBe('wsf3d_production_year_invalid'),
+  );
+  await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
+  for (const call of map.setBuildings.mock.calls)
+    for (const layer of call[0])
+      expect(keys(layer)).not.toContain('SYN-B-0005');
+  expect(drawnKeys(map)).toEqual(
+    expect.arrayContaining(['SYN-B-0001', 'SYN-B-0004']),
+  );
+});
+
+it('keeps a credited GloBFP height and its credit while the WSF 3D credit is refused', async () => {
+  const body = heightsBody();
+  const wsf = body.buildings.find((row) => row.height_source === 'wsf3d')!;
+  body.buildings.push({
+    ...structuredClone(wsf),
+    building_key: 'SYN-B-0007',
+    height_source: '3dglobfp',
+  });
+  serve(body);
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container.querySelector('[data-credit="bldg_3dglobfp"]'),
+    ).not.toBeNull(),
+  );
+  expect(
+    view.container
+      .querySelector('[data-height-credit-refused]')
+      ?.getAttribute('data-height-credit-refused'),
+  ).toBe('wsf3d_production_year_invalid');
+  await waitFor(() => expect(drawnKeys(map)).toContain('SYN-B-0007'));
+  expect(drawnKeys(map)).not.toContain('SYN-B-0005');
 });

@@ -17,6 +17,7 @@ import {
   type ShadowSelection,
 } from './buildings3d';
 import type { MapHandle } from './map-boot';
+import { creditedBuildings, heightCreditInputs } from './map-credits';
 
 export interface DrawnBuildings {
   heights: BuildingHeightsRead;
@@ -87,12 +88,14 @@ export function useBuildings({
       const view = handle.viewBounds?.();
       if (!view) return;
       try {
-        const next = shadowSelection(read.buildings, view, cap);
-        if (signature(next) === drawn) return;
-        handle.setBuildings?.(
-          buildingLayers(read.buildings, next, setPicked),
-          cap,
+        // A fallback height without its credit never draws (PUB-110).
+        const rows = creditedBuildings(
+          read.buildings,
+          heightCreditInputs(read.sources),
         );
+        const next = shadowSelection(rows, view, cap);
+        if (signature(next) === drawn) return;
+        handle.setBuildings?.(buildingLayers(rows, next, setPicked), cap);
         drawn = signature(next);
         setSelection(next);
       } catch {

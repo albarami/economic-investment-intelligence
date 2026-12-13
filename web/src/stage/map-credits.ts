@@ -233,3 +233,20 @@ export function drawnHeightSources(
   const drawn = new Set(rows.map((row) => row.height_source));
   return FALLBACKS.filter((id) => drawn.has(id.slice('bldg_'.length)));
 }
+
+/**
+ * The rows that may draw: a row whose fallback height has no valid credit is
+ * not drawn (PUB-110), and the other rows draw unchanged. Credit validity does
+ * not depend on the language; English only selects the wording checked.
+ */
+export function creditedBuildings<T extends { height_source: string }>(
+  rows: readonly T[],
+  inputs: HeightCreditInputs,
+): T[] {
+  const refused = new Set(
+    FALLBACKS.filter(
+      (id) => heightCredits('en', [id], inputs).kind === 'refused',
+    ).map((id) => id.slice('bldg_'.length)),
+  );
+  return rows.filter((row) => !refused.has(row.height_source));
+}
