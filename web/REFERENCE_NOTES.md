@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft written by task S0-T13 on 2026-11-12; pages P25 to P28 and statements S45 to S48 added by task S3-T10 on 2026-11-20; every row is as true as the page or run it names, on the date it names |
-| Date | 2026-11-16 |
+| Date | 2026-11-20 |
 | Owner | Project owner (see OPEN_ITEMS.md) |
 | Purpose | Record the official pages read and the idioms that changed from earlier major versions for MapLibre GL JS 6, deck.gl 9.4 and the deck.gl MapLibre module (FE-02), and the two confirmations of DES-25 and DES-45 recorded in the section "Confirmations assigned to this task". |
 | Read first | [docs/10_FRONTEND.md](../docs/10_FRONTEND.md) section 2, [the notes for DuckDB, PostgreSQL and the Claude API](../docs/REFERENCE_NOTES.md) |
