@@ -62802,3 +62802,78 @@ Drafted on branch `docs/s2-t10-boxes-e48` by the lead (Anthropic). Persona: seni
 Not in this entry: the counted readers of the slice verdict, the push, the pull request, the hosted checks on the exact head, the history scan of E49e, the merge-result test and the merge.
 
 Drafted on branch `docs/s2-gate-final-records` by lane 2 of the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### Entry E49f — the slice verdict reader's findings closed on the records (2026-12-13)
+
+The blind reader of seat B, S2L2-CP7FB.r1 (OpenAI, Codex `gpt-6-astra`), read head `4cfd0ba616ce141c0ae766f9eb79937b5b8d3016` and returned REJECTED with findings F1 to F8 and one non-blocking point, N1. The deciding reader of seat A, S2L2-CP7FA.r1 (MiniMax, Droid `minimax-m3`), returned APPROVED on the same head. This entry answers each finding on the records. It adds no acceptance condition, changes no earlier row and restamps no historical run. The runs named here are the lead's own, in its shell.
+
+**F1, the final-head binding.** These runs are on head `4cfd0ba616ce141c0ae766f9eb79937b5b8d3016` (tree `35d80a3124ff3b3bee9e960b5ec05d10051775a4`, parent of this entry's commit). Main stayed at `ab5da9213a25584f7a757e7c0583330a5a41bcdc`, its parent, so the squash result's tree was the head's tree.
+- The whole test WT-PR364: `./eii test` by suite, seed `1954875759`, 14:09 to 14:52 Qatar. Exit 0: 30853 passed and 0 failed across every suite of the head.
+- The history scan `uv run --locked python scripts/ci_history_scan.py scan` on that exact branch head: PASSED, 326 commits, with only the four findings on known ledger lines left out.
+- The pull request's checks on that head: 20 of 20 pass.
+
+A commit cannot carry its own results. This entry's own commit differs from `4cfd0ba6` by records only, checked by the script of F2. Its hosted checks, its history scan and its merge-result whole test are recorded in the merge record of this change, each with the head it ran on.
+
+**F2, the carry condition of K5 by script (L-4747 item 2).** The script `partition_check.py` (SHA-256 prefix `19bd660dba6a4aff`, the lead's tool) lists the changed paths between two commits. It checks them against the inputs of `custodian/src/eii_custodian/publicdata/fetch/fingerprint.py`:
+- the computed code closure of its machinery seeds: 259 files;
+- its `INPUT_PARTITION`: 61 keys;
+- every tracked file under the publicdata package: 278, since unlisted files default to shared inputs;
+- the lock and project files: 7.
+
+As a superset, it also refuses any path under the code, lock, data, script and web roots. Results:
+- From the audited main `ab5da921` to `4cfd0ba6`: 2 changed paths, `OPEN_ITEMS.md` and `PROGRESS.md`, 0 input paths, PASS, exit 0.
+- Planted refusals on the same endpoints: an added `custodian/src/eii_custodian/publicdata/sources.yaml` exits 3, and an added `scripts/earthdata_key.py` exits 3.
+
+The pins comparison of E49b stands beside it.
+
+**F3, the figures comparison on the final code.** `scripts/figures_review.py` was run from the checkout of `4cfd0ba6`. It read the successor audit's stored values and the reviewer's merged file and exited 0. Its output is byte-identical to the first comparison's (prefix `a302b25a9f837be4`). The twenty rows follow, value-free. Each identity is the SHA-256 prefix of the figure id; no stored or reconstructed value is shown. The figures reader's maker and its fetch-log check stay as E49c records them.
+
+| # | Figure identity (SHA-256 prefix of the id) | Table | Source link | Result |
+|---|---|---|---|---|
+| 1 | `0d271c02bf6e8af4` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_85_2025_CN_100m_R2025A_v1.tif> | match |
+| 2 | `2cf6a38edf16e4eb` | `pub_customs_import` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2025-2026/exports/json> | match |
+| 3 | `d345294520d87a24` | `pub_customs_import` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2025-2026/exports/json> | match |
+| 4 | `580ccd2bf1ed491f` | `pub_baci_trade` | <https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip> | match |
+| 5 | `04cac53668491ce6` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_90_2025_CN_100m_R2025A_v1.tif> | match |
+| 6 | `b8f8e959a1f06844` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_10_2025_CN_100m_R2025A_v1.tif> | match |
+| 7 | `0b022d82614b5b78` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 8 | `7248e8f8c6e2d4b4` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_65_2025_CN_100m_R2025A_v1.tif> | match |
+| 9 | `ac956ab7fc258572` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 10 | `fc0e822c22424d18` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 11 | `42559a489e1772e4` | `pub_baci_trade` | <https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip> | match |
+| 12 | `042cb49962a46cd5` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 13 | `277210b7ff062c20` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_50_2025_CN_100m_R2025A_v1.tif> | match |
+| 14 | `bab5554179f0b892` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 15 | `b7b08747944c3812` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 16 | `cdf62548e123d6ab` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 17 | `9cf82be40f116493` | `pub_trade_ext` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2014-2018/exports/json> | match |
+| 18 | `1b909ef1cdef9fd3` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_15_2025_CN_100m_R2025A_v1.tif> | match |
+| 19 | `825c099b1a0ed7f2` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_70_2025_CN_100m_R2025A_v1.tif> | match |
+| 20 | `d3ef30db0045ce98` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_80_2025_CN_100m_R2025A_v1.tif> | match |
+
+**F4, the historical entries against the final code.** The final code is re-executed whole by three runs:
+- WT-PR364, every test suite (F1);
+- K7, the real-data tests (E49d);
+- K5, the full public assembly with `require_complete` (E49a, on `ab5da921`, with the records-only difference of F2).
+
+Each earlier entry stays the record of the run it names, on the head it names. None is restamped as a final-head run. Where an earlier entry's evidence is a test or a build output, the same test or output ran again in those runs on the final code.
+
+**F5, the tender intake reference, completed.** The owner's awards workbook:
+- bytes SHA-256 prefix `fa369e82db915875`, the workbook the owner supplied, recorded lead-side;
+- source-chain hash prefix `8da48e2322e4b2dc`;
+- retrieval on 2026-12-09 (UTC).
+
+Its verified intake profile records the latest parsed award date as the cut-off, 2025-09-24, kept apart from the retrieval time. Of 9048 rows, 9045 are dated, 3 have a blank date and 0 dates are unparsed. The tender list itself stays pending, `tenders_pub` with `NO_DATA` and reason `own_run_pending`, until its own run is picked up.
+
+**F6, the methods tests of the final live build, in full.** The output of `BPMAIN-ACQ32`'s methods tests (SHA-256 prefix `23c43fe86b78af08`): 13 items collected; 12 passed; 1 failed, `custodian/data_tests/test_pinned_methods.py::test_pinned_c2_isic_5610` with `C2-ISIC-5610:spine_refused`; 0 skipped, 0 deselected and 0 collection or setup errors; raw exit 1. This is the run's `carried_0113` methods form, distinct from K7.
+
+**F7, the commands with the network unavailable.** Limitation L1 of C-P3 stays as written. The proof runs on this entry's own commit, and its result is in the merge record:
+- the merge-result whole test, run in a new network namespace with the lead's own user id, only the loopback interface up, and every capability dropped before the run, so that file permissions still hold;
+- `./eii preflight` and `./eii up`, run the same way;
+- provider `none`, with the traffic switch at its default `simulated`.
+
+A probe of that wrapper gave: an outside connection "Network is unreachable", a loopback connection working, and a write to a read-only file refused.
+
+**F8, the lead's confirmation under decision 0173 item 3.** The lead read `TASKS.md` on merged main `ab5da9213a25584f7a757e7c0583330a5a41bcdc` on 2026-12-13. Under S3-T24, line 1295 holds the carried line of decision 0173 item 1 word for word, unticked. Under S2-T19, line 501 holds the moved-constituent line of item 2 word for word. The confirmation is made on this date and is not backdated. E45's credit to the retained constituents of S2-T19's first box rests on it, and the display constituent is not claimed as built.
+
+**N1.** It is recorded as OI-504, after go-live.

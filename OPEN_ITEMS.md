@@ -8686,3 +8686,12 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - CHEAP EARLIER CHECK: a planted unit with each of the lead's name prefixes, which the census must count.
 - OWNER: the lead.
 - NEEDED: after go-live, make the census count every unit of the lead's own name prefixes, with that planted case.
+
+## OI-504 — Status lines of earlier task entries still read "in progress" after their dated evidence
+
+- TYPE: OPEN — after go-live; records navigation, recorded 2026-12-13 from the non-blocking point N1 of the slice S2 verdict reader S2L2-CP7FB.r1.
+- OBSERVED: some Delivery and status lines of `TASKS.md` (for example under S2-T12) keep "in progress", "pending reviewer" or a placeholder head after later dated evidence, which makes the present accounting harder to follow.
+- ACTION TAKEN: none in slice S2; the historical lines stay as written (rule 38).
+- CHEAP EARLIER CHECK: a records check that lists status lines older than the newest dated evidence line of the same task.
+- OWNER: the lead.
+- NEEDED: after go-live, append current status pointers with the reviewed and merged identities, without rewriting history.
