@@ -52,6 +52,13 @@ MUNICIPALITIES = (
 BASE_OTHER_ROWS_SHA256 = (
     "1060e0023b1e97a1905073763617bed7c1ba5638daab85aa9ec0ac28245b1ac3"
 )
+# S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
+ACCIDENT_ROW = "accident"
+ACCIDENT_REVIEWED = {"skip_reason": "", "caveat_keys": []}
+ACCIDENT_BASE = {
+    "skip_reason": "partition_byte_bound_unconfirmed",
+    "caveat_keys": ["accident_partition_bound_unconfirmed"],
+}
 
 
 class ApprovedFieldChange(NamedTuple):
@@ -455,6 +462,12 @@ def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
             f"{change.row_key}: base row sha256 differs"
         )
         rows[index] = base_row
+    accident = [row for row in rows if row["key"] == ACCIDENT_ROW]
+    assert len(accident) == 1
+    for field, value in ACCIDENT_REVIEWED.items():
+        assert accident[0][field] == value
+    accident[0]["skip_reason"] = ACCIDENT_BASE["skip_reason"]
+    accident[0]["caveat_keys"] = list(ACCIDENT_BASE["caveat_keys"])
     assert (
         digest([row for row in rows if row["key"] != KEY]) == BASE_OTHER_ROWS_SHA256
     ), "other registry rows differ after restoring approved fields to their base text"

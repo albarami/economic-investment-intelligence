@@ -1071,7 +1071,7 @@ sources:
     public_splits: ["nationality"]
     commit_allowed: false
     release_tables: []
-    caveat_keys: ["accident_partition_bound_unconfirmed"]
+    caveat_keys: []
     # Lead metadata reading, 2026-11-16 (L-701).
     columns:
       - {name: "accident_year", type: "string"}
@@ -1093,7 +1093,7 @@ sources:
     row_count_min: 1000500
     row_count_max: 1000500
     reconciliation: "none"
-    skip_reason: "partition_byte_bound_unconfirmed"
+    skip_reason: ""
     extension: "json"
   - key: "census_2020_workbook"
     refetch: {value: none, reason: frequency_unconfirmed}

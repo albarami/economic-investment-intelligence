@@ -70,6 +70,13 @@ BASIS_NOTE = (
 )
 # Digests of the base registry with this row's columns and basis_note left out.
 OTHER_ROWS_SHA256 = "231b6e86a0aeadf5405d9b10ce8a33f33f753b28d70b5f21de990de1994ca7aa"
+# S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
+ACCIDENT_ROW = "accident"
+ACCIDENT_REVIEWED = {"skip_reason": "", "caveat_keys": []}
+ACCIDENT_BASE = {
+    "skip_reason": "partition_byte_bound_unconfirmed",
+    "caveat_keys": ["accident_partition_bound_unconfirmed"],
+}
 ROW_REST_SHA256 = "485a3a0c82f097bbed3aa00cfad628e3500d38ee9d702d868af17a8b6ae116be"
 COUNT = "Number of Establishments"
 COUNT_AR = "عدد المنشآت"
@@ -364,6 +371,12 @@ def test_n1_registry_long_form_and_other_rows_unchanged() -> None:
             f"{change.row_key}: base row sha256 differs"
         )
         rows[index] = base_row
+    accident = [row for row in rows if row["key"] == ACCIDENT_ROW]
+    assert len(accident) == 1
+    for field, value in ACCIDENT_REVIEWED.items():
+        assert accident[0][field] == value
+    accident[0]["skip_reason"] = ACCIDENT_BASE["skip_reason"]
+    accident[0]["caveat_keys"] = list(ACCIDENT_BASE["caveat_keys"])
     assert digest([row for row in rows if row["key"] != KEY]) == OTHER_ROWS_SHA256, (
         "other registry rows differ after restoring approved rows to their base value"
     )

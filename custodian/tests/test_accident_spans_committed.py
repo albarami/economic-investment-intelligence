@@ -1,10 +1,12 @@
 """Offline proof that the reviewed accident bounds reach the shared reader."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from custodian.tests.test_publicdata_behaviour import _ok, _sleep
+from custodian.tests.support.fetch_build import run_build
+from custodian.tests.test_publicdata_behaviour import _clock, _ok, _portal_meta, _sleep
 
 from eii_custodian.publicdata.assembly_intake import write_intake_evidence
 from eii_custodian.publicdata.fetch import registry
@@ -72,6 +74,74 @@ def test_s3_committed_reader() -> None:
     assert requested == []
 
 
-def test_s4_registry_stays_pending() -> None:
+def test_s4_registry_is_active() -> None:
     entry = next(row for row in registry.load_registry() if row.key == "accident")
-    assert entry.skip_reason == "partition_byte_bound_unconfirmed"
+    assert entry.skip_reason == ""
+    assert "accident_partition_bound_unconfirmed" not in entry.caveat_keys
+
+
+def test_s5_build_uses_committed_spans(tmp_path: Path) -> None:
+    entry = replace(
+        next(row for row in registry.load_registry() if row.key == "accident"),
+        skip_reason="",
+        terms_url="",
+        columns=(("accident_year", "string"),),
+        row_count_min=1,
+        row_count_max=1,
+    )
+    span = EXPECTED[2025][1]
+    assert load_partition_spans()[2025] == (span, span)
+    row = json.dumps([{"accident_year": "2025"}]).encode()
+    exact_body = row + b" " * (span - len(row))
+    meta_url = entry.url.removesuffix("/exports/json")
+    plan_url = (
+        meta_url
+        + "/records?select=count%28%2A%29+as+n&group_by=year%28accident_year%29&limit=50"
+    )
+
+    def run(year: int, page_body: bytes, cache: Path):
+        requested = []
+        page_url = EXPORT + str(year)
+        meta = _portal_meta(entry.publisher)
+        meta["records_count"] = 1
+        plan = {
+            "total_count": 1,
+            "results": [{"year(accident_year)": year, "n": 1}],
+        }
+        bodies = {
+            meta_url: json.dumps(meta).encode(),
+            plan_url: json.dumps(plan).encode(),
+            page_url: page_body,
+        }
+
+        def transport(url: str):
+            requested.append(url)
+            if url not in bodies:
+                pytest.fail(f"unexpected invented transport request: {url}")
+            return _ok(url, bodies[url])
+
+        cache.mkdir(parents=True)
+        outcome = run_build(
+            (entry,), transport, cache, _clock, _sleep, _fetch_only=True
+        )
+        return outcome, requested, page_url
+
+    passed, _, _ = run(2025, exact_body, tmp_path / "pass")
+    assert passed.failure is None
+    assert (tmp_path / "pass" / "accident").is_dir()
+
+    over, _, _ = run(2025, exact_body + b" ", tmp_path / "over")
+    assert over.failure is not None and over.failure.check == "metadata_bytes"
+    assert any(
+        line.startswith("FAIL accident ") and " metadata_bytes" in line
+        for line in over.lines
+    )
+    assert not (tmp_path / "over" / "accident").exists()
+
+    missing, requested, page_url = run(2019, row, tmp_path / "missing")
+    assert (
+        missing.failure is not None
+        and missing.failure.check == "partition_byte_bound_unconfirmed"
+    )
+    assert page_url not in requested
+    assert not (tmp_path / "missing" / "accident").exists()

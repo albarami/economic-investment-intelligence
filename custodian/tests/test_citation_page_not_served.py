@@ -360,6 +360,10 @@ COMTRADE_TABLE_READING_NOTE = (
     "single period and product per call"
 )
 
+# S2-T29 box 11: assert the reviewed accident activation before restoring its base row.
+ACCIDENT_ROW = "accident"
+ACCIDENT_REVIEWED = {"skip_reason": "", "caveat_keys": []}
+
 # S2-T25: assert the reviewed Gravity activation before restoring its base row.
 # The historical digest continues to cover every other registry field.
 GRAV_ROW = "cepii_gravity"
@@ -1179,6 +1183,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     for field, value in GRAV_REVIEWED.items():
         assert gravity[0][field] == value
     gravity[0].update(GRAV_BASE)
+    accident = [row for row in rows if row["key"] == ACCIDENT_ROW]
+    assert len(accident) == 1
+    for field, value in ACCIDENT_REVIEWED.items():
+        assert accident[0][field] == value
+    accident[0]["skip_reason"] = "partition_byte_bound_unconfirmed"
     from custodian.tests.test_gis_boundaries_registered import COLUMNS
 
     boundaries = next(row for row in rows if row["key"] == "gis_boundaries")
