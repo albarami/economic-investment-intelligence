@@ -121,12 +121,26 @@ def require_source_chain(
     folder: Path,
     document: Mapping[str, object],
     schemas: Mapping[str, tuple[ColumnSpec, ...]],
+    reader: object | None = None,
 ) -> None:
-    """Refuse a public release whose sources and lineage do not resolve."""
+    """Refuse a public release whose sources and lineage do not resolve.
+
+    ``reader`` is the caller's open in-memory DuckDB connection (OI-499); with
+    none, one is opened here for all the reads and closed at the end.
+    """
     tables = document.get("tables")
     sources = document.get("sources")
     if type(tables) is not list or type(sources) is not list:
         raise ReleaseRefusal("manifest_type_invalid")
+    if reader is None:
+        import duckdb
+
+        own = duckdb.connect()
+        try:
+            require_source_chain(folder, document, schemas, own)
+        finally:
+            own.close()
+        return
     built: list[ChainTable] = []
     for entry in tables:
         if type(entry) is not dict:
@@ -137,7 +151,9 @@ def require_source_chain(
         built.append(
             ChainTable(
                 name,
-                _chain_rows(folder / "tables" / f"{name}.parquet", name, schemas[name]),
+                _chain_rows(
+                    folder / "tables" / f"{name}.parquet", name, schemas[name], reader
+                ),
             )
         )
     try:
@@ -243,43 +259,39 @@ def _within(root: Path, resolved: Path) -> bool:
 
 
 def _chain_rows(
-    path: Path, name: str, columns: tuple[ColumnSpec, ...]
+    path: Path, name: str, columns: tuple[ColumnSpec, ...], reader: object
 ) -> tuple[dict[str, object], ...]:
     catalogue = by_name(name)
     if name == "source_registry":
         wanted = {*SOURCE_KEYS, "kind", "origin"}
         return _select(
-            path, tuple(column for column in columns if column.name in wanted)
+            path, tuple(column for column in columns if column.name in wanted), reader
         )
     if name == "fact_lineage":
         wanted = {"source_id", "table_name", "transform", "input_class"}
         return _select(
-            path, tuple(column for column in columns if column.name in wanted)
+            path, tuple(column for column in columns if column.name in wanted), reader
         )
     if catalogue is not None and catalogue.manifest_class == "public":
         if not any(column.name == "source_id" for column in columns):
             return ({},)
         return _select(
-            path, tuple(column for column in columns if column.name == "source_id")
+            path,
+            tuple(column for column in columns if column.name == "source_id"),
+            reader,
         )
     return ()
 
 
 def _select(
-    path: Path, columns: tuple[ColumnSpec, ...]
+    path: Path, columns: tuple[ColumnSpec, ...], reader: object
 ) -> tuple[dict[str, object], ...]:
     if len(columns) == 0:
         return ()
-    import duckdb
-
-    connection = duckdb.connect()
-    try:
-        names = ", ".join(f'"{column.name}"' for column in columns)
-        fetched = connection.execute(
-            f"SELECT {names} FROM read_parquet({_literal(path)})"
-        ).fetchall()
-    finally:
-        connection.close()
+    names = ", ".join(f'"{column.name}"' for column in columns)
+    fetched = reader.execute(  # type: ignore[attr-defined]
+        f"SELECT {names} FROM read_parquet({_literal(path)})"
+    ).fetchall()
     return tuple(
         {column.name: row[index] for index, column in enumerate(columns)}
         for row in fetched

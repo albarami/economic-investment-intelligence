@@ -300,21 +300,28 @@ def _stage_postgres(
     tables = checked.document["tables"]
     if type(tables) is not list:
         raise LoadRefusal("store_verification_failed")
-    for entry in tables:
-        if type(entry) is not dict:
-            raise LoadRefusal("store_verification_failed")
-        name = str(entry["name"])
-        columns = checked.schemas[name]
-        _execute(connection, _create_table(staging, name, columns))
-        rows = _parquet_rows(checked.folder / str(entry["file"]), columns)
-        _copy(connection, _copy_sql(staging, name, columns), rows, columns)
-        for column in columns:
-            if column.logical_type == "geometry":
-                _execute(
-                    connection,
-                    geometry_alter(staging, postgis_schema, name, column.name),
-                )
-        stored[name] = rows
+    import duckdb
+
+    # One in-memory reader for every Parquet read of this load (OI-499).
+    reader = duckdb.connect()
+    try:
+        for entry in tables:
+            if type(entry) is not dict:
+                raise LoadRefusal("store_verification_failed")
+            name = str(entry["name"])
+            columns = checked.schemas[name]
+            _execute(connection, _create_table(staging, name, columns))
+            rows = _parquet_rows(checked.folder / str(entry["file"]), columns, reader)
+            _copy(connection, _copy_sql(staging, name, columns), rows, columns)
+            for column in columns:
+                if column.logical_type == "geometry":
+                    _execute(
+                        connection,
+                        geometry_alter(staging, postgis_schema, name, column.name),
+                    )
+            stored[name] = rows
+    finally:
+        reader.close()
     manifest = manifest_rows(checked.document)
     _execute(
         connection, _create_table(staging, "release_manifest", RELEASE_MANIFEST_COLUMNS)
@@ -400,23 +407,27 @@ def _fetch(
 
 
 def _parquet_rows(
-    path: Path, columns: Sequence[ColumnSpec]
+    path: Path, columns: Sequence[ColumnSpec], reader: object | None = None
 ) -> tuple[dict[str, object], ...]:
-    import duckdb
+    """Read one release file. ``reader`` is the load's shared in-memory
+    connection (OI-499); with none, one is opened and closed for this read."""
+    if reader is None:
+        import duckdb
 
-    connection = duckdb.connect()
-    try:
-        pieces: list[str] = []
-        for column in columns:
-            if column.logical_type == "geometry":
-                pieces.append(f'ST_AsWKB("{column.name}") AS "{column.name}"')
-            else:
-                pieces.append(f'"{column.name}"')
-        fetched = connection.execute(
-            f"SELECT {', '.join(pieces)} FROM read_parquet({_sql_literal(path)})"
-        ).fetchall()
-    finally:
-        connection.close()
+        own = duckdb.connect()
+        try:
+            return _parquet_rows(path, columns, own)
+        finally:
+            own.close()
+    pieces: list[str] = []
+    for column in columns:
+        if column.logical_type == "geometry":
+            pieces.append(f'ST_AsWKB("{column.name}") AS "{column.name}"')
+        else:
+            pieces.append(f'"{column.name}"')
+    fetched = reader.execute(  # type: ignore[attr-defined]
+        f"SELECT {', '.join(pieces)} FROM read_parquet({_sql_literal(path)})"
+    ).fetchall()
     return _as_dicts(fetched, columns)
 
 

@@ -109,15 +109,23 @@ def check_release(folder: Path) -> CheckedRelease:
     }
     _refuse_unlisted(folder, listed)
     schemas: dict[str, tuple[ColumnSpec, ...]] = {}
-    for entry in tables:
-        if type(entry) is not dict:
-            raise ReleaseRefusal("digest_mismatch")
-        name = entry.get("name")
-        if type(name) is not str:
-            raise ReleaseRefusal("unknown_table")
-        listed.add(name)
-        schemas[name] = _check_table(folder, entry, name)
-    release_shape.require_source_chain(folder, document, schemas)
+    import duckdb
+
+    # One in-memory reader for every Parquet read of this check (OI-499):
+    # same default settings as before, closed when the check ends.
+    reader = duckdb.connect()
+    try:
+        for entry in tables:
+            if type(entry) is not dict:
+                raise ReleaseRefusal("digest_mismatch")
+            name = entry.get("name")
+            if type(name) is not str:
+                raise ReleaseRefusal("unknown_table")
+            listed.add(name)
+            schemas[name] = _check_table(folder, entry, name, reader)
+        release_shape.require_source_chain(folder, document, schemas, reader)
+    finally:
+        reader.close()
     _require_hash(release_hash(document), str(document.get("release_id", "")))
     return CheckedRelease(folder, document, schemas)
 
@@ -228,14 +236,14 @@ def _loads(payload: str) -> object:
 
 
 def _check_table(
-    folder: Path, entry: Mapping[str, object], name: str
+    folder: Path, entry: Mapping[str, object], name: str, reader: object
 ) -> tuple[ColumnSpec, ...]:
     from eii_product.store import release_shape
 
     path = release_shape.table_path(folder, entry.get("file"), name)
     _require_hash(_sha256(path.read_bytes()), str(entry.get("sha256", "")))
-    require_count(_parquet_count(path), _as_int(entry.get("row_count")))
-    schema_bytes = _schema_bytes(path)
+    require_count(_parquet_count(path, reader), _as_int(entry.get("row_count")))
+    schema_bytes = _schema_bytes(path, reader)
     if schema_bytes is None:
         raise ReleaseRefusal("digest_mismatch")
     _require_hash(_sha256(schema_bytes), str(entry.get("schema_sha256", "")))
@@ -266,32 +274,20 @@ def _as_int(value: object) -> int:
     return value
 
 
-def _parquet_count(path: Path) -> int:
-    import duckdb
-
-    connection = duckdb.connect()
-    try:
-        row = connection.execute(
-            f"SELECT count(*) FROM read_parquet({_literal(path)})"
-        ).fetchone()
-    finally:
-        connection.close()
+def _parquet_count(path: Path, reader: object) -> int:
+    row = reader.execute(  # type: ignore[attr-defined]
+        f"SELECT count(*) FROM read_parquet({_literal(path)})"
+    ).fetchone()
     if row is None or type(row[0]) is bool or not isinstance(row[0], int):
         raise ReleaseRefusal("digest_mismatch")
     return int(row[0])
 
 
-def _schema_bytes(path: Path) -> bytes | None:
-    import duckdb
-
-    connection = duckdb.connect()
-    try:
-        rows = connection.execute(
-            "SELECT value FROM parquet_kv_metadata("
-            f"{_literal(path)}) WHERE key = '{_SCHEMA_KEY}'"
-        ).fetchall()
-    finally:
-        connection.close()
+def _schema_bytes(path: Path, reader: object) -> bytes | None:
+    rows = reader.execute(  # type: ignore[attr-defined]
+        "SELECT value FROM parquet_kv_metadata("
+        f"{_literal(path)}) WHERE key = '{_SCHEMA_KEY}'"
+    ).fetchall()
     if len(rows) != 1:
         return None
     value = rows[0][0]
