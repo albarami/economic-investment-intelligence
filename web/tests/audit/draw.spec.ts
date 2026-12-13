@@ -387,8 +387,8 @@ test('answer headline contrast is its own plant', async ({ page }) => {
   await openRadiusAnswer(page);
   const headline = page.locator('.brief h1');
   await headline.evaluate((node) => {
-    node.style.color = 'rgb(24,32,43)';
-    node.style.backgroundColor = 'rgb(24,32,43)';
+    node.style.color = 'var(--eii-text)';
+    node.style.backgroundColor = 'var(--eii-text)';
   });
   expect(await drawProblems(page, RADIUS_ANSWER)).toEqual(['contrast']);
   await headline.evaluate((node) => {

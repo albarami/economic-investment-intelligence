@@ -832,11 +832,6 @@ body {
   color: var(--eii-text-2);
   border-color: var(--eii-line);
 }
-.opening-app .draw-tools {
-  position: static;
-  max-inline-size: none;
-  padding: 0;
-}
 .opening-app .layer-plate {
   max-block-size: 45dvh;
   max-inline-size: min(20rem, 70%);
@@ -1010,6 +1005,7 @@ body {
   background: var(--eii-surface-1);
 }
 .opening-app .drawing-disclosure .draw-tools {
+  position: static;
   max-inline-size: 20rem;
   padding: var(--eii-space-3);
   box-sizing: border-box;

@@ -1,5 +1,5 @@
 /*
- * Tokens copied from the merged look. Values are unchanged.
+ * Tokens based on the merged look.
  * Photoreal mark colours and unused fly and skyline tokens are omitted.
  */
 :root {
@@ -125,7 +125,7 @@
 
   :lang(ar) {
     --eii-type-display: 600 36px/58px var(--eii-font-arabic);
-    --eii-type-title: 600 22px/35px var(--eii-font-arabic);
+    --eii-type-title: 600 22px/36px var(--eii-font-arabic);
     --eii-type-body: 400 18px/29px var(--eii-font-arabic);
     --eii-type-label: 500 16px/26px var(--eii-font-arabic);
     --eii-type-caption: 400 16px/26px var(--eii-font-arabic);
