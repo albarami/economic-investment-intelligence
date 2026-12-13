@@ -3,6 +3,7 @@
  * Nothing here requests a tile or a layer route.
  */
 import { LightingEffect, type Layer } from '@deck.gl/core';
+import { verifyBuildingLayers } from '../buildings3d';
 import { ClockLight, lightPosition, nightVisible } from '../clock-light';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
@@ -315,6 +316,8 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
   let previous = '';
   let night: boolean | null = null;
   let sun: ClockLight | null = null;
+  let buildings: Layer[] = [];
+  let timestamp: number | null = null;
   /** DES-51: Pause motion shortens the fade as the system preference does. */
   const nightLayer = (layer: Layer, visible: boolean) => {
     const paused = motionPaused();
@@ -363,16 +366,7 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     const visible = nightVisible(direction);
     if (visible !== night) {
       night = visible;
-      overlay.setProps({
-        layers: [
-          ...layers.map((layer) =>
-            layer.id.startsWith('night_lights:')
-              ? nightLayer(layer, visible)
-              : layer,
-          ),
-          anchor,
-        ],
-      });
+      overlay.setProps({ layers: shownLayers() });
     }
   };
   const shownLayers = () => {
@@ -385,6 +379,7 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
               ? nightLayer(layer, visible)
               : layer,
           )),
+      ...buildings,
       anchor,
     ];
   };
@@ -405,19 +400,7 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     applySun,
     replaceLayers(next: Layer[]) {
       layers = next;
-      const visible = night;
-      overlay.setProps({
-        layers: [
-          ...(visible === null
-            ? layers
-            : layers.map((layer) =>
-                layer.id.startsWith('night_lights:')
-                  ? nightLayer(layer, visible)
-                  : layer,
-              )),
-          anchor,
-        ],
-      });
+      overlay.setProps({ layers: shownLayers() });
     },
     onAdd(target: LibreMap) {
       map = target;
@@ -430,20 +413,26 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       releaseMotion = null;
       onRemove(target);
     },
-    setClock(timestamp: number) {
+    /** Verified building layers; their shadows switch the sun's shadow on. */
+    setBuildings(next: Layer[], cap: number) {
+      verifyBuildingLayers(next, cap);
+      buildings = next;
+      if (timestamp === null) overlay.setProps({ layers: shownLayers() });
+      else this.setClock(timestamp);
+    },
+    setClock(next: number) {
       previous = '';
-      sun = new ClockLight(timestamp, (direction) => {
-        if (map) applySun(direction, map);
-      });
+      timestamp = next;
+      const shadow = buildings.length > 0;
+      sun = new ClockLight(
+        next,
+        (direction) => {
+          if (map) applySun(direction, map);
+        },
+        shadow,
+      );
       overlay.setProps({
-        layers: [
-          ...layers.map((layer) =>
-            layer.id.startsWith('night_lights:') && night !== null
-              ? nightLayer(layer, night)
-              : layer,
-          ),
-          anchor,
-        ],
+        layers: shownLayers(),
         effects: [new LightingEffect({ sun })],
         onAfterRender: () => {
           if (sun && anchor.context) sun.getProjectedLight({ layer: anchor });

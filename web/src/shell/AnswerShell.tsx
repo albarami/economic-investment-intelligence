@@ -58,7 +58,13 @@ export function AnswerShell({
   const area = useArea();
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const returnFocus = useRef(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // The open fact and the registry it came from: a chip of a read with its
+  // own chain (the building heights) opens that chain, never the shell's.
+  const [openChain, setOpenChain] = useState<{
+    id: string;
+    registry: FactRegistry | null;
+  } | null>(null);
+  const openId = openChain?.id ?? null;
   const [expanded, setExpanded] = useState(false);
   const sheetControl = useRef<HTMLButtonElement>(null);
   const controlFocused = useRef(false);
@@ -101,18 +107,18 @@ export function AnswerShell({
     return () => registerLayers(null);
   }, [sourceLayers]);
 
-  function open(factId: string) {
+  function open(factId: string, from?: FactRegistry) {
     setOpener(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null,
     );
-    setOpenId(factId);
+    setOpenChain({ id: factId, registry: from ?? registry });
   }
 
   function close() {
     returnFocus.current = true;
-    setOpenId(null);
+    setOpenChain(null);
   }
 
   useEffect(() => {
@@ -210,7 +216,7 @@ export function AnswerShell({
         </button>
         <div className="brief-column">
           {renderBrief ? (
-            renderBrief(open, () => setOpenId(null))
+            renderBrief(open, () => setOpenChain(null))
           ) : (
             <Brief
               id={briefId}
@@ -224,10 +230,10 @@ export function AnswerShell({
           {!quiet ? <AreaSummary language={language} /> : null}
         </div>
       </div>
-      {openId && registry ? (
+      {openChain?.registry ? (
         <SourceChainDrawer
-          factId={openId}
-          registry={registry}
+          factId={openChain.id}
+          registry={openChain.registry}
           language={language}
           receiptHref={receiptHref}
           onClose={close}

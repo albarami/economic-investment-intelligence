@@ -190,6 +190,8 @@ Same setup and folders as the Runs table of the MapLibre section.
 | S14 | Experimental _SunLight takes a Unix timestamp in milliseconds and calculates sun position (docs/10_FRONTEND.md FE-143). | READ | P7 | "Unix timestamp in milliseconds" |
 | S15 | DirectionalLight direction is a three-dimensional vector, defaulting downward; the clock uses its horizon crossing for night visibility (docs/10_FRONTEND.md FE-143). | READ | P8 | "3D vector specifies the direction" |
 | S16 | The official SunLight source exposes getProjectedLight with a layer argument, reads its viewport and calculates direction from its timestamp and viewport coordinates (docs/10_FRONTEND.md FE-143). | READ | P9 | "const {viewport} = layer.context;" |
+| S23 | P6 reread on 2026-11-23: the shadow effect is experimental and needs the _shadow prop of a directional light; a layer's shadowEnabled prop toggles it per layer (docs/10_FRONTEND.md FE-143; decision 0048). | READ | P6 | "For rendering experimental shadow effect, _shadow prop of DirectionalLight must be set to true" |
+| S24 | P8 reread on 2026-11-23: _shadow is an optional boolean of a directional light, default false, that enables the experimental shadow effect; the sun light inherits it. | READ | P8 | "Enable experimental shadow effect, default value is false" |
 
 ### Slice S1 confirmation
 

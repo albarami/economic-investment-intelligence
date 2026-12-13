@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse
 
 from eii_core.facts import METRIC_KEYS, Fact, validate_chain
+from eii_product.api.building_heights import heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, refusal
 from eii_product.api.results import PublicResult, error_response
 from eii_product.store.loader import _parquet_rows
@@ -150,6 +151,11 @@ class MountedRelease:
             self.summary()
         except Exception:
             raise ValueError("mount_unverified") from None
+        # The heights the checked release pins (S3-T16), refused by their own
+        # closed reason, or none.
+        self.heights = heights_from_release(
+            checked.folder, checked.document["artefacts"]
+        )
 
     def summary(self) -> dict[str, Any]:
         rows = read(self.store, "public_release_manifest")

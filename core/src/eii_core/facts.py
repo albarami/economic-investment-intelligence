@@ -115,6 +115,10 @@ METRIC_KEYS = frozenset(
         "place_name",
         "place_licence",
         "place_source_attribution",
+        "building_height_pairs",
+        "building_height_mean_signed_error",
+        "building_height_mean_abs_error",
+        "building_height_median_abs_error",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -145,6 +149,7 @@ QUALIFIER_KEYS = frozenset(
         "sex",
         "day_of_week",
         "hour",
+        "height_source",
     }
 )
 KEY = re.compile(r"[a-z][a-z0-9_]*")

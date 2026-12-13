@@ -91,6 +91,28 @@ body {
   font: var(--eii-type-caption);
 }
 
+.buildings-legend {
+  position: absolute;
+  inset-inline-end: var(--eii-space-4);
+  inset-block-end: var(--eii-space-4);
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: min(22rem, calc(100% - var(--eii-space-6)));
+  max-block-size: 50%;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--eii-space-2) var(--eii-space-3);
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+  border-radius: var(--eii-radius-s);
+  font: var(--eii-type-caption);
+}
+
+.buildings-legend p,
+.buildings-legend dl {
+  margin: 0;
+}
+
 .brief {
   box-sizing: border-box;
   background: var(--eii-surface-1);

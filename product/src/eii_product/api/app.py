@@ -12,6 +12,10 @@ from fastapi import FastAPI
 from eii_product.api.address_search import AddressIndex, Search, address_router
 from eii_product.api.answers import Gate, default_gate
 from eii_product.api.area_context import AreaContextFactory, RoutingSource
+from eii_product.api.building_heights import (
+    ReleasedBuildingHeights,
+    building_heights_router,
+)
 from eii_product.api.frontend import build_router as build_frontend_router
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
 from eii_product.api.health import HealthSource
@@ -75,6 +79,7 @@ def create_app(
     fc_rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
     session_cap: int = SESSION_CAP,
     routing: RoutingSource | None = None,
+    heights: ReleasedBuildingHeights | None = None,
 ) -> FastAPI:
     """Build the application, requiring a ledger when a store is supplied.
 
@@ -114,6 +119,9 @@ def create_app(
         else None
     )
     app.state.release_mount = mount
+    if heights is None and mount is not None:
+        # The checked release's own pinned heights (S3-T16), or none.
+        heights = mount.heights
     app.include_router(build_release_router(mount))
     # Catalogue-only construction probes have no serving-store identity.
     app.state.area_contexts = (
@@ -132,6 +140,7 @@ def create_app(
         address_router(AddressIndex(None) if addresses is None else addresses)
     )
     app.include_router(imagery_router(imagery))
+    app.include_router(building_heights_router(heights))
     app.include_router(
         build_live_address_router(key_reader, offline_reader, transport_factory, opener)
     )

@@ -229,6 +229,7 @@ def build_fixture(
     playbook: bool = False,
     cards: bool = False,
     resolver: bool = False,
+    artefacts: tuple[dict[str, str], ...] = (),
 ) -> str:
     """Build the fixture release and return its release id."""
     return write_public_only(
@@ -242,6 +243,7 @@ def build_fixture(
         else _playbook_tables()
         if playbook
         else fixture_tables(),
+        artefacts=artefacts,
     )
 
 

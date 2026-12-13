@@ -18,11 +18,15 @@ import { circleBoundary } from './layers/area-filter';
 import type { MapMode } from './map-modes';
 import { modeRenderer } from './mode-renderer';
 import { overlayFor } from './layers/overlay';
+import type { Layer } from '@deck.gl/core';
+import type { ShadowView } from './buildings3d';
 
 import { restoreNamed, suspendNamed, type GestureBag } from './gestures';
 
 export interface OverlayMount {
   setClock?(timestamp: number): void;
+  /** Verified building layers under a shadow cap (S3-T16). */
+  setBuildings?(layers: Layer[], cap: number): void;
   onAdd(map: Map): HTMLElement;
   onRemove(map: Map): void;
 }
@@ -55,6 +59,10 @@ export interface MapHandle {
   onModeError?(listener: (mode: MapMode) => void): () => void;
   setMode?(mode: MapMode, credit: (text: string) => void): Promise<void>;
   setClock?(timestamp: number): void;
+  /** Kept across overlay changes; the mounted overlay verifies them. */
+  setBuildings?(layers: Layer[], cap: number): void;
+  /** The view's centre and edges in degrees, for the shadow selection. */
+  viewBounds?(): ShadowView;
   remove(): void;
   mountOverlay(overlay: OverlayMount): void;
   bind(type: string, listener: (event: DrawingEvent) => void): void;
@@ -137,12 +145,14 @@ export async function startMap(
   let clockOverlay: OverlayMount = overlayFor(null, null, undefined, true);
   clockOverlay.onAdd(map);
   let timestamp: number | null = null;
+  let buildings: { layers: Layer[]; cap: number } | null = null;
   return {
     ...createHandle(surfaceFrom(map), {
       mount(overlay) {
         clockOverlay.onRemove(map);
         clockOverlay = overlay;
         overlay.onAdd(map);
+        if (buildings) overlay.setBuildings?.(buildings.layers, buildings.cap);
         if (timestamp !== null) overlay.setClock?.(timestamp);
       },
       remove() {
@@ -209,6 +219,23 @@ export async function startMap(
     setClock(value) {
       timestamp = value;
       clockOverlay.setClock?.(value);
+    },
+    setBuildings(layers, cap) {
+      clockOverlay.setBuildings?.(layers, cap);
+      buildings = { layers, cap };
+    },
+    viewBounds() {
+      const bounds = map.getBounds();
+      const center = map.getCenter();
+      return {
+        centre: [center.lng, center.lat],
+        bounds: [
+          bounds.getWest(),
+          bounds.getSouth(),
+          bounds.getEast(),
+          bounds.getNorth(),
+        ],
+      };
     },
   };
 }

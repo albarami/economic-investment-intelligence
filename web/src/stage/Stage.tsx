@@ -2,7 +2,13 @@
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
  */
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
 
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
@@ -31,6 +37,11 @@ import { clockDay, clockTimestamp } from './clock';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
+import { BuildingsLegend } from './BuildingsLegend';
+import { HeightCredits } from './HeightCredits';
+import { drawnHeightSources, heightCreditInputs } from './map-credits';
+import type { BuildingHeightsRead } from './buildings3d';
+import { useBuildings } from './use-buildings';
 
 const UNAVAILABLE: MapModes = {
   open: { available: true, reason: null },
@@ -63,6 +74,7 @@ export function Stage({
   canvas = null,
   quiet = false,
   compactControls = false,
+  buildingCap,
 }: {
   comparison?: ComparisonInput | null;
   dayBasis?: string;
@@ -75,7 +87,7 @@ export function Stage({
   inert?: boolean;
   layerPayload?: LayerPayload | null;
   registry?: FactRegistry | null;
-  onOpenChain?: (factId: string) => void;
+  onOpenChain?: (factId: string, from?: FactRegistry) => void;
   overlayFactory?: (
     payload: LayerPayload,
     registry: FactRegistry | null,
@@ -83,6 +95,8 @@ export function Stage({
   canvas?: ReactElement | null;
   quiet?: boolean;
   compactControls?: boolean;
+  /** The shadow cap (S3-T16); the measured default stands without one. */
+  buildingCap?: number;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
   const modes: MapModes = {
@@ -292,6 +306,18 @@ export function Stage({
     mapStarter,
   ]);
 
+  const isLive = useCallback(
+    (handle: MapHandle) => activeHandle.current === handle,
+    [],
+  );
+  const buildings = useBuildings({
+    isLive,
+    handle: result.handle ?? null,
+    ready: phase === 'ready',
+    hidden: mode === 'photoreal',
+    cap: buildingCap,
+  });
+
   // Answers replace the overlay on the existing map. Camera, projection and
   // the focused drawing controls survive a new layer payload.
   useEffect(() => {
@@ -448,6 +474,7 @@ export function Stage({
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
+        heights={buildings?.heights ?? null}
       />
       <LayerChrome
         language={language}
@@ -456,6 +483,15 @@ export function Stage({
         registry={registry}
         onOpenChain={onOpenChain}
       />
+      {buildings ? (
+        <BuildingsLegend
+          language={language}
+          heights={buildings.heights}
+          selection={buildings.selection}
+          picked={buildings.picked}
+          onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
+        />
+      ) : null}
       {canvas}
     </section>
   );
@@ -506,11 +542,15 @@ export function MapCredits({
   language,
   mode = 'open',
   credit = '',
+  heights = null,
 }: {
   language: Language;
   mode?: MapMode;
   credit?: string;
+  /** The drawn building heights; their fallback credits show while drawn. */
+  heights?: BuildingHeightsRead | null;
 }) {
+  const drawn = heights ? drawnHeightSources(heights.buildings) : [];
   if (mode === 'photoreal')
     return (
       <p
@@ -536,6 +576,13 @@ export function MapCredits({
       dir={direction(language)}
     >
       <p>{text(language, 'stage.attribution')}</p>
+      {heights && drawn.length > 0 ? (
+        <HeightCredits
+          language={language}
+          drawn={drawn}
+          inputs={heightCreditInputs(heights.sources)}
+        />
+      ) : null}
       {mode === 'satellite' && credit ? (
         <details>
           <summary>{text(language, 'mapModes.credits')}</summary>

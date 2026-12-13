@@ -41,6 +41,9 @@ const INERT_PROTOCOL_RELATIVE = [
   ['/\\', '(.+'],
   // luma.gl: regular-expression source of a fragment-input pattern
   ['\\\\', 'b${U(l.name'],
+  // luma.gl: the same fragment-input pattern under the minifier's other helper
+  // name, as the build emits it once the building shadows bundle the shader
+  ['\\\\', 'b${H(l.name'],
   // loaders.gl: regular-expression source of a file-extension pattern
   ['/\\', '.([^.]+'],
   // loaders.gl: regular-expression source of an svg-address pattern
