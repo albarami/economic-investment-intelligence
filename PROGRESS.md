@@ -64304,3 +64304,15 @@ Environment: existing locked workspace, offline, no network, live store, provide
   - the three files together on the restored final tree: exit 0, 42 passed;
   - full web unit `npx vitest run`: exit 0, 103 files and 1615 tests passed, 0 failed, 0 skipped;
   - `npm run check`, `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build`: each exit 0; root `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`: each exit 0.
+
+- **Third correction row, appended 2026-12-14 (S3-T10 design, the 40px plant log and the extra whitespace check, verbatim).** The three rows above stay as written. Every command line of the second round's 40px plant log, each followed by the exit line the log recorded, in the log's order:
+  - `$ cp web/src/styles/tokens.css .overnight/tmp/tokens.css.plant-saved`, then `cp_exit=0`;
+  - `$ sed -i 's/--eii-target-min: 44px;/--eii-target-min: 40px;/' web/src/styles/tokens.css`, then `sed_exit=0`;
+  - `$ grep -n target-min web/src/styles/tokens.css`, which printed `23:  --eii-target-min: 40px;`, then `grep_exit=0`;
+  - `$ cd web && npx vitest run tests/component/map-controls.test.tsx tests/component/stage-modes.test.tsx`, which printed `Test Files  2 failed (2)` and `Tests  3 failed | 26 passed (29)`, then `plant_vitest_exit=1`;
+  - `$ cp .overnight/tmp/tokens.css.plant-saved web/src/styles/tokens.css`, then `restore_exit=0`;
+  - `$ cmp .overnight/tmp/tokens.css.plant-saved web/src/styles/tokens.css`, then `cmp_saved_exit=0`;
+  - `$ git show HEAD:web/src/styles/tokens.css > .overnight/tmp/tokens.css.head`, then `show_exit=0`;
+  - `$ cmp .overnight/tmp/tokens.css.head web/src/styles/tokens.css`, then `cmp_head_exit=0`;
+  - `$ git diff -- web/src/styles/tokens.css`, which printed no line, then `git_diff_exit=0`.
+  - The second round's extra check, beyond the listed set: root `git diff --check HEAD`, exit 0, no whitespace diagnostics.
