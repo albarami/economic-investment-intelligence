@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+from product.tests.map_assets import write_assets
 from product.tests.test_mounted_release_http import loaded as loaded
 from uvicorn import Config, Server
 
@@ -24,13 +25,16 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
     server = None
     thread = None
     try:
+        write_assets(tmp_path / "tiles", tmp_path / "fonts")
         app = create_app(
-            Path("product/tests/fixtures/tiles"),
+            tmp_path / "tiles",
             store=store,
             ledger=ledger,
             release_dir=folder,
             startup_policy=ServingPolicy("development", store.release_id, lambda: None),
             web_dir=Path("web/dist"),
+            font_dir=tmp_path / "fonts",
+            basemap_name="basemap.pmtiles",
             fc_setting_reader=lambda: None,
             key_reader=lambda: None,
         )
