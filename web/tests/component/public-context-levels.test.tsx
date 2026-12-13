@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** S3-T14 levels. EII_WITHHELD_PLANT=zero corrupts the rendered fixture. */
+/** S3-T14 levels. EII_WITHHELD_PLANT=zero or empty corrupts the rendered fixture. */
 import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -206,7 +206,10 @@ for (const language of ['en', 'ar'] as const) {
         withheld!.replaceChildren(
           document.createTextNode(language === 'ar' ? '٠' : '0'),
         );
+      } else if (process.env.EII_WITHHELD_PLANT === 'empty') {
+        withheld!.replaceChildren();
       }
+      expect(withheld!.querySelector('.chip-withheld')).not.toBeNull();
       expect(exposedCounts(view.container, 7391)).toEqual([]);
       toggle(view.container, labels[language][1]);
       toggle(view.container, labels[language][2]);
