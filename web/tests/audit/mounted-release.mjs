@@ -36,7 +36,7 @@ try {
         }
       });
       await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
-      const chip = page.locator('[data-fact-chip="value"]').first();
+      const chip = page.locator('[data-fact-chip="compact"]').first();
       await chip.waitFor({ state: 'visible' });
       assert.equal(
         await page.locator('.shell').getAttribute('dir'),

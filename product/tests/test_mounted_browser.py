@@ -49,7 +49,13 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
         result = subprocess.run(
             ["node", "tests/audit/mounted-release.mjs"],
             cwd="web",
-            env={**os.environ, "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}"},
+            env={
+                **os.environ,
+                "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}",
+                "PLAYWRIGHT_BROWSERS_PATH": str(
+                    Path("data/tools/playwright").resolve()
+                ),
+            },
             capture_output=True,
             text=True,
             timeout=120,
