@@ -64089,3 +64089,11 @@ Final fix5 handoff validation: check_docs exit 0 (1391 text files, 109 Markdown 
 - Property tests (Hypothesis, the repository profile): rows (150 examples: role, null, four-place Decimal, aggregation level, duplicates, shuffled order) and trade objects (300 examples: arbitrary JSON leaves and keys, two geographies).
 - Exits: the importer test files of the changed modules (70 files) plus the new file, 1958 passed and 589 subtests passed, exit 0; `ruff check .` exit 0 (the first run exited 1 on import order and six non-raw `match=` patterns in the new test file, fixed); `ruff format --check .` exit 0; `mypy` exit 0 (676 source files); `python3 scripts/check_docs.py` exit 0; `python3 scripts/check_tree.py` exit 0; `git diff --check` exit 0; `cmp AGENTS.md CLAUDE.md` exit 0. The commit hash is in the return.
 - Not done here: the changed-module mutation campaign (deferred under decision 0055); a different-maker code review; any live store run.
+
+## S3-T06 — correction to the merge record's Reviews row (2026-12-13)
+
+| Item | Evidence |
+|---|---|
+| Corrects | The Reviews row of **S3-T06 — sector_facts: merge record (2026-12-11)**, which says S3L2-T06RCRV.r1b (Moonshot, kimi-k3) "APPROVED with no findings". That row stays as written; this row corrects it. |
+| Correct record | S3L2-T06RCRV.r1b returned APPROVED with two NON-BLOCKING findings. (1) The builder's return record counts "twenty-four" sector_facts SQL files; the re-cut holds twenty-three `.sql` files beside twenty-three `.toml` files. Disposition: the count is corrected here to twenty-three; the change itself was right and no file changes. (2) `_churn` in `product/src/eii_product/tools/sector_facts.py` is longer than the code-practice flag of one hundred lines. It came in unchanged from the approved source commits. Disposition: no change in the re-cut, as the reader directs; it is left for a later refactor outside S3-T06. S3L2-T06RCRV.r1 (Google) stands as recorded: APPROVED with no findings. |
+| Found by | S3L2-T06RCPT.r1, finding B1 (blocking on the record only). |
