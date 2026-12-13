@@ -60,7 +60,6 @@ COMMANDS: tuple[Command, ...] = (
     Command("build-world", "build-world", "Custodian", "placeholder", NOT_YET),
     Command("build-release", "build-release", "Custodian", "real", ""),
     Command("load-release", "load-release", "Product", "real", ""),
-    Command("question-lab run --n N --seed S", "question-lab", "Product", "real", ""),
     Command(
         "freeze",
         "freeze",
@@ -68,6 +67,7 @@ COMMANDS: tuple[Command, ...] = (
         "placeholder",
         "not_built (built by task S11-T01 and S11-T06)",
     ),
+    Command("question-lab run --n N --seed S", "question-lab", "Product", "real", ""),
 )
 
 WORDS = frozenset(row.word for row in COMMANDS)
