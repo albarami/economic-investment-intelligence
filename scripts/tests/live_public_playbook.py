@@ -58,7 +58,7 @@ RESOLVE_ROUTE_QUERIES = frozenset(
         "layer_landmarks",
         "layer_fdi_projects",
         "layer_fdi_gazetteer",
-        "sector_facts_lineage",
+        "public_lineage_for_table",
         "sector_facts_sources",
     )
 )
