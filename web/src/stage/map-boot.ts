@@ -1,3 +1,4 @@
+import type { Layer } from '@deck.gl/core';
 /**
  * MapLibre starts only when an extract address is injected.
  * Bundled worker and RTL plugin addresses; named imports.
@@ -15,10 +16,9 @@ import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/map
 import { Protocol } from 'pmtiles';
 import type { AreaOutline } from '../api/areas';
 import { circleBoundary } from './layers/area-filter';
-import type { MapMode } from './map-modes';
+import type { MapMode, ModeFailureReason, SpendMeter } from './map-modes';
 import { modeRenderer } from './mode-renderer';
 import { overlayFor } from './layers/overlay';
-import type { Layer } from '@deck.gl/core';
 import type { ShadowView } from './buildings3d';
 
 import { restoreNamed, suspendNamed, type GestureBag } from './gestures';
@@ -27,6 +27,9 @@ export interface OverlayMount {
   setClock?(timestamp: number): void;
   /** Verified building layers under a shadow cap (S3-T16). */
   setBuildings?(layers: Layer[], cap: number): void;
+  getPayloadLayers?(): Layer[];
+  setPayloadLayers?(layers: Layer[]): void;
+  setPhotoreal?(layer: Layer | null): void;
   onAdd(map: Map): HTMLElement;
   onRemove(map: Map): void;
 }
@@ -56,7 +59,10 @@ export interface MapHandle {
   camera?(command: CameraCommand): void;
   cameraState?(): CameraState;
   restoreCamera?(view: CameraState): void;
-  onModeError?(listener: (mode: MapMode) => void): () => void;
+  onModeError?(
+    listener: (mode: MapMode, reason: ModeFailureReason) => void,
+  ): () => void;
+  onSpendMeter?(listener: (meter: SpendMeter) => void): () => void;
   setMode?(mode: MapMode, credit: (text: string) => void): Promise<void>;
   setClock?(timestamp: number): void;
   /** Kept across overlay changes; the mounted overlay verifies them. */
@@ -140,8 +146,20 @@ export async function startMap(
     bearing: map.getBearing(),
     pitch: map.getPitch(),
   };
-  let modeListener: ((mode: MapMode) => void) | null = null;
-  const modes = modeRenderer(map, style, (mode) => modeListener?.(mode));
+  let modeListener:
+    ((mode: MapMode, reason: ModeFailureReason) => void) | null = null;
+  let meterListener: ((meter: SpendMeter) => void) | null = null;
+  let photorealLayer: Layer | null = null;
+  const modes = modeRenderer(
+    map,
+    style,
+    (mode, reason) => modeListener?.(mode, reason),
+    (layer) => {
+      photorealLayer = layer;
+      clockOverlay.setPhotoreal?.(layer);
+    },
+    (meter) => meterListener?.(meter),
+  );
   let clockOverlay: OverlayMount = overlayFor(null, null, undefined, true);
   clockOverlay.onAdd(map);
   let timestamp: number | null = null;
@@ -149,10 +167,15 @@ export async function startMap(
   return {
     ...createHandle(surfaceFrom(map), {
       mount(overlay) {
+        if (overlay.getPayloadLayers && clockOverlay.setPayloadLayers) {
+          clockOverlay.setPayloadLayers(overlay.getPayloadLayers());
+          return;
+        }
         clockOverlay.onRemove(map);
         clockOverlay = overlay;
         overlay.onAdd(map);
         if (buildings) overlay.setBuildings?.(buildings.layers, buildings.cap);
+        overlay.setPhotoreal?.(photorealLayer);
         if (timestamp !== null) overlay.setClock?.(timestamp);
       },
       remove() {
@@ -210,6 +233,12 @@ export async function startMap(
       modeListener = listener;
       return () => {
         modeListener = null;
+      };
+    },
+    onSpendMeter(listener) {
+      meterListener = listener;
+      return () => {
+        if (meterListener === listener) meterListener = null;
       };
     },
     async setMode(mode, credit) {

@@ -311,6 +311,7 @@ function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
 
 /** Attach geometry clock to the existing overlay, preserving payload and facts. */
 export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
+  let photoreal: Layer | null = null;
   const anchor = new ScatterplotLayer({ id: 'clock-anchor', data: [] });
   let map: LibreMap | null = null;
   let previous = '';
@@ -340,6 +341,19 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       transitions: { opacity: duration },
     });
   };
+  const shownLayers = () => [
+    ...layers.map((layer) => {
+      const visible =
+        layer.id.startsWith('night_lights:') && night !== null
+          ? nightLayer(layer, night)
+          : layer;
+      const props = { ...visible.props, beforeId: undefined };
+      return photoreal ? visible.clone(props) : visible;
+    }),
+    ...buildings,
+    ...(photoreal ? [photoreal] : []),
+    anchor,
+  ];
   const applySun = (
     direction: number[],
     target: Pick<LibreMap, 'setLight' | 'setSky'>,
@@ -369,20 +383,6 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       overlay.setProps({ layers: shownLayers() });
     }
   };
-  const shownLayers = () => {
-    const visible = night;
-    return [
-      ...(visible === null
-        ? layers
-        : layers.map((layer) =>
-            layer.id.startsWith('night_lights:')
-              ? nightLayer(layer, visible)
-              : layer,
-          )),
-      ...buildings,
-      anchor,
-    ];
-  };
   const refreshNight = () => {
     if (night !== null) overlay.setProps({ layers: shownLayers() });
   };
@@ -400,6 +400,17 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     applySun,
     replaceLayers(next: Layer[]) {
       layers = next;
+      overlay.setProps({ layers: shownLayers() });
+    },
+    getPayloadLayers() {
+      return layers;
+    },
+    setPayloadLayers(next: Layer[]) {
+      layers = next;
+      overlay.setProps({ layers: shownLayers() });
+    },
+    setPhotoreal(layer: Layer | null) {
+      photoreal = layer;
       overlay.setProps({ layers: shownLayers() });
     },
     onAdd(target: LibreMap) {

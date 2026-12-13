@@ -983,3 +983,46 @@ body {
   padding: var(--eii-space-3);
   box-sizing: border-box;
 }
+
+.operational-meter,
+.operational-quantities {
+  display: grid;
+  gap: var(--eii-space-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.operational-meter .chip {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
+.operational-quantity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+
+.operational-meter section {
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  padding: var(--eii-space-3);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+}
+
+.operational-meter dd {
+  margin-inline-start: 0;
+}
+
+.operational-meter {
+  box-sizing: border-box;
+  padding: var(--eii-space-2);
+}
+
+/* An open explanation must remain separate from the map's attribution. */
+.stage:has(.operational-meter [aria-expanded='true']) > .stage-credits {
+  position: relative;
+  inset: auto;
+  padding: var(--eii-space-4);
+}

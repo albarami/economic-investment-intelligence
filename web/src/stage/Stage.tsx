@@ -1,3 +1,4 @@
+import { FactChip } from '../facts/FactChip';
 /**
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
@@ -24,9 +25,9 @@ import {
 import type { LayerPayload } from './layers/payload';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
-import { FactChip } from '../facts/FactChip';
 import {
   parseModes,
+  modeFailureReason,
   selectedMode,
   type MapMode,
   type MapModes,
@@ -46,7 +47,7 @@ import { useBuildings } from './use-buildings';
 const UNAVAILABLE: MapModes = {
   open: { available: true, reason: null },
   satellite: { available: false, reason: 'network' },
-  photoreal: { available: false, reason: 'network' },
+  photoreal: { available: false, reason: 'network', meter: null },
 };
 
 export type StagePhase =
@@ -99,10 +100,7 @@ export function Stage({
   buildingCap?: number;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
-  const modes: MapModes = {
-    ...reportedModes,
-    photoreal: { available: false, reason: 'renderer_unavailable' },
-  };
+  const modes: MapModes = reportedModes;
   const [fraction, setFraction] = useState('0');
   const currentFraction = useRef('0');
   const [requested, setRequested] = useState<MapMode>('open');
@@ -134,12 +132,20 @@ export function Stage({
   const controlContent = (
     <div className="map-controls" dir={direction(language)}>
       {!quiet ? (
-        <MapModeSwitch
-          language={language}
-          modes={modes}
-          selected={mode}
-          onChange={setRequested}
-        />
+        <>
+          <MapModeSwitch
+            language={language}
+            modes={modes}
+            selected={mode}
+            onChange={setRequested}
+          />
+          <FactChip
+            variant="operational"
+            language={language}
+            meter={modes.photoreal.meter}
+            reason={modes.photoreal.reason}
+          />
+        </>
       ) : null}
       {needsMap && !quiet ? (
         <ClockScrubber
@@ -285,7 +291,17 @@ export function Stage({
         setResult({ key, phase: 'ready', handle: next });
       })
       .catch(() => {
-        if (!removed) setResult({ key, phase: 'error' });
+        if (!removed) {
+          setResult({ key, phase: 'error' });
+          setModes((previous) => ({
+            ...previous,
+            photoreal: {
+              ...previous.photoreal,
+              available: false,
+              reason: 'renderer_unavailable',
+            },
+          }));
+        }
       });
     return () => {
       removed = true;
@@ -365,17 +381,32 @@ export function Stage({
   useEffect(() => {
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    return handle.onSpendMeter?.((meter) => {
+      setModes((previous) => ({
+        ...previous,
+        photoreal: { ...previous.photoreal, meter },
+      }));
+    });
+  }, [phase, requestKey, result.handle]);
+
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     let current = true;
     void handle
       .setMode?.(mode, (value) => {
         if (current) setCredit({ mode, text: value });
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (current) {
           setRequested('open');
           setModes((previous) => ({
             ...previous,
-            [mode]: { available: false, reason: 'network' },
+            [mode]: {
+              ...previous[mode],
+              available: false,
+              reason: modeFailureReason(error),
+            },
           }));
         }
       });
@@ -388,11 +419,11 @@ export function Stage({
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     const controller = new AbortController();
-    const unsubscribe = handle.onModeError?.((failed) => {
+    const unsubscribe = handle.onModeError?.((failed, reason = 'network') => {
       setRequested('open');
       setModes((previous) => ({
         ...previous,
-        [failed]: { available: false, reason: 'network' },
+        [failed]: { ...previous[failed], available: false, reason },
       }));
       void requestLocal('/api/map-modes', {
         cache: 'no-store',
@@ -405,9 +436,10 @@ export function Stage({
           if (!controller.signal.aborted && next)
             setModes({
               ...next,
-              [failed]: next[failed].available
-                ? { available: false, reason: 'network' }
-                : next[failed],
+              [failed]:
+                reason === 'renderer_unavailable' || next[failed].available
+                  ? { ...next[failed], available: false, reason }
+                  : next[failed],
             });
         })
         .catch(() => undefined);
@@ -558,15 +590,15 @@ export function MapCredits({
         data-part="attribution"
         dir={direction(language)}
       >
-        <span dir="auto">
+        {credit ? (
           <FactChip
             variant="reference"
-            language={language}
             kind="published_text"
             value={credit}
-            recordId="photoreal-credit"
+            recordId="map-photoreal-credit"
+            language={language}
           />
-        </span>
+        ) : null}
       </p>
     );
   return (
@@ -589,10 +621,10 @@ export function MapCredits({
           <p dir="auto">
             <FactChip
               variant="reference"
-              language={language}
               kind="published_text"
               value={credit}
-              recordId="satellite-credit"
+              recordId="map-satellite-credit"
+              language={language}
             />
           </p>
         </details>
@@ -623,15 +655,15 @@ async function loadEmptyOverlay(
 }
 
 async function loadOverlay(
-  payload: LayerPayload,
+  payload: LayerPayload | null,
   style: ReturnType<typeof extractStyle>,
-  registry: FactRegistry,
+  registry: FactRegistry | null,
 ): Promise<OverlayMount> {
   const overlay = await import('./layers/overlay');
   return overlay.overlayFor(
     payload,
     overlay.firstLabelLayerId(style),
-    registry,
+    registry ?? undefined,
     true,
   );
 }

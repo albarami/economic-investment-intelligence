@@ -115,7 +115,7 @@ it('Reset clears mode, clock input and land-use selection on the same map', asyn
     json: async () => ({
       open: { available: true, reason: null },
       satellite: { available: false, reason: 'no_key' },
-      photoreal: { available: true, reason: null },
+      photoreal: { available: true, reason: null, meter: null },
     }),
   }));
   const seen: string[] = [];
