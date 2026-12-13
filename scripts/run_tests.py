@@ -94,6 +94,7 @@ SUITES: tuple[Suite, ...] = (
             "--test-concurrency=2",
             "spikes/performance/tests/run.node-test.mjs",
             "scripts/tests/*.node-test.mjs",
+            "tests/credit-place/*.node-test.mjs",
             "spikes/glyphs/tests/*.node-test.mjs",
             "spikes/performance/tests/*.node-test.mjs",
         ),
