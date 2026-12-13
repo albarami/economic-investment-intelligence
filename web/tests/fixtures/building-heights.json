@@ -1,5 +1,5 @@
 {
-  "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4",
+  "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120",
   "buildings": [
     {
       "building_key": "SYN-B-0001",
@@ -61,10 +61,10 @@
   "fallback_errors": [
     {
       "source": "floor_count",
-      "pairs_fact_id": "f_eb49880a4f293bb9f4dd4c6e4b161f10",
-      "mean_signed_fact_id": "f_5982ab1b8cb8580133ef525645a1629d",
-      "mean_abs_fact_id": "f_a1647c3d8bb56481d17f79df5edd2c2d",
-      "median_abs_fact_id": "f_fad028497205e2b26de414ac9421d103"
+      "pairs_fact_id": "f_0db73a3b4899faf374e269aaf9a77544",
+      "mean_signed_fact_id": "f_807af4b511fb01050aca9e87e44b4a07",
+      "mean_abs_fact_id": "f_82f8357dc263df826a05ccad400c6ab1",
+      "median_abs_fact_id": "f_64f48fbd3977930c162f57e79dee56a4"
     },
     {
       "source": "3dglobfp",
@@ -72,16 +72,16 @@
     },
     {
       "source": "wsf3d",
-      "pairs_fact_id": "f_803bdcbd7198850a30c1adf145627f9c",
-      "mean_signed_fact_id": "f_68832d791d77f832e4b6a9213fc75c3d",
-      "mean_abs_fact_id": "f_776aa823045e1b410f72e514e6396600",
-      "median_abs_fact_id": "f_582b5782c651f662922c69cee55fb822"
+      "pairs_fact_id": "f_272dec2cdf9a0de386604cc94527563c",
+      "mean_signed_fact_id": "f_50e7af26feac64e6a2dff8eb2e56da99",
+      "mean_abs_fact_id": "f_076028d05ed163278a1643df5544ba4b",
+      "median_abs_fact_id": "f_a0ae6274443eb67bb042cf76a51d4665"
     }
   ],
   "facts": [
     {
       "fact": {
-        "fact_id": "f_eb49880a4f293bb9f4dd4c6e4b161f10",
+        "fact_id": "f_0db73a3b4899faf374e269aaf9a77544",
         "value": 2,
         "unit": "count",
         "period": "2026-11-02",
@@ -97,7 +97,7 @@
         "label_en": "Buildings with both heights",
         "label_ar": "المباني التي لها الارتفاعان",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_pairs",
@@ -108,7 +108,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_5982ab1b8cb8580133ef525645a1629d",
+        "fact_id": "f_807af4b511fb01050aca9e87e44b4a07",
         "value": 1.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -124,7 +124,7 @@
         "label_en": "Mean signed error",
         "label_ar": "متوسط الخطأ بإشارته",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_mean_signed_error",
@@ -135,7 +135,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_a1647c3d8bb56481d17f79df5edd2c2d",
+        "fact_id": "f_82f8357dc263df826a05ccad400c6ab1",
         "value": 1.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -151,7 +151,7 @@
         "label_en": "Mean absolute error",
         "label_ar": "متوسط الخطأ المطلق",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_mean_abs_error",
@@ -162,7 +162,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_fad028497205e2b26de414ac9421d103",
+        "fact_id": "f_64f48fbd3977930c162f57e79dee56a4",
         "value": 1.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -178,7 +178,7 @@
         "label_en": "Median absolute error",
         "label_ar": "وسيط الخطأ المطلق",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_median_abs_error",
@@ -189,7 +189,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_803bdcbd7198850a30c1adf145627f9c",
+        "fact_id": "f_272dec2cdf9a0de386604cc94527563c",
         "value": 2,
         "unit": "count",
         "period": "2026-11-02",
@@ -205,7 +205,7 @@
         "label_en": "Buildings with both heights",
         "label_ar": "المباني التي لها الارتفاعان",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_pairs",
@@ -216,7 +216,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_68832d791d77f832e4b6a9213fc75c3d",
+        "fact_id": "f_50e7af26feac64e6a2dff8eb2e56da99",
         "value": -10.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -232,7 +232,7 @@
         "label_en": "Mean signed error",
         "label_ar": "متوسط الخطأ بإشارته",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_mean_signed_error",
@@ -243,7 +243,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_776aa823045e1b410f72e514e6396600",
+        "fact_id": "f_076028d05ed163278a1643df5544ba4b",
         "value": 10.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -259,7 +259,7 @@
         "label_en": "Mean absolute error",
         "label_ar": "متوسط الخطأ المطلق",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_mean_abs_error",
@@ -270,7 +270,7 @@
     },
     {
       "fact": {
-        "fact_id": "f_582b5782c651f662922c69cee55fb822",
+        "fact_id": "f_a0ae6274443eb67bb042cf76a51d4665",
         "value": 10.0,
         "unit": "metres",
         "period": "2026-11-02",
@@ -286,7 +286,7 @@
         "label_en": "Median absolute error",
         "label_ar": "وسيط الخطأ المطلق",
         "lineage_ref": "lin_asset_heights",
-        "release_id": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4"
+        "release_id": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120"
       },
       "binding": {
         "metricKey": "building_height_median_abs_error",
@@ -298,7 +298,7 @@
   ],
   "lineage": {
     "lineageId": "lin_asset_heights",
-    "releaseId": "5b84e9194ecc8822f61561bc15337558bc28454dda66189bca3c5c0592c0b0a4",
+    "releaseId": "542fa5629928b39300e05db6a7f39491174885baa81eaba10580b25a99f64120",
     "tableName": "asset_heights",
     "method": "MTH-125",
     "methodVersion": "C47",

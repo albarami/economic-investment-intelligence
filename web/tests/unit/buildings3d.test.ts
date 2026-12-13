@@ -151,6 +151,27 @@ describe('readBuildingHeights: the read is accepted whole or refused with one re
       'footprint_datasets_shape',
     ],
     [
+      'footprint datasets empty',
+      changed((body) => {
+        body.footprint_datasets = [];
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
+      'footprint dataset a number',
+      changed((body) => {
+        (body as Record<string, unknown>).footprint_datasets = [0];
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
+      'footprint dataset a boolean',
+      changed((body) => {
+        (body as Record<string, unknown>).footprint_datasets = [true];
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
       'footprint datasets not a list',
       changed((body) => {
         (body as Record<string, unknown>).footprint_datasets = 'OpenStreetMap';

@@ -14,6 +14,7 @@ import {
 } from '../../src/stage/map-credits';
 import type { TextSegment } from '../../src/stage/layers/payload';
 import type { SourceRow } from '../../src/facts/types';
+import { text as words } from '../../src/i18n';
 
 const DATE = '2026-11-15';
 /** An invented host: no lookup ever leaves the machine. */
@@ -492,6 +493,26 @@ describe('footprint credits (PUB-110, decision 0077)', () => {
       kind: 'refused',
       reason: 'footprint_contributor_unlisted',
     });
+  });
+
+  it('says building footprints and source attribution in Arabic, each Latin notice in its own chip (rv2 F9)', () => {
+    // The register of the neighbouring refusals: «بيانات الإسناد إلى المصدر».
+    expect(words('ar', 'credits.footprints.lead')).toBe('بصمات المباني: ');
+    expect(words('ar', 'credits.footprints.refused')).toBe(
+      'لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة.',
+    );
+    expect(words('ar', 'credits.heights.refused')).toContain(
+      'بيانات الإسناد إلى',
+    );
+    const credits = footprintCredits('ar', ['Google Open Buildings']);
+    expect(credits.kind).toBe('credits');
+    if (credits.kind !== 'credits') return;
+    for (const line of credits.lines) {
+      const [lead, notice, ...rest] = line.segments;
+      expect(lead).toEqual({ kind: 'plain', text: 'بصمات المباني: ' });
+      expect(notice?.kind).toBe('reference');
+      expect(rest).toEqual([]);
+    }
   });
 
   it('refuses when no dataset is named', () => {

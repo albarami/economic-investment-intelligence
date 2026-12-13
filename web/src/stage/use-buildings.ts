@@ -17,11 +17,7 @@ import {
   type ShadowSelection,
 } from './buildings3d';
 import type { MapHandle } from './map-boot';
-import {
-  creditedBuildings,
-  footprintCredits,
-  heightCreditInputs,
-} from './map-credits';
+import { buildingDraw } from './building-draw';
 
 export interface DrawnBuildings {
   heights: BuildingHeightsRead;
@@ -93,14 +89,9 @@ export function useBuildings({
       if (!view) return;
       try {
         // A fallback height without its credit never draws, and no footprint
-        // draws while a contributor lacks its recorded notice (PUB-110).
-        const rows =
-          footprintCredits('en', read.footprint_datasets).kind === 'refused'
-            ? []
-            : creditedBuildings(
-                read.buildings,
-                heightCreditInputs(read.sources),
-              );
+        // draws while a contributor lacks its recorded notice (PUB-110). The
+        // map credits read the same rows, so no credit names an undrawn source.
+        const rows = buildingDraw(read).rows;
         const next = shadowSelection(rows, view, cap);
         if (signature(next) === drawn) return;
         handle.setBuildings?.(buildingLayers(rows, next, setPicked), cap);

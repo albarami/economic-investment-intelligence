@@ -252,8 +252,9 @@ def _footprint_datasets(inventory: Any) -> list[str]:
     """The record-level footprint datasets with a kept footprint (PUB-110).
 
     The inventory counts each dataset once per kept footprint (decision 0077,
-    ``footprint_contributors``); a dataset with a count is credited while the
-    footprints draw. A missing or malformed count refuses the read.
+    ``footprint_contributors``), so every recorded count is at least one; each
+    dataset is credited while the footprints draw. A missing or malformed
+    count, a count below one or no counted dataset refuses the read.
     """
     counts = (
         inventory.get("footprint_contributors") if isinstance(inventory, dict) else None
@@ -265,10 +266,10 @@ def _footprint_datasets(inventory: Any) -> list[str]:
             not isinstance(name, str)
             or not name.strip()
             or type(count) is not int
-            or count < 0
+            or count < 1
         ):
             raise HeightsRefusal("heights_footprint_credit")
-    datasets = sorted(name for name, count in counts.items() if count > 0)
+    datasets = sorted(counts)
     if not datasets:
         raise HeightsRefusal("heights_footprint_credit")
     return datasets

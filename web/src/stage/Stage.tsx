@@ -40,7 +40,8 @@ import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
 import { BuildingsLegend } from './BuildingsLegend';
 import { FootprintCredits, HeightCredits } from './HeightCredits';
-import { drawnHeightSources, heightCreditInputs } from './map-credits';
+import { buildingDraw } from './building-draw';
+import { heightCreditInputs } from './map-credits';
 import type { BuildingHeightsRead } from './buildings3d';
 import { useBuildings } from './use-buildings';
 
@@ -582,7 +583,8 @@ export function MapCredits({
   /** The drawn building heights; their fallback credits show while drawn. */
   heights?: BuildingHeightsRead | null;
 }) {
-  const drawn = heights ? drawnHeightSources(heights.buildings) : [];
+  // The credits name only the sources of the rows the layers draw (PUB-110).
+  const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (
       <p
@@ -608,16 +610,16 @@ export function MapCredits({
       dir={direction(language)}
     >
       <p>{text(language, 'stage.attribution')}</p>
-      {heights && heights.buildings.length > 0 ? (
+      {heights && draw?.footprints ? (
         <FootprintCredits
           language={language}
           datasets={heights.footprint_datasets}
         />
       ) : null}
-      {heights && drawn.length > 0 ? (
+      {heights && draw && draw.heights.length > 0 ? (
         <HeightCredits
           language={language}
-          drawn={drawn}
+          drawn={draw.heights}
           inputs={heightCreditInputs(heights.sources)}
         />
       ) : null}

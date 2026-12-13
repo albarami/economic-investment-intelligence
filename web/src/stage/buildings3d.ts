@@ -298,8 +298,11 @@ function readOrRefuse(value: unknown): BuildingHeightsRead {
   if (reason) throw new Refused(reason);
   const errors = value.fallback_errors as FallbackError[];
   const datasets = value.footprint_datasets;
+  // The product read refuses an inventory with no counted dataset, so an
+  // empty list is a malformed read here too (PUB-110, decision 0077).
   if (
     !Array.isArray(datasets) ||
+    datasets.length === 0 ||
     datasets.some((name) => typeof name !== 'string' || name.trim() === '') ||
     new Set(datasets).size !== datasets.length
   )

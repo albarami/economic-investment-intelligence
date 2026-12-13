@@ -177,12 +177,12 @@ def _parts() -> dict[str, Any]:
         "method": "national-buildings.v1",
         "national_completeness": True,
         "source_chain": {INVENTORY_LINK["key"]: copy.deepcopy(INVENTORY_LINK)},
-        # Kept footprints by record-level dataset (decision 0077); a zero count
-        # is never credited.
+        # Kept footprints by record-level dataset (decision 0077); the producer
+        # counts each dataset once per kept footprint, so every count is at
+        # least one, and a zero count is a malformed record that refuses.
         "footprint_contributors": {
             "OpenStreetMap": 2,
             "Google Open Buildings": 1,
-            "Microsoft ML Buildings": 0,
         },
     }
     return {
@@ -592,6 +592,17 @@ def _contributors_none_counted(parts: dict[str, Any]) -> None:
     parts["inventory"]["footprint_contributors"] = {"OpenStreetMap": 0}
 
 
+def _contributor_count_zero(parts: dict[str, Any]) -> None:
+    # A credited contributor with no kept footprint, beside counted ones: the
+    # producer never writes it, so it is malformed and refuses (rv2 F7).
+    parts["inventory"]["footprint_contributors"]["Microsoft ML Buildings"] = 0
+
+
+def _contributors_empty(parts: dict[str, Any]) -> None:
+    # No counted dataset at all: no footprint may be credited, so it refuses.
+    parts["inventory"]["footprint_contributors"] = {}
+
+
 def _fetched_date_impossible(parts: dict[str, Any]) -> None:
     # The shape holds; the calendar has no 30 February.
     parts["manifest"]["files"][0]["retrieved_utc"] = "2026-02-30T00:00:00Z"
@@ -699,6 +710,8 @@ def _coordinate_constant(parts: dict[str, Any]) -> None:
         (_contributor_count_negative, "heights_footprint_credit"),
         (_contributor_name_blank, "heights_footprint_credit"),
         (_contributors_none_counted, "heights_footprint_credit"),
+        (_contributor_count_zero, "heights_footprint_credit"),
+        (_contributors_empty, "heights_footprint_credit"),
         (_landmark_date_impossible, "heights_lineage"),
         (_landmarks_absent, "heights_lineage"),
         (_duplicate_source, "heights_lineage"),

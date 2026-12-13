@@ -328,3 +328,80 @@ it('draws no building while a footprint contributor has no recorded credit', asy
   for (const call of map.setBuildings.mock.calls)
     for (const layer of call[0]) expect(keys(layer)).toEqual([]);
 });
+
+/**
+ * rv2 F8: a credit names only a source whose rows the layers draw. Each read
+ * below draws no building, so no source credit shows; a refused credit keeps
+ * its explanation in place.
+ */
+async function drawnNothing(map: ReturnType<typeof fakeMap>) {
+  await waitFor(() => expect(map.setBuildings).toHaveBeenCalled());
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  for (const call of map.setBuildings.mock.calls)
+    for (const layer of call[0]) expect(keys(layer)).toEqual([]);
+}
+
+function sourceCredits(view: ReturnType<typeof stage>): string[] {
+  return [
+    ...view.container.querySelectorAll(
+      '[data-part="attribution"] [data-credit]',
+    ),
+  ].map((node) => node.getAttribute('data-credit') ?? '');
+}
+
+it('names no source when only an uncredited WSF 3D building is read (rv2 F8)', async () => {
+  const body = heightsBody();
+  body.buildings = body.buildings.filter(
+    (row) => row.height_source === 'wsf3d',
+  );
+  serve(body);
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container
+        .querySelector('[data-height-credit-refused]')
+        ?.getAttribute('data-height-credit-refused'),
+    ).toBe('wsf3d_production_year_invalid'),
+  );
+  await drawnNothing(map);
+  expect(sourceCredits(view)).toEqual([]);
+});
+
+it('names no source when only heightless buildings are read (rv2 F8)', async () => {
+  const body = heightsBody();
+  body.buildings = body.buildings.filter((row) => row.height_m === null);
+  serve(body);
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await drawnNothing(map);
+  expect(sourceCredits(view)).toEqual([]);
+  expect(
+    view.container.querySelector('[data-height-credit-refused]'),
+  ).toBeNull();
+  expect(
+    view.container.querySelector('[data-footprint-credit-refused]'),
+  ).toBeNull();
+});
+
+it('names no GloBFP or footprint source while an unlisted contributor withholds every footprint (rv2 F8)', async () => {
+  const body = creditedBody();
+  body.buildings = body.buildings.filter(
+    (row) => row.height_source === '3dglobfp',
+  );
+  body.footprint_datasets = ['OpenStreetMap', 'SYN unlisted dataset'];
+  serve(body);
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container
+        .querySelector('[data-footprint-credit-refused]')
+        ?.getAttribute('data-footprint-credit-refused'),
+    ).toBe('footprint_contributor_unlisted'),
+  );
+  await drawnNothing(map);
+  expect(sourceCredits(view)).toEqual([]);
+});

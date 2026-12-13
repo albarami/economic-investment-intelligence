@@ -287,8 +287,8 @@
     "unit.usd_million": "مليون دولار أمريكي",
     "unit.announced_jobs": "وظائف معلنة",
     "unit.decimal_degree": "درجات",
-    "credits.footprints.lead": "مخططات المباني: ",
-    "credits.footprints.refused": "لا تُرسم المباني: أحد اعتمادات مخططاتها غير متوفر."
+    "credits.footprints.lead": "بصمات المباني: ",
+    "credits.footprints.refused": "لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة."
   },
   "review": {
     "drawer.title": "pending-native-review",
