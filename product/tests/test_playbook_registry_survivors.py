@@ -31,6 +31,8 @@ def test_site_check_definition_is_the_hand_written_record() -> None:
             "sector_facts",
             {"topic": "unit_economics", "geography": "national"},
         ),
+        ("night", "night_lights", {}),
+        ("population", "population_age_sex", {"split": "none"}),
     ]
     assert again.caveat_keys == []
     assert again.still_to_test == ["foundation_read_sources"]

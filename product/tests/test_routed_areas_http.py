@@ -186,6 +186,38 @@ def test_native_routing_on_actual_tool_endpoints(tmp_path):
             )
             assert pop.status_code == 200 and pop.json()["status"] == "OK"
             assert [D(f["value"]) for f in pop.json()["facts"]] == [D(20), D(20)]
+            # The playbook must carry the very same native routing source and
+            # chosen ID through its own selected-area request and stream.
+            from types import SimpleNamespace
+
+            with (
+                patch(
+                    "eii_product.assistant.playbooks.engine.resolve",
+                    return_value=SimpleNamespace(status="NO_DATA", payload=None),
+                ),
+                patch(
+                    "eii_product.assistant.playbooks.engine.sector_facts",
+                    return_value={
+                        "status": "NO_DATA",
+                        "payload": {},
+                        "facts": [],
+                        "blocks": [],
+                    },
+                ),
+            ):
+                selected = client.post(
+                    "/api/playbooks/site_check",
+                    json={
+                        "activity": "INVENTED-activity",
+                        "pin": {"lat": lat, "lon": lon},
+                        "mode": mode,
+                        "cutoff": cutoff,
+                    },
+                )
+            assert selected.status_code == 202
+            stream = client.get(selected.json()["events_url"]).text
+            assert "event: done" in stream and "event: error" not in stream
+            assert json.dumps({"area_id": area}, separators=(",", ":")) in stream
     finally:
         ledger.close()
         temporary.cleanup()

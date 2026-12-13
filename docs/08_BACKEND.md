@@ -385,6 +385,32 @@ Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is 
 | Provider mode | When `EII_TRAFFIC_PROVIDER=tomtom`, `TOMTOM_API_KEY` is present and the presenter's offline control is not set, a `drive` area may be the traffic-aware drive-time area that the API process obtains from the pin, the cutoff (5, 10 or 15 minutes) and the closed values of the request through the traffic provider adapter (BE-129). It enters the product only here, is held in the session store (BE-109), bound to the session and seat like a drawn shape, and is marked with the provider and its retrieval time (BE-130). The provider choice is a server setting, never a request field, and "now" is not a key of the closed hour list (BE-67). The adapter is never called for a pin whose point has no base cell: the request is answered under [06](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-135, and no traffic-aware area is registered for it ([decision 0030](decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 10). Otherwise the drive area is the simulated one above. |
 | Parity case | The flagship pin with walk 5 and drive 10; a drive 10 area at two hours of one day key; a fixture polygon: identical unit lists and outlines on both engines. The provider mode has no parity case; it is tested on hand-made fixtures in the documented response format (BE-131). |
 
+#### site_check structured area projection
+
+S3-T26 projects the existing `POST /api/playbooks/site_check` body onto
+`make_area`, without adding a route. The body has `activity`, optional `lang`
+(`en` by default), and exactly one area alternative: a same-session `shape_id`,
+or `pin: {lat, lon}`. Only the pin alternative accepts the paired fields `mode`
+and `cutoff`; both absent selects walk with the existing default cutoff of five
+minutes. Explicit null fields, incomplete pairs, a shape combined with any pin,
+mode or cutoff field, and unknown fields are refused with `422 INVALID_ARGUMENT`
+before execution and write no ledger rows. Preset membership and coordinate
+validation reuse `make_area.validate_request`: distance, walk and free-flow drive
+only, with the cutoffs already specified above. This projection accepts no seat,
+release, routing, raw geometry, situation or provider field. A gazetteer choice
+continues through its existing typed tool path; this projection invents no pin
+from a named candidate.
+
+The route uses the same trusted area-context dependency as the mounted tools,
+including its release, routing and Public-point snapshot. Shapes are looked up
+by the session cookie and the dependency's seat. Under the lead's L-1160 ruling,
+until S9-T02 supplies the signed seat cookie, one opaque seat is bound to each
+admitted session. A second seat on that same session, injected only by overriding
+the trusted dependency in a test, cannot read its shapes. No request body field
+can choose a seat. A context whose release differs from the mounted store is
+refused before any tool executes; an invalid shape outcome rolls back the whole
+playbook transaction. S9-T02 must repeat that seat test using its signed cookie.
+
 `area_evidence`
 
 | Field | Contract |
@@ -748,6 +774,31 @@ The four cases of decision 0016 are guided stories with a one-click start: case 
 
 The two headline blocks of `site_check` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 11; [09](09_AI_ASSISTANT.md) AI-131) both use the requested headline area, which is one of the playbook's two evidence areas. That area is the area the user picked: a drawn shape, a radius, a walk time or a drive time; with nothing picked it is walk 5, the near area. A picked shape, radius or walk time is the near area, and a picked drive time is the wider area. `worker_pay` and `resident_pay` both use that one area's identifier, each snapped on its own partition under document 06, and the working block's main sectors and employer sizes are read from `register` on that same area. With an explicit drive selection both blocks, the `register` block included, use that drive area's identifier and never walk 5, and `area_evidence` runs once on that drive area. The near and wider areas stay the two evidence areas; no third area is made. Wider-area evidence, including coverage and traffic when that area is a drive area, stays clearly identified as the wider area. Presence by hour, the register and the public context use the requested headline area; outlets (`scan_places`, with neighbours), the people present by pay band and the site estimate use the near area. Staffing uses drive 30, the staffing-only cut-off pinned by the master design. A pairing of workers on the near area with residents on the wider area is refused (TST-250).
 
+S3-T26 implements only the selected-area propagation in the Public foundation
+bundle. A selected polygon, radius or walk replaces the near call; a selected
+drive replaces the wider call and is the headline. A pin's distinct other
+default remains context. `Bundle.area_roles` binds `headline`, `near` and `wider`
+to their actual identifiers; missing areas are null. No third area is built.
+For a shape-only request there is no clicked origin for a separate drive area:
+the wider step is `NO_DATA` with `context_pin_absent`, rather than inventing an
+origin or treating the selected polygon as a distinct wider context. Fly targets
+the headline's `area_id`; rings names the one or two returned areas. The exact
+outlines remain in the corresponding `make_area` step payloads.
+
+The closed definition also dispatches the existing `night_lights` and
+`population_age_sex` readers on the headline identifier through `run_card`, using
+the same context for decoding. Radiance uses the last published month key from
+`layer_night_lights_months`, as the existing layer reader does; population uses
+its existing `none` split. Their evidence cards add only `area_id` and the closed
+`area_role` (`near` or `wider`) to identify that binding. The facts keep their
+calculator metric keys, Public provenance and full existing chains. National
+sector context stays national and separately identified by its facts. This adds
+no protected block, simulated block, comparison, forecast or recommendation.
+Template narrative remains buffered by the unchanged accounting gate, and each
+tool outcome keeps its own identifier-only ledger row. Invalid arguments and
+execution failures retain atomic rollback and sanitized logs. No model or
+`/api/ask` call is part of this path.
+
 The template writer and the model path share the versioned catalogues under
 `product/assistant/catalogue/`: `claims.yaml`, `components.yaml`, `fragments.yaml` and
 `questions.yaml`. The template writer turns a bundle into the same structured brief as the model
@@ -786,7 +837,7 @@ window binding, not authentication. `EventSource` therefore needs no custom seat
 | `GET /api/seats` | none | the two company seat keys with labels, for the seat picker ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15) |
 | `GET /api/seat/whoami` | none | `{seat, organisation_label_en, organisation_label_ar, fictional: true}`: the Viewing-as value from the signed cookie |
 | `POST /api/ask` | `{question, lang}` plus optional `{pin, shape_id, mode, cutoff, situation, summer, hour_key, day_key, month_key, scenario_inputs, case_key}` | `202 {answer_id, events_url}` |
-| `POST /api/playbooks/{playbook}` | structured playbook inputs, for any playbook of section 7 | `202 {answer_id, events_url}`; never calls the model |
+| `POST /api/playbooks/{playbook}` | structured playbook inputs, for any playbook of section 7; `site_check` uses the closed shape-or-pin projection in section 6.2, **site_check structured area projection** | `202 {answer_id, events_url}`; never calls the model |
 | `GET /api/answers/{answer_id}/events` | `Last-Event-ID` header optional | event stream (section 8.2) |
 | `POST /api/tools/{tool}` | tool input model of any tool of section 6.2 | tool result envelope; used by the dial, the hour, day and month controls, pins, drawn areas and area cards with no model |
 | `POST /api/areas/shapes` | `{geometry}` exactly: one GeoJSON polygon from the user's drawing | `201 {shape_id}`, bound to the session and seat (BE-117); `422 INVALID_ARGUMENT` for an extra property or a polygon that is not simple, lies outside the mapped land area or exceeds the vertex or size limit. Not model-callable |
@@ -1218,8 +1269,9 @@ responses and is not verified against the live provider (PUB-109, OPS-73).
 Decision 0061's Public tools are mounted through `api/tools.py` and the exact
 section 6.1 result adapter. R2 reads a session without admitting one. A drawn
 shape is decoded only through that session's shape port; routing is the trusted
-application dependency. The playbook receives this dependency only when routing
-was explicitly supplied, preserving existing unconfigured playbook behaviour.
+application dependency. S3-T26 now passes this dependency to the playbook regardless of whether routing
+was configured, so a registered shape never loses its session context. Missing
+routing keeps the existing routing-unavailable refusal; no substitute is used.
 Public layer dispatch delegates to the fixed reads listed in document 03,
 **Fixed Public route reads (S3-T22)**. Existing financial-centre handling and
 its refusal bodies are preserved. The selected-use store in `land-use.ts` is

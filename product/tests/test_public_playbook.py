@@ -104,6 +104,8 @@ def test_playbook_registry_refuses_unknowns():
         "stage",
         "stage",
         "sector_facts",
+        "night_lights",
+        "population_age_sex",
     ]
     with pytest.raises(ValueError, match="NOT_FOUND"):
         load_playbook("invented", catalogue())
@@ -356,7 +358,7 @@ def loaded_playbook(tmp_path_factory):
     from eii_product.store.release_check import check_release, manifest_rows
 
     folder = tmp_path / "release"
-    identity = build_fixture(folder, playbook=True)
+    identity = build_fixture(folder, cards=True)
     checked = check_release(folder)
     from eii_product.store.loader import _parquet_rows
 
@@ -567,7 +569,12 @@ def test_loaded_http_route_and_ledger(loaded_playbook, monkeypatch, plant, capsy
                         "state",
                     }
                 if fields["event"] == "evidence":
-                    assert set(data) == {
+                    area_fields = (
+                        {"area_id", "area_role"}
+                        if data["kind"] in {"night_lights", "population_age_sex"}
+                        else set()
+                    )
+                    assert set(data) == area_fields | {
                         "card_id",
                         "kind",
                         "status",
@@ -804,7 +811,7 @@ def test_disconnect_finishes_and_replay_reruns_no_tools(loaded_playbook, monkeyp
             release.set()
         await asyncio.wait_for(answer.task, 2)
         assert answer.closed and answer.history[-1].kind == "done"
-        assert calls == ["resolve", "make_area", "make_area", "stage", "sector_facts"]
+        assert calls == ["resolve", "make_area", "make_area", "sector_facts"]
         before = list(calls)
         cursor = seen[-1].split(b"\r\n", 1)[0].removeprefix(b"id: ")
         replay = await http_request(

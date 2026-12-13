@@ -5,16 +5,15 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Callable, Coroutine
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Header, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 if TYPE_CHECKING:
     from eii_product.api.area_context import AreaContextFactory
@@ -22,9 +21,12 @@ if TYPE_CHECKING:
 from eii_product.api.answers import Answer, Gate, default_gate
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute
+from eii_product.assistant.playbooks.inputs import Inputs
+from eii_product.assistant.playbooks.inputs import Pin as Pin
 from eii_product.assistant.playbooks.registry import load_playbook
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.protocol import ReleaseStore
+from eii_product.tools.make_area import ArgumentError, MakeAreaContext
 
 
 def refusal(
@@ -82,28 +84,6 @@ class PlaybookRoute(APIRoute):
         return handle
 
 
-class Pin(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    lat: Annotated[float, Field(ge=-90, le=90)]
-    lon: Annotated[float, Field(ge=-180, le=180)]
-
-
-class Inputs(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    activity: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$", max_length=200)]
-    lang: Literal["en", "ar"] = "en"
-    pin: Pin | None = None
-    shape_id: str | None = None
-
-    @model_validator(mode="after")
-    def supported_area(self) -> Inputs:
-        if self.pin is None or self.shape_id is not None:
-            raise ValueError("INVALID_ARGUMENT")
-        if self.activity.isdigit() and len(self.activity) in {8, 11}:
-            raise ValueError("INVALID_ARGUMENT")
-        return self
-
-
 def build_router(
     store: ReleaseStore,
     ledger: LocalLedger | None,
@@ -118,8 +98,19 @@ def build_router(
     answers: dict[str, Answer] = {}
     router = APIRouter(route_class=PlaybookRoute)
 
+    async def context_dependency(request: Request) -> MakeAreaContext | None:
+        return None if area_contexts is None else area_contexts.dependency(request)
+
+    dependency = Depends(
+        context_dependency if area_contexts is None else area_contexts.dependency
+    )
+
     @router.post("/api/playbooks/{playbook}", status_code=202, response_model=None)
-    async def start(playbook: str, raw: dict[str, object]) -> dict[str, str] | Response:
+    async def start(
+        playbook: str,
+        raw: dict[str, object],
+        context: MakeAreaContext | None = dependency,
+    ) -> dict[str, str] | Response:
         try:
             definition = load_playbook(playbook, catalogue)
         except ValueError:
@@ -138,10 +129,10 @@ def build_router(
                     catalogue,
                     ledger,
                     answer_id,
-                    area_context=None
-                    if area_contexts is None
-                    else area_contexts.for_playbook(definition.name),
+                    area_context=context,
                 )
+        except ArgumentError:
+            return refusal(422, "INVALID_ARGUMENT")
         except Exception:
             return refusal(
                 500, "PLAYBOOK_FAILED", answer_id=answer_id, release_id=store.release_id

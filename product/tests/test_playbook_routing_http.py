@@ -42,4 +42,4 @@ def test_playbook_route_forwards_routing(service):
     for key in ("near", "wider"):
         assert steps[key]["status"] == "OK"
         assert steps[key]["payload"]["area_id"].startswith("ma1/")
-    assert calls == [("walk", 5), ("drive", 10)]
+    assert calls == [("walk", 5), ("drive", 10), ("walk", 5), ("walk", 5)]

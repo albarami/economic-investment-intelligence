@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack
 from copy import deepcopy
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
 
@@ -18,15 +19,19 @@ from fastapi import FastAPI
 from public_release_fixture import build_fixture
 from starlette.types import Message, Scope
 
+from eii_core.shapes import canonical_ring
 from eii_product.api.app import create_app
+from eii_product.api.area_context import AreaContextFactory, RoutingSource
+from eii_product.api.session_store import SessionShapes
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute, require_identical
-from eii_product.assistant.playbooks.registry import load_playbook
+from eii_product.assistant.playbooks.registry import Definition, load_playbook
 from eii_product.assistant.templates.writer import compose
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.loader import perform
+from eii_product.store.parity import TracingStore
 from eii_product.store.postgres import PostgresStore
 from eii_product.store.protocol import (
     EngineName,
@@ -37,7 +42,7 @@ from eii_product.store.protocol import (
 )
 from eii_product.store.registry import PACKAGED, QueryName
 from eii_product.tools.make_area import QUERY_NAMES as AREA_QUERIES
-from eii_product.tools.make_area import MakeAreaContext
+from eii_product.tools.make_area import MakeAreaContext, make_area
 from eii_product.tools.resolve import QUERY_NAMES as RESOLVE_QUERIES
 
 # The resolver, selected-key make_area, and the latter's exact Public snapshot.
@@ -208,6 +213,145 @@ def resolve_route_cases(
                 {k: v for k, v in made.items() if k not in {"call_id", "engine"}}
             )
     return results, tuple(traced.calls)
+
+
+SELECTED_CASES = ("polygon", "distance", "walk", "drive", "default")
+SELECTED_QUERIES = (
+    "make_area_municipalities",
+    "make_area_grid_cells",
+    "layer_night_lights_months",
+    "night_lights_cells",
+    "population_age_sex_rows",
+    "population_age_sex_bands",
+    "sector_facts_lineage",
+    "sector_facts_sources",
+)
+
+
+def require_selected_queries(traces: Mapping[str, Sequence[str]]) -> None:
+    if set(traces) != {"postgres", "embedded"} or any(
+        not set(SELECTED_QUERIES) <= set(names) for names in traces.values()
+    ):
+        raise ValueError("selected_query_missing")
+
+
+def require_selected_cases(executed: set[tuple[str, str]]) -> None:
+    """Selected case coverage is independent of query coverage."""
+    required = {
+        (engine, case) for engine in ("postgres", "embedded") for case in SELECTED_CASES
+    }
+    if executed != required:
+        raise ValueError("selected_case_missing")
+
+
+def require_live_selected_record(record: object) -> None:
+    """A control result is not a lead-run live evidence record.
+
+    The lead assembles this record from both command runs on the exact joined
+    commit. Unit evidence and this worker's return cannot close that gate.
+    """
+    if (
+        not isinstance(record, dict)
+        or record.get("kind") != "live"
+        or record.get("normal_exit") != 0
+        or record.get("diverge_exit") != 3
+        or not isinstance(record.get("commit"), str)
+        or len(record["commit"]) != 40
+        or not isinstance(record.get("release_id"), str)
+        or len(record["release_id"]) != 64
+        or not isinstance(record.get("queries"), dict)
+        or record.get("cases")
+        != {engine: list(SELECTED_CASES) for engine in ("postgres", "embedded")}
+    ):
+        raise ValueError("live_selected_evidence_pending")
+    require_selected_queries(record["queries"])
+
+
+def selected_route(
+    mode: str, minutes: int, lat: Decimal, lon: Decimal
+) -> tuple[tuple[object, object], ...]:
+    """Invented routing fixture only; never a provider or a live-data source."""
+    d = Decimal(minutes) / Decimal(1000)
+    return (
+        (lat - d, lon - d),
+        (lat - d, lon + d),
+        (lat + d, lon + d),
+        (lat + d, lon - d),
+        (lat - d, lon - d),
+    )
+
+
+def selected_runs(
+    store: ReleaseStore,
+    definition: Definition,
+    catalogue: Catalogue,
+    ledger: LocalLedger,
+) -> dict[tuple[str, str, str], tuple[dict[str, Any], dict[str, Any]]]:
+    """Execute every selection, language and repeat on this actual store."""
+    shapes = SessionShapes()
+    shape = shapes.add(
+        canonical_ring(
+            (
+                (Decimal(".99"), Decimal(".99")),
+                (Decimal(".99"), Decimal("1.01")),
+                (Decimal("1.01"), Decimal("1.01")),
+                (Decimal("1.01"), Decimal(".99")),
+                (Decimal(".99"), Decimal(".99")),
+            )
+        )
+    )
+    context = AreaContextFactory(
+        store.release_id, RoutingSource.from_call(selected_route)
+    ).for_session(shapes)
+    results = {}
+    for case in SELECTED_CASES:
+        selected: dict[str, Any] = (
+            {"shape_id": shape}
+            if case == "polygon"
+            else {
+                "pin": {"lat": 1, "lon": 1},
+                **(
+                    {}
+                    if case == "default"
+                    else {"mode": case, "cutoff": 500 if case == "distance" else 15}
+                ),
+            }
+        )
+        request = (
+            {"shape_id": shape}
+            if case == "polygon"
+            else {
+                "latitude": 1,
+                "longitude": 1,
+                "mode": selected.get("mode", "walk"),
+                "cutoff": selected.get("cutoff", 5),
+            }
+        )
+        expected = make_area(store, request, context)
+        if expected.status != "OK" or expected.payload is None:
+            raise ValueError("selected_fixture_invalid")
+        for lang in ("en", "ar"):
+            for repeat in ("a", "b"):
+                bundle = execute(
+                    store,
+                    definition,
+                    {"activity": "INVENTED-activity", "lang": lang, **selected},
+                    catalogue,
+                    ledger,
+                    "INVENTED-" + store.engine + "-" + case + "-" + lang + "-" + repeat,
+                    area_context=context,
+                )
+                headline = next(
+                    step
+                    for step in bundle.steps
+                    if step["key"] == ("wider" if case == "drive" else "near")
+                )
+                require_identical(headline["payload"], dict(expected.payload))
+                results[(case, lang, repeat)] = (
+                    bundle.wire(),
+                    compose(bundle, definition, catalogue).wire(),
+                )
+    return results
 
 
 def judge(
@@ -408,33 +552,12 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
                 if not isinstance(catalogue, Catalogue):
                     raise ValueError("catalogue_invalid")
                 definition = load_playbook("site_check", catalogue)
-                inputs = {
-                    "activity": "INVENTED-activity",
-                    "pin": {"lat": 25, "lon": 51},
-                    "lang": "en",
-                }
-                results = []
                 route_results = []
                 route_traces: dict[str, tuple[str, ...]] = {}
                 for store in (postgres, embedded):
                     route_result, route_trace = resolve_route_cases(store, ledger)
                     route_results.append(route_result)
                     route_traces[store.engine] = route_trace
-                    for suffix in ("a", "b"):
-                        bundle = execute(
-                            store,
-                            definition,
-                            inputs,
-                            catalogue,
-                            ledger,
-                            "INVENTED-" + store.engine + suffix,
-                        )
-                        results.append(
-                            (
-                                bundle.wire(),
-                                compose(bundle, definition, catalogue).wire(),
-                            )
-                        )
                 require_resolve_coverage(route_traces)
                 require_identical(route_results[0], route_results[1])
                 print(
@@ -450,15 +573,41 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
                         sort_keys=True,
                     )
                 )
-                baseline, brief = results[0]
-                for bundle_wire, rendered in results[1:]:
+                traces: dict[str, list[str]] = {"postgres": [], "embedded": []}
+                runs = []
+                executed: set[tuple[str, str]] = set()
+                for store in (postgres, embedded):
+                    results = selected_runs(
+                        TracingStore(store, traces[store.engine]),
+                        definition,
+                        catalogue,
+                        ledger,
+                    )
+                    executed.update(
+                        (store.engine, case) for case, _lang, _repeat in results
+                    )
+                    runs.append(results)
+                require_selected_cases(executed)
+                require_selected_queries(traces)
+                for key, (bundle_wire, rendered) in runs[0].items():
+                    right, right_brief = runs[1][key]
+                    require_identical(bundle_wire, right)
+                    require_identical(rendered, right_brief)
+                    case, lang, _repeat = key
+                    baseline, brief = runs[0][(case, lang, "a")]
                     require_identical(baseline, bundle_wire)
                     require_identical(brief, rendered)
+                baseline, brief = next(iter(runs[0].values()))
+                right, right_brief = next(iter(runs[1].values()))
                 public_routes_proof(postgres, embedded, folder, ledger, diverge=diverge)
-                changed = deepcopy(results[-1][0])
+                changed = deepcopy(right)
                 if diverge:
                     changed["steps"].reverse()
-                return judge(baseline, changed, brief, results[-1][1], diverge)
+                print("selected-cases: " + ",".join(SELECTED_CASES))
+                print("selected-release: " + identity)
+                for engine, names in traces.items():
+                    print(engine + " executed-queries: " + ",".join(sorted(set(names))))
+                return judge(baseline, changed, brief, right_brief, diverge)
         finally:
             try:
                 if created:

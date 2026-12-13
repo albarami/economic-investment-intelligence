@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from fastapi import Request
+from fastapi import Depends, Request
 
 from eii_product.api.session_store import SessionShapes
 from eii_product.assistant.playbooks.engine import UnregisteredShapes
@@ -84,6 +84,18 @@ def _unconfigured(
     raise RoutingTilesUnavailable(ROUTING_TILES_UNAVAILABLE)
 
 
+def trusted_seat(request: Request) -> str | None:
+    """Pre-S9-T02 seat binding: one opaque seat per admitted session.
+
+    Only this dependency changes when the signed seat cookie lands; no body or
+    header supplies a seat. Tests override it to prove same-session isolation.
+    """
+    return request.cookies.get("eii_session")
+
+
+_SEAT = Depends(trusted_seat)
+
+
 class AreaContextFactory:
     def __init__(
         self,
@@ -117,7 +129,13 @@ class AreaContextFactory:
     def for_playbook(self, name: str) -> MakeAreaContext:
         return self._build(UnregisteredShapes(), name)
 
-    def dependency(self, request: Request) -> MakeAreaContext:
-        return self.for_session(
-            request.app.state.sessions.shapes(request.cookies.get("eii_session"))
+    def dependency(self, request: Request, seat: str | None = _SEAT) -> MakeAreaContext:
+        verified = trusted_seat(request) if seat is _SEAT else seat
+        shapes = (
+            SessionShapes()
+            if verified is None
+            else request.app.state.sessions.shapes(
+                request.cookies.get("eii_session"), verified
+            )
         )
+        return self.for_session(shapes)

@@ -138,3 +138,66 @@ def test_every_omitted_actual_query_trace_refuses(removed: str) -> None:
             identities={"postgres": "ab" * 32, "embedded": "ab" * 32},
             query_names=names,
         )
+
+
+@pytest.mark.parametrize("omitted", ["polygon", "distance", "walk", "drive", "default"])
+def test_selected_case_coverage_is_independent_of_queries(omitted: str) -> None:
+    import live_public_playbook as live
+
+    executed = {
+        (engine, case)
+        for engine in ("postgres", "embedded")
+        for case in live.SELECTED_CASES
+    }
+    live.require_selected_cases(executed)
+    executed.remove(("postgres", omitted))
+    with pytest.raises(ValueError, match="selected_case_missing"):
+        live.require_selected_cases(executed)
+
+
+def test_absent_live_record_cannot_close_selected_gate() -> None:
+    import live_public_playbook as live
+
+    with pytest.raises(ValueError, match="live_selected_evidence_pending"):
+        live.require_live_selected_record(None)
+    with pytest.raises(ValueError, match="live_selected_evidence_pending"):
+        live.require_live_selected_record({"kind": "control", "exit": 0})
+
+
+def test_live_selected_record_requires_both_commands_and_scoped_queries() -> None:
+    import live_public_playbook as live
+
+    record = {
+        "kind": "live",
+        "normal_exit": 0,
+        "diverge_exit": 3,
+        "commit": "ab" * 20,
+        "release_id": "cd" * 32,
+        "cases": {
+            engine: list(live.SELECTED_CASES) for engine in ("postgres", "embedded")
+        },
+        "queries": {
+            engine: list(live.SELECTED_QUERIES) for engine in ("postgres", "embedded")
+        },
+    }
+    live.require_live_selected_record(record)
+    for field in (
+        "kind",
+        "normal_exit",
+        "diverge_exit",
+        "commit",
+        "release_id",
+        "cases",
+        "queries",
+    ):
+        changed = {key: value for key, value in record.items() if key != field}
+        with pytest.raises(ValueError, match="live_selected_evidence_pending"):
+            live.require_live_selected_record(changed)
+    for omitted in live.SELECTED_QUERIES:
+        traces = {
+            engine: list(live.SELECTED_QUERIES) for engine in ("postgres", "embedded")
+        }
+        live.require_selected_queries(traces)
+        traces["postgres"].remove(omitted)
+        with pytest.raises(ValueError, match="selected_query_missing"):
+            live.require_selected_queries(traces)

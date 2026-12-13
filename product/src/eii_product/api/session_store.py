@@ -17,7 +17,8 @@ class ShapeLimit(ValueError):
 
 
 class SessionShapes:
-    def __init__(self) -> None:
+    def __init__(self, seat: str | None = None) -> None:
+        self.seat = seat
         self._rings: dict[str, Ring] = {}
         self._lock = threading.Lock()
 
@@ -66,11 +67,13 @@ class SessionStore:
         with self._lock:
             return len(self._sessions)
 
-    def shapes(self, value: str | None) -> SessionShapes:
+    def shapes(self, value: str | None, seat: str | None = None) -> SessionShapes:
         """Read only; an unknown cookie never allocates or admits."""
         with self._lock:
             found = self._sessions.get(value) if value is not None else None
-            return found if found is not None else SessionShapes()
+            if found is None or found.seat != (seat if seat is not None else value):
+                return SessionShapes()
+            return found
 
     def admit(self, value: str | None) -> SessionKey | CapReached:
         with self._lock:
@@ -81,6 +84,6 @@ class SessionStore:
             key = secrets.token_urlsafe(32)
             while key in self._sessions or key == value:
                 key = secrets.token_urlsafe(32)
-            shapes = SessionShapes()
+            shapes = SessionShapes(key)
             self._sessions[key] = shapes
             return SessionKey(key, shapes, True)

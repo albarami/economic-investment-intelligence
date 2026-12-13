@@ -155,7 +155,7 @@ def create_app(
                 ledger,
                 catalogue,
                 gate=gate,
-                area_contexts=app.state.area_contexts if routing is not None else None,
+                area_contexts=app.state.area_contexts,
             )
         )
         if app.state.area_contexts is not None and ledger is not None:
