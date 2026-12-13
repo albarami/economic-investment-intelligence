@@ -104,6 +104,20 @@ class HeldRecord:
 _PARTIAL_CREATE_ATTEMPTS = 8
 
 
+def _encode_at(text: str, before: int) -> bytes:
+    """FRAMEMEM R5: report an encode error at its whole-record position."""
+    try:
+        return text.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise UnicodeEncodeError(
+            error.encoding,
+            error.object,
+            error.start + before,
+            error.end + before,
+            error.reason,
+        ) from None
+
+
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
     path = local(cache, name)
     digest = sha256()
@@ -129,19 +143,26 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
             if collision is None:
                 raise FileExistsError(path)
             raise collision
-        with os.fdopen(descriptor, "wb") as stream:
+        try:
+            stream = os.fdopen(descriptor, "wb")
+        except BaseException:
+            os.close(descriptor)
+            raise
+        with stream:
             pending: list[str] = []
             characters = 0
+            written = 0
             for chunk in record_encoder().iterencode(value):
                 pending.append(chunk)
                 characters += len(chunk)
                 if characters >= 16384:
-                    body = "".join(pending).encode("utf-8")
+                    body = _encode_at("".join(pending), written)
                     stream.write(body)
                     digest.update(body)
                     pending.clear()
+                    written += characters
                     characters = 0
-            body = "".join(pending).encode("utf-8")
+            body = _encode_at("".join(pending), written)
             stream.write(body)
             digest.update(body)
             stream.write(b"\n")

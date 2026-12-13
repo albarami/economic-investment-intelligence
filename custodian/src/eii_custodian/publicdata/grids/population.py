@@ -145,6 +145,9 @@ class _RowSequence(Sequence[dict[str, Any]]):
         )
 
 
+_SEX_LABELS = {"f": "female", "m": "male"}
+
+
 class PopulationRows(_RowSequence):
     """Read-only columns; each access returns a fresh, ordinary base-shaped row."""
 
@@ -157,6 +160,10 @@ class PopulationRows(_RowSequence):
         coordinates: tuple[dict[int, Decimal], dict[int, Decimal], bool],
         spec: PopulationSpec,
     ) -> None:
+        # FRAMEMEM R3: the backstop behind read_population's category guard
+        # refuses when the rows are made, as the base did when the file was read.
+        if spec.sex_code not in _SEX_LABELS:
+            raise GridError("worldpop_qat_agesex: total or undeclared category")
         for column in (indices, coefficients, signs):
             column.flags.writeable = False
         self._indices = indices
@@ -204,7 +211,7 @@ class PopulationRows(_RowSequence):
             "lon": lon[offset if rotated else col],
             "lat": lat[offset if rotated else row],
             "age_band": spec.age_code,
-            "sex": {"f": "female", "m": "male"}[spec.sex_code],
+            "sex": _SEX_LABELS[spec.sex_code],
             "people": people,
             "period": spec.year,
             "source_id": "worldpop_qat_agesex",

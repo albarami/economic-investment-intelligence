@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from .assembly import AssemblyError
 from .assembly_io import bound_files, local, read_object, record_encoder, write_record
+from .assembly_log import _BUILD_LINES
 from .assembly_sources import (
     CITATIONS,
     DECISION_0019,
@@ -1076,7 +1077,7 @@ def _family_figure(
     columns = matches[0][1]
     field = row.get("field_name")
     if not isinstance(field, str) or field not in columns:
-        raise AssemblyError("assembly_draw_field_unknown")
+        raise _field_unknown(table, field)
     kind = columns[field]
     try:
         value = json.loads(row.get("field_value", ""), parse_float=Decimal)
@@ -1088,6 +1089,34 @@ def _family_figure(
         return None
     # No unit is supplied for a number cell; preserve its exact published token.
     return row["field_value"], "count" if kind == "integer" else "number"
+
+
+_SAFE_NAME = re.compile(r"[a-z][a-z0-9_]{0,62}")
+_LONG_DIGITS = re.compile(r"[0-9]{8}")
+
+
+def _shown_name(name: object, fallback: str) -> str:
+    """A code-shaped name, or a fixed word; never a value or free text."""
+    if (
+        isinstance(name, str)
+        and _SAFE_NAME.fullmatch(name) is not None
+        and _LONG_DIGITS.search(name) is None
+    ):
+        return name
+    return fallback
+
+
+def _field_unknown(table: str, field: object) -> AssemblyError:
+    """DRAWCLS: the bound build log names the table and field; the reason stays
+    the closed word ``assembly_draw_field_unknown``."""
+    lines = _BUILD_LINES.get()
+    if lines is not None:
+        shown = (
+            _shown_name(table, "table_unnamed"),
+            _shown_name(field, "field_unnamed"),
+        )
+        lines.append("DRAW_FIELD_UNKNOWN " + " ".join(shown))
+    return AssemblyError("assembly_draw_field_unknown")
 
 
 def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
@@ -1170,7 +1199,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     if isinstance(value, (int, float, Decimal)) or (
                         isinstance(value, str) and NUMERIC_TEXT.fullmatch(value.strip())
                     ):
-                        raise AssemblyError("assembly_draw_field_unknown")
+                        raise _field_unknown(table, field)
                     continue
                 try:
                     if not Decimal(str(value)).is_finite():

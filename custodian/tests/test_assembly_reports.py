@@ -113,6 +113,25 @@ def test_numeric_fields_outside_closed_schema_are_not_silently_omitted(
         draw_tables(state)["pub_invented"]()
 
 
+def test_unknown_numeric_field_names_table_and_field(tmp_path: Path) -> None:
+    """DRAWCLS: the closed reason is unchanged; the bound log names the field."""
+    from eii_custodian.publicdata.assembly_log import build_lines
+
+    state = build(tmp_path)
+    state.tables["pub_invented"][0]["novel_measure"] = 12
+    state.record(
+        "gis_property_singles",
+        {"tables": state.tables, "source_tables": state.source_tables},
+    )
+    lines: list[str] = []
+    with (
+        build_lines(lines),
+        pytest.raises(AssemblyError, match=r"^assembly_draw_field_unknown$"),
+    ):
+        draw_tables(state)["pub_invented"]()
+    assert lines == ["DRAW_FIELD_UNKNOWN pub_invented novel_measure"]
+
+
 def test_pending_gate_evidence_cannot_return_success(tmp_path: Path) -> None:
     from eii_custodian.publicdata.assembly_reports import require_complete
 

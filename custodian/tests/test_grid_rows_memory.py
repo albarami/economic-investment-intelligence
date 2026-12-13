@@ -430,3 +430,103 @@ def test_mixed_frame_handoff(tmp_path, monkeypatch):
                 "custodian.tests.test_grids_build_mutation.build_grids", builder
             )
             test_grids_of_one_year_must_agree_by_name(folder)
+
+
+def test_writer_closes_descriptor_when_fdopen_fails(tmp_path, monkeypatch):
+    opened = []
+    closed = []
+    real_open = os.open
+    real_close = os.close
+
+    def recording_open(*args, **kwargs):
+        descriptor = real_open(*args, **kwargs)
+        path = args[0] if args else kwargs.get("path")
+        if str(path).endswith(".partial"):
+            opened.append(descriptor)
+        return descriptor
+
+    def recording_close(descriptor):
+        closed.append(descriptor)
+        return real_close(descriptor)
+
+    def failing_fdopen(*_args, **_kwargs):
+        raise OSError("SYN fdopen")
+
+    monkeypatch.setattr(os, "open", recording_open)
+    monkeypatch.setattr(os, "close", recording_close)
+    monkeypatch.setattr(os, "fdopen", failing_fdopen)
+    try:
+        with pytest.raises(OSError, match="SYN fdopen"):
+            write_record(tmp_path, "record.json", {"tables": {"SYN": []}})
+        assert len(opened) == 1
+        created = opened[0]
+        assert closed == [created]
+        partials = [
+            path.name for path in tmp_path.iterdir() if path.name.endswith(".partial")
+        ]
+        assert partials == []
+        assert not (tmp_path / "record.json").exists()
+    finally:
+        for descriptor in opened:
+            if descriptor not in closed:
+                real_close(descriptor)
+
+
+@pytest.mark.parametrize("prior", [0o640, 0o604])
+@pytest.mark.parametrize("mask", [0o022, 0o077])
+def test_writer_prior_mode_matrix(tmp_path, prior, mask):
+    base = tmp_path / "base.json"
+    candidate = tmp_path / "candidate.json"
+    base.write_bytes(b"prior")
+    candidate.write_bytes(b"prior")
+    base.chmod(prior)
+    candidate.chmod(prior)
+    base_io = _base_io(tmp_path)
+    previous = os.umask(mask)
+    try:
+        base_io.write_record(tmp_path, "base.json", {"tables": {"SYN": []}})
+        write_record(tmp_path, "candidate.json", {"tables": {"SYN": []}})
+    finally:
+        os.umask(previous)
+    base_mode = (tmp_path / "base.json").stat().st_mode & 0o777
+    candidate_mode = (tmp_path / "candidate.json").stat().st_mode & 0o777
+    assert base_mode == prior, f"{oct(base_mode)} against {oct(prior)}"
+    assert candidate_mode == prior, f"{oct(candidate_mode)} against {oct(prior)}"
+    assert candidate_mode == base_mode
+
+
+def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
+    import eii_custodian.publicdata.assembly_io as module
+
+    counter = {"reads": 0}
+
+    def fixed_token(_nbytes):
+        counter["reads"] += 1
+        return "0" * 16
+
+    monkeypatch.setattr(module.secrets, "token_hex", fixed_token)
+    partial = tmp_path / ".record.json.0000000000000000.partial"
+    partial.write_bytes(b"SYN")
+    with pytest.raises(FileExistsError):
+        write_record(tmp_path, "record.json", {"tables": {"SYN": []}})
+    assert counter["reads"] == 8
+    assert partial.read_bytes() == b"SYN"
+    assert not (tmp_path / "record.json").exists()
+
+
+@pytest.mark.parametrize("prefix", [0, 5, 16384, 40000])
+def test_writer_encode_error_position_is_whole_body(tmp_path, prefix):
+    """FRAMEMEM R5: an unpaired surrogate reports its position in the whole
+    record, as one whole-body encode does, not its position in one chunk."""
+    value = {"tables": {"SYN": ["x" * prefix, "SYN\ud800"]}}
+    with pytest.raises(UnicodeEncodeError) as whole:
+        (record_encoder().encode(value) + "\n").encode("utf-8")
+    with pytest.raises(UnicodeEncodeError) as chunked:
+        write_record(tmp_path, "record.json", value)
+    assert (chunked.value.start, chunked.value.end, chunked.value.reason) == (
+        whole.value.start,
+        whole.value.end,
+        whole.value.reason,
+    )
+    assert not (tmp_path / "record.json").exists()
+    assert [path.name for path in tmp_path.iterdir()] == []

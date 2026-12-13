@@ -607,3 +607,24 @@ def test_worldpop_selected_older_snapshot(tmp_path):
     snapshots[0].path.write_bytes(b"SYN-tampered")
     with pytest.raises(GridError, match="snapshot_hash_mismatch"):
         cached_bytes(tmp_path, row)
+
+
+@pytest.mark.parametrize("sex_code", ["t", "", "F", "female"])
+def test_population_rows_backstop_refuses_at_construction(sex_code):
+    """FRAMEMEM R3: the row class refuses an undeclared sex code by itself,
+    when the rows are made, not later when a row is read."""
+    import numpy as np
+
+    from eii_custodian.publicdata.grids.population import PopulationRows
+
+    with pytest.raises(
+        GridError, match=r"^worldpop_qat_agesex: total or undeclared category$"
+    ):
+        PopulationRows(
+            np.zeros(1, dtype="uint64"),
+            np.zeros((1, 3), dtype="uint64"),
+            np.zeros(1, dtype="uint8"),
+            1,
+            ({0: Decimal("0.5")}, {0: Decimal("0.5")}, False),
+            replace(spec(), sex_code=sex_code),
+        )
