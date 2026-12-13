@@ -67,6 +67,7 @@ def write_pin_pair(
     if not pin_inputs_bound(generation_config, pin_rows):
         raise AssemblyError(PIN_INPUTS_MISSING)
     artifact = produce_pin_artifact(generation_config, pin_rows)
+    outputs: dict[str, str] = {}
     try:
         outputs = write_record(cache, PIN_ARTIFACT_NAME, artifact)
         outputs.update(write_record(cache, PIN_CONFIG_NAME, generation_config))
@@ -74,8 +75,9 @@ def write_pin_pair(
         pass
     else:
         return outputs
-    # FRAMEMEM R5: refuse outside the handler, after releasing the inputs, so
-    # neither a chained error nor this frame keeps record content.
+    # FRAMEMEM R5: refuse outside the handler, after releasing the inputs and
+    # the first write's name and digest, so neither a chained error nor this
+    # frame keeps record content or an output (S3L2-PKASMIO.rv4).
     _drop_half_pair(cache)
-    del cache, generation_config, pin_rows, artifact
+    del cache, generation_config, pin_rows, artifact, outputs
     raise AssemblyError("pin_output_pair_unwritten")

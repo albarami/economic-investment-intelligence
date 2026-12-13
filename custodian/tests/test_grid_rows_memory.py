@@ -496,7 +496,8 @@ def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
 
 def assert_no_record_locals(error, marker):
     """FRAMEMEM R5: no product frame of the propagated traceback keeps a text,
-    byte or marker-bearing local; the test's own frames are skipped."""
+    byte, path or marker-bearing local, also inside a filled container; the
+    test's own frames are skipped."""
     tests = (
         "/custodian/tests/test_grid_rows_memory.py",
         "/custodian/tests/test_method_pin_writer.py",
@@ -509,10 +510,37 @@ def assert_no_record_locals(error, marker):
             seen += 1
             for name, local_value in frame.f_locals.items():
                 where = (frame.f_code.co_name, name)
-                assert not isinstance(local_value, (str, bytes, bytearray)), where
+                assert not list(_texts(local_value)), where
                 assert marker not in repr(local_value), where
         trace = trace.tb_next
     assert seen >= 1
+
+
+def _texts(item):
+    """Every text, byte or path value, also inside a filled container."""
+    if isinstance(item, (str, bytes, bytearray, os.PathLike)):
+        yield item
+    elif isinstance(item, dict):
+        for key, inner in item.items():
+            yield from _texts(key)
+            yield from _texts(inner)
+    elif isinstance(item, (list, tuple, set, frozenset)):
+        for inner in item:
+            yield from _texts(inner)
+
+
+def test_writer_output_mismatch_keeps_no_buffer_in_the_traceback(tmp_path, monkeypatch):
+    """S3L2-PKASMIO.rv4 sweep: the reread refusal is raised after the writer's
+    buffers, record, name and folder are released."""
+    import eii_custodian.publicdata.assembly_io as module
+
+    monkeypatch.setattr(module, "file_hash", lambda _path: "0" * 64)
+    with pytest.raises(AssemblyError, match=r"^assembly_output_invalid$") as caught:
+        write_record(tmp_path, "record.json", {"tables": {"SYN": ["SYN-MARK"]}})
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert_no_record_locals(caught.value, "SYN-MARK")
+    assert [path.name for path in tmp_path.iterdir()] == []
 
 
 @pytest.mark.parametrize(

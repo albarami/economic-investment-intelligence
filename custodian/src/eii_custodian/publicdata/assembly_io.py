@@ -140,12 +140,19 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
     if isinstance(outcome, dict):
         return outcome
     del cache, name, value
+    if outcome is None:
+        # S3L2-PKASMIO.rv4 sweep: the reread refusal is raised here too, after
+        # the writer's buffers and this frame's inputs are released.
+        raise AssemblyError("assembly_output_invalid")
     raise RecordEncodeError(*outcome)
 
 
 def _write_record(
     cache: Path, name: str, value: object
-) -> dict[str, str] | tuple[int, int]:
+) -> dict[str, str] | tuple[int, int] | None:
+    """Write the temporary and replace the destination; return the digest
+    mapping, an unencodable character's positions, or None on a reread
+    mismatch. Every return removes the temporary."""
     path = local(cache, name)
     digest = sha256()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -202,7 +209,7 @@ def _write_record(
             os.fsync(stream.fileno())
         reread = file_hash(temporary)
         if reread != digest.hexdigest():
-            raise AssemblyError("assembly_output_invalid")
+            return None
         try:
             os.chmod(temporary, stat.S_IMODE(os.stat(path).st_mode))
         except FileNotFoundError:
