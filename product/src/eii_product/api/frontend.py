@@ -9,6 +9,9 @@ from starlette.responses import FileResponse, Response
 from eii_product.api.playbooks import refusal
 
 ASSET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.(js|css|woff2|svg|png|json)\Z")
+FONT_STACKS = ("Noto Sans Medium",)
+FONT_SPAN = re.compile(r"(0|[1-9][0-9]*)-(0|[1-9][0-9]*)\.pbf\Z")
+FONT_TYPE = "application/x-protobuf"
 ASSET_TYPES = {
     ".js": "text/javascript",
     ".css": "text/css",
@@ -28,7 +31,23 @@ def _inside(base: Path, name: str) -> Path | None:
         return None
 
 
-def build_router(web_dir: Path | None) -> APIRouter:
+def _font_path(font_dir: Path, stack: str, span: str) -> Path | None:
+    if stack not in FONT_STACKS:
+        return None
+    match = FONT_SPAN.fullmatch(span)
+    if match is None:
+        return None
+    start, end = int(match[1]), int(match[2])
+    if start % 256 or end != start + 255 or start > 0xFF00:
+        return None
+    expected = font_dir.resolve() / stack
+    base = (font_dir / stack).resolve()
+    if base != expected:
+        return None
+    return _inside(base, span)
+
+
+def build_router(web_dir: Path | None, font_dir: Path | None = None) -> APIRouter:
     router = APIRouter()
 
     @router.get("/", response_model=None)
@@ -50,6 +69,20 @@ def build_router(web_dir: Path | None) -> APIRouter:
         return FileResponse(
             path,
             media_type=ASSET_TYPES[Path(name).suffix],
+            headers={"X-Content-Type-Options": "nosniff"},
+        )
+
+    @router.get("/fonts/{stack}/{span}", response_model=None)
+    async def glyph(stack: str, span: str) -> Response:
+        try:
+            path = None if font_dir is None else _font_path(font_dir, stack, span)
+        except (OSError, ValueError, RuntimeError):
+            return refusal(404, "NOT_FOUND")
+        if path is None:
+            return refusal(404, "NOT_FOUND")
+        return FileResponse(
+            path,
+            media_type=FONT_TYPE,
             headers={"X-Content-Type-Options": "nosniff"},
         )
 

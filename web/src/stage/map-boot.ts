@@ -13,7 +13,7 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url';
-import { Protocol } from 'pmtiles';
+import { PMTiles, Protocol } from 'pmtiles';
 import type { AreaOutline } from '../api/areas';
 import { circleBoundary } from './layers/area-filter';
 import type { MapMode, ModeFailureReason, SpendMeter } from './map-modes';
@@ -121,13 +121,60 @@ export const MAP_OPTIONS = {
   maplibreLogo: false,
 } as const;
 
+const protocol = new Protocol();
+
+/** DES-60 interim Country extent: archive degrees, padding in Stage CSS pixels. */
+async function frameCountry(
+  map: Map,
+  container: HTMLElement,
+  style: StyleSpecification,
+): Promise<void> {
+  const source = style.sources.protomaps;
+  if (source?.type !== 'vector' || !source.url?.startsWith('pmtiles://'))
+    return;
+  try {
+    const url = source.url.slice('pmtiles://'.length);
+    const archive = protocol.get(url) ?? new PMTiles(url);
+    protocol.add(archive);
+    const { minLon, minLat, maxLon, maxLat } = await archive.getHeader();
+    if (
+      ![minLon, minLat, maxLon, maxLat].every(Number.isFinite) ||
+      minLon >= maxLon ||
+      minLat >= maxLat
+    )
+      throw new Error('operation_failed');
+    // Dimensionless fraction times CSS pixels, independently on each axis.
+    const horizontal = container.clientWidth * 0.08;
+    const vertical = container.clientHeight * 0.08;
+    map.fitBounds(
+      [
+        [minLon, minLat],
+        [maxLon, maxLat],
+      ],
+      {
+        padding: {
+          left: horizontal,
+          right: horizontal,
+          top: vertical,
+          bottom: vertical,
+        },
+        pitch: 0,
+        bearing: 0,
+        duration: 0,
+      },
+    );
+  } catch {
+    // Closed registry: api/reason-codes.generated.json; never log upstream text.
+    console.warn('operation_failed');
+  }
+}
+
 export async function startMap(
   container: HTMLElement,
   style: StyleSpecification,
 ): Promise<MapHandle> {
   if (!bootReady) {
     setWorkerUrl(workerUrl);
-    const protocol = new Protocol();
     addProtocol('pmtiles', protocol.tile);
     // REFERENCE_NOTES: MapLibre S25–S26; retained by decision 0042 item 7.
     bootReady = setRTLTextPlugin(rtlPluginUrl, true);
@@ -139,6 +186,7 @@ export async function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
+  await frameCountry(map, container, style);
   (globalThis as { eiiMap?: Map }).eiiMap = map;
   const initialCenter = map.getCenter();
   const home: CameraState = {

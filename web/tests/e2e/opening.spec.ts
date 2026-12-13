@@ -22,6 +22,8 @@ function watch(page: Page, origin: string) {
   const chainIds = new Set<string>();
   const facts = new Set<string>();
   const routes = new Set<string>();
+  // Glyph responses by path: labels draw only when every range is served.
+  const fonts = new Map<string, number>();
   page.on('request', (req) => {
     const url = new URL(req.url());
     if (url.protocol === 'http:' || url.protocol === 'https:') {
@@ -32,6 +34,8 @@ function watch(page: Page, origin: string) {
   });
   page.on('response', async (response) => {
     const url = new URL(response.url());
+    if (url.pathname.startsWith('/fonts/'))
+      fonts.set(url.pathname, response.status());
     if (!response.ok()) return;
     if (/^\/api\/(layers|tools)\//.test(url.pathname)) {
       const body = await response.json();
@@ -53,7 +57,7 @@ function watch(page: Page, origin: string) {
       chainIds.add(chain.fact_id);
     }
   });
-  return { forbidden, facts, chainIds, routes };
+  return { forbidden, facts, chainIds, routes, fonts };
 }
 
 for (const lang of ['en', 'ar'] as const) {
@@ -123,6 +127,8 @@ for (const lang of ['en', 'ar'] as const) {
     expect([...seen.routes].some((route) => route.startsWith('/fonts/'))).toBe(
       true,
     );
+    expect(seen.fonts.size).toBeGreaterThan(0);
+    for (const [route, status] of seen.fonts) expect(status, route).toBe(200);
     expect(seen.forbidden).toEqual([]);
     await page.locator('[data-action="story-reset"]').click();
     await expect(page.locator('[data-scene="opening"]')).toBeVisible();
@@ -332,6 +338,64 @@ test('missing interface faces refuse font readiness and never show a story', asy
   await page.addInitScript(() => {
     document.fonts.load = async () => [];
   });
+  await page.goto(mounted.origin + '/?lang=ar');
+  await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');
+});
+
+test('the first opening frame waits for the served Arabic glyph ranges', async ({
+  page,
+  mounted,
+}) => {
+  await page.addInitScript(() => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    Object.defineProperty(globalThis, 'releaseOpeningGlyphs', {
+      value: () => release(),
+    });
+    const load = Reflect.get(window, 'fetch').bind(window);
+    Object.defineProperty(window, 'fetch', {
+      value: (input, init) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url.includes('/fonts/')) return gate.then(() => load(input, init));
+        return load(input, init);
+      },
+    });
+  });
+  await page.goto(mounted.origin + '/?lang=ar');
+  await expect(page.locator('#root')).toBeEmpty();
+  await page.evaluate(() => Reflect.get(globalThis, 'releaseOpeningGlyphs')());
+  await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .some(({ name }) => name.includes('/fonts/')),
+    ),
+  ).toBe(true);
+});
+
+test('a missing glyph range refuses readiness and never shows a story', async ({
+  page,
+  mounted,
+}) => {
+  await page.route('**/fonts/**/1536-1791.pbf', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
+  );
+  await page.goto(mounted.origin + '/?lang=ar');
+  await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');
+});
+
+test('a glyph range served with the wrong MIME type refuses readiness', async ({
+  page,
+  mounted,
+}) => {
+  await page.route('**/fonts/**/1536-1791.pbf', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/plain', body: 'x' }),
+  );
   await page.goto(mounted.origin + '/?lang=ar');
   await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');

@@ -106,10 +106,10 @@ def create_app(
             raise
     # Callers from the operations commands pass map-asset arguments. The count
     # path is served by the map-mode router below (its default is the photoreal
-    # limit's own path) and the register setting by the start check above; the
-    # other two arguments' routers are not on this base and are accepted and
-    # not served here.
-    del font_dir, basemap_name
+    # limit's own path), the register setting by the start check above and the
+    # font folder by the frontend router's glyph route (S3-T27); the basemap
+    # name's router is not on this base and is accepted and not served here.
+    del basemap_name
     sessions = SessionStore(session_cap)
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.state.sessions = sessions
@@ -183,5 +183,5 @@ def create_app(
             COUNT_PATH if count_path is None else count_path,
         )
     )
-    app.include_router(build_frontend_router(web_dir))
+    app.include_router(build_frontend_router(web_dir, font_dir))
     return app

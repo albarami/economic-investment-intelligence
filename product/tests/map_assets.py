@@ -28,6 +28,7 @@ CENTER_LON = 0.015
 CENTER_LAT = 0.015
 CENTER_ZOOM = 6
 MAX_ZOOM = 8
+EXTENT = 4096
 
 # Closed set of glyph range files the mounted font stack holds. Each
 # file covers one aligned 256-codepoint block named by its first codepoint.
@@ -145,9 +146,9 @@ def _mvt_layer(
     return body
 
 
-def _mvt_tile() -> bytes:
+def _mvt_tile(z: int, x: int, y: int) -> bytes:
     # One invented land polygon covering the whole tile extent and one
-    # invented country label point at its centre.
+    # invented locality label point at the archive's declared centre.
     earth = _mvt_layer(
         "earth",
         [
@@ -169,7 +170,7 @@ def _mvt_tile() -> bytes:
             (
                 2,
                 {
-                    "kind": "country",
+                    "kind": "locality",
                     "name": NAME_EN,
                     "name:en": NAME_EN,
                     "name:ar": NAME_AR,
@@ -179,7 +180,7 @@ def _mvt_tile() -> bytes:
                     "sort_key": 3,
                 },
                 1,
-                [(1, [(2048, 2048)])],
+                [(1, [_tile_point(CENTER_LON, CENTER_LAT, z, x, y)])],
             )
         ],
     )
@@ -203,22 +204,26 @@ def zxy_to_tile_id(z: int, x: int, y: int) -> int:
     return acc
 
 
+def _mercator(lon: float, lat: float) -> tuple[float, float]:
+    """Web Mercator position on the unit square, origin at the top left."""
+    lat_r = math.radians(lat)
+    return (
+        (lon + 180.0) / 360.0,
+        (1.0 - math.log(math.tan(lat_r) + 1.0 / math.cos(lat_r)) / math.pi) / 2.0,
+    )
+
+
 def _tile_xy(lon: float, lat: float, z: int) -> tuple[int, int]:
     n = 1 << z
-    x = min(n - 1, max(0, int((lon + 180.0) / 360.0 * n)))
-    lat_r = math.radians(lat)
-    y = min(
-        n - 1,
-        max(
-            0,
-            int(
-                (1.0 - math.log(math.tan(lat_r) + 1.0 / math.cos(lat_r)) / math.pi)
-                / 2.0
-                * n
-            ),
-        ),
-    )
-    return x, y
+    fx, fy = _mercator(lon, lat)
+    return min(n - 1, max(0, int(fx * n))), min(n - 1, max(0, int(fy * n)))
+
+
+def _tile_point(lon: float, lat: float, z: int, x: int, y: int) -> tuple[int, int]:
+    """The MVT coordinates of a position inside the tile z/x/y that holds it."""
+    n = 1 << z
+    fx, fy = _mercator(lon, lat)
+    return int((fx * n - x) * EXTENT), int((fy * n - y) * EXTENT)
 
 
 def _pmtiles_entry_stream(entries: list[tuple[int, int, int, int]]) -> bytes:
@@ -246,7 +251,7 @@ def build_archive() -> bytes:
     tiles: list[tuple[int, int, int, bytes]] = []
     for z in range(0, MAX_ZOOM + 1):
         x, y = _tile_xy(CENTER_LON, CENTER_LAT, z)
-        tiles.append((z, x, y, _mvt_tile()))
+        tiles.append((z, x, y, _mvt_tile(z, x, y)))
     entries = sorted((zxy_to_tile_id(z, x, y), payload) for z, x, y, payload in tiles)
 
     tile_data = b""

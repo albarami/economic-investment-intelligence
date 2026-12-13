@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from product.tests import map_assets
 from product.tests.public_http_support import Client
 from starlette.middleware.cors import CORSMiddleware
 
@@ -110,3 +111,125 @@ def test_cors_plant_is_observable(web):
         "/assets/bundle.js", headers={"Origin": "https://invented.invalid"}
     )
     assert response.headers["access-control-allow-origin"] == "*"
+
+
+GLYPH_PATH = "/fonts/Noto%20Sans%20Medium/0-255.pbf"
+GLYPH_BYTES = map_assets.glyph_pbf(map_assets.FONT_STACK, 0, 255)
+
+
+@pytest.fixture
+def fonts(tmp_path):
+    root = tmp_path / "fonts"
+    stack = root / map_assets.FONT_STACK
+    stack.mkdir(parents=True)
+    for start, end in map_assets.GLYPH_RANGES:
+        name = f"{start}-{end}.pbf"
+        (stack / name).write_bytes(
+            map_assets.glyph_pbf(map_assets.FONT_STACK, start, end)
+        )
+    (stack / "0-255.woff2").write_bytes(b"INVENTED-wrong-type")
+    (stack / "00-0255.pbf").write_bytes(b"INVENTED-padded-range")
+    (root / "Other Stack").mkdir()
+    (root / "Other Stack" / "0-255.pbf").write_bytes(b"INVENTED-other-stack")
+    return root
+
+
+def font_client(web, fonts):
+    return Client(
+        create_app(
+            Path("product/tests/fixtures/tiles"),
+            web_dir=web,
+            font_dir=fonts,
+            fc_setting_reader=lambda: None,
+        )
+    )
+
+
+def test_font_range_files_serve_exact_bytes_nosniff_no_cors(web, fonts):
+    response = font_client(web, fonts).get(
+        GLYPH_PATH,
+        headers={"Origin": "https://invented.invalid"},
+    )
+    assert response.status_code == 200
+    assert response.content == GLYPH_BYTES
+    assert response.headers["content-type"].split(";")[0] == "application/x-protobuf"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "access-control-allow-origin" not in response.headers
+    assert "location" not in response.headers
+    response = font_client(web, fonts).get(
+        "/fonts/Noto%20Sans%20Medium/65024-65279.pbf"
+    )
+    assert response.status_code == 200
+    assert response.content == map_assets.glyph_pbf(map_assets.FONT_STACK, 65024, 65279)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "Noto%20Sans%20Medium/0-254.pbf",
+        "Noto%20Sans%20Medium/1-256.pbf",
+        "Noto%20Sans%20Medium/65536-65791.pbf",
+        "Noto%20Sans%20Medium/0-255.txt",
+        "Noto%20Sans%20Medium/0-255.woff2",
+        "Noto%20Sans%20Medium/0-255.pbf/extra",
+        "Noto%20Sans%20Medium",
+        "0-255.pbf",
+        "Other%20Stack/0-255.pbf",
+        "%2e%2e/Noto%20Sans%20Medium/0-255.pbf",
+        "Noto%20Sans%20Medium/..%2F0-255.pbf",
+        "Noto%20Sans%20Medium/00-0255.pbf",
+    ],
+)
+def test_invalid_font_paths_are_refused(web, fonts, path):
+    response = font_client(web, fonts).get("/fonts/" + path)
+    assert response.status_code == 404, path
+    assert b"INVENTED" not in response.content
+    assert b"Noto" not in response.content
+    assert str(fonts).encode() not in response.content
+
+
+def test_font_symlink_escape_and_missing_inventory_fail(web, fonts, tmp_path):
+    outside = tmp_path / "outside.pbf"
+    outside.write_bytes(b"INVENTED-outside-glyph")
+    (fonts / map_assets.FONT_STACK / "999-1254.pbf").write_bytes(b"INVENTED-bad")
+    (fonts / map_assets.FONT_STACK / "256-511.pbf").unlink(missing_ok=True)
+    (fonts / map_assets.FONT_STACK / "256-511.pbf").symlink_to(outside)
+
+    http = font_client(web, fonts)
+    error(http.get("/fonts/Noto%20Sans%20Medium/256-511.pbf"))
+    error(http.get("/fonts/Noto%20Sans%20Medium/999-1254.pbf"))
+    error(http.get("/fonts/Noto%20Sans%20Medium/768-1023.pbf"))
+    error(font_client(web, None).get(GLYPH_PATH))
+
+    stack = fonts / map_assets.FONT_STACK
+    escaped = tmp_path / "escaped-stack"
+    escaped.mkdir()
+    (escaped / "0-255.pbf").write_bytes(b"INVENTED-escaped-stack")
+    stack.rename(fonts / "held")
+    stack.symlink_to(escaped)
+    error(http.get(GLYPH_PATH))
+
+
+def test_missing_font_file_is_refused(web, fonts):
+    (fonts / map_assets.FONT_STACK / "1536-1791.pbf").unlink()
+    error(font_client(web, fonts).get("/fonts/Noto%20Sans%20Medium/1536-1791.pbf"))
+
+
+def test_over_long_font_range_is_refused_not_raised(web, fonts):
+    # Python refuses an integer of more than 4300 digits with ValueError; the
+    # route refuses that span as it refuses any other (R1 516b4735c's catch).
+    span = "1" * 4301 + "-1.pbf"
+    response = font_client(web, fonts).get("/fonts/Noto%20Sans%20Medium/" + span)
+    assert response.status_code == 404
+
+
+def test_range_above_the_last_block_is_refused_even_when_present(web, fonts):
+    # The upper bound refuses by rule, not because the file happens to be absent.
+    stack = fonts / map_assets.FONT_STACK
+    (stack / "65280-65535.pbf").write_bytes(b"INVENTED-last-block")
+    (stack / "65536-65791.pbf").write_bytes(b"INVENTED-beyond-the-last-block")
+    http = font_client(web, fonts)
+    assert http.get("/fonts/Noto%20Sans%20Medium/65280-65535.pbf").status_code == 200
+    response = http.get("/fonts/Noto%20Sans%20Medium/65536-65791.pbf")
+    assert response.status_code == 404
+    assert b"INVENTED" not in response.content

@@ -26,6 +26,8 @@ vi.mock('maplibre-gl', () => ({
     touchZoomRotate = { enable: vi.fn(), disable: vi.fn() };
     touchPitch = { enable: vi.fn(), disable: vi.fn() };
     keyboard = { enable: vi.fn(), disable: vi.fn() };
+    // The Country framing's fit (abc2d9d74 renderer-doubles).
+    fitBounds = vi.fn();
     camera = { center: [0, 0], zoom: 0, bearing: 0, pitch: 0 };
     jumpTo(camera: Partial<typeof this.camera>) {
       this.camera = { ...this.camera, ...camera };
@@ -82,6 +84,7 @@ vi.mock('@deck.gl/maplibre', () => ({
 }));
 import * as qualified from '../../src/stage/photoreal-loader';
 import { startMap } from '../../src/stage/map-boot';
+import { PMTiles, type Header } from 'pmtiles';
 const style = {
   version: 8,
   sources: { fixture: { type: 'vector', url: '/SYN-map' } },
@@ -178,6 +181,12 @@ it('fetches satellite bytes with no cache and passes runtime credit, then remove
 });
 
 it('mounted Stage replaces the basemap, scopes satellite credit and keeps every tile request no-store', async () => {
+  vi.spyOn(PMTiles.prototype, 'getHeader').mockResolvedValue({
+    minLon: 10,
+    minLat: 20,
+    maxLon: 12,
+    maxLat: 24,
+  } as Header);
   const store = vi.spyOn(Storage.prototype, 'setItem');
   const cache = vi.fn();
   const database = vi.fn();

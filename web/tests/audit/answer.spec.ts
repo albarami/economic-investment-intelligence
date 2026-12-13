@@ -198,7 +198,7 @@ test('map attribution is visible in both directions', async ({ page }) => {
     const url = new URL(request.url());
     if (url.origin !== 'http://127.0.0.1:41731') foreign.push(request.url());
   });
-  await page.goto('/');
+  await page.goto('/tests/visual/index.html?lang=en&theme=dark');
   await expect(page.locator('[data-part="attribution"]')).toContainText(
     'OpenStreetMap',
   );
@@ -223,10 +223,10 @@ test('the empty page requests no tile', async ({ page }) => {
   page.on('request', (request) => {
     const url = request.url();
     requests.push(url);
-    if (url.includes('pmtiles') || url.includes('.pbf')) tiles.push(url);
+    if (url.includes('pmtiles') || url.includes('/tiles/')) tiles.push(url);
   });
   await page.goto('/');
-  await expect(page.locator('[data-state="asset-absent"]')).toBeVisible();
+  await expect(page.getByRole('alert')).toBeVisible();
   expect(tiles).toEqual([]);
   const own = new URL(page.url()).origin;
   for (const url of requests) expect(new URL(url).origin).toBe(own);
