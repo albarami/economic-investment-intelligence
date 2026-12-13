@@ -9,11 +9,28 @@ import {
   cardSnapshot,
   catalogueTextProblems,
 } from '../question_lab/parity';
+import { DEFERRED_FAMILIES } from '../question_lab/deferred';
 import { answerAccepted, catalogue } from '../../src/brief/catalogue';
 
 afterEach(cleanup);
 
-for (const payload of contextPayloads) {
+// The shipped catalogue only: a deferred family is left out while the guard of
+// tests/question_lab/deferred.test.tsx holds (decision 0169 item 2, L-5282).
+const shippedPayloads = contextPayloads.filter(
+  (payload) => !DEFERRED_FAMILIES.has(payload.family),
+);
+
+it('S3-T21 the parity loop covers every shipped context family', () => {
+  expect(shippedPayloads.map((payload) => payload.family).sort()).toEqual(
+    contextPayloads
+      .map((payload) => payload.family)
+      .filter((family) => family !== 'venue_busyness')
+      .sort(),
+  );
+  expect(shippedPayloads.length).toBeGreaterThan(0);
+});
+
+for (const payload of shippedPayloads) {
   it(`S3-T21 exact bilingual card and evidence-depth parity: ${payload.family}`, () => {
     const registry = contextRegistry();
     const views = (['en', 'ar'] as const).map((language) => {
