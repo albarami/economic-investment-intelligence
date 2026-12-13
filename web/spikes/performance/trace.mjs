@@ -4,6 +4,13 @@ import roadData from './road-data.json' with { type: 'json' };
  * Percentiles and the share under the frame budget are computed here and nowhere else.
  */
 import {
+  BUILDINGS_LAYER_SET,
+  BUILDINGS_STEP_KEYS,
+  BUILDINGS_TRACE_KEYS,
+  BUILDINGS_TRACE_VERSION,
+  capFromTrace,
+} from '../../src/stage/frame-budget.ts';
+import {
   isRoadSet,
   CAP_LABEL,
   CAP_VALUE,
@@ -207,7 +214,57 @@ function shapeOf(value) {
   return { ok: true, fresh };
 }
 
+function judgeBuildings(value) {
+  const root = closed(value, BUILDINGS_TRACE_KEYS);
+  if (root) return fail(root);
+  if (value.contract !== CONTRACT) return fail('wrong-contract');
+  if (value.version !== BUILDINGS_TRACE_VERSION) return fail('wrong-version');
+  if (value.provenance !== PROVENANCE) return fail('wrong-provenance');
+  if (value.layerSet !== BUILDINGS_LAYER_SET) return fail('unknown-layer-set');
+  if (value.seed !== SEED) return fail('wrong-seed');
+  if (value.profile !== PROFILE_GATE && value.profile !== PROFILE_SMOKE) {
+    return fail('unknown-profile');
+  }
+  if (typeof value.codeCommit !== 'string' || value.codeCommit === '') {
+    return fail('missing-commit');
+  }
+  if (
+    typeof value.lockSha256 !== 'string' ||
+    !/^sha256:[0-9a-f]{64}$/.test(value.lockSha256)
+  ) {
+    return fail('missing-lock');
+  }
+  if (typeof value.userAgent !== 'string' || value.userAgent === '') {
+    return fail('missing-field');
+  }
+  if (typeof value.webglRenderer !== 'string') return fail('missing-field');
+  if (!Array.isArray(value.steps) || value.steps.length === 0) {
+    return fail('missing-step');
+  }
+  for (const step of value.steps) {
+    const shape = closed(step, BUILDINGS_STEP_KEYS);
+    if (shape) return fail(shape);
+    if (typeof step.shadowsOn !== 'boolean') return fail('missing-field');
+    if (!Number.isSafeInteger(step.buildingCount) || step.buildingCount < 1) {
+      return fail('inventory_count_invalid');
+    }
+    const fresh = summariseFrames(step.timestamps);
+    if (!fresh.ok) return fresh;
+  }
+  return { ok: true };
+}
+
+function isBuildingsTrace(value) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    value.layerSet === BUILDINGS_LAYER_SET
+  );
+}
+
 export function judgeSubmission(value) {
+  if (isBuildingsTrace(value)) return judgeBuildings(value);
   const shaped = shapeOf(value);
   if (!shaped.ok) return shaped;
   return { ok: true };
@@ -396,7 +453,21 @@ function qualify(trace, fresh, descriptor, capture) {
   return '';
 }
 
+function validateBuildings(trace) {
+  const shaped = judgeBuildings(trace);
+  if (!shaped.ok) return shaped;
+  try {
+    capFromTrace(trace);
+  } catch (error) {
+    const failure =
+      error instanceof Error ? error.message : 'malformed-payload';
+    return fail(failure);
+  }
+  return { ok: true };
+}
+
 export function validateGate(trace, descriptor, capture) {
+  if (descriptor === BUILDINGS_LAYER_SET) return validateBuildings(trace);
   const shaped = shapeOf(trace);
   if (!shaped.ok) return shaped;
   const failure = qualify(trace, shaped.fresh, descriptor, capture);

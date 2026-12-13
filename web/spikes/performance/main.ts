@@ -20,6 +20,8 @@ import {
   WALL_CSS_WIDTH,
   profileDuration,
 } from './config.mjs';
+import { runBuildingsPage } from './buildings-page';
+import { BUILDINGS_LAYER_SET, readInventoryCount } from './buildings';
 import { generateHexagons, generateParticles } from './geometry.mjs';
 import { mountScene, webglFailure } from './layers';
 import notices from './notices.json' with { type: 'json' };
@@ -293,6 +295,15 @@ async function start(): Promise<void> {
   show('#notice', arabic ? notices.arabic.text : notices.english);
   spike.profile = readProfile(params, plant);
   spike.layerSet = params.get('layers') ?? LAYER_SET_HEXAGONS_PARTICLES;
+  let buildingsCount: number | null = null;
+  if (spike.layerSet === BUILDINGS_LAYER_SET) {
+    const read = readInventoryCount(params);
+    if (!read.ok) {
+      refuse(read.reason);
+      return;
+    }
+    buildingsCount = read.count;
+  }
   const roadsEnabled = isRoadSet(spike.layerSet);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (roadsEnabled) {
@@ -364,6 +375,35 @@ async function start(): Promise<void> {
       refuse(verdict.failure, verdict.framesPerSecond);
       return;
     }
+  }
+  if (buildingsCount !== null) {
+    const buildingMap = document.querySelector('#map');
+    if (!(buildingMap instanceof HTMLElement)) {
+      refuse('map container is absent');
+      return;
+    }
+    try {
+      await runBuildingsPage({
+        inventoryCount: buildingsCount,
+        profile: spike.profile,
+        userAgent: navigator.userAgent,
+        webglRenderer: spike.webglRenderer,
+        container: buildingMap,
+        cap,
+        codeCommit: 'page',
+        lockSha256: LOCK_PLACEHOLDER,
+        post: postTrace,
+        showResult(text) {
+          show('#result', text);
+          spike.phase = 'done';
+        },
+      });
+    } catch (error) {
+      spike.failure = webglFailure(error);
+      spike.phase = 'failed';
+      show('#map-failure', spike.failure);
+    }
+    return;
   }
   const cells = generateHexagons().slice();
   const particles = generateParticles(cells).slice();

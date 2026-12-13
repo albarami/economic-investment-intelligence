@@ -8966,3 +8966,13 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - F8: the layers and the map credits read one list of drawn rows (`buildingDraw`), so no credit names a source that no drawn row takes; a refused credit keeps its explanation while it withholds a row that would otherwise draw.
 - F9: both Arabic footprint strings take the reader's wording, "building footprints" and "source attribution", in the register of the neighbouring height refusal. The `pending-native-review` markers of both strings are kept: the wording is a reviewer's, not a native review.
 - Carried, unchanged: the OpenStreetMap copyright link stays owed (the read records no address for it), and the three full-suite load timeouts of fix1's F6 stay with Lead 1, closed only by a loaded rerun that passes.
+
+## PO-S3-T16-BOX7-01 — OPEN, the owner's native building-cap trace and the stage wiring
+
+- ID: PO-S3-T16-BOX7-01
+- Status: OPEN
+- Source: S3-T16 acceptance criterion that the slice S1 frame-rate configuration is repeated with shadows on and the building cap fixed from it; decision 0048 item 2; decision 0064 item 47.
+- Current behaviour: `PROVISIONAL_BUILDING_CAP` stays in place. `capFromTrace` is not called from the stage. The buildings-shadows set measures only when an inventory count is supplied at run time. `scaledCap` is not wired into `use-buildings.ts`.
+- Needed: the owner runs `npm --prefix web run spike:performance:serve` and opens the printed loopback address whose query is `layers=buildings-shadows&inventory=COUNT`, replacing `COUNT` with the building inventory count at run time. The page runs the slice S1 gate profile for each ladder step with shadows on and posts the trace. That native trace is what fixes the cap through `capFromTrace`.
+- Needed: after the concurrent fix of `use-buildings.ts` merges, pass the effective cap from `scaledCap` into the `cap` parameter of `use-buildings.ts`.
+- Needed by: S3-T16.

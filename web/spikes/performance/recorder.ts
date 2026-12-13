@@ -10,6 +10,7 @@ export function recordOrbit(input: {
   durationMs: number;
   onFrame: (elapsed: number) => void;
   onDone: (timestamps: number[]) => void;
+  requestFrame?: (callback: (now: number) => void) => number;
 }): Recorder {
   const timestamps: number[] = [];
   const recorder: Recorder = {
@@ -23,6 +24,7 @@ export function recordOrbit(input: {
   };
   let stopped = false;
   let start = 0;
+  const requestFrame = input.requestFrame ?? requestAnimationFrame;
   const tick = (now: number) => {
     if (stopped) return;
     if (start === 0) start = now;
@@ -33,8 +35,8 @@ export function recordOrbit(input: {
       input.onDone(timestamps);
       return;
     }
-    requestAnimationFrame(tick);
+    requestFrame(tick);
   };
-  requestAnimationFrame(tick);
+  requestFrame(tick);
   return recorder;
 }

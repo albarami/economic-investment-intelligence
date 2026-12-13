@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as buildings from '../buildings.ts';
 import * as config from '../config.mjs';
 import * as roads from '../roads.mjs';
 import { createPlayback } from '../road-playback.ts';
@@ -198,6 +199,8 @@ export async function pageHarness(
       },
       webglFailure: (error) => error.message,
     },
+    './buildings': buildings,
+    './buildings-page': {},
     './recorder': {
       recordOrbit: (input) => {
         orbit = input;

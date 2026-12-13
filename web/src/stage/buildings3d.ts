@@ -541,8 +541,9 @@ function buildingLayer(
 }
 
 /**
- * ASSUMPTION: a provisional building cap until box 7's frame-rate run with
- * shadows on measures one (decision 0048 item 3); never a displayed number.
+ * ASSUMPTION: a provisional building cap until the owner's native trace
+ * exists. capFromTrace replaces this value from that trace (decision 0048
+ * item 2). The value is unchanged here and is never a displayed number.
  */
 export const PROVISIONAL_BUILDING_CAP = 2000;
 export const NO_SHADOWS: ShadowSelection = { casting: [], limited: false };

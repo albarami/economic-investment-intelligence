@@ -1,3 +1,4 @@
+import { BUILDINGS_LAYER_SET } from '../../src/stage/frame-budget.ts';
 import {
   LAYER_SETS,
   LAYER_SET_HEXAGONS_PARTICLES,
@@ -64,11 +65,14 @@ function hashFile(file) {
 
 export function verifyEvidence(options) {
   const selected = options.descriptor ?? LAYER_SET_HEXAGONS_PARTICLES;
-  if (!Object.hasOwn(LAYER_SETS, selected))
+  const buildings = selected === BUILDINGS_LAYER_SET;
+  if (!buildings && !Object.hasOwn(LAYER_SETS, selected))
     return { ok: false, failure: 'unknown-layer-set' };
   const capturePath = path.join(
     options.evidenceDir,
-    isRoadSet(selected) ? `native-capture.${selected}.md` : 'native-capture.md',
+    isRoadSet(selected) || buildings
+      ? `native-capture.${selected}.md`
+      : 'native-capture.md',
   );
   if (!fs.existsSync(capturePath)) {
     return { ok: false, failure: 'missing-native-trace' };

@@ -69,7 +69,7 @@ function configureWorker(): void {
   workerConfigured = true;
 }
 
-function extentRing(): [number, number][] {
+export function extentRing(): [number, number][] {
   const [lng, lat] = SCENE_CENTER;
   const west = lng - EXTENT_SPAN;
   const east = lng + EXTENT_SPAN;
@@ -84,7 +84,7 @@ function extentRing(): [number, number][] {
   ];
 }
 
-function whenIdle(map: MapLibreMap, mount: () => void): Promise<void> {
+export function whenIdle(map: MapLibreMap, mount: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const fail = (event: { error?: unknown }) => {
       map.off('error', fail);
