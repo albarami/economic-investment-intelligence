@@ -258,6 +258,9 @@ def test_route_refuses_an_argument_and_says_absent(tmp_path: Path) -> None:
         create_app(tmp_path, heights=ReleasedBuildingHeights(folder, identity))
     )
     assert served.get("/api/building-heights?zoom=1").status_code == 422
+    bodied = served.request("GET", "/api/building-heights", body=b'{"zoom":1}')
+    assert bodied.status_code == 422
+    assert bodied.json() == {"error": {"code": "INVALID_ARGUMENT"}}
     absent = Client(create_app(tmp_path)).get("/api/building-heights")
     assert absent.status_code == 404
     assert absent.json() == {"status": "NO_DATA", "reason": "heights_absent"}
@@ -558,6 +561,15 @@ def _fetched_date(parts: dict[str, Any]) -> None:
     parts["manifest"]["files"][0]["retrieved_utc"] = "not-a-date"
 
 
+def _fetched_date_impossible(parts: dict[str, Any]) -> None:
+    # The shape holds; the calendar has no 30 February.
+    parts["manifest"]["files"][0]["retrieved_utc"] = "2026-02-30T00:00:00Z"
+
+
+def _landmark_date_impossible(parts: dict[str, Any]) -> None:
+    parts["manifest"]["landmark_heights"][0]["citation"]["retrieved_on"] = "2026-13-01"
+
+
 def _heights_role_read(parts: dict[str, Any]) -> None:
     _record(parts, "heights")["role"] = "read"
 
@@ -649,6 +661,8 @@ def _coordinate_constant(parts: dict[str, Any]) -> None:
         (_landmark_publisher, "heights_lineage"),
         (_landmark_hash, "heights_lineage"),
         (_fetched_date, "heights_lineage"),
+        (_fetched_date_impossible, "heights_lineage"),
+        (_landmark_date_impossible, "heights_lineage"),
         (_landmarks_absent, "heights_lineage"),
         (_duplicate_source, "heights_lineage"),
         (_after(_chain_absent), "heights_lineage"),

@@ -19,6 +19,7 @@ import hashlib
 import json
 import math
 import re
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -135,9 +136,16 @@ def _text(record: dict[str, Any], name: str) -> str:
 def _lineage_row(
     key: str, publisher: str, url: str, licence: str, retrieved: str, digest: str
 ) -> dict[str, str]:
-    """One Public source row from fields ``_text`` required; none defaulted."""
+    """One Public source row from fields ``_text`` required; none defaulted.
+
+    The retrieval date must be a real calendar date, not only its shape.
+    """
     if _HASH.fullmatch(digest) is None or _DATE.fullmatch(retrieved[:10]) is None:
         raise HeightsRefusal("heights_lineage")
+    try:
+        date.fromisoformat(retrieved[:10])
+    except ValueError:
+        raise HeightsRefusal("heights_lineage") from None
     return {
         "sourceId": key,
         "kind": "public_dataset",
@@ -552,8 +560,8 @@ def building_heights_router(heights: ReleasedBuildingHeights | None) -> APIRoute
     router = APIRouter()
 
     @router.get("/api/building-heights")
-    def get_heights(request: Request) -> JSONResponse:
-        if request.query_params:
+    async def get_heights(request: Request) -> JSONResponse:
+        if request.query_params or await request.body():
             return JSONResponse(
                 status_code=422, content={"error": {"code": "INVALID_ARGUMENT"}}
             )
