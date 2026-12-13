@@ -181,6 +181,10 @@ class StatedAbsence:
     reading_key: str
     reading_sha256: str
 
+    def __post_init__(self) -> None:
+        """Validate a parsed or directly built citation by the same rule."""
+        _check_reading(self.reading_key, self.reading_sha256)
+
 
 @dataclass(frozen=True)
 class UnconfirmedPolicy:
@@ -743,13 +747,18 @@ def _stated_or_absent(
         raise PolicyError("not_stated_reading")
     key = value.get("reading_key")
     digest = value.get("reading_sha256")
-    if key in {None, ""} or digest in {None, ""}:
+    return NOT_STATED, StatedAbsence(cast(str, key), cast(str, digest))
+
+
+def _check_reading(key: object, digest: object) -> None:
+    # Missing first, by identity and equality only: a list or a map is never
+    # hashed, so an unhashable member refuses as a PolicyError, not a TypeError.
+    if key is None or key == "" or digest is None or digest == "":
         raise PolicyError("not_stated_reading_missing")
     if not isinstance(key, str) or _READING_KEY.fullmatch(key) is None:
         raise PolicyError("not_stated_reading")
     if not isinstance(digest, str) or _SHA.fullmatch(digest) is None:
         raise PolicyError("not_stated_reading")
-    return NOT_STATED, StatedAbsence(key, digest)
 
 
 def _check_absences(

@@ -274,3 +274,49 @@ def test_plant_four_no_live_window_or_quota_comes_from_absence(tmp_path: Path) -
 
 def _both_absent() -> dict[str, object]:
     return {"reset_rule": _absent(), "quota_scope": _absent()}
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize(
+    ("key", "digest", "detail"),
+    [
+        ("", READING_SHA, "not_stated_reading_missing"),
+        (READING_KEY, "", "not_stated_reading_missing"),
+        ("Invented Key", READING_SHA, "not_stated_reading"),
+        (READING_KEY, "not-a-hash", "not_stated_reading"),
+        ([], READING_SHA, "not_stated_reading"),
+        (READING_KEY, {}, "not_stated_reading"),
+    ],
+)
+def test_plant_one_a_built_citation_is_validated_like_a_parsed_one(
+    field: str, key: object, digest: object, detail: str
+) -> None:
+    """Fix F1: a constructed citation passes the same key and hash validation."""
+    with pytest.raises(PolicyError) as raised:
+        replace(_held(), **{f"{field}_reading": StatedAbsence(key, digest)})  # type: ignore[arg-type]
+    assert raised.value.detail == detail
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize("member", ["reading_key", "reading_sha256"])
+@pytest.mark.parametrize("value", [[], {}, ["x"], {"x": 1}, 7])
+def test_plant_one_an_unhashable_or_typed_member_is_a_policy_error(
+    field: str, member: str, value: object
+) -> None:
+    """Fix F2: lists and maps never reach set membership; they refuse cleanly."""
+    with pytest.raises(PolicyError) as raised:
+        parse_policy(
+            policy_document(**{**_both_absent(), field: {**_absent(), member: value}})
+        )
+    assert raised.value.detail == "not_stated_reading"
+
+
+@pytest.mark.parametrize("field", FIELDS)
+@pytest.mark.parametrize("value", [None, 7, [], ["calendar_day"], True])
+def test_a_field_that_is_neither_text_nor_a_map_refuses_by_name(
+    field: str, value: object
+) -> None:
+    """Fix F3: the field-name refusal is pinned for both fields."""
+    with pytest.raises(PolicyError) as raised:
+        parse_policy(policy_document(**{**_both_absent(), field: value}))
+    assert raised.value.detail == field

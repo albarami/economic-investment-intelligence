@@ -829,8 +829,10 @@ cites the retained reading that found the field absent. Every other policy field
 keeps its existing parsing.
 
 - A bare `not_stated`, or a map without a non-empty reading key and hash,
-  refuses with `not_stated_reading_missing`; a malformed key, hash or basis
-  refuses with `not_stated_reading`.
+  refuses with `not_stated_reading_missing`; a malformed key, hash or basis,
+  including a list or a map in place of the key or hash, refuses with
+  `not_stated_reading`. A directly built citation passes the same validation.
+  A field that is neither text nor a map refuses with the field's own name.
 - The two fields are both stated or both not stated, because the live budget
   combines them. One of each, or a map that also carries a value, refuses with
   `not_stated_mixed`.
