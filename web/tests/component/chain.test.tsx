@@ -7,7 +7,7 @@ afterEach(() => {
   cleanup();
 });
 
-import { catalogue } from '../../src/brief/catalogue';
+import { catalogue, type AnswerDraft } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
 import { text as catalogueText } from '../../src/i18n';
 import type { MissingLink } from '../../src/facts/types';
@@ -32,7 +32,6 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
-import type { FactRegistry } from '../../src/facts/registry';
 import { numeralsOutsideChips } from '../fixtures/numerals';
 
 const DIGIT = /\p{Nd}/u;
@@ -416,7 +415,7 @@ describe('source chain', () => {
 });
 
 describe('shell', () => {
-  function draft(registry: FactRegistry) {
+  function draft(): AnswerDraft {
     return {
       catalogueVersion: catalogue.version,
       accountingPassed: true,
@@ -431,13 +430,12 @@ describe('shell', () => {
           metric: 'people',
         },
       ],
-      registry,
     };
   }
 
   it('returns focus to the chip and keeps review marks off the page', () => {
     const registry = completeRegistry();
-    const row = draft(registry);
+    const row = draft();
     const view = render(
       <AnswerShell
         language="ar"
@@ -492,7 +490,7 @@ describe('shell', () => {
 
   it('withdraws an ungated or wrongly slotted answer', () => {
     const registry = completeRegistry();
-    const base = draft(registry);
+    const base = draft();
     const cases = [
       { ...base, accountingPassed: false },
       { ...base, catalogueVersion: 'abc' },
