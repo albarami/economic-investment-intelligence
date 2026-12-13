@@ -2,14 +2,15 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { App } from '../../src/app/App';
+import { App, EXTRACT_URL } from '../../src/app/App';
 
 const DIGIT = /\p{Nd}/u;
 
 describe('App', () => {
-  it('renders an asset-absent stage until the mount names an extract', () => {
+  it('mounts the same-origin extract, so the opening stage loads a map instead of staying asset-absent', () => {
     const markup = renderToStaticMarkup(createElement(App));
-    expect(markup).toContain('data-state="asset-absent"');
+    expect(markup).not.toContain('data-state="asset-absent"');
+    expect(markup).toContain('data-state="loading"');
     expect(markup).toContain('data-fragment="opening_electricity_unavailable"');
     expect(markup).toContain('data-scene="opening"');
     expect(markup).toContain('What decision are you making?');
@@ -22,5 +23,9 @@ describe('App', () => {
     const chips = markup.replace(/<span class="chip[^>]*>.*?<\/span>/gs, '');
     const textOnly = chips.replace(/<[^>]*>/g, '');
     expect(DIGIT.test(textOnly)).toBe(false);
+  });
+
+  it('requests the mounted extract over the same origin', () => {
+    expect(EXTRACT_URL).toBe('/tiles/basemap.pmtiles');
   });
 });
