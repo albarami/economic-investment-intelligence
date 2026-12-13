@@ -524,6 +524,9 @@ def test_writer_encode_error_position_is_whole_body(tmp_path, items):
     assert error.args == (text,)
     assert str(error) == text
     assert not hasattr(error, "object")
+    # No chained exception may carry the record buffer either.
+    assert error.__context__ is None
+    assert error.__cause__ is None
     for shown in (str(error), repr(error)):
         assert "SYN" not in shown and "xx" not in shown and "yy" not in shown
     assert isinstance(error, UnicodeError) and not isinstance(error, UnicodeEncodeError)

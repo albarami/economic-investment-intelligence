@@ -124,7 +124,10 @@ def _encode_at(text: str, before: int) -> bytes:
     try:
         return text.encode("utf-8")
     except UnicodeEncodeError as error:
-        raise RecordEncodeError(error.start + before, error.end + before) from None
+        # Keep only the integer positions; raising outside the handler leaves
+        # no implicit __context__ that would hold the record buffer.
+        start, end = error.start + before, error.end + before
+    raise RecordEncodeError(start, end)
 
 
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
