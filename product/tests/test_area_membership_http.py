@@ -63,7 +63,7 @@ if __name__ == "__main__":
     import json
     from tempfile import TemporaryDirectory
 
-    with TemporaryDirectory(dir=".overnight/tmp") as folder:
+    with TemporaryDirectory() as folder:
         fixture = service.__wrapped__(Path(folder))
         try:
             client, *_ = next(fixture)
