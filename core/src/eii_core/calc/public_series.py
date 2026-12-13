@@ -1,4 +1,4 @@
-"""Exact arithmetic for document 07 cards C2, C3, C4, C5 and C9."""
+"""Exact arithmetic for document 07 cards C2, C3, C4, C5, C9, C22, C30 and C31."""
 
 from collections.abc import Mapping, Sequence
 from decimal import (
@@ -404,17 +404,42 @@ def unit_value(
         return (value / weight if weight > ZERO else None), other, missing
 
 
-def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
-    """C2-v2: strict triple of the centred, end-cut thirteen-month median.
+def _month_index(month: str) -> int:
+    if (
+        len(month) != 7
+        or month[4] != "-"
+        or not (month[:4] + month[5:]).isdigit()
+        or not 1 <= int(month[5:]) <= 12
+    ):
+        raise ValueError("invalid month span")
+    return int(month[:4]) * 12 + int(month[5:]) - 1
 
-    Calendar months without rows count as zero; undated rows never enter it.
-    An even window uses the arithmetic mean of its two middle values.
-    """
-    calendar = C2_CALENDAR
+
+def month_span(first: str, last: str) -> tuple[str, ...]:
+    """Every calendar month from ``first`` through ``last`` (``YYYY-MM``)."""
+    start, end = _month_index(first), _month_index(last)
+    if end < start:
+        raise ValueError("invalid month span")
+    return tuple(f"{i // 12:04}-{i % 12 + 1:02}" for i in range(start, end + 1))
+
+
+def _calendar(calendar: Sequence[str]) -> tuple[str, ...]:
+    """A non-empty run of consecutive months, or a refusal."""
+    try:
+        if calendar and tuple(calendar) == month_span(calendar[0], calendar[-1]):
+            return tuple(calendar)
+    except ValueError:
+        pass
+    raise ValueError("invalid month calendar")
+
+
+def _centred(
+    totals: Mapping[str, Decimal], calendar: tuple[str, ...], error: str
+) -> tuple[str, ...]:
     for month, value in totals.items():
         finite(value)
         if month not in calendar or value < 0 or value != value.to_integral_value():
-            raise ValueError("invalid cancellation month/count")
+            raise ValueError(error)
     with localcontext(CALC_CONTEXT):
         values = tuple(totals.get(month, ZERO) for month in calendar)
         return tuple(
@@ -423,3 +448,67 @@ def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
             if values[index]
             > 3 * median(values[max(0, index - 6) : min(len(calendar), index + 7)])
         )
+
+
+def centred_bulk_months(
+    totals: Mapping[str, Decimal], calendar: Sequence[str]
+) -> tuple[str, ...]:
+    """Decision 0078's rule over a stated calendar of consecutive months.
+
+    For each month, the window holds m-6 through m+6 cut at the calendar's
+    ends; a month without a row counts as zero; a month is bulk only when its
+    count is strictly greater than three times the window's median (an even
+    window takes the mean of its two middle values). A month outside the
+    calendar, including ``UNDATED``, is refused, never counted.
+    """
+    return _centred(totals, _calendar(calendar), "invalid monthly count")
+
+
+def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
+    """C2-v2: strict triple of the centred, end-cut thirteen-month median.
+
+    Calendar months without rows count as zero; undated rows never enter it.
+    An even window uses the arithmetic mean of its two middle values. Cards
+    C22, C30 and C31 read cancellations' bulk months from this function.
+    """
+    return _centred(totals, C2_CALENDAR, "invalid cancellation month/count")
+
+
+def issued_bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
+    """C31: C2's rule over the issued series' own national monthly totals.
+
+    Document 07 card C31 states this as an ASSUMPTION: the calendar is the
+    issued series' own span, its first through its last dated month, so no
+    month before its first row pads a window. No rows flag nothing.
+    """
+    if not totals:
+        return ()
+    ordered = sorted(totals, key=_month_index)
+    return centred_bulk_months(totals, month_span(ordered[0], ordered[-1]))
+
+
+def span_counts(
+    monthly: Mapping[str, Decimal], span: Sequence[str], flags: Sequence[str]
+) -> tuple[Decimal, Decimal]:
+    """C22 and C31: a cell's count over a stated span, including and excluding bulk.
+
+    ``span`` is a run of consecutive months; ``flags`` are the national bulk
+    months of the cell's own series. Months of ``monthly`` outside the span are
+    not summed; ``UNDATED`` and any other non-month key are refused.
+    """
+    months = _calendar(span)
+    for month, value in monthly.items():
+        finite(value)
+        try:
+            _month_index(month)
+        except ValueError:
+            raise ValueError("invalid monthly count") from None
+        if value < 0 or value != value.to_integral_value():
+            raise ValueError("invalid monthly count")
+    flagged = frozenset(flags)
+    with localcontext(CALC_CONTEXT):
+        including = sum((monthly.get(m, ZERO) for m in months), ZERO)
+        excluding = sum(
+            (monthly.get(m, ZERO) for m in months if m not in flagged), ZERO
+        )
+    return including, excluding

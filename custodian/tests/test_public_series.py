@@ -1912,6 +1912,43 @@ def test_refusal_text_and_type_never_reach_the_line_or_record(tmp_path, monkeypa
     assert failure.observed == "selected_input_refused"
 
 
+@pytest.mark.parametrize(
+    "error",
+    ["missing_folder", "unreadable_file"],
+)
+def test_names_file_error_never_rides_the_exception_text(tmp_path, monkeypatch, error):
+    # PO-S2-101: an OSError that carries an invented path leaves only the
+    # closed word on the refusal; the original exception is not chained.
+    from eii_custodian.publicdata.series import parse
+
+    secret = "invented_private_folder_marker"
+    folder = tmp_path / secret
+    if error == "unreadable_file":
+        folder.mkdir()
+        (folder / "municipality_names.csv").mkdir()  # reading a folder: OSError
+    monkeypatch.setattr(parse, "MUNICIPALITY_NAMES_REVIEW", folder)
+    frame = (parse.Municipality("SYN-A", INVENTED_FRAME_NAME),)
+    with pytest.raises(parse.SeriesRefused) as caught:
+        parse.municipality_names(frame)
+    refusal = caught.value
+    assert refusal.word == "municipality_names_refused"
+    assert str(refusal) == "municipality_names_refused"
+    assert refusal.args == ("municipality_names_refused",)
+    assert secret not in repr(refusal)
+    assert refusal.__cause__ is None and refusal.__suppress_context__
+
+
+def test_names_file_positive_control_still_maps(tmp_path, monkeypatch):
+    # PO-S2-101 positive control: a readable names file still binds its spelling.
+    from eii_custodian.publicdata.series import parse
+
+    names_review(tmp_path, monkeypatch, [(INVENTED_SPELLING, "SYN-A")])
+    frame = (parse.Municipality("SYN-A", INVENTED_FRAME_NAME),)
+    names = parse.municipality_names(frame)
+    assert set(names.values()) == {"SYN-A"}
+    assert len(names) == 2
+
+
 def test_series_refusal_words_are_one_closed_tuple():
     from eii_custodian.publicdata.series import figures, parse
 
