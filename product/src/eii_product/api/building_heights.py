@@ -248,6 +248,32 @@ def _sources(
     return sorted(rows, key=lambda row: row["sourceId"])
 
 
+def _footprint_datasets(inventory: Any) -> list[str]:
+    """The record-level footprint datasets with a kept footprint (PUB-110).
+
+    The inventory counts each dataset once per kept footprint (decision 0077,
+    ``footprint_contributors``); a dataset with a count is credited while the
+    footprints draw. A missing or malformed count refuses the read.
+    """
+    counts = (
+        inventory.get("footprint_contributors") if isinstance(inventory, dict) else None
+    )
+    if not isinstance(counts, dict):
+        raise HeightsRefusal("heights_footprint_credit")
+    for name, count in counts.items():
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or type(count) is not int
+            or count < 0
+        ):
+            raise HeightsRefusal("heights_footprint_credit")
+    datasets = sorted(name for name, count in counts.items() if count > 0)
+    if not datasets:
+        raise HeightsRefusal("heights_footprint_credit")
+    return datasets
+
+
 def _footprints(collection: Any) -> dict[str, list[list[list[float]]]]:
     """Outer rings by building id; any other geometry refuses the read."""
     features = collection.get("features") if isinstance(collection, dict) else None
@@ -407,6 +433,7 @@ class ReleasedBuildingHeights:
             "heights_lineage",
         )
         self.sources = _sources(manifest, inventory, _sha(table_body))
+        self.footprint_datasets = _footprint_datasets(inventory)
         self.period = max(row["retrievalDate"] for row in self.sources)
         self.buildings = _buildings(rows, _footprints(table))
         self.errors, self.facts = self._errors(manifest["errors"])
@@ -515,6 +542,7 @@ class ReleasedBuildingHeights:
                 "inputClasses": ["public"],
             },
             "sources": self.sources,
+            "footprint_datasets": self.footprint_datasets,
         }
 
 

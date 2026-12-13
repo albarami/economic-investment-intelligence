@@ -250,3 +250,76 @@ export function creditedBuildings<T extends { height_source: string }>(
   );
   return rows.filter((row) => !refused.has(row.height_source));
 }
+
+/**
+ * The recorded notices of document 04's ODbL row for `bldg_ovt`, by the
+ * record-level dataset name the building inventory counts (decision 0077).
+ * `null`: the dataset is credited by the theme lines alone. Every notice is
+ * the publisher's own text and renders as one reference chip.
+ */
+const FOOTPRINT_NOTICES: Readonly<Record<string, string | null>> = {
+  OpenStreetMap: null,
+  unconfirmed: null,
+  'Microsoft ML Buildings':
+    'Global ML Building Footprints. Licensed by Microsoft under the Open Database License.',
+  'Google Open Buildings': 'Google Open Buildings. Available under CC BY 4.0.',
+  'USGS Lidar': 'USGS 3D Elevation Program Digital Elevation Program.',
+  'Instituto Geográfico Nacional (España)':
+    'Work derived from BTN 2024 ign.es. Available under CC BY 4.0',
+};
+const OVERTURE_CREDIT = 'Overture Maps Foundation, overturemaps.org.';
+const THEME_LICENCE = 'License for theme: ODbL';
+const OSM_CREDIT =
+  '© OpenStreetMap contributors. Available under the Open Database License.';
+const FOOTPRINT_RECORD = 'bldg_ovt';
+
+export interface FootprintCreditLine {
+  id: string;
+  segments: TextSegment[];
+}
+export type FootprintCredits =
+  | { kind: 'credits'; lines: FootprintCreditLine[] }
+  | { kind: 'refused'; reason: 'footprint_contributor_unlisted' };
+
+function footprintLine(
+  language: Language,
+  id: string,
+  notice: string,
+): FootprintCreditLine {
+  return {
+    id,
+    segments: [
+      plain(text(language, 'credits.footprints.lead')),
+      token(notice, FOOTPRINT_RECORD),
+    ],
+  };
+}
+
+/**
+ * Overture, ODbL and the recorded contributor notices while canonical
+ * footprints draw (PUB-110). A dataset without a recorded notice refuses
+ * the whole credit, and then no footprint may draw.
+ */
+export function footprintCredits(
+  language: Language,
+  datasets: readonly string[],
+): FootprintCredits {
+  if (
+    datasets.length === 0 ||
+    datasets.some((name) => !Object.hasOwn(FOOTPRINT_NOTICES, name))
+  )
+    return { kind: 'refused', reason: 'footprint_contributor_unlisted' };
+  const lines = [
+    footprintLine(language, 'footprints-ovt', OVERTURE_CREDIT),
+    footprintLine(language, 'footprints-licence', THEME_LICENCE),
+    // The OpenStreetMap copyright link is owed: the read records no address
+    // for it, and the page names no third-party host of its own.
+    footprintLine(language, 'footprints-osm', OSM_CREDIT),
+  ];
+  for (const name of [...datasets].sort()) {
+    const notice = FOOTPRINT_NOTICES[name];
+    if (notice)
+      lines.push(footprintLine(language, 'footprint:' + name, notice));
+  }
+  return { kind: 'credits', lines };
+}

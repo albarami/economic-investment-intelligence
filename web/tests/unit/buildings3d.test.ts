@@ -130,6 +130,34 @@ describe('readBuildingHeights: the read is accepted whole or refused with one re
       'height_not_positive',
     ],
     [
+      'footprint datasets missing',
+      changed((body) => {
+        delete (body as Partial<Body>).footprint_datasets;
+      }),
+      'heights_shape',
+    ],
+    [
+      'footprint dataset blank',
+      changed((body) => {
+        body.footprint_datasets = ['OpenStreetMap', ' '];
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
+      'footprint dataset repeated',
+      changed((body) => {
+        body.footprint_datasets = ['OpenStreetMap', 'OpenStreetMap'];
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
+      'footprint datasets not a list',
+      changed((body) => {
+        (body as Record<string, unknown>).footprint_datasets = 'OpenStreetMap';
+      }),
+      'footprint_datasets_shape',
+    ],
+    [
       'duplicate key',
       changed((body) => {
         body.buildings[1]!.building_key = body.buildings[0]!.building_key;

@@ -5,6 +5,7 @@ import {
   calendarAccepted,
   creditedBuildings,
   drawnHeightSources,
+  footprintCredits,
   gisSourceLine,
   heightCreditInputs,
   heightCredits,
@@ -450,5 +451,53 @@ describe('credited buildings', () => {
         (row) => row.height_source,
       ),
     ).toEqual(['recorded', 'floor_count', 'wsf3d', 'none']);
+  });
+});
+
+describe('footprint credits (PUB-110, decision 0077)', () => {
+  it('credits Overture, ODbL and each listed contributor, every numeral in a chip', () => {
+    const credits = footprintCredits('en', [
+      'Google Open Buildings',
+      'Microsoft ML Buildings',
+      'OpenStreetMap',
+    ]);
+    expect(credits.kind).toBe('credits');
+    if (credits.kind !== 'credits') return;
+    const text = credits.lines.map((line) => joined(line.segments));
+    expect(text.join('\n')).toContain('Overture Maps Foundation');
+    expect(text.join('\n')).toContain('Open Database License');
+    expect(text.join('\n')).toContain(
+      'Google Open Buildings. Available under CC BY 4.0.',
+    );
+    expect(text.join('\n')).toContain(
+      'Global ML Building Footprints. Licensed by Microsoft under the Open Database License.',
+    );
+    for (const line of credits.lines)
+      for (const segment of line.segments)
+        if (segment.kind === 'plain') expect(segment.text).not.toMatch(/\d/);
+    expect(credits.lines.map((line) => line.id)).toContain('footprints-osm');
+  });
+
+  it('adds no contributor line for a dataset absent from the read', () => {
+    const credits = footprintCredits('en', ['OpenStreetMap']);
+    expect(credits.kind).toBe('credits');
+    if (credits.kind !== 'credits') return;
+    const text = credits.lines.map((line) => joined(line.segments)).join('\n');
+    expect(text).not.toContain('Google');
+    expect(text).not.toContain('Microsoft');
+  });
+
+  it('refuses an unlisted contributor rather than credit it with invented words', () => {
+    expect(footprintCredits('en', ['OpenStreetMap', 'SYN dataset'])).toEqual({
+      kind: 'refused',
+      reason: 'footprint_contributor_unlisted',
+    });
+  });
+
+  it('refuses when no dataset is named', () => {
+    expect(footprintCredits('ar', [])).toEqual({
+      kind: 'refused',
+      reason: 'footprint_contributor_unlisted',
+    });
   });
 });

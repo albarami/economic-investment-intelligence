@@ -177,6 +177,13 @@ def _parts() -> dict[str, Any]:
         "method": "national-buildings.v1",
         "national_completeness": True,
         "source_chain": {INVENTORY_LINK["key"]: copy.deepcopy(INVENTORY_LINK)},
+        # Kept footprints by record-level dataset (decision 0077); a zero count
+        # is never credited.
+        "footprint_contributors": {
+            "OpenStreetMap": 2,
+            "Google Open Buildings": 1,
+            "Microsoft ML Buildings": 0,
+        },
     }
     return {
         "heights": heights,
@@ -561,6 +568,30 @@ def _fetched_date(parts: dict[str, Any]) -> None:
     parts["manifest"]["files"][0]["retrieved_utc"] = "not-a-date"
 
 
+def _contributors_absent(parts: dict[str, Any]) -> None:
+    del parts["inventory"]["footprint_contributors"]
+
+
+def _contributors_not_object(parts: dict[str, Any]) -> None:
+    parts["inventory"]["footprint_contributors"] = ["OpenStreetMap"]
+
+
+def _contributor_count_bool(parts: dict[str, Any]) -> None:
+    parts["inventory"]["footprint_contributors"]["OpenStreetMap"] = True
+
+
+def _contributor_count_negative(parts: dict[str, Any]) -> None:
+    parts["inventory"]["footprint_contributors"]["OpenStreetMap"] = -1
+
+
+def _contributor_name_blank(parts: dict[str, Any]) -> None:
+    parts["inventory"]["footprint_contributors"][" "] = 1
+
+
+def _contributors_none_counted(parts: dict[str, Any]) -> None:
+    parts["inventory"]["footprint_contributors"] = {"OpenStreetMap": 0}
+
+
 def _fetched_date_impossible(parts: dict[str, Any]) -> None:
     # The shape holds; the calendar has no 30 February.
     parts["manifest"]["files"][0]["retrieved_utc"] = "2026-02-30T00:00:00Z"
@@ -662,6 +693,12 @@ def _coordinate_constant(parts: dict[str, Any]) -> None:
         (_landmark_hash, "heights_lineage"),
         (_fetched_date, "heights_lineage"),
         (_fetched_date_impossible, "heights_lineage"),
+        (_contributors_absent, "heights_footprint_credit"),
+        (_contributors_not_object, "heights_footprint_credit"),
+        (_contributor_count_bool, "heights_footprint_credit"),
+        (_contributor_count_negative, "heights_footprint_credit"),
+        (_contributor_name_blank, "heights_footprint_credit"),
+        (_contributors_none_counted, "heights_footprint_credit"),
         (_landmark_date_impossible, "heights_lineage"),
         (_landmarks_absent, "heights_lineage"),
         (_duplicate_source, "heights_lineage"),
@@ -853,3 +890,9 @@ def test_footprint_identity_refuses(tmp_path: Path, fault: str) -> None:
 
     with pytest.raises(HeightsRefusal, match=r"^heights_geometry$"):
         ReleasedBuildingHeights(*released(tmp_path, change))
+
+
+def test_the_read_names_each_counted_footprint_dataset_once(tmp_path: Path) -> None:
+    # PUB-110: the credited contributors are the datasets with a kept footprint.
+    body = ReleasedBuildingHeights(*released(tmp_path)).read()
+    assert body["footprint_datasets"] == ["Google Open Buildings", "OpenStreetMap"]

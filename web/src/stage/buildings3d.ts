@@ -56,6 +56,8 @@ export interface BuildingHeightsRead {
   registry: FactRegistry;
   /** The read's own Public source rows; the map credits read their dates. */
   sources: SourceRow[];
+  /** Record-level footprint datasets with a kept footprint (PUB-110). */
+  footprint_datasets: string[];
 }
 
 export type HeightsRefusal =
@@ -67,6 +69,7 @@ export type HeightsRefusal =
   | 'fallback_error_shape'
   | 'fallback_reason_unknown'
   | 'heights_chain'
+  | 'footprint_datasets_shape'
   | 'fallback_fact_binding';
 
 export type HeightsRead =
@@ -81,6 +84,7 @@ const READ_KEYS = [
   'lineage',
   'release_id',
   'sources',
+  'footprint_datasets',
 ] as const;
 const LINEAGE_KEYS = [
   'lineageId',
@@ -293,6 +297,13 @@ function readOrRefuse(value: unknown): BuildingHeightsRead {
   const reason = errorsRefusal(value.fallback_errors);
   if (reason) throw new Refused(reason);
   const errors = value.fallback_errors as FallbackError[];
+  const datasets = value.footprint_datasets;
+  if (
+    !Array.isArray(datasets) ||
+    datasets.some((name) => typeof name !== 'string' || name.trim() === '') ||
+    new Set(datasets).size !== datasets.length
+  )
+    throw new Refused('footprint_datasets_shape');
   const chain = chainRegistry(value);
   const unbound = bindingRefusal(errors, chain);
   if (unbound) throw new Refused(unbound);
@@ -301,6 +312,7 @@ function readOrRefuse(value: unknown): BuildingHeightsRead {
     fallback_errors: errors,
     registry: chain.registry,
     sources: chain.sources,
+    footprint_datasets: [...(datasets as string[])],
   };
 }
 

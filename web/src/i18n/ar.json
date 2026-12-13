@@ -286,7 +286,9 @@
     "comparison.history.showAfter": "عرض العرض الأحدث",
     "unit.usd_million": "مليون دولار أمريكي",
     "unit.announced_jobs": "وظائف معلنة",
-    "unit.decimal_degree": "درجات"
+    "unit.decimal_degree": "درجات",
+    "credits.footprints.lead": "مخططات المباني: ",
+    "credits.footprints.refused": "لا تُرسم المباني: أحد اعتمادات مخططاتها غير متوفر."
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -575,6 +577,8 @@
     "comparison.history.showAfter": "pending-native-review",
     "unit.usd_million": "pending-native-review",
     "unit.announced_jobs": "pending-native-review",
-    "unit.decimal_degree": "pending-native-review"
+    "unit.decimal_degree": "pending-native-review",
+    "credits.footprints.lead": "pending-native-review",
+    "credits.footprints.refused": "pending-native-review"
   }
 }

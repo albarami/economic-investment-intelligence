@@ -239,7 +239,8 @@ it('shows no height credit when no fallback height draws', async () => {
       view.container.querySelector('[data-part="buildings-legend"]'),
     ).not.toBeNull(),
   );
-  expect(view.container.querySelector('[data-credit]')).toBeNull();
+  // The footprint credits stay; no fallback height credit shows.
+  expect(view.container.querySelector('[data-credit^="bldg_"]')).toBeNull();
   expect(
     view.container.querySelector('[data-height-credit-refused]'),
   ).toBeNull();
@@ -293,4 +294,37 @@ it('keeps a credited GloBFP height and its credit while the WSF 3D credit is ref
   ).toBe('wsf3d_production_year_invalid');
   await waitFor(() => expect(drawnKeys(map)).toContain('SYN-B-0007'));
   expect(drawnKeys(map)).not.toContain('SYN-B-0005');
+});
+
+it('shows the Overture and ODbL footprint credits while footprints draw (PUB-110)', async () => {
+  serve(creditedBody());
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container.querySelector('[data-credit="footprints-ovt"]'),
+    ).not.toBeNull(),
+  );
+  const credits = view.container.querySelector('[data-part="attribution"]');
+  expect(
+    credits?.querySelector('[data-credit="footprint:Google Open Buildings"]'),
+  ).not.toBeNull();
+  expect(credits?.textContent).toContain('Open Database License');
+});
+
+it('draws no building while a footprint contributor has no recorded credit', async () => {
+  const body = creditedBody();
+  body.footprint_datasets = ['OpenStreetMap', 'SYN unlisted dataset'];
+  serve(body);
+  const map = fakeMap();
+  const view = stage(map.handle);
+  await waitFor(() =>
+    expect(
+      view.container
+        .querySelector('[data-footprint-credit-refused]')
+        ?.getAttribute('data-footprint-credit-refused'),
+    ).toBe('footprint_contributor_unlisted'),
+  );
+  for (const call of map.setBuildings.mock.calls)
+    for (const layer of call[0]) expect(keys(layer)).toEqual([]);
 });

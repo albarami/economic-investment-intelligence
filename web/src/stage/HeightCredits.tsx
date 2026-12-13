@@ -2,6 +2,7 @@
 import { text, type Language } from '../i18n';
 import { SegmentText } from './layers/Segments';
 import {
+  footprintCredits,
   heightCredits,
   type HeightCreditInputs,
   type HeightSource,
@@ -39,4 +40,27 @@ export function HeightCredits({
       </p>
     ));
   });
+}
+
+/** PUB-110: Overture, ODbL and the contributor notices while footprints draw. */
+export function FootprintCredits({
+  language,
+  datasets,
+}: {
+  language: Language;
+  datasets: readonly string[];
+}) {
+  const credits = footprintCredits(language, datasets);
+  if (credits.kind === 'refused') {
+    return (
+      <p data-footprint-credit-refused={credits.reason}>
+        {text(language, 'credits.footprints.refused')}
+      </p>
+    );
+  }
+  return credits.lines.map((line) => (
+    <p key={line.id} data-credit={line.id}>
+      <SegmentText segments={line.segments} language={language} />
+    </p>
+  ));
 }

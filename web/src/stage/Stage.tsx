@@ -39,7 +39,7 @@ import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
 import { BuildingsLegend } from './BuildingsLegend';
-import { HeightCredits } from './HeightCredits';
+import { FootprintCredits, HeightCredits } from './HeightCredits';
 import { drawnHeightSources, heightCreditInputs } from './map-credits';
 import type { BuildingHeightsRead } from './buildings3d';
 import { useBuildings } from './use-buildings';
@@ -608,6 +608,12 @@ export function MapCredits({
       dir={direction(language)}
     >
       <p>{text(language, 'stage.attribution')}</p>
+      {heights && heights.buildings.length > 0 ? (
+        <FootprintCredits
+          language={language}
+          datasets={heights.footprint_datasets}
+        />
+      ) : null}
       {heights && drawn.length > 0 ? (
         <HeightCredits
           language={language}

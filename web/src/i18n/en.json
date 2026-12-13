@@ -286,6 +286,8 @@
     "comparison.history.showAfter": "Show later view",
     "unit.usd_million": "Million US dollars",
     "unit.announced_jobs": "Announced jobs",
-    "unit.decimal_degree": "Degrees"
+    "unit.decimal_degree": "Degrees",
+    "credits.footprints.lead": "Building footprints: ",
+    "credits.footprints.refused": "Buildings are not drawn: a footprint credit is missing."
   }
 }
