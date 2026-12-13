@@ -20,7 +20,7 @@ from eii_core.source_chain import (
     SourceChainRefusal,
     require_public_chain,
 )
-from eii_product.store.release_check import ReleaseRefusal
+from eii_product.store.release_check import ParquetReader, ReleaseRefusal
 
 _MANIFEST_KEYS = frozenset(
     {
@@ -121,7 +121,7 @@ def require_source_chain(
     folder: Path,
     document: Mapping[str, object],
     schemas: Mapping[str, tuple[ColumnSpec, ...]],
-    reader: object | None = None,
+    reader: ParquetReader | None = None,
 ) -> None:
     """Refuse a public release whose sources and lineage do not resolve.
 
@@ -259,7 +259,7 @@ def _within(root: Path, resolved: Path) -> bool:
 
 
 def _chain_rows(
-    path: Path, name: str, columns: tuple[ColumnSpec, ...], reader: object
+    path: Path, name: str, columns: tuple[ColumnSpec, ...], reader: ParquetReader
 ) -> tuple[dict[str, object], ...]:
     catalogue = by_name(name)
     if name == "source_registry":
@@ -284,12 +284,12 @@ def _chain_rows(
 
 
 def _select(
-    path: Path, columns: tuple[ColumnSpec, ...], reader: object
+    path: Path, columns: tuple[ColumnSpec, ...], reader: ParquetReader
 ) -> tuple[dict[str, object], ...]:
     if len(columns) == 0:
         return ()
     names = ", ".join(f'"{column.name}"' for column in columns)
-    fetched = reader.execute(  # type: ignore[attr-defined]
+    fetched = reader.execute(
         f"SELECT {names} FROM read_parquet({_literal(path)})"
     ).fetchall()
     return tuple(

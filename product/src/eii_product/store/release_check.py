@@ -9,9 +9,31 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Protocol
 
 from eii_core.manifest import ColumnSpec, canonical_json, release_hash
 from eii_product.store.normalise import hold_geometry, normalise
+
+
+class ParquetResult(Protocol):
+    """The result of one statement on a shared Parquet reader (OI-499)."""
+
+    def fetchone(self) -> tuple[object, ...] | None:
+        """Return the next row, or None when there is none."""
+
+    def fetchall(self) -> list[tuple[object, ...]]:
+        """Return every remaining row."""
+
+
+class ParquetReader(Protocol):
+    """The in-memory DuckDB connection one check or load shares (OI-499)."""
+
+    def execute(self, query: str, /) -> ParquetResult:
+        """Run one statement."""
+
+    def close(self) -> None:
+        """Close the connection."""
+
 
 EXIT_CODES: dict[str, int] = {
     "absolute_path": 4,
@@ -236,7 +258,7 @@ def _loads(payload: str) -> object:
 
 
 def _check_table(
-    folder: Path, entry: Mapping[str, object], name: str, reader: object
+    folder: Path, entry: Mapping[str, object], name: str, reader: ParquetReader
 ) -> tuple[ColumnSpec, ...]:
     from eii_product.store import release_shape
 
@@ -274,8 +296,8 @@ def _as_int(value: object) -> int:
     return value
 
 
-def _parquet_count(path: Path, reader: object) -> int:
-    row = reader.execute(  # type: ignore[attr-defined]
+def _parquet_count(path: Path, reader: ParquetReader) -> int:
+    row = reader.execute(
         f"SELECT count(*) FROM read_parquet({_literal(path)})"
     ).fetchone()
     if row is None or type(row[0]) is bool or not isinstance(row[0], int):
@@ -283,8 +305,8 @@ def _parquet_count(path: Path, reader: object) -> int:
     return int(row[0])
 
 
-def _schema_bytes(path: Path, reader: object) -> bytes | None:
-    rows = reader.execute(  # type: ignore[attr-defined]
+def _schema_bytes(path: Path, reader: ParquetReader) -> bytes | None:
+    rows = reader.execute(
         "SELECT value FROM parquet_kv_metadata("
         f"{_literal(path)}) WHERE key = '{_SCHEMA_KEY}'"
     ).fetchall()

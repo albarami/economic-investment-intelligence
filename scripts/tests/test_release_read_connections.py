@@ -37,13 +37,22 @@ class _Counter:
     """Wrap duckdb.connect, recording each call's arguments and closing state."""
 
     def __init__(self) -> None:
-        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
-        self.opened: list[object] = []
+        self.calls: list[tuple[tuple[str, ...], dict[str, bool]]] = []
+        self.opened: list[duckdb.DuckDBPyConnection] = []
         self._real = duckdb.connect
 
-    def __call__(self, *args: object, **kwargs: object) -> object:
-        self.calls.append((args, dict(kwargs)))
-        connection = self._real(*args, **kwargs)  # type: ignore[arg-type]
+    def __call__(
+        self, database: str | None = None, *, read_only: bool | None = None
+    ) -> duckdb.DuckDBPyConnection:
+        # The product calls connect(), connect(path) and connect(path,
+        # read_only=True); each is recorded as it was written.
+        args = () if database is None else (database,)
+        kwargs = {} if read_only is None else {"read_only": read_only}
+        self.calls.append((args, kwargs))
+        connection = self._real(
+            ":memory:" if database is None else database,
+            read_only=False if read_only is None else read_only,
+        )
         self.opened.append(connection)
         return connection
 
@@ -51,9 +60,9 @@ class _Counter:
         return sum(1 for args, kwargs in self.calls if not args and not kwargs)
 
 
-def _closed(connection: object) -> bool:
+def _closed(connection: duckdb.DuckDBPyConnection) -> bool:
     try:
-        connection.execute("SELECT 1")  # type: ignore[attr-defined]
+        connection.execute("SELECT 1")
     except duckdb.ConnectionException:
         return True
     return False

@@ -16,6 +16,7 @@ from eii_product.store.release_check import (
     RELEASE_MANIFEST_COLUMNS,
     RELEASE_MANIFEST_KEY,
     CheckedRelease,
+    ParquetReader,
     ReleaseRefusal,
     check_release,
     digest_rows,
@@ -407,7 +408,7 @@ def _fetch(
 
 
 def _parquet_rows(
-    path: Path, columns: Sequence[ColumnSpec], reader: object | None = None
+    path: Path, columns: Sequence[ColumnSpec], reader: ParquetReader | None = None
 ) -> tuple[dict[str, object], ...]:
     """Read one release file. ``reader`` is the load's shared in-memory
     connection (OI-499); with none, one is opened and closed for this read."""
@@ -425,7 +426,7 @@ def _parquet_rows(
             pieces.append(f'ST_AsWKB("{column.name}") AS "{column.name}"')
         else:
             pieces.append(f'"{column.name}"')
-    fetched = reader.execute(  # type: ignore[attr-defined]
+    fetched = reader.execute(
         f"SELECT {', '.join(pieces)} FROM read_parquet({_sql_literal(path)})"
     ).fetchall()
     return _as_dicts(fetched, columns)
