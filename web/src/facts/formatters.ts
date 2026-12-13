@@ -29,6 +29,7 @@ const NUMERIC_UNITS = new Set([
   'relative_index',
   'metres',
   'kilometres',
+  'square_metre',
   'minutes',
   'covers_per_day',
   'people_per_km2',

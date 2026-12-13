@@ -178,6 +178,7 @@ class MakeAreaContext:
     # Server-owned layer snapshot, keyed by layer, in latitude/longitude order.
     # None means unavailable. This is not a request or a release schema field.
     public_points: Mapping[str, tuple[PublicPoint, ...]] | None = None
+    point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]] | None = None
 
 
 @dataclass(frozen=True)
@@ -510,9 +511,12 @@ def _ok(
         "area_id": area_id,
         "outline": outline_body,
         "record": record,
-        "cells": cells,
+        "units": {} if cells is None else {"cells": cells},
         "snap_report": snap,
-        "point_feature_ids": _point_feature_ids(context.public_points, outline_body),
+        "point_feature_ids": _point_feature_ids(
+            context.point_snapshot() if context.point_snapshot is not None else context.public_points,
+            outline_body,
+        ),
     }
     return _result(context, "OK", None, payload)
 

@@ -2,14 +2,14 @@
  * What the screen keeps after make_area.
  * A null anchor is an OK answer. A browser circle is never invented.
  */
-import type { AreaOutline, MakeAreaEnvelope } from '../api/areas';
+import type { AreaOutline, AreaAnswer, AreaStatus } from '../api/areas';
 import type { AreaMode, PinInput } from './area-request';
 
 export type LineKind = 'accent' | 'strong' | 'none';
 
 export interface Presented {
-  status: MakeAreaEnvelope['status'];
-  reason: string | null;
+  status: AreaStatus | 'INVALID_ARGUMENT';
+  caveatKeys: readonly string[];
   line: LineKind;
   outline: AreaOutline | null;
   ownRing: readonly PinInput[];
@@ -34,14 +34,18 @@ export interface PresentRequest {
 }
 
 export function presentAnswer(
-  envelope: MakeAreaEnvelope,
+  answer: AreaAnswer,
   request: PresentRequest,
 ): Presented {
+  const envelope =
+    answer.kind === 'envelope'
+      ? answer.envelope
+      : { status: 'INVALID_ARGUMENT' as const, caveat_keys: [], payload: null };
   const shapeKind =
     request.kind === 'polygon' ? 'polygon' : shapeOf(request.mode);
   const base = {
     status: envelope.status,
-    reason: envelope.reason,
+    caveatKeys: envelope.caveat_keys,
     ownRing: request.kind === 'polygon' ? request.ownRing : [],
     anchorCell: envelope.payload?.record.anchor_cell ?? null,
     shapeKind,

@@ -15,6 +15,9 @@ from typing import Literal, Protocol
 
 from fastapi import APIRouter, HTTPException
 
+from eii_product.store.structured_address_sql import _EMBEDDED, _POSTGRES
+from eii_product.store.structured_address_sql import INDEX_DDL as INDEX_DDL
+
 _NUMBER = re.compile(r"[0-9]{1,7}")
 _HASH = re.compile(r"[a-f0-9]{64}")
 METHOD = "structured-address-v1"
@@ -178,12 +181,6 @@ class AddressIndex:
         if self.missing:
             return AddressResult("missing-source")
         return _result(self._rows.get((query.zone, query.street, query.building), ()))
-
-
-_COLUMNS = "feature_key, zone_number, street_number, building_number, building_subtype, lon, lat"
-_POSTGRES = f"SELECT {_COLUMNS} FROM app.pub_address_point WHERE zone_number = %s AND street_number = %s AND building_number = %s ORDER BY feature_key LIMIT 6"
-_EMBEDDED = f"SELECT {_COLUMNS} FROM app.pub_address_point WHERE zone_number = ? AND street_number = ? AND building_number = ? ORDER BY feature_key LIMIT 6"
-INDEX_DDL = "CREATE INDEX pub_address_point_structured ON app.pub_address_point (zone_number, street_number, building_number, feature_key)"
 
 
 def prepare_read(engine: str, query: AddressQuery) -> tuple[str, tuple[str, str, str]]:

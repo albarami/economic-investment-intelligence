@@ -1545,7 +1545,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
     "value": {"type": ["number", "string", "null"]},
     "unit": {"enum": ["count", "qar_per_month", "qar", "qar_thousand", "qar_million", "qar_per_kg",
                       "qar_per_m2", "usd_million", "kwh", "riders", "ratio", "percent", "index", "relative_index",
-                      "wage_band", "size_band", "volume_band", "metres", "minutes",
+                      "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
                       "radiance_nw_cm2_sr", "qar_per_ft2", "years"]},
@@ -1857,6 +1857,15 @@ readers bind the canonical area identifier to the release and select source-cell
 centres with boundary inclusion. Only `eii_core.calc.public_context` computes the
 mean or the whole-cell sum, using exact arithmetic and one display rounding.
 Returned area facts use `area_shape` with `area_id` and no `apportioned_from`.
+S3-T22 forced difference F7 replaces the former shapely `geometry` argument with
+`area: CircleOutline | PolygonOutline`. Night-light `centres` are a mapping of
+integer cell keys to `(latitude, longitude)` float tuples. `area_outline.covers`
+delegates a Circle to `eii_core.shapes.within_radius` around the requested pin
+and requested cutoff, and a Polygon to `point_in_polygon` on the exact ring,
+boundary included. No buffer, bounding box, snapped-cell selection or
+apportionment enters these readers; calculator calls and fact construction
+remain unchanged ([decision 0061](decisions/0061-public-routes-of-slice-s3.md) item 12).
+
 Empty selections and unresolved source chains return `NO_DATA` with the existing
 `missing_input` reason, never an imputed value.
 
@@ -3101,3 +3110,100 @@ bounded format/dimension checks and a full rasterio/GDAL JPEG pixel read inside
 errors. Missing scan/quantization structure and decoder-reported invalid or truncated
 scans become invalid-tile gaps during acquisition, and refuse archive verification
 if planted in a stored member (L-1303).
+
+### Fixed Public route reads (S3-T22)
+
+The pass-2 readers `eii_product.api.public_layers.read_layer` and
+`eii_product.tools.public_context_tools.run_card` read only the named inventory
+queries below. They copy published values and geometry; only the existing core
+calculators compute card aggregates, hero eligibility and map classes. This is
+route wiring for decision 0061, not completion of S3-T10's screen integration.
+
+The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
+`layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
+`layer_commercial_points`, `layer_address_points`, `layer_parcels`,
+`layer_landmarks`, `layer_fdi_projects`, `layer_property_prices`,
+`layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
+`layer_zone_geometry`. Their adjacent contracts bind the section **7.3 Columns**
+projections. The property-price read uses `pub_property_sale`, matching the
+existing browser registry; land prices use `pub_land_price`, and their geometry
+comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.
+The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
+reads geometry from `zone`; only the calculator's `ranked_unrounded` output
+admits a zone to MTH-126. Excluded zones carry no number or class.
+
+The card inventory adds `night_lights_cells`, `venue_busyness_rows`,
+`venue_busyness_places`, `population_age_sex_rows` and
+`population_age_sex_bands`. The first reads a requested month, the venue read
+binds the listed place keys, and the population reads keep the source bands and
+periods. The fixed readers above select the exact outline. Venue hours are
+identifiers in payload entries; their indices are facts. A missing hour keeps
+its reason and no figure. Both groups reuse `sector_facts_lineage` and
+`sector_facts_sources`; no HTTP handler writes SQL.
+
+The strict Fact identity list gains the existing closed layer-slot metrics:
+`place_listing`, `guide_price_class`, `rail_feature`, `health_centre_name`,
+`permitted_use`, `poi_category`, `address_zone`, `address_street`,
+`address_building`, `parcel_area`, `landmark_name`, `fdi_company`,
+`district_sale`, `radiance_class`, and `electricity_growth_class`. Land-price
+identities retain `use_category` and `price_basis` qualifiers. Published
+price-per-area facts retain `qar_per_ft2` or `qar_per_m2`; parcel areas retain
+`square_metre`, never a count. These three units accept only Public, Observed
+facts. Public source-geography codes additionally admit `cell:` for a frame
+cell and `feature:` for a source feature, also Public and Observed only.
+`calendar_date` validates an ISO date and the existing Public metadata status;
+a source-retrieval date may bind the chain of a non-numeric listing, while its
+published name remains typed text. This extends the strict schema without
+changing a protected geography, a privacy rule or an existing numeric unit.
+
+The scoped parity cases execute all named reads on an embedded fixture and a
+second-engine delegation stand-in; the latter is ownership/coverage evidence
+only. Campaign disposition is recorded in PROGRESS.md. No live two-store evidence is claimed (L-1036 item 2).
+
+`eii_product.api.results.wire_fact` is the fixed Fact wire projection used by
+R1 and R2. It preserves metadata strings and emits numeric values as JSON
+numbers, which the existing Fact-chip formatter accepts. Its tested guard
+refuses a numeric value whose browser-number round trip would change the
+published value (`numeric_wire_invalid`), rather than publishing a rounded
+replacement. Parcel area adds the numeric unit `square_metre` to the closed
+Fact schema and formatter. No formatting or rounding algorithm changes.
+
+Source-geometry extension (S3-T22, ruling L-1060 item 2): a source feature
+may carry `geometry`, exactly `{type, coordinates}`, with one of four kinds:
+`Point` has one `[longitude, latitude]` position; `LineString` has a list of
+positions; `Polygon` has a list of rings, exterior first, then holes;
+`MultiPolygon` has a list of polygons in that same ring structure (RFC 7946).
+No other kind or member is accepted. Every position has exactly two finite,
+non-boolean numbers, longitude in [-180, 180] and latitude in [-90, 90]. The
+maximum coordinate-list depth is four (MultiPolygon), with at most 64 polygons,
+64 rings per polygon, 4,096 positions per ring or line, and 16,384 positions
+in the complete geometry. Lines have at least two positions, rings at least
+four, polygons at least one ring and multipolygons at least one polygon.
+Every ring is closed, exterior rings are counterclockwise and holes clockwise;
+zero signed area is refused. `eii_core.calc.source_geometry` checks these
+bounds and orientation before emission. No source island or hole is dropped,
+no ring is reordered, and no vertex is rounded, simplified or repaired.
+Invalid geometry refuses the complete response as sanitized INTERNAL.
+
+The existing simple `position`, `path` and exterior `ring` members retain their
+wire form. `geometry` is mutually exclusive with these members; Point binds
+`geometry_kind=point`, LineString binds `line`, and Polygon/MultiPolygon bind
+`outline` or `fill`. Simple source polygons keep `ring` for byte compatibility;
+holes and multipart polygons use `geometry`. A not-ranked hero zone carries
+exactly `feature_id`, `name_segments`, `reason_key` and either `ring` or polygon
+`geometry`, never both. The browser validates the closed geometry using exact
+BigInt sign arithmetic over the input doubles for orientation and passes all
+rings and parts to its renderer; invalid geometry is refused, never
+projected onto a simpler shape. The LineString renderer uses the existing
+outline-width token as its minimum pixel width. DAT-146 is unchanged: its
+single outer ring and no-hole limit governs drawn areas, not source layers.
+
+ASSUMPTION (L-1060 asks for documented bounds without specifying values): the
+limits above bound each source feature's transport; they never authorize
+truncation or reduction. A source exceeding a limit is refused whole.
+
+
+FDI `announced` references retain the stored year, month or day precision;
+the reader never supplies a missing month or day (DAT-155). The gatherer credit
+copies the registered source `attribution` text, which preserves its original
+data credit, rather than substituting the publishing organisation.

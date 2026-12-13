@@ -31,8 +31,12 @@ describe('area client', () => {
         status: 200,
         json: async () => ({
           tool: 'make_area',
+          call_id: 'INVENTED-call',
+          engine: 'embedded',
+          blocks: [],
+          facts: [],
+          caveat_keys: [],
           status: 'OK',
-          reason: null,
           release_id: 'rel-draw',
           payload: {
             area_id: 'area-draw',
@@ -83,7 +87,11 @@ describe('area client', () => {
     ]);
     expect(seen[1]?.body).toEqual({ shape_id: SHAPE_ID });
     expect(nullAnchorIsOk(envelope)).toBe(true);
-    expect(envelope.payload?.units.cells).toEqual(['unit-a', 'unit-b']);
+    expect(
+      envelope.kind === 'envelope'
+        ? envelope.envelope.payload?.units.cells
+        : undefined,
+    ).toEqual(['unit-a', 'unit-b']);
     const presented = presentAnswer(envelope, {
       kind: 'polygon',
       mode: null,
@@ -100,13 +108,19 @@ describe('area client', () => {
       { shape_id: SHAPE_ID },
       fetchOf(200, {
         tool: 'make_area',
+        call_id: 'INVENTED-call',
+        engine: 'embedded',
+        blocks: [],
+        facts: [],
+        caveat_keys: [],
         status: 'NO_DATA',
-        reason: 'empty',
         release_id: 'rel-draw',
         payload: null,
       }),
     );
-    expect(envelope.payload).toBeNull();
+    expect(
+      envelope.kind === 'envelope' && envelope.envelope.payload,
+    ).toBeNull();
     const presented = presentAnswer(envelope, {
       kind: 'pin',
       mode: 'distance',

@@ -14,6 +14,7 @@ import type {
 } from 'maplibre-gl';
 
 import type { FactRegistry } from '../../facts/registry';
+import type { SourceGeometry } from './source-geometry';
 import type { LayerFeature, LayerPayload } from './payload';
 import {
   boundaryColor,
@@ -24,6 +25,13 @@ import {
 import { geometryDeckType } from './checks';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
 import { publishSelection } from './selection';
+import {
+  activeUse,
+  forUse,
+  landGroupKeys,
+  readUseChoice,
+  subscribeUseChoice,
+} from './land-use';
 
 export interface DrawnPoint {
   position: readonly [number, number];
@@ -39,10 +47,9 @@ export interface DrawnPath {
 export interface DrawnPolygon {
   type: 'Feature';
   properties: { id: string; featureId: string; classId: string };
-  geometry: {
-    type: 'Polygon';
-    coordinates: readonly (readonly (readonly [number, number])[])[];
-  };
+  geometry:
+    | { type: 'Polygon'; coordinates: number[][][] }
+    | { type: 'MultiPolygon'; coordinates: number[][][][] };
 }
 
 export function firstLabelLayerId(style: StyleSpecification): string | null {
@@ -64,34 +71,77 @@ export function overlayFor(
 ) {
   const accepted =
     payload && registry ? acceptPayload(payload, registry) : null;
-  const layers = accepted?.ok ? deckLayers(accepted.draw.layers, beforeId) : [];
-  const overlay = new MapLibreOverlay({ interleaved: true, layers });
-  return clockEnabled ? attachClock(overlay, layers) : overlay;
+  const drawn = accepted?.ok ? accepted.draw.layers : [];
+  const groups = landGroupKeys(drawn);
+  const buildLayers = () =>
+    deckLayers(forUse(drawn, activeUse(groups, readUseChoice())), beforeId);
+  const layers = buildLayers();
+  const base = new MapLibreOverlay({ interleaved: true, layers });
+  const overlay = clockEnabled
+    ? attachClock(base, layers)
+    : Object.assign(base, {
+        replaceLayers(next: Layer[]) {
+          base.setProps({ layers: next });
+        },
+      });
+  const unsubscribe = groups.length
+    ? subscribeUseChoice(() => overlay.replaceLayers(buildLayers()))
+    : () => {};
+  const remove = overlay.onRemove.bind(overlay);
+  return Object.assign(overlay, {
+    onRemove(target: LibreMap) {
+      unsubscribe();
+      remove(target);
+    },
+  });
 }
 
 export function pointRows(features: readonly LayerFeature[]): DrawnPoint[] {
-  return features.flatMap((feature) =>
-    feature.position
+  return features.flatMap((feature) => {
+    const position =
+      feature.geometry?.type === 'Point'
+        ? feature.geometry.coordinates
+        : feature.position;
+    return position
       ? [
           {
-            position: feature.position,
+            position,
             featureId: feature.feature_id,
             classId: feature.class_id ?? '',
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
-
 export function pathRows(features: readonly LayerFeature[]): DrawnPath[] {
-  return features.flatMap((feature) =>
-    feature.path ? [{ path: feature.path, featureId: feature.feature_id }] : [],
-  );
+  return features.flatMap((feature) => {
+    const path =
+      feature.geometry?.type === 'LineString'
+        ? feature.geometry.coordinates
+        : feature.path;
+    return path ? [{ path, featureId: feature.feature_id }] : [];
+  });
 }
-
+function mutablePolygon(
+  geometry: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>,
+): DrawnPolygon['geometry'] {
+  const polygon = (
+    rings: Extract<SourceGeometry, { type: 'Polygon' }>['coordinates'],
+  ) => rings.map((ring) => ring.map((point) => [point[0], point[1]]));
+  return geometry.type === 'Polygon'
+    ? { type: 'Polygon', coordinates: polygon(geometry.coordinates) }
+    : { type: 'MultiPolygon', coordinates: geometry.coordinates.map(polygon) };
+}
 export function polygonRows(features: readonly LayerFeature[]): DrawnPolygon[] {
-  return features.flatMap((feature) =>
-    feature.ring
+  return features.flatMap((feature) => {
+    const geometry = feature.geometry;
+    const polygon =
+      geometry?.type === 'Polygon' || geometry?.type === 'MultiPolygon'
+        ? geometry
+        : feature.ring
+          ? { type: 'Polygon' as const, coordinates: [feature.ring] }
+          : null;
+    return polygon
       ? [
           {
             type: 'Feature' as const,
@@ -100,14 +150,11 @@ export function polygonRows(features: readonly LayerFeature[]): DrawnPolygon[] {
               featureId: feature.feature_id,
               classId: feature.class_id ?? '',
             },
-            geometry: {
-              type: 'Polygon' as const,
-              coordinates: [feature.ring],
-            },
+            geometry: mutablePolygon(polygon),
           },
         ]
-      : [],
-  );
+      : [];
+  });
 }
 
 const NO_WORKER_LOAD = { worker: false };
@@ -162,8 +209,36 @@ function partition(layer: DrawnLayer): {
 }
 
 function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
-  return layers.flatMap((layer) =>
-    partition(layer).map((part) => {
+  return layers.flatMap((layer) => [
+    ...(layer.notRanked.length
+      ? [
+          new GeoJsonLayer({
+            id: `${layer.key}:not_ranked`,
+            beforeId: beforeId ?? undefined,
+            loadOptions: NO_WORKER_LOAD,
+            pickable: true,
+            onClick: pickedId,
+            filled: false,
+            stroked: true,
+            getLineColor: () => boundaryColor(),
+            lineWidthMinPixels: OUTLINE_WIDTH_PX,
+            data: {
+              type: 'FeatureCollection',
+              features: layer.notRanked.map((zone) => ({
+                type: 'Feature' as const,
+                properties: { featureId: zone.feature_id },
+                geometry: mutablePolygon(
+                  zone.geometry ?? {
+                    type: 'Polygon',
+                    coordinates: [zone.ring!],
+                  },
+                ),
+              })),
+            },
+          }),
+        ]
+      : []),
+    ...partition(layer).map((part) => {
       const common = {
         id: part.id,
         beforeId: beforeId ?? undefined,
@@ -185,6 +260,7 @@ function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
       if (part.layerType === 'PathLayer') {
         return new PathLayer({
           ...common,
+          widthMinPixels: OUTLINE_WIDTH_PX,
           data: pathRows(part.features).map((row) => ({
             path: row.path.map((pair) => [pair[0], pair[1]]),
             featureId: row.featureId,
@@ -196,16 +272,7 @@ function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
           ...common,
           data: {
             type: 'FeatureCollection',
-            features: polygonRows(part.features).map((feature) => ({
-              type: 'Feature' as const,
-              properties: feature.properties,
-              geometry: {
-                type: 'Polygon' as const,
-                coordinates: feature.geometry.coordinates.map((ring) =>
-                  ring.map((pair) => [pair[0], pair[1]]),
-                ),
-              },
-            })),
+            features: polygonRows(part.features),
           },
           filled: !part.outline,
           stroked: true,
@@ -237,7 +304,7 @@ function deckLayers(layers: readonly DrawnLayer[], beforeId: string | null) {
           : {}),
       });
     }),
-  );
+  ]);
 }
 
 /** Attach geometry clock to the existing overlay, preserving payload and facts. */
@@ -305,6 +372,22 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
   const onRemove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
     applySun,
+    replaceLayers(next: Layer[]) {
+      layers = next;
+      const visible = night;
+      overlay.setProps({
+        layers: [
+          ...(visible === null
+            ? layers
+            : layers.map((layer) =>
+                layer.id.startsWith('night_lights:')
+                  ? nightLayer(layer, visible)
+                  : layer,
+              )),
+          anchor,
+        ],
+      });
+    },
     onAdd(target: LibreMap) {
       map = target;
       return onAdd(target);

@@ -200,8 +200,12 @@ describe('round 2 area drawing', () => {
         status: 200,
         json: async () => ({
           tool: 'make_area',
+          call_id: 'INVENTED-call',
+          engine: 'embedded',
+          blocks: [],
+          facts: [],
+          caveat_keys: [],
           status: 'OK',
-          reason: null,
           release_id: 'rel-draw',
           payload: {
             area_id: 'area-draw',
@@ -265,8 +269,12 @@ describe('round 2 area drawing', () => {
         status: 200,
         json: async () => ({
           tool: 'make_area',
+          call_id: 'INVENTED-call',
+          engine: 'embedded',
+          blocks: [],
+          facts: [],
+          caveat_keys: [],
           status: 'OK',
-          reason: null,
           release_id: 'rel-draw',
           payload: {
             area_id: 'area-draw',

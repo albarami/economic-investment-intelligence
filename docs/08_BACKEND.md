@@ -44,7 +44,7 @@ All three packages use a `src` layout: `core/src/eii_core/`, `custodian/src/eii_
 | `facts` | The pinned fact object as a strict Pydantic model; deterministic `fact_id`; the reliability band helper that applies the rule in document 06. |
 | `manifest` | Manifest model, canonical hashing, `release_id` check, and the allow-list of release table names from the master design (section 5.4). |
 | `grid` | H3 helpers: the base cell of a point by index ownership (the stored cell that is the point's resolution-9 cell or that cell's resolution-8 parent, or none; [03](03_DATA_CONTRACTS.md) section 1.1), the outline of a resolution-8 base cell as the union of its seven resolution-9 children, cell to parent, distance rings, and a polygon or circle to frame cells under the containment rule of BE-84. It never derives a resolution from Greater Doha or the municipality, and never substitutes a nearest cell. No database access. |
-| `shapes` | The canonical form and SHA-256 of a drawn polygon; its validity checks (a simple polygon inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, the union of the eight municipality polygons and not the union of stored cell shapes, within the vertex and size limits fixed at the slice S2 gate); exact point-in-shape tests for Public points; the representative point of a shape for travel times (ASSUMPTION). No database access. |
+| `shapes` | The canonical form and SHA-256 of a drawn polygon; its validity checks (a simple polygon inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, the union of the eight municipality polygons and not the union of stored cell shapes, within 500 vertices, a request body of at most 64 KiB, and at most 50 shapes held per session (decision 0061 item 5)); exact point-in-shape tests for Public points; the representative point of a shape for travel times (ASSUMPTION). No database access. |
 | `ids` | All five synthetic identifier formats (`SYN-E-…`, `SYN-L-…`, `SYN-G-…`, `SYN-P-…`, `SYN-F-…`) and the complete `SYN-[ELGPF]-` pattern used to reject them in released data. The pattern exempts no column: since [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) retired the firm list and its `firm_key`, a match in any column of any table, a `SYN-E-` value included, is rejected ([03](03_DATA_CONTRACTS.md) DAT-83, DAT-140). A register company's `registration_number` is the register's Public key, not a synthetic identifier; it stands only in `register_company_list`, `pub_register_company` and `pub_register_snapshot` (DAT-164, [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). |
 | `text` | Normalisation for matching: Unicode NFKC, case folding, Arabic normalisation (unify alef variants, remove diacritics and tatweel, unify final yaa and taa marbuta forms). ASSUMPTION: these steps are pending native review (OI-09). |
 | `situations` | The four situations (`weekday_lunch`, `weekday_evening`, `friday_evening`, `ramadan_iftar`) and the `summer` switch rule; the closed hour, day and month key lists of the release (document 03), the day keys including the three event days of decision 0016. |
@@ -81,6 +81,9 @@ All three packages use a `src` layout: `core/src/eii_core/`, `custodian/src/eii_
 | BE-06 | The front end (`web/`) reaches the backend only over HTTP; no Python module serves data to it by any other route. |
 | BE-102 | `eii_product` never imports or invokes the typed-decision gateway and does not read `EII_DECISION_PROVIDER` or `JEV_PRO_API_KEY`; those variables belong only to explicit offline build/evaluation scripts. The separate `gateway/` package (`eii_gateway`) is imported only by tooling under `evals/` and `scripts/`; nothing under `core/`, `custodian/` or `product/` imports it. |
 | BE-109 | `api/session_store.py` holds drawn shapes, traffic-aware drive-time areas fetched through the provider adapter (BE-130) and case sample files in process memory only, keyed by the verified `eii_seat` session and its seat. It has no disk, database, cache or log path. An entry is never visible to another session or another seat, and every entry is dropped when its session ends, at `./eii down` and at every restart. No `app` table holds any of them (DAT-149). |
+
+Interim S3-T22 amendment ([decision 0061](decisions/0061-public-routes-of-slice-s3.md) item 6): until S9-T02, shapes use the random `eii_session` cookie with an empty seat, HttpOnly, SameSite=Strict and Path=/, with no Secure flag on loopback HTTP until S3-T20. Storage is process memory only, cleared on restart. At most `SESSION_CAP` live sessions (default 1,000) are admitted; a new session beyond it is refused with `RATE_LIMITED` and no allocation, eviction or Set-Cookie. Existing sessions keep working. Admission and insertion share one lock. No client-supplied unknown session key is adopted.
+
 
 ## 3. The store interface
 
@@ -855,7 +858,7 @@ A drawn shape enters from the browser. A traffic-aware drive-time area enters th
 
 | ID | Requirement |
 |---|---|
-| BE-117 | `POST /api/areas/shapes` is the only way a polygon drawn by the user enters the product; the one other polygon that enters is the traffic-aware drive-time area of BE-130. It accepts one GeoJSON polygon from the user's drawing, checks it with `eii_core.shapes` (simple, inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, within the vertex and size limits fixed at the slice S2 gate), and stores its canonical form in the session store under a `shape_id` that is the SHA-256 of that form, bound to the session and seat. `make_area` accepts a `shape_id` only from the same session and seat. The route is not model-callable, and the model never writes a coordinate of a shape. Ledger rows and logs record the `shape_id` or the `area_id`, never the coordinates. |
+| BE-117 | `POST /api/areas/shapes` is the only way a polygon drawn by the user enters the product; the one other polygon that enters is the traffic-aware drive-time area of BE-130. It accepts one GeoJSON polygon from the user's drawing, checks it with `eii_core.shapes` (simple, inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, within 500 vertices, a request body of at most 64 KiB, and at most 50 shapes held per session (decision 0061 item 5)), and stores its canonical form in the session store under a `shape_id` that is the SHA-256 of that form, bound to the session and seat. `make_area` accepts a `shape_id` only from the same session and seat. The route is not model-callable, and the model never writes a coordinate of a shape. Ledger rows and logs record the `shape_id` or the `area_id`, never the coordinates. |
 | BE-118 | `POST /api/cases/{case_key}/sample-file` is the only way a case sample file enters a session, and it takes a closed key, never a file (ASSUMPTION: version 1 receives no file from the browser, so no real record can enter; [02](02_ARCHITECTURE.md) ARC-128, [10](10_FRONTEND.md) FE-120). It accepts only the case keys `c3` and `c4` and a request body that is exactly `{sample_key}`, the closed key of one of that case's committed synthetic sample files (document 03 DAT-150). It refuses with `INVALID_ARGUMENT` another case key, an unknown sample key, an extra property and any body that carries a file in any encoding, a path or a URL, and it keeps nothing of a refused request. The server reads the file that the key names from the committed sample files shipped with the application ([13](13_DEPLOYMENT_AND_OPERATIONS.md) OPS-67), never from a location the request gives, and loads it only when its SHA-256 equals the committed value; a file whose SHA-256 differs, or that fails the case's closed column schema (document 03 section 12.2), is not loaded, nothing of it is kept, and the route returns `INTERNAL`; the log records the failure but no content of the file (BE-95). A loaded file is held in the session store for the session and seat that loaded it. `own_records` computes its facts with `eii_core.calc`: provenance `synthetic`, the caveat key `your_inputs`, evidence status `inferred`, marked as a sample file that stands for the company's own records, with a lineage that names the method card and the committed file's SHA-256. The file, its facts and any brief that uses them are never written to the release, a store, `app.brief`, `ledger_entry` (which records only the call, the case key and the status), `egress_record`, a log or the memo; they are never sent to the model (ASSUMPTION: the egress record keeps exact payloads beyond the session), so the template writer places their cards; and another seat receives 404 with the same body as for a case with no file. Saving such a brief returns `INVALID_ARGUMENT`. |
 
 ### 8.4 The imagery provider
@@ -985,7 +988,7 @@ Model unavailability is not an error: it is reported as a `status` event with `w
 | `STORE_UNAVAILABLE` | 503 | the selected store did not answer |
 | `QUERY_TIMEOUT` | 504 | statement exceeded its timeout |
 | `RELEASE_MISMATCH` | 503 | store release differs from the configured release |
-| `RATE_LIMITED` | 429 | seat exceeded its request rate |
+| `RATE_LIMITED` | 429 | seat exceeded its request rate, or the process holds its live-session cap (BE-109; decision 0061 item 6; L-1036 item 1) |
 | `INTERNAL` | 500 | anything else |
 
 | ID | Requirement |
@@ -1089,7 +1092,7 @@ ASSUMPTIONS made in this document (each also marked where it appears):
 
 OPEN items raised by decisions 0016 and 0017 that touch this document:
 
-- OPEN: the apportioning weight for drawn shapes (area, or a public population grid) is fixed in document 07 and confirmed at slice S2; the vertex and size limits of a drawn shape are fixed at the same gate (BE-117).
+- OPEN: the apportioning weight for drawn shapes (area, or a public population grid) is fixed in document 07 and confirmed at slice S2; the drawn-shape limits are now fixed by decision 0061 item 5 (BE-117).
 - OPEN: the closed criterion list of `area_ranking` is fixed at slice S2 (document 07, method card C11). Document 07 now fixes how a `situation`'s hours combine for a drive area (C25), the candidate kinds of `area_ranking` (C11), the criteria of `activity_fit` (C16), the area types of `similar_areas` (C17), the access scores and times of `reachable_access` (C12) and the projection method (C21).
 - Settled (decision 0023 item 10, PUB-108): `pub_tender` is the public source of tenders; `investment_context` gains a `tenders` topic that reads it once task S2-T19 has fetched the visitor-readable source and it passes its checks.
 - OPEN: the page structure of the FDI dashboard and of the agency's pages, and whether a project's location is a point or a city, are confirmed at slice S2 against a synthetic test page of the same shape.
@@ -1151,6 +1154,12 @@ Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-s
 
 `GET /api/gis-imagery/{date}/{level}/{row}/{column}` serves only explicitly selected verified released pictures, with credits from `/api/gis-imagery/credit`; the page shows the selected date's publisher, service, retrieval date and terms/basis while imagery is visible (PUB-110). A missing snapshot remains missing coverage. No product reader imports custodian code, contacts the centre, reads the external root or infers a number from a tile. Level 11 and free text are refused by name before any send, with keys present/absent and offline control set/unset. This supplement leaves BE-135, BE-136, AI-130, FE-142, TST-248, TST-249, OPS-73 and the keyed provider unchanged.
 
+The structured-address fixed SQL strings and composite index definition live in
+`eii_product.store.structured_address_sql`; the API keeps the existing
+`prepare_read`, `StoredAddressSearch` and `INDEX_DDL` interfaces, with identical
+queries, typed bindings, candidate bounds and refusal behavior. This placement
+retains the S3-T22 guard against inline SQL in API modules.
+
 ## S3-T16 Part A implementation boundary
 
 The in-progress Part A API mounts `GET /api/map-modes`,
@@ -1192,3 +1201,37 @@ provider echoes are checked before replacing any response header. The browser
 receives the credit in `X-Attribution`, which is an application response header,
 not a claimed native tile header. This adapter is tested against invented
 responses and is not verified against the live provider (PUB-109, OPS-73).
+
+### S3-T22 Public route implementation boundary
+
+Decision 0061's Public tools are mounted through `api/tools.py` and the exact
+section 6.1 result adapter. R2 reads a session without admitting one. A drawn
+shape is decoded only through that session's shape port; routing is the trusted
+application dependency. The playbook receives this dependency only when routing
+was explicitly supplied, preserving existing unconfigured playbook behaviour.
+Public layer dispatch delegates to the fixed reads listed in document 03,
+**Fixed Public route reads (S3-T22)**. Existing financial-centre handling and
+its refusal bodies are preserved. The selected-use store in `land-use.ts` is
+shared by the overlay, feature list, selected panel and category legend. The
+initial category is the first payload group; only the closed category control
+changes it. All groups remain in the payload. After area submission, only
+Public point/listing layers are filtered by server-returned exact membership; classed and unclassed
+source-geography layers remain whole, including rail/protection geometry,
+health-centre catchments, zoning, parcels and property-price fills (L-1036
+item 3). The area cards continue to use the exact outline. Source geometry
+retains holes and every multipart island under document 03's Source-geometry
+extension (L-1060 item 2). Scoped parity cases execute the named reads, with
+a second-engine stand-in labelled as ownership/coverage evidence only.
+Mutation campaigns remain open as recorded in PROGRESS.md; this boundary
+asserts neither live two-store parity nor a slice-gate pass.
+
+### S3 re-cut exact membership integration
+
+The area-context factory binds a trusted callback to the same serving release's
+fixed Public layer reads. Only a successful `make_area` outline invokes it;
+invalid arguments never read the snapshot. The snapshot copies the emitted
+feature IDs and positions of the closed Public point/listing set. Missing
+context snapshots return unavailable membership, never browser geometry.
+The typed envelope and browser filter retain source-geography objects whole.
+The API/browser integration specimen and present/absent/injected snapshot plants
+are in `test_area_membership_http.py` and `area-membership-http.test.ts`.

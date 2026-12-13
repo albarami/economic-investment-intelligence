@@ -236,13 +236,24 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         assert "pub_place" not in path.read_text(encoding="utf-8")
     packaged = {query.name for query in PACKAGED.queries}
     assert sector_facts_descriptor().queries
-    assert packaged == set(MAKE_AREA_QUERIES) | set(QUERY_NAMES) | set(
-        sector_facts_descriptor().queries
-    ) | {
-        query.name
-        for query in PACKAGED.queries
-        if query.name.startswith("scan_places_")
+    from eii_product.tools.registry import (
+        public_card_descriptors,
+        public_layer_descriptors,
+    )
+
+    public_reads = {
+        query
+        for descriptor in (*public_layer_descriptors(), *public_card_descriptors(None))
+        for query in descriptor.queries
     }
+    assert (
+        packaged
+        == set(MAKE_AREA_QUERIES)
+        | set(QUERY_NAMES)
+        | set(sector_facts_descriptor().queries)
+        | {query.name for query in PACKAGED.queries if query.name.startswith("scan_places_")}
+        | public_reads
+    )
 
 
 def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:

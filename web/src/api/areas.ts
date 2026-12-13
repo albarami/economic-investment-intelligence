@@ -57,15 +57,23 @@ export interface AreaPayload {
   };
 }
 
-export type AreaStatus = 'OK' | 'OUT_OF_SCOPE' | 'NO_DATA' | 'INVALID_ARGUMENT';
+export type AreaStatus = 'OK' | 'SUPPRESSED' | 'OUT_OF_SCOPE' | 'NO_DATA';
 
 export interface MakeAreaEnvelope {
   tool: 'make_area';
   status: AreaStatus;
-  reason: string | null;
+  call_id: string;
+  engine: 'embedded' | 'postgres';
+  blocks: readonly unknown[];
+  facts: readonly unknown[];
+  caveat_keys: readonly string[];
   release_id: string;
   payload: AreaPayload | null;
 }
+
+export type AreaAnswer =
+  | { kind: 'envelope'; envelope: MakeAreaEnvelope }
+  | { kind: 'refused'; httpStatus: number; code: string };
 
 export type FetchLike = (
   input: string,
@@ -102,57 +110,85 @@ export async function postShape(
 export async function postMakeArea(
   body: PinBody | ShapeIdBody,
   fetchImpl: FetchLike,
-): Promise<MakeAreaEnvelope> {
+): Promise<AreaAnswer> {
   const response = await fetchImpl(MAKE_AREA_PATH, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   const payload = await response.json();
-  return readEnvelope(payload);
+  return readEnvelope(payload, response.status);
 }
 
-export function readEnvelope(value: unknown): MakeAreaEnvelope {
-  const record = isRecord(value) ? value : {};
-  const fieldsValid =
-    record.tool === 'make_area' &&
-    (typeof record.reason === 'string' || record.reason === null) &&
-    typeof record.release_id === 'string';
-  const status = fieldsValid ? readStatus(record.status) : 'INVALID_ARGUMENT';
-  const reason = typeof record.reason === 'string' ? record.reason : null;
-  const releaseId =
-    typeof record.release_id === 'string' ? record.release_id : '';
-  const payload = status === 'OK' ? readPayload(record.payload) : null;
-  if (status === 'OK' && payload === null) {
-    return {
-      tool: 'make_area',
-      status: 'INVALID_ARGUMENT',
-      reason: null,
-      release_id: releaseId,
-      payload: null,
-    };
+export function readEnvelope(value: unknown, httpStatus = 200): AreaAnswer {
+  const malformed: AreaAnswer = {
+    kind: 'refused',
+    httpStatus,
+    code: 'malformed',
+  };
+  if (!isRecord(value)) return malformed;
+  if (
+    isRecord(value.error) &&
+    Object.keys(value).length === 1 &&
+    Object.keys(value.error).sort().join(',') === 'code,error_id,message_key' &&
+    typeof value.error.code === 'string' &&
+    typeof value.error.error_id === 'string' &&
+    typeof value.error.message_key === 'string'
+  ) {
+    return { kind: 'refused', httpStatus, code: value.error.code };
   }
+  if (
+    httpStatus !== 200 ||
+    Object.keys(value).sort().join(',') !==
+      'blocks,call_id,caveat_keys,engine,facts,payload,release_id,status,tool'
+  )
+    return malformed;
+  if (
+    value.tool !== 'make_area' ||
+    typeof value.call_id !== 'string' ||
+    typeof value.release_id !== 'string' ||
+    (value.engine !== 'embedded' && value.engine !== 'postgres') ||
+    !Array.isArray(value.blocks) ||
+    !Array.isArray(value.facts) ||
+    !Array.isArray(value.caveat_keys) ||
+    value.caveat_keys.some((k) => typeof k !== 'string') ||
+    !readStatus(value.status)
+  )
+    return malformed;
+  const payload = value.status === 'OK' ? readPayload(value.payload) : null;
+  if (value.status === 'OK' && !payload) return malformed;
+  if (value.status !== 'OK' && value.payload !== null) return malformed;
   return {
-    tool: 'make_area',
-    status,
-    reason,
-    release_id: releaseId,
-    payload,
+    kind: 'envelope',
+    envelope: {
+      tool: 'make_area',
+      call_id: value.call_id,
+      engine: value.engine,
+      release_id: value.release_id,
+      status: value.status as AreaStatus,
+      blocks: value.blocks,
+      facts: value.facts,
+      caveat_keys: value.caveat_keys,
+      payload,
+    },
   };
 }
 
 /** A null anchor_cell stays OK. It is not a refusal. */
-export function nullAnchorIsOk(envelope: MakeAreaEnvelope): boolean {
+export function nullAnchorIsOk(answer: AreaAnswer): boolean {
+  if (answer.kind !== 'envelope') return false;
+  const envelope = answer.envelope;
   if (envelope.status !== 'OK' || envelope.payload === null) return false;
   return envelope.payload.record.anchor_cell === null;
 }
 
-function readStatus(value: unknown): AreaStatus {
-  if (value === 'OK' || value === 'OUT_OF_SCOPE' || value === 'NO_DATA') {
-    return value;
-  }
-  if (value === 'INVALID_ARGUMENT') return value;
-  return 'INVALID_ARGUMENT';
+function readStatus(value: unknown): value is AreaStatus {
+  return (
+    value === 'OK' ||
+    value === 'SUPPRESSED' ||
+    value === 'OUT_OF_SCOPE' ||
+    value === 'NO_DATA'
+  );
 }
 
 function readPayload(value: unknown): AreaPayload | null {

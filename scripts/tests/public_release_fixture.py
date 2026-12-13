@@ -223,13 +223,19 @@ def fixture_tables() -> tuple[TableWrite, ...]:
     return tuple(tables)
 
 
-def build_fixture(destination: Path, *, playbook: bool = False) -> str:
+def build_fixture(
+    destination: Path, *, playbook: bool = False, cards: bool = False
+) -> str:
     """Build the fixture release and return its release id."""
     return write_public_only(
         destination,
         _scalars(),
-        _manifest_sources(),
-        _playbook_tables() if playbook else fixture_tables(),
+        _cards_sources() if cards else _manifest_sources(),
+        _cards_tables()
+        if cards
+        else _playbook_tables()
+        if playbook
+        else fixture_tables(),
     )
 
 
@@ -602,3 +608,291 @@ def _playbook_tables() -> tuple[TableWrite, ...]:
             table = TableWrite(table.name, table.columns, tuple(rows))
         tables.append(table)
     return tuple(tables) + _playbook_frames()
+
+
+def _cards_sources() -> tuple[dict[str, str], ...]:
+    return _manifest_sources() + tuple(
+        {**_source_record(), "source_id": key, "title": MARKER + key}
+        for key in ("ntl_blackmarble", "busy_besttime", "worldpop_qat_agesex")
+    )
+
+
+def _cards_tables() -> tuple[TableWrite, ...]:
+    """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
+    from shapely.geometry import Polygon
+
+    import h3
+
+    cells = [h3.str_to_int(h3.latlng_to_cell(lat, lat, 9)) for lat in (1, 1.5, 2, 2.9)]
+    centres = [h3.cell_to_latlng(h3.int_to_str(cell)) for cell in cells]
+    square = Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+    built = []
+    for table in _playbook_tables():
+
+        def row(base: TableWrite = table, /, **values: object) -> dict[str, object]:
+            return {**_one_row(base.name, base.columns), **values}
+
+        rows: Sequence[Mapping[str, object]] = table.rows
+        if table.name == "source_registry":
+            rows = []
+            for source in _cards_sources():
+                values: dict[str, object] = dict(source)
+                values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
+                rows.append(row(**values))
+        elif table.name == "fact_lineage":
+            source_for = {
+                "pub_night_lights": "ntl_blackmarble",
+                "pub_venue_busyness": "busy_besttime",
+                "pub_pop_agesex_grid": "worldpop_qat_agesex",
+            }
+            rows = [
+                {
+                    **item,
+                    "source_id": source_for.get(str(item["table_name"]), SOURCE_ID),
+                }
+                for item in rows
+            ]
+            rows.append(
+                row(
+                    lineage_id="lin_gazetteer",
+                    table_name="gazetteer",
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+            )
+        elif table.name == "gazetteer":
+            rows = [
+                row(
+                    place_key="INVENTED-landmark-a",
+                    kind="landmark",
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    cell=cells[0],
+                )
+            ]
+        elif table.name == "grid_cell":
+            rows = [
+                row(
+                    cell=cell,
+                    resolution=9,
+                    parent_r7=h3.str_to_int(h3.cell_to_parent(h3.int_to_str(cell), 7)),
+                    geometry=Polygon(
+                        [
+                            (lon, lat)
+                            for lat, lon in h3.cell_to_boundary(h3.int_to_str(cell))
+                        ]
+                    ).wkb,
+                )
+                for cell in cells
+            ]
+        elif table.name == "pub_night_lights":
+            rows = [
+                row(
+                    cell=cell,
+                    period="2026-03",
+                    radiance=Decimal(value),
+                    source_id="ntl_blackmarble",
+                )
+                for cell, value in zip(
+                    cells, ("4.0000", "7.0000", "10.0000", "5.0000"), strict=True
+                )
+            ]
+            rows.append(
+                row(
+                    cell=cells[0],
+                    period="2026-02",
+                    radiance=Decimal("3.0000"),
+                    source_id="ntl_blackmarble",
+                )
+            )
+        elif table.name == "pub_pop_agesex_grid":
+            rows = [
+                row(
+                    grid_key=f"INVENTED-grid-{i}",
+                    lat=Decimal(str(lat)).quantize(Decimal("0.000001")),
+                    lon=Decimal(str(lon)).quantize(Decimal("0.000001")),
+                    age_band=band,
+                    sex=sex,
+                    people=Decimal(10),
+                    period="2025",
+                    source_id="worldpop_qat_agesex",
+                )
+                for i, (lat, lon) in enumerate(centres)
+                for band in ("a00_14", "a15_64")
+                for sex in ("female", "male")
+            ]
+        elif table.name == "pub_venue_busyness":
+            days = (
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
+            )
+            rows = [
+                row(
+                    place_id="INVENTED-venue-a",
+                    day_of_week=day,
+                    hour=hour,
+                    busyness_index=40,
+                    retrieved_on=date(2026, 1, 2),
+                    provider_updated_on=date(2026, 1, 1),
+                    source_id="busy_besttime",
+                )
+                for day in days
+                for hour in range(24)
+                if (day, hour) != ("friday", 3)
+            ]
+        elif table.name == "pub_place":
+            rows = [
+                row(
+                    place_id="INVENTED-venue-" + key,
+                    name="INVENTED-venue-" + key,
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    cell=cells[0],
+                )
+                for key in ("a", "b")
+            ]
+        elif table.name == "zone":
+            rows = [
+                row(
+                    zone_code="INVENTED-zone-" + key,
+                    name_en="INVENTED-zone-" + key,
+                    name_ar="INVENTED-zone-" + key,
+                    geometry=square,
+                )
+                for key in ("a", "b", "c", "d", "e", "floor", "zero", "missing")
+            ]
+        elif table.name == "pub_zone_utility":
+            rows = [
+                row(
+                    zone_code="INVENTED-zone-" + key,
+                    period=period,
+                    utility="electricity",
+                    value=Decimal(value),
+                    unit="kWh",
+                    partial_year=False,
+                )
+                for key, baseline, end in (
+                    ("a", 1000000, 1100000),
+                    ("b", 1000000, 1200000),
+                    ("c", 1000000, 1300000),
+                    ("d", 1000000, 1400000),
+                    ("e", 1000000, 1500000),
+                    ("floor", 400000, 600000),
+                    ("zero", 0, 100000),
+                )
+                for period, value in (("2021", baseline), ("2025", end))
+            ]
+        elif table.name == "district":
+            rows = [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    name_en="INVENTED-district-" + key,
+                    name_ar="INVENTED-district-" + key,
+                    geometry=square,
+                )
+                for key in "abcdefghij"
+            ]
+        elif table.name == "pub_land_price":
+            rows = [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    use_category="invented_commercial",
+                    period="2025",
+                    guide_price=Decimal(value),
+                    price_basis="per_ft2",
+                )
+                for key, value in zip(
+                    "abcdefghij", (1, 2, 2, 3, 5, 8, 8, 8, 13, 21), strict=True
+                )
+            ]
+            rows += [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    use_category="invented_residential",
+                    period="2025",
+                    guide_price=Decimal(value),
+                    price_basis="per_ft2",
+                )
+                for key, value in (("a", 50), ("j", 30))
+            ]
+        elif table.name == "pub_rail_plan":
+            rows = [
+                row(feature_key="fea-abcdefabcdefabcd", feature_kind="planned_station")
+            ]
+        elif table.name == "pub_health_centre":
+            rows = [
+                row(
+                    feature_key="fea-bcdefabcdefabcde",
+                    feature_kind="centre",
+                    period=None,
+                )
+            ]
+        elif table.name == "pub_zoning":
+            rows = [
+                row(
+                    feature_key="fea-cdefabcdefabcdef",
+                    geometry=square,
+                    permitted_uses='{"use":"INVENTED-use"}',
+                    height_rule="{}",
+                    setback_rule="{}",
+                )
+            ]
+        elif table.name == "pub_parcel":
+            rows = [row(feature_key="fea-defabcdefabcdefa", geometry=square)]
+        elif table.name == "pub_property_sale":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-01",
+                    property_type="INVENTED-property",
+                    deal_count=1,
+                    median_price_per_m2=Decimal("40.00"),
+                )
+            ]
+        elif table.name == "pub_property_quarter":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-Q1",
+                    use_key="invented_commercial",
+                    unit_type="all",
+                    median_price_per_ft2=Decimal("40.00"),
+                    land_deal_count=1,
+                    land_median_price_per_ft2=Decimal("30.00"),
+                    median_price=None,
+                    price_basis=None,
+                )
+            ]
+        elif table.name == "pub_property_resi":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-01",
+                    unit_type="INVENTED-unit",
+                    price_basis="per_unit",
+                )
+            ]
+        elif table.name in {"pub_poi_comm", "pub_address_point", "pub_place_fsq"}:
+            rows = [row(cell=cells[0], lon=Decimal("1.0"), lat=Decimal("1.0"))]
+        elif table.name == "fdi_projects":
+            rows = [
+                row(
+                    project_key="fdi_abcdefabcdefabcd",
+                    announced="2025-01-02",
+                    project_year=2025,
+                    project_month=0,
+                    capex_currency="USD",
+                    capex_unit="Mn USD",
+                    lat=Decimal("1.0"),
+                    lng=Decimal("1.0"),
+                    tags='["INVENTED-tag"]',
+                )
+            ]
+        built.append(TableWrite(table.name, table.columns, tuple(rows)))
+    return tuple(built)

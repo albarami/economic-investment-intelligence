@@ -35,11 +35,30 @@ UNITS = frozenset(
         "calendar_date",
         "radiance_nw_cm2_sr",
         "relative_index",
+        "square_metre",
+        "qar_per_ft2",
+        "qar_per_m2",
+        "calendar_date",
     }
 )
 METRIC_KEYS = frozenset(
     (
         "bulk_month",
+        "place_listing",
+        "guide_price_class",
+        "rail_feature",
+        "health_centre_name",
+        "permitted_use",
+        "poi_category",
+        "address_zone",
+        "address_street",
+        "address_building",
+        "parcel_area",
+        "landmark_name",
+        "fdi_company",
+        "district_sale",
+        "radiance_class",
+        "electricity_growth_class",
         "night_lights_radiance",
         "venue_busyness_index",
         "population_grid_people",
@@ -108,6 +127,8 @@ QUALIFIER_KEYS = frozenset(
         "nationality_group",
         "breakdown_key",
         "utility",
+        "use_category",
+        "price_basis",
         "facility_type",
         "trade_type",
         "base_period",
@@ -199,13 +220,23 @@ class Fact(BaseModel):
         elif set(geo) == {"kind", "public_code"} and geo["kind"] == "public":
             if (
                 re.fullmatch(
-                    r"(zone|municipality|district|place):.+", geo["public_code"]
+                    r"(zone|municipality|district|place|cell|feature):.+",
+                    geo["public_code"],
                 )
                 is None
             ):
                 raise ValueError("geography_invalid")
         else:
             raise ValueError("geography_invalid")
+        if (
+            geo.get("public_code", "").startswith(("cell:", "feature:"))
+            or self.unit in {"square_metre", "qar_per_ft2", "qar_per_m2"}
+        ) and (self.provenance, self.input_classes, self.evidence_status) != (
+            "public",
+            ["public"],
+            "observed",
+        ):
+            raise ValueError("published_status_invalid")
         if self.unit not in UNITS:
             raise ValueError("unit_unknown")
         if not self.input_classes or len(set(self.input_classes)) != len(

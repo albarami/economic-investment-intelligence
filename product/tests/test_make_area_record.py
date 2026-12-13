@@ -83,7 +83,7 @@ def test_decoding_reproduces_the_cells_and_the_outline() -> None:
         second = decode_area(
             store, first.payload["area_id"], context(PACKAGED, routing=box_route)
         )
-        assert second.payload["cells"] == first.payload["cells"]
+        assert second.payload["units"] == first.payload["units"]
         assert canonical_json(second.payload["outline"]) == canonical_json(
             first.payload["outline"]
         )

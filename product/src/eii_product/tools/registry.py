@@ -31,7 +31,16 @@ RESOLVE_KEY = "resolve"
 
 def tool_keys() -> tuple[str, ...]:
     """The closed list of registered tools."""
-    return (TOOL_KEY, RESOLVE_KEY, "sector_facts", "scan_places", "stage")
+    return (
+        TOOL_KEY,
+        RESOLVE_KEY,
+        "sector_facts",
+        "scan_places",
+        "stage",
+        "night_lights",
+        "venue_busyness",
+        "population_age_sex",
+    )
 
 
 def parity_cases(shape_id: str) -> tuple[ParityCase, ...]:
@@ -242,3 +251,95 @@ def stage_parity_cases() -> tuple[ParityCase, ...]:
     return (
         ParityCase("stage", (("directive", "hour"), ("hour_key", "INVENTED-hour"))),
     )
+
+
+def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, ...]:
+    """Own the closed card reads; scoped parity execution belongs to pass three."""
+    from eii_product.tools.public_context_tools import run_card
+
+    owned = {
+        "night_lights": (
+            "night_lights_cells",
+            "make_area_grid_cells",
+            "make_area_municipalities",
+            "sector_facts_lineage",
+            "sector_facts_sources",
+        ),
+        "population_age_sex": (
+            "population_age_sex_rows",
+            "population_age_sex_bands",
+            "make_area_grid_cells",
+            "make_area_municipalities",
+            "sector_facts_lineage",
+            "sector_facts_sources",
+        ),
+        "venue_busyness": (
+            "venue_busyness_rows",
+            "venue_busyness_places",
+            "sector_facts_lineage",
+            "sector_facts_sources",
+        ),
+    }
+
+    def descriptor_for(key: str, queries: tuple[str, ...]) -> ToolDescriptor:
+        def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+            result = run_card(store, key, inputs, context)
+            facts = result.facts if hasattr(result, "facts") else ()
+            return ToolResult(
+                store.engine,
+                key,
+                0,
+                key,
+                result.status,
+                store.release_id,
+                tuple(
+                    Fact(f.fact_id, f.unit, cast(NormalValue, f.value)) for f in facts
+                ),
+            )
+
+        return ToolDescriptor(key, run, queries)
+
+    return tuple(descriptor_for(key, queries) for key, queries in owned.items())
+
+
+def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
+    """Layer descriptors are not tools and never enter tool_keys()."""
+    from eii_product.api.public_layers import PUBLIC_LAYER_KEYS, read_layer
+
+    def descriptor_for(key: str) -> ToolDescriptor:
+        extras = {
+            "public_places": ("layer_public_places_fsq",),
+            "land_prices": ("layer_district_geometry",),
+            "property_prices": ("layer_district_geometry",),
+            "night_lights": ("layer_night_lights_months",),
+            "zone_electricity_growth": (
+                "layer_zone_geometry",
+                "sector_facts_utility",
+                "sector_facts_utility_national",
+            ),
+        }
+        queries = (
+            (() if key == "zone_electricity_growth" else ("layer_" + key,))
+            + extras.get(key, ())
+            + ("sector_facts_lineage", "sector_facts_sources")
+        )
+
+        def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
+            month = inputs.get("month_key")
+            result = read_layer(store, key, month if isinstance(month, str) else None)
+            return ToolResult(
+                store.engine,
+                "layer:" + key,
+                0,
+                "layer:" + key,
+                str(result["status"]),
+                store.release_id,
+                tuple(
+                    Fact(f["fact_id"], f["unit"], cast(NormalValue, f["value"]))
+                    for f in result["facts"]
+                ),
+            )
+
+        return ToolDescriptor("layer:" + key, run, queries)
+
+    return tuple(descriptor_for(key) for key in PUBLIC_LAYER_KEYS)

@@ -10,6 +10,8 @@ from fastapi import FastAPI
 
 from eii_product.api.address_search import AddressIndex, Search, address_router
 from eii_product.api.answers import Gate, default_gate
+from eii_product.api.area_context import AreaContextFactory, RoutingSource
+from eii_product.api.frontend import build_router as build_frontend_router
 from eii_product.api.gis_imagery import ReleasedImagery, imagery_router
 from eii_product.api.health import HealthSource
 from eii_product.api.health import build_router as build_health_router
@@ -23,8 +25,12 @@ from eii_product.api.live_address_search import (
 )
 from eii_product.api.map_modes import build_router as build_map_router
 from eii_product.api.playbooks import build_router as build_playbook_router
+from eii_product.api.public_layers import PUBLIC_LAYER_KEYS, public_point_snapshot, read_layer
+from eii_product.api.session_store import SESSION_CAP, SessionStore
+from eii_product.api.shapes import build_router as build_shapes_router
 from eii_product.api.startup import ServingPolicy
 from eii_product.api.tiles import build_router
+from eii_product.api.tools import build_tools_router
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.config import ConfigError, read_esri_api_key, read_fc_register_file
@@ -61,6 +67,8 @@ def create_app(
     basemap_name: str | None = None,
     fc_setting_reader: Callable[[], str | None] = read_fc_register_file,
     fc_rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
+    session_cap: int = SESSION_CAP,
+    routing: RoutingSource | None = None,
 ) -> FastAPI:
     """Build the application, requiring a ledger when a store is supplied.
 
@@ -75,6 +83,8 @@ def create_app(
         if release_dir is None:
             raise ConfigError("release_dir_required")
         startup_policy.require(store, release_dir)
+    if routing is not None and not isinstance(routing, RoutingSource):
+        raise ConfigError("routing_tiles")
     fc_setting = fc_setting_reader()
     if fc_setting is not None:
         try:
@@ -89,7 +99,18 @@ def create_app(
     # other two arguments' routers are not on this base and are accepted and
     # not served here.
     del font_dir, basemap_name
+    sessions = SessionStore(session_cap)
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
+    app.state.sessions = sessions
+    # Catalogue-only construction probes have no serving-store identity.
+    app.state.area_contexts = (
+        AreaContextFactory(
+            store.release_id, routing, point_snapshot=lambda: public_point_snapshot(store)
+        )
+        if store is not None and hasattr(store, "release_id")
+        else None
+    )
+    app.include_router(build_shapes_router(store, sessions))
     app.include_router(build_router(tile_dir))
     app.include_router(build_health_router(health_source))
     app.include_router(
@@ -99,12 +120,31 @@ def create_app(
     app.include_router(
         build_live_address_router(key_reader, offline_reader, transport_factory, opener)
     )
-    app.include_router(build_layer_router(fc_setting, fc_rows_reader))
+    readers = None
+    if store is not None and app.state.area_contexts is not None:
+        from functools import partial
+
+        readers = {key: partial(read_layer, store, key) for key in PUBLIC_LAYER_KEYS}
+    app.include_router(
+        build_layer_router(fc_setting, fc_rows_reader, public_readers=readers)
+    )
     if store is not None:
         catalogue = load_catalogue(catalogue_directory())
         if not isinstance(catalogue, Catalogue):
             raise ValueError("catalogue_invalid")
-        app.include_router(build_playbook_router(store, ledger, catalogue, gate=gate))
+        app.include_router(
+            build_playbook_router(
+                store,
+                ledger,
+                catalogue,
+                gate=gate,
+                area_contexts=app.state.area_contexts if routing is not None else None,
+            )
+        )
+        if app.state.area_contexts is not None and ledger is not None:
+            app.include_router(
+                build_tools_router(store, ledger, sessions, app.state.area_contexts)
+            )
     app.include_router(
         build_map_router(
             key_reader,
@@ -113,4 +153,5 @@ def create_app(
             COUNT_PATH if count_path is None else count_path,
         )
     )
+    app.include_router(build_frontend_router(web_dir))
     return app

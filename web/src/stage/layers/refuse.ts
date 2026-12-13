@@ -1,3 +1,4 @@
+import { validSourceGeometry } from './source-geometry';
 /**
  * Closed refusal codes. Each one is a planted input in the layer tests.
  * Metric keys are matched as strings. No feature value is read as a number.
@@ -25,6 +26,13 @@ import type {
   LayerPayload,
   LayerRequest,
   TextSegment,
+} from './payload';
+import {
+  CLASSED_LAYER_KEYS,
+  NOT_RANKED_REASONS,
+  FC_LEGEND_CLASS_KEYS,
+  type ClassBreakGroup,
+  type NotRankedZone,
 } from './payload';
 import { fcFeatureClass, knownDirection, rampToken } from './ramp';
 import { labelsDrawn, layerEntry, type LayerEntry } from './registry';
@@ -69,6 +77,8 @@ export interface DrawnLayer {
   labels: string[];
   hexes: DrawnHex[];
   features: LayerFeature[];
+  notRanked: readonly NotRankedZone[];
+  classBreaks: readonly ClassBreakGroup[];
 }
 
 export interface DrawModel {
@@ -94,6 +104,7 @@ export type AcceptResult =
   | { ok: true; draw: DrawModel };
 
 const RAMP_LAYERS = new Set([
+  'zone_electricity_growth',
   'night_lights',
   'land_prices',
   'fc_firms_per_tower',
@@ -115,6 +126,19 @@ export function featureProblem(
   feature: LayerFeature,
   payload: LayerPayload,
 ): RefusalCode | null {
+  if (
+    feature.geometry !== undefined &&
+    (!validSourceGeometry(feature.geometry) ||
+      feature.position !== undefined ||
+      feature.path !== undefined ||
+      feature.ring !== undefined ||
+      (feature.geometry.type === 'Point'
+        ? feature.geometry_kind !== 'point'
+        : feature.geometry.type === 'LineString'
+          ? feature.geometry_kind !== 'line'
+          : !['fill', 'outline'].includes(feature.geometry_kind)))
+  )
+    return 'source_geometry_invalid';
   if (feature.words) {
     for (const value of Object.values(feature.words)) {
       if (plainHoldsDigit(value)) return 'numeral_in_plain_segment';
@@ -269,6 +293,128 @@ function nightProblem(
   if (night.caveat_key !== 'night_lights_not_activity')
     return 'night_caveat_missing';
   if (night.hide_acknowledgement) return 'night_acknowledgement_missing';
+  return null;
+}
+
+function notRankedProblem(layer: LayerRequest): RefusalCode | null {
+  if (layer.not_ranked === undefined) return null;
+  if (
+    layer.key !== 'zone_electricity_growth' ||
+    !Array.isArray(layer.not_ranked)
+  )
+    return 'not_ranked_invalid';
+  const seen = new Set(layer.features.map((f) => f.feature_id));
+  for (const zone of layer.not_ranked) {
+    if (
+      !zone ||
+      Object.keys(zone).sort().join(',') !==
+        (zone.geometry === undefined
+          ? 'feature_id,name_segments,reason_key,ring'
+          : 'feature_id,geometry,name_segments,reason_key') ||
+      typeof zone.feature_id !== 'string' ||
+      !zone.feature_id ||
+      seen.has(zone.feature_id) ||
+      !NOT_RANKED_REASONS.some((r) => r === zone.reason_key) ||
+      !Array.isArray(zone.name_segments) ||
+      zone.name_segments.length === 0 ||
+      (zone.geometry !== undefined
+        ? !validSourceGeometry(zone.geometry) ||
+          !['Polygon', 'MultiPolygon'].includes(zone.geometry.type)
+        : !Array.isArray(zone.ring) ||
+          zone.ring.length < 4 ||
+          zone.ring.some(
+            (p: readonly number[]) =>
+              !Array.isArray(p) ||
+              p.length !== 2 ||
+              p.some(
+                (n: number) => typeof n !== 'number' || !Number.isFinite(n),
+              ),
+          ))
+    )
+      return 'not_ranked_invalid';
+    if (digitInPlain(zone.name_segments)) return 'numeral_in_plain_segment';
+    if (
+      zone.name_segments.some((s: TextSegment) =>
+        s.kind === 'plain'
+          ? typeof s.text !== 'string' || !s.text.trim()
+          : s.kind !== 'reference' ||
+            s.referenceKind !== 'published_text' ||
+            typeof s.value !== 'string' ||
+            !s.value.trim() ||
+            typeof s.recordId !== 'string',
+      )
+    )
+      return 'not_ranked_invalid';
+    seen.add(zone.feature_id);
+  }
+  return null;
+}
+
+function classBreakProblem(
+  layer: LayerRequest,
+  registry?: FactRegistry,
+): RefusalCode | null {
+  const classed = CLASSED_LAYER_KEYS.some((k) => k === layer.key);
+  if (!classed)
+    return layer.class_breaks === undefined ? null : 'class_break_invalid';
+  if (layer.features.length === 0)
+    return layer.class_breaks === undefined ? null : 'class_break_invalid';
+  if (!Array.isArray(layer.class_breaks) || layer.class_breaks.length === 0)
+    return 'class_break_missing';
+  if (
+    layer.key === 'land_prices' &&
+    layer.features.some(
+      (f) => typeof f.class_group !== 'string' || !f.class_group.trim(),
+    )
+  )
+    return 'class_break_missing';
+  const groups = new Set<string | null>();
+  for (const group of layer.class_breaks) {
+    if (
+      !group ||
+      Object.keys(group).sort().join(',') !== 'breaks,group_key' ||
+      (layer.key === 'land_prices'
+        ? typeof group.group_key !== 'string' || !group.group_key.trim()
+        : group.group_key !== null) ||
+      groups.has(group.group_key) ||
+      !Array.isArray(group.breaks) ||
+      group.breaks.length === 0
+    )
+      return 'class_break_invalid';
+    groups.add(group.group_key);
+    const features = layer.features.filter(
+      (f) => layer.key !== 'land_prices' || f.class_group === group.group_key,
+    );
+    let remaining: readonly string[] = FC_LEGEND_CLASS_KEYS;
+    const seen = new Set<string>();
+    for (const band of group.breaks) {
+      if (
+        !band ||
+        Object.keys(band).sort().join(',') !== 'class_id,fact_id' ||
+        typeof band.fact_id !== 'string'
+      )
+        return 'class_break_invalid';
+      const index = remaining.indexOf(band.class_id);
+      if (index === -1 || seen.has(band.class_id)) return 'class_break_invalid';
+      remaining = remaining.slice(index + 1);
+      seen.add(band.class_id);
+      if (
+        !features.some(
+          (f) => f.class_id === band.class_id && f.fact_id === band.fact_id,
+        ) ||
+        (registry && chainProblem(band.fact_id, registry))
+      )
+        return 'class_break_invalid';
+    }
+    if (features.some((f) => !seen.has(f.class_id ?? '')))
+      return 'class_break_missing';
+  }
+  if (
+    layer.features.some(
+      (f) => !groups.has(layer.key === 'land_prices' ? f.class_group! : null),
+    )
+  )
+    return 'class_break_missing';
   return null;
 }
 
@@ -453,10 +599,18 @@ export function acceptPayload(
         : [],
       hexes,
       features: layer.features,
+      notRanked: layer.not_ranked ?? [],
+      classBreaks: layer.class_breaks ?? [],
     });
   }
   const nightCode = nightProblem(payload, nightOn);
   if (nightCode) return refuse(nightCode);
+  for (const layer of visible) {
+    const excluded = notRankedProblem(layer);
+    if (excluded) return refuse(excluded);
+    const breaks = classBreakProblem(layer, registry);
+    if (breaks) return refuse(breaks);
+  }
   const fdi = drawn.find((layer) => layer.key === 'fdi_projects');
   const placesOn = drawn.some(
     (layer) =>

@@ -159,7 +159,16 @@
     "draw.cancel": "إلغاء",
     "unit.metres": "م",
     "unit.kilometres": "كم",
-    "unit.minutes": "دقيقة"
+    "unit.minutes": "دقيقة",
+    "layers.guide.use": "استخدام الأرض",
+    "layers.not_ranked.below_ranking_floor": "دون الحد الأدنى للترتيب.",
+    "layers.not_ranked.no_denominator": "لا يتوفر مقام لفترة الأساس.",
+    "layers.not_ranked.missing_input": "سلسلة المصدر غير متاحة.",
+    "layers.not_ranked.name": "غير مصنف",
+    "layers.hero.name": "نمو كهرباء المناطق",
+    "unit.qar_per_ft2": "ريال قطري لكل قدم مربع",
+    "unit.square_metre": "متر مربع",
+    "unit.qar_per_m2": "ريال قطري لكل متر مربع"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -321,6 +330,15 @@
     "draw.cancel": "pending-native-review",
     "unit.metres": "pending-native-review",
     "unit.kilometres": "pending-native-review",
-    "unit.minutes": "pending-native-review"
+    "unit.minutes": "pending-native-review",
+    "layers.guide.use": "pending-native-review",
+    "layers.not_ranked.below_ranking_floor": "pending-native-review",
+    "layers.not_ranked.no_denominator": "pending-native-review",
+    "layers.not_ranked.missing_input": "pending-native-review",
+    "layers.not_ranked.name": "pending-native-review",
+    "layers.hero.name": "pending-native-review",
+    "unit.qar_per_ft2": "pending-native-review",
+    "unit.square_metre": "pending-native-review",
+    "unit.qar_per_m2": "pending-native-review"
   }
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator, Callable, Coroutine
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, Header, Request, Response
@@ -15,6 +15,9 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+if TYPE_CHECKING:
+    from eii_product.api.area_context import AreaContextFactory
 
 from eii_product.api.answers import Answer, Gate, default_gate
 from eii_product.assistant.catalogue.schema import Catalogue
@@ -107,6 +110,7 @@ def build_router(
     catalogue: Catalogue,
     *,
     gate: Gate = default_gate,
+    area_contexts: AreaContextFactory | None = None,
 ) -> APIRouter:
     """A store cannot serve playbooks without the BE-69 writer."""
     if ledger is None:
@@ -134,6 +138,9 @@ def build_router(
                     catalogue,
                     ledger,
                     answer_id,
+                    area_context=None
+                    if area_contexts is None
+                    else area_contexts.for_playbook(definition.name),
                 )
         except Exception:
             return refusal(

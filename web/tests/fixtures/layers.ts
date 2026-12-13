@@ -43,7 +43,7 @@ export function layerSource(name: string): string {
 export function basePayload(
   overrides: Partial<LayerPayload> = {},
 ): LayerPayload {
-  return {
+  const payload: LayerPayload = {
     layers: [
       {
         key: 'public_places',
@@ -75,4 +75,41 @@ export function basePayload(
     gazetteer_points: [GAZETTEER_POINT],
     ...overrides,
   };
+  // F12: matching present-band metadata only; existing features/assertions stay.
+  for (const layer of payload.layers) {
+    if (
+      !['night_lights', 'land_prices', 'zone_electricity_growth'].includes(
+        layer.key,
+      ) ||
+      layer.features.length === 0
+    )
+      continue;
+    const group = layer.key === 'land_prices' ? 'INVENTED-use' : null;
+    if (group)
+      for (const feature of layer.features) feature.class_group ??= group;
+    layer.class_breaks ??= [
+      {
+        group_key: group,
+        breaks: [
+          'band_low',
+          'band_mid_low',
+          'band_mid',
+          'band_mid_high',
+          'band_high',
+        ].flatMap((classId) => {
+          const feature = layer.features.find((f) => f.class_id === classId);
+          return feature
+            ? [
+                {
+                  class_id:
+                    classId as import('../../src/stage/layers/payload').FcLegendClass,
+                  fact_id: feature.fact_id ?? layer.source_chain_fact_id,
+                },
+              ]
+            : [];
+        }),
+      },
+    ];
+  }
+  return payload;
 }

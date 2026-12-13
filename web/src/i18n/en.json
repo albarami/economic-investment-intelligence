@@ -159,6 +159,15 @@
     "draw.cancel": "Cancel",
     "unit.metres": "m",
     "unit.kilometres": "km",
-    "unit.minutes": "min"
+    "unit.minutes": "min",
+    "layers.guide.use": "Land use",
+    "layers.not_ranked.below_ranking_floor": "Below the ranking floor.",
+    "layers.not_ranked.no_denominator": "No baseline denominator is available.",
+    "layers.not_ranked.missing_input": "The source series is missing.",
+    "layers.not_ranked.name": "Not ranked",
+    "layers.hero.name": "Zone electricity growth",
+    "unit.qar_per_ft2": "QAR per square foot",
+    "unit.square_metre": "Square metres",
+    "unit.qar_per_m2": "QAR per square metre"
   }
 }

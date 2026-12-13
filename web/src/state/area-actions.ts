@@ -1,7 +1,7 @@
 /**
  * Applies a drawing event, then posts the typed body when the person submits.
  */
-import type { FetchLike, MakeAreaEnvelope } from '../api/areas';
+import type { FetchLike, AreaAnswer } from '../api/areas';
 import { postMakeArea, postShape } from '../api/areas';
 import {
   assembleDriveBody,
@@ -248,7 +248,7 @@ async function submitPolygon(
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
-        reason: null,
+        caveatKeys: [],
         line: 'strong',
         outline: null,
         ownRing: session.vertices,
@@ -269,12 +269,10 @@ async function submitPolygon(
   const posted = await postShape(shaped.body, fetchLike);
   if (generation !== requestGeneration) return;
   if (!posted.ok) {
-    const envelope: MakeAreaEnvelope = {
-      tool: 'make_area',
-      status: 'INVALID_ARGUMENT',
-      reason: null,
-      release_id: '',
-      payload: null,
+    const envelope: AreaAnswer = {
+      kind: 'refused',
+      httpStatus: posted.status,
+      code: 'shape_refused',
     };
     publish(envelope, session, generation);
     return;
@@ -297,7 +295,7 @@ async function submitPin(
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
-        reason: null,
+        caveatKeys: [],
         line: 'none',
         outline: null,
         ownRing: [],
@@ -332,7 +330,7 @@ async function submitPin(
 }
 
 function publish(
-  envelope: MakeAreaEnvelope,
+  envelope: AreaAnswer,
   session: ReturnType<typeof getArea>['session'],
   generation: number,
 ): void {
