@@ -460,6 +460,74 @@
     },
     {
       "fields": [
+        ["template_en", "Answer"],
+        ["template_ar", "الإجابة"]
+      ],
+      "key": "context_level_answer",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "Comparison"],
+        ["template_ar", "المقارنة"]
+      ],
+      "key": "context_level_comparison",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "Evidence and method"],
+        ["template_ar", "الأدلة والمنهج"]
+      ],
+      "key": "context_level_evidence",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "No benchmark is available for this figure in this release."
+        ],
+        ["template_ar", "لا يتوفر معيار مرجعي لهذه القيمة في هذا الإصدار."]
+      ],
+      "key": "context_compare_night_lights",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This relative index is not a level to compare between venues."
+        ],
+        ["template_ar", "هذا المؤشر النسبي ليس مستوى للمقارنة بين الأماكن."]
+      ],
+      "key": "context_compare_venue_busyness",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This figure is display only and is not used for comparison."
+        ],
+        ["template_ar", "هذه القيمة للعرض فقط ولا تستخدم للمقارنة."]
+      ],
+      "key": "context_compare_population_age_sex",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This figure is withheld under the release's disclosure rules."
+        ],
+        ["template_ar", "حجبت هذه القيمة بموجب قواعد الإفصاح في الإصدار."]
+      ],
+      "key": "context_withheld_reason",
+      "kind": "headline"
+    },
+    {
+      "fields": [
         ["template_en", "All age bands"],
         ["template_ar", "جميع الفئات العمرية"]
       ],
@@ -601,5 +669,5 @@
       "slots": []
     }
   ],
-  "version": "4205f4210647253ff3825731e20fa67eebe213cc8398bd6aeea2fed318aa5e16"
+  "version": "c625bae674c9a9ee02d1ceebe92457ff7e650dab4311a1835042ccef54da4b4a"
 }

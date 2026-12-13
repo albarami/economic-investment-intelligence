@@ -1,6 +1,71 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ANSWER_VIEWPORTS, PHONE_VIEWPORTS } from '../fixtures/viewports';
+
+test('context levels open by keyboard and pointer in both languages', async ({
+  page,
+}) => {
+  for (const lang of ['en', 'ar'] as const) {
+    await page.goto(
+      `/tests/visual/index.html?scene=context&lang=${lang}&theme=dark`,
+    );
+    const labels =
+      lang === 'ar'
+        ? ['الإجابة', 'المقارنة', 'الأدلة والمنهج']
+        : ['Answer', 'Comparison', 'Evidence and method'];
+    for (const card of await page.locator('.public-context-card').all()) {
+      for (const label of labels) {
+        const control = card.getByRole('button', { name: label, exact: true });
+        const initial = await control.getAttribute('aria-expanded');
+        await control.focus();
+        await expect(control).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(control).toHaveAttribute(
+          'aria-expanded',
+          initial === 'true' ? 'false' : 'true',
+        );
+        await page.keyboard.press('Space');
+        await expect(control).toHaveAttribute('aria-expanded', initial!);
+        if (initial === 'false') await control.tap();
+        await expect(control).toHaveAttribute('aria-expanded', 'true');
+        const content = page.locator(
+          `[id="${await control.getAttribute('aria-controls')}"]`,
+        );
+        await expect(content).toBeVisible();
+        await expect(content).toHaveAccessibleName(label);
+        await page.keyboard.press('Tab');
+        expect(
+          await control.evaluate((node) => node === document.activeElement),
+        ).toBe(false);
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const card of await page.locator('.public-context-card').all()) {
+      expect(
+        await card.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+      expect(
+        await card.evaluate((node) => getComputedStyle(node).direction),
+      ).toBe(lang === 'ar' ? 'rtl' : 'ltr');
+      if (lang === 'ar') {
+        const leading = await card
+          .locator('.context-level-body p')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => {
+              const style = getComputedStyle(node);
+              return {
+                actual: parseFloat(style.lineHeight),
+                expected: Math.round(parseFloat(style.fontSize) * 1.6),
+              };
+            }),
+          );
+        for (const line of leading) expect(line.actual).toBe(line.expected);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+});
+
 test('Public context cards fit in both languages and themes', async ({
   page,
 }) => {

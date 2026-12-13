@@ -51,6 +51,40 @@
   block-size: auto;
 }
 
+.context-level-body,
+.context-chain,
+.context-withheld {
+  display: grid;
+  gap: var(--eii-space-3);
+  min-inline-size: 0;
+}
+
+.context-level-body[hidden] {
+  display: none;
+}
+
+.context-level-body {
+  padding-block: var(--eii-space-3);
+}
+
+.context-chain,
+.context-chain dd {
+  margin: 0;
+}
+
+.context-chain dt {
+  font: var(--eii-type-label);
+}
+
+.context-chain .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.context-withheld {
+  padding: var(--eii-space-3);
+}
+
 :lang(ar) .public-context-card {
   letter-spacing: 0;
 }

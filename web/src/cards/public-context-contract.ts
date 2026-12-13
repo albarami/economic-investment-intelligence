@@ -8,6 +8,7 @@ export const contextFamilies = {
     subject: 'area',
     geography: 'area_shape',
     label: 'Night-time radiance',
+    comparison: 'context_compare_night_lights',
   },
   venue_busyness: {
     metric: 'venue_busyness_index',
@@ -17,6 +18,7 @@ export const contextFamilies = {
     subject: 'place_public',
     geography: 'public',
     label: 'BestTime relative busyness',
+    comparison: 'context_compare_venue_busyness',
   },
   population_age_sex: {
     metric: 'population_grid_people',
@@ -26,6 +28,7 @@ export const contextFamilies = {
     subject: 'area',
     geography: 'area_shape',
     label: 'Population by age and sex',
+    comparison: 'context_compare_population_age_sex',
   },
 } as const;
 
