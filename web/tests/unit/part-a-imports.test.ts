@@ -15,7 +15,7 @@ it('restricts tile layers, loaders and decoders to the qualified boundary', () =
   }
 });
 
-it('keeps the deferred renderer reason bilingual and Arabic pending native review', () => {
+it('keeps the deferred renderer reason bilingual and pins Arabic model review', () => {
   const en = JSON.parse(readFileSync('src/i18n/en.json', 'utf8'));
   const ar = JSON.parse(readFileSync('src/i18n/ar.json', 'utf8'));
   expect(en.strings['mapModes.renderer_unavailable']).toBe(
@@ -24,9 +24,7 @@ it('keeps the deferred renderer reason bilingual and Arabic pending native revie
   expect(ar.strings['mapModes.renderer_unavailable']).toBe(
     'عارض المشهد غير متاح',
   );
-  expect(ar.review['mapModes.renderer_unavailable']).toBe(
-    'pending-native-review',
-  );
+  expect(ar.review['mapModes.renderer_unavailable']).toBe('model-review');
 });
 
 it('rejects a planted unqualified import in the same build guard', () => {

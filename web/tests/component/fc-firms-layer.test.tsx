@@ -218,7 +218,7 @@ describe('firms by tower layer', () => {
     expect(card?.textContent).not.toContain('jobs');
   });
 
-  it('keeps the new strings in both languages and pending review', () => {
+  it('keeps the new strings in both languages and pins model review', () => {
     const keys = [
       'layers.fc.name',
       'layers.fc.unit',
@@ -234,7 +234,7 @@ describe('firms by tower layer', () => {
     for (const key of keys) {
       expect(en.strings[key].length).toBeGreaterThan(0);
       expect(ar.strings[key].length).toBeGreaterThan(0);
-      expect(ar.review[key]).toBe('pending-native-review');
+      expect(ar.review[key]).toBe('model-review');
     }
   });
 });
