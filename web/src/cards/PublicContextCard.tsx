@@ -318,19 +318,23 @@ export function PublicContextCard({
               <div
                 className="layer-sample context-withheld"
                 data-pattern="hatch-lock"
+                data-state="withheld"
               >
-                <WithheldMark language={language} />
+                <span className="chip-withheld">
+                  <WithheldMark language={language} />
+                </span>
                 <p>{words('context_withheld_reason', language)}</p>
               </div>
-            ) : null}
-            <FactChip
-              variant="value"
-              size="large"
-              factId={payload.factId}
-              registry={registry}
-              language={language}
-              onOpen={onOpen}
-            />
+            ) : (
+              <FactChip
+                variant="value"
+                size="large"
+                factId={payload.factId}
+                registry={registry}
+                language={language}
+                onOpen={onOpen}
+              />
+            )}
             {resolved?.status === 'ready' &&
             payload.family !== 'venue_busyness' ? (
               <FactChip
