@@ -64294,3 +64294,13 @@ Environment: existing locked workspace, offline, no network, live store, provide
   - after the four plants, exit 0, 18 passed.
 
   Each planted file was restored from its copy and compared equal with `cmp`. `git status --porcelain` was empty after the runs. No full-suite, browser or gate result is claimed by this row.
+
+- **Second correction row, appended 2026-12-14 (S3-T10 design, the second round's full record, closing note N4).** The two rows above stay as written. Second round on `452ad5c6d64c5dd51c9a2a9c48311f35f31d2a10`, every command from `web/` unless the root is named, with its exit and counts as the round recorded them:
+  - red reproduction before any edit: `npx vitest run tests/component/fc-firms-layer.test.tsx tests/component/map-controls.test.tsx tests/component/stage-modes.test.tsx`, exit 1, 4 failed and 38 passed (42): fc-firms `expected NaN to be greater than 0`, map-controls `min-block-size: 44px` not found, and stage-modes in both languages `var(--eii-target-min)` where `44px` was expected;
+  - focused runs after the edits, each `npx vitest run` of the named file: `tests/component/fc-firms-layer.test.tsx`, exit 0, 13 passed; `tests/component/map-controls.test.tsx`, exit 0, 11 passed; `tests/component/stage-modes.test.tsx` after the resolver, exit 0, 18 passed;
+  - the three files together before the plant: exit 0, 42 passed;
+  - the 40px plant: `cp web/src/styles/tokens.css .overnight/tmp/tokens.css.plant-saved` (exit 0), `sed -i 's/--eii-target-min: 44px;/--eii-target-min: 40px;/' web/src/styles/tokens.css` (exit 0), then `npx vitest run tests/component/map-controls.test.tsx tests/component/stage-modes.test.tsx`, exit 1, 2 files failed, 3 failed and 26 passed (29): map-controls `--eii-target-min: 44px` not found, and stage-modes in both languages `expected '40px' to be '44px'`;
+  - the restoration: `cp` back (exit 0), `cmp` of the saved copy against the restored file (exit 0), `git show HEAD:web/src/styles/tokens.css` compared by `cmp` with the restored file (exit 0), and `git diff -- web/src/styles/tokens.css` (exit 0, no lines);
+  - the three files together on the restored final tree: exit 0, 42 passed;
+  - full web unit `npx vitest run`: exit 0, 103 files and 1615 tests passed, 0 failed, 0 skipped;
+  - `npm run check`, `npm run lint`, `npm run format:check`, `npm run typecheck` and `npm run build`: each exit 0; root `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`: each exit 0.
