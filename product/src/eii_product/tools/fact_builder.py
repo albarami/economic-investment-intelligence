@@ -12,6 +12,12 @@ from eii_core.calc.facts import CalculationFact
 from eii_core.facts import Fact, fact_id, validate_chain
 
 LABELS = {
+    "night_lights_radiance": ("Night-time radiance", "الإشعاع الضوئي الليلي"),
+    "venue_busyness_index": (
+        "BestTime relative busyness",
+        "مؤشر الانشغال النسبي من BestTime",
+    ),
+    "population_grid_people": ("Population by age and sex", "السكان حسب العمر والجنس"),
     "active_count": ("Active licence count", "عدد التراخيص النشطة"),
     "including_ratio": ("Cancellation to stock ratio", "نسبة الإلغاءات إلى الرصيد"),
     "including_percent": (

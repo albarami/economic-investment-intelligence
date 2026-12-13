@@ -6,15 +6,9 @@ import { useEffect, useRef } from 'react';
 
 import { text, type Language, type StringKey } from '../i18n';
 import { FactChip } from './FactChip';
-import { EvidenceMark, ProvenanceMark } from './ProvenanceMark';
+import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
-import type {
-  InputClass,
-  MissingLink,
-  Provenance,
-  Reliability,
-  Resolution,
-} from './types';
+import type { MissingLink, Reliability, Resolution } from './types';
 
 const MISSING_KEY: Record<MissingLink, StringKey> = {
   fact: 'drawer.link.fact',
@@ -162,9 +156,11 @@ function ReadyChain({
             figure
           />
         </div>
-        <p data-part="class">
-          <ProvenanceMark provenance={fact.provenance} language={language} />
-        </p>
+        {resolution.display === 'withheld' ? (
+          <p data-part="withheld">
+            <WithheldMark language={language} />
+          </p>
+        ) : null}
         <p data-part="status">
           <EvidenceMark status={fact.evidence_status} language={language} />
         </p>
@@ -232,19 +228,6 @@ function ReadyChain({
         ))}
       </ol>
       <div className="drawer-block">
-        <p data-part="inputs">
-          <span className="chain-label">{text(language, 'drawer.inputs')}</span>
-          {resolution.lineage.inputClasses.map((item) => {
-            const mark = classOf(item);
-            return (
-              <span key={item} data-input-class={item}>
-                {mark ? (
-                  <ProvenanceMark provenance={mark} language={language} />
-                ) : null}
-              </span>
-            );
-          })}
-        </p>
         <p data-part="coverage">
           {fact.coverage_keys.map((key) => (
             <span key={key}>{sentence(language, 'coverage', key)}</span>
@@ -276,12 +259,6 @@ const RELIABILITY_KEY: Record<Reliability, StringKey> = {
 
 function reliabilityKey(value: Reliability): StringKey {
   return RELIABILITY_KEY[value];
-}
-
-function classOf(value: InputClass): Provenance | null {
-  if (value === 'public' || value === 'synthetic' || value === 'simulated')
-    return value;
-  return null;
 }
 
 function sentence(

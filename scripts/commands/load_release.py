@@ -21,11 +21,22 @@ def run(
     environ: Mapping[str, str],
     rest: Sequence[str],
     connect: Callable[..., object] | None = None,
+    root: Path | None = None,
 ) -> int:
     """Load the release named by EII_RELEASE_DIR. A bad flag exits 2."""
     if rest:
         table.write_usage()
         return 2
+    if environ.get("EII_ENVIRONMENT") in {"live", "staging"}:
+        from operations.common import Refusal
+        from operations.deploy import load
+
+        try:
+            return load(Path.cwd() if root is None else root, environ, connect=connect)
+        except Refusal as error:
+            return exits.finish(error.code, "load-release", error.reason)
+        except Exception:
+            return exits.finish(4, "load-release", "installation_refused")
     folder = environ.get("EII_RELEASE_DIR", "")
     if folder == "":
         return exits.finish(4, "load-release", "release_missing")
@@ -62,12 +73,21 @@ def run_freeze(environ: Mapping[str, str], rest: Sequence[str]) -> int:
 
 
 def _target(environ: Mapping[str, str]) -> database.DbTarget | int:
+    from operations.common import Refusal
+    from operations.config import require_database_environment
+
     raw = environ.get("EII_DATABASE_URL", "")
     if raw == "":
         return exits.finish(3, "load-release", "postgres_not_answering")
     parsed = database.parse_database_url(raw)
     if isinstance(parsed, str):
         return exits.finish(1, "load-release", parsed)
+    try:
+        require_database_environment(
+            environ.get("EII_ENVIRONMENT") or "development", parsed.database
+        )
+    except Refusal as error:
+        return exits.finish(error.code, "load-release", error.reason)
     return parsed
 
 

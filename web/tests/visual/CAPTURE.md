@@ -59,3 +59,14 @@ States, both languages, behind `?scene=states`. No baseline image.
 The states page shows a hero chip, a no-data chip, a loading chip, a refused chip, Synthetic, Simulated and Suppressed class chips, an inline composite chip, and a receipt link with an injected address. Class words stay off the default closed page.
 
 The page is `web/tests/visual/index.html` with `lang` and `theme`. The product entry `/` is the empty shell and is not a capture row.
+
+Drawing, both languages, behind `web/tests/visual/draw.html`. No baseline image.
+
+| Language | Theme | Viewport | Scene |
+|---|---|---|---|
+| en | dark | 1440×900 | polygon drawn |
+| ar | dark | 1440×900 | polygon drawn |
+| en | dark | 1440×900 | radius chips |
+| ar | dark | 1440×900 | radius chips |
+| en | dark | 1024×768 | tools idle |
+| ar | dark | 1024×768 | tools idle |

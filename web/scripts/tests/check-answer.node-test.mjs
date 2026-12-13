@@ -147,6 +147,7 @@ test('a dist without the font licence texts fails', () => {
   });
   const problems = inspectAnswer({ root, web });
   assert.ok(problems.some((item) => item.startsWith('font-dist:')));
+  assert.ok(problems.includes('font-dist:mapbox-gl-rtl-text.txt'));
 });
 
 test('the dist option skips only the dist check', () => {

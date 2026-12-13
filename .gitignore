@@ -47,3 +47,6 @@ Thumbs.db
 
 # Offline decision evidence; synthetic replay fixtures live under scripts/tests/
 evals/typed_decisions/runs/*.json
+
+# Local operation state, archives and build scratch
+.operations/

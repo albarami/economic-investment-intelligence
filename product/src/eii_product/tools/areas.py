@@ -89,6 +89,18 @@ def parse_area_id(area_id: str, release_id: str) -> dict[str, object]:
     }
 
 
+def valid_area_id(value: str) -> bool:
+    """Check grammar without a release lookup; store tools bind the release."""
+    pieces = value.split("/")
+    if len(pieces) < 2:
+        return False
+    try:
+        parse_area_id(value, pieces[1])
+    except AreaIdError:
+        return False
+    return True
+
+
 def format_six(value: Decimal) -> str:
     """Render a six-place decimal with a sign only when negative."""
     text = format(value.copy_abs(), "f")

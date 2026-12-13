@@ -45,7 +45,7 @@
 | ID | Requirement |
 |---|---|
 | OPS-01 | The API process binds to the loopback address `127.0.0.1` only, on every environment except a later deployment that the custodian approves in writing. |
-| OPS-02 | ASSUMPTION: the API listens on `127.0.0.1:8000` by default. Reason: one fixed, documented address keeps the runbook exact; doc 08 may change it, and then this table must change with it. |
+| OPS-02 | `EII_API_PORT` defaults to 8000 for development and 8089 for staging. Live has one loopback entry at 8088 and alternates private upstreams 18088 and 18089, under L-1238 A-S3-28a and decision 0072. |
 | OPS-03 | Changed by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15, which removes the oversight seat: the two company seats (`company_a`, `company_b`) and the presenter console run as browser windows on the stage machine. No second device reaches the API over WSL networking in v1. |
 | OPS-04 | The stage browser is a native Windows browser (Chrome or Edge), never a Linux browser under WSLg. Reason: WSLg can fall back to software rendering, while Windows browsers use the GPU through Direct3D (stack research, 2026-11-11). |
 | OPS-05 | Continuous integration never holds a live `ANTHROPIC_API_KEY`; assistant tests run against the recorded provider. |
@@ -56,8 +56,15 @@ Configuration (names pinned in [02_ARCHITECTURE.md](02_ARCHITECTURE.md); values 
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | key or absent | Owner, stage session only | Absent means template writer and recorded replays only |
 | `EII_STORE` | `postgres` or `embedded` | `./eii up` (section 5) | Not edited by hand on stage |
-| `EII_DATABASE_URL` | connection string to this project's loopback database, default `127.0.0.1:55440` ([decision 0020](decisions/0020-freeze-bundle-check-and-project-database-port.md)) | `.env` | Holds the application role's password; never printed |
+| `EII_DATABASE_URL` | connection string to this project's loopback database, default `127.0.0.1:55440` ([decision 0020](decisions/0020-freeze-bundle-check-and-project-database-port.md)); parsed database name ends in `_staging` for staging or `_live` for live, and neither for development, case-insensitively (L-1260) | `.env` | Holds the application role's password; never printed. A namespace mismatch refuses `environment_database_conflict` before a database probe, store or loader is touched; query parameters remain refused |
 | `EII_RELEASE_DIR` | `data/releases/<release_id>` | `.env` | Must match the frozen release on stage |
+| `EII_ENVIRONMENT` | `development`, `staging` or `live` | Operator | Selects the isolated operational environment; absent or empty means development, with the same database namespace rule |
+| `EII_LISTEN_HOST` | `127.0.0.1` | Operator | Any other bind refuses |
+| `EII_API_PORT` | development 8000, staging 8089, live entry 8088 | Operator | Live alternates private upstreams 18088 and 18089 under L-1238 A-S3-28a |
+| `EII_STATE_DIR` | `<deployment>/<environment>/state` | Operator | Persistent environment state outside application and release hashes |
+| `EII_OPERATION_RECORD` | local operation JSON under the environment home | Lead or operator | Closed request schema; no credentials; public handover requires the lead |
+| `EII_SOURCE_RELEASE_DIR` | content-addressed exported Public release | Installer only | Used by load-release; excluded from the API child environment |
+| `EII_APPLICATION_ARCHIVE` | checksummed offline application ZIP | Installer only | Reuse the same archive for live; absent in staging prepares one from the exact clean commit |
 | `EII_LANG_DEFAULT` | `en` or `ar` | `.env` | Language of the opening scene |
 | `EII_PRESENTER` | `0` or `1` | `.env` | `1` on the stage machine only; enables the presenter console and its controls |
 | `EII_TRAFFIC_PROVIDER` | `simulated` (default) or `tomtom` | `.env` | `simulated` on the stage machine and in every test and gate; `tomtom` only for a session the owner chooses (OPS-70) |
@@ -70,6 +77,10 @@ Configuration (names pinned in [02_ARCHITECTURE.md](02_ARCHITECTURE.md); values 
 | `EII_BESTTIME_RUN_CREDIT_LIMIT` | whole number of credits or absent | Owner, the lead's shell only | The most credits one keyed run of the relative-busyness source may spend ([decision 0031](decisions/0031-venue-busyness-from-a-provider-interface.md) item 5); a keyed run refuses to start without it; never committed |
 | `ESRI_API_KEY` | key or absent | Owner, the product's own server only | The imagery provider's key ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), within its free tier on an account with pay-as-you-go disabled: read only by the running API process for the satellite mode and the address search; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; absent means the open map and the gazetteer only; needed by no test, gate, command or story (OPS-73) |
 | `MAPTILE_API_KEY` | key or absent | Owner, the product's own server only | The key of the photorealistic 3D tiles (Google's Map Tiles API; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), the one paid service of that decision: read at run time only by the running API process, which adds it to each tile request on a same-origin route of its own; the browser never holds it; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; the owner's spend cap of USD 20 in total is kept by a project-wide count of billable tile requests, refused once it reaches 3,333, and by a view budget of at most 600 tiles; absent means no photorealistic 3D mode; needed by no test, gate, command or story (OPS-74) |
+| `EII_IMAGERY_TILE_BASE` | HTTPS service base or empty | API process | Runtime imagery service address; empty disables satellite mode; S3-T16 Part A remains incomplete |
+| `EII_PHOTOREAL_TILE_BASE` | HTTPS service base or empty | API process | Runtime photorealistic base; empty disables the mode; no browser address is supplied |
+| `EII_PHOTOREAL_LIMIT` | non-negative integer or empty | API process | Optional lower request limit, bounded by the computed spend cap; empty uses that cap |
+| `EII_PHOTOREAL_PRICE_PER_THOUSAND` | positive decimal or empty | API process | Price used for the spend cap; empty uses ruling L-717 item 3; a higher price lowers the request limit |
 | `EII_DECISION_PROVIDER` | `none` or `jev`, default `none` | Build/evaluation environment | No stage or run-time use in v1 |
 | `EII_REGISTER_FILE` | path to the register file outside the repository, or absent | Owner, in the lead's own shell | The file of public records of the public business register, source `biz_register` ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the world build and the release build run from the lead's own shell and by the running product; the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in register. A snapshot of the file is kept each month from 2026-11 beside it, in the same folder outside the repository; the readers find the snapshots there through this same setting and read them under the same rules, so no further setting is added ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). Who keeps them is open for the owner |
 | `EII_FC_REGISTER_FILE` | path to the financial centre's register file outside the repository, or absent | Owner, in the lead's own shell | The file of public company records of the financial centre's public register, source `fc_register`, a file of its own ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the same readers as `EII_REGISTER_FILE` and under the same rules: the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in of the same shape. Its monthly snapshots are kept beside it and read in the same way as those of `EII_REGISTER_FILE` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) |
@@ -92,7 +103,7 @@ Exact versions are pinned in slice S0 and confirmed at the spike (slice S1) with
 | Tiles, glyphs and interface fonts | Freeze bundle | Hash each file | A freeze-bundle check in every mode: with a `freeze.json` under `data/freeze/`, all files are present and hashes match, otherwise `FAIL`; with no `freeze.json`, a named `WARN` never makes preflight non-zero ([decision 0020](decisions/0020-freeze-bundle-check-and-project-database-port.md)) |
 | Recorded assistant replays | Freeze bundle | Re-validate each replay against the current release | Every replay is checked. Valid replays report `PASS`; missing or invalid replays report `WARN` naming the affected story steps and are excluded from the memo; those steps use the template writer. Replay failure does not prevent startup unless the runbook explicitly requires that prepared scene |
 | bubblewrap sandbox (build machine only) | [05_SYNTHETIC_WORLD_AND_SIMULATION.md](05_SYNTHETIC_WORLD_AND_SIMULATION.md) | `bwrap --version` and the sandbox test | Present; test passes. Never downgraded on the build machine ([decision 0020](decisions/0020-freeze-bundle-check-and-project-database-port.md)) |
-| API port free | OPS-02 | Try to bind `127.0.0.1:8000` | Free |
+| API port free | OPS-02 | Try to bind `127.0.0.1` at the configured API or candidate backend port | Free, or verified as the environment’s owned process |
 | Model key | Optional | Test that `ANTHROPIC_API_KEY` is non-empty | Reports `present` or `absent`; never prints the value |
 | Traffic provider key | Optional | Test that `TOMTOM_API_KEY` is non-empty and read `EII_TRAFFIC_PROVIDER` | Reports `present` or `absent` and the switch value; never prints the key; makes no call to the provider |
 | Night-lights key | Optional | Test that `EARTHDATA_API_KEY` is non-empty | Reports `present` or `absent`; never prints the value; makes no call to a source host |
@@ -181,6 +192,8 @@ The CI workflow declares a `postgres` service container from the pinned `db` ima
 
 ## 5. Store selection, the presenter switch and the local ledger
 
+S3-T28 live and staging require PostgreSQL and refuse explicit embedded mode. The developer selection and presenter contracts below remain separate. Runtime settings are closed: provider none, simulated traffic, presenter disabled and no paid or build keys. The first Public map uses the existing S3 local question journal and reports `ledger: local` truthfully; it does not claim the later PostgreSQL ledger integration exists.
+
 ```mermaid
 flowchart TD
   U["./eii db-up (before ./eii up)"] --> V["start the database: native service or Compose; wait up to 60 s"]
@@ -222,7 +235,7 @@ All commands run from the repository root inside Ubuntu. Names are pinned in [02
 | `./eii preflight` | Runs every check in section 3, prints the store it would select, and changes nothing | No | All |
 | `./eii db-up` | Starts the database (Option N native service or Option C Compose `db`) and waits up to 60 s for it to answer; it starts nothing else | No | Tools, database |
 | `./eii db-down` | Stops the database; never removes volumes | No | Tools |
-| `./eii up` | Serves from the store preflight found (section 5), invokes `./eii load-release` only when the configured release schema is absent, replays the local ledger, starts the API serving the front end, tiles and fonts, prints the links for the two company seats and the presenter console (OPS-03), the store, `release_id` and model mode, then stays in the foreground until stopped | No | All |
+| `./eii up` | Serves from the store preflight found (section 5), invokes `./eii load-release` only when the configured release schema is absent, replays the local ledger, starts the API serving the front end, tiles and fonts, prints the links for the two company seats and the presenter console (OPS-03), the store, `release_id` and model mode, for live/staging, returns zero only after its owned detached process is ready; the foreground contract for other environments remains unchanged (decision 0072) | No | All |
 | `./eii up --embedded` | Same, with store `embedded`; skips PostgreSQL and Docker | No | All except PostgreSQL |
 | `./eii down` | Stops the API cleanly; never starts or stops the database (that is `./eii db-up` and `./eii db-down`); never removes volumes | No | None |
 | `./eii test` | Runs the suites defined in [12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md), including parity on both engines | No | Tools, PostgreSQL |
@@ -234,8 +247,8 @@ All commands run from the repository root inside Ubuntu. Names are pinned in [02
 | `./eii build-public --busyness-bootstrap` | Explicit lead-shell identity acquisition for pending cache crosswalk rows; writes only the minimal returned identity handoff, input/code fingerprints and permitted usage counts; no hourly values, raw response or publication; no seed/resume flags | Forecast only, existing one-shot reservations and cap | Tools, disk |
 | `./eii build-public --busyness-confirm SHA256 ROLE DATE` | Confirm the exact reviewed handoff hash, functional reviewer role and ISO review date into the cache crosswalk atomically; changed inputs or a mismatched name refuse; production is a separate recorded run | No | Tools, disk |
 | `./eii build-world` | Builds the synthetic world and mobility feeds inside the sandbox from the public cache | No | Tools, sandbox |
-| `./eii build-release` | Runs linkage, the privacy engine and the traffic assignment, writes `data/releases/<release_id>/`, deletes the vault | No | Tools, sandbox |
-| `./eii load-release` | Loads the release named by `EII_RELEASE_DIR` into a PostgreSQL schema named after the release and into the embedded reader file; accepts only tables named in the manifest | No | Tools, PostgreSQL, release |
+| `./eii build-release` | Public-only: consumes the reviewed assembly envelope in the existing build-release sandbox, removes this build’s vault, verifies and publishes `data/releases/<release_id>/`. Protected linkage/privacy/traffic remains unimplemented, owned by S11-T09 | No | Tools, sandbox |
+| `./eii load-release` | Live/staging first install the verified application and an exact release copy from `EII_SOURCE_RELEASE_DIR`, then use the existing owner-only loader and full two-store verification. Application archive identity is separate from release identity; accepts only manifest tables | No | Tools, PostgreSQL, release |
 | `./eii freeze` | Accepts `protected` releases only and takes no mode flag. It is run twice (section 7): the first run writes the data bundle, checksum list and pending `freeze.json` and appends the register line; the second run, from the containing base-branch commit, builds and verifies the application archive, writes its checksum beside the bundle and marks `freeze.json` complete. A `public_only` release is never frozen or registered | No | All |
 
 "Network" in the table means that the command itself needs the network. The running API may in addition reach the traffic provider under the three conditions of OPS-70, the imagery provider under those of OPS-73 and the photorealistic 3D tiles under those of OPS-74.
@@ -350,6 +363,175 @@ The release files in the bundle carry the Public tables of the investment source
 Runbook step for a refused freeze, to be carried by [16_DEMO_RUNBOOK.md](16_DEMO_RUNBOOK.md): when the first `./eii freeze` run exits 7, stop and investigate. A freeze is refused when the same `window_key` is already registered with different protected tables or the same `world_seed` with a different `window_key`. Never edit or remove a register line. After a freeze, a change of rules version, exported set, treatment code or world generator requires a new `world_seed` and a new build before another freeze (PRV-120). A missing review record is resolved by performing and recording the review (OPS-62), then re-running the first freeze step.
 
 Runbook step for a refused frozen bundle, to be carried by [16_DEMO_RUNBOOK.md](16_DEMO_RUNBOOK.md): when install or `./eii up` exits 7 because the register shipped inside the installed application lacks the bundle's line or `freeze.json` is not complete, stop. Finish the two-run freeze: merge the line normally if needed, run `./eii freeze` again with no new flag from a base-branch commit containing it, and verify that the archive checksum is present and `freeze.json` says `complete`. Do not change the seed, edit the shipped register or substitute a receipt file.
+
+### S3-T28 isolated Public setup and operator sequence
+
+Authority: supplied decision 0071 items 1–6, L-1219 and L-1238 A-S3-28a/b/c; the task wording is owned by the documents branch. [Decision 0072](decisions/0072-loopback-activation-and-ready-return.md) records the narrow process reconciliation. This implementation candidate is not a public launch or a slice gate approval.
+
+Use `<deployment>/<environment>/releases/<full-release-id>`, `applications/<archive-sha256>` and `state/` as three separate roots. Each configured environment has a distinct canonical database and port. The installer records database identity without credentials. State, local question journal and the photoreal count journal survive upgrades, rollback and down. The count journal is never initialised or reset by these commands. Installer settings are removed before preflight/up. Application children receive only the closed list in `scripts/operations/config.py`; the selected store is generated after verification. Product code never reads gateway settings.
+
+1. **Build.** `./eii build-release` once per export consumes `assembly/release.json` and `assembly/release_review.json` from the Public cache. With `review/release_spec.json` present, the Public assembly producer described below materialises these files from the stored S2 outputs and their authenticated receipts before the read-only sandbox mount. The closed envelope supplies typed columns and original rows, scalar build metadata, source records, artefact descriptors and hashes of its reviewed inputs, including `assembly/final_audit.json`. The different-maker review binds its canonical SHA-256 and full code commit. Missing or unresolved inputs refuse; no synthetic substitute is produced. The sandbox has no network, product mount or unsandboxed retry. Only this build’s temporary vault is removed, on success and failure; cleanup failure blocks publication.
+2. **Staging install.** Set `EII_ENVIRONMENT=staging`, its own application-role database URL, state and installed release paths, the source export and operation request. The parsed database name must end in `_staging`; live requires `_live`, and development permits neither reserved suffix. Suffix classification ignores case and uses the decoded database name, while the actual connection name retains its case. Query parameters remain refused. A namespace mismatch refuses `environment_database_conflict` before any database probe, store or loader is touched, including under disjoint deployment parents (L-1260). `./eii load-release` copies exact export bytes, prepares or verifies the checksummed offline application archive, and writes only the existing loader outputs beside the manifest. Expect zero and a complete matching two-store receipt. Keep the archive for live. Absent offline dependencies, a dirty/wrong source commit or a failed web build refuses packaging.
+3. **Staging readiness.** Remove installation-only settings. `./eii preflight` then `./eii up`, using `start_staging`, must both exit zero. Expect healthy `/health`, `/`, `/api/release` and one Public layer. A ready result binds the installed archive and source commit through process state, without extra health fields.
+4. **First live activation.** Install with the same source export and archive into live’s separate roots and database. Run `load-release`, `preflight`, then `up` using `initial_live_activation`, loopback exposure and a null predecessor. Every promotion item is required; only pristine empty history permits this operation. Retain the initial installation itself. Expect entry 8088 to serve the full identity through upstream 18088. No S3 gate approval is required for this loopback setup.
+5. **Promote.** Build the next export once, install/check/start its staging copy, then install and preflight live. `./eii up` with `promote` names the active predecessor and the other private upstream. Offline evidence files bind full commit, release and archive: merged-main ancestry and each of the six hosted checks; a different-maker APPROVED review; actual whole-test exit/count/seed report; staging identity plus actual smoke/health probes; retained predecessor; reviewed completed surfaces and existing gates. Hash references and structured reports are required; a boolean is insufficient. Authorisation is appended and synced before candidate service, readiness precedes atomic route replacement, and only then is the retiring owned upstream stopped.
+6. **Rollback.** Keep both application archives, installed copies, schemas and loader outputs. Recheck the retained target in staging, then `./eii up` with `rollback` names the current predecessor and restores the retained release **and its backend port**. No rebuild or schema overwrite occurs. First-release rollback refuses `no_previous_release_for_rollback`; down is the explicit stop operation.
+7. **Public handover.** After recorded S3 gate approval, the lead uses an `expose_public` request for the current identity. Approval must match the exact commit, release and archive. The shared callback is reserved for S3-T20; while that entry is unavailable the command refuses `public_entry_requires_s3_t20`. This task opens no tunnel and records no public address.
+8. **Stop.** `./eii down` for each environment verifies PID/start ticks/command hash/nonce/environment, signals only owned processes through pidfds and waits within its fixed bound. New process records include the kernel boot identity. Records from a previous boot are marked stopped without signalling; a same-boot identity refusal is reported after the other records have been processed. A same-boot record with different live start ticks or a PID now owned by another user is also marked stopped without signalling, while still reporting the mismatch; matching ticks with a different nonce or command do not retire the record. A failed ownership probe keeps refusing and does not retire the record. It retains releases, databases, route/history, question journal, count journal and archives. It issues no database-control command.
+
+A request has exactly the fields of `operations.evidence.FIELDS`; reports use local relative hash references. Promotion logs form a hash chain; the route binds its authorisation sequence/hash, release, archive and backend. Serving also requires a durable switched outcome for the entire route, including its predecessor; the outcome is written ahead of the route, so an interrupted switch leaves the previous route serving. Missing/truncated history, a mismatched route, concurrent operation, removed retention or a failed readiness check refuses. A file edit that does not match a durable authorisation and switched outcome never promotes; the unkeyed hash chain detects accidental corruption, not a writer with access to the state folder. Recovery is an explicit reviewed operation; there is no automatic rollback or store fallback.
+
+Authorisation and outcome appends use unbuffered writes. A short return or an
+operating-system write/sync error truncates that append back to its starting
+offset and syncs it before reporting `promotion_log_unwritable`. A failed append
+therefore leaves the previous complete log and serving route intact when the
+truncate and sync succeed; a failed recovery still refuses.
+
+Readiness failure cleans up only a newly launched child. Reused backends and
+their route/process records remain intact. The live entry's ownership check,
+launch and readiness step hold the operation lock. Its numeric loopback HTTP
+server avoids the standard server's optional name-service lookup.
+
+The loader now reserves environment/database identity before either store is
+loaded, serialising the sibling check and reservation with the deployment-folder
+lock. A failed load retains that reservation. L-1260 closes lens A F5's
+disjoint-parent database gap with the parsed-name namespace rule above; the
+proposed required deployment-root setting was declined. Case-insensitive suffix
+classification keeps case variants of the reserved namespaces unavailable to
+development; it does not fold or rewrite a connection's database identity.
+`read_environment`, direct `Environment` construction, preflight probes and the
+legacy development loader apply the same guard before database access. The
+staging smoke check reads staging's persisted database identity rather than
+copying live's, and retained releases preserve their validated environment.
+Local regression evidence for this repair does not replace independent review
+or the lead's real-store and joined-result checks.
+
+`up` probes once. If only release checks fail, the installed archive and application role are verified before the selected namespace is inspected. Only an absent namespace permits the owner-only loader step, followed by full two-store verification. An existing namespace is never reloaded by `up`; a mismatch keeps exit 4 and its bytes. Explicit developer `up --embedded` remains foreground, uses a separate development installation and state, and imports no PostgreSQL driver.
+
+Ambient `PG*` settings are refused by the operational runtime boundary. Its application connector pins the numeric loopback host address and disables password-file lookup through the platform's null device; credentials come from the configured environment URL. The current [libpq connection-parameter documentation](https://www.postgresql.org/docs/18/libpq-connect.html#LIBPQ-PARAMKEYWORDS), read 2026-11-20, explains the independent host-address and password-file parameters. Driver-spy tests prove the supplied arguments and rejection variants; they are not a live PostgreSQL observation.
+
+Current official API pages read for S3-T28 on 2026-11-20: [DuckDB Python DB API](https://duckdb.org/docs/2.0/clients/python/dbapi) for read-only connections; PostgreSQL [roles](https://www.postgresql.org/docs/18/view-pg-roles.html) and [relations](https://www.postgresql.org/docs/18/catalog-pg-class.html) for application-role flags and exact namespace inventory; [Psycopg connections](https://www.psycopg.org/psycopg3/docs/api/connections.html) for connection options and transaction mode; [Uvicorn programmatic serving](https://uvicorn.dev/deployment/) for a single application instance; [uv workspaces](https://docs.astral.sh/uv/concepts/projects/workspaces/) for command-scoped packages; [Shapely WKB conversion](https://shapely.readthedocs.io/en/stable/reference/shapely.from_wkb.html) for the existing Public geometry reader. The exact pins and written retreats remain in `pins.toml`; no retreat was selected or tested here. Shapely's existing pin is now also a Product dependency, so its existing geometry reader works in the isolated offline archive. Native tests exercise the installed dependency closure; the PostgreSQL server integration still belongs to the lead's permitted live proof.
+
+The runbook tests use invented store/package/process interfaces; they are not evidence of a real database, protected release, public handover or installed production service. World build, protected release and non-Public freeze remain placeholders with S11-T09’s obligations intact.
+
+S3-T28 round-two verification keeps those boundaries. The Public build and install
+validators independently refuse an explicit privacy-parameter request before
+work begins; no command flag or parameter selection is added. The shared Public
+source chain refuses an explicitly generated producer kind or origin and an
+explicit Synthetic or Simulated lineage input class, using the existing
+`source_link_mismatch` reason (DAT-107). This detects declared producing metadata;
+it does not establish the truth of an otherwise unmarked source. The Parquet
+serving projection preserves registry `kind` and `origin` and lineage
+`input_class` for that shared guard. Hash-consistent generated-metadata plants
+exercise `check_release` and refuse before either loader stage is called.
+
+Every retained rollback node is checked against an earlier authorisation in the
+same environment. Candidate evidence is read once: its SHA-256 and decoded JSON
+come from the same bytes. Individual controls-off tests compile copies with one
+deciding refusal or invocation removed; another refusal or setup error is not
+admission evidence. Separate native tests plant sandbox bypass, a broader mount,
+an omitted network namespace, missing loader cleanup and changed loader outputs.
+The syscall-entry tripwire covers the complete invented command sequence and
+the native sandbox/writer, offline archive, entry and owned-child interfaces.
+It observes native libraries and descendants and blocks disallowed attempts
+before execution, including attempts whose errors the caller catches. Internet
+destinations are limited to exact loopback addresses and ports bound by the
+test's process tree in the same network namespace. Every destination on port
+53 is recorded as DNS; other loopback addresses and Unix destinations outside
+the scratch root, including abstract names, are recorded and blocked. A listen
+without an owned loopback bind is recorded and blocked. Socket inspection reads the thread group's descriptor table, so binds and listens from worker threads are classified the same way. The tracer runs in its own process, so its cleanup never waits for or reaps a child of the test that called it. Only kernel-directed,
+non-multicast NETLINK_ROUTE IPC is permitted for sandbox loopback setup.
+This catches accidental attempts, not an adversary racing sockaddr or path
+changes against inspection. Unsupported tracing fails; there is no no-tracing
+fallback, skip or increased existing bound.
+
+The catalogue grammar/slot validators accept
+otherwise valid templates containing prohibited meanings; they are not a
+general rule-24 semantic classifier. Under lead ruling L-1256, the AC8 row is:
+"S3-T28 adds no claim, fragment or template text; operations output is structural evidence only; the semantic review of catalogue claims stays with the catalogue's owning review".
+The existing shape-versus-semantics test and narrower generated-chain wording
+check remain in place; neither certifies semantic claims. Rule 24 and the
+catalogue's independent content review still bind every release (supplied
+decision 0071 item 6). Part C adds the tracked
+Public assembly producer below. Its invented-input evidence does not establish
+the completeness of a real cache, its reviewed schema bindings or its release
+approval. Those remain lead-run evidence; no real cache was read here. These
+limits and the F5 root decision do not close S3-T28 or a slice gate.
+
+### S3-T28 Public assembly producer
+
+`eii_custodian.release.producer` adapts the stored table envelopes emitted by
+`publicdata.assembly_adapters.Production.record`. Its closed phases are
+`reviewed_selections`, `frame`, `spine_graph`, `gis_property_singles`, `fsq`, `series_stage`,
+`additions` and `busyness`. A release spec supplies schemas and explicit source
+bindings, because these S2 envelopes contain original rows rather than the
+reader's typed column declarations. The spec is operator-supplied review
+configuration; the producer never guesses a column type, selects a latest
+snapshot, fetches data or supplies replacement rows.
+
+The local `review/release_spec.json` has exactly `version` (the supported integer
+version), `scalars`, `sources`, `tables` and `artefacts`. `scalars` contains the
+common build metadata of document 03 section **8. The manifest and the loader**, including
+`release_kind: public_only`, the full code commit and all three engine versions;
+it excludes `release_id` and all protected-window fields. No clock is sampled.
+`sources` maps each registry key to exactly `format`, `receipt` and `body`.
+Each file reference has exactly `path` and `sha256`, relative to the Public
+cache. `format: sidecar` reads the receipt directly; `format: manifest` reads
+the native source manifest's embedded `receipt`. Both authenticate the actual
+body bytes against the receipt's own SHA-256. These references point at the
+existing dated S2 receipt/body pair or selected native manifest and archive;
+they do not create another raw-data store.
+
+Each `tables` item has exactly `name`, `phase`, `columns` and `source_keys`.
+Columns use `ColumnSpec` names, logical types, nullability and geometry metadata.
+The rows come only from that phase's stored `tables[name]`; `spine_graph` reads
+its existing `assembly/graph/graph_node.parquet` and `graph_edge.parquet` through
+the existing S2 Parquet reader and binds both files. Graph source nodes and
+source edges keep their schema's `lineage` metadata class; their inputs remain
+Public and their sources must resolve exactly as every other row. An untyped field,
+omitted table, duplicate table or unresolvable row source refuses. The existing
+frame-to-GIS gazetteer append is accepted only when the later stored rows keep
+the complete earlier prefix. S2 now records its existing per-table `table_sources`
+bindings alongside the rows; these and any inverse `source_tables` edges must
+match the spec. Each source also matches the phase's recorded source
+chain. `artefacts` contains existing relative `artefacts/` paths and their
+digests; it supplies no artefact bytes.
+
+The producer derives `source_registry` and manifest citations from receipt
+publisher, title, key-free fetch URL, licence and basis, original retrieval UTC
+date and body hash. It derives `fact_lineage` from the released table, the
+versioned S2 producing method and every explicitly bound source. Source IDs are
+canonical registry keys; ambiguous family-to-key mappings refuse. Only Public
+source kinds and input classes are admitted. The existing writer's table and
+source-chain checks also run before a candidate is written. Decimal JSON
+lexemes are retained as decimal strings; values requiring rounding or driver
+coercion refuse. Input receipts, bodies, phases, spec, final audit and artefacts
+all enter the envelope's bound `files` inventory.
+Typed decoder value/type errors refuse as `producer_schema_refused`; missing
+final-audit or graph files refuse as `producer_receipt_missing`, before a
+candidate is written.
+
+`prepare(cache)` writes deterministic `assembly/release_candidate.json` for
+review. The first `build-release` with a complete spec and no approval prepares
+this candidate and exits four without running the sandbox or publishing an
+export. A different maker must then supply `review/release_approval.json` with
+exactly `verdict: APPROVED`, `builder`, `reviewer`, `code_version` and
+`input_sha256`, the SHA-256 of the candidate's canonical JSON. Builder and
+reviewer must differ after trimming and case folding. This is an external
+review record, never a verdict manufactured by the producer. On a subsequent
+`build-release`, `produce(cache)` reconstructs the candidate, verifies that
+exact approval and writes canonical `assembly/release.json` and
+`assembly/release_review.json` for the existing reader. Changed inputs require
+another review; the producer never rebinds an old approval. Already materialised
+reviewed envelopes retain their existing consumer path when no spec is supplied.
+
+Invented tests cover byte determinism, each required refusal, a real S2 bank
+parser output, actual sandbox/writer/verification, command dispatch and cleanup.
+The script command tests replace the store/sandbox interface and remain driver-free;
+the custodian tests separately run the actual sandbox, including command dispatch
+returning success followed by independent export verification. These are not real-cache
+or real PostgreSQL observations. See TASKS.md **S3-T28** and OPEN_ITEMS.md
+**S3-T28 Part C — real-cache assembly and independent review**.
 
 ## 8. Offline and no-key modes
 
@@ -507,3 +689,29 @@ frame hash, both reviewed sibling-index hashes, output and release kind. Its suc
 paths, row content or keys. This entry point verifies reusable register outputs;
 it is not the placeholder `build-release` command. Actual source and monthly
 retention verification remain lead-shell work.
+
+## S3-T16 Part A settings under implementation
+
+The empty names in `.env.example` and the pinned tree-check names additionally
+include `EII_IMAGERY_TILE_BASE`, `EII_PHOTOREAL_TILE_BASE`,
+`EII_PHOTOREAL_LIMIT` and `EII_PHOTOREAL_PRICE_PER_THOUSAND`. Addresses default
+to empty and disable the corresponding mode. The limit setting can lower the
+computed limit, never raise it. The price defaults to the reading recorded in
+ruling L-717 item 3; a higher configured price lowers the limit. These settings
+are read in the API process, never returned to the browser.
+
+The count journal at `data/photoreal-count.log` is separate from releases and
+stores. Before initial use, the operator creates the file once with exactly
+`ready:0` followed by a newline, and grants the API process read and append
+access. An existing file is never replaced. No initialization, reset or restore
+command is provided; no product action creates or lowers this file. Missing,
+unreadable, malformed or interrupted state disables the mode with
+`count_unavailable` and keeps the open map.
+
+Under ruling L-721 item 2, restoring an older valid copy by hand after a process
+restart is a stated limit: this local journal cannot detect operator rollback
+without independent durable state. The owner should consider an independent
+budget alert or cap in the provider account as a backstop; none is configured by
+this task. Release restoration excludes this journal. The real provider adapters
+and frontend integration remain incomplete; this work does not authorize live
+use or claim all of OPS-74 is satisfied.

@@ -3,6 +3,16 @@ components:
   - component_key: foundation_note
     max_count: 1
     props: []
+  - component_key: night_lights
+    max_count: 1
+    props:
+      - name: value
+        kind: fact_id
+  - component_key: population_age_sex
+    max_count: 1
+    props:
+      - name: value
+        kind: fact_id
 stage_directives:
   fly:
     fields:

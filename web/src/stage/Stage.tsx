@@ -2,12 +2,40 @@
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 
-import { text, type Language } from '../i18n';
+import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
-import type { MapHandle } from './map-boot';
+import type { MapHandle, OverlayMount } from './map-boot';
+import { portFromHandle } from './live-port';
+import {
+  publishViewRevision,
+  registerPort,
+  releasePort,
+  setFrame,
+} from '../state/area-actions';
+import type { LayerPayload } from './layers/payload';
+import { LayerPlate, PublicLayers } from './layers/PublicLayers';
+import type { FactRegistry } from '../facts/registry';
+import { FactChip } from '../facts/FactChip';
+import {
+  parseModes,
+  selectedMode,
+  type MapMode,
+  type MapModes,
+} from './map-modes';
+import { requestLocal } from '../api/address-search.mjs';
+import { MapModeSwitch } from './MapModeSwitch';
+import { clockDay, clockTimestamp } from './clock';
+import { ClockScrubber } from './ClockScrubber';
+import { Swipe, type ComparisonInput } from './Swipe';
+
+const UNAVAILABLE: MapModes = {
+  open: { available: true, reason: null },
+  satellite: { available: false, reason: 'network' },
+  photoreal: { available: false, reason: 'network' },
+};
 
 export type StagePhase =
   'loading' | 'ready' | 'paused' | 'error' | 'asset-absent';
@@ -25,7 +53,16 @@ export function Stage({
   directive = null,
   mapStarter,
   inert = false,
+  layerPayload = null,
+  registry = null,
+  onOpenChain,
+  overlayFactory,
+  comparison = null,
+  dayBasis,
+  canvas = null,
 }: {
+  comparison?: ComparisonInput | null;
+  dayBasis?: string;
   language: Language;
   theme: 'dark' | 'light';
   extractUrl: string | null;
@@ -33,16 +70,85 @@ export function Stage({
   directive?: AnswerDirective | null;
   mapStarter?: MapStarter;
   inert?: boolean;
+  layerPayload?: LayerPayload | null;
+  registry?: FactRegistry | null;
+  onOpenChain?: (factId: string) => void;
+  overlayFactory?: (
+    payload: LayerPayload,
+    registry: FactRegistry | null,
+  ) => OverlayMount;
+  canvas?: ReactElement | null;
 }) {
+  const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
+  const modes: MapModes = {
+    ...reportedModes,
+    photoreal: { available: false, reason: 'renderer_unavailable' },
+  };
+  const [fraction, setFraction] = useState('0');
+  const currentFraction = useRef('0');
+  const [requested, setRequested] = useState<MapMode>('open');
+  const mode = selectedMode(requested, modes);
+  const needsMap = extractUrl !== null || mode !== 'open';
+  const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
+  const activeHandle = useRef<MapHandle | null>(null);
+  const drawnOn = useRef<MapHandle | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void requestLocal('/api/map-modes', {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (response) =>
+        response.ok ? parseModes(await response.json()) : null,
+      )
+      .then((value) => {
+        if (!controller.signal.aborted) setModes(value ?? UNAVAILABLE);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setModes(UNAVAILABLE);
+      });
+    return () => controller.abort();
+  }, []);
+  const controls = (
+    <div className="map-controls" dir={direction(language)}>
+      <MapModeSwitch
+        language={language}
+        modes={modes}
+        selected={mode}
+        onChange={setRequested}
+      />
+      {needsMap ? (
+        <ClockScrubber
+          language={language}
+          dayBasis={dayBasis}
+          fraction={fraction}
+          onFractionChange={(value) => {
+            currentFraction.current = value;
+            setFraction(value);
+          }}
+          onChange={(timestamp) => activeHandle.current?.setClock?.(timestamp)}
+        />
+      ) : null}
+      {comparison && registry ? (
+        <Swipe
+          language={language}
+          comparison={comparison}
+          registry={registry}
+          onOpen={onOpenChain ?? (() => undefined)}
+        />
+      ) : null}
+    </div>
+  );
   const host = useRef<HTMLDivElement>(null);
   const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
   const [result, setResult] = useState<{
     key: string;
     phase: 'loading' | 'ready' | 'error';
+    handle?: MapHandle;
   }>({ key: '', phase: 'loading' });
-  const live = extractUrl !== null && !paused;
+  const live = needsMap && !paused;
   const phase: StagePhase = !live
-    ? extractUrl === null
+    ? !needsMap
       ? 'asset-absent'
       : 'paused'
     : result.key === requestKey
@@ -56,15 +162,19 @@ export function Stage({
         : 'rejected';
 
   useEffect(() => {
-    if (extractUrl === null || paused) return;
+    if (!needsMap || paused) return;
     const node = host.current;
     if (!node) return;
     let removed = false;
     let handle: MapHandle | undefined;
+    const held = {
+      token: 0,
+      refresh: null as (() => void) | null,
+    };
     const request: BasemapRequest = { theme, language, extractUrl };
     const style = extractStyle(request);
     const begin = mapStarter ?? loadStarter();
-    const key = `${theme}|${language}|${extractUrl}`;
+    const key = requestKey;
     void Promise.resolve()
       .then(() => begin(node, style))
       .then((next) => {
@@ -73,16 +183,144 @@ export function Stage({
           return;
         }
         handle = next;
-        setResult({ key, phase: 'ready' });
+        activeHandle.current = next;
+        held.token = registerPort(portFromHandle(next));
+        const measure = (): void => {
+          const width = node.clientWidth > 0 ? node.clientWidth : 320;
+          const height = node.clientHeight > 0 ? node.clientHeight : 320;
+          setFrame(width, height);
+        };
+        measure();
+        held.refresh = () => {
+          publishViewRevision();
+          measure();
+        };
+        next.bindView(held.refresh);
+        const initialClock = clockTimestamp(
+          clockDay(dayBasis),
+          Number(currentFraction.current),
+        );
+        if (initialClock !== null) next.setClock?.(initialClock);
+        setResult({ key, phase: 'ready', handle: next });
       })
       .catch(() => {
         if (!removed) setResult({ key, phase: 'error' });
       });
     return () => {
       removed = true;
+      activeHandle.current = null;
+      if (held.refresh) handle?.unbindView(held.refresh);
+      releasePort(held.token);
       handle?.remove();
     };
-  }, [extractUrl, paused, theme, language, mapStarter]);
+  }, [
+    extractUrl,
+    requestKey,
+    needsMap,
+    dayBasis,
+    paused,
+    theme,
+    language,
+    mapStarter,
+  ]);
+
+  // Answers replace the overlay on the existing map. Camera, projection and
+  // the focused drawing controls survive a new layer payload.
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    const drawn = !!layerPayload && !!registry;
+    if (!drawn && drawnOn.current !== handle) return;
+    let current = true;
+    const style = extractStyle({ theme, language, extractUrl });
+    void Promise.resolve()
+      .then(() =>
+        layerPayload && registry
+          ? overlayFactory
+            ? overlayFactory(layerPayload, registry)
+            : loadOverlay(layerPayload, style, registry)
+          : loadEmptyOverlay(style),
+      )
+      .then((overlay) => {
+        if (current && handle === activeHandle.current) {
+          handle.mountOverlay(overlay);
+          drawnOn.current = drawn ? handle : null;
+        }
+      })
+      .catch(() => {
+        if (current && handle === activeHandle.current)
+          setResult({ key: requestKey, phase: 'error' });
+      });
+    return () => {
+      current = false;
+    };
+  }, [
+    layerPayload,
+    registry,
+    overlayFactory,
+    phase,
+    requestKey,
+    theme,
+    language,
+    extractUrl,
+    result.handle,
+  ]);
+
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    let current = true;
+    void handle
+      .setMode?.(mode, (value) => {
+        if (current) setCredit({ mode, text: value });
+      })
+      .catch(() => {
+        if (current) {
+          setRequested('open');
+          setModes((previous) => ({
+            ...previous,
+            [mode]: { available: false, reason: 'network' },
+          }));
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [mode, phase, requestKey, result.handle]);
+
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    const controller = new AbortController();
+    const unsubscribe = handle.onModeError?.((failed) => {
+      setRequested('open');
+      setModes((previous) => ({
+        ...previous,
+        [failed]: { available: false, reason: 'network' },
+      }));
+      void requestLocal('/api/map-modes', {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+        .then(async (response) =>
+          response.ok ? parseModes(await response.json()) : null,
+        )
+        .then((next) => {
+          if (!controller.signal.aborted && next)
+            setModes({
+              ...next,
+              [failed]: next[failed].available
+                ? { available: false, reason: 'network' }
+                : next[failed],
+            });
+        })
+        .catch(() => undefined);
+    });
+    return () => {
+      controller.abort();
+      unsubscribe?.();
+    };
+  }, [phase, requestKey, result.handle]);
 
   if (phase === 'asset-absent') {
     return (
@@ -103,7 +341,19 @@ export function Stage({
             {text(language, 'stage.land')}
           </span>
         </div>
-        <MapCredits language={language} />
+        {controls}
+        <MapCredits
+          language={language}
+          mode={mode}
+          credit={credit.mode === mode ? credit.text : ''}
+        />
+        <LayerChrome
+          language={language}
+          payload={layerPayload}
+          registry={registry}
+          onOpenChain={onOpenChain}
+        />
+        {canvas}
       </section>
     );
   }
@@ -120,16 +370,103 @@ export function Stage({
     >
       <div ref={host} className="stage-host" />
       <p className="stage-status">{text(language, phaseKey(phase))}</p>
-      <MapCredits language={language} />
+      {controls}
+      <MapCredits
+        language={language}
+        mode={mode}
+        credit={credit.mode === mode ? credit.text : ''}
+      />
+      <LayerChrome
+        language={language}
+        payload={layerPayload}
+        registry={registry}
+        onOpenChain={onOpenChain}
+      />
+      {canvas}
     </section>
   );
 }
 
-function MapCredits({ language }: { language: Language }) {
+function LayerChrome({
+  language,
+  payload,
+  registry,
+  onOpenChain,
+}: {
+  language: Language;
+  payload: LayerPayload | null;
+  registry: FactRegistry | null;
+  onOpenChain?: (factId: string) => void;
+}) {
+  if (!payload) return null;
+  if (!registry) {
+    return (
+      <LayerPlate language={language}>
+        <p data-part="layer-refusal" data-refusal="registry_absent">
+          {text(language, 'layers.refused.registry')}
+        </p>
+      </LayerPlate>
+    );
+  }
   return (
-    <p className="stage-credits" data-part="attribution">
-      {text(language, 'stage.attribution')}
-    </p>
+    <PublicLayers
+      payload={payload}
+      language={language}
+      registry={registry}
+      onOpenChain={onOpenChain ?? (() => undefined)}
+    />
+  );
+}
+
+export function MapCredits({
+  language,
+  mode = 'open',
+  credit = '',
+}: {
+  language: Language;
+  mode?: MapMode;
+  credit?: string;
+}) {
+  if (mode === 'photoreal')
+    return (
+      <p
+        className="stage-credits"
+        data-part="attribution"
+        dir={direction(language)}
+      >
+        <span dir="auto">
+          <FactChip
+            variant="reference"
+            language={language}
+            kind="published_text"
+            value={credit}
+            recordId="photoreal-credit"
+          />
+        </span>
+      </p>
+    );
+  return (
+    <div
+      className="stage-credits"
+      data-part="attribution"
+      dir={direction(language)}
+    >
+      <p>{text(language, 'stage.attribution')}</p>
+      {mode === 'satellite' && credit ? (
+        <details>
+          <summary>{text(language, 'mapModes.credits')}</summary>
+          <p dir="auto">
+            <FactChip
+              variant="reference"
+              language={language}
+              kind="published_text"
+              value={credit}
+              recordId="satellite-credit"
+            />
+          </p>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
@@ -140,6 +477,32 @@ function phaseKey(
   if (phase === 'paused') return 'stage.paused';
   if (phase === 'error') return 'stage.error';
   return 'stage.loading';
+}
+
+async function loadEmptyOverlay(
+  style: ReturnType<typeof extractStyle>,
+): Promise<OverlayMount> {
+  const overlay = await import('./layers/overlay');
+  return overlay.overlayFor(
+    null,
+    overlay.firstLabelLayerId(style),
+    undefined,
+    true,
+  );
+}
+
+async function loadOverlay(
+  payload: LayerPayload,
+  style: ReturnType<typeof extractStyle>,
+  registry: FactRegistry,
+): Promise<OverlayMount> {
+  const overlay = await import('./layers/overlay');
+  return overlay.overlayFor(
+    payload,
+    overlay.firstLabelLayerId(style),
+    registry,
+    true,
+  );
 }
 
 function loadStarter(): MapStarter {

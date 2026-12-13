@@ -133,6 +133,7 @@ def assert_calculation_directory(folder):
             in {
                 folder / "facts.py",
                 folder / "scan_places.py",
+                folder / "public_context.py",
             },
         )
 

@@ -234,6 +234,7 @@ jobs:
             tr -d '\n' < "$RUNNER_TEMP/pg-owner"
             printf '%s\n' "';"
           } | docker exec -i eii-ci-db psql -U postgres -v ON_ERROR_STOP=1
+          echo "CREATE ROLE eii_app NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;" | docker exec -i eii-ci-db psql -U postgres -v ON_ERROR_STOP=1
           install -m 600 /dev/null "$RUNNER_TEMP/pgpass"
           {
             printf '%s' "127.0.0.1:55440:*:eii_owner:"

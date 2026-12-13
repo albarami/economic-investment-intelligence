@@ -1405,6 +1405,8 @@ Dated school access-failure receipts remain separate from successful page output
 
 ## 8. The manifest and the loader
 
+S3-T28 operations preserve the Public manifest and loader outputs byte-for-byte across environments. The separate application ZIP has a checksummed inventory, exact source commit, Python version and route/component inventory. Its metadata and promotion/state records are not manifest artefacts. The fixed operational count reader is `eii_product.ledger.local.LocalLedger.row_count`; full read-only startup verification is `eii_product.store.startup.verify_startup`. These operational reads create no product fact or protected field.
+
 Public source selections identify a reviewed immutable snapshot by hash. Its
 retrieval UTC and publisher modification/version are separate from the source
 observation period and from later equal-byte checks. The cache reader verifies
@@ -1425,6 +1427,14 @@ window's months, DAT-136), `window_key`, `protected_sha256` and `contracts`
 (list of `{name, revision, feed_sha256, reference_period}`). A `public_only` manifest omits
 `window_period`, `window_key`, `protected_sha256`, `parameter_set`, `world_seed`, `scenario_sha256`
 and `contracts`.
+The Public-only assembly producer of S3-T28 constructs the reader's typed
+envelope from stored S2 table outputs and hash-bound receipts. It derives
+`source_registry`, `fact_lineage` and the complete manifest citations from those
+inputs; an operator spec supplies schemas and common build metadata, never
+replacement data. Its independent approval binds the canonical envelope and
+full code commit. The input schema and operator sequence are in document 13,
+**S3-T28 Public assembly producer**. This handoff does not change any release
+table, fact shape, Public-only restriction or manifest identity rule.
 Its lists:
 `tables` (`{name, file, provenance_class, sha256, row_count, schema_sha256, grain}`), `sources`
 (`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). The complete
@@ -1837,6 +1847,50 @@ session and seat that drew or requested them; no `app` table holds either (DAT-1
 | DAT-147 | A Public statistic stays on its official geography. When `eii_core.calc` apportions one to an area, the fact has geography kind `area_shape` with `apportioned_from` naming the official geography, `evidence_status` `inferred`, the caveat key `apportioned_estimate`, and a lineage naming the apportioning method and version ([decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md) item 6). Released `presence_count` and `flow_hourly` estimates reach a drawn area the same way, with `apportioned_from` `release_units`, as post-processing of published leaves only; a value that draws on a withheld presence group returns `BELOW_PANEL_MINIMUM` (PRV-58, PRV-122). No fact from a Protected table has geography `area_shape`, and no row of a Public split table is apportioned (DAT-141); the sum of whole cells of `pub_pop_agesex_grid` over an area is not an apportionment, has no `apportioned_from`, and follows DAT-141, and so is the mean of the `pub_night_lights` frame-cell values whose centres lie inside an area, each cell counted once, Public and Observed with the caveat keys `calculated` and `night_lights_not_activity` and no `apportioned_from` (card C36, DAT-157). | Fixtures: an apportioned fact marked `observed`, without `apportioned_from`, without the caveat or without method lineage fails; an apportioned value over a withheld group that is not `BELOW_PANEL_MINIMUM` fails; a protected-table fact with `area_shape` fails; an apportioned split row fails, including one of `pub_pop_agesex_grid` that is weighted by area instead of summed by whole cells; a `pub_night_lights` area figure that sums the cells, is apportioned or carries `apportioned_from` fails, and the mean over the frame-cell values 4 and 10 renders 7, with `NO_DATA` where no value exists (card C36); an exact-shape count of Public points passes as `observed`. |
 | DAT-163 | With `EII_TRAFFIC_PROVIDER` set to `tomtom`, the key present and the presenter's offline control not set (ARC-135), a traffic-aware drive-time area may enter the session through the provider adapter, a second route beside the user's drawing ([decision 0019](decisions/0019-forecasts-estimates-scenarios-and-self-serve-sources.md) item 17). The adapter registers the returned outline as a session polygon, bound to the session and seat like a drawn shape: its record has shape `polygon` and `request.shape_id`, meets the validity rules of DAT-146 for a drawn polygon, and carries the `provider_note` of 9.2: the closed object with `provider` `tomtom`, the typed `request` (the resolved point and the minutes, no key), `retrieved_at`, `response_sha256` and the attribution `© TomTom`. The area is geometry and not a fact; the minutes are the user's own request, and no numeral of a tile or response is a fact (DAT-94). Nothing of a response is written to disk, to the release, to the ledger, to an `app` table or to a log (DAT-149); the note lives in the session store with the record, and a ledger row carries only the `shape_id`. A figure computed over the area follows the rules of a drawn shape (DAT-147), carries the least-real class of its released inputs (DAT-91) and the caveat key `live_traffic_provider`; a figure over a stored session area is repeatable for that area. With the default provider the record is as DAT-146 states, and a test, a gate, a command or the guided story never needs the provider: tests build the response from hand-made fixtures in the documented format, and no response is committed. | Fixtures: an adapter area without `provider_note`, one whose note is missing a field, carries an extra field or a malformed `retrieved_at` or `response_sha256`, one whose `request` is not an object, lacks `latitude`, `longitude` or `minutes`, carries a further field, holds a latitude or longitude outside its range or minutes other than 5, 10 and 15, one that does not pass DAT-146 as a polygon, one whose note holds a key or token, and a figure over it without `live_traffic_provider` fail; a response, or a hash of one, found in a release, ledger row, `app` table or log, and a numeral read from a tile or response as a fact, fail; with the switch `simulated`, the key absent or the offline control set, an adapter request fails with no outbound call; a repeated request for a stored session area gives the same figures; a test that calls the live service, or a committed response, fails. |
 | DAT-164 | Openings and closures of register companies are Public counts, never generated ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). `eii_core.calc` computes them at request time for an area and a month from the register's own dates, the registration date and, where a register file shows it, the cancellation date, read from `pub_register_company`, and, from the first two kept snapshots onward, from `pub_register_snapshot`. Membership is compared by `registration_number`: a company present in month m and absent in m − 1 is an opening of m, and one present in m − 1 and absent in m a closure of m. An opening takes the entering month's location; a closure takes the preceding month's. An area counts the companies whose `registered_cell` for that location lies in it, as a Public point layer on the exact shape (DAT-147): on the snapshot route the location is the entering month's `registered_cell` for an opening and the preceding month's for a closure, each read from that month's `pub_register_snapshot` row; on the dates route the location is the `registered_cell` of `pub_register_company`. `registered_cell` may be null where the location is unresolved, and a company with a null `registered_cell` lies in no area, and a company of the area with no date is counted in no month by the dates route, the number of such companies in the area standing beside the two counts (`register_without_date`). The snapshot route returns `NO_DATA` with the reason key `snapshot_not_kept` while either snapshot of the pair is not kept. Each figure names which of the two routes it used, and the two routes are never added together. The counts are Public and Observed, with the caveat key `calculated` (card C22). `register_without_date`, the count of companies without a date that stands beside the dates-route counts, is not an opening or closure count: it carries `calculated` and neither register caveat. `register_dates_as_published` is carried by every dates-route count of openings or closures and by no other; `register_snapshots_between` is carried by every snapshot-route count of openings or closures and by no other. A count carrying the other route's caveat fails: a snapshot-route count that carries `register_dates_as_published` fails, and a dates-route count that carries `register_snapshots_between` fails. A dates-route count without `register_dates_as_published` fails. The fixed sentences are those of [11_DESIGN_DIRECTION.md](11_DESIGN_DIRECTION.md) section 10.13 and are not changed. A snapshot-route count is worded as companies newly present or no longer present between the named snapshots and carries no registration or cancellation-date claim. No rate, net change or survival figure is computed from them. No opening or closing month enters `month_change`, `outlet_register`, `register_company_list` or any Protected table. The attached records start and end their spells by the registration and cancellation dates, never by a generated rate and never by the snapshots, which are kept from 2026-11, after the reference period ([05_SYNTHETIC_WORLD_AND_SIMULATION.md](05_SYNTHETIC_WORLD_AND_SIMULATION.md) SYN-12, SYN-72). Both dates are therefore attacker knowledge in the attacker-view audit, beside the released employee counts, with an entrant canary ([06_PRIVACY_AND_DISCLOSURE_CONTROL.md](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-113 item 13, PRV-75; decision 0023 item 12). | Fixtures on the invented stand-in register: a company with a registration date in the month counts as an opening; one with a cancellation date counts as a closure; one with no date counts in no month and in the beside count; two snapshots give the opening and the closure of the month, and with the earlier snapshot not kept both are `NO_DATA` with `snapshot_not_kept`; a company absent from both the later snapshot and `pub_register_company`, whose earlier snapshot places it in the selected area, still counts as a closure of that area, computed from the released tables alone; a figure that adds the two routes, a dates-route count without `register_dates_as_published`, a snapshot-route count that carries `register_dates_as_published`, a dates-route count that carries `register_snapshots_between`, a snapshot-route count without `register_snapshots_between`, a snapshot-route figure that claims a registration or cancellation month, a planted `register_without_date` that carries either `register_dates_as_published` or `register_snapshots_between`, and a rate, net change or survival figure computed from the counts each fail; a generated opening or closing month, an `openings` column in `month_change`, a company's month in `register_company_list` and a spell outside its company's registration and cancellation months each fail. |
+
+### Fixed Public context reads (S3-T14)
+
+The fixed readers `eii_product.tools.public_context.read_night_lights`,
+`read_population_age_sex` and `read_venue_busyness` consume in-memory projections
+of the verified release tables named by DAT-157. They perform no IO. The area
+readers bind the canonical area identifier to the release and select source-cell
+centres with boundary inclusion. Only `eii_core.calc.public_context` computes the
+mean or the whole-cell sum, using exact arithmetic and one display rounding.
+Returned area facts use `area_shape` with `area_id` and no `apportioned_from`.
+Empty selections and unresolved source chains return `NO_DATA` with the existing
+`missing_input` reason, never an imputed value.
+
+Under [decision 0169](decisions/0169-besttime-card-after-go-live.md), C37 is delivered after go-live with reviewed keyed-acquisition and refresh receipts; its claim, component and headline are absent from the shipped catalogue.
+
+The C37 reader selects exactly one place, weekday and hour. Its `VenueContext`
+holds the fact and a `VenueLineage` row citation: the source chain, the selected
+place/day/hour, the row's `retrieved_on` and nullable `provider_updated_on`.
+The registry receipt's retrieval date is preserved separately; it never replaces
+the row date. Browser lineage carries these row dates as `rowRetrievalDate` and
+`providerUpdatedOn`; the card refuses dates that disagree with this citation.
+Provider coverage reasons are copied only from the build's closed reason set.
+There is no fill from another hour or venue and no provider request at runtime.
+
+The C37 `VenueContext.binding` and the successful C38 reader result are
+`ContextBinding` objects. Their `wire()` serialization carries the strict fact,
+metric key, ordinary presentation and the same qualifiers used to build its
+identity, beside the fact rather than as additional fact properties. C37 carries
+`day_of_week` and string `hour`; C38 carries `age_band` and `sex`, with canonical
+aggregate values `all` and `none`. Browser `FactBinding.qualifiers` preserves
+these strings. The card refuses a displayed day, hour, age band or sex that
+differs from the binding; its null all-ages payload maps only to canonical `all`.
+A missing C37 fact has no binding; missing C38 input remains `NO_DATA`.
+
+The display results are distinct from `Measure` and `CalculationFact` and cannot
+enter their comparison or numeric input types. The closed context claims each
+have one metric slot and their required caveat. Layout validation binds that
+slot only to its own component; generic components and question input slots
+refuse these metrics, including a C38 total with no sex breakdown. The browser's
+`PublicContextCard` takes a closed payload with no ranking, criterion, chart or
+additional-fact property and renders numbers, periods and dates through Fact
+chips. Generic Brief slots refuse these metrics. Binding these readers to the
+integrated application remains S3-T10's work; this task adds no store query,
+public fetch or provider integration.
 
 ## 10. The economic graph
 

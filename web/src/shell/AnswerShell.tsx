@@ -5,10 +5,23 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { Brief } from '../brief/Brief';
 import type { AnswerDraft } from '../brief/catalogue';
+import type { FetchLike } from '../api/areas';
+import { createSameOriginFetch } from '../api/areas';
+import type { Presented } from '../controls/present';
+import { AreaOutline } from '../controls/AreaOutline';
+import { AreaSummary } from '../controls/AreaSummary';
+import { DrawTools } from '../controls/DrawTools';
 import { SourceChainDrawer } from '../facts/SourceChainDrawer';
 import type { FactRegistry } from '../facts/registry';
 import { direction, text, type Language } from '../i18n';
+import {
+  adoptAreaClient,
+  registerLayers,
+  releaseOwnedClient,
+} from '../state/area-actions';
+import { useArea } from '../state/store';
 import { Stage, type MapStarter } from '../stage/Stage';
+import type { LayerPayload } from '../stage/layers/payload';
 
 export function AnswerShell({
   language,
@@ -19,6 +32,8 @@ export function AnswerShell({
   receiptHref,
   paused = false,
   mapStarter,
+  sourceLayers = null,
+  areaClient = null,
 }: {
   language: Language;
   theme: 'dark' | 'light';
@@ -28,7 +43,12 @@ export function AnswerShell({
   receiptHref?: string;
   paused?: boolean;
   mapStarter?: MapStarter;
+  /** Layers the Stage already holds. Null when this base has none. */
+  sourceLayers?: LayerPayload | null;
+  /** Stand-in for a shell test. Production leaves this unset. */
+  areaClient?: FetchLike | null;
 }) {
+  const area = useArea();
   const opener = useRef<HTMLElement | null>(null);
   const returnFocus = useRef(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -61,6 +81,19 @@ export function AnswerShell({
     return () => phone.removeEventListener('change', onResize);
   }, [briefId]);
 
+  useEffect(() => {
+    const adopted = adoptAreaClient(areaClient ?? createSameOriginFetch());
+    return () => {
+      if (adopted) releaseOwnedClient();
+    };
+  }, [areaClient]);
+
+  useEffect(() => {
+    if (!sourceLayers) return;
+    registerLayers(sourceLayers);
+    return () => registerLayers(null);
+  }, [sourceLayers]);
+
   function open(factId: string) {
     opener.current =
       document.activeElement instanceof HTMLElement
@@ -88,15 +121,26 @@ export function AnswerShell({
       lang={language}
       dir={direction(language)}
     >
-      <Stage
-        language={language}
-        theme={theme}
-        extractUrl={extractUrl}
-        paused={paused}
-        directive={draft?.directive ?? null}
-        mapStarter={mapStarter}
-        inert={openId !== null}
-      />
+      <div className="stage-column" inert={openId !== null ? true : undefined}>
+        <Stage
+          language={language}
+          theme={theme}
+          extractUrl={extractUrl}
+          paused={paused}
+          directive={draft?.directive ?? null}
+          mapStarter={mapStarter}
+          inert={openId !== null}
+          layerPayload={shownLayers(
+            area.presented,
+            area.filtered,
+            sourceLayers,
+          )}
+          registry={registry}
+          onOpenChain={open}
+          canvas={<AreaOutline language={language} />}
+        />
+        <DrawTools language={language} />
+      </div>
       <div
         className="answer-sheet"
         data-expanded={expanded}
@@ -136,14 +180,17 @@ export function AnswerShell({
         >
           {text(language, expanded ? 'sheet.collapse' : 'sheet.expand')}
         </button>
-        <Brief
-          id={briefId}
-          language={language}
-          registry={registry}
-          draft={draft}
-          onOpen={open}
-          inert={openId !== null}
-        />
+        <div className="brief-column">
+          <Brief
+            id={briefId}
+            language={language}
+            registry={registry}
+            draft={draft}
+            onOpen={open}
+            inert={openId !== null}
+          />
+          <AreaSummary language={language} />
+        </div>
       </div>
       {openId && registry ? (
         <SourceChainDrawer
@@ -156,4 +203,13 @@ export function AnswerShell({
       ) : null}
     </div>
   );
+}
+
+function shownLayers(
+  presented: Presented | null,
+  filtered: LayerPayload | null,
+  sourceLayers: LayerPayload | null,
+): LayerPayload | null {
+  if (presented?.showLayers) return filtered;
+  return sourceLayers;
 }

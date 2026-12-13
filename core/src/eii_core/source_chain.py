@@ -81,6 +81,12 @@ def require_public_chain(
 def _registry(table: ChainTable) -> dict[str, dict[str, str]]:
     found: dict[str, dict[str, str]] = {}
     for row in table.rows:
+        # A Public-shaped citation cannot disguise an explicitly generated
+        # producer (DAT-107). Do not infer origin from publisher prose or ids.
+        if row.get("kind") in ("synthetic_feed", "simulation_output") or row.get(
+            "origin"
+        ) in ("synthetic", "simulated"):
+            raise SourceChainRefusal("source_link_mismatch")
         parsed = _record(row, closed=False)
         if parsed is None:
             raise SourceChainRefusal("source_link_incomplete")
@@ -141,6 +147,8 @@ def _lineage(
 ) -> None:
     covered: set[str] = set()
     for row in table.rows:
+        if row.get("input_class") in ("synthetic", "simulated"):
+            raise SourceChainRefusal("source_link_mismatch")
         name = row.get("table_name")
         transform = row.get("transform")
         source_id = row.get("source_id")

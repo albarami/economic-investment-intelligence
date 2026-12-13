@@ -1,0 +1,5 @@
+{
+  "claims.yaml": "  - claim_key: venue_busyness\n    section: observed\n    subject: place_public\n    slots:\n      - name: value\n        metric_key: venue_busyness_index\n        unit: relative_index\n        geography_role: public\n        period_rule: calendar_date\n        allowed_provenance: [public]\n        breakdown: none\n    required_caveat_keys: [relative_busyness_not_people]\n    required_companions: []\n    strengths_allowed: [indicative]\n    template_en: \"BestTime relative busyness: {value}\"\n    template_ar: \"مؤشر الانشغال النسبي من BestTime: {value}\"\n",
+  "components.yaml": "  - component_key: venue_busyness\n    max_count: 1\n    props:\n      - name: value\n        kind: fact_id\n",
+  "fragments.yaml": "  - fragment_key: venue_busyness\n    kind: headline\n    template_en: \"BestTime relative busyness\"\n    template_ar: \"مؤشر الانشغال النسبي من BestTime\"\n"
+}

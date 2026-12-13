@@ -223,13 +223,13 @@ def fixture_tables() -> tuple[TableWrite, ...]:
     return tuple(tables)
 
 
-def build_fixture(destination: Path) -> str:
+def build_fixture(destination: Path, *, playbook: bool = False) -> str:
     """Build the fixture release and return its release id."""
     return write_public_only(
         destination,
         _scalars(),
         _manifest_sources(),
-        fixture_tables(),
+        _playbook_tables() if playbook else fixture_tables(),
     )
 
 
@@ -516,3 +516,89 @@ def _split_semi(cell: str) -> list[str]:
     if tail:
         parts.append(tail)
     return parts
+
+
+def _playbook_frames() -> tuple[TableWrite, ...]:
+    """Invented frame and empty graph inputs for the Public no-data journey."""
+    parsed = _column_index()
+    import struct
+
+    tables = []
+    ring = ((0.0, 0.0), (3.0, 0.0), (3.0, 3.0), (0.0, 3.0), (0.0, 0.0))
+    polygon = struct.pack("<BIII", 1, 3, 1, len(ring)) + b"".join(
+        struct.pack("<2d", *point) for point in ring
+    )
+    for name in ("zone", "municipality", "gazetteer"):
+        columns = parsed[name]
+        row = _one_row(name, columns)
+        if "geometry" in row:
+            row["geometry"] = polygon
+        if name == "gazetteer":
+            row.update(place_key="INVENTED-pin", aliases=None, cell=None)
+        tables.append(TableWrite(name, columns, (row,)))
+    fields = {
+        "graph_node": (
+            "node_id",
+            "node_type",
+            "code",
+            "label_en",
+            "label_ar",
+            "provenance",
+            "source_id",
+        ),
+        "graph_edge": (
+            "edge_id",
+            "edge_type",
+            "from_node_id",
+            "to_node_id",
+            "provenance",
+            "basis",
+            "period",
+            "attr_unit",
+            "attr_unit_2",
+            "source_id",
+        ),
+    }
+    for name, names in fields.items():
+        columns = tuple(
+            ColumnSpec(
+                key,
+                "string",
+                key in {"period", "attr_unit", "attr_unit_2", "source_id"},
+            )
+            for key in names
+        )
+        if name == "graph_edge":
+            columns += tuple(
+                ColumnSpec(key, "decimal(18,4)", True)
+                for key in ("attr_value", "attr_value_2")
+            )
+        tables.append(TableWrite(name, columns, ()))
+    return tuple(tables)
+
+
+def _playbook_tables() -> tuple[TableWrite, ...]:
+    tables = []
+    for table in fixture_tables():
+        if table.name == "pub_sector_accounts":
+            rows = []
+            for indicator, value, unit in (
+                ("employees:INVENTED-size", 200, "count"),
+                ("productivity_of_employee", 200000, "QAR"),
+                ("compensation", 6000, "QAR_thousand"),
+                ("operating_surplus", 8000, "QAR_thousand"),
+                ("goods_share", 40, "percent"),
+                ("services_share", 30, "percent"),
+            ):
+                row = _one_row(table.name, table.columns)
+                row.update(
+                    activity_code="INVENTED-activity",
+                    period="2025",
+                    indicator=indicator,
+                    value=Decimal(value),
+                    unit=unit,
+                )
+                rows.append(row)
+            table = TableWrite(table.name, table.columns, tuple(rows))
+        tables.append(table)
+    return tuple(tables) + _playbook_frames()

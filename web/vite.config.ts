@@ -8,6 +8,7 @@ import { defineConfig, type Plugin } from 'vite';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 const FONT_LICENCES = [
+  ['mapbox-gl-rtl-text.txt', '@mapbox/mapbox-gl-rtl-text/LICENSE.md'],
   ['ibm-plex-sans.txt', '@fontsource/ibm-plex-sans/LICENSE'],
   ['ibm-plex-sans-arabic.txt', '@fontsource/ibm-plex-sans-arabic/LICENSE'],
 ] as const;

@@ -90,6 +90,29 @@ def _claim(row: dict[str, object], path: str, key: str) -> Claim | Refusal:
     )
     if isinstance(fields, Refusal):
         return fields
+    # Context displays have one closed metric slot. No rank/feature/people slot
+    # may be added, even when its provenance is Public.
+    context = {
+        "night_lights": ("night_lights_radiance", "night_lights_not_activity", "area"),
+        "venue_busyness": (
+            "venue_busyness_index",
+            "relative_busyness_not_people",
+            "place_public",
+        ),
+        "population_age_sex": ("population_grid_people", "grid_cells_summed", "area"),
+    }
+    for family, (metric, caveat, required_subject) in context.items():
+        if key == family or any(slot.metric_key == metric for slot in slots):
+            if (
+                key != family
+                or len(slots) != 1
+                or slots[0].metric_key != metric
+                or subject != required_subject
+                or section != "observed"
+                or slots[0].allowed_provenance != ("public",)
+                or caveat not in caveats
+            ):
+                return Refusal("SLOT_METRIC", f"{path}.slots")
     return Claim(key, section, subject, slots, caveats, companions, strengths, fields)
 
 
@@ -183,6 +206,16 @@ def _questions(value: object) -> tuple[Question, ...] | Refusal:
         slots = _slots(row["slots"], f"{path}.slots", None)
         if isinstance(slots, Refusal):
             return slots
+        if any(
+            slot.metric_key
+            in {
+                "population_grid_people",
+                "venue_busyness_index",
+                "night_lights_radiance",
+            }
+            for slot in slots
+        ):
+            return Refusal("SLOT_METRIC", f"{path}.slots")
         fields = _rendered(
             row,
             path,

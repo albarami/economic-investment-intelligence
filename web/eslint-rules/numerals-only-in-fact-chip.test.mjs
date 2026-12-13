@@ -200,5 +200,10 @@ typed.run('eii/numerals-only-in-fact-chip types', rule, {
       code: 'const count: number = 4;\nexport const view = <p title={count} />;\n',
       errors: [{ messageId: 'jsx-number' }],
     },
+    {
+      filename: 'probe-units.tsx',
+      code: 'const units: { cells: string[] } = { cells: [] };\nexport const view = <p>{units.cells.length}</p>;\n',
+      errors: [{ messageId: 'jsx-number' }],
+    },
   ],
 });

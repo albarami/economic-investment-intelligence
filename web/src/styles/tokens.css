@@ -16,6 +16,8 @@
   --eii-radius-l: 20px;
   --eii-dur-base: 250ms;
   --eii-dur-slow: 400ms;
+  /* DES-59 scene transition. */
+  --eii-dur-scene: 800ms;
   --eii-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --eii-brief-width: 706px;
   --eii-target-min: 44px;
@@ -24,6 +26,9 @@
   --eii-focus-offset: 4px;
   --eii-edge: 1px;
   --eii-thread: 2px;
+  --eii-z-overlay: 1;
+  --eii-z-tools: 2;
+  --eii-z-drawer: 3;
   --eii-font-latin: 'IBM Plex Sans', 'IBM Plex Sans Arabic', sans-serif;
   --eii-font-arabic: 'IBM Plex Sans Arabic', 'IBM Plex Sans', sans-serif;
 }

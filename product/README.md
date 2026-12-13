@@ -30,3 +30,31 @@ quotient or national resident sum is implemented. Arabic labels remain pending
 native review. Parity cases are in `tools/registry.py`; only the embedded leg is
 exercised by this task. The package also ships the tool's named Public queries
 and declares Pydantic for its strict input model.
+
+The S3-T08 `site_check` definition executes the available Public tools, writes
+local tool-ledger rows, and serves a template SSE answer when `create_app` is
+given a loaded store and ledger. Evidence carries its source chain; narrative
+and completion wait for catalogue validation and the accounting gate, including
+revalidation of the default selection after failure. Reconnection replays the
+in-process answer without rerunning tools. The local seat stand-in remains an
+empty seat key and null organisation until S9. A failed POST rolls back its
+ledger writes and creates no answer. The playbook routes return the BE-91 error
+envelope with the same error identifier in their BE-94 log line; other routers
+keep their existing error handling.
+
+Narrative events contain the validated brief values (each list item separately),
+in brief section order. Completion carries `{answer_id, brief}` with the closed,
+validated brief. The receipt's `Checked before display` object holds the five
+check results plus `assumptions`, `caveat_keys` and `coverage_keys`, as L-712 G1
+requires; these gate lists are not brief properties.
+
+Rings and split directives share the area parser's grammar. Other directive and
+brief identifiers keep the general identifier grammar. The offline integration
+uses the custodian-built Public fixture and real loader; PostgreSQL driver rows
+are replayed offline, so that test is not live engine parity. The lead-run
+`scripts/tests/live_public_playbook.py` companion checks repeated bundles and
+briefs across both live stores and supplies a divergence plant. It has not been
+run for this worker handoff. No model, memoisation, shapes route or health route
+is added. The tile spike's status route remains. The shipped foundation catalogue
+has no claims; richer claim checks use invented test-local catalogues. Arabic
+step labels remain pending native review.

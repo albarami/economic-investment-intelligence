@@ -96,7 +96,12 @@ describe('map attribution', () => {
       );
       view.unmount();
     }
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(
+      fetchSpy.mock.calls.every(
+        ([path, options]) =>
+          path === '/api/map-modes' && options?.cache === 'no-store',
+      ),
+    ).toBe(true);
     fetchSpy.mockRestore();
   });
 });

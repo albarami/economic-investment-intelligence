@@ -6105,3 +6105,214 @@ reason = "In _momentum, calc.zone_momentum constructs every zones value as a dic
 module = "product/src/eii_product/tools/registry.py"
 mutation = "--- src/eii_product/tools/registry.py\n+++ src/eii_product/tools/registry.py\n@@ -11,7 +11,7 @@\n             result[\"status\"],\n             store.release_id,\n             tuple(\n-                Fact(f.fact_id, f.unit, cast(NormalValue, f.value))\n+                Fact(f.fact_id, f.unit, cast(None, f.value))\n                 for f in result[\"facts\"]\n             ),\n         )"
 reason = "In sector_facts_descriptor, typing.cast returns its second argument unchanged and never inspects its type argument. Replacing NormalValue with None therefore leaves every fact value and the resulting ToolResult unchanged for every input."
+
+# S3-T08 accounting.py equivalents (kill pass 1, nine survivors).
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject == \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject != \"XXareaXX\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -58,7 +58,7 @@\n                 if evidence is not None:\n                     assumptions &= evidence.fact.evidence_status == section\n                     classes.extend(evidence.fact.input_classes)\n-                    if claim.subject != \"area\":\n+                    if claim.subject != \"AREA\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n                 strength = item.get(\"strength\", \"\")"
+reason = "Every fact this line reads is referenced by an item of the brief and so is in used, and the earlier loop over used has already applied scope &= provenance == public and input classes == [public] to that same evidence; this line can only and in the weaker provenance test again, so changing or inverting its subject guard leaves scope unchanged."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", None)\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", )\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -61,7 +61,7 @@\n                     if claim.subject != \"area\":\n                         scope &= evidence.fact.provenance == \"public\"\n             if section == \"inferred\":\n-                strength = item.get(\"strength\", \"\")\n+                strength = item.get(\"strength\", \"XXXX\")\n                 assumptions &= strength == cap_strength(strength, classes)\n     for question in draft.brief.get(\"next_questions\", []):\n         if isinstance(question, dict):"
+reason = "Only the default of a missing strength key changes. cap_strength returns illustrative when simulated is among the input classes, which equals none of the empty string, None or the placeholder text, and otherwise returns the requested value unchanged (its strong branch never fires for these defaults); so the comparison is false on the simulated branch and true on every other branch for the original default and for each mutant alike."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=None))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), ))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/assistant/accounting.py"
+mutation = "--- src/eii_product/assistant/accounting.py\n+++ src/eii_product/assistant/accounting.py\n@@ -75,4 +75,4 @@\n         and draft.still_to_test == definition.still_to_test\n         and draft.not_measured == definition.not_measured\n     )\n-    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))\n+    return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=False))"
+reason = "CHECKS is a five-tuple and the value tuple has five names written in the same function; no input changes either length, so zip yields the same five pairs whether strict is True, False, None or omitted."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -1,4 +1,4 @@\n-def refuse(reason: str = \"no_key\") -> JSONResponse:\n+def refuse(reason: str = \"XXno_keyXX\") -> JSONResponse:\n     capped = reason == \"cap_reached\"\n     return JSONResponse(\n         {\"error\": {\"code\": \"PROVIDER_CAP_REACHED\" if capped else \"NOT_FOUND\"}},"
+reason = "In refuse, the reason is read only by the comparison reason == \"cap_reached\". Every call that omits the argument gets a default that differs from cap_reached in both versions, so the 404 NOT_FOUND body and its headers are identical; explicit arguments do not use the default."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -1,4 +1,4 @@\n-def refuse(reason: str = \"no_key\") -> JSONResponse:\n+def refuse(reason: str = \"NO_KEY\") -> JSONResponse:\n     capped = reason == \"cap_reached\"\n     return JSONResponse(\n         {\"error\": {\"code\": \"PROVIDER_CAP_REACHED\" if capped else \"NOT_FOUND\"}},"
+reason = "In refuse, the reason is read only by the comparison reason == \"cap_reached\". Every call that omits the argument gets a default that differs from cap_reached in both versions, so the 404 NOT_FOUND body and its headers are identical; explicit arguments do not use the default."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -5,7 +5,7 @@\n     if not 200 <= status < 300 or not safe_response(raw, headers, key):\n         return refuse()\n     outgoing = dict(NO_STORE)\n-    credit = headers.get(\"x-attribution\", \"\")\n+    credit = headers.get(\"x-attribution\", None)\n     if (require_credit and not credit) or (\n         credit and (not credit.isascii() or any(ord(c) < 32 for c in credit))\n     ):"
+reason = "In deliver, an absent x-attribution header gives an empty string or None; both are false in the required-credit refusal and in the optional-credit test, so the refusal or the omitted header is identical. A present header value is returned unchanged in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -5,7 +5,7 @@\n     if not 200 <= status < 300 or not safe_response(raw, headers, key):\n         return refuse()\n     outgoing = dict(NO_STORE)\n-    credit = headers.get(\"x-attribution\", \"\")\n+    credit = headers.get(\"x-attribution\", )\n     if (require_credit and not credit) or (\n         credit and (not credit.isascii() or any(ord(c) < 32 for c in credit))\n     ):"
+reason = "In deliver, an absent x-attribution header gives an empty string or None; both are false in the required-credit refusal and in the optional-credit test, so the refusal or the omitted header is identical. A present header value is returned unchanged in both versions."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -11,7 +11,7 @@\n     ):\n         return refuse()\n     if credit:\n-        outgoing[\"X-Attribution\"] = credit\n+        outgoing[\"x-attribution\"] = credit\n     content_type = headers.get(\"content-type\", \"application/octet-stream\")\n     if content_type not in {\n         \"image/png\","
+reason = "In deliver, the outgoing header name is changed only in case. The response encodes every header name in lower case before sending, and the dictionary holds no other attribution key (NO_STORE holds only Cache-Control), so the sent bytes are identical."
+
+[[survivors]]
+module = "product/src/eii_product/api/map_modes.py"
+mutation = "--- src/eii_product/api/map_modes.py\n+++ src/eii_product/api/map_modes.py\n@@ -11,7 +11,7 @@\n     ):\n         return refuse()\n     if credit:\n-        outgoing[\"X-Attribution\"] = credit\n+        outgoing[\"X-ATTRIBUTION\"] = credit\n     content_type = headers.get(\"content-type\", \"application/octet-stream\")\n     if content_type not in {\n         \"image/png\","
+reason = "In deliver, the outgoing header name is changed only in case. The response encodes every header name in lower case before sending, and the dictionary holds no other attribution key (NO_STORE holds only Cache-Control), so the sent bytes are identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -1,4 +1,4 @@\n def __init__(self, path: Path) -> None:\n     self.path = path\n     self._seen = \"\"\n-    self._broken = False\n+    self._broken = None"
+reason = "In __init__, the private latch _broken is read only in the truth test of _read and is set to True after a failed exchange. False and None are both false, so every count, refusal and journal write is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -6,7 +6,7 @@\n     if not lines or lines[0] != \"ready:0\":\n         raise BudgetFailure(\"count_unavailable\")\n     count = 0\n-    pending = False\n+    pending = None\n     for line in lines[1:]:\n         kind, sep, value = line.partition(\":\")\n         if not sep or not value.isascii() or not value.isdecimal():"
+reason = "In _read, the local pending flag is read only in truth tests (not pending, elif pending, if pending) and is never returned. None and False are both false, so every journal gives the same transitions, count and refusal."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -15,7 +15,7 @@\n         if not pending and kind == \"pending\" and next_count == count:\n             pending = True\n         elif pending and kind == \"ready\" and next_count in (count, count + 1):\n-            pending = False\n+            pending = None\n             count = next_count\n         else:\n             raise BudgetFailure(\"count_unavailable\")"
+reason = "In _read, the local pending flag is read only in truth tests (not pending, elif pending, if pending) and is never returned. None and False are both false, so every journal gives the same transitions, count and refusal."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -1,7 +1,7 @@\n def available(self, limit: int) -> None:\n     with LOCK:\n         try:\n-            with self.path.open(\"r+\", encoding=\"ascii\") as stream:\n+            with self.path.open(\"r+\", encoding=\"ASCII\") as stream:\n                 fcntl.flock(stream, fcntl.LOCK_EX)\n                 if self._read(stream) >= limit:\n                     raise BudgetFailure(\"cap_reached\")"
+reason = "In available and request, the codec name differs only in case. Python's codec lookup normalises names case-insensitively, so ASCII and ascii select the same decoder and error handling for every journal byte."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/limit.py"
+mutation = "--- src/eii_product/photoreal_tiles/limit.py\n+++ src/eii_product/photoreal_tiles/limit.py\n@@ -3,7 +3,7 @@\n ) -> T:\n     with LOCK:\n         try:\n-            with self.path.open(\"r+\", encoding=\"ascii\") as stream:\n+            with self.path.open(\"r+\", encoding=\"ASCII\") as stream:\n                 fcntl.flock(stream, fcntl.LOCK_EX)\n                 count = self._read(stream)\n                 if count >= limit:"
+reason = "In available and request, the codec name differs only in case. Python's codec lookup normalises names case-insensitively, so ASCII and ascii select the same decoder and error handling for every journal byte."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\"XX.XX\", \"..\") for part in parsed.path.split(\"/\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"XX..XX\") for part in parsed.path.split(\"/\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"..\") for part in parsed.path.split(None))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -8,7 +8,7 @@\n             and parsed.password is None\n             and not parsed.query\n             and not parsed.fragment\n-            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"/\"))\n+            and all(part not in (\".\", \"..\") for part in parsed.path.split(\"XX/XX\"))\n             and re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) is not None\n         )\n     except ValueError:"
+reason = "In valid_base, the final re.fullmatch(r\"/[A-Za-z0-9_/-]*|\", parsed.path) refuses every path that holds a period or whitespace. Every path that the changed dot-segment test (other dot spellings or another split) could treat differently holds a period and is refused by that fullmatch in both versions, and every path it accepts holds neither, so the result is identical."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -10,7 +10,7 @@\n         raise AddressFailure\n     parameter = \"token\" if satellite else \"key\"\n     request = Request(base.rstrip(\"/\") + \"/\" + path + \"?\" + urlencode({parameter: key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"cache-control\", \"no-store\")\n     try:\n         return exchange_metadata(opener, request)\n     except HTTPError as error:"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -10,7 +10,7 @@\n         raise AddressFailure\n     parameter = \"token\" if satellite else \"key\"\n     request = Request(base.rstrip(\"/\") + \"/\" + path + \"?\" + urlencode({parameter: key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"CACHE-CONTROL\", \"no-store\")\n     try:\n         return exchange_metadata(opener, request)\n     except HTTPError as error:"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def safe_response(raw: bytes, headers: dict[str, str], key: str) -> bool:\n     \"\"\"Refuse a provider echo, including escaped JSON forms of the key.\"\"\"\n     try:\n-        decoded = json.dumps(json.loads(raw), ensure_ascii=False)\n+        decoded = json.dumps(json.loads(raw), ensure_ascii=None)\n     except (ValueError, UnicodeError):\n         decoded = \"\"\n     escaped = json.dumps(key)[1:-1].encode()"
+reason = "In safe_response, json.dumps reads ensure_ascii only for its truth value (it chooses the escaping function by truth test), so False and None give the same non-escaping encoder and the same decoded text and exceptions for every input."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:\n     \"\"\"Service metadata copyrightText; fixture-tested, not live-verified.\"\"\"\n     request = Request(base.rstrip(\"/\") + \"?\" + urlencode({\"f\": \"json\", \"token\": key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"cache-control\", \"no-store\")\n     try:\n         status, raw, headers = exchange_metadata(opener, request)\n         if status != 200 or not safe_response(raw, headers, key):"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/photoreal_tiles/proxy.py"
+mutation = "--- src/eii_product/photoreal_tiles/proxy.py\n+++ src/eii_product/photoreal_tiles/proxy.py\n@@ -1,7 +1,7 @@\n def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:\n     \"\"\"Service metadata copyrightText; fixture-tested, not live-verified.\"\"\"\n     request = Request(base.rstrip(\"/\") + \"?\" + urlencode({\"f\": \"json\", \"token\": key}))\n-    request.add_header(\"Cache-Control\", \"no-store\")\n+    request.add_header(\"CACHE-CONTROL\", \"no-store\")\n     try:\n         status, raw, headers = exchange_metadata(opener, request)\n         if status != 200 or not safe_response(raw, headers, key):"
+reason = "In fetch_tile and satellite_credit, urllib.request.Request.add_header stores the name as key.capitalize(), so Cache-Control, cache-control and CACHE-CONTROL are all stored as Cache-control; the opener receives the same request headers."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -1,5 +1,4 @@\n def _no_data(reason: str) -> JSONResponse:\n     return JSONResponse(\n-        status_code=200,\n         content={\"status\": \"NO_DATA\", \"reason\": reason, \"facts\": []},\n     )"
+reason = "Equivalent: JSONResponse's status_code defaults to 200, so dropping the explicit 200 leaves every NO_DATA response unchanged (same status, body and headers)."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=None))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"XXjsonXX\"))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -19,7 +19,7 @@\n         feature_id = _feature_id(tower.tower)\n         features.append(_tower_feature(tower, place, fact.fact_id, feature_id))\n         companies.extend(_company_rows(tower, by_key, feature_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"JSON\"))\n         emitted[tower.tower] = fact.fact_id\n     for district in counted.districts:\n         geometry = bundle.districts.get(district.district_key)"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=None))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"XXjsonXX\"))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "product/src/eii_product/api/layers.py"
+mutation = "--- src/eii_product/api/layers.py\n+++ src/eii_product/api/layers.py\n@@ -28,7 +28,7 @@\n         code = \"district:\" + district.district_key\n         fact = _count_fact(bundle, count=district.count, code=code)\n         features.append(_district_feature(district, geometry, fact.fact_id))\n-        facts.append(fact.model_dump(mode=\"json\"))\n+        facts.append(fact.model_dump(mode=\"JSON\"))\n     coverage = dict(counted.coverage)\n     if missed:\n         coverage[\"tower_without_gazetteer_place\"] = missed"
+reason = "Equivalent: the route's count fact holds only an int value and strings, string lists and a string-to-string geography (Fact in eii_core/facts.py has no custom serializer), so model_dump gives the same dictionary with the same value types in every mode pydantic accepts here; the lead's spy over the stand-in route compared the modes on all five emitted facts (equal), and the response is JSON-encoded afterwards in any case."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -19,7 +19,7 @@\n         or key_text != key_text.strip()\n     ):\n         raise FirmsPerTowerError(\"row_shape\")\n-    tower = _optional_text(row.get(\"tower_or_building\", None))\n+    tower = _optional_text(row.get(\"tower_or_building\", ))\n     district = _optional_text(row.get(\"district_key\", None))\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -20,7 +20,7 @@\n     ):\n         raise FirmsPerTowerError(\"row_shape\")\n     tower = _optional_text(row.get(\"tower_or_building\", None))\n-    district = _optional_text(row.get(\"district_key\", None))\n+    district = _optional_text(row.get(\"district_key\", ))\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:\n         raise FirmsPerTowerError(\"row_shape\")"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -24,7 +24,7 @@\n     free = row.get(\"district_free_zone\", False)\n     if type(free) is not bool:\n         raise FirmsPerTowerError(\"row_shape\")\n-    position = _position(row.get(\"position\", None))\n+    position = _position(row.get(\"position\", ))\n     return {\n         \"registration_key\": key_text,\n         \"tower_or_building\": tower,"
+reason = "Equivalent: _prepare refuses any row that is not an exact dict, and dict.get(key) and dict.get(key, None) return the same stored value, or None for a missing key."
+
+[[survivors]]
+module = "core/src/eii_core/calc/firms_per_tower.py"
+mutation = "--- src/eii_core/calc/firms_per_tower.py\n+++ src/eii_core/calc/firms_per_tower.py\n@@ -1,6 +1,6 @@\n def _breaks(towers: Sequence[TowerCount]) -> list[ClassBreak]:\n     ordered = sorted((item.tower, item.count) for item in towers)\n-    ordered.sort(key=lambda item: (item[1], item[0]))\n+    ordered.sort(key=lambda item: (item[1], item[1]))\n     count = len(ordered)\n     if count == 0:\n         return []"
+reason = "Equivalent: the pairs are first sorted by (tower, count); the second sort is stable, so sorting by count alone, or by (count, count), keeps the tower-name order inside each count, exactly as (count, tower) does."
+
+[[survivors]]
+module = "product/src/eii_product/register_file.py"
+mutation = "--- src/eii_product/register_file.py\n+++ src/eii_product/register_file.py\n@@ -1,6 +1,6 @@\n def _read_path(path: str) -> RegisterBundle:\n     try:\n-        raw = Path(path).read_text(encoding=\"utf-8\")\n+        raw = Path(path).read_text(encoding=\"UTF-8\")\n     except OSError:\n         raise RegisterRefusal(\"read_refused\") from None\n     try:"
+reason = "Equivalent: Python's codec lookup normalises the name, so 'UTF-8' and 'utf-8' select the same codec with the same strict error handling."
+
+[[survivors]]
+module = "product/src/eii_product/register_file.py"
+mutation = "--- src/eii_product/register_file.py\n+++ src/eii_product/register_file.py\n@@ -13,7 +13,7 @@\n     if (lon is None) != (lat is None):\n         raise RegisterRefusal(\"row_shape\")\n     position = None\n-    if lon is not None and lat is not None:\n+    if lon is not None or lat is not None:\n         if _COORDINATE.fullmatch(lon) is None or _COORDINATE.fullmatch(lat) is None:\n             raise RegisterRefusal(\"row_shape\")\n         position = (lon, lat)"
+reason = "Equivalent: the line before refuses a row where exactly one of lon and lat is None, so at this test both are None or both are set, and AND and OR agree."

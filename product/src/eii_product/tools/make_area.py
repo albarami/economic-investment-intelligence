@@ -31,10 +31,12 @@ from eii_core.shapes import (
     decode_geometry,
     exact_point,
     point_in_land,
+    point_in_ring,
     polygon_inside_land,
     reduce_six,
     representative_point,
     ring_is_simple,
+    within_radius,
 )
 from eii_product.store.protocol import QueryResult
 from eii_product.store.registry import Inventory
@@ -88,6 +90,7 @@ _LON_MIN = Decimal(-180)
 _LON_MAX = Decimal(180)
 
 RoutingCall = Callable[[str, int, Decimal, Decimal], tuple[tuple[object, object], ...]]
+PublicPoint = tuple[str, Decimal, Decimal]
 
 
 class ArgumentError(ValueError):
@@ -172,6 +175,9 @@ class MakeAreaContext:
     routing: RoutingCall | None = None
     hour_keys: frozenset[str] = frozenset()
     day_keys: frozenset[str] = frozenset()
+    # Server-owned layer snapshot, keyed by layer, in latitude/longitude order.
+    # None means unavailable. This is not a request or a release schema field.
+    public_points: Mapping[str, tuple[PublicPoint, ...]] | None = None
 
 
 @dataclass(frozen=True)
@@ -506,8 +512,45 @@ def _ok(
         "record": record,
         "cells": cells,
         "snap_report": snap,
+        "point_feature_ids": _point_feature_ids(context.public_points, outline_body),
     }
     return _result(context, "OK", None, payload)
+
+
+def _point_feature_ids(
+    layers: Mapping[str, tuple[PublicPoint, ...]] | None,
+    shape: Mapping[str, object],
+) -> dict[str, list[str]] | None:
+    """Exact-shape membership of the server's Public layer snapshot only.
+
+    Geometry comes from this tool's returned outline, never its snapped cells.
+    A missing snapshot remains unavailable; non-point features are not inputs.
+    """
+    if layers is None:
+        return None
+    if shape["type"] == "Circle":
+        lon, lat = cast(list[Decimal], shape["coordinates"])
+        radius = cast(int, shape["radius_m"])
+
+        def inside(latitude: Decimal, longitude: Decimal) -> bool:
+            return within_radius(
+                (float(lat), float(lon)),
+                (float(latitude), float(longitude)),
+                float(radius),
+            )
+    else:
+        rings = cast(list[list[list[Decimal]]], shape["coordinates"])
+        ring = tuple(exact_point(lat, lon) for lon, lat in rings[0])
+
+        def inside(latitude: Decimal, longitude: Decimal) -> bool:
+            return point_in_ring(exact_point(latitude, longitude), ring)
+
+    return {
+        key: sorted(
+            {identifier for identifier, lat, lon in layers[key] if inside(lat, lon)}
+        )
+        for key in sorted(layers)
+    }
 
 
 def _record(

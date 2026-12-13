@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { text, unitWord, type Language } from '../i18n';
+import { text, unitLabel, unitWord, type Language } from '../i18n';
 import { formatFactValue, formatRange, type SignMode } from './formatters';
 import { NumericInput, type Preset } from './NumericInput';
 import type { FactRegistry } from './registry';
@@ -41,6 +41,14 @@ export type FactChipProps =
       value: string;
       onChange: (value: string) => void;
       presets: readonly Preset[];
+    }
+  | {
+      variant: 'input';
+      kind: 'preset';
+      language: Language;
+      value: number;
+      unit: 'metres' | 'kilometres' | 'minutes';
+      recordId: string;
     }
   | {
       variant: 'reference';
@@ -248,7 +256,10 @@ function readyBody(
     highShown = right.text;
     range = `${left.text}\u2013${right.text}`;
   }
-  const unit = fact.unit === 'percent' ? null : unitWord(language, fact.unit);
+  const unit =
+    fact.unit === 'percent'
+      ? null
+      : unitLabel(language, fact.unit, resolution.binding.metricKey);
   const signed =
     resolution.binding.presentation === 'change'
       ? suppliedDirection(
@@ -300,6 +311,38 @@ function readyBody(
 
 export function FactChip(props: FactChipProps) {
   if (props.variant === 'input') {
+    if ('kind' in props) {
+      const formatted = formatFactValue(
+        props.value,
+        props.unit,
+        props.language,
+      );
+      return (
+        <span
+          className="chip chip-input"
+          data-fact-chip="input"
+          data-kind="preset"
+          data-record={props.recordId}
+          data-state={formatted.ok ? 'ready' : 'error'}
+        >
+          <span className="chip-tag">
+            {text(props.language, 'input.yours')}
+          </span>
+          {formatted.ok ? (
+            <>
+              <Isolate language={props.language} automatic={false}>
+                {formatted.text}
+              </Isolate>{' '}
+              <span className="chip-unit">
+                {unitWord(props.language, props.unit)}
+              </span>
+            </>
+          ) : (
+            <Words language={props.language} state="error" />
+          )}
+        </span>
+      );
+    }
     return (
       <NumericInput
         language={props.language}

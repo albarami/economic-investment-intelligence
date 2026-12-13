@@ -661,6 +661,13 @@ def write_invented_workspace(
 class ExpectedInstalledNames(unittest.TestCase):
     """Invented workspaces pin the expected set to the lock's own resolution."""
 
+    def test_product_declares_server_dependencies(self) -> None:
+        project = member_manifest(REPO_ROOT, "product")["project"]
+        self.assertIsInstance(project, dict)
+        dependencies = cast(list[str], cast(dict[str, object], project)["dependencies"])
+        self.assertIn("fastapi==0.162.5", dependencies)
+        self.assertIn("uvicorn==0.54.0", dependencies)
+
     def expected_for(
         self,
         product_dependencies: Sequence[str],
@@ -825,6 +832,58 @@ class CleanEnvironment(unittest.TestCase):
             child_env(cls.cache, cls.env),
         )
         cls.lock_after = (cls.ws / "uv.lock").read_bytes()
+
+    def test_server_imports_and_missing_dependency_plant(self) -> None:
+        code = "from fastapi.sse import EventSourceResponse, ServerSentEvent; import uvicorn"
+        control = run(
+            [str(env_python(self.env)), "-I", "-c", code],
+            self.work,
+            child_env(self.cache),
+        )
+        self.assertEqual(control.returncode, 0, control.stderr)
+        with tempfile.TemporaryDirectory(dir=self._tmp.name) as temporary:
+            root = Path(temporary)
+            cache, environment = root / "cache", root / "env"
+            seed_cache(cache, self.seed)
+            installed = run(
+                [UV, *SYNC_OFFLINE, "--no-install-package", "fastapi"],
+                self.ws,
+                child_env(cache, environment),
+            )
+            self.assertEqual(installed.returncode, 0, installed.stderr)
+            missing = run(
+                [str(env_python(environment)), "-I", "-c", code],
+                self.work,
+                child_env(cache),
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("No module named 'fastapi'", missing.stderr)
+
+    def test_server_missing_uvicorn_plant(self) -> None:
+        code = "from fastapi.sse import EventSourceResponse, ServerSentEvent; import uvicorn"
+        control = run(
+            [str(env_python(self.env)), "-I", "-c", code],
+            self.work,
+            child_env(self.cache),
+        )
+        self.assertEqual(control.returncode, 0, control.stderr)
+        with tempfile.TemporaryDirectory(dir=self._tmp.name) as temporary:
+            root = Path(temporary)
+            cache, environment = root / "cache", root / "env"
+            seed_cache(cache, self.seed)
+            installed = run(
+                [UV, *SYNC_OFFLINE, "--no-install-package", "uvicorn"],
+                self.ws,
+                child_env(cache, environment),
+            )
+            self.assertEqual(installed.returncode, 0, installed.stderr)
+            missing = run(
+                [str(env_python(environment)), "-I", "-c", code],
+                self.work,
+                child_env(cache),
+            )
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("No module named 'uvicorn'", missing.stderr)
 
     def test_installed_store_enumeration_is_the_planted_probe(self) -> None:
         # Another test reinstalls the class environment from an unplanted copy.

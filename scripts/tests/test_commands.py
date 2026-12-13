@@ -17,9 +17,7 @@ ROOT = support.ROOT
 UP_TAIL = ("up", "-d", "--wait", "--wait-timeout", "60", "db")
 DOWN_TAIL = ("stop", "db")
 PLACEHOLDER_DETAIL = {
-    "down": "not_built (not built yet)",
     "build-world": "not_built (not built yet)",
-    "build-release": "not_built (not built yet)",
     "freeze": "not_built (built by task S11-T01 and S11-T06)",
 }
 UP_DETAIL = "not_built (not built yet)"
@@ -222,7 +220,7 @@ class Commands(unittest.TestCase):
             (("db-down",), 1, "db-down"),
             (("up",), 4, "up"),
             (("up", "--embedded"), 4, "up"),
-            (("down",), 1, "down"),
+            (("down",), 4, "down"),
             (("build-world",), 1, "build-world"),
             (("build-release",), 1, "build-release"),
             (("load-release",), 4, "load-release"),
@@ -427,10 +425,10 @@ class Commands(unittest.TestCase):
             {"PATH": str(folder), "EII_DATABASE_URL": support.command_url()},
             root,
         )
-        self.assertEqual(code, 1, stderr)
+        self.assertEqual(code, 4, stderr)
         self.assertEqual(stdout, "")
-        self.assertIn(PLACEHOLDER_DETAIL["down"], stderr)
-        self.assertEqual(support.failure_problems(code, stderr, _meaning(1)), [])
+        self.assertIn("deployment_configuration_missing", stderr)
+        self.assertEqual(support.failure_problems(code, stderr, _meaning(4)), [])
         self.assertEqual(support.calls(folder), [])
         self.assertEqual(support.tree_problems(before, support.snapshot(root)), [])
         planted = dict(before)

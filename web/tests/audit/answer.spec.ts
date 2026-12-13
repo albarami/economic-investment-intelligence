@@ -34,7 +34,7 @@ test('Arabic keeps the stage unmirrored', async ({ page }) => {
   await expect(chip).toBeFocused();
 });
 
-test('class words stay beside distinct shapes in greyscale', async ({
+test('status words keep shapes without class marks in greyscale', async ({
   page,
 }) => {
   await page.goto('/tests/visual/index.html?lang=en&theme=dark');
@@ -42,8 +42,9 @@ test('class words stay beside distinct shapes in greyscale', async ({
   await page.evaluate(() => {
     document.documentElement.style.filter = 'grayscale(1)';
   });
+  await expect(page.locator('.drawer [data-mark="class"]')).toHaveCount(0);
   const shapes = await page
-    .locator('[data-mark="class"]')
+    .locator('.drawer [data-mark="status"]')
     .evaluateAll((nodes) =>
       nodes.map((node) => ({
         shape: node.getAttribute('data-shape'),
@@ -320,7 +321,7 @@ test('a planted wrong-side style fails the inline-end check', async ({
   }
 });
 
-test('opened scenes show class and status words and the closed page does not', async ({
+test('opened scenes omit origin marks and keep status and withholding', async ({
   page,
 }) => {
   const classes = {
@@ -357,10 +358,27 @@ test('opened scenes show class and status words and the closed page does not', a
       await page.goto(
         `/tests/visual/index.html?lang=${lang}&theme=dark&scene=open&mark=${mark}`,
       );
-      await expect(page.getByRole('dialog')).toContainText(classes[lang][mark]);
-      await expect(
-        page.locator('.drawer [data-part="class"] [data-mark="class"]'),
-      ).toBeVisible();
+      for (const origin of ['synthetic', 'simulated'] as const) {
+        await expect(page.getByRole('dialog')).not.toContainText(
+          classes[lang][origin],
+        );
+      }
+      await expect(page.locator('.drawer [data-mark="class"]')).toHaveCount(0);
+      if (mark === 'suppressed') {
+        await expect(
+          page.locator('.drawer [data-state="withheld"]'),
+        ).toBeVisible();
+        await expect(page.getByRole('dialog')).toContainText(
+          lang === 'en' ? 'This figure is not shown' : 'هذا الرقم غير معروض',
+        );
+        await expect(
+          page.locator('.drawer [data-part="caveat"]'),
+        ).toContainText(
+          lang === 'en'
+            ? 'Read the limits named with this figure.'
+            : 'راجع القيود المذكورة مع هذا الرقم.',
+        );
+      }
       await expect(
         page.locator('.drawer [data-part="status"] [data-mark="status"]'),
       ).toBeVisible();

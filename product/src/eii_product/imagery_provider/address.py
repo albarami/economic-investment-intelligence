@@ -113,17 +113,34 @@ def _axis(value: object, limit: int) -> float:
 
 
 def _exchange(opener: Callable[..., object], request: Request) -> tuple[int, bytes]:
+    status, raw, _headers = exchange_metadata(opener, request)
+    return status, raw
+
+
+def _metadata(response: object) -> dict[str, str]:
+    headers = getattr(response, "headers", None)
+    items = getattr(headers, "items", None)
+    if not callable(items):
+        return {}
+    return {str(name).lower(): str(value) for name, value in items()}
+
+
+def exchange_metadata(
+    opener: Callable[..., object],
+    request: Request,
+) -> tuple[int, bytes, dict[str, str]]:
+    """Shared in-memory response exchange for address and map tile transports."""
     response = opener(request, timeout=REQUEST_TIMEOUT_S)
     enter = getattr(response, "__enter__", None)
     leave = getattr(response, "__exit__", None)
     if callable(enter) and callable(leave):
         body = enter()
         try:
-            return _status(body), _read(body)
+            return _status(body), _read(body), _metadata(body)
         finally:
             leave(None, None, None)
     try:
-        return _status(response), _read(response)
+        return _status(response), _read(response), _metadata(response)
     finally:
         close = getattr(response, "close", None)
         if callable(close):
