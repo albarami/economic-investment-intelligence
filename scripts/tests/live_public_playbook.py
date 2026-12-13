@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import sys
@@ -13,8 +14,11 @@ from pathlib import Path
 from typing import Any, cast
 
 import live_public_release_load as load_proof
+from fastapi import FastAPI
 from public_release_fixture import build_fixture
+from starlette.types import Message, Scope
 
+from eii_product.api.app import create_app
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute, require_identical
@@ -24,9 +28,186 @@ from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.loader import perform
 from eii_product.store.postgres import PostgresStore
-from eii_product.store.protocol import ReleaseStore
-from eii_product.store.registry import PACKAGED
+from eii_product.store.protocol import (
+    EngineName,
+    Param,
+    QueryResult,
+    ReleaseStore,
+    StoreHealth,
+)
+from eii_product.store.registry import PACKAGED, QueryName
+from eii_product.tools.make_area import QUERY_NAMES as AREA_QUERIES
 from eii_product.tools.make_area import MakeAreaContext
+from eii_product.tools.resolve import QUERY_NAMES as RESOLVE_QUERIES
+
+# The resolver, selected-key make_area, and the latter's exact Public snapshot.
+# S3-T24 joins this inventory to its expanded real-store proof.
+RESOLVE_ROUTE_QUERIES = frozenset(
+    (
+        *RESOLVE_QUERIES,
+        *AREA_QUERIES,
+        "layer_public_places",
+        "layer_public_places_fsq",
+        "layer_commercial_points",
+        "layer_address_points",
+        "layer_landmarks",
+        "layer_fdi_projects",
+        "layer_fdi_gazetteer",
+        "sector_facts_lineage",
+        "sector_facts_sources",
+    )
+)
+
+
+def require_resolve_coverage(traces: Mapping[str, Sequence[str]]) -> None:
+    """An inventory declaration is insufficient: both engines must execute it."""
+    if set(traces) != {"postgres", "embedded"} or any(
+        RESOLVE_ROUTE_QUERIES != set(trace) for trace in traces.values()
+    ):
+        raise ValueError("resolve_query_coverage")
+
+
+def _post(
+    app: FastAPI, tool: str, arguments: Mapping[str, object]
+) -> tuple[int, dict[str, Any]]:
+    """Drive the mounted ASGI route directly, using no network or test mock."""
+
+    async def request() -> tuple[int, dict[str, Any]]:
+        sent: list[Message] = []
+        received = False
+
+        async def receive() -> Message:
+            nonlocal received
+            if not received:
+                received = True
+                return {
+                    "type": "http.request",
+                    "body": json.dumps(arguments).encode(),
+                    "more_body": False,
+                }
+            await asyncio.Event().wait()
+            raise RuntimeError("unreachable")
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        scope: Scope = dict(
+            type="http",
+            asgi={"version": "3.0", "spec_version": "2.3"},
+            http_version="1.1",
+            method="POST",
+            scheme="http",
+            path="/api/tools/" + tool,
+            query_string=b"",
+            root_path="",
+            headers=[(b"content-type", b"application/json")],
+            server=("testserver", 80),
+            client=("127.0.0.1", 1234),
+        )
+        await app(scope, receive, send)
+        status = next(
+            message["status"]
+            for message in sent
+            if message["type"] == "http.response.start"
+        )
+        body = b"".join(
+            message.get("body", b"")
+            for message in sent
+            if message["type"] == "http.response.body"
+        )
+        return status, cast(dict[str, Any], json.loads(body))
+
+    return asyncio.run(request())
+
+
+class ResolveTrace:
+    """Delegate to the actual mounted engine and record successful executions."""
+
+    def __init__(self, store: ReleaseStore) -> None:
+        self.store = store
+        self.release_id = store.release_id
+        self.engine: EngineName = store.engine
+        self.calls: list[str] = []
+
+    def fetch(self, query: QueryName, params: Mapping[str, Param]) -> QueryResult:
+        from eii_product.store.registry import require_query
+
+        spec = require_query(PACKAGED, query)
+        result = self.store.fetch(query, params)
+        self.calls.append(spec.name)
+        return result
+
+    def ping(self, timeout_s: float) -> StoreHealth:
+        return self.store.ping(timeout_s)
+
+    def close(self) -> None:
+        self.store.close()
+
+
+def resolve_route_cases(
+    store: ReleaseStore, ledger: LocalLedger
+) -> tuple[list[dict[str, Any]], tuple[str, ...]]:
+    """Mounted bilingual requests; no provider, new route or fabricated pin."""
+    traced = ResolveTrace(store)
+    app = create_app(
+        Path("product/tests/fixtures/tiles"),
+        store=traced,
+        ledger=ledger,
+        key_reader=lambda: None,
+        offline_reader=lambda: True,
+        fc_setting_reader=lambda: None,
+    )
+    results = []
+    for lang in ("en", "ar"):
+        for en, ar, kind, status, key in (
+            ("INVENTED-Garden", "حديقة مخترعة", "place", "OK", "INVENTED-landmark-a"),
+            ("INVENTED-Court", "ساحة مخترعة", "place", "OK", "district:INVENTED-null"),
+            ("INVENTED-Outside", "خارج مخترع", "place", "OUT_OF_SCOPE", None),
+            ("INVENTED-missing", "غير موجود مخترع", "both", "NO_DATA", None),
+            (
+                "INVENTED-Craft",
+                "حرفة مخترعة",
+                "activity",
+                "OK",
+                "activity:INVENTED-craft",
+            ),
+        ):
+            http_status, body = _post(
+                app,
+                "resolve",
+                {"text": en if lang == "en" else ar, "lang": lang, "kind": kind},
+            )
+            if (
+                http_status != 200
+                or body["status"] != status
+                or body["release_id"] != store.release_id
+            ):
+                raise ValueError("resolve_route_case")
+            if key is not None and body["payload"]["candidates"][0]["key"] != key:
+                raise ValueError("resolve_key_substitution")
+            results.append(
+                {k: v for k, v in body.items() if k not in {"call_id", "engine"}}
+            )
+            if kind != "place" or status != "OK":
+                continue
+            area_status, made = _post(
+                app,
+                "make_area",
+                {
+                    "place_key": body["payload"]["candidates"][0]["key"],
+                    "mode": "distance",
+                    "cutoff": 250,
+                },
+            )
+            if area_status != 200 or made["status"] != "OK":
+                raise ValueError("resolve_area_case")
+            null = key == "district:INVENTED-null"
+            if (made["payload"]["record"]["anchor_cell"] is None) != null:
+                raise ValueError("resolve_nearest_cell")
+            results.append(
+                {k: v for k, v in made.items() if k not in {"call_id", "engine"}}
+            )
+    return results, tuple(traced.calls)
 
 
 def judge(
@@ -189,7 +370,7 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
     target = load_proof._target(environ)
     with tempfile.TemporaryDirectory(prefix="invented-playbook-") as temporary:
         folder = Path(temporary) / "release"
-        identity = build_fixture(folder, cards=True)
+        identity = build_fixture(folder, resolver=True)
         database = load_proof.proof_database(identity)
         setup = load_proof._open(target, None, target.database)
         created = False
@@ -233,7 +414,12 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
                     "lang": "en",
                 }
                 results = []
+                route_results = []
+                route_traces: dict[str, tuple[str, ...]] = {}
                 for store in (postgres, embedded):
+                    route_result, route_trace = resolve_route_cases(store, ledger)
+                    route_results.append(route_result)
+                    route_traces[store.engine] = route_trace
                     for suffix in ("a", "b"):
                         bundle = execute(
                             store,
@@ -249,6 +435,21 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
                                 compose(bundle, definition, catalogue).wire(),
                             )
                         )
+                require_resolve_coverage(route_traces)
+                require_identical(route_results[0], route_results[1])
+                print(
+                    "PASS resolve-route: "
+                    + json.dumps(
+                        {
+                            "release_id": identity,
+                            "executed_queries": {
+                                engine: sorted(set(trace))
+                                for engine, trace in route_traces.items()
+                            },
+                        },
+                        sort_keys=True,
+                    )
+                )
                 baseline, brief = results[0]
                 for bundle_wire, rendered in results[1:]:
                     require_identical(baseline, bundle_wire)

@@ -8,6 +8,26 @@ import pytest
 from live_public_playbook import public_query_names
 
 
+def test_resolve_trace_inventory_rejects_each_omitted_query() -> None:
+    import live_public_playbook as live
+
+    assert callable(getattr(live, "require_resolve_coverage", None))
+    required = live.RESOLVE_ROUTE_QUERIES
+    valid = {"embedded": list(required), "postgres": list(required)}
+    live.require_resolve_coverage(valid)
+    for engine in valid:
+        for missing in required:
+            poisoned = {**valid, engine: [name for name in required if name != missing]}
+            with pytest.raises(ValueError, match="resolve_query_coverage"):
+                live.require_resolve_coverage(poisoned)
+    with pytest.raises(ValueError, match="resolve_query_coverage"):
+        live.require_resolve_coverage({"embedded": list(required)})
+    with pytest.raises(ValueError, match="resolve_query_coverage"):
+        live.require_resolve_coverage(
+            {**valid, "embedded": [*required, "INVENTED-query"]}
+        )
+
+
 def test_live_playbook_companion_exit_contract(
     capsys: pytest.CaptureFixture[str],
 ) -> None:

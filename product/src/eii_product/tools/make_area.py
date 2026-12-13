@@ -67,7 +67,10 @@ GAZETTEER_QUERY = "make_area_gazetteer_point"
 QUERY_NAMES = (GRID_QUERY, MUNICIPALITY_QUERY, GAZETTEER_QUERY)
 
 _SHAPE_ID = re.compile(r"[0-9a-f]{64}\Z")
-_PLACE_KEY = re.compile(r"[A-Za-z][A-Za-z0-9-]*\Z")
+_PLACE_KEY = re.compile(
+    r"(?:[A-Za-z][A-Za-z0-9-]*|(?:district|zone|municipality):[A-Za-z0-9][A-Za-z0-9_-]*)\Z"
+)
+_FORBIDDEN_KEY_DIGITS = re.compile(r"(?<![0-9])(?:[0-9]{8}|[0-9]{11})(?![0-9])")
 _PIN_KEYS = frozenset(
     {
         "latitude",
@@ -799,7 +802,11 @@ def _where(
         raise ArgumentError(INVALID_ARGUMENT)
     if has_key:
         place_key = request["place_key"]
-        if type(place_key) is not str or _PLACE_KEY.fullmatch(place_key) is None:
+        if (
+            type(place_key) is not str
+            or _PLACE_KEY.fullmatch(place_key) is None
+            or _FORBIDDEN_KEY_DIGITS.search(place_key) is not None
+        ):
             raise ArgumentError(INVALID_ARGUMENT)
         return None, None, place_key
     latitude = _coordinate(request.get("latitude"))

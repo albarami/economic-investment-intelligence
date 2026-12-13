@@ -6,6 +6,7 @@ import { postMakeArea, postShape } from '../api/areas';
 import {
   assembleDriveBody,
   assemblePinBody,
+  assemblePlaceBody,
   assembleShapeBody,
   assembleShapeIdBody,
   driveBodyExact,
@@ -236,6 +237,40 @@ export async function submitArea(): Promise<void> {
   }
 }
 
+/** S3-T10's picker supplies only a selected gazetteer key and closed preset id. */
+export async function submitPlaceArea(
+  placeKey: string,
+  presetId: string,
+): Promise<void> {
+  const body = assemblePlaceBody(placeKey, presetId);
+  if (submitLock || !fetchImpl || !body) return;
+  submitLock = true;
+  const generation = ++requestGeneration;
+  const session: ReturnType<typeof getArea>['session'] = {
+    ...getArea().session,
+    tool: body.mode === 'distance' ? 'radius' : 'travel',
+    mode: body.mode,
+    cutoff: body.cutoff,
+    pin: null,
+    vertices: [],
+    closed: false,
+  };
+  try {
+    port?.restoreGestures();
+    const answer = await postMakeArea(body, fetchImpl);
+    publish(answer, session, generation, true);
+  } catch {
+    publish(
+      { kind: 'refused', httpStatus: 422, code: 'INVALID_ARGUMENT' },
+      session,
+      generation,
+      true,
+    );
+  } finally {
+    submitLock = false;
+  }
+}
+
 async function submitPolygon(
   fetchLike: FetchLike,
   generation: number,
@@ -333,10 +368,11 @@ function publish(
   envelope: AreaAnswer,
   session: ReturnType<typeof getArea>['session'],
   generation: number,
+  namedPlace = false,
 ): void {
   if (generation !== requestGeneration) return;
   const presented = presentAnswer(envelope, {
-    kind: session.tool === 'polygon' ? 'polygon' : 'pin',
+    kind: namedPlace ? 'place' : session.tool === 'polygon' ? 'polygon' : 'pin',
     mode: session.mode,
     cutoff: session.cutoff,
     ownRing: session.vertices,

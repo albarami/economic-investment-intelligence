@@ -1246,3 +1246,48 @@ context snapshots return unavailable membership, never browser geometry.
 The typed envelope and browser filter retain source-geography objects whole.
 The API/browser integration specimen and present/absent/injected snapshot plants
 are in `test_area_membership_http.py` and `area-membership-http.test.ts`.
+
+### S3-T25 offline gazetteer transport
+
+`POST /api/tools/resolve` uses the existing typed tool route, common envelope and
+section 12 refusal boundary. Its request is exactly section 6.2 `resolve`'s
+`text`, `lang` and `kind`. A retained `ResolveContext` reads the six existing
+named queries once per mounted store on first use. Matching still runs in the
+existing resolver. The HTTP projection checks the closed candidates again and
+emits no facts, blocks or privacy receipt. The ledger omits typed resolver text;
+neither this route nor its browser consumer invokes address search.
+
+The opening picker remains S3-T10's responsibility. Its consumer seam is
+`postResolve` followed by `submitPlaceArea(selected.key, preset.id)`, where the
+selection is a place candidate and the preset is from the existing distance,
+walk or drive catalogue. `assemblePlaceBody` sends only `place_key`, `mode` and
+`cutoff` to the existing `make_area` route. No candidate coordinate, guessed pin,
+new endpoint or official boundary is added. The drawing presentation consumes
+only the returned outline and exact Public membership. The area identifier
+remains the server's opaque identifier in the area response. Preset changes for
+a named choice reuse the selected key at this seam rather than synthesising a
+pin for the drawing controls. The summary says this is a preset around a chosen
+place, and `layers.boundaries.absent` remains visible. Preset numerals use the
+existing input Fact chip; identifiers and geometry remain non-text drawing
+metadata under BE-49. Candidate labels containing numerals fail the existing
+plain-label guard before a picker may display them; the no-facts resolver
+contract is not widened to carry invented label facts.
+
+The opt-in invented resolver fixture covers an in-cell place, an on-land place
+without a base cell, an outside-land place, an activity and no match in both
+languages. Null-cell areas retain their null anchor, empty unit lists and exact
+Public point context. `live_public_playbook.py` contributes mounted resolver
+and selected-key area cases, traces successful named-query executions per
+engine, and refuses an omitted query on either engine. Local embedded execution
+is tested separately; final real PostgreSQL/embedded evidence is the lead's
+S3-T24 run. This section records an implementation seam, not live parity,
+native-language approval or a slice gate.
+
+The key validator also accepts the frame builder's existing administrative
+namespaces (`district:`, `zone:` and `municipality:`), including their numeric
+or underscored identifier suffixes. It refuses foreign namespaces, path syntax
+and forbidden identifier digit runs before any read. The selected key still
+resolves only by the existing bound gazetteer query; no key is rewritten to a
+landmark key or converted to a client-supplied coordinate. This is a validator
+correction for the existing gazetteer-key input, with the make-area algorithm
+and its existing tests retained.

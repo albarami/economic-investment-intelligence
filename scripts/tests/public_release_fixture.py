@@ -224,14 +224,20 @@ def fixture_tables() -> tuple[TableWrite, ...]:
 
 
 def build_fixture(
-    destination: Path, *, playbook: bool = False, cards: bool = False
+    destination: Path,
+    *,
+    playbook: bool = False,
+    cards: bool = False,
+    resolver: bool = False,
 ) -> str:
     """Build the fixture release and return its release id."""
     return write_public_only(
         destination,
         _scalars(),
-        _cards_sources() if cards else _manifest_sources(),
-        _cards_tables()
+        _cards_sources() if cards or resolver else _manifest_sources(),
+        _resolve_tables()
+        if resolver
+        else _cards_tables()
         if cards
         else _playbook_tables()
         if playbook
@@ -615,6 +621,127 @@ def _cards_sources() -> tuple[dict[str, str], ...]:
         {**_source_record(), "source_id": key, "title": MARKER + key}
         for key in ("ntl_blackmarble", "busy_besttime", "worldpop_qat_agesex")
     )
+
+
+def _resolve_tables() -> tuple[TableWrite, ...]:
+    """Opt-in bilingual gazetteer and spine; all inputs remain invented."""
+    tables = []
+    for table in _cards_tables():
+        rows = table.rows
+        if table.name == "gazetteer":
+            base = dict(rows[0])
+            rows = (
+                {
+                    **base,
+                    "name_en": "INVENTED-Garden",
+                    "name_ar": "حديقة مخترعة",
+                    "aliases": "INVENTED-Garden alias",
+                },
+                {
+                    **base,
+                    "place_key": "district:INVENTED-null",
+                    "kind": "district",
+                    "name_en": "INVENTED-Court",
+                    "name_ar": "ساحة مخترعة",
+                    "aliases": None,
+                    "lon": Decimal("2.5"),
+                    "lat": Decimal("2.5"),
+                    "cell": None,
+                },
+                {
+                    **base,
+                    "place_key": "INVENTED-outside",
+                    "name_en": "INVENTED-Outside",
+                    "name_ar": "خارج مخترع",
+                    "aliases": None,
+                    "lon": Decimal("4"),
+                    "lat": Decimal("4"),
+                    "cell": None,
+                },
+            )
+        elif table.name == "graph_node":
+            rows = tuple(
+                {
+                    "node_id": key,
+                    "node_type": kind,
+                    "code": code,
+                    "label_en": en,
+                    "label_ar": ar,
+                    "provenance": "public",
+                    "source_id": SOURCE_ID,
+                }
+                for key, kind, code, en, ar in (
+                    (
+                        "activity:INVENTED-craft",
+                        "activity",
+                        "INVENTED-code",
+                        "INVENTED-Craft",
+                        "حرفة مخترعة",
+                    ),
+                    (
+                        "isic:INVENTED-craft",
+                        "isic_class",
+                        "INVENTED-class",
+                        "INVENTED-Class",
+                        "فئة مخترعة",
+                    ),
+                    (
+                        "category:INVENTED-craft",
+                        "place_category",
+                        "INVENTED-category",
+                        "INVENTED-Category",
+                        "صنف مخترع",
+                    ),
+                )
+            )
+        elif table.name == "graph_edge":
+            rows = tuple(
+                {
+                    "edge_id": key,
+                    "edge_type": kind,
+                    "from_node_id": origin,
+                    "to_node_id": target,
+                    "provenance": "public",
+                    "basis": "INVENTED-basis",
+                    "period": None,
+                    "attr_unit": None,
+                    "attr_unit_2": None,
+                    "source_id": SOURCE_ID,
+                    "attr_value": None,
+                    "attr_value_2": None,
+                }
+                for key, kind, origin, target in (
+                    (
+                        "INVENTED-classified",
+                        "classified_as",
+                        "activity:INVENTED-craft",
+                        "isic:INVENTED-craft",
+                    ),
+                    (
+                        "INVENTED-listed",
+                        "listed_as",
+                        "isic:INVENTED-craft",
+                        "category:INVENTED-craft",
+                    ),
+                )
+            )
+        elif table.name == "fact_lineage":
+            rows = (
+                *rows,
+                *(
+                    {
+                        **dict(rows[0]),
+                        "lineage_id": "lin_" + name,
+                        "table_name": name,
+                        "source_id": SOURCE_ID,
+                        "input_class": "public",
+                        "transform": LINEAGE_TRANSFORM,
+                    }
+                    for name in ("graph_node", "graph_edge", "zone", "municipality")
+                ),
+            )
+        tables.append(TableWrite(table.name, table.columns, rows))
+    return tuple(tables)
 
 
 def _cards_tables() -> tuple[TableWrite, ...]:

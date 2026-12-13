@@ -4,6 +4,7 @@
  * A drive body is exactly latitude, longitude, mode and cutoff.
  * make_area `_PIN_KEYS` are flat. Hour fields are S6-T07.
  */
+import { DISTANCE_PRESETS, WALK_PRESETS, DRIVE_PRESETS } from './presets';
 
 export interface PinInput {
   latitude: number;
@@ -29,6 +30,31 @@ export interface ShapeGeometryBody {
 
 export interface ShapeIdBody {
   shape_id: string;
+}
+
+/** The gazetteer key is opaque. Its coordinates come only from make_area. */
+export interface PlaceBody {
+  place_key: string;
+  mode: AreaMode;
+  cutoff: number;
+}
+
+export function assemblePlaceBody(
+  placeKey: string,
+  presetId: string,
+): PlaceBody | null {
+  if (
+    !/^(?:[A-Za-z][A-Za-z0-9-]*|(?:district|zone|municipality):[A-Za-z0-9][A-Za-z0-9_-]*)$/.test(
+      placeKey,
+    ) ||
+    /(?<![0-9])(?:[0-9]{8}|[0-9]{11})(?![0-9])/.test(placeKey)
+  )
+    return null;
+  const preset = [...DISTANCE_PRESETS, ...WALK_PRESETS, ...DRIVE_PRESETS].find(
+    (item) => item.id === presetId,
+  );
+  if (!preset) return null;
+  return { place_key: placeKey, mode: preset.mode, cutoff: preset.cutoff };
 }
 
 export type AssembleRefusal = 'extra_field' | 'mode' | 'cutoff' | 'ring';

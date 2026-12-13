@@ -142,6 +142,7 @@
     "draw.mode.walk": "Walk",
     "draw.mode.drive": "Drive",
     "draw.use": "Use this area",
+    "draw.summary.place": "Preset around a chosen place",
     "draw.summary.polygon": "Drawn shape",
     "draw.summary.radius": "Radius",
     "draw.summary.walk": "Walk",

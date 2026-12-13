@@ -6,11 +6,40 @@ import {
   nullAnchorIsOk,
   postMakeArea,
   postShape,
+  postResolve,
+  readResolveEnvelope,
+  RESOLVE_PATH,
   type FetchLike,
 } from '../../src/api/areas';
 import { presentAnswer } from '../../src/controls/present';
+import * as areas from '../../src/api/areas';
 
 const SHAPE_ID = 'ab'.repeat(32);
+
+const candidate = {
+  kind: 'place',
+  key: 'INVENTED-garden',
+  label_en: 'INVENTED-Garden',
+  label_ar: 'حديقة مخترعة',
+  source: 'gazetteer',
+  match: 'exact',
+};
+function resolved(
+  payload: unknown = { candidates: [candidate] },
+  status = 'OK',
+) {
+  return {
+    tool: 'resolve',
+    call_id: 'INVENTED-call',
+    release_id: 'rel-draw',
+    engine: 'embedded',
+    status,
+    payload,
+    facts: [],
+    blocks: [],
+    caveat_keys: [],
+  };
+}
 
 function fetchOf(status: number, body: unknown): FetchLike {
   return async (path) => {
@@ -20,6 +49,128 @@ function fetchOf(status: number, body: unknown): FetchLike {
 }
 
 describe('area client', () => {
+  it.each(['en', 'ar'] as const)(
+    'posts %s text only to local resolve and keeps the selected key',
+    async (lang) => {
+      const seen: unknown[] = [];
+      const body = {
+        text: lang === 'en' ? candidate.label_en : candidate.label_ar,
+        lang,
+        kind: 'place' as const,
+      };
+      const answer = await postResolve(body, async (path, init) => {
+        seen.push({ path, method: init.method, body: JSON.parse(init.body) });
+        return { status: 200, json: async () => resolved() };
+      });
+      expect(seen).toEqual([{ path: RESOLVE_PATH, method: 'POST', body }]);
+      expect(
+        answer.kind === 'envelope' &&
+          answer.envelope.payload?.candidates[0]?.key,
+      ).toBe(candidate.key);
+    },
+  );
+
+  it.each(['INVENTED Garden 4', 'حديقة ٤', 'حديقة ۴'])(
+    'refuses raw numeral label %s at the plain-label guard',
+    (label) => {
+      expect(
+        readResolveEnvelope(
+          resolved({ candidates: [{ ...candidate, label_en: label }] }),
+        ).kind,
+      ).toBe('refused');
+      expect(
+        readResolveEnvelope(
+          resolved({ candidates: [{ ...candidate, label_ar: label }] }),
+        ).kind,
+      ).toBe('refused');
+    },
+  );
+
+  it('refuses extra candidate fields, foreign kinds and sources, empty and over-cap payloads and facts', () => {
+    for (const bad of [
+      { ...candidate, extra: 'INVENTED' },
+      { ...candidate, latitude: 1 },
+      { ...candidate, source: 'activity_spine' },
+      { ...candidate, kind: 'company' },
+      { ...candidate, key: 'register:INVENTED' },
+      { ...candidate, match: 'guessed' },
+    ])
+      expect(readResolveEnvelope(resolved({ candidates: [bad] })).kind).toBe(
+        'refused',
+      );
+    expect(readResolveEnvelope(resolved({ candidates: [] })).kind).toBe(
+      'refused',
+    );
+    expect(
+      readResolveEnvelope(resolved({ candidates: Array(6).fill(candidate) }))
+        .kind,
+    ).toBe('refused');
+    expect(
+      readResolveEnvelope({ ...resolved(), facts: [{ value: 1 }] }).kind,
+    ).toBe('refused');
+    expect(readResolveEnvelope({ ...resolved(), extra: true }).kind).toBe(
+      'refused',
+    );
+  });
+
+  it.each(['NO_DATA', 'OUT_OF_SCOPE'])(
+    'keeps %s without a fallback or candidate',
+    async (status) => {
+      const answer = await postResolve(
+        { text: 'INVENTED', lang: 'en', kind: 'both' },
+        fetchOf(200, resolved(null, status)),
+      );
+      expect(answer.kind === 'envelope' && answer.envelope.status).toBe(status);
+      expect(answer.kind === 'envelope' && answer.envelope.payload).toBeNull();
+      expect(
+        readResolveEnvelope(resolved({ candidates: [candidate] }, status)).kind,
+      ).toBe('refused');
+    },
+  );
+
+  it('accepts the closed activity shape and sanitized refusals only', () => {
+    const activity = {
+      ...candidate,
+      kind: 'activity',
+      source: 'activity_spine',
+      commerce_code: 'INVENTED-code',
+      isic_class: '',
+      place_category: '',
+      not_mappable: true,
+    };
+    expect(readResolveEnvelope(resolved({ candidates: [activity] })).kind).toBe(
+      'envelope',
+    );
+    expect(
+      readResolveEnvelope(
+        resolved({ candidates: [{ ...activity, not_mappable: 'yes' }] }),
+      ).kind,
+    ).toBe('refused');
+    expect(readResolveEnvelope(resolved(null, 'UNMAPPABLE')).kind).toBe(
+      'refused',
+    );
+    const refusal = {
+      error: {
+        code: 'INVALID_ARGUMENT',
+        message_key: 'invalid_argument',
+        error_id: 'INVENTED',
+      },
+    };
+    expect(readResolveEnvelope(refusal, 422)).toEqual({
+      kind: 'refused',
+      code: 'INVALID_ARGUMENT',
+      httpStatus: 422,
+    });
+    expect(
+      readResolveEnvelope(
+        { error: { ...refusal.error, detail: 'INVENTED' } },
+        422,
+      ),
+    ).toEqual({ kind: 'refused', code: 'malformed', httpStatus: 422 });
+  });
+  it('exposes the offline resolve client on the existing typed tool path', () => {
+    expect(typeof Reflect.get(areas, 'postResolve')).toBe('function');
+  });
   it('posts a shape to the shapes path and make_area with only a shape id', async () => {
     const seen: { path: string; body: unknown }[] = [];
     const fetchLike: FetchLike = async (path, init) => {

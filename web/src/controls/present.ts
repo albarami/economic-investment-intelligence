@@ -8,6 +8,7 @@ import type { AreaMode, PinInput } from './area-request';
 export type LineKind = 'accent' | 'strong' | 'none';
 
 export interface Presented {
+  namedPlace?: boolean;
   status: AreaStatus | 'INVALID_ARGUMENT';
   caveatKeys: readonly string[];
   line: LineKind;
@@ -26,7 +27,7 @@ export interface Presented {
 }
 
 export interface PresentRequest {
-  kind: 'polygon' | 'pin';
+  kind: 'polygon' | 'pin' | 'place';
   mode: AreaMode | null;
   cutoff: number | null;
   ownRing: readonly PinInput[];
@@ -44,6 +45,7 @@ export function presentAnswer(
   const shapeKind =
     request.kind === 'polygon' ? 'polygon' : shapeOf(request.mode);
   const base = {
+    ...(request.kind === 'place' ? { namedPlace: true } : {}),
     status: envelope.status,
     caveatKeys: envelope.caveat_keys,
     ownRing: request.kind === 'polygon' ? request.ownRing : [],

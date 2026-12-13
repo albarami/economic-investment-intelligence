@@ -4,6 +4,8 @@
  * make_area: docs/08_BACKEND.md section "make_area" and the tool route row.
  * The shapes route is called against a stand-in. This module builds no route.
  */
+import type { PlaceBody } from '../controls/area-request';
+import { plainHoldsDigit } from '../stage/layers/checks';
 
 export interface ShapeGeometryBody {
   geometry: {
@@ -26,6 +28,147 @@ export interface ShapeIdBody {
 
 export const SHAPES_PATH = '/api/areas/shapes';
 export const MAKE_AREA_PATH = '/api/tools/make_area';
+export const RESOLVE_PATH = '/api/tools/resolve';
+
+export interface ResolveBody {
+  text: string;
+  lang: 'en' | 'ar';
+  kind: 'place' | 'activity' | 'both';
+}
+
+export interface PlaceCandidate {
+  kind: 'place';
+  key: string;
+  label_en: string;
+  label_ar: string;
+  source: 'gazetteer';
+  match: 'exact' | 'normalised';
+}
+
+export interface ActivityCandidate {
+  kind: 'activity';
+  key: string;
+  label_en: string;
+  label_ar: string;
+  source: 'activity_spine';
+  match: 'exact' | 'normalised';
+  commerce_code: string;
+  isic_class: string;
+  place_category: string;
+  not_mappable: boolean;
+}
+
+export type ResolveCandidate = PlaceCandidate | ActivityCandidate;
+export interface ResolveEnvelope {
+  tool: 'resolve';
+  status: 'OK' | 'NO_DATA' | 'OUT_OF_SCOPE';
+  call_id: string;
+  engine: 'embedded' | 'postgres';
+  release_id: string;
+  facts: readonly never[];
+  blocks: readonly never[];
+  caveat_keys: readonly never[];
+  payload: { candidates: readonly ResolveCandidate[] } | null;
+}
+export type ResolveAnswer =
+  | { kind: 'envelope'; envelope: ResolveEnvelope }
+  | { kind: 'refused'; httpStatus: number; code: string };
+
+/** Only this same-origin tool sees typed text; no address-provider fallback. */
+export async function postResolve(
+  body: ResolveBody,
+  fetchImpl: FetchLike,
+): Promise<ResolveAnswer> {
+  const response = await fetchImpl(RESOLVE_PATH, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return readResolveEnvelope(await response.json(), response.status);
+}
+
+export function readResolveEnvelope(
+  value: unknown,
+  httpStatus = 200,
+): ResolveAnswer {
+  const malformed: ResolveAnswer = {
+    kind: 'refused',
+    httpStatus,
+    code: 'malformed',
+  };
+  if (!isRecord(value)) return malformed;
+  if (
+    isRecord(value.error) &&
+    Object.keys(value).length === 1 &&
+    Object.keys(value.error).sort().join(',') === 'code,error_id,message_key' &&
+    typeof value.error.code === 'string' &&
+    typeof value.error.message_key === 'string' &&
+    typeof value.error.error_id === 'string'
+  )
+    return { kind: 'refused', httpStatus, code: value.error.code };
+  if (
+    httpStatus !== 200 ||
+    Object.keys(value).sort().join(',') !==
+      'blocks,call_id,caveat_keys,engine,facts,payload,release_id,status,tool' ||
+    value.tool !== 'resolve' ||
+    typeof value.call_id !== 'string' ||
+    typeof value.release_id !== 'string' ||
+    (value.engine !== 'embedded' && value.engine !== 'postgres') ||
+    !Array.isArray(value.facts) ||
+    value.facts.length !== 0 ||
+    !Array.isArray(value.blocks) ||
+    value.blocks.length !== 0 ||
+    !Array.isArray(value.caveat_keys) ||
+    value.caveat_keys.length !== 0 ||
+    (value.status !== 'OK' &&
+      value.status !== 'NO_DATA' &&
+      value.status !== 'OUT_OF_SCOPE')
+  )
+    return malformed;
+  if (value.status !== 'OK') {
+    if (value.payload !== null) return malformed;
+    return { kind: 'envelope', envelope: value as unknown as ResolveEnvelope };
+  }
+  if (
+    !isRecord(value.payload) ||
+    Object.keys(value.payload).join(',') !== 'candidates' ||
+    !Array.isArray(value.payload.candidates) ||
+    value.payload.candidates.length < 1 ||
+    value.payload.candidates.length > 5 ||
+    !value.payload.candidates.every(readCandidate)
+  )
+    return malformed;
+  return { kind: 'envelope', envelope: value as unknown as ResolveEnvelope };
+}
+
+function readCandidate(value: unknown): value is ResolveCandidate {
+  if (!isRecord(value)) return false;
+  const place = value.kind === 'place';
+  const fields = place
+    ? 'key,kind,label_ar,label_en,match,source'
+    : 'commerce_code,isic_class,key,kind,label_ar,label_en,match,not_mappable,place_category,source';
+  if (
+    Object.keys(value).sort().join(',') !== fields ||
+    (value.kind !== 'place' && value.kind !== 'activity') ||
+    value.source !== (place ? 'gazetteer' : 'activity_spine') ||
+    typeof value.key !== 'string' ||
+    value.key.startsWith('register:') ||
+    /^(?:[0-9]{8}|[0-9]{11})$/.test(value.key) ||
+    typeof value.label_en !== 'string' ||
+    typeof value.label_ar !== 'string' ||
+    plainHoldsDigit(value.label_en) ||
+    plainHoldsDigit(value.label_ar) ||
+    (value.match !== 'exact' && value.match !== 'normalised')
+  )
+    return false;
+  return (
+    place ||
+    (typeof value.commerce_code === 'string' &&
+      typeof value.isic_class === 'string' &&
+      typeof value.place_category === 'string' &&
+      typeof value.not_mappable === 'boolean')
+  );
+}
 
 export type AreaOutline =
   | {
@@ -108,7 +251,7 @@ export async function postShape(
 }
 
 export async function postMakeArea(
-  body: PinBody | ShapeIdBody,
+  body: PinBody | ShapeIdBody | PlaceBody,
   fetchImpl: FetchLike,
 ): Promise<AreaAnswer> {
   const response = await fetchImpl(MAKE_AREA_PATH, {
