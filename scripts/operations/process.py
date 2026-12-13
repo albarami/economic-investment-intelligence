@@ -62,6 +62,40 @@ def identity(pid: int, *, proc_root: Path = Path("/proc")) -> tuple[str, str]:
         raise Refusal("process_identity_mismatch") from None
 
 
+def published_identity(
+    pid: int,
+    argv: Sequence[str],
+    running: Any,
+    *,
+    proc_root: Path = Path("/proc"),
+    seconds: float = READY_SECONDS,
+) -> tuple[str, str]:
+    """Identity of a just-launched child once its command line is published.
+
+    Popen returns when exec closes the close-on-exec error pipe, which the
+    kernel does before it publishes the new command line; until then
+    /proc/PID/cmdline reads empty (OI-386). This bounded wait for that one
+    publication is not a retry: an empty command line is never accepted, a
+    child that has exited is refused at once, and the published command line
+    must equal the launched argv exactly.
+    """
+    expected = hashlib.sha256(b"".join(os.fsencode(a) + b"\0" for a in argv))
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            published = bool((proc_root / str(pid) / "cmdline").read_bytes())
+        except OSError:
+            raise Refusal("process_identity_mismatch") from None
+        if published:
+            ticks, command = identity(pid, proc_root=proc_root)
+            if command != expected.hexdigest():
+                raise Refusal("process_identity_mismatch")
+            return ticks, command
+        if not running() or time.monotonic() >= deadline:
+            raise Refusal("process_identity_mismatch")
+        time.sleep(0.001)
+
+
 def require_owned(
     record: Mapping[str, Any], environment: str, *, proc_root: Path = Path("/proc")
 ) -> None:
@@ -136,7 +170,9 @@ def launch(
         start_new_session=True,
     )
     try:
-        ticks, command = identity(child.pid)
+        ticks, command = published_identity(
+            child.pid, argv, lambda: child.poll() is None
+        )
         record = dict(
             pid=child.pid,
             boot_id=boot_id(),

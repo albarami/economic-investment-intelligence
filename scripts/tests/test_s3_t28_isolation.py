@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-import s3_t28_support as support
+import s3_t28_support  # noqa: F401  (puts scripts/ and the src folders on sys.path)
 
 from operations.common import Refusal
 from operations.config import (
@@ -22,8 +22,6 @@ from operations.config import (
     runtime_environment,
     write_target,
 )
-
-ROOT = support.ROOT
 
 
 class Isolation(unittest.TestCase):
@@ -145,7 +143,7 @@ class Isolation(unittest.TestCase):
             )
 
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory(dir=ROOT / ".overnight/tmp")
+        self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 

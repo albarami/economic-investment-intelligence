@@ -29,7 +29,7 @@ APPLICATION = "ef" * 32
 
 class WorkspaceCase(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory(dir=ROOT / ".overnight/tmp")
+        self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
