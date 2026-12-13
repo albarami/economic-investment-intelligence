@@ -115,23 +115,25 @@ describe('server-owned exact-shape membership', () => {
   it('carries returned membership through the area client', () => {
     const envelope = readEnvelope({
       tool: 'make_area',
-      call_id: 'INVENTED-call',
-      release_id: 'INVENTED-release',
-      engine: 'embedded',
-      blocks: [],
-      facts: [],
-      caveat_keys: [],
       status: 'OK',
+      reason: null,
+      release_id: 'INVENTED-release',
       payload: {
         area_id: 'area-review',
         outline,
         point_feature_ids: { public_places: ['edge', 'vertex'] },
-        record: {},
+        units: {},
+        snap_report: null,
+        record: {
+          anchor_cell: null,
+          traffic: 'free_flow',
+          shape: 'polygon',
+        },
       },
     });
-    expect(envelope.kind).toBe('envelope');
-    if (envelope.kind !== 'envelope') throw new Error('invalid test envelope');
-    expect(envelope.envelope.payload?.point_feature_ids).toEqual({
+    expect(envelope.status).toBe('OK');
+    if (envelope.status !== 'OK') throw new Error('invalid test envelope');
+    expect(envelope.payload?.point_feature_ids).toEqual({
       public_places: ['edge', 'vertex'],
     });
   });
@@ -140,24 +142,25 @@ describe('server-owned exact-shape membership', () => {
     (point_feature_ids) => {
       const envelope = readEnvelope({
         tool: 'make_area',
-        call_id: 'INVENTED-call',
-        release_id: 'INVENTED-release',
-        engine: 'embedded',
-        blocks: [],
-        facts: [],
-        caveat_keys: [],
         status: 'OK',
+        reason: null,
+        release_id: 'INVENTED-release',
         payload: {
           area_id: 'area-review',
           outline,
           point_feature_ids,
-          record: {},
+          units: {},
+          snap_report: null,
+          record: {
+            anchor_cell: null,
+            traffic: 'free_flow',
+            shape: 'polygon',
+          },
         },
       });
-      expect(envelope.kind).toBe('envelope');
-      if (envelope.kind !== 'envelope')
-        throw new Error('invalid test envelope');
-      expect(envelope.envelope.payload?.point_feature_ids).toBeNull();
+      expect(envelope.status).toBe('OK');
+      if (envelope.status !== 'OK') throw new Error('invalid test envelope');
+      expect(envelope.payload?.point_feature_ids).toBeNull();
     },
   );
 });

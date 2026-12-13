@@ -49,17 +49,15 @@ vi.mock('../../src/stage/layers/overlay', () => ({
 
 const OK = {
   tool: 'make_area',
-  call_id: 'INVENTED-review-call',
-  engine: 'embedded',
-  blocks: [],
-  facts: [],
-  caveat_keys: [],
   status: 'OK',
+  reason: null,
   release_id: 'rel-review',
   payload: {
     area_id: 'area-review',
     outline: { type: 'Circle', coordinates: [0.5, 0.5], radius_m: 250 },
     point_feature_ids: {},
+    units: {},
+    snap_report: null,
     record: { anchor_cell: null, traffic: 'free_flow', shape: 'radius' },
   },
 };
