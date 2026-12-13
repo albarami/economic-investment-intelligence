@@ -39,9 +39,7 @@ def test_portal_rows_activated_with_complete_columns() -> None:
     entries = {e.key: e for e in load_registry()}
     for key, count in expected.items():
         entry = entries[key]
-        assert entry.skip_reason == (
-            "partition_byte_bound_unconfirmed" if key == "accident" else ""
-        ), key
+        assert entry.skip_reason == "", key
         assert len(entry.columns) == count, key
         assert entry.row_count_min == entry.row_count_max
         assert not entry.commit_allowed
@@ -410,20 +408,10 @@ def test_activated_portal_fetches_with_declared_schema(tmp_path, key):
     assert side["public_splits"] == list(entry.public_splits)
 
 
-def test_accident_awaits_byte_bound_without_fetching(tmp_path):
-    fixture_cache = tmp_path / "data" / "public_cache"
-    fixture_cache.mkdir(parents=True)
-    from custodian.tests.support.fetch_build import run_build
-
+def test_accident_row_is_active():
     entry = next(e for e in load_registry() if e.key == "accident")
-
-    def transport(url):
-        pytest.fail("accident must await the lead's byte bound")
-
-    outcome = run_build((entry,), transport, fixture_cache, _clock, _sleep)
-    assert outcome.failure is None
-    assert any("partition_byte_bound_unconfirmed" in line for line in outcome.lines)
-    assert not (fixture_cache / "accident").exists()
+    assert entry.skip_reason == ""
+    assert entry.caveat_keys == ()
 
 
 @pytest.mark.parametrize(
