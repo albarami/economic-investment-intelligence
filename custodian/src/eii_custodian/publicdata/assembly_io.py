@@ -119,18 +119,33 @@ class RecordEncodeError(UnicodeError):
         self.end = end
 
 
-def _encode_at(text: str, before: int) -> bytes:
-    """Encode one buffer; an error names its position in the whole record."""
+def _encode_at(text: str, before: int) -> bytes | tuple[int, int]:
+    """Encode one buffer, or return the whole-record character positions of
+    its first unencodable character. Nothing is raised from this frame."""
     try:
         return text.encode("utf-8")
     except UnicodeEncodeError as error:
-        # Keep only the integer positions; raising outside the handler leaves
-        # no implicit __context__ that would hold the record buffer.
-        start, end = error.start + before, error.end + before
-    raise RecordEncodeError(start, end)
+        return error.start + before, error.end + before
 
 
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
+    """Write one record; an unencodable character refuses with its positions.
+
+    FRAMEMEM R5: the writer's frames have unwound and this frame has released
+    the record, its name and its folder before ``RecordEncodeError`` is raised
+    outside every handler, so neither its context nor its traceback keeps
+    record text.
+    """
+    outcome = _write_record(cache, name, value)
+    if isinstance(outcome, dict):
+        return outcome
+    del cache, name, value
+    raise RecordEncodeError(*outcome)
+
+
+def _write_record(
+    cache: Path, name: str, value: object
+) -> dict[str, str] | tuple[int, int]:
     path = local(cache, name)
     digest = sha256()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -169,12 +184,16 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
                 characters += len(chunk)
                 if characters >= 16384:
                     body = _encode_at("".join(pending), written)
+                    if isinstance(body, tuple):
+                        return body
                     stream.write(body)
                     digest.update(body)
                     pending.clear()
                     written += characters
                     characters = 0
             body = _encode_at("".join(pending), written)
+            if isinstance(body, tuple):
+                return body
             stream.write(body)
             digest.update(body)
             stream.write(b"\n")

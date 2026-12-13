@@ -494,6 +494,27 @@ def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
     assert not (tmp_path / "record.json").exists()
 
 
+def assert_no_record_locals(error, marker):
+    """FRAMEMEM R5: no product frame of the propagated traceback keeps a text,
+    byte or marker-bearing local; the test's own frames are skipped."""
+    tests = (
+        "/custodian/tests/test_grid_rows_memory.py",
+        "/custodian/tests/test_method_pin_writer.py",
+    )
+    trace = error.__traceback__
+    seen = 0
+    while trace is not None:
+        frame = trace.tb_frame
+        if not frame.f_code.co_filename.endswith(tests):
+            seen += 1
+            for name, local_value in frame.f_locals.items():
+                where = (frame.f_code.co_name, name)
+                assert not isinstance(local_value, (str, bytes, bytearray)), where
+                assert marker not in repr(local_value), where
+        trace = trace.tb_next
+    assert seen >= 1
+
+
 @pytest.mark.parametrize(
     "items",
     [
@@ -527,6 +548,7 @@ def test_writer_encode_error_position_is_whole_body(tmp_path, items):
     # No chained exception may carry the record buffer either.
     assert error.__context__ is None
     assert error.__cause__ is None
+    assert_no_record_locals(error, "SYN")
     for shown in (str(error), repr(error)):
         assert "SYN" not in shown and "xx" not in shown and "yy" not in shown
     assert isinstance(error, UnicodeError) and not isinstance(error, UnicodeEncodeError)

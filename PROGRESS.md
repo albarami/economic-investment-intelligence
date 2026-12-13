@@ -64208,3 +64208,9 @@ Final fix5 handoff validation: check_docs exit 0 (1391 text files, 109 Markdown 
 
 - Builder: the lead (Anthropic, Claude Opus 5.5); base `d2f5ecf9bdf4c496231b5b936154a17d050bfdc9`. Correction to **S3-T11 PK-ASMIO fix1**: its F2 row's "no record text" held for `args`, `str` and `repr` only; the original error, holding the buffer, stayed in `__context__`.
 - `test_writer_encode_error_position_is_whole_body` (6 invented shapes) now also asserts `__context__ is None` and `__cause__ is None`; red first, 6 failed (exit 1); fixed (positions kept in the handler, the error raised after it), 6 passed (exit 0). Plant (the raise moved back inside the handler): 6 failed (exit 1); restored by `cmp`.
+
+### S3-T11 PK-ASMIO fix3 — S3L2-PKASMIO.rv3 F2-residual (2026-12-13)
+
+- Builder: the lead (Anthropic, Claude Opus 5.5); base `d59039ae3ccf7ca70b13c62b53438eecd61c4e60`. Correction to **S3-T11 PK-ASMIO fix2**: the context and cause were clean, but the traceback's encoder and writer frames still held the buffer and the record.
+- Tests: `assert_no_record_locals` walks the propagated traceback and refuses any text, byte or marker-bearing local in a product frame. It is added to every shape of `test_writer_encode_error_position_is_whole_body` (6) and to the new `test_unencodable_artifact_refuses_with_no_record_in_the_traceback` (invented marker, exact closed word, no context or cause, no half pair). Red first: 7 failed (exit 1); fixed: 7 passed (exit 0).
+- Plants (each exit 1, both files restored by `cmp`): the old raise put back in the encoder, 6 failed; the writer's release of its locals removed, 6 failed; the pin refusal put back inside its handler, 1 failed; the pin release of its inputs removed, 1 failed.

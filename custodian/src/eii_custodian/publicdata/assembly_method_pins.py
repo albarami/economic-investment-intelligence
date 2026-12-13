@@ -71,6 +71,11 @@ def write_pin_pair(
         outputs = write_record(cache, PIN_ARTIFACT_NAME, artifact)
         outputs.update(write_record(cache, PIN_CONFIG_NAME, generation_config))
     except (OSError, AssemblyError, ValueError, TypeError):
-        _drop_half_pair(cache)
-        raise AssemblyError("pin_output_pair_unwritten") from None
-    return outputs
+        pass
+    else:
+        return outputs
+    # FRAMEMEM R5: refuse outside the handler, after releasing the inputs, so
+    # neither a chained error nor this frame keeps record content.
+    _drop_half_pair(cache)
+    del cache, generation_config, pin_rows, artifact
+    raise AssemblyError("pin_output_pair_unwritten")

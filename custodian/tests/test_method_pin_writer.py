@@ -469,6 +469,31 @@ def test_phase_refuses_failed_second_write_and_leaves_no_half_pair(
     assert PIN_ARTIFACT not in build.files
 
 
+def test_unencodable_artifact_refuses_with_no_record_in_the_traceback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """FRAMEMEM R5: the translated refusal keeps its type and closed word, and
+    neither it nor its traceback keeps the record (S3L2-PKASMIO.rv3)."""
+    from custodian.tests.test_grid_rows_memory import assert_no_record_locals
+
+    from eii_custodian.publicdata import assembly_method_pins
+
+    build, *_ = _staged_phase_build(tmp_path)
+    monkeypatch.setattr(
+        assembly_method_pins,
+        "produce_pin_artifact",
+        lambda *_args: {"pins": {"SYN-MARK": "SYN-MARK\ud800"}},
+    )
+    with pytest.raises(AssemblyError, match=r"^pin_output_pair_unwritten$") as caught:
+        assembly_method_pins.write_pin_pair(
+            build.cache, build.pin_generation_config, build.pin_rows
+        )
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert_no_record_locals(caught.value, "SYN-MARK")
+    _no_credited_output(build)
+
+
 # S2-P63 round 2 (review RV1 F1, RV2): only the configuration output is a
 # symlink to a file outside the cache. The refused second write must leave no
 # half pair under any refusal: the new artifact is removed, the symlink itself
