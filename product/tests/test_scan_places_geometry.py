@@ -38,7 +38,8 @@ def test_no_base_cell_uses_outline_only():
         dict(latitude=NO_CELL[0], longitude=NO_CELL[1], mode="distance", cutoff=250),
         context.area,
     )
-    assert area.payload["cells"] is None
+    assert area.payload["units"] == {}
+    assert area.payload["snap_report"] is None
     assert area.payload["record"]["anchor_cell"] is None
     row = records(store, "places")[0]
     replace_rows(
