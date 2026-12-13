@@ -62705,26 +62705,26 @@ Execution evidence for the closure, all on tree `cf104f27`:
 | E48c (box S2-T10#3: "no item is deferred out of this task") | Read of the carry lines of TASKS.md, **S2-T10**, and the carry decisions named in Basis | No item leaves the task without a named decision. Decision 0098's exact box and constituent carries keep their full text, tests, seats and blocking start checks; OI-499's carry to S3-T11 under decision 0178 has its condition met (**OI-499**, `CARRY CONDITION MET`, both readers F1 and F2 CONFIRMED); the entry stays open with its NEEDED line, as decision 0178 says |
 | E48d (box S2-T10#4: "no item of the slice is left open") | Read of every S2 entry of `OPEN_ITEMS.md` at the base for an open state not covered by a closing line or a carry decision | None. OI-498, the last item the redraft found open and uncarried, is closed by its fix `04175a1d` (pull request 361) with its planted cases, the condition of its NEEDED line. OI-499 is open only as decision 0178's carried item. Zero is read from the items themselves, not from the census's lane count. The sixteen operating entries OI-444 to OI-459 are outside the slice's inventory and stay open; see **Items outside the slice's inventory** below |
 
-**Items outside the slice's inventory: OI-444 to OI-459.** REV-41 makes S2-T10 close each proposed open item of the slice's reviews, and each such item names the requirement it concerns; TST-168 adds every random failure seen in the slice. The sixteen entries OI-444 to OI-459 are none of these. They were added by the records commit of train S2-66 (PROGRESS.md, **Train S2-66**, its Records row: "sixteen items on the lead's operating tools in the git-ignored run folder … none is product code and none is a gate defect"); none names a requirement of the pack or a slice S2 task; and the scope of the S2-T10 closure ledger, `docs/gate/S2-T10-RECON-2026-12-04.md`, ends at OI-439. E48a and E48d therefore do not count them, and this entry neither closes nor waives any of them: each stays OPEN with its own NEEDED line.
+**Items outside the slice's inventory: OI-444 to OI-459.** The goal of S2-T10 is "every proposed open item that the reviews of slice S2 entered"; REV-41 has each such item name the requirement it concerns, and TST-168 adds every random failure seen in the slice. Each of the sixteen was checked against that goal by its own OBSERVED line on main, in the table below. The sixteen entries OI-444 to OI-459 are none of these. They were added by the records commit of train S2-66 (PROGRESS.md, **Train S2-66**, its Records row: "sixteen items on the lead's operating tools in the git-ignored run folder … none is product code and none is a gate defect"); none names a requirement of the pack or a slice S2 task; and the scope of the S2-T10 closure ledger, `docs/gate/S2-T10-RECON-2026-12-04.md`, ends at OI-439. E48a and E48d therefore do not count them, and this entry neither closes nor waives any of them: each stays OPEN with its own NEEDED line.
 
-| Item | Source | Requirement named | Disposition in E48 |
+| Item | Entered by | Entered by a review of slice S2 (S2-T10 goal) | Disposition in E48 |
 |---|---|---|---|
-| OI-444 | the lead's own inspection of its unit and log checks | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-445 | the lead's pair-seal tooling | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-446 | the lead's freshness check | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-447 | the lead's waiter | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-448 | the lead's cap refusal path | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-449 | the lead's family-hold check | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-450 | an operating fault of the lead's suite runs (temporary-folder inodes); not a test's random failure | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-451 | the lead's rules stamp check | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-452 | notes of a reader of a lead tool (DRIFTIDLE.b1), not of a slice task | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-453 | notes of a reader of a lead tool (RW2DIFF.cf2b), not of a slice task | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-454 | the lead's seal-preparation check | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-455 | an operating slip of a lead helper | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-456 | a possible boundary touch under project rule 13 by a lead helper | none of the pack or slice S2 | Not counted; stays OPEN; handled outside this gate by its own lead ruling, as its NEEDED line requires, and not dismissed |
-| OI-457 | an operating slip in the lead's review order | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-458 | the lead's state step text | none of the pack or slice S2 | Not counted; stays OPEN |
-| OI-459 | an operating fault of a lead helper | none of the pack or slice S2 | Not counted; stays OPEN |
+| OI-444 | the lead's source inspection of its own unit and log checks, ruling L-3781 item 6 | No | Not counted; stays OPEN |
+| OI-445 | the lead, sealing the reader pair of the lead-tool fix LTFIX.b1 | No | Not counted; stays OPEN |
+| OI-446 | the lead, a false hold of its freshness check on the LTFIX.b1 readers | No | Not counted; stays OPEN |
+| OI-447 | the lead, two waiters of the lead-tool job RW2DIFF on one seat opening | No | Not counted; stays OPEN |
+| OI-448 | the lead, a cap refusal of the RW2DIFF and ROLEJOIN launchers | No | Not counted; stays OPEN |
+| OI-449 | the lead, own-family holds of its freshness check | No | Not counted; stays OPEN |
+| OI-450 | the lead, a full temporary folder during its own check runs (an operating fault, not a random test failure under TST-168) | No | Not counted; stays OPEN |
+| OI-451 | the lead, stale rules-stamp refusals of its bind check | No | Not counted; stays OPEN |
+| OI-452 | reader notes of DRIFTIDLE.b1.rv1k, a review of a lead tool, not of a slice S2 task (ruling L-3787 item 2) | No | Not counted; stays OPEN |
+| OI-453 | reader notes of RW2DIFF.cf2b, a review of the lead's worker launchers, not of a slice S2 task (ruling L-3787 item 1) | No | Not counted; stays OPEN |
+| OI-454 | the lead, false positives of its seal-preparation check (ruling L-3788 item 4) | No | Not counted; stays OPEN |
+| OI-455 | the lead, a helper's clone under the disk floor | No | Not counted; stays OPEN |
+| OI-456 | the lead, a possible touch of the private subfolder by a helper's search (project rule 13) | No | Not counted; stays OPEN; handled outside this gate by its own lead ruling, as its NEEDED line requires, and not dismissed |
+| OI-457 | the lead, a reader sealed before its own full check (ruling L-3769 item 3) | No | Not counted; stays OPEN |
+| OI-458 | the lead, a state-step text that changed a reader packet | No | Not counted; stays OPEN |
+| OI-459 | the lead, a helper hung on one tool call (ruling L-3789 item 3) | No | Not counted; stays OPEN |
 
 **OI-498's closure.** Pull request 361 merged at `04175a1d`, on head `27c60968` with tree `cf104f27`. Its own change marks OI-498 CLOSED in `OPEN_ITEMS.md`. The condition of the NEEDED line is met: the fix merged with its planted cases. Those are the four planted faults of the source selection, recorded in part 4 above: `scripts/tests/test_ci_package_sources.py` failed for each and passed once each was restored. All 20 hosted checks passed on the full head `27c609683c98d7663e82b69e5065a5c36e1061bf`: the check runs of that commit, read by the lead with `gh api repos/{owner}/{repo}/commits/27c609683c98d7663e82b69e5065a5c36e1061bf/check-runs`, are 20, each with that `head_sha` and conclusion `success`, in three workflow runs (part 4). The lead's merge-result evidence, recorded in part 4, is on the same tree `cf104f27`: six script test modules failed in a clone that lacked the folders `data/tools` and `data/engine_extensions`; 23 of their 24 failing cases name one of those folders in their own error, and the remaining one is attributed to them by the order of events only. With both folders added and verified, all seven reruns returned 0 and every originally failed case ran and passed. No whole run of the final head is claimed; the earlier whole run of the previous fix's merge result is a baseline only.
 
