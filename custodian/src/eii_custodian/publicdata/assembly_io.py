@@ -104,18 +104,27 @@ class HeldRecord:
 _PARTIAL_CREATE_ATTEMPTS = 8
 
 
+class RecordEncodeError(UnicodeError):
+    """FRAMEMEM R5: a record character cannot be written as UTF-8.
+
+    It carries whole-record character positions and fixed wording only, never
+    record text, so a refusal report cannot repeat record content.
+    """
+
+    def __init__(self, start: int, end: int) -> None:
+        super().__init__(
+            f"record character not encodable as UTF-8 at characters {start} to {end}"
+        )
+        self.start = start
+        self.end = end
+
+
 def _encode_at(text: str, before: int) -> bytes:
-    """FRAMEMEM R5: report an encode error at its whole-record position."""
+    """Encode one buffer; an error names its position in the whole record."""
     try:
         return text.encode("utf-8")
     except UnicodeEncodeError as error:
-        raise UnicodeEncodeError(
-            error.encoding,
-            error.object,
-            error.start + before,
-            error.end + before,
-            error.reason,
-        ) from None
+        raise RecordEncodeError(error.start + before, error.end + before) from None
 
 
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:

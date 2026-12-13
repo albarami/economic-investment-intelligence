@@ -95,15 +95,18 @@ def test_writer_file_mode_matches_base(tmp_path, mask):
     ).stat().st_mode & 0o777
 
 
-def test_writer_existing_mode_matches_base(tmp_path):
+@pytest.mark.parametrize("prior", [0o640, 0o604])
+@pytest.mark.parametrize("mask", [0o022, 0o077])
+def test_writer_existing_mode_matches_base(tmp_path, prior, mask):
+    """The original case (0o640 under 0o022) and the rv5b F1 matrix."""
     base = tmp_path / "base.json"
     candidate = tmp_path / "candidate.json"
     base.write_bytes(b"prior")
     candidate.write_bytes(b"prior")
-    base.chmod(0o640)
-    candidate.chmod(0o640)
+    base.chmod(prior)
+    candidate.chmod(prior)
     base_io = _base_io(tmp_path)
-    previous = os.umask(0o022)
+    previous = os.umask(mask)
     try:
         base_io.write_record(tmp_path, "base.json", {"tables": {"SYN": []}})
         write_record(tmp_path, "candidate.json", {"tables": {"SYN": []}})
@@ -111,8 +114,8 @@ def test_writer_existing_mode_matches_base(tmp_path):
         os.umask(previous)
     base_mode = (tmp_path / "base.json").stat().st_mode & 0o777
     candidate_mode = (tmp_path / "candidate.json").stat().st_mode & 0o777
-    assert base_mode == 0o640
-    assert candidate_mode == 0o640, f"{oct(candidate_mode)} against {oct(0o640)}"
+    assert base_mode == prior, f"{oct(base_mode)} against {oct(prior)}"
+    assert candidate_mode == prior, f"{oct(candidate_mode)} against {oct(prior)}"
     assert candidate_mode == base_mode
 
 
@@ -472,29 +475,6 @@ def test_writer_closes_descriptor_when_fdopen_fails(tmp_path, monkeypatch):
                 real_close(descriptor)
 
 
-@pytest.mark.parametrize("prior", [0o640, 0o604])
-@pytest.mark.parametrize("mask", [0o022, 0o077])
-def test_writer_prior_mode_matrix(tmp_path, prior, mask):
-    base = tmp_path / "base.json"
-    candidate = tmp_path / "candidate.json"
-    base.write_bytes(b"prior")
-    candidate.write_bytes(b"prior")
-    base.chmod(prior)
-    candidate.chmod(prior)
-    base_io = _base_io(tmp_path)
-    previous = os.umask(mask)
-    try:
-        base_io.write_record(tmp_path, "base.json", {"tables": {"SYN": []}})
-        write_record(tmp_path, "candidate.json", {"tables": {"SYN": []}})
-    finally:
-        os.umask(previous)
-    base_mode = (tmp_path / "base.json").stat().st_mode & 0o777
-    candidate_mode = (tmp_path / "candidate.json").stat().st_mode & 0o777
-    assert base_mode == prior, f"{oct(base_mode)} against {oct(prior)}"
-    assert candidate_mode == prior, f"{oct(candidate_mode)} against {oct(prior)}"
-    assert candidate_mode == base_mode
-
-
 def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
     import eii_custodian.publicdata.assembly_io as module
 
@@ -514,19 +494,38 @@ def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
     assert not (tmp_path / "record.json").exists()
 
 
-@pytest.mark.parametrize("prefix", [0, 5, 16384, 40000])
-def test_writer_encode_error_position_is_whole_body(tmp_path, prefix):
-    """FRAMEMEM R5: an unpaired surrogate reports its position in the whole
-    record, as one whole-body encode does, not its position in one chunk."""
-    value = {"tables": {"SYN": ["x" * prefix, "SYN\ud800"]}}
+@pytest.mark.parametrize(
+    "items",
+    [
+        ["SYN\ud800"],
+        ["x" * 5, "SYN\ud800"],
+        ["x" * 16384, "SYN\ud800"],
+        ["x" * 40000, "SYN\ud800"],
+        ["x" * 16384, "\ud800SYN"],
+        ["x" * 16390, "\ud800" + "y" * 20000],
+    ],
+)
+def test_writer_encode_error_position_is_whole_body(tmp_path, items):
+    """FRAMEMEM R5: an unpaired surrogate is reported at its position in the
+    whole record, with fixed wording and no record text in the error."""
+    from eii_custodian.publicdata.assembly_io import RecordEncodeError
+
+    value = {"tables": {"SYN": items}}
     with pytest.raises(UnicodeEncodeError) as whole:
         (record_encoder().encode(value) + "\n").encode("utf-8")
-    with pytest.raises(UnicodeEncodeError) as chunked:
+    with pytest.raises(RecordEncodeError) as chunked:
         write_record(tmp_path, "record.json", value)
-    assert (chunked.value.start, chunked.value.end, chunked.value.reason) == (
-        whole.value.start,
-        whole.value.end,
-        whole.value.reason,
+    error = chunked.value
+    assert (error.start, error.end) == (whole.value.start, whole.value.end)
+    text = (
+        "record character not encodable as UTF-8 at characters "
+        f"{whole.value.start} to {whole.value.end}"
     )
+    assert error.args == (text,)
+    assert str(error) == text
+    assert not hasattr(error, "object")
+    for shown in (str(error), repr(error)):
+        assert "SYN" not in shown and "xx" not in shown and "yy" not in shown
+    assert isinstance(error, UnicodeError) and not isinstance(error, UnicodeEncodeError)
     assert not (tmp_path / "record.json").exists()
     assert [path.name for path in tmp_path.iterdir()] == []

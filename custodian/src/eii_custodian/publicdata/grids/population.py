@@ -64,8 +64,7 @@ def read_population(
     checked = local_file(cache, path)
     if spec.units != "people_per_cell" or not spec.doi_confirmed or not spec.doi:
         raise GridError("worldpop_qat_agesex: units or DOI unconfirmed")
-    if spec.sex_code not in {"f", "m"} or not spec.age_code.isdecimal():
-        raise GridError("worldpop_qat_agesex: total or undeclared category")
+    _check_categories(spec)
     if set(spec.public_splits) != {"sex"}:
         raise GridError("worldpop_qat_agesex: public_splits mismatch")
     name = source_name or checked.name
@@ -148,6 +147,12 @@ class _RowSequence(Sequence[dict[str, Any]]):
 _SEX_LABELS = {"f": "female", "m": "male"}
 
 
+def _check_categories(spec: PopulationSpec) -> None:
+    """One category rule for the reader and the row class (FRAMEMEM R3)."""
+    if spec.sex_code not in _SEX_LABELS or not spec.age_code.isdecimal():
+        raise GridError("worldpop_qat_agesex: total or undeclared category")
+
+
 class PopulationRows(_RowSequence):
     """Read-only columns; each access returns a fresh, ordinary base-shaped row."""
 
@@ -162,8 +167,7 @@ class PopulationRows(_RowSequence):
     ) -> None:
         # FRAMEMEM R3: the backstop behind read_population's category guard
         # refuses when the rows are made, as the base did when the file was read.
-        if spec.sex_code not in _SEX_LABELS:
-            raise GridError("worldpop_qat_agesex: total or undeclared category")
+        _check_categories(spec)
         for column in (indices, coefficients, signs):
             column.flags.writeable = False
         self._indices = indices
