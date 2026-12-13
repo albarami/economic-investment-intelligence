@@ -3,6 +3,10 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 
+// Twice the observed whole run inside test:checks (about 270 s), so a stalled
+// proof ends with a named reason long before the web-checks lane does.
+const LIMIT_MS = 600_000;
+
 test('S3-T10 built opening and audit browser proofs', () => {
   const run = spawnSync(
     process.execPath,
@@ -29,7 +33,14 @@ test('S3-T10 built opening and audit browser proofs', () => {
         EII_DECISION_PROVIDER: 'none',
         UV_OFFLINE: '1',
       },
+      timeout: LIMIT_MS,
     },
   );
+  if (run.error?.code === 'ETIMEDOUT')
+    assert.fail(
+      `opening_proof_timeout: no result within ${LIMIT_MS} ms\n` +
+        (run.stdout ?? '') +
+        (run.stderr ?? ''),
+    );
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });

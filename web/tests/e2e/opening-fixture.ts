@@ -9,6 +9,10 @@ import { startServerGroup, stopServerGroup } from './opening-server.mjs';
 
 const WEB = process.cwd();
 const ROOT = path.resolve(WEB, '..');
+// The release server's start takes tens of seconds (OI-499); the worker
+// fixture's own limit covers the build, that start and the probe below.
+const SERVER_READY_MS = 120_000;
+const FIXTURE_TIMEOUT_MS = 180_000;
 type Fixture = { origin: string; work: string };
 export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
   mounted: [
@@ -81,7 +85,7 @@ export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
       const origin = `http://127.0.0.1:${port}`;
       const probe = await request.newContext();
       try {
-        const deadline = Date.now() + 30_000;
+        const deadline = Date.now() + SERVER_READY_MS;
         for (;;) {
           if (proc.exitCode !== null)
             throw new Error('fixture failed: ' + output);
@@ -101,7 +105,7 @@ export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
         rmSync(work, { recursive: true, force: true });
       }
     },
-    { scope: 'worker' },
+    { scope: 'worker', timeout: FIXTURE_TIMEOUT_MS },
   ],
 });
 export { expect };
