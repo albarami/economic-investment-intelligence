@@ -283,6 +283,9 @@
     "comparison.history.before": "Earlier view",
     "comparison.history.after": "Later view",
     "comparison.history.showBefore": "Show earlier view",
-    "comparison.history.showAfter": "Show later view"
+    "comparison.history.showAfter": "Show later view",
+    "unit.usd_million": "Million US dollars",
+    "unit.announced_jobs": "Announced jobs",
+    "unit.decimal_degree": "Degrees"
   }
 }

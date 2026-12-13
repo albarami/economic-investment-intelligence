@@ -15,6 +15,24 @@ import { routeRegistry } from '../fixtures/public-route-registry';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { polygonRows } from '../../src/stage/layers/overlay';
 import { validSourceGeometry } from '../../src/stage/layers/source-geometry';
+import orientationCases from '../fixtures/source-orientation.json';
+
+for (const fixture of orientationCases)
+  it(`matches the backend for ${fixture.name} without changing coordinates`, () => {
+    const geometry = structuredClone(fixture.geometry);
+    expect(validSourceGeometry(geometry)).toBe(fixture.accepted);
+    const body = geometryScene(geometry);
+    const verdict = acceptPayload(body.payload, routeRegistry(body));
+    expect(verdict.ok).toBe(fixture.accepted);
+    if (fixture.accepted) {
+      expect(
+        polygonRows(body.payload.layers[0]!.features)[0]!.geometry,
+      ).toEqual(fixture.geometry);
+    } else {
+      expect(verdict).toMatchObject({ code: 'source_geometry_invalid' });
+    }
+    expect(geometry).toEqual(fixture.geometry);
+  });
 for (const geometry of sourceGeometries)
   it(`accepts the closed ${geometry.type} coordinates unchanged`, () => {
     expect(validSourceGeometry(geometry)).toBe(true);

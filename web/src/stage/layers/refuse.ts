@@ -12,12 +12,14 @@ import {
   digitInPlain,
   fcCompanyProblem,
   fcSectionProblem,
+  fdiReferenceProblem,
   geometryDeckType,
   plainHoldsDigit,
+  publishedFdiPoint,
   sameSegmentList,
   segmentsBlank,
 } from './checks';
-import { fdiFilterAllowed, FDI_FILTERS } from './fdi';
+import { fdiFilterAllowed, FDI_FILTERS, FDI_WORD_FIELDS } from './fdi';
 import { legendLineSamples } from './legend';
 import { expandNightCells, guardHexResolution } from './night';
 import type {
@@ -145,6 +147,14 @@ export function featureProblem(
     }
   }
   if (digitInPlain(feature.name_segments)) return 'numeral_in_plain_segment';
+  if (
+    Object.keys(feature.field_segments ?? {}).some(
+      (key) => !(FDI_WORD_FIELDS as readonly string[]).includes(key),
+    )
+  )
+    return 'measure_on_named_feature';
+  if (Object.values(feature.field_segments ?? {}).some(digitInPlain))
+    return 'numeral_in_plain_segment';
   if (!entry.layerTypes.includes(geometryDeckType(feature.geometry_kind))) {
     return 'wrong_layer_type';
   }
@@ -485,9 +495,21 @@ export function acceptPayload(
   }
   if (payload.filter_options) {
     for (const choices of Object.values(payload.filter_options)) {
-      if (choices.some((choice) => plainHoldsDigit(choice))) {
+      if (
+        choices.some((choice) =>
+          typeof choice === 'string'
+            ? plainHoldsDigit(choice)
+            : digitInPlain(choice.label),
+        )
+      ) {
         return refuse('numeral_in_plain_segment');
       }
+      if (registry)
+        for (const choice of choices) {
+          if (typeof choice === 'string') continue;
+          const problem = fdiReferenceProblem(choice.label, registry);
+          if (problem) return refuse(problem);
+        }
     }
   }
   const splitCode = splitProblem(payload);
@@ -587,8 +609,9 @@ export function acceptPayload(
           ? layer.features
               .filter(
                 (feature) =>
-                  feature.place_key &&
-                  payload.gazetteer_points.includes(feature.place_key),
+                  (feature.place_key &&
+                    payload.gazetteer_points.includes(feature.place_key)) ||
+                  publishedFdiPoint(feature, registry),
               )
               .map((feature) => feature.feature_id)
           : layer.features.map((feature) => feature.feature_id),

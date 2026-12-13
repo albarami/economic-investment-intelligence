@@ -21,6 +21,8 @@ const NUMERIC_UNITS = new Set([
   'qar_per_kg',
   'qar_per_m2',
   'usd_million',
+  'announced_jobs',
+  'decimal_degree',
   'kwh',
   'riders',
   'ratio',

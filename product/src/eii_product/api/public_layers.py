@@ -96,6 +96,56 @@ METRICS = {
     "zone_electricity_growth": "electricity_growth_class",
 }
 
+# Document 03 section 7.3, including the additional page fields loaded by S2-T12.
+FDI_FIELDS = (
+    "project_key",
+    "company",
+    "source_country",
+    "source_country_iso3",
+    "sector",
+    "sub_sector",
+    "business_function",
+    "project_type",
+    "capex_unit",
+    "location_text",
+    "municipality_code",
+    "place_key",
+    "project_id",
+    "project_year",
+    "project_month",
+    "capex_currency",
+    "tags",
+    "tech_level_id",
+    "city_id",
+    "world_region_id",
+    "src_country_id",
+    "fdi_sector_id",
+    "src_world_region_id",
+    "src_state_id",
+    "function_id",
+    "src_city_id",
+    "sector_id",
+    "state_id",
+    "country_id",
+    "parent_company_id",
+    "project_type_id",
+    "src_state_name",
+    "freezone_name",
+    "city_name",
+    "state_name",
+    "src_world_region_name",
+    "country_name",
+    "description",
+    "parent_company_name",
+    "naics_sub_sector_name",
+    "src_city_name",
+    "state_abbr",
+    "world_region_name",
+    "parent_company_website",
+    "fdi_sector_name",
+    "province",
+)
+
 
 def segments(value: str, record: str) -> list[dict[str, str]]:
     # Published strings with digits are references, never silently stripped names.
@@ -219,14 +269,17 @@ class LayerRead:
         )
         self.facts[fact.fact_id] = fact
         for src in sources:
-            self.sources[src["source_id"]] = {
-                "sourceId": src["source_id"],
-                "attribution": segments(src["title"], src["source_id"]),
-                "publisher": segments(src["publisher"], src["source_id"]),
-                "datasetOrPage": src["title"],
-                "licenceOrTerms": src["licence"],
-                "retrievalDate": str(src["retrieved_on"]),
-            }
+            self.sources.setdefault(
+                src["source_id"],
+                {
+                    "sourceId": src["source_id"],
+                    "attribution": segments(src["title"], src["source_id"]),
+                    "publisher": segments(src["publisher"], src["source_id"]),
+                    "datasetOrPage": src["title"],
+                    "licenceOrTerms": src["licence"],
+                    "retrievalDate": str(src["retrieved_on"]),
+                },
+            )
         return fact
 
     def feature(
@@ -499,19 +552,27 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         else {}
     )
     features = []
+    gazetteer_points: list[str] = []
+    filter_options: dict[str, list[dict[str, Any]]] = {
+        name: [] for name in ("sector", "source_country", "period", "stated_location")
+    }
     for table, row in rows:
-        identifier = str(
-            next(
-                row[k]
-                for k in (
-                    "place_id",
-                    "fsq_place_id",
-                    "feature_key",
-                    "place_key",
-                    "project_key",
-                    "district_key",
+        identifier = (
+            row["project_key"]
+            if key == "fdi_projects"
+            else str(
+                next(
+                    row[k]
+                    for k in (
+                        "place_id",
+                        "fsq_place_id",
+                        "feature_key",
+                        "place_key",
+                        "project_key",
+                        "district_key",
+                    )
+                    if k in row
                 )
-                if k in row
             )
         )
         period = row.get("period") or "published"
@@ -548,9 +609,10 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         if fact is None:
             continue
         feature = ctx.feature(
-            key + ":" + identifier,
+            identifier if key == "fdi_projects" else key + ":" + identifier,
             fact,
             METRICS[key],
+            source_id=row["source_id"],
             name_segments=segments(
                 str(
                     row.get("name")
@@ -561,6 +623,25 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 identifier,
             ),
         )
+        if key == "fdi_projects":
+            fdi_fields(ctx, row, feature, gazetteer_points, filter_options)
+            features.append(feature)
+            continue
+        if table == "pub_place_fsq":
+            release = row["source_release"]
+            # Validate the copied reference with the same strict date contract.
+            Fact.model_validate(
+                {**fact.model_dump(), "unit": "calendar_date", "value": release}
+            )
+            source_entry = ctx.sources[row["source_id"]]
+            previous = source_entry.get("sourceRelease")
+            if previous is not None and previous["value"] != release:
+                raise ValueError("source_release_conflict")
+            source_entry["sourceRelease"] = {
+                "referenceKind": "calendar_date",
+                "value": release,
+                "recordId": row["source_id"] + "-release",
+            }
         if key == "property_prices":
             district = districts.get(row["district_key"])
             if district is None:
@@ -585,7 +666,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 geometry_kind="point",
                 subject="place",
                 position=[
-                    float(row["lng"] if key == "fdi_projects" else row["lon"]),
+                    float(row["lon"]),
                     float(row["lat"]),
                 ],
             )
@@ -597,20 +678,11 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             feature["address"] = {
                 k: row[k + "_number"] for k in ("zone", "street", "building")
             }
-        if key == "fdi_projects":
-            feature.update(
-                subject="fdi_project",
-                year=row["announced"][:4],
-                caveat_keys=["fdi_estimates"],
-                announced={
-                    "referenceKind": announced_kind(row["announced"]),
-                    "value": row["announced"],
-                    "recordId": identifier,
-                },
-            )
         features.append(feature)
     body = ctx.response(features)
     if key == "fdi_projects" and ctx.sources:
+        body["payload"]["gazetteer_points"] = gazetteer_points
+        body["payload"]["filter_options"] = filter_options
         src = next(iter(ctx.sources.values()))
         body["payload"]["credits"] = {
             "publisher": src["publisher"],
@@ -619,3 +691,100 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             "dashboard_url": chain(ctx.store, "fdi_projects")[0].url,
         }
     return body
+
+
+def fdi_fields(
+    ctx: LayerRead,
+    row: dict[str, Any],
+    feature: dict[str, Any],
+    gazetteer_points: list[str],
+    filter_options: dict[str, list[dict[str, Any]]],
+) -> None:
+    """Copy the closed published columns. Never infer a field or a location."""
+    identifier = row["project_key"]
+    year = row["announced"][:4] if row["announced"] else str(row["project_year"] or "")
+    feature.update(
+        subject="fdi_project",
+        geometry_kind="point",
+        year=year,
+        place_key=row["place_key"],
+        caveat_keys=["fdi_estimates"],
+    )
+
+    def fact(field: str, value: Any, unit: str, metric: str = "fdi_field") -> Fact:
+        built = ctx.fact(
+            "fdi_projects",
+            metric,
+            value,
+            unit,
+            year or "undated",
+            "feature:" + identifier,
+            {"field": field},
+            caveats=("fdi_estimates",) if metric in {"fdi_capex", "fdi_jobs"} else (),
+            source_id=row["source_id"],
+        )
+        if built is None:
+            raise ValueError("fdi_field_unbound")
+        return built
+
+    def text_field(field: str, value: str) -> list[dict[str, str]]:
+        parts = segments(value, identifier)
+        if parts[0]["kind"] == "reference":
+            parts[0]["recordId"] = fact(field, value, "published_text").fact_id
+        return parts
+
+    feature["field_segments"] = {
+        field: text_field(field, str(row[field]))
+        for field in FDI_FIELDS
+        if row[field] is not None
+    }
+    feature["words"] = {
+        field: parts[0]["text"]
+        for field, parts in feature["field_segments"].items()
+        if parts[0]["kind"] == "plain"
+    }
+    if row["announced"] is not None:
+        kind = announced_kind(row["announced"])
+        announced = fact("announced", row["announced"], kind)
+        feature["announced"] = dict(
+            referenceKind=kind, value=row["announced"], recordId=announced.fact_id
+        )
+    for field, slot, metric, unit in (
+        ("capex_value", "capex_fact_id", "fdi_capex", "usd_million"),
+        ("jobs", "jobs_fact_id", "fdi_jobs", "announced_jobs"),
+        ("lng", "lon_fact_id", "fdi_location", "decimal_degree"),
+        ("lat", "lat_fact_id", "fdi_location", "decimal_degree"),
+    ):
+        if row[field] is not None:
+            if field == "capex_value" and (
+                row["capex_unit"],
+                row["capex_currency"],
+            ) != ("Mn USD", "USD"):
+                raise ValueError("fdi_capex_unit_invalid")
+            feature[slot] = fact(field, row[field], unit, metric).fact_id
+    supported = (
+        read(ctx.store, "layer_fdi_gazetteer", place_key=row["place_key"])
+        if row["place_key"]
+        else []
+    )
+    if supported:
+        point = supported[0]
+        if point["place_key"] not in gazetteer_points:
+            gazetteer_points.append(point["place_key"])
+        feature["position"] = [float(point["lon"]), float(point["lat"])]
+    if row["lng"] is not None and row["lat"] is not None:
+        feature["position"] = [float(row["lng"]), float(row["lat"])]
+    feature["filter"] = {}
+    for key, field, value in (
+        ("sector", "sector", row["sector"]),
+        ("source_country", "source_country", row["source_country"]),
+        ("period", "project_year", year or None),
+        ("stated_location", "location_text", row["location_text"]),
+    ):
+        if value is None:
+            continue
+        value = str(value)
+        feature["filter"][key] = value
+        if not any(option["key"] == value for option in filter_options[key]):
+            label = text_field("filter_" + field, value)
+            filter_options[key].append(dict(key=value, label=label))

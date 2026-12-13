@@ -283,7 +283,10 @@
     "comparison.history.before": "العرض الأقدم",
     "comparison.history.after": "العرض الأحدث",
     "comparison.history.showBefore": "عرض العرض الأقدم",
-    "comparison.history.showAfter": "عرض العرض الأحدث"
+    "comparison.history.showAfter": "عرض العرض الأحدث",
+    "unit.usd_million": "مليون دولار أمريكي",
+    "unit.announced_jobs": "وظائف معلنة",
+    "unit.decimal_degree": "درجات"
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -569,6 +572,9 @@
     "comparison.history.before": "pending-native-review",
     "comparison.history.after": "pending-native-review",
     "comparison.history.showBefore": "pending-native-review",
-    "comparison.history.showAfter": "pending-native-review"
+    "comparison.history.showAfter": "pending-native-review",
+    "unit.usd_million": "pending-native-review",
+    "unit.announced_jobs": "pending-native-review",
+    "unit.decimal_degree": "pending-native-review"
   }
 }

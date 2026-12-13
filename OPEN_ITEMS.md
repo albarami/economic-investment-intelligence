@@ -8780,3 +8780,11 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 
 - The brief's L1–L3 correction is built and checked; another-maker review and commit remain with the lead (AGENTS.md, rules 35 and 40). No independent verdict is claimed here.
 - The supplied lead whole-test failure records `test_manifest_catalogue` and `test_pin_rulings` stack drift. The fix-pass brief assigns both to the lead at the train join; neither guard nor its expectations was changed or rerun here. This fix does not establish a green whole-test run. Evidence: `.overnight/IN/LEAD-WHOLE-FAILURE-L3.txt`, the S3-T14 levels fix-pass-3 PROGRESS.md entry and `.overnight/RETURN.md`.
+
+### OI-265 — A source year for undated FDI announcements
+
+- ID: OI-265
+- Status: OPEN; CONSULT from S3-T12 fix5, within S3-T22's producer/renderer contract.
+- Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
+- Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
+- Minimal decision requested: authorize an explicit unknown-year catalogue treatment for a published announcement whose source supplies no year, or require a source-published year as a release precondition. Until that decision, this nullable case remains undisplayable; all dated cases and unplaced dated projects retain the tested full-field transport.

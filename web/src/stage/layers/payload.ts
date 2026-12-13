@@ -37,7 +37,7 @@ export interface AttributionSource {
   publisher: TextSegment[];
   datasetOrPage: string;
   licenceOrTerms: string;
-  /** Invented fixture release. The real date waits for S2-T06. */
+  /** The source release used by the release build, at its published precision. */
   sourceRelease?: {
     referenceKind: 'calendar_date' | 'calendar_month' | 'calendar_year';
     value: string;
@@ -64,6 +64,13 @@ export interface FdiFilterValue {
   stated_location?: string;
 }
 
+export type FdiFilterOption =
+  | string
+  | {
+      key: string;
+      label: readonly TextSegment[];
+    };
+
 export interface LayerFeature {
   feature_id: string;
   metric_key: string;
@@ -81,6 +88,10 @@ export interface LayerFeature {
   place_key?: string | null;
   force_invented_mark?: boolean;
   words?: Record<string, string>;
+  /** Closed published FDI fields; digit-bearing text arrives as typed references. */
+  field_segments?: Partial<
+    Record<import('./fdi').FdiWordField, readonly TextSegment[]>
+  >;
   fact_id?: string;
   year?: string;
   caveat_keys?: string[];
@@ -242,10 +253,10 @@ export interface LayerPayload {
   count_facts?: readonly { fact_id: string; year: string }[];
   count_without_fact?: boolean;
   filter_options?: {
-    sector: readonly string[];
-    source_country: readonly string[];
-    period: readonly string[];
-    stated_location: readonly string[];
+    sector: readonly FdiFilterOption[];
+    source_country: readonly FdiFilterOption[];
+    period: readonly FdiFilterOption[];
+    stated_location: readonly FdiFilterOption[];
   };
   split_chip?: SplitChipInput;
   night?: NightLegendInput;
