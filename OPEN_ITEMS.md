@@ -8788,3 +8788,13 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - Source: document 03 section **7.3 Columns** permits both `fdi_projects.announced` and `project_year` to be null; FE-116 requires a year on every FDI chip. The invented `undated` route case in `product/tests/public_layer_render_fixture.py` and mounted test in `web/tests/component/layers.fix5.test.tsx` demonstrate the mismatch; no real release was read to determine whether it contains such a row.
 - Current behavior: the producer preserves the absence and all other available fields; the browser keeps `fdi_year_missing`. No year is copied from a retrieval date, padded or invented, and no year is inferred from the retrieval date, the current date, another project or a default. This is contract evidence only; no real release or fetched source was read in fix5.
 - Minimal decision requested: authorize an explicit unknown-year catalogue treatment for a published announcement whose source supplies no year, or require a source-published year as a release precondition. Until that decision, this nullable case remains undisplayable; all dated cases and unplaced dated projects retain the tested full-field transport.
+
+## PO-S3-T26-A1-01 — S3-T26 box A1: the guard-local reds on the train head
+
+- ID: PO-S3-T26-A1-01
+- TYPE: OPEN (acceptance evidence; rule 37)
+- RAISED BY: lead 1, 2026-12-13, after the different-maker read S3L2-T25CMP.rv2 (criterion 2, finding F2) of the chain re-cut `10285acde2f0b579e14a308002159444f0231c5b`.
+- CONCERNS: S3-T26 acceptance box 1 (A1). On the old S3 branch, records package R5 ("S3 records package R5 (slice S3)", at `9fce2d0c6857eb1ebd3e9aae63b1d1172529efc5`) ticked it on package R's parent replays, which the S3-T26 closure section ("S3-T26 closure — boxes A1 and A5 (S3-T26-close), 2026-11-21") classifies as setup reds; that tick is not acceptance evidence. On this chain the box is unticked.
+- EVIDENCE: the closure section's head-revert table gave an assertion red for every guard of A2 to A6 on its base `9c27f7d6` except three: A2 closed_projection [polygon], A4 boundary [session] and the A5 metric-key binding. Those three now have guard-local assertion reds on the chain head (PROGRESS.md, "S3-T26 A1 — the three missing guard-local reds on the chain re-cut (2026-12-13)").
+- NEEDED: the remaining head reverts of the closure table re-run on the train head that carries S3-T26 (they were run on `9c27f7d6`, not on this head), each an assertion red at its guarded step and restored green; then a different maker's confirmation; then A1 may be ticked.
+- NEEDED BY: the S3 slice gate.

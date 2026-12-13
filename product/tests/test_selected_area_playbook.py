@@ -237,6 +237,28 @@ def test_selected_shape_boundary_refuses_atomically(capture, boundary):
     assert ledger.rows() == before
 
 
+def test_selected_shape_session_cookie_refuses_with_the_owner_seat(capture):
+    """The session layer alone: another session's cookie under the owner's seat.
+
+    The absent-seat layer refuses a cookieless request first, so the session case
+    above cannot show the cookie-keyed lookup on its own (S3-T26 A1). Here a second
+    admitted session presents its own cookie while the trusted seat is the shape
+    owner's, so only the cookie-keyed lookup stands between it and the shape.
+    """
+    client, ledger, _store, _, _bundles = capture
+    selected = request_for(client, "polygon")
+    owner_seat = client.cookies["eii_session"]
+    other = Client(client.app)
+    request_for(other, "polygon")
+    assert other.cookies["eii_session"] != owner_seat
+    before = ledger.rows()
+    from eii_product.api.area_context import trusted_seat
+
+    client.app.dependency_overrides[trusted_seat] = lambda: owner_seat
+    refused(other.post("/api/playbooks/site_check", json={**BASE, **selected}))
+    assert ledger.rows() == before
+
+
 def test_selected_routing_is_not_optional(capture):
     client, ledger, _, _, _ = capture
     selected = request_for(client, "walk")
