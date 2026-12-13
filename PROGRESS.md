@@ -63611,3 +63611,59 @@ An earlier main-workspace web-check invocation became superseded by the exact-
 head checkout verification and was interrupted with exit 130 after the complete
 exact-head run returned its real failures; no pass or count is claimed for
 that interrupted invocation. The full node and unit logs remain in the output.
+
+
+### S3 re-cut unlocated Public point and final source handoff
+
+Strict source review found an additional integration case: S3-T12 permits an
+FDI feature without a published position. The new snapshot adapter must omit
+that point, preserving its list entry, rather than indexing a missing position
+or inventing one. A pure source-function plant exited 1 with KeyError before
+correction (snapshot-unlocated-red.log); the same plant exits 0 after the
+adapter restricts membership to point features that actually carry a position
+(snapshot-unlocated-green.log). It verifies the closed layer calls, unchanged
+feature ID and latitude/longitude order and exclusion of an unlocated point
+and a source line. An equivalent full-module pytest test is added; its runtime
+remains subject to the same missing-sqlglot dependency. This focused pure check
+does not substitute for the pending actual API integration run.
+
+Focused catalogue/core verification of the joined validators, typed facts,
+manifest and both source-geometry oracle families uses the explicit seed
+2026111915: 334 passed, exit 0 (catalogue-and-core-focused.log). Source ancestry
+checks (t16-preservation.json) prove A's four own fix commits are in the
+foundation and all four named P accounting-fix commits are on its approved
+line. The re-cut proxy.py, limit.py and test_photoreal_native.py blobs are
+identical to d142628e; its existing security plants are intact.
+
+At 184d8f0c7c6ec0a5cc5bb152d889337ae39a59c0, the exact-copy scripts run exits 1:
+999 tests, 45 failures, 15 errors (final-scripts.log). This disposable checkout
+has no copied ignored data/tools or engine-extension cache; its shared Python
+environment also does not supply a self-contained sandbox interpreter there.
+The gitleaks and sandbox guards therefore fail rather than fall back. Missing
+sqlglot/installation archives, absent built audience surfaces, and the same
+16 pin faults remain additional failures. The earlier main-workspace run
+(1008 tests, 24 failures) and this exact-source checkout run describe different
+prepared environments; neither is a pass, and no security failure is repaired
+by a skip or a reduced assertion. No forbidden data cache was copied to make
+the check environment appear equipped.
+
+The copied npm executable links were initially dereferenced by the disposable
+copy, causing module-resolution setup failures (lint exit 7, typecheck exit 1).
+Forty original internal relative links are restored, each remaining inside the
+copied dependency tree (dependency-copy-repair.json). No package version or
+upstream byte changes. The resulting f802409aa86ba80f4a2c9b123ee8759b02f8c0f9
+web lint exits 0 and typecheck exits 2 with the three known missing-basemap
+package/type diagnostics. The final node/unit results and all diagnosed setup
+runs are in the append-only output check ledger. Earlier logs are retained;
+none is relabelled a final pass. Final-code checks follow this commit, whose
+full identity is supplied by the return and patch manifest.
+
+Additional skill engagement: arabic-rtl with its Web reference, applied to
+retained parent direction and isolated reference-credit paths. Existing Arabic
+strings/review markers are preserved; no native approval is claimed.
+
+Completion boundary: all thirteen P2 scopes are replayed; source-dependent
+P3.2 pin repairs, complete equipped suite execution, exact T16/other task-own
+forced-difference confirmations and independent train confirmation remain
+with the lead. The last clean replay scope is scope-11-T15; later join repairs
+are separately identified. No push, merge, mutation campaign or S3 gate pass.

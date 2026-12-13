@@ -50,8 +50,13 @@ def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint
         body = read_layer(store, key)
         features = body["payload"]["layers"][0]["features"]
         result[key] = tuple(
-            (feature["feature_id"], Decimal(str(feature["position"][1])), Decimal(str(feature["position"][0])))
-            for feature in features if feature["geometry_kind"] == "point"
+            (
+                feature["feature_id"],
+                Decimal(str(feature["position"][1])),
+                Decimal(str(feature["position"][0])),
+            )
+            for feature in features
+            if feature["geometry_kind"] == "point" and "position" in feature
         )
     return result
 

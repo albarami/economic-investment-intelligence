@@ -62,3 +62,39 @@ if __name__ == "__main__":
             print(json.dumps(membership_exchange(client)))
         finally:
             fixture.close()
+
+
+def test_snapshot_does_not_invent_a_position_for_an_unlocated_feature(monkeypatch):
+    from decimal import Decimal
+
+    from eii_product.api import public_layers
+
+    calls = []
+
+    def read_layer(store, key):
+        calls.append(key)
+        return {
+            "payload": {
+                "layers": [
+                    {
+                        "features": [
+                            {
+                                "geometry_kind": "point",
+                                "feature_id": "SYN-located",
+                                "position": [0.5, 0.25],
+                            },
+                            {"geometry_kind": "point", "feature_id": "SYN-unlocated"},
+                            {"geometry_kind": "line", "feature_id": "SYN-line"},
+                        ]
+                    }
+                ]
+            }
+        }
+
+    monkeypatch.setattr(public_layers, "read_layer", read_layer)
+    snapshot = public_layers.public_point_snapshot(object())
+    assert tuple(calls) == public_layers.PUBLIC_POINT_LAYER_KEYS
+    assert all(
+        points == (("SYN-located", Decimal("0.25"), Decimal("0.5")),)
+        for points in snapshot.values()
+    )
