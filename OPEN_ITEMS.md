@@ -8774,3 +8774,9 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - Authority: `.overnight/BRIEF.md`, fix round 5, and `.overnight/IN/CONF3-RETURN.md`, finding D. The two S cases reproduce stale mounted geometry when registry or payload turns null at base `0fe64298bc854ad8650dea6b31294eac055976ee`; both pass after the exact proposed Stage fix. PROGRESS.md records commands, exits, counts and evidence. Existing F4 and never-drawn missing-input cases remain unchanged.
 - Independent maker confirmation and the lead's whole-project verification remain required. Existing P6 timing and fix2 integration notes retain their status. CONF3's carried non-blocking N-1/N-2 observations remain outside this brief; no disposition follows from these checks. No new product choice or assumption was needed.
 - Append-only update to fix3/fix4 delivery records: Git history now contains rounds 3 and 4 at `69bf84db07247a98c0e6e08f5901ad095841af0f` and `0fe64298bc854ad8650dea6b31294eac055976ee`, respectively. CONF3 found round 4's C fix proven and rejected the joined head for round 3's newly introduced D regression; this fix remains subject to confirmation rather than treating a green run as approval.
+
+
+### S3-T14 — Levels fix pass 3 handoff
+
+- The brief's L1–L3 correction is built and checked; another-maker review and commit remain with the lead (AGENTS.md, rules 35 and 40). No independent verdict is claimed here.
+- The supplied lead whole-test failure records `test_manifest_catalogue` and `test_pin_rulings` stack drift. The fix-pass brief assigns both to the lead at the train join; neither guard nor its expectations was changed or rerun here. This fix does not establish a green whole-test run. Evidence: `.overnight/IN/LEAD-WHOLE-FAILURE-L3.txt`, the S3-T14 levels fix-pass-3 PROGRESS.md entry and `.overnight/RETURN.md`.
