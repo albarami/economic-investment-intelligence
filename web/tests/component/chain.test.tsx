@@ -12,8 +12,7 @@ import { FactChip } from '../../src/facts/FactChip';
 import { text as catalogueText } from '../../src/i18n';
 import type { MissingLink } from '../../src/facts/types';
 import {
-  CLASS_SHAPE,
-  ProvenanceMark,
+  EvidenceMark,
   STATUS_SHAPE,
   markIdentified,
   shapesCollide,
@@ -361,14 +360,12 @@ describe('source chain', () => {
     expect(parts).toEqual([
       'label',
       'chip',
-      'class',
       'status',
       'why',
       'fact',
       'table',
       'method',
       'source',
-      'inputs',
       'coverage',
       'caveat',
       'reliability',
@@ -406,13 +403,9 @@ describe('source chain', () => {
     expect(DIGIT.test(view.container.textContent ?? '')).toBe(false);
   });
 
-  it('uses a distinct shape and word for each class', () => {
-    expect(shapesCollide(CLASS_SHAPE)).toBe(false);
+  it('keeps distinct evidence-status shapes', () => {
     expect(shapesCollide(STATUS_SHAPE)).toBe(false);
-    expect(shapesCollide({ ...CLASS_SHAPE, simulated: 'square' })).toBe(true);
-    const shapes = new Set(Object.values(CLASS_SHAPE));
-    const status = new Set(Object.values(STATUS_SHAPE));
-    for (const shape of shapes) expect(status.has(shape)).toBe(false);
+    expect(shapesCollide({ ...STATUS_SHAPE, inferred: 'disc' })).toBe(true);
   });
 });
 
@@ -633,14 +626,12 @@ describe('F10 chip and chain plants', () => {
     expect(digitsOutsideChips(view.container)).toEqual(['4']);
   });
 
-  it('gives every class a word and a shape', () => {
-    const classes = ['public', 'synthetic', 'simulated', 'suppressed'] as const;
-    for (const provenance of classes) {
-      const view = render(
-        <ProvenanceMark provenance={provenance} language="en" />,
-      );
-      const mark = view.container.querySelector('[data-mark="class"]');
-      expect(mark?.getAttribute('data-shape')).toBe(CLASS_SHAPE[provenance]);
+  it('gives every evidence status a word and a shape', () => {
+    const statuses = ['observed', 'inferred', 'still_to_test'] as const;
+    for (const status of statuses) {
+      const view = render(<EvidenceMark status={status} language="en" />);
+      const mark = view.container.querySelector('[data-mark="status"]');
+      expect(mark?.getAttribute('data-shape')).toBe(STATUS_SHAPE[status]);
       expect(mark?.querySelector('.mark-word')?.textContent).not.toBe('');
       expect(mark?.querySelector('.mark-glyph')).toBeTruthy();
       view.unmount();
@@ -814,8 +805,8 @@ describe('N6 missing links, colour and range bounds', () => {
   it('rejects a colour-only mark and keeps a shaped word', () => {
     const view = render(
       <div>
-        <ProvenanceMark provenance="public" language="en" />
-        <span data-mark="class" style={{ color: 'red' }} />
+        <EvidenceMark status="observed" language="en" />
+        <span data-mark="status" style={{ color: 'red' }} />
       </div>,
     );
     const marks = [...view.container.querySelectorAll('[data-mark]')];

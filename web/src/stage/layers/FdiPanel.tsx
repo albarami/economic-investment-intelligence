@@ -6,7 +6,6 @@ import { useState } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import { ProvenanceMark } from '../../facts/ProvenanceMark';
 import { text, type Language } from '../../i18n';
 import { FDI_FILTERS, FDI_WORD_FIELDS, type FdiFilter } from './fdi';
 import type { FdiFilterValue, InvestmentCredits } from './payload';
@@ -117,7 +116,6 @@ export function FdiBlock({
       <div data-part="fdi-legend">
         {countFacts.map((row) => (
           <span key={row.fact_id} data-count-fact={row.fact_id}>
-            <ProvenanceMark provenance="public" language={language} />
             <FactChip
               variant="compact"
               factId={row.fact_id}
@@ -317,7 +315,6 @@ function FactSlot({
   }
   return (
     <span data-field={field}>
-      <ProvenanceMark provenance="public" language={language} />
       <FactChip
         variant="value"
         size="standard"

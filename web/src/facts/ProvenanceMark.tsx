@@ -1,17 +1,10 @@
 /**
- * Drawer-only class word and shape. Colour is not the identity.
- * Evidence-status shapes are a separate set.
+ * Evidence-status words and shapes, and the withheld-state lock.
+ * Backend origin classes never render.
  */
-import type { EvidenceStatus, Provenance } from './types';
+import type { EvidenceStatus } from './types';
 import type { Language } from '../i18n';
 import { text } from '../i18n';
-
-export const CLASS_SHAPE = {
-  public: 'square',
-  synthetic: 'triangle',
-  simulated: 'hexagon',
-  suppressed: 'lock',
-} as const;
 
 export const STATUS_SHAPE = {
   observed: 'disc',
@@ -19,7 +12,6 @@ export const STATUS_SHAPE = {
   still_to_test: 'diamond',
 } as const;
 
-export type ClassShape = (typeof CLASS_SHAPE)[Provenance];
 export type StatusShape = (typeof STATUS_SHAPE)[EvidenceStatus];
 
 export function markIdentified(shape: string | null, word: string): boolean {
@@ -37,27 +29,6 @@ function Glyph({ shape }: { shape: string }) {
     className: 'mark-glyph',
     'aria-hidden': true as const,
   };
-  if (shape === 'square') {
-    return (
-      <svg {...common}>
-        <rect x="4" y="4" width="16" height="16" />
-      </svg>
-    );
-  }
-  if (shape === 'triangle') {
-    return (
-      <svg {...common}>
-        <path d="M12 3 L22 21 L2 21 Z" />
-      </svg>
-    );
-  }
-  if (shape === 'hexagon') {
-    return (
-      <svg {...common}>
-        <path d="M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z" />
-      </svg>
-    );
-  }
   if (shape === 'lock') {
     return (
       <svg {...common}>
@@ -86,19 +57,11 @@ function Glyph({ shape }: { shape: string }) {
   );
 }
 
-export function ProvenanceMark({
-  provenance,
-  language,
-}: {
-  provenance: Provenance;
-  language: Language;
-}) {
-  const shape = CLASS_SHAPE[provenance];
-  const word = text(language, `drawer.class.${provenance}`);
+export function WithheldMark({ language }: { language: Language }) {
   return (
-    <span className="mark" data-mark="class" data-shape={shape}>
-      <Glyph shape={shape} />
-      <span className="mark-word">{word}</span>
+    <span className="mark" data-mark="withheld" data-shape="lock">
+      <Glyph shape="lock" />
+      <span className="mark-word">{text(language, 'chip.refused')}</span>
     </span>
   );
 }

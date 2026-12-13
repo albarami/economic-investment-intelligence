@@ -297,7 +297,7 @@ Light angles follow the MapLibre style specification's light position (retrieved
 
 ### 9.1 The four classes
 
-The backend classes are Public, Synthetic, Simulated and Suppressed. Decision 0035 withdraws their audience word-and-texture legend. Suppression remains a visible withheld state with a hatch, lock and reason; method limitations remain visible.
+The backend classes are Public, Synthetic, Simulated and Suppressed. Decision 0035 withdraws their audience word-and-texture legend. The map foundation (S3-T18) removes the square, triangle and hexagon class glyphs from the drawer, FDI panel and layer chrome. Evidence-status discs, rings and diamonds remain; a withheld drawer retains the lock and the existing refusal wording, coverage, caveats and reliability. Suppression remains a visible withheld state with a hatch, lock and reason; method limitations remain visible.
 
 | Mark | Wall | Laptop and tablet |
 |---|---|---|

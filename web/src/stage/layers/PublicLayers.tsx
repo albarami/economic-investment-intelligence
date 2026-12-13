@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import { EvidenceMark, ProvenanceMark } from '../../facts/ProvenanceMark';
+import { EvidenceMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
 import { unimplementedReason } from './checks';
 import { FcFirmsChrome } from './FcFirmsTowerPanel';
@@ -70,18 +70,6 @@ export function PublicLayers({
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
       <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
-      <ul data-part="line-samples">
-        {draw.lineSamples.map((sample) => (
-          <li
-            key={sample.classKey}
-            className="layer-sample"
-            data-pattern={sample.pattern}
-            data-colour={sample.colour}
-          >
-            <ProvenanceMark provenance={sample.classKey} language={language} />
-          </li>
-        ))}
-      </ul>
       {draw.listingsNote ? (
         <p data-note="listings">
           {text(language, 'layers.listings.incomplete')}
@@ -331,7 +319,6 @@ export function PublicLayers({
       ))}
       {payload.split_chip && draw.splitCategories ? (
         <section data-part="split-chip">
-          <ProvenanceMark provenance="public" language={language} />
           <span data-split-source={payload.split_chip.source_id}>
             <SegmentText
               segments={

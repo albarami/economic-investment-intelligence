@@ -91,28 +91,6 @@ body {
   font: var(--eii-type-caption);
 }
 
-.layer-sample {
-  border-block-end: var(--eii-edge) solid var(--eii-map-boundary);
-}
-
-.layer-sample[data-pattern='dotted'] {
-  border-block-end-style: dotted;
-}
-
-.layer-sample[data-pattern='dashed'] {
-  border-block-end-style: dashed;
-}
-
-.layer-sample[data-pattern='hatch-lock'] {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    var(--eii-map-boundary),
-    var(--eii-map-boundary) 1px,
-    transparent 1px,
-    transparent 6px
-  );
-}
-
 .brief {
   box-sizing: border-box;
   background: var(--eii-surface-1);
@@ -324,13 +302,6 @@ body {
 .chain-value {
   font: var(--eii-type-body);
   overflow-wrap: anywhere;
-}
-
-.drawer [data-part='inputs'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--eii-space-3);
 }
 
 .thread {
