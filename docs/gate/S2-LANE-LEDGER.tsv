@@ -1,4 +1,4 @@
-# s2-lane-ledger v1 additions=40 boxes=150
+# s2-lane-ledger v1 additions=41 boxes=150
 S2-T03#1	proven	E13
 S2-T04#1	background	D0113
 S2-T04#2	background	D0113
@@ -28,10 +28,10 @@ S2-T09#1	proven	E13
 S2-T09#2	proven	E11
 S2-T09#3	proven	E10
 S2-T09#4	proven	E10
-S2-T10#1	path	base
-S2-T10#2	path	base
-S2-T10#3	path	base
-S2-T10#4	path	base
+S2-T10#1	proven	E48
+S2-T10#2	proven	E48
+S2-T10#3	proven	E48
+S2-T10#4	proven	E48
 S2-T10#7	proven	E19
 S2-T11#1	proven	E11
 S2-T11#3	proven	E10
