@@ -588,15 +588,19 @@ class BoundaryControls(WorkspaceCase):
             fc_setting_reader=lambda: None,
             startup_policy=ServingPolicy("live", IDENTITY, verify),
         )
-        with self.assertRaisesRegex(StartupRefusal, "startup_parity_failed"):
-            app.create_app(self.root, **options)
-        mutant = controls_fixture.without_call(app.create_app, "startup_policy.require")
-
-        def assertion() -> None:
+        with patch("eii_product.api.app.MountedRelease"):
             with self.assertRaisesRegex(StartupRefusal, "startup_parity_failed"):
-                mutant(self.root, **options)
+                app.create_app(self.root, **options)
+            mutant = controls_fixture.without_call(
+                app.create_app, "startup_policy.require"
+            )
 
-        self.require_red(assertion)
+            def assertion() -> None:
+                with self.assertRaisesRegex(StartupRefusal, "startup_parity_failed"):
+                    served = mutant(self.root, **options)
+                    self.assertIsNotNone(served.state.release_mount)
+
+            self.require_red(assertion)
 
     def test_ac8_public_install_and_start_do_not_require_frozen_only_evidence(
         self,
