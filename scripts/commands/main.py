@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import commands.database as database
 import commands.placeholder as placeholder
 import commands.preflight_cmd as preflight_cmd
+import commands.question_lab as question_lab
 import commands.table as table
 import commands.up_cmd as up_cmd
 
@@ -45,6 +46,8 @@ def main(argv: Sequence[str], environ: Mapping[str, str], root: Path) -> int:
         import commands.down_cmd as down_cmd
 
         return down_cmd.run(environ, rest)
+    if word == "question-lab":
+        return question_lab.run(root, environ, rest)
     if word == "freeze":
         import commands.load_release as load_release
 

@@ -335,6 +335,15 @@ For C19 under MTH-55 and MTH-76, the sealed fixture of indicators 1 to 3 holds, 
 
 ### 3.11 Assistant evaluation harness
 
+The S3-T21 implementation in [the conversation lab](../evals/question_lab/README.md)
+uses deterministic code oracles and the existing loaded S3 fixture. `N` counts
+distinct question identities, each in both languages; planned cells never count
+as executed cells. Per-run packets are ignored, while manifests, budgets, the
+guard-to-plant map and the append-only ledger are tracked. Missing independent
+seal, approved CI baselines, prerequisite S3-T10 evidence, ratified native-device
+budgets or human reviews leave qualification incomplete. Invented trace and
+rendered-component tests cannot close those external gates (decision 0044).
+
 The assistant is specified in [09_AI_ASSISTANT.md](09_AI_ASSISTANT.md).
 
 | ID | Requirement |

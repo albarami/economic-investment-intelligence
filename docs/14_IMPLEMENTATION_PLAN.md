@@ -607,6 +607,16 @@ invented successful firms chain through the existing client in both languages;
 it is test evidence of the client path, not a mounted chain (OI-376). Task-owned
 checks and pending criteria are recorded in the S3-T10 evidence and PROGRESS.
 
+### S3-T21 conversation lab implementation boundary
+
+The [lab](../evals/question_lab/README.md) adds the closed command, a manifest of
+distinct invented bilingual scenarios, independent fixture expectations, code
+oracles, planted corruptions, prior-budget guards, actual API trace/results and
+coverage/gallery packet construction. Its browser companion reuses the opening
+fixture and audit across the complete named size matrix. Per-run captures are
+ignored; inputs, budgets, the guard map, curated index and ledger remain tracked.
+This record closes no gate: native measurements, the independent held-out seal,
+approved CI pixels, S3-T10's prerequisite evidence and human reviews remain waiting.
 
 ## 12. slice S4 — Synthetic world, months, presence and traffic
 
