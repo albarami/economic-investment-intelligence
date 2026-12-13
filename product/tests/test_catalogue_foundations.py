@@ -239,6 +239,7 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
         "context_friday",
         "context_saturday",
         "context_sunday",
+        "opening_electricity_unavailable",
     )
     headline = loaded.fragments[0].fields
     decision = loaded.fragments[1].fields

@@ -36,6 +36,8 @@ try {
         }
       });
       await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
+      await page.locator('[data-action="guided-story"]').click();
+      await page.locator('.layer-inspector > summary').click();
       const chip = page.locator('[data-fact-chip="compact"]').first();
       await chip.waitFor({ state: 'visible' });
       assert.equal(

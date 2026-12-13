@@ -376,7 +376,7 @@
         ],
         [
           "template_ar",
-          "NASA Black Marble. الضوء الليلي ليس مقياسا للنشاط التجاري."
+          "الضوء الليلي من NASA Black Marble ليس مقياسًا للنشاط التجاري."
         ]
       ],
       "key": "night_lights_not_activity",
@@ -553,6 +553,20 @@
       ],
       "key": "context_sunday",
       "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "The electricity figure for the opening screen is unavailable in this release."
+        ],
+        [
+          "template_ar",
+          "مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار."
+        ]
+      ],
+      "key": "opening_electricity_unavailable",
+      "kind": "headline"
     }
   ],
   "questions": [
@@ -587,5 +601,5 @@
       "slots": []
     }
   ],
-  "version": "b6c5440e32f97225dfcb3d7daa827d82531d7f9ba9b808273ceb7b2a01959dd5"
+  "version": "4205f4210647253ff3825731e20fa67eebe213cc8398bd6aeea2fed318aa5e16"
 }

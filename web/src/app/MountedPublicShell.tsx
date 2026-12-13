@@ -1,5 +1,27 @@
-import { useEffect, useState } from 'react';
-import { loadPublicLayer } from '../api/public-layer';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
+import {
+  loadBusyness,
+  listedPlaceKey,
+  mergeInputs,
+  runPublicStory,
+  type StoryEvidence,
+} from '../api/public-opening';
+import { createRegistry, type RegistryInput } from '../facts/registry';
+import type { ContextPayload } from '../cards/PublicContextCard';
+import { text, type Language } from '../i18n';
+import { PublicOpening } from '../journeys/PublicOpening';
+import { PublicStory } from '../journeys/PublicStory';
+import {
+  GUIDED_STEPS,
+  GuidedStory,
+  showGuidedStep,
+} from '../journeys/GuidedStory';
+import { TopBar, type Theme } from './TopBar';
+import { setMotionPaused, systemReducesMotion } from '../state/motion';
+import { SegmentText } from '../stage/layers/Segments';
+import { resetArea, selectedAreaRequest } from '../state/area-actions';
+import { useArea } from '../state/store';
 import { AnswerShell } from '../shell/AnswerShell';
 
 function requestParam(name: string): string | null {
@@ -7,6 +29,23 @@ function requestParam(name: string): string | null {
   if (typeof search !== 'string') return null;
   return new URLSearchParams(search).get(name);
 }
+export const PUBLIC_LAYERS = [
+  'zone_electricity_growth',
+  'public_places',
+  'night_lights',
+  'land_prices',
+  'parcels',
+  'rail_plan',
+  'health_centres',
+  'zoning',
+  'commercial_points',
+  'address_points',
+  'landmarks',
+  'fdi_projects',
+  'property_prices',
+  'fc_firms_per_tower',
+] as const;
+type LayerKey = PublicLayerKey | 'fc_firms_per_tower';
 
 export function MountedPublicShell({
   extractUrl,
@@ -16,28 +55,257 @@ export function MountedPublicShell({
   const [mounted, setMounted] = useState<Awaited<
     ReturnType<typeof loadPublicLayer>
   > | null>(null);
+  const [language, setLanguage] = useState<Language>(
+    requestParam('lang') === 'ar' ? 'ar' : 'en',
+  );
+  const [theme, setTheme] = useState<Theme>(
+    requestParam('theme') === 'light' ? 'light' : 'dark',
+  );
+  const [paused, setPaused] = useState(systemReducesMotion);
+  const [scene, setScene] = useState<'opening' | 'area'>('opening');
+  /** The Guided story's step; null on the question entry's own path. */
+  const [guided, setGuided] = useState<number | null>(null);
+  const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
+  const [layerFailed, setLayerFailed] = useState(false);
+  const [story, setStory] = useState<
+    | (StoryEvidence & { selection: ReturnType<typeof selectedAreaRequest> })
+    | null
+  >(null);
+  const [busyness, setBusyness] = useState<{
+    input: RegistryInput;
+    cards: ContextPayload[];
+  } | null>(null);
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const generation = useRef(0);
+  const layerGeneration = useRef(0);
+  const app = useRef<HTMLDivElement>(null);
+  const themeFade = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const area = useArea();
   useEffect(() => {
-    let active = true;
-    loadPublicLayer('zone_electricity_growth')
+    setMotionPaused(paused);
+  }, [paused]);
+  useEffect(() => {
+    if (guided !== null && app.current)
+      showGuidedStep(app.current, GUIDED_STEPS[guided]!.key);
+  }, [guided]);
+  useEffect(
+    () => () => {
+      clearTimeout(themeFade.current);
+      delete document.documentElement.dataset.themeChange;
+    },
+    [],
+  );
+  useEffect(() => {
+    const token = ++layerGeneration.current;
+    void loadPublicLayer(layer)
       .then((result) => {
-        if (active) setMounted(result);
+        if (token !== layerGeneration.current) return;
+        setMounted(result);
+        setLayerFailed(false);
       })
       .catch(() => {
-        if (active) setMounted(null);
+        if (token !== layerGeneration.current) return;
+        setMounted(null);
+        setLayerFailed(true);
       });
     return () => {
-      active = false;
+      layerGeneration.current += 1;
     };
-  }, []);
-  const language = requestParam('lang') === 'ar' ? 'ar' : 'en';
-  const theme = requestParam('theme') === 'light' ? 'light' : 'dark';
+  }, [layer]);
+  const currentStory =
+    story &&
+    area.presented?.showLayers &&
+    story.selection === selectedAreaRequest()
+      ? story
+      : null;
+  const input = useMemo(
+    () =>
+      mergeInputs([
+        ...(mounted ? [mounted.input] : []),
+        ...(currentStory ? [currentStory.input] : []),
+        ...(busyness ? [busyness.input] : []),
+      ]),
+    [mounted, currentStory, busyness],
+  );
+  const registry = useMemo(() => createRegistry(input), [input]);
+  function reset() {
+    generation.current += 1;
+    resetArea();
+    setStory(null);
+    setBusyness(null);
+    setPending(false);
+    setFailed(false);
+    setScene('opening');
+    setGuided(null);
+    setLayer('zone_electricity_growth');
+  }
+  /** Sets only lang and theme; path, other parameters and fragment stay. */
+  function keepInUrl(nextLanguage: Language, nextTheme: Theme) {
+    const address = new URL(location.href);
+    address.searchParams.set('lang', nextLanguage);
+    address.searchParams.set('theme', nextTheme);
+    history.replaceState(history.state, '', address);
+  }
+  /** DES-17: the theme cross-fades in place, with no reload. */
+  function switchTheme(next: Theme) {
+    const root = document.documentElement;
+    clearTimeout(themeFade.current);
+    root.dataset.themeChange = '';
+    const fade = parseFloat(
+      getComputedStyle(root).getPropertyValue('--eii-dur-scene'),
+    );
+    themeFade.current = setTimeout(
+      () => delete root.dataset.themeChange,
+      Number.isFinite(fade) ? fade : 0,
+    );
+    setTheme(next);
+    keepInUrl(language, next);
+  }
+  async function run(activity: string) {
+    const selection = selectedAreaRequest();
+    if (!selection) return;
+    const token = ++generation.current;
+    setPending(true);
+    setFailed(false);
+    setStory(null);
+    try {
+      const answer = await runPublicStory(activity, language, selection);
+      if (token === generation.current && selection === selectedAreaRequest())
+        setStory({ ...answer, selection });
+    } catch {
+      if (token === generation.current) setFailed(true);
+    } finally {
+      if (token === generation.current) setPending(false);
+    }
+  }
   return (
-    <AnswerShell
-      language={language}
-      theme={theme}
-      extractUrl={extractUrl}
-      sourceLayers={mounted?.payload ?? null}
-      registry={mounted?.registry ?? null}
-    />
+    <div className="opening-app" data-opening-scene={scene} ref={app}>
+      <AnswerShell
+        language={language}
+        theme={theme}
+        extractUrl={extractUrl}
+        sourceLayers={mounted?.payload ?? null}
+        registry={registry}
+        quiet={scene === 'opening'}
+        renderBrief={(onOpen, clearDrawer) => (
+          <>
+            <TopBar
+              language={language}
+              theme={theme}
+              paused={paused}
+              onTheme={switchTheme}
+              onMotion={() => setPaused((value) => !value)}
+              onLanguage={() => {
+                const next = language === 'en' ? 'ar' : 'en';
+                setLanguage(next);
+                keepInUrl(next, theme);
+              }}
+              onReset={() => {
+                clearDrawer();
+                reset();
+              }}
+            />
+            {scene === 'opening' ? (
+              <PublicOpening
+                language={language}
+                onStart={() => setScene('area')}
+                onGuided={() => {
+                  setGuided(0);
+                  setScene('area');
+                }}
+              />
+            ) : (
+              <>
+                {guided !== null ? (
+                  <GuidedStory
+                    language={language}
+                    step={guided}
+                    onStep={setGuided}
+                  />
+                ) : null}
+                <PublicStory
+                  language={language}
+                  registry={registry}
+                  cards={[
+                    ...(currentStory?.cards ?? []),
+                    ...(busyness?.cards ?? []),
+                  ]}
+                  pending={pending}
+                  failed={failed}
+                  onRun={(activity) => {
+                    void run(activity);
+                  }}
+                  onOpen={onOpen}
+                  onReset={() => {
+                    clearDrawer();
+                    reset();
+                  }}
+                />
+                <label className="layer-chooser">
+                  {text(language, 'layers.select')}
+                  <select
+                    value={layer}
+                    onChange={(event) => {
+                      setMounted(null);
+                      setLayer(event.target.value as LayerKey);
+                      setLayerFailed(false);
+                    }}
+                  >
+                    {PUBLIC_LAYERS.map((key) => (
+                      <option key={key} value={key}>
+                        {text(language, `layers.name.${key}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {layerFailed ? (
+                  <p role="alert">{text(language, 'layers.unavailable')}</p>
+                ) : null}
+                {mounted?.payload.layers.flatMap((row) =>
+                  row.key === 'public_places'
+                    ? row.features
+                        .filter((feature) => listedPlaceKey(feature, registry))
+                        .map((feature) => (
+                          <button
+                            type="button"
+                            key={feature.feature_id}
+                            data-busyness-place={
+                              listedPlaceKey(feature, registry) ?? undefined
+                            }
+                            onClick={() => {
+                              const token = generation.current;
+                              void loadBusyness(
+                                listedPlaceKey(feature, registry)!,
+                              )
+                                .then((result) => {
+                                  if (token === generation.current)
+                                    setBusyness(result);
+                                })
+                                .catch(() => {
+                                  if (token === generation.current)
+                                    setFailed(true);
+                                });
+                            }}
+                          >
+                            {text(language, 'story.busyness')}
+                            <bdi className="busyness-place">
+                              <SegmentText
+                                language={language}
+                                segments={feature.name_segments ?? []}
+                              />
+                            </bdi>
+                          </button>
+                        ))
+                    : [],
+                )}
+              </>
+            )}
+          </>
+        )}
+      />
+    </div>
   );
 }

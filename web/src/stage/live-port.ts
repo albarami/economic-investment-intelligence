@@ -7,8 +7,15 @@
 import type { MapPort } from '../controls/draw-session';
 import type { MapHandle } from './map-boot';
 
-export function portFromHandle(handle: MapHandle): MapPort {
+export function portFromHandle(
+  handle: MapHandle,
+  resetControls: () => void = () => undefined,
+): MapPort {
   return {
+    recentre() {
+      resetControls();
+      handle.camera?.('recentre');
+    },
     project(vertex) {
       return handle.project(vertex);
     },

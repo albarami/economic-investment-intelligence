@@ -23,6 +23,7 @@ import {
   pointRadiusPx,
 } from './ramp';
 import { geometryDeckType } from './checks';
+import { motionPaused, ownAnimation } from '../../state/motion';
 import { acceptPayload, OUTLINE_LAYER_KEYS, type DrawnLayer } from './refuse';
 import { publishSelection } from './selection';
 import {
@@ -314,16 +315,22 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
   let previous = '';
   let night: boolean | null = null;
   let sun: ClockLight | null = null;
+  /** DES-51: Pause motion shortens the fade as the system preference does. */
   const nightLayer = (layer: Layer, visible: boolean) => {
-    const duration = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-      .matches
-      ? 0
-      : Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--eii-dur-scene',
-          ),
-        ) || 0;
+    const paused = motionPaused();
+    const duration =
+      paused ||
+      globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : Number.parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue(
+              '--eii-dur-scene',
+            ),
+          ) || 0;
     return layer.clone({
+      // deck.gl keeps a running fade when only its duration changes; the
+      // paused layer's own id drops it, so a pause mid-fade lands at once.
+      id: paused ? `${layer.id}:still` : layer.id,
       visible: true,
       opacity: visible ? 1 : 0,
       pickable: visible,
@@ -368,6 +375,30 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
       });
     }
   };
+  const shownLayers = () => {
+    const visible = night;
+    return [
+      ...(visible === null
+        ? layers
+        : layers.map((layer) =>
+            layer.id.startsWith('night_lights:')
+              ? nightLayer(layer, visible)
+              : layer,
+          )),
+      anchor,
+    ];
+  };
+  const refreshNight = () => {
+    if (night !== null) overlay.setProps({ layers: shownLayers() });
+  };
+  let releaseMotion: (() => void) | null = null;
+  const followMotion = () => {
+    releaseMotion ??= ownAnimation({
+      pause: refreshNight,
+      resume: refreshNight,
+    });
+  };
+  followMotion();
   const onAdd = overlay.onAdd.bind(overlay);
   const onRemove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
@@ -390,10 +421,13 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     },
     onAdd(target: LibreMap) {
       map = target;
+      followMotion();
       return onAdd(target);
     },
     onRemove(target: LibreMap) {
       map = null;
+      releaseMotion?.();
+      releaseMotion = null;
       onRemove(target);
     },
     setClock(timestamp: number) {

@@ -178,10 +178,13 @@ function readyBody(
   onOpen: Open,
 ): { state: string; label: string; body: ReactNode } {
   if (resolution.display === 'withheld') {
+    // The reason in words, never a value and never zero (decision 0042 item 7).
+    const reason = text(language, 'chip.withheld');
+    const action = text(language, 'chip.open');
     return {
       state: 'withheld',
-      label: text(language, 'chip.open'),
-      body: <span className="chip-withheld" />,
+      label: language === 'ar' ? `${reason}، ${action}` : `${reason} ${action}`,
+      body: <span className="chip-withheld chip-unit">{reason}</span>,
     };
   }
   const fact = resolution.binding.fact;

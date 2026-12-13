@@ -22,7 +22,8 @@ import {
 import { rampToken } from './ramp';
 import { layerEntry, type LayerEntry } from './registry';
 
-const PLAIN_DIGIT = /[0-9\u0660-\u0669\u06F0-\u06F9]/u;
+/** A decimal digit of any script, as in `scripts/check-answer.mjs`. */
+const PLAIN_DIGIT = /\p{Nd}/u;
 const CARD_FIELDS = new Set(['trade_name', 'activity']);
 const SYNTHETIC_MARK = 'SYN-';
 const REFERENCE_KINDS = [

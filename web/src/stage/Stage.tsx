@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
-import type { MapHandle, OverlayMount } from './map-boot';
+import type { MapHandle, OverlayMount, CameraState } from './map-boot';
 import { portFromHandle } from './live-port';
 import {
   publishViewRevision,
@@ -30,6 +30,7 @@ import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
+import { useArea } from '../state/store';
 
 const UNAVAILABLE: MapModes = {
   open: { available: true, reason: null },
@@ -60,6 +61,8 @@ export function Stage({
   comparison = null,
   dayBasis,
   canvas = null,
+  quiet = false,
+  compactControls = false,
 }: {
   comparison?: ComparisonInput | null;
   dayBasis?: string;
@@ -78,6 +81,8 @@ export function Stage({
     registry: FactRegistry | null,
   ) => OverlayMount;
   canvas?: ReactElement | null;
+  quiet?: boolean;
+  compactControls?: boolean;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
   const modes: MapModes = {
@@ -91,6 +96,9 @@ export function Stage({
   const needsMap = extractUrl !== null || mode !== 'open';
   const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
   const activeHandle = useRef<MapHandle | null>(null);
+  const savedView = useRef<CameraState | null>(null);
+  const selectedArea = useArea();
+  const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
   const drawnOn = useRef<MapHandle | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -109,15 +117,17 @@ export function Stage({
       });
     return () => controller.abort();
   }, []);
-  const controls = (
+  const controlContent = (
     <div className="map-controls" dir={direction(language)}>
-      <MapModeSwitch
-        language={language}
-        modes={modes}
-        selected={mode}
-        onChange={setRequested}
-      />
-      {needsMap ? (
+      {!quiet ? (
+        <MapModeSwitch
+          language={language}
+          modes={modes}
+          selected={mode}
+          onChange={setRequested}
+        />
+      ) : null}
+      {needsMap && !quiet ? (
         <ClockScrubber
           language={language}
           dayBasis={dayBasis}
@@ -137,7 +147,44 @@ export function Stage({
           onOpen={onOpenChain ?? (() => undefined)}
         />
       ) : null}
+      {compactControls ? (
+        <div
+          className="camera-controls"
+          role="group"
+          aria-label={text(language, 'map.pan')}
+        >
+          {(
+            [
+              'north',
+              'west',
+              'east',
+              'south',
+              'zoomIn',
+              'zoomOut',
+              'recentre',
+            ] as const
+          ).map((command) => (
+            <button
+              key={command}
+              type="button"
+              data-camera={command}
+              disabled={!needsMap || paused}
+              onClick={() => activeHandle.current?.camera?.(command)}
+            >
+              {text(language, `map.${command}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
+  );
+  const controls = compactControls ? (
+    <details className="map-control-panel" dir={direction(language)}>
+      <summary>{text(language, 'map.controls')}</summary>
+      {controlContent}
+    </details>
+  ) : (
+    controlContent
   );
   const host = useRef<HTMLDivElement>(null);
   const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
@@ -162,6 +209,17 @@ export function Stage({
         : 'rejected';
 
   useEffect(() => {
+    const outline = selectedArea.presented?.outline ?? null;
+    if (outline === null) {
+      focusedOutline.current = null;
+      return;
+    }
+    if (phase !== 'ready' || outline === focusedOutline.current) return;
+    activeHandle.current?.focusArea?.(outline);
+    focusedOutline.current = outline;
+  }, [selectedArea.presented?.outline, phase]);
+
+  useEffect(() => {
     if (!needsMap || paused) return;
     const node = host.current;
     if (!node) return;
@@ -184,7 +242,16 @@ export function Stage({
         }
         handle = next;
         activeHandle.current = next;
-        held.token = registerPort(portFromHandle(next));
+        if (savedView.current) next.restoreCamera?.(savedView.current);
+        held.token = registerPort(
+          portFromHandle(next, () => {
+            setRequested('open');
+            currentFraction.current = '0';
+            setFraction('0');
+            const resetClock = clockTimestamp(clockDay(dayBasis), 0);
+            if (resetClock !== null) next.setClock?.(resetClock);
+          }),
+        );
         const measure = (): void => {
           const width = node.clientWidth > 0 ? node.clientWidth : 320;
           const height = node.clientHeight > 0 ? node.clientHeight : 320;
@@ -208,6 +275,7 @@ export function Stage({
       });
     return () => {
       removed = true;
+      savedView.current = handle?.cameraState?.() ?? savedView.current;
       activeHandle.current = null;
       if (held.refresh) handle?.unbindView(held.refresh);
       releasePort(held.token);
@@ -229,16 +297,17 @@ export function Stage({
   useEffect(() => {
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
-    const drawn = !!layerPayload && !!registry;
+    const visiblePayload = quiet ? null : layerPayload;
+    const drawn = !!visiblePayload && !!registry;
     if (!drawn && drawnOn.current !== handle) return;
     let current = true;
     const style = extractStyle({ theme, language, extractUrl });
     void Promise.resolve()
       .then(() =>
-        layerPayload && registry
+        visiblePayload && registry
           ? overlayFactory
-            ? overlayFactory(layerPayload, registry)
-            : loadOverlay(layerPayload, style, registry)
+            ? overlayFactory(visiblePayload, registry)
+            : loadOverlay(visiblePayload, style, registry)
           : loadEmptyOverlay(style),
       )
       .then((overlay) => {
@@ -256,6 +325,7 @@ export function Stage({
     };
   }, [
     layerPayload,
+    quiet,
     registry,
     overlayFactory,
     phase,
@@ -349,7 +419,8 @@ export function Stage({
         />
         <LayerChrome
           language={language}
-          payload={layerPayload}
+          collapsible={compactControls}
+          payload={quiet ? null : layerPayload}
           registry={registry}
           onOpenChain={onOpenChain}
         />
@@ -369,7 +440,9 @@ export function Stage({
       inert={inert ? true : undefined}
     >
       <div ref={host} className="stage-host" />
-      <p className="stage-status">{text(language, phaseKey(phase))}</p>
+      {!compactControls || phase !== 'ready' ? (
+        <p className="stage-status">{text(language, phaseKey(phase))}</p>
+      ) : null}
       {controls}
       <MapCredits
         language={language}
@@ -378,7 +451,8 @@ export function Stage({
       />
       <LayerChrome
         language={language}
-        payload={layerPayload}
+        collapsible={compactControls}
+        payload={quiet ? null : layerPayload}
         registry={registry}
         onOpenChain={onOpenChain}
       />
@@ -388,12 +462,14 @@ export function Stage({
 }
 
 function LayerChrome({
+  collapsible,
   language,
   payload,
   registry,
   onOpenChain,
 }: {
   language: Language;
+  collapsible?: boolean;
   payload: LayerPayload | null;
   registry: FactRegistry | null;
   onOpenChain?: (factId: string) => void;
@@ -408,13 +484,21 @@ function LayerChrome({
       </LayerPlate>
     );
   }
-  return (
+  const content = (
     <PublicLayers
       payload={payload}
       language={language}
       registry={registry}
       onOpenChain={onOpenChain ?? (() => undefined)}
     />
+  );
+  return collapsible ? (
+    <details className="layer-inspector" dir={direction(language)}>
+      <summary>{text(language, 'layers.choose')}</summary>
+      {content}
+    </details>
+  ) : (
+    content
   );
 }
 

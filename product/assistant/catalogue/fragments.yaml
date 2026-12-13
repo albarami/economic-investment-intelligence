@@ -21,7 +21,7 @@ fragments:
   - fragment_key: night_lights_not_activity
     kind: headline
     template_en: "NASA Black Marble. Night-time light is not a measure of business activity."
-    template_ar: "NASA Black Marble. الضوء الليلي ليس مقياسا للنشاط التجاري."
+    template_ar: "الضوء الليلي من NASA Black Marble ليس مقياسًا للنشاط التجاري."
   - fragment_key: relative_busyness_not_people
     kind: headline
     template_en: "An index relative to this venue's own busier times; not a count of people or a comparison between venues."
@@ -102,3 +102,7 @@ fragments:
     kind: headline
     template_en: "Sunday"
     template_ar: "الأحد"
+  - fragment_key: opening_electricity_unavailable
+    kind: headline
+    template_en: "The electricity figure for the opening screen is unavailable in this release."
+    template_ar: "مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار."

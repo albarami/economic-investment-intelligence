@@ -1,0 +1,92 @@
+/**
+ * The look's top bar (S3-T15, ported from web/spikes/look/shell.ts): the
+ * wordmark at the inline start, then theme, Pause motion, the other language
+ * and Reset. The bar follows the language's direction, so Arabic mirrors it.
+ */
+import { direction, text, type Language } from '../i18n';
+
+export type Theme = 'dark' | 'light';
+
+/** Outline glyphs on the look's 24 px grid (DES-45), drawn beside a word. */
+const MOTION_GLYPH = {
+  pause: 'M9 6v12M15 6v12',
+  play: 'M8 5.5v13l10.5-6.5z',
+} as const;
+
+export function TopBar({
+  language,
+  theme,
+  paused,
+  onTheme,
+  onMotion,
+  onLanguage,
+  onReset,
+}: {
+  language: Language;
+  theme: Theme;
+  paused: boolean;
+  onTheme: (theme: Theme) => void;
+  onMotion: () => void;
+  onLanguage: () => void;
+  onReset: () => void;
+}) {
+  const glyph = paused ? 'play' : 'pause';
+  return (
+    <header
+      className="topbar"
+      data-part="topbar"
+      dir={direction(language)}
+      aria-label={text(language, 'topbar.label')}
+    >
+      <p className="wordmark" lang="en">
+        {text(language, 'topbar.wordmark')}
+      </p>
+      <div
+        className="segmented"
+        role="group"
+        aria-label={text(language, 'theme.label')}
+      >
+        {(['dark', 'light'] as const).map((value) => (
+          <button
+            type="button"
+            key={value}
+            data-control={`theme-${value}`}
+            aria-pressed={theme === value}
+            onClick={() => onTheme(value)}
+          >
+            {text(language, `theme.${value}`)}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        data-control="motion"
+        aria-pressed={paused}
+        onClick={onMotion}
+      >
+        <svg
+          className="control-glyph"
+          data-glyph={glyph}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d={MOTION_GLYPH[glyph]} />
+        </svg>
+        <span>{text(language, paused ? 'motion.resume' : 'motion.pause')}</span>
+      </button>
+      <button
+        type="button"
+        data-control="language"
+        data-action="language"
+        lang={language === 'en' ? 'ar' : 'en'}
+        onClick={onLanguage}
+      >
+        {text(language, 'language.switch')}
+      </button>
+      <button type="button" data-control="reset" onClick={onReset}>
+        {text(language, 'story.reset')}
+      </button>
+    </header>
+  );
+}

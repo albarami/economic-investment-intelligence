@@ -49,9 +49,9 @@ const OPENING_SPEC: AuditSpec = {
   clipped:
     '.public-opening h1,.public-story h1,.resolve-picker label,.public-context-card p',
   contrast:
-    '.public-opening button,.public-opening h1,.public-opening p,.opening-language button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits',
+    '.public-opening button,.public-opening h1,.public-opening p,.topbar button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary,.stage-credits',
   controls:
-    '.public-opening button,.opening-language button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary',
+    '.public-opening button,.topbar button,.camera-controls button,.map-control-panel > summary,.layer-inspector > summary',
 };
 
 /** Audits actual layout and accessible copy. It is also used on planted defects. */

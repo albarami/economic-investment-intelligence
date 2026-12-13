@@ -46,6 +46,11 @@
   gap: var(--eii-space-2);
 }
 
+.context-withheld .chip-withheld {
+  inline-size: auto;
+  block-size: auto;
+}
+
 :lang(ar) .public-context-card {
   letter-spacing: 0;
 }

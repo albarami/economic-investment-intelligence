@@ -1016,3 +1016,43 @@ mounted-Stage tests. A tested scenario producer remains S7-T01; these fixtures
 do not complete that criterion. Screen tests read wrapping styles and target
 sizes from mounted controls in both directions. They do not replace the native
 size-matrix screenshots or an independent review. Part A is not approved.
+
+## S3-T10 Public opening implementation
+
+The `/` entry mounts the bilingual opening and its existing persistent Stage
+through `MountedPublicShell`. Language changes update `lang`, `dir` and the
+`lang` query parameter without changing routes or rebuilding facts. Only the
+provided site-choice journey becomes an action; the other journey descriptors
+stay closed until their producing slices supply them (decision 0042 item 7).
+
+Before the first story frame, bootstrap loads both bundled interface font
+families at their shipped weights with text in their actual scripts. An absent
+font refuses readiness. The method follows the official
+[FontFaceSet.load reference](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/load),
+read before implementation on 2026-11-20. Map controls and the layer inspector
+remain reachable in collapsed panels; the phone sheet keeps its own stacking
+context and selected activity/place names remain visible.
+
+The site scene reuses the offline resolver, existing drawing tools, returned
+area outlines and session shape registration. The exact selected polygon,
+radius, walk or free-flow drive projection reaches `site_check`. Its buffered
+stream must finish with the accounting receipt and template-writer status;
+stream prose never renders. Cards C36 and C38 are read again through their
+fixed tool projections and matched by fact ID to the checked stream. C37 uses
+a selected listed place's verified Fact geography in the existing `place:`
+namespace, never a feature-ID guess; its returned observations are selected
+without changing the underlying facts. All three cards reuse S3-T14's disclosure
+levels and the shared registry/drawer. A replaced or withdrawn layer payload
+clears the presented area, its filtered layers and its pin, as S3-T13 requires.
+Returned method, publisher, dataset and licence text in that drawer also use
+reference Fact chips, including any numerals in those fields. The browser fixture
+keeps its operational budget-journal path inside its disposable work directory.
+
+The mounted electricity layer supplies `ranked_ratio`, not the approved Scene 0
+growth slot. Under L-1136 C3, the opening renders the catalogue fragment
+`opening_electricity_unavailable`; it supplies no substitute value. The dated
+opening-chip criterion stays unmet until the lead verifies the actual slot,
+period and wording. Native approval, independent design review and live
+release/two-store evidence remain gate requirements. The task's built-bundle
+browser proof uses only invented local assets and a disposable loaded fixture;
+it is not that live evidence. No visual baseline is changed.

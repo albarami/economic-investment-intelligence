@@ -20,6 +20,7 @@ import {
 } from '../controls/draw-session';
 import { presentAnswer } from '../controls/present';
 import { filterPublicToOutline } from '../stage/layers/area-filter';
+import { resetUseChoice } from '../stage/layers/land-use';
 import type { LayerPayload } from '../stage/layers/payload';
 import { useSyncExternalStore } from 'react';
 
@@ -33,6 +34,11 @@ let layers: LayerPayload | null = null;
 let lastDriveBody: unknown = null;
 let submitLock = false;
 let requestGeneration = 0;
+let selectedRequest: import('../api/public-opening').SelectedArea | null = null;
+
+export function selectedAreaRequest() {
+  return selectedRequest;
+}
 /** Set by a touch or pen Use pointerup; cleared by that gesture's click. */
 let compatibilityClick = false;
 const portListeners = new Set<() => void>();
@@ -168,6 +174,8 @@ export function lastPostedDriveBody(): unknown {
 export function dispatch(event: SessionEvent): void {
   if (event.type === 'escape' || event.type === 'select-tool')
     requestGeneration += 1;
+  if (event.type === 'escape' || event.type === 'select-tool')
+    selectedRequest = null;
   const active = port;
   if (!active) return;
   const area = getArea();
@@ -256,6 +264,7 @@ export async function submitPlaceArea(
   try {
     port?.restoreGestures();
     const answer = await postMakeArea(body, fetchImpl);
+    rememberSelection(answer, body, generation);
     publish(answer, session, generation, true);
   } catch {
     publish(
@@ -314,6 +323,7 @@ async function submitPolygon(
     assembleShapeIdBody(posted.shapeId),
     fetchLike,
   );
+  rememberSelection(envelope, assembleShapeIdBody(posted.shapeId), generation);
   publish(envelope, session, generation);
 }
 
@@ -359,7 +369,20 @@ async function submitPin(
     lastDriveBody = assembleDriveBody(session.pin, session.cutoff);
   }
   const envelope = await postMakeArea(assembled.body, fetchLike);
+  rememberSelection(envelope, assembled.body, generation);
   publish(envelope, session, generation);
+}
+
+function rememberSelection(
+  answer: AreaAnswer,
+  request: import('../api/public-opening').SelectedArea,
+  generation: number,
+) {
+  if (generation !== requestGeneration) return;
+  selectedRequest =
+    answer.kind === 'envelope' && answer.envelope.status === 'OK'
+      ? request
+      : null;
 }
 
 function publish(
@@ -400,9 +423,12 @@ function publish(
 
 export function resetArea(): void {
   requestGeneration += 1;
+  resetUseChoice();
+  selectedRequest = null;
   lastDriveBody = null;
   compatibilityClick = false;
   port?.restoreGestures();
+  port?.recentre?.();
   clearArea();
   if (port) {
     replaceArea({

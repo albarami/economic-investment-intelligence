@@ -1,7 +1,7 @@
 /**
  * Stage, Brief and the source-chain drawer. No fixture is mounted here.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 
 import { Brief } from '../brief/Brief';
 import type { AnswerDraft } from '../brief/catalogue';
@@ -34,6 +34,8 @@ export function AnswerShell({
   mapStarter,
   sourceLayers = null,
   areaClient = null,
+  renderBrief,
+  quiet = false,
 }: {
   language: Language;
   theme: 'dark' | 'light';
@@ -47,9 +49,14 @@ export function AnswerShell({
   sourceLayers?: LayerPayload | null;
   /** Stand-in for a shell test. Production leaves this unset. */
   areaClient?: FetchLike | null;
+  renderBrief?: (
+    open: (factId: string) => void,
+    clearDrawer: () => void,
+  ) => ReactElement;
+  quiet?: boolean;
 }) {
   const area = useArea();
-  const opener = useRef<HTMLElement | null>(null);
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
   const returnFocus = useRef(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -95,10 +102,11 @@ export function AnswerShell({
   }, [sourceLayers]);
 
   function open(factId: string) {
-    opener.current =
+    setOpener(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
-        : null;
+        : null,
+    );
     setOpenId(factId);
   }
 
@@ -110,8 +118,8 @@ export function AnswerShell({
   useEffect(() => {
     if (openId !== null || !returnFocus.current) return;
     returnFocus.current = false;
-    opener.current?.focus();
-  }, [openId]);
+    opener?.focus();
+  }, [openId, opener]);
 
   return (
     <div
@@ -138,8 +146,28 @@ export function AnswerShell({
           registry={registry}
           onOpenChain={open}
           canvas={<AreaOutline language={language} />}
+          quiet={quiet}
+          compactControls={Boolean(renderBrief)}
         />
-        <DrawTools language={language} />
+        {!renderBrief ? <DrawTools language={language} /> : null}
+        {renderBrief && !quiet ? (
+          <details
+            className="drawing-disclosure"
+            dir={direction(language)}
+            onClick={(event) => {
+              if (
+                event.target instanceof Element &&
+                event.target.closest(
+                  '[data-tool],[data-part="preset"],[data-part="use-area"],[data-part="cancel-area"]',
+                )
+              )
+                event.currentTarget.open = false;
+            }}
+          >
+            <summary>{text(language, 'draw.tools')}</summary>
+            <DrawTools language={language} />
+          </details>
+        ) : null}
       </div>
       <div
         className="answer-sheet"
@@ -181,15 +209,19 @@ export function AnswerShell({
           {text(language, expanded ? 'sheet.collapse' : 'sheet.expand')}
         </button>
         <div className="brief-column">
-          <Brief
-            id={briefId}
-            language={language}
-            registry={registry}
-            draft={draft}
-            onOpen={open}
-            inert={openId !== null}
-          />
-          <AreaSummary language={language} />
+          {renderBrief ? (
+            renderBrief(open, () => setOpenId(null))
+          ) : (
+            <Brief
+              id={briefId}
+              language={language}
+              registry={registry}
+              draft={draft}
+              onOpen={open}
+              inert={openId !== null}
+            />
+          )}
+          {!quiet ? <AreaSummary language={language} /> : null}
         </div>
       </div>
       {openId && registry ? (

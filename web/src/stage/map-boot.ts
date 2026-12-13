@@ -4,6 +4,7 @@
  */
 import {
   Map,
+  LngLatBounds,
   addProtocol,
   setWorkerUrl,
   setRTLTextPlugin,
@@ -12,6 +13,8 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url';
 import { Protocol } from 'pmtiles';
+import type { AreaOutline } from '../api/areas';
+import { circleBoundary } from './layers/area-filter';
 import type { MapMode } from './map-modes';
 import { modeRenderer } from './mode-renderer';
 import { overlayFor } from './layers/overlay';
@@ -45,6 +48,10 @@ export interface DrawingEvent {
 }
 
 export interface MapHandle {
+  focusArea?(outline: AreaOutline): void;
+  camera?(command: CameraCommand): void;
+  cameraState?(): CameraState;
+  restoreCamera?(view: CameraState): void;
   onModeError?(listener: (mode: MapMode) => void): () => void;
   setMode?(mode: MapMode, credit: (text: string) => void): Promise<void>;
   setClock?(timestamp: number): void;
@@ -64,6 +71,15 @@ export interface MapHandle {
    */
   bindView(listener: () => void): void;
   unbindView(listener: () => void): void;
+}
+
+export type CameraCommand =
+  'north' | 'south' | 'east' | 'west' | 'zoomIn' | 'zoomOut' | 'recentre';
+export interface CameraState {
+  center: [number, number];
+  zoom: number;
+  bearing: number;
+  pitch: number;
 }
 
 export interface MapSurface {
@@ -109,6 +125,13 @@ export async function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
+  const initialCenter = map.getCenter();
+  const home: CameraState = {
+    center: [initialCenter.lng, initialCenter.lat],
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  };
   let modeListener: ((mode: MapMode) => void) | null = null;
   const modes = modeRenderer(map, style, (mode) => modeListener?.(mode));
   let clockOverlay: OverlayMount = overlayFor(null, null, undefined, true);
@@ -128,6 +151,51 @@ export async function startMap(
         map.remove();
       },
     }),
+    focusArea(outline) {
+      const points =
+        outline.type === 'Circle'
+          ? circleBoundary(outline.coordinates, outline.radius_m)
+          : outline.coordinates.flat();
+      const bounds = new LngLatBounds();
+      for (const [lon, lat] of points) bounds.extend([lon, lat]);
+      if (!bounds.isEmpty())
+        map.fitBounds(bounds, { duration: 0, padding: 64, maxZoom: 16 });
+    },
+    camera(command) {
+      if (command === 'recentre') {
+        map.jumpTo(home);
+        return;
+      }
+      if (command === 'zoomIn') {
+        map.zoomIn({ duration: 0 });
+        return;
+      }
+      if (command === 'zoomOut') {
+        map.zoomOut({ duration: 0 });
+        return;
+      }
+      const offset: [number, number] =
+        command === 'north'
+          ? [0, -100]
+          : command === 'south'
+            ? [0, 100]
+            : command === 'east'
+              ? [100, 0]
+              : [-100, 0];
+      map.panBy(offset, { duration: 0 });
+    },
+    cameraState() {
+      const center = map.getCenter();
+      return {
+        center: [center.lng, center.lat],
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+      };
+    },
+    restoreCamera(view) {
+      map.jumpTo(view);
+    },
     onModeError(listener) {
       modeListener = listener;
       return () => {

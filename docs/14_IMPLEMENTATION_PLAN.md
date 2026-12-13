@@ -584,6 +584,30 @@ interception. A missing installed browser is a setup blocker, never an acceptanc
 red or browser pass. The slice S3 Public-only flagship gate stays open until the
 live and browser evidence and independent review are supplied.
 
+### S3-T10 opening implementation and evidence boundary
+
+The opening, client-side EN/AR switch, provided site-choice action and Public
+story are implemented through the existing shell, registry, card renderers,
+offline gazetteer, selected-area API and local map assets. The browser companion
+in `web/playwright.opening.config.ts` joins the built bundle to the real API over
+an invented loaded fixture. It exercises named choice, polygon, radius, walk
+and free-flow drive selection; layers and cards; source access; reset; and
+rejection of model/foreign-origin attempts. Its audit matrix includes the
+TST-90 sizes, both phone orientations, both languages and both themes, plus
+planted violations and greyscale/reduced-motion checks.
+
+This implementation record closes no slice gate. L-1136 C3's dated opening fact
+remains unavailable on the mounted projection, native Arabic review remains
+OI-09, and the independent running-interface audit and the lead's actual loaded
+release, two-store, configured-preflight and merged-head evidence are still
+required. The absent firms-register input follows its governed no-data path;
+no invented browser provenance substitutes for a mounted firm chain. The
+component test `web/tests/component/opening-firms-chain.test.tsx` reads an
+invented successful firms chain through the existing client in both languages;
+it is test evidence of the client path, not a mounted chain (OI-376). Task-owned
+checks and pending criteria are recorded in the S3-T10 evidence and PROGRESS.
+
+
 ## 12. slice S4 — Synthetic world, months, presence and traffic
 
 **Decision 0040 source work and named sub-steps.** [decision 0040](decisions/0040-public-trade-sources-and-held-tables-in-use.md) adds the following; no non-queued task is amended and no completed evidence is relabelled. Each item belongs to this slice's existing integration and review gate.

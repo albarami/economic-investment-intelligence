@@ -1,5 +1,9 @@
 import type { Fact } from '../facts/types';
-import { createRegistry, type FactRegistry } from '../facts/registry';
+import {
+  createRegistry,
+  type FactRegistry,
+  type RegistryInput,
+} from '../facts/registry';
 import type { LayerPayload } from '../stage/layers/payload';
 import { loadRegistryInput } from './release';
 
@@ -19,8 +23,12 @@ export type PublicLayerKey =
   | 'property_prices';
 
 export async function loadPublicLayer(
-  key: PublicLayerKey,
-): Promise<{ payload: LayerPayload; registry: FactRegistry }> {
+  key: PublicLayerKey | 'fc_firms_per_tower',
+): Promise<{
+  payload: LayerPayload;
+  registry: FactRegistry;
+  input: RegistryInput;
+}> {
   const response = await fetch('/api/layers/' + key, {
     credentials: 'same-origin',
     redirect: 'error',
@@ -39,6 +47,7 @@ export async function loadPublicLayer(
     !['ok', 'NO_DATA'].includes(body.status)
   )
     throw new Error('layer_refused');
-  const registry = createRegistry(await loadRegistryInput(body.facts));
-  return { payload: body.payload, registry };
+  const input = await loadRegistryInput(body.facts);
+  const registry = createRegistry(input);
+  return { payload: body.payload, registry, input };
 }

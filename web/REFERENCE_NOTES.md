@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft written by task S0-T13 on 2026-11-12; every row is as true as the page or run it names, on the date it names |
+| Status | Draft written by task S0-T13 on 2026-11-12; pages P25 to P28 and statements S45 to S48 added by task S3-T10 on 2026-11-20; every row is as true as the page or run it names, on the date it names |
 | Date | 2026-11-16 |
 | Owner | Project owner (see OPEN_ITEMS.md) |
 | Purpose | Record the official pages read and the idioms that changed from earlier major versions for MapLibre GL JS 6, deck.gl 9.4 and the deck.gl MapLibre module (FE-02), and the two confirmations of DES-25 and DES-45 recorded in the section "Confirmations assigned to this task". |
@@ -49,6 +49,10 @@ Used here for the basemap, camera, building extrusion and label rendering (docs/
 | P18 | https://maplibre.org/maplibre-gl-js/docs/API/classes/KeyboardHandler/ | KeyboardHandler - MapLibre GL JS | 2026-11-16 |
 | P19 | https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/ | Map - MapLibre GL JS | 2026-11-16 |
 | P20 | https://maplibre.org/maplibre-gl-js/docs/API/classes/MapMouseEvent/ | MapMouseEvent - MapLibre GL JS | 2026-11-16 |
+| P25 | https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/ | Map - MapLibre GL JS; S3-T10 camera methods, read before implementation | 2026-11-20 |
+| P26 | https://maplibre.org/maplibre-gl-js/docs/API/classes/NavigationControl/ | NavigationControl - MapLibre GL JS | 2026-11-20 |
+| P27 | https://maplibre.org/maplibre-gl-js/docs/API/classes/LngLatBounds/ | LngLatBounds - MapLibre GL JS | 2026-11-20 |
+| P28 | https://maplibre.org/maplibre-gl-js/docs/API/functions/setRTLTextPlugin/ | setRTLTextPlugin - MapLibre GL JS; retained under decision 0042 item 7 | 2026-11-20 |
 
 ### Runs
 
@@ -118,6 +122,10 @@ Setup, in an empty folder: three sub-folders `v6`, `v5` and `mb`, each with a `p
 | S36 | Map.project returns pixel coordinates, relative to the map container, for a geographical location. | READ | P19 | "Returns a Point representing pixel coordinates, relative to the map's container, that correspond to the specified geographical location." |
 | S37 | Map.unproject returns geographical coordinates for specified pixel coordinates. | READ | P19 | "Returns a LngLat representing geographical coordinates that correspond to the specified pixel coordinates." |
 | S38 | A MapMouseEvent carries the Map object that fired it. | READ | P20 | "The Map object that fired the event." |
+| S45 | The camera API pans by a supplied screen offset. | READ | P25 | "Pans the map by the specified offset." |
+| S46 | The stock navigation control combines zoom buttons and a compass. | READ | P26 | "A NavigationControl control contains zoom buttons and a compass." |
+| S47 | LngLatBounds.extend accepts supplied geographic bounds or points. | READ | P27 | "Extend the bounds to include a given LngLatLike or LngLatBoundsLike." |
+| S48 | With lazy true, the plugin finishes loading before RTL text renders. | READ | P28 | "rtl text will then be rendered only after the plugin finishes loading." |
 
 ### Slice S1 confirmation
 
