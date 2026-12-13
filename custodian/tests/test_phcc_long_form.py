@@ -65,6 +65,13 @@ PROP_RESI_APPROVED_ROW_SHA256 = (
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
+# S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
+ACCIDENT_ROW = "accident"
+ACCIDENT_REVIEWED = {"skip_reason": "", "caveat_keys": []}
+ACCIDENT_BASE = {
+    "skip_reason": "partition_byte_bound_unconfirmed",
+    "caveat_keys": ["accident_partition_bound_unconfirmed"],
+}
 CROSSWALK_BASE_FIXTURE_SHA256 = (
     "aa21ba2d48f877ee466136292550ce5d500de3492d916e7b6b3259d8e71607c1"
 )
@@ -198,6 +205,15 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
         )
         index = next(i for i, row in enumerate(old) if row["key"] == key)
         old[index] = yaml.safe_load(base_bytes)[0]
+    accident_at = [index for index, row in enumerate(old) if row["key"] == ACCIDENT_ROW]
+    assert len(accident_at) == 1
+    accident_index = accident_at[0]
+    assert current[accident_index]["key"] == ACCIDENT_ROW
+    for field, value in ACCIDENT_REVIEWED.items():
+        assert old[accident_index][field] == value
+    for row in (old[accident_index], current[accident_index]):
+        row["skip_reason"] = ACCIDENT_BASE["skip_reason"]
+        row["caveat_keys"] = list(ACCIDENT_BASE["caveat_keys"])
     assert digest(old) == BASE_REGISTRY_ROWS_SHA256, "base registry rows sha256 differs"
     assert [row["key"] for row in current] == [row["key"] for row in old]
     for row, before in zip(current, old, strict=True):

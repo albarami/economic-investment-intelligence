@@ -1,4 +1,4 @@
-"""Tracked absence caveats for the fifteen skipped registry rows.
+"""Tracked absence caveats for the fourteen skipped registry rows.
 
 The invented row that has a skip reason and no caveat still fails
 ``source_absence_reason_missing`` in
@@ -24,11 +24,6 @@ _CAVEAT_HEADING = "| Caveat key | Carried by |"
 
 # Registry key, recorded skip reason, catalogue caveat.
 _ABSENT = (
-    (
-        "accident",
-        "partition_byte_bound_unconfirmed",
-        "accident_partition_bound_unconfirmed",
-    ),
     ("places_fsq", "fetcher_owned_by_S2-T15", "places_fsq_fetcher_owned_by_s2_t15"),
     ("weather_openmeteo", "fetcher_owned_by_S2-T14", "weather_fetcher_owned_by_s2_t14"),
     (
@@ -126,7 +121,7 @@ def tracked_absence_record() -> list[dict[str, str]]:
     )
 
 
-def test_fifteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
+def test_fourteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
     """Each skipped row names one catalogue caveat and is not missing its absence."""
     contracts = (_ROOT / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     catalogue = catalogue_caveat_keys(contracts)
