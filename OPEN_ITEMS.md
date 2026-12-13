@@ -8650,3 +8650,48 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - NEEDED: keep open until the cause is named and fixed with a planted case, or two weeks pass without another failure of this test, whichever comes first. A green rerun alone does not close it (rule 39).
 - CARRIED, 2026-12-12: to S3-T11 by [decision 0178](docs/decisions/0178-oi499-carried-to-s3-t11-by-decision-0146.md) items 1 to 3, under decision 0146's rule, once its reader confirms F1 and F2. This entry stays open with its NEEDED line unchanged and is never recorded as closed by the carry.
 - CARRY CONDITION MET, 2026-12-12: both readers of decision 0178 returned F1 CONFIRMED and F2 CONFIRMED on head `b4e570da` of pull request 359: S2L2-D0178RV.r1 (Google, Droid `gemini-3.1-pro-preview`, APPROVED, no findings) and S2L2-D0178RV.r2 (Moonshot AI, Droid `kimi-k3`, a blind read, APPROVED, no findings). The added and removed lines of that head against its base `b76db0b3` equal those of merge `28e96a19`, compared by script. The carry is in effect; this entry stays open with its NEEDED line unchanged.
+
+## OI-500 — The lead's audit watchdog: test W9's description overstates its cutoff check
+
+- TYPE: OPEN — after go-live; the lead's operating tool, outside the slice S2 inventory (as entry E48 of `PROGRESS.md` reads OI-444 to OI-459), recorded 2026-12-13.
+- OBSERVED: the independent reader of the watchdog's busy-process fix (S2L2-LTAUDBUSY.b4.rv1, OpenAI, APPROVED) found one non-blocking point, N1: the description of test W9 says it tells the eligibility cutoff apart, but at its reading of 5.0 the usage reset alone makes eligibility false, so the test does not separate the cutoff from the reset.
+- ACTION TAKEN: none; the approved fix was installed unchanged. No rerun of the read.
+- CHEAP EARLIER CHECK: a test description is checked against the one condition its assertion isolates, with a case where only that condition changes.
+- OWNER: the lead.
+- NEEDED: after go-live, correct W9's description, or add a case in which only the cutoff decides eligibility, with its planted failure.
+
+## OI-501 — The figures job's scratch check c3 is broader than its write-boundary rule
+
+- TYPE: OPEN — after go-live; the lead's operating tool, outside the slice S2 inventory (as entry E48 of `PROGRESS.md` reads OI-444 to OI-459), recorded 2026-12-13.
+- OBSERVED: in the twenty-figure job S2-FIG21, round r5, the scratch check c3 passed on a write set that also held the runner's return file and the brief's alert file. Both are named channels of the runner and the brief, and the lead's listing of the whole write set showed only the output folder, the scratch folder and those two files, with no tracked change. The independent reader S2L2-FIG21R5.rv2 (Moonshot AI, APPROVED) recorded c3's predicate as broader than the rule, non-blocking.
+- ACTION TAKEN: none; no rerun of the job, which would repeat its fetch.
+- CHEAP EARLIER CHECK: the check's allowed set is the output folder, the scratch folder and the two named channel files exactly, with a planted write outside them.
+- OWNER: the lead.
+- NEEDED: after go-live, narrow c3 to exactly that set in the brief template, with its planted case.
+
+## OI-502 — Random failure: test C1 of the lead's audit watchdog failed once with "2 != 4"
+
+- TYPE: OPEN — after go-live; random failure under project rule 39, in a test of the lead's operating tool, outside the slice S2 inventory (as entry E48 of `PROGRESS.md` reads OI-444 to OI-459), recorded 2026-12-13.
+- OBSERVED: on 2026-12-13, the first base run of the watchdog's test suite in the build job S2L2-LTAUDBUSY.b4 failed test C1 with the assertion message `2 != 4`. C1 uses a real busy process.
+- ACTION TAKEN: an isolated rerun and a full rerun of the same suite were green. The lead's two runs on the real history (262 and 268 tests) passed and did not show it.
+- CHEAP EARLIER CHECK: run C1 repeatedly under load with the busy process's sample times recorded, to find whether the count of samples depends on scheduling.
+- OWNER: the lead.
+- NEEDED: keep open until the cause is named and fixed with a planted case, or two weeks pass without another failure of C1, whichever comes first. A green rerun alone does not close it (rule 39).
+
+## OI-503 — The memory census of the lead's audit launcher does not count the lead's own check units
+
+- TYPE: OPEN — after go-live; the lead's operating tool, outside the slice S2 inventory (as entry E48 of `PROGRESS.md` reads OI-444 to OI-459), recorded 2026-12-13.
+- OBSERVED: at the admission of the successor audit S2-AUDFULL15 on 2026-12-13, the launcher's census of managed memory listed no other booked unit, while one of the lead's check units, with a 12 GiB memory ceiling, was running. The census matches unit names by a fixed list of prefixes, and that unit's name begins with a prefix outside the list.
+- ACTION TAKEN: the lead counted the unit by hand before dispatch: 12 GiB beside the audit's 48 GiB ceiling, 60 of 72 GiB, which fits. No further booking was added while the audit ran, unless every such unit was counted first.
+- CHEAP EARLIER CHECK: a planted unit with each of the lead's name prefixes, which the census must count.
+- OWNER: the lead.
+- NEEDED: after go-live, make the census count every unit of the lead's own name prefixes, with that planted case.
+
+## OI-504 — Status lines of earlier task entries still read "in progress" after their dated evidence
+
+- TYPE: OPEN — after go-live; records navigation, recorded 2026-12-13 from the non-blocking point N1 of the slice S2 verdict reader S2L2-CP7FB.r1.
+- OBSERVED: some Delivery and status lines of `TASKS.md` (for example under S2-T12) keep "in progress", "pending reviewer" or a placeholder head after later dated evidence, which makes the present accounting harder to follow.
+- ACTION TAKEN: none in slice S2; the historical lines stay as written (rule 38).
+- CHEAP EARLIER CHECK: a records check that lists status lines older than the newest dated evidence line of the same task.
+- OWNER: the lead.
+- NEEDED: after go-live, append current status pointers with the reviewed and merged identities, without rewriting history.

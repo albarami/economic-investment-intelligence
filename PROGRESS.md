@@ -62754,3 +62754,126 @@ Drafted on branch `docs/s2-t10-boxes-e48` by the lead (Anthropic). Persona: seni
 | Checks | `uv run --locked ruff check .` exit 0 (`FSQIDX-fast-ruff.txt`); `uv run --locked ruff format --check .` exit 1 (`FSQIDX-fast-format.txt`); `uv run --locked ruff format --check .` exit 0 (`FSQIDX-fast-format-2.txt`); `uv run --locked mypy` exit 0 (`FSQIDX-fast-mypy.txt`); `python3 scripts/check_docs.py` exit 0 (`FSQIDX-fast-checkdocs.txt`); `python3 scripts/check_tree.py` exit 0 (`FSQIDX-fast-tree.txt`); `uv run --locked python -m pytest -p no:cacheprovider -q -rs --tb=short custodian/tests/test_places_build_fsq_index.py custodian/tests/test_places_build.py custodian/tests/test_places_build_date.py custodian/tests/test_places_build_lines.py custodian/tests/test_places_build_survivors.py custodian/tests/test_places_build_survivors2.py custodian/tests/test_places_display.py custodian/tests/test_places_display_performance.py custodian/tests/test_places_display_survivors.py custodian/tests/test_places_display_survivors2.py custodian/tests/test_places_stage.py custodian/tests/test_places_stage_survivors.py custodian/tests/test_places_stage_survivors2.py` exit 0 (`FSQIDX-fast-T.txt`). Initial format check named three whitespace changes in the new module; applied by hand, with no writing formatter. Item T is the new module plus the twelve pinned places modules; no skips or deselections. |
 | Timing on invented rows | `invented rows=4000 stand_ins=4000 seed=45123 reference_seconds=1.020673 indexed_seconds=0.006436 links=1750` (`FSQIDX-timing.txt`, exit 0). Both tuples equal. Measured on invented rows only; this claims nothing about real data. |
 | Not run here | The whole test with a fresh seed and the byte-identical offline replay are both run by the lead at acceptance. Independent review, real-data replay, hosted checks and merge are not claimed. |
+
+## Addition to the slice S2 gate record — 2026-12-13: entry E49, the final-head evidence and the closing rows
+
+| | |
+|---|---|
+| Date | 2026-12-13 (Qatar) |
+| Base | main `ab5da9213a25584f7a757e7c0583330a5a41bcdc` (pull request 363), the commit the successor audit S2-AUDFULL15 and the final-head data tests S2-K7F2 ran on |
+| Basis | document 14 section "10. slice S2", paragraph "Gate: all statements must be true"; document 12 section 5, S2 row, and TST-165, TST-166, TST-168 and TST-169; REV-34 and REV-41; [decision 0113](docs/decisions/0113-activity-spine-sign-off-in-the-background-lane.md) items 1 and 4; [decision 0153](docs/decisions/0153-s2-t35-case-h2-moved-after-go-live.md); [decision 0168](docs/decisions/0168-one-landmark-citation-snapshot-moved-after-go-live.md); [decision 0084](docs/decisions/0084-public-tenders-in-a-separate-run.md) items 2 and 7 |
+| Scope | Records only. It appends entry E49 to the slice S2 gate record above and four entries, OI-500 to OI-503, to `OPEN_ITEMS.md`, each on the lead's operating tools and outside the slice's inventory. It ticks no box and changes no code, test, case, expectation, registry row, policy, source file, review file, census, lane ledger, move list or figure value |
+
+- **Verdict of the gate: PENDING.** The independent slice verdict (C-P7, TST-169) is given by two blind readers on the head of this change, after it is written. Every entry below is evidence for the gate, not a gate pass.
+- **The whole difference from the audited commit.** This change is the only change between main `ab5da921` and its own head. Its files are `PROGRESS.md` and `OPEN_ITEMS.md`, both records files; no other path changes. The audit and data-test credits below are carried to the head of this change by that records-only difference.
+
+### Entry E49
+
+| Entry | What ran | Result |
+|---|---|---|
+| E49a (K5; C-01, C-04, C-07, C-09, C-12, C-17, C-19, C-22 to C-24) | Full real-data audit S2-AUDFULL15: the live public assembly over the real public cache with `require_complete`, run once on main `ab5da9213a25584f7a757e7c0583330a5a41bcdc`, the run head and the squash commit of remote main through which it is credited (the audit ran on a commit of main itself, with no train joined between, so the two are the same commit, both taken from the audit's own `audit_main`) | exit 1 (REFUSED) by `require_complete` with reason `assembly_gate_pending`, 12:18:30 to 13:57:21 Qatar on 2026-12-13 (wall 5920 s; memory peak 43.79 GiB under the 48 GiB cap; swap 0; no OOM kill; main not moved); `final_audit.json` SHA-256 prefix `b303923f7f1142a8`; completeness 907 rows: 881 in use, 25 NO_DATA and 1 failed; terms 906 pending (an accepted state); OI-03 recorded; confirmations 7 of 7 recorded; regressions none missing and no mismatch; the only refused lines are the two known financial-services `page_contact_shape` lines. The one failed row is the decision 0168 key `landmark_nabk_mast_climber_rental_qatar` (`source_receipt_missing` on field `caveat_keys`): its prior receipt, kept by decision 0168 item 2, predates the row's `citation_page_not_served` caveat, and an assembly-only audit cannot carry the live run's unavailable class, which decision 0168 says is never reconstructed from the cache. Credited under decision 0168 item 3 (this one absent snapshot is an after-go-live enhancement, not an S2 blocker, when every other criterion passes, as here); OI-494's refetch after go-live stays the closing check |
+| E49b (K5 carry conditions) | The conditions under which the audit on `ab5da921` is credited to the head of this change | (a) the audit's own `require_complete` run on `ab5da921`, terminal result in E49a; (b) the whole difference from `ab5da921` to the head of this change is `PROGRESS.md` and `OPEN_ITEMS.md` (above), checked by the lead and by the independent readers of the slice verdict; (c) input equivalence: the snapshot pins SHA-256 prefix `7157a2cdb2a54a04` at the audit's admission and at its end, equal to the pins of the cache that the K6 figures and the K7 run read; the audit's whole write set is 93 changed and 2 new files, all under the assembly output prefixes (`series`, `assembly`, `additions`, `places_s2_t06`, `grids`, `frame_s2_t02`, `audit`), the same form as the earlier accepted audit S2-AUDFULL13, with no input snapshot or receipt changed; (d) both SHAs are the one commit `ab5da9213a25584f7a757e7c0583330a5a41bcdc`, and the audit's original terminal result is E49a |
+| E49c (K6; C-02, REV-34, OI-235) | Twenty drawn figures, seed `3637683673`, on the draw of run BPMAIN-ACQ32, the final live build (draw file SHA-256 prefix `c1dd203c34813a60`, S2-T08 draw file prefix `4accfe3fdcaf954f`): a reviewer of another maker (OpenAI, job S2-FIG21, rounds r1, r3 and r5 on Codex `gpt-6-astra`, their values merged with no overlap) rebuilt the twenty values from the served public links alone, with the lead's check of its actual fetch log; the lead ran `scripts/figures_review.py` on the stored values and the reviewer's merged file | exit 0, **20 match, 0 no-match** (review output SHA-256 prefix `a302b25a9f837be4`). The seven rows of the trade-flow source were located by their six key columns, 7 of 7 equal (key proof SHA-256 prefix `82ed03762c4dbac1`); only key columns were printed. The read was confirmed by a blind reader of another maker, S2L2-FIG21R5.rv2 (Moonshot AI, Devin `kimi-k3-1-pro-high`), APPROVED. Same draw as the successor audit: `s2_t08_draw.json` equal (SHA-256 prefix `4accfe3fdcaf954f`); `draw.json` differs from the sheet's `c1dd203c34813a60` (successor `524ecdc7e7d5b3b5`) by exactly one key path, the source chain entry of the decision 0168 key `landmark_nabk_mast_climber_rental_qatar`, present in the successor and absent from the draw that was read, by the cause stated in E49a; no drawn value differs. The draw's byte equality that the lead's sheet asked for therefore does not hold for `draw.json`, and that requirement is superseded for this one non-drawn metadata path only: the twenty figure ids in order, the seed, the method and its version, the excluded tables and all 881 shared source chain entries are equal; `draw_values.json` differs by the same one key path only; `draw_review_values.json`, the stored input of the comparison, is byte-equal (SHA-256 prefix `75b4b5a371bfbd56`); the decision 0168 key is in no figure id, figure record, excluded table or comparison input; and `scripts/figures_review.py` run again by the lead on the successor's own stored values with the reviewer's merged file exits 0 with an output byte-identical to the first (prefix `a302b25a9f837be4`). No value enters this record |
+| E49d (K7; C-01, C-03) | `uv run --locked python -m pytest custodian/data_tests -vv -p no:cacheprovider`, lead shell, job S2-K7F2 (unit `eii-whole-test-K7F2`, 09:54:55 to 10:13:05 Qatar), on main `ab5da9213a25584f7a757e7c0583330a5a41bcdc` with all 27 cases | `K7 (S2-K7F2, main ab5da9213a25, all 27 cases): exit 1; 24 passed, 3 failed; FAILED custodian/data_tests/test_pinned_methods.py::test_pinned_c2_isic_5610 - Failed: C2-ISIC-5610:spine_refused; FAILED custodian/data_tests/test_restricted_findings.py::test_restricted_finding[C12-MTH-46] - Failed: C12-MTH-46:awaiting_routine; FAILED custodian/data_tests/test_restricted_findings.py::test_restricted_finding[H2] - Failed: H2:awaiting_expectation; no error, no skip, no deselection`. Audited cache and asset entries changed: 0. The history scan run with it, `uv run --locked python scripts/ci_history_scan.py scan`, passed with exit 0 over 324 commits, its four findings on known ledger lines left out as in earlier runs; it is the scan of main `ab5da921` only and is not reused for the head of this change |
+| E49e (history scan on the head of this change) | `uv run --locked python scripts/ci_history_scan.py scan`, run by the lead on the head of this change before merge, beside its hosted checks, so that it covers the records added here | Recorded by the lead in the merge record of this change, with the head it ran on; not claimed here |
+
+**The three K7 failures, by carry.** `test_pinned_c2_isic_5610` (`spine_refused`) is the open reviewed-spine node of decision 0113 items 1 and 4. `C12-MTH-46` (`awaiting_routine`) is moved to S6-T13 by the C12 (MTH-46) sentence of S2-T35's acceptance criteria in `TASKS.md`. `H2` (`awaiting_expectation`) is moved after go-live by decision 0153. No other case failed, errored, was skipped or was deselected. The three restricted findings `GIS-ZONES`, `GIS-MUNICIPALITIES` and `GIS-DISTRICTS`, which failed in E8 on `fdf33afe`, and the building-manifest failure of that scratch checkout do not recur.
+
+**The tender intake reference (C-09, PLN-25).** the owner's awards workbook `awards_owner_scrape`, SHA-256 prefix `8da48e2322e4b2dc`, retrieved on 2026-12-09 (UTC), licence basis the owner decision of decision 0026, as carried in the successor audit's final audit source chain. The tender list itself stays as E3 and the C-09 line of the gate record above recorded it: `tenders_pub` absent from the build for a technical reason while its own run is pending, never its terms (decision 0084 items 2 and 7).
+
+**C-20.** Not claimed by this record, and never claimed from decision 0168: that decision moved only the one landmark citation snapshot it names to after go-live, and its Status row says it gives no checkbox credit. C-20's own standing rests on records already on main: all eight acceptance boxes of S2-T20 are ticked in `TASKS.md` (box 1 on entry E10, box 8 on entry E26, boxes 2 to 7 on the records their lines cite), and `docs/gate/S2-T10-RECON-2026-12-04.md` records its three remaining clauses as Met under **B9 and B10 at main (appended 2026-12-12)** (unique building ties; the fallback chains and digests) and **B6 to B8, B11 and OI-286 at main (appended 2026-12-12)** (the national frame and its real data test). OI-310 stays carried on its own row under decision 0146. This entry adds no evidence to C-20 and changes none of those rows.
+
+**The open items added by this change.** OI-500 to OI-503 are on the lead's operating tools: a test description of the lead's audit watchdog, a check script of the figures job's scratch area, one random failure of the watchdog's own test, and the memory census of the lead's launcher. None names a requirement of the pack or a slice S2 task, so, as entry E48 reads OI-444 to OI-459, none is in the slice's inventory under REV-41 and TST-168 and none reopens C-P5. Each stays OPEN after go-live with its own NEEDED line. OI-502 is recorded under project rule 39; a green rerun does not close it.
+
+### State of the checklist rows after E49
+
+| Row | State at the head of this branch | Entry or reason |
+|---|---|---|
+| C-P3 | Met, with limitation L1 | Unchanged from the gate record: E1, E5 and E7 with provider `none` and no key; no record proves every outbound connection was blocked for the whole command |
+| C-P4 (TST-165) | 0 path, 0 open | The lane ledger `docs/gate/S2-LANE-LEDGER.tsv` at the base holds 150 boxes: 0 path, 0 open, 30 background, 26 after the final go-live and 94 proven by receipt (entry E48). Each background and after-go-live box stands on its placing record in the census |
+| C-P5 (TST-168) | Met | Closed by entry E48 under REV-41 (E48a to E48d). OI-500 to OI-503 are outside the slice's inventory (above) |
+| C-P7 (TST-169) | **Open** | Given by the two blind readers on the head of this change |
+| C-01, C-04, C-07, C-09, C-12, C-17, C-19, C-22 to C-24 | As E49a records | K5 on `ab5da921`, carried to the head of this change by E49b |
+| C-02 | Met | E49c |
+| C-03 | Met with its three carries | E49d: exactly the three carried failures, no other failure, error, skip or deselection |
+| C-20 | Not claimed by this entry | Decision 0168 gives none; its own records are named above |
+| Other rows | Unchanged | As their last entry records |
+
+Not in this entry: the counted readers of the slice verdict, the push, the pull request, the hosted checks on the exact head, the history scan of E49e, the merge-result test and the merge.
+
+Drafted on branch `docs/s2-gate-final-records` by lane 2 of the lead (Anthropic). Persona: senior gate-records engineer. Self-review persona: strict records reviewer. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion, muhasabah-gate.
+
+### Entry E49f — the slice verdict reader's findings closed on the records (2026-12-13)
+
+The blind reader of seat B, S2L2-CP7FB.r1 (OpenAI, Codex `gpt-6-astra`), read head `4cfd0ba616ce141c0ae766f9eb79937b5b8d3016` and returned REJECTED with findings F1 to F8 and one non-blocking point, N1. The deciding reader of seat A, S2L2-CP7FA.r1 (MiniMax, Droid `minimax-m3`), returned APPROVED on the same head. This entry answers each finding on the records. It adds no acceptance condition, changes no earlier row and restamps no historical run. The runs named here are the lead's own, in its shell.
+
+**F1, the final-head binding.** These runs are on head `4cfd0ba616ce141c0ae766f9eb79937b5b8d3016` (tree `35d80a3124ff3b3bee9e960b5ec05d10051775a4`, parent of this entry's commit). Main stayed at `ab5da9213a25584f7a757e7c0583330a5a41bcdc`, its parent, so the squash result's tree was the head's tree.
+- The whole test WT-PR364: `./eii test` by suite, seed `1954875759`, 14:09 to 14:52 Qatar. Exit 0: 30853 passed and 0 failed across every suite of the head.
+- The history scan `uv run --locked python scripts/ci_history_scan.py scan` on that exact branch head: PASSED, 326 commits, with only the four findings on known ledger lines left out.
+- The pull request's checks on that head: 20 of 20 pass.
+
+A commit cannot carry its own results. This entry's own commit differs from `4cfd0ba6` by records only, checked by the script of F2. Its hosted checks, its history scan and its merge-result whole test are recorded in the merge record of this change, each with the head it ran on.
+
+**F2, the carry condition of K5 by script (L-4747 item 2).** The script `partition_check.py` (SHA-256 prefix `19bd660dba6a4aff`, the lead's tool) lists the changed paths between two commits. It checks them against the inputs of `custodian/src/eii_custodian/publicdata/fetch/fingerprint.py`:
+- the computed code closure of its machinery seeds: 259 files;
+- its `INPUT_PARTITION`: 61 keys;
+- every tracked file under the publicdata package: 278, since unlisted files default to shared inputs;
+- the lock and project files: 7.
+
+As a superset, it also refuses any path under the code, lock, data, script and web roots. Results:
+- From the audited main `ab5da921` to `4cfd0ba6`: 2 changed paths, `OPEN_ITEMS.md` and `PROGRESS.md`, 0 input paths, PASS, exit 0.
+- Planted refusals on the same endpoints: an added `custodian/src/eii_custodian/publicdata/sources.yaml` exits 3, and an added `scripts/earthdata_key.py` exits 3.
+
+The pins comparison of E49b stands beside it.
+
+**F3, the figures comparison on the final code.** `scripts/figures_review.py` was run from the checkout of `4cfd0ba6`. It read the successor audit's stored values and the reviewer's merged file and exited 0. Its output is byte-identical to the first comparison's (prefix `a302b25a9f837be4`). The twenty rows follow, value-free. Each identity is the SHA-256 prefix of the figure id; no stored or reconstructed value is shown. The figures reader's maker and its fetch-log check stay as E49c records them.
+
+| # | Figure identity (SHA-256 prefix of the id) | Table | Source link | Result |
+|---|---|---|---|---|
+| 1 | `0d271c02bf6e8af4` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_85_2025_CN_100m_R2025A_v1.tif> | match |
+| 2 | `2cf6a38edf16e4eb` | `pub_customs_import` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2025-2026/exports/json> | match |
+| 3 | `d345294520d87a24` | `pub_customs_import` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2025-2026/exports/json> | match |
+| 4 | `580ccd2bf1ed491f` | `pub_baci_trade` | <https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip> | match |
+| 5 | `04cac53668491ce6` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_90_2025_CN_100m_R2025A_v1.tif> | match |
+| 6 | `b8f8e959a1f06844` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_10_2025_CN_100m_R2025A_v1.tif> | match |
+| 7 | `0b022d82614b5b78` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 8 | `7248e8f8c6e2d4b4` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_65_2025_CN_100m_R2025A_v1.tif> | match |
+| 9 | `ac956ab7fc258572` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 10 | `fc0e822c22424d18` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 11 | `42559a489e1772e4` | `pub_baci_trade` | <https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip> | match |
+| 12 | `042cb49962a46cd5` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 13 | `277210b7ff062c20` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_50_2025_CN_100m_R2025A_v1.tif> | match |
+| 14 | `bab5554179f0b892` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 15 | `b7b08747944c3812` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 16 | `cdf62548e123d6ab` | `pub_atlas_country_partner_product_year` | <https://dataverse.harvard.edu/api/access/datafile/13685115> | match |
+| 17 | `9cf82be40f116493` | `pub_trade_ext` | <https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/qatar-imports-2014-2018/exports/json> | match |
+| 18 | `1b909ef1cdef9fd3` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_15_2025_CN_100m_R2025A_v1.tif> | match |
+| 19 | `825c099b1a0ed7f2` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_f_70_2025_CN_100m_R2025A_v1.tif> | match |
+| 20 | `d3ef30db0045ce98` | `pub_pop_agesex_grid` | <https://data.worldpop.org/GIS/AgeSex_structures/Global_2015_2030/R2025A/2025/QAT/v1/100m/constrained/qat_m_80_2025_CN_100m_R2025A_v1.tif> | match |
+
+**F4, the historical entries against the final code.** The final code is re-executed whole by three runs:
+- WT-PR364, every test suite (F1);
+- K7, the real-data tests (E49d);
+- K5, the full public assembly with `require_complete` (E49a, on `ab5da921`, with the records-only difference of F2).
+
+Each earlier entry stays the record of the run it names, on the head it names. None is restamped as a final-head run. Where an earlier entry's evidence is a test or a build output, the same test or output ran again in those runs on the final code.
+
+**F5, the tender intake reference, completed.** The owner's awards workbook:
+- bytes SHA-256 prefix `fa369e82db915875`, the workbook the owner supplied, recorded lead-side;
+- source-chain hash prefix `8da48e2322e4b2dc`;
+- retrieval on 2026-12-09 (UTC).
+
+Its verified intake profile records the latest parsed award date as the cut-off, 2025-09-24, kept apart from the retrieval time. Of 9048 rows, 9045 are dated, 3 have a blank date and 0 dates are unparsed. The tender list itself stays pending, `tenders_pub` with `NO_DATA` and reason `own_run_pending`, until its own run is picked up.
+
+**F6, the methods tests of the final live build, in full.** The output of `BPMAIN-ACQ32`'s methods tests (SHA-256 prefix `23c43fe86b78af08`): 13 items collected; 12 passed; 1 failed, `custodian/data_tests/test_pinned_methods.py::test_pinned_c2_isic_5610` with `C2-ISIC-5610:spine_refused`; 0 skipped, 0 deselected and 0 collection or setup errors; raw exit 1. This is the run's `carried_0113` methods form, distinct from K7.
+
+**F7, the commands with the network unavailable.** Limitation L1 of C-P3 stays as written. The proof runs on this entry's own commit, and its result is in the merge record:
+- the merge-result whole test, run in a new network namespace with the lead's own user id, only the loopback interface up, and every capability dropped before the run, so that file permissions still hold;
+- `./eii preflight` and `./eii up`, run the same way;
+- provider `none`, with the traffic switch at its default `simulated`.
+
+A probe of that wrapper gave: an outside connection "Network is unreachable", a loopback connection working, and a write to a read-only file refused.
+
+**F8, the lead's confirmation under decision 0173 item 3.** The lead read `TASKS.md` on merged main `ab5da9213a25584f7a757e7c0583330a5a41bcdc` on 2026-12-13. Under S3-T24, line 1295 holds the carried line of decision 0173 item 1 word for word, unticked. Under S2-T19, line 501 holds the moved-constituent line of item 2 word for word. The confirmation is made on this date and is not backdated. E45's credit to the retained constituents of S2-T19's first box rests on it, and the display constituent is not claimed as built.
+
+**N1.** It is recorded as OI-504, after go-live.
