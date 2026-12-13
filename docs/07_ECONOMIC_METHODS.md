@@ -2810,7 +2810,7 @@ municipality j (or national), activity i, calendar year y:
 entry base rate     I(j, i, y) / A(j, i)
 closure base rate   C(j, i, y) / A(j, i)            the churn rate of C2, by the same function
 both reported including and excluding the bulk months of C2; issues take the same bulk rule over the
-  issued series' own national monthly totals (ASSUMPTION)
+  issued series' own national monthly totals, on the calendar of decision 0180
 each rate is shown with its numerator, its denominator and its period, and with the Wilson interval
   of section 3 where the numerator does not exceed the denominator, labelled approximate because a
   flow is divided by a later stock; a denominator below 30 is low_count (MTH-13)

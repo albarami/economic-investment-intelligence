@@ -479,16 +479,31 @@ def bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
     return _centred(totals, C2_CALENDAR, "invalid cancellation month/count")
 
 
-def issued_bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
-    """C31: the bulk rule over the issued series' own national monthly totals.
+# Decision 0180 (a): C31's issued calendar, January 2015 through May 2025 inclusive.
+C31_ISSUED_FIRST = "2015-01"
+C31_ISSUED_LAST = "2025-05"
+C31_ISSUED_CALENDAR = month_span(C31_ISSUED_FIRST, C31_ISSUED_LAST)
 
-    Card C31 names whose totals feed the rule but not their calendar: its
-    ends, its missing months and a series shorter than seven months are
-    undecided under decision 0078's change trigger. Until that contract is
-    recorded, this refuses every input rather than guess a calendar.
+
+def issued_bulk_months(totals: Mapping[str, Decimal]) -> tuple[str, ...]:
+    """C31: decision 0078's rule over the issued series' national monthly totals.
+
+    Decision 0180: the calendar is C31_ISSUED_CALENDAR. A month of it with no
+    row is no data and refuses (``c31_issued_month_missing``), never zero. A
+    month before or after it is ignored here, not refused or removed: earlier
+    months stay for the D6 view and audit only.
     """
-    del totals
-    raise ValueError("c31_issued_calendar_undecided")
+    inside: dict[str, Decimal] = {}
+    for month, value in totals.items():
+        try:
+            _month_index(month)
+        except ValueError:
+            raise ValueError("invalid monthly count") from None
+        if month in C31_ISSUED_CALENDAR:
+            inside[month] = value
+    if len(inside) != len(C31_ISSUED_CALENDAR):
+        raise ValueError("c31_issued_month_missing")
+    return centred_bulk_months(inside, C31_ISSUED_CALENDAR)
 
 
 def span_counts(

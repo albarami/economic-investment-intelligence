@@ -1,8 +1,8 @@
 """Cards C22, C30 and C31 on decision 0078's centred bulk-month rule (S3-T11).
 
 Invented, hand-computable fixtures only. C22, C30 and C31 flag cancellations
-by C2's own calendar. C31's issued-series calendar is undecided (review F2/F3)
-and refuses rather than guess.
+by C2's own calendar. C31's issues take the same rule on decision 0180's
+calendar, January 2015 through May 2025, where a missing month refuses.
 """
 
 from decimal import Decimal
@@ -11,6 +11,9 @@ import pytest
 
 from eii_core.calc.public_series import (
     C2_CALENDAR,
+    C31_ISSUED_CALENDAR,
+    C31_ISSUED_FIRST,
+    C31_ISSUED_LAST,
     bulk_months,
     centred_bulk_months,
     issued_bulk_months,
@@ -93,14 +96,67 @@ def test_a_missing_month_inside_a_stated_calendar_counts_as_zero():
     assert centred_bulk_months(rows, SEVEN) == ("2020-05", "2020-06", "2020-07")
 
 
-@pytest.mark.parametrize(
-    "totals",
-    [{}, {"2025-03": D(2), "2025-04": D(2), "2025-05": D(4)}],
-)
-def test_issued_rule_refuses_until_its_calendar_is_decided(totals):
-    # F2/F3: card C31 names whose totals feed the rule, not their calendar's
-    # ends, missing-month treatment or short-series rule; nothing is guessed.
-    with pytest.raises(ValueError, match=r"^c31_issued_calendar_undecided$"):
+def full_issued(level: int = 5) -> dict[str, Decimal]:
+    """Invented national issue totals for every month of C31's calendar."""
+    return {month: D(level) for month in month_span("2015-01", "2025-05")}
+
+
+def test_c31_issued_calendar_is_the_fixed_inclusive_span():
+    # Decision 0180 (a): January 2015 through May 2025 inclusive.
+    assert (C31_ISSUED_FIRST, C31_ISSUED_LAST) == ("2015-01", "2025-05")
+    assert C31_ISSUED_CALENDAR == month_span("2015-01", "2025-05")
+    assert len(C31_ISSUED_CALENDAR) == 125
+    assert C31_ISSUED_CALENDAR[0] == "2015-01"
+    assert C31_ISSUED_CALENDAR[-1] == "2025-05"
+
+
+@pytest.mark.parametrize("month", ["2015-01", "2025-05"])
+def test_c31_issued_bounds_are_inclusive(month):
+    # A spike on either bound is inside the calendar and is flagged.
+    totals = full_issued()
+    totals[month] = D(16)  # window median 5, threshold 15
+    assert issued_bulk_months(totals) == (month,)
+
+
+@pytest.mark.parametrize("month", ["2014-12", "2025-06"])
+def test_c31_issued_months_outside_the_calendar_are_ignored(month):
+    # Decision 0180 (a) and (d): a month before the start or after the end
+    # never enters a window or a flag, and is not refused.
+    totals = full_issued()
+    totals[month] = D(999)
+    assert issued_bulk_months(totals) == ()
+    totals["2015-01"] = D(16)
+    assert issued_bulk_months(totals) == ("2015-01",)
+
+
+@pytest.mark.parametrize("month", ["2015-01", "2020-06", "2025-05"])
+def test_c31_issued_missing_month_is_refused_by_name(month):
+    # Decision 0180 (b): a missing calendar month is no data, never zero.
+    totals = full_issued()
+    del totals[month]
+    with pytest.raises(ValueError, match=r"^c31_issued_month_missing$"):
+        issued_bulk_months(totals)
+
+
+def test_c31_issued_zero_row_is_present_not_missing():
+    totals = full_issued()
+    totals["2020-06"] = D(0)
+    assert issued_bulk_months(totals) == ()
+
+
+def test_c31_issued_refusals_keep_their_exact_reasons():
+    with pytest.raises(ValueError, match=r"^c31_issued_month_missing$"):
+        issued_bulk_months({})
+    totals = full_issued()
+    totals["UNDATED"] = D(1)
+    with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+        issued_bulk_months(totals)
+    totals = full_issued()
+    totals["2020-06"] = D(-1)
+    with pytest.raises(ValueError, match=r"^invalid monthly count$"):
+        issued_bulk_months(totals)
+    totals["2020-06"] = D("NaN")
+    with pytest.raises(ValueError, match=r"^finite Decimal required$"):
         issued_bulk_months(totals)
 
 
@@ -138,16 +194,21 @@ def test_span_counts_refuses_rows_outside_the_stated_span_and_undated_rows():
         span_counts({}, ("2020-02", "2020-04"), ())
 
 
-def test_c31_cancellation_route_takes_c2_flags_and_issues_wait():
-    # C31: cancellations exclude C2's national bulk months; the issues route
-    # refuses until its calendar is decided (F2/F3).
+def test_c31_routes_take_their_own_flags():
+    # C31: cancellations exclude C2's national bulk months; issues exclude the
+    # bulk months of the issued series' own totals on decision 0180's calendar.
     national_cancelled = {month: D(10) for month in C2_CALENDAR}
     national_cancelled["2024-09"] = D(95)
+    national_issued = full_issued()
+    national_issued["2024-06"] = D(40)
     year = month_span("2024-01", "2024-12")
     cell_cancelled = {"2024-09": D(6), "2024-10": D(1)}
+    cell_issued = {"2024-06": D(3), "2024-07": D(2)}
     assert span_counts(cell_cancelled, year, bulk_months(national_cancelled)) == (
         D(7),
         D(1),
     )
-    with pytest.raises(ValueError, match=r"^c31_issued_calendar_undecided$"):
-        issued_bulk_months({month: D(5) for month in year})
+    assert span_counts(cell_issued, year, issued_bulk_months(national_issued)) == (
+        D(5),
+        D(2),
+    )

@@ -64129,3 +64129,30 @@ Final fix5 handoff validation: check_docs exit 0 (1391 text files, 109 Markdown 
   - `python3 scripts/check_tree.py` exited 0 and printed "checked 8 rules: OK".
 
   These are this fork's own runs on that commit; no other run's results are credited here.
+
+- S3-T11 packet PK-SERIES, the C31 issued calendar under [decision 0180](docs/decisions/0180-c31-issued-calendar.md), 2026-12-13 (the lead's fork, Anthropic, Claude Opus 5.5; lead ruling L-5284). Base: acd85423b2ef5fe4e9fca49e46c822eb4e0a35f4.
+  - **Red first:** the new tests in `core/tests/test_bulk_month_consumers.py` failed at collection (exit 2).
+  - **Forced test changes:** the tests that expected `c31_issued_calendar_undecided` now expect decision 0180's calendar. The C31 route test again checks the issues route.
+  - **Plants:** each was run against that test file and then restored, and `cmp` showed the file byte-identical.
+
+    | Plant | Result |
+    |---|---|
+    | P1, missing-month guard removed | 4 failed |
+    | P2, bounds filter removed | 2 failed |
+    | P3, first month dropped from the calendar | 5 failed |
+    | P4, short-calendar floor 7 lowered to 6 | 1 failed |
+    | P5, month-key check removed | 1 failed |
+
+  - **After the change**, under the build memory scope:
+
+    | Run | Result | Exit |
+    |---|---|---|
+    | `core/tests` | 1241 passed | 0 |
+    | The 13 `custodian/tests/test_*series*.py` files | 379 passed | 0 |
+    | The 16 product test files that read `bulk_months` or `sector_facts` | 239 passed | 0 |
+    | `ruff check .` | passed | 0 |
+    | `ruff format --check .` | passed | 0 |
+    | `mypy` | 685 source files, no issues | 0 |
+    | `python3 scripts/check_docs.py` | passed | 0 |
+    | `python3 scripts/check_tree.py` | passed | 0 |
+    | `cmp AGENTS.md CLAUDE.md` | identical | 0 |
