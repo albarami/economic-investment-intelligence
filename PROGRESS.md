@@ -63582,3 +63582,32 @@ The lead still owns the exact-final-head whole test, the later other-maker F1 co
 S3-T22 fix pass 4 records checks after writing the return report: `python3 scripts/check_docs.py` exit 0 (1386 text files, 109 Markdown files); `python3 scripts/check_tree.py` exit 0 (8 rules); `cmp AGENTS.md CLAUDE.md` exit 0 (one byte-identical file pair); `git diff --check` exit 0 (no whitespace errors, no count emitted). The detailed `.overnight/RETURN.md` records items a to e, red and green names, plant, actual exits, changed files, assumptions and the proposed fast-check conflict. The status remains INCOMPLETE solely for the worker's literal fast-check requirement; final independent confirmation and whole-suite/campaign work remain with the lead.
 
 Final handoff validation after completing the report check table: `python3 scripts/check_docs.py` exit 0 (1386 text files, 109 Markdown files); `git diff --check` exit 0 (no whitespace errors). The inline standard-library report-contract check exited 0: all required report fields, 62 fixture entries, seed 1794000024, the final marker and byte-identical instruction files verified. Git status shows only the scoped implementation, fixture, two tests, one document sentence and append-only progress changes; the return and scratch files are workspace handoff files. No clarification answer arrived; item 3c remains explicitly incomplete.
+
+
+### S3 re-cut final-unit findings and fixture migration
+
+At `184d8f0c7c6ec0a5cc5bb152d889337ae39a59c0`, exact-head web test:checks
+exits 1: 996 tests, 955 passed, 41 failed, zero cancelled/skipped, four suites
+(final-web-test-checks.log). The unit command with seed 2026111915 exits 1:
+474 tests, 468 passed, six failed, 34 worker errors; 26 files passed and five
+failed. Missing jsdom/testing-library/basemap packages and absent production
+output prevent complete execution. The new actual-API specimen is blocked by
+sqlglot. Four geometry-membership failures are genuine remaining T13/T22
+fixture migrations: those fixtures supplied the old minimal envelope and read
+payload at the old location. They now supply the complete tagged-envelope
+contract and assert the tag before preserving every membership and malformed-
+membership assertion. Focused same-seed command: one file, seven tests passed,
+exit 0 (geometry-envelope-green.log). No decoder refusal or source-geography
+assertion is loosened. The node format tests also found the joined Stage's
+formatting; scoped pinned Prettier corrects it without semantic changes.
+
+The check copy's dependency member links crossed its import-boundary guard;
+that guard correctly failed. The disposable check environment is being given
+local copies of the prepared web packages, with no network or new versions;
+no security-boundary exception is introduced. Two setup attempts stopped on
+Vitest-generated cache directories before copying; only this task's disposable
+cache/link entries were removed. Those setup failures are not suite outcomes.
+An earlier main-workspace web-check invocation became superseded by the exact-
+head checkout verification and was interrupted with exit 130 after the complete
+exact-head run returned its real failures; no pass or count is claimed for
+that interrupted invocation. The full node and unit logs remain in the output.
