@@ -5165,6 +5165,7 @@ S2-T10 part A — NOT CLOSED: The existing busy-venue scan already reads bytes a
 - EVIDENCE: The review identifies pytest.raises((ValueError, AdditionError)) without match=; an unrelated exception can satisfy the plant. The same broad assertions remain at a2fdab1, and the file is outside fix5's changes. Sources: S2-T08B/review.wP34A.md, P4; custodian/tests/test_assembly_readers.py at a2fdab1; commits.fix5.md.
 - NEEDED: Assert the exact intended refusal word for each reader and failure path, with a valid control and a wrong-reason counterexample. Keep the hash, selected-snapshot and missing-pin refusals and every existing plant.
 - **CARRIED — PO-S2-103, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **BUILT — PO-S2-103, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** `custodian/tests/test_assembly_readers.py` now asserts the exact refusal type and reason text for every reader and failure path (substituted body or receipt, missing selected older snapshot, unpinned implicit reader, drifted receipt field, archived extension), with a valid control before each mutation and a wrong-reason counterexample test: an unrelated exception type, the right type with another reason, and no refusal each fail the assertion. Plants: the additions selected-input refusal renamed to `export_unreadable`, and an unrelated `ValueError` in the grids reader, each turn the new tests red while the former broad assertion stayed green. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ### PO-S2-104 — The OVT listing receipt exception lacks a negative plant
 
@@ -5577,6 +5578,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - EVIDENCE: in `test_parser_reads_the_yaml_declared_measure_field` the `NOTE` case passes whether or not the parser honours the YAML-declared measure field, because a missing column and the declared field give the same omission; the numeric case `7` alone decides the binding.
 - NEEDED: drop the `NOTE` case from the binding parametrisation, or add a case whose wrong field yields a different value, with a planted removal of the binding showing red. Owning task: S2-T11 (review follow-up).
 - **CARRIED — PO-S2-142, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **BUILT — PO-S2-142, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** The binding test registers the default measure column as a decoy holding a different value beside the declared field, so a parser that ignores the declared field fails both the numeric case and the NOTE case. Plant: the binding replaced by the default field turns both cases red; before this change the NOTE case stayed green under that plant. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ### PO-S2-143 — Bound the company-web contact scanner's fused-text cost
 
@@ -5597,6 +5599,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - NEEDED: move this host to the added set when PUB-03 names it, preserving exact host equality; plant a missing document mention and prove the assertion fails. Owning scope: S2-T19/S2-T24 review follow-up.
 - COMPARISON: the host admission itself was separately confirmed at 53c24050; this item does not broaden it.
 - **CARRIED — PO-S2-144, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **BUILT — PO-S2-144, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** PUB-03 already names `www.cepii.fr`; the exact-host test moves it from the baseline set to the document-checked added set, asserts the two sets are disjoint and keeps exact host-set equality. Plant: the PUB-03 mention removed turns the test red; before the move the same plant stayed green. No document change. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ### PO-S2-145 — Keep the Atlas containment proof under the no-network fixture
 
@@ -5607,6 +5610,7 @@ Proposals from the supplied two reviews, preserved without inventing a defect or
 - NEEDED: add the reviewer's explicit `build_opener` refusal monkeypatch before that call, with a deciding plant; keep fixture containment and the whole-folder write scan intact.
 - COMPARISON: cf7 CONFIRMED fix 6; this is its expressly non-blocking note, not a reversal of that verdict.
 - **CARRIED — PO-S2-145, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **BUILT — PO-S2-145, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** `test_atlas_fixture_contains_its_height_outputs` installs an explicit `build_opener` refusal before its direct call of the Atlas test; containment and the whole-folder output scan are unchanged. Plant: an opener constructed inside the shared build helper turns the test red; before this change the same plant stayed green. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ### PO-S2-146 — State the full product-plane import guard in TST-60
 
@@ -7771,6 +7775,7 @@ Append-only correction to the OPEN S2-RCPTDRIFT.b1g / S2-T19 BLOCKED line above:
 
 OPEN — S2-T19 coverage gap (owner: lead; lead ruling L-2361 item 2): each licence guard alone has no test that reaches it on the restricted-GIS substitution path, because the receipt-hash check refuses the case first. Close: an invented case that passes the receipt-hash check and still carries a drifted licence, refused by the `_receipt` licence row alone and by the `validate_lineage` licence check alone, each removed alone turning it red. Predates b1g; not built in train S2-46.
 - **CARRIED — T19 individual-licence guard coverage, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10E7.rv1.
+- **BUILT — T19 individual-licence guard coverage, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** An invented GIS-ZONES snapshot whose receipt licence (`licence_id`, then `licence_basis`) drifted behind a consistent receipt hash passes the snapshot receipt-hash check. With `validate_lineage` removed, the `_receipt` licence row alone refuses it (`receipt_invalid`, and `source_invalid` through `read_gis`); the chain built from that receipt is refused by the `validate_lineage` licence check alone (`lineage_licence`), with a valid registered-licence control. Plants: the two `_receipt` licence rows removed alone, and the `validate_lineage` licence check removed alone, each turn their own tests red. `validate_lineage` is called only after the `_receipt` row, so on the read path its licence check is reachable only directly; that is stated, not changed. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ## S2-AGENCYPARAM.b1 — L-2325 classification
 
@@ -8474,6 +8479,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead, for review of this candidate.
 - REVIEW: the counted read S2-T27TRIB.b1.rv1x (OpenAI, builder xAI) returned APPROVED on candidate `e86eb3b332dd3598a1a8a0a1bd7ea48dd2399ee1` with no blocking finding. Its non-blocking finding N1 stays open here: `custodian/tests/test_reference_citation_snapshots.py`, `test_retired_transit_sibling_key_is_absent`, checks the registry and test-table keys but not that `SOURCE_COMPONENTS["ref_transit_hours"]` in `assembly_sources.py` equals the resolved sibling set. The follow-up is one focused assertion in a later round. N2 is answered by the correction in PROGRESS.md.
 - **CARRIED — OI-484, 2026-12-12.** Decision 0175 item 4 carries this item to S3-T11 (before the slice S3 gate). Route read: S2-EVT10D2.rv1.
+- **BUILT — OI-484, 2026-12-13 (S3-T11 PK-TESTC, pending a different maker's review).** `test_retired_transit_sibling_key_is_absent` now asserts that `SOURCE_COMPONENTS["ref_transit_hours"]` equals the resolved www sibling key alone, that the key is the hash of the www address, and that the retired key is in no component set. Plant: the retired key restored in `assembly_sources.py` turns the test red; before this change it stayed green. Evidence: PROGRESS **S3-T11 PK-TESTC**.
 
 ## OI-485 — Ordinary BestTime keyless absence and one-key closed failure
 

@@ -167,9 +167,20 @@ def test_run_build_restores_fixture_pins_and_preserves_existing_receipts(
     assert all(file.read_bytes() == body for file, body in before.items())
 
 
-def test_atlas_fixture_contains_its_height_outputs(tmp_path: Path) -> None:
+def test_atlas_fixture_contains_its_height_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The real Atlas fixture must keep both height files inside its own directory."""
     from custodian.tests.test_atlas_fetch import test_atlas_complete_archive
+
+    import eii_custodian.publicdata.fetch.transport as transport
+
+    # PO-S2-145: the direct call bypasses test_atlas_fetch's autouse opener
+    # guard, so the same refusal is installed here before that call.
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Atlas containment test attempted a real opener")
+
+    monkeypatch.setattr(transport.urllib.request, "build_opener", forbidden)
 
     from eii_custodian.publicdata.heights.model import (
         HEIGHTS_FILE,

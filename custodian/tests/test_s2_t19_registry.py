@@ -241,7 +241,6 @@ def test_exact_hosts_and_pack_list():
         "download.geoservice.dlr.de",
         "44c1cec316ec56bca76dfd65d2882b20.r2.cloudflarestorage.com",
         "besttime.app",
-        "www.cepii.fr",
     }
     added = {
         # S2-T27 R8b: exact reviewed reference-page hosts.
@@ -291,7 +290,10 @@ def test_exact_hosts_and_pack_list():
         "www.skyscrapercenter.com",
         "www.thenationalnews.com",
         "www.wernersobek.com",
+        # PO-S2-144: the BACI host is checked against its PUB-03 document row.
+        "www.cepii.fr",
     }
+    assert not baseline & added
     assert ALLOWED_HOSTS == baseline | added
     pub03 = next(
         line

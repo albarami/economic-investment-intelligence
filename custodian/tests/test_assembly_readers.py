@@ -8,11 +8,58 @@ from dataclasses import replace
 
 import pytest
 
-from eii_custodian.publicdata.additions.common import AdditionError
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.review.cache_fixture import select_fixture, write_cached
 
 READERS = ("frame", "spine", "series", "grids", "places", "additions", "heights")
+
+
+# PO-S2-103: each reader and failure path is refused with its own exact type and
+# reason text; an unrelated exception, or the right type with another reason, fails.
+_SUBSTITUTED = {
+    "frame": ("FrameError", "syn_source: snapshot_hash_mismatch"),
+    "spine": ("CacheError", "syn_source: snapshot_hash_mismatch"),
+    "series": ("SnapshotError", "snapshot_hash_mismatch"),
+    "grids": ("GridError", "syn_source: snapshot_hash_mismatch"),
+    "places": ("ValueError", "syn-refused"),
+    "additions": ("AdditionError", "selected_input_refused"),
+    "heights": ("HeightError", "selected_input_refused"),
+}
+_MISSING = {
+    "frame": ("FrameError", "syn_source: snapshot_missing"),
+    "spine": ("CacheError", "syn_source: snapshot_missing"),
+    "series": ("SnapshotError", "snapshot_missing"),
+    "grids": ("GridError", "syn_source: snapshot_missing"),
+    "places": ("ValueError", "syn-refused"),
+    "additions": ("AdditionError", "selected_input_refused"),
+    "heights": ("HeightError", "selected_input_refused"),
+}
+_UNPINNED = {
+    "grids": ("GridError", "syn_source: snapshot_selection_invalid"),
+    "heights": ("HeightError", "snapshot_selection_invalid"),
+}
+_RECEIPT_FIELD = {
+    "additions": ("AdditionError", "selected_input_refused"),
+    "heights": ("HeightError", "cache_receipt_mismatch"),
+}
+_EXTENSION = {
+    "additions": ("AdditionError", "export_unreadable"),
+    "heights": ("HeightError", "cache_receipt_mismatch"),
+}
+
+
+def assert_refused(expected, call):
+    """Refused with exactly the expected exception type name and reason text."""
+    kind, reason = expected
+    try:
+        call()
+    except Exception as error:  # every type is caught so a wrong one is named
+        assert type(error).__name__ == kind, (
+            f"wrong refusal type {type(error).__name__}: {error}"
+        )
+        assert str(error) == reason, f"wrong refusal reason {error!s}"
+        return error
+    pytest.fail("no refusal")
 
 
 def entry_for(reader):
@@ -106,8 +153,9 @@ def test_actual_reader_refuses_substituted_selected_hash(tmp_path, reader, targe
         side = json.loads(receipt.read_text())
         side["publisher"] = "SYN-substituted-publisher"
         receipt.write_text(json.dumps(side))
-    with pytest.raises((ValueError, AdditionError)):
-        read(reader, tmp_path, entry, old.stem)
+    assert_refused(
+        _SUBSTITUTED[reader], lambda: read(reader, tmp_path, entry, old.stem)
+    )
 
 
 @pytest.mark.parametrize("reader", READERS)
@@ -116,8 +164,7 @@ def test_actual_reader_does_not_fall_back_when_selected_older_is_missing(
 ):
     entry, old, new = archives(tmp_path, reader)
     old.unlink()
-    with pytest.raises((ValueError, AdditionError)):
-        read(reader, tmp_path, entry, old.stem)
+    assert_refused(_MISSING[reader], lambda: read(reader, tmp_path, entry, old.stem))
     assert new.is_file()
 
 
@@ -127,9 +174,10 @@ def test_implicit_reader_requires_reviewed_pin_even_with_one_compatibility_copy(
 ):
     entry = entry_for(reader)
     path = write_cached(tmp_path, entry, b"[]")
+    body, digest = read(reader, tmp_path, entry, path.stem)  # valid control
+    assert (json.loads(body), digest) == ([], path.stem)
     (tmp_path / "snapshot_pins.json").unlink()
-    with pytest.raises((ValueError, AdditionError)):
-        read(reader, tmp_path, entry, path.stem)
+    assert_refused(_UNPINNED[reader], lambda: read(reader, tmp_path, entry, path.stem))
 
 
 @pytest.mark.parametrize("reader", ["additions", "heights"])
@@ -150,17 +198,25 @@ def test_selected_receipt_must_still_match_the_registered_reader(
 
     entry = entry_for(reader)
     path = write_cached(tmp_path, entry, b"[]")
+    body, digest = read(reader, tmp_path, entry, path.stem)  # valid control
+    assert (json.loads(body), digest) == ([], path.stem)
     update_receipt(tmp_path, entry.key, path.stem, {field: value})
-    with pytest.raises((ValueError, AdditionError)):
-        read(reader, tmp_path, entry, path.stem)
+    expected = _RECEIPT_FIELD[reader]
+    if (reader, field) == ("heights", "switched_off"):
+        expected = ("HeightError", "switched_off")
+    assert_refused(expected, lambda: read(reader, tmp_path, entry, path.stem))
 
 
 @pytest.mark.parametrize("reader", ["additions", "heights"])
 def test_archived_extension_must_match_the_reader(tmp_path, reader):
     entry = entry_for(reader)
     path = write_cached(tmp_path, entry, b"[]")
-    with pytest.raises((ValueError, AdditionError)):
-        read(reader, tmp_path, replace(entry, extension="csv"), path.stem)
+    body, digest = read(reader, tmp_path, entry, path.stem)  # valid control
+    assert (json.loads(body), digest) == ([], path.stem)
+    assert_refused(
+        _EXTENSION[reader],
+        lambda: read(reader, tmp_path, replace(entry, extension="csv"), path.stem),
+    )
 
 
 def test_height_reader_retains_duplicate_receipt_field_refusal(tmp_path):
@@ -206,3 +262,36 @@ def test_height_duplicate_scan_cannot_replace_verified_receipt_metadata(
     with pytest.raises(HeightError) as error:
         read("heights", tmp_path, entry, path.stem)
     assert error.value.name == "selected_input_refused"
+
+
+_EVERY_EXPECTATION = sorted(
+    {
+        value
+        for table in (_SUBSTITUTED, _MISSING, _UNPINNED, _RECEIPT_FIELD, _EXTENSION)
+        for value in table.values()
+    }
+    | {("HeightError", "switched_off")}
+)
+
+
+@pytest.mark.parametrize("expected", _EVERY_EXPECTATION)
+def test_refusal_assertion_rejects_an_unrelated_exception(expected):
+    """PO-S2-103 wrong-reason counterexample: a broad match is not enough."""
+    kind, reason = expected
+
+    def unrelated_type():
+        raise RuntimeError(reason)
+
+    def same_type_other_reason():
+        error = type(kind, (Exception,), {})("syn-unrelated-reason")
+        raise error
+
+    def no_refusal():
+        return None
+
+    with pytest.raises(AssertionError, match="wrong refusal type RuntimeError"):
+        assert_refused(expected, unrelated_type)
+    with pytest.raises(AssertionError, match="wrong refusal reason syn-unrelated"):
+        assert_refused(expected, same_type_other_reason)
+    with pytest.raises(pytest.fail.Exception, match="no refusal"):
+        assert_refused(expected, no_refusal)
