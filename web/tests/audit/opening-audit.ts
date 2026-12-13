@@ -1,15 +1,22 @@
 import type { Page } from '@playwright/test';
+import {
+  ARABIC_LINE_HEIGHT_FLOOR,
+  contrastFloor,
+  contrastRatio,
+  meetsFloor,
+  type ContrastRole,
+} from './floors';
 
 /** Selector sets a screen audit measures. `name` prefixes its own codes. */
 export interface AuditSpec {
   name: string;
   /** Elements that must sit fully inside the viewport. */
   critical: string;
-  /** Copy checked for clipping and the Arabic type rule. */
+  /** Copy checked for clipping, Arabic leading (at least 1.6) and tracking. */
   clipped: string;
-  /** Elements measured for a 4.5:1 contrast ratio. */
+  /** DES-15 text: 7:1 for text and text-2, 4.5:1 for text-3. */
   contrast: string;
-  /** Targets checked for size and viewport overflow. */
+  /** Targets checked for size, viewport overflow and 3:1 boundary contrast. */
   controls: string;
   /** Elements that must carry the interface direction. */
   groups?: string;
@@ -30,11 +37,16 @@ export interface AuditOrder {
   expected: readonly string[];
 }
 
-export interface ContrastRow {
+interface ColorPair {
   selector: string;
   foreground: string;
   background: string;
+  role: ContrastRole | 'unknown';
+}
+
+export interface ContrastRow extends ColorPair {
   ratio: number;
+  floor: number;
 }
 
 export interface AuditReport {
@@ -59,9 +71,11 @@ export async function auditReport(
   page: Page,
   spec: AuditSpec,
 ): Promise<AuditReport> {
-  return page.evaluate((spec: AuditSpec) => {
+  // Playwright serializes the page callback without its module imports.
+  const input = { ...spec, arabicFloor: ARABIC_LINE_HEIGHT_FLOOR };
+  const { problems, pairs } = await page.evaluate((spec) => {
     const problems: string[] = [];
-    const contrast: ContrastRow[] = [];
+    const pairs: ColorPair[] = [];
     if (document.documentElement.scrollWidth > innerWidth)
       problems.push('page-overflow');
     const critical = document.querySelectorAll<HTMLElement>(spec.critical);
@@ -216,12 +230,15 @@ export async function auditReport(
         element.scrollHeight > element.clientHeight + 1
       )
         problems.push('clipped-copy');
-      if (
-        html.lang === 'ar' &&
-        (parseFloat(style.lineHeight) / parseFloat(style.fontSize) < 1.5 ||
-          parseFloat(style.letterSpacing || '0') > 0)
-      )
-        problems.push('arabic-type');
+      if (html.lang === 'ar') {
+        const leading =
+          parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+        if (
+          !(leading >= spec.arabicFloor) ||
+          parseFloat(style.letterSpacing || '0') > 0
+        )
+          problems.push('arabic-type');
+      }
     }
     for (const caveat of document.querySelectorAll<HTMLElement>(
       '[data-caveat="night_lights_not_activity"] bdi',
@@ -237,61 +254,77 @@ export async function auditReport(
         value,
       );
     }
-    function luminance(color: string): number {
-      const channels = (color.match(/[\d.]+/g) ?? [])
-        .slice(0, 3)
-        .map(Number)
-        .map((value) => {
-          const channel = value / 255;
-          return channel <= 0.04045
-            ? channel / 12.92
-            : ((channel + 0.055) / 1.055) ** 2.4;
-        });
-      return (
-        channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722
-      );
+    const transparent = ['transparent', 'rgba(0, 0, 0, 0)'];
+    function background(node: HTMLElement | null): string {
+      while (node) {
+        const color = getComputedStyle(node).backgroundColor;
+        if (!transparent.includes(color)) return color;
+        node = node.parentElement;
+      }
+      return 'rgb(255, 255, 255)';
     }
+    // Resolve hex tokens to the same CSSOM representation as computed color.
+    const theme = getComputedStyle(html);
+    const palette = (['text', 'text-2', 'text-3'] as const).map((role) => {
+      const swatch = document.createElement('span').style;
+      swatch.color = theme.getPropertyValue(`--eii-${role}`).trim();
+      return { role, color: swatch.color };
+    });
     for (const element of document.querySelectorAll<HTMLElement>(
       spec.contrast,
     )) {
       if (!element.checkVisibility()) continue;
+      const style = getComputedStyle(element);
       // A map canvas is not a DOM background. Credits need an opaque plate;
       // an inherited colour cannot establish contrast against its pixels.
       if (
         element.matches('.stage-credits') &&
-        ['transparent', 'rgba(0, 0, 0, 0)'].includes(
-          getComputedStyle(element).backgroundColor,
-        )
+        transparent.includes(style.backgroundColor)
       )
         problems.push('attribution-plate');
-      const foreground = luminance(getComputedStyle(element).color);
-      let ancestor: HTMLElement | null = element;
-      while (
-        ancestor &&
-        ['transparent', 'rgba(0, 0, 0, 0)'].includes(
-          getComputedStyle(ancestor).backgroundColor,
-        )
-      )
-        ancestor = ancestor.parentElement;
-      const background = luminance(
-        ancestor
-          ? getComputedStyle(ancestor).backgroundColor
-          : 'rgb(255,255,255)',
-      );
-      const ratio =
-        (Math.max(foreground, background) + 0.05) /
-        (Math.min(foreground, background) + 0.05);
-      contrast.push({
+      const token = palette.find(({ color }) => color === style.color);
+      pairs.push({
         selector: element.matches('.stage-credits')
           ? '.stage-credits'
           : element.tagName.toLowerCase(),
-        foreground: getComputedStyle(element).color,
-        background: ancestor
-          ? getComputedStyle(ancestor).backgroundColor
-          : 'rgb(255,255,255)',
-        ratio,
+        foreground: style.color,
+        background: background(element),
+        role: token?.role ?? 'unknown',
       });
-      if (ratio < 4.5) problems.push('contrast');
+    }
+    function borderColors(node: HTMLElement) {
+      const style = getComputedStyle(node);
+      const colors = new Set<string>();
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        const edge = `border-${side}`;
+        if (parseFloat(style.getPropertyValue(`${edge}-width`)) > 0)
+          colors.add(style.getPropertyValue(`${edge}-color`));
+      }
+      return colors;
+    }
+    function measureBoundary(element: HTMLElement) {
+      let boundary = element;
+      let colors = borderColors(boundary);
+      // Disclosures paint their boundary on the enclosing details element.
+      if (!colors.size && element.matches('details > summary')) {
+        boundary = element.parentElement!;
+        colors = borderColors(boundary);
+      }
+      const fill = background(boundary);
+      const adjacent = new Set([background(boundary.parentElement)]);
+      if (colors.size) adjacent.add(fill);
+      else colors.add(fill);
+      const selector = boundary.classList[0]
+        ? `.${boundary.classList[0]}`
+        : boundary.localName;
+      for (const foreground of colors)
+        for (const surface of adjacent)
+          pairs.push({
+            selector,
+            foreground,
+            background: surface,
+            role: 'required-graphic',
+          });
     }
     for (const element of document.querySelectorAll<HTMLElement>(
       spec.controls,
@@ -301,9 +334,20 @@ export async function auditReport(
       if (rect.width < 44 || rect.height < 44) problems.push('small-target');
       if (rect.left < 0 || rect.right > innerWidth + 1)
         problems.push('control-overflow');
+      measureBoundary(element);
     }
-    return { problems: [...new Set(problems)], contrast };
-  }, spec);
+    return { problems, pairs };
+  }, input);
+  const contrast = pairs.map((pair) => {
+    const { role, foreground, background } = pair;
+    if (role === 'unknown') problems.push('contrast-role-unknown');
+    // Still flag unreadable off-token copy without assuming a caption.
+    const floor = contrastFloor(role === 'unknown' ? 'text' : role);
+    const ratio = contrastRatio(foreground, background);
+    if (!meetsFloor(ratio, floor)) problems.push('contrast');
+    return { ...pair, floor, ratio };
+  });
+  return { problems: [...new Set(problems)], contrast };
 }
 
 export async function openingReport(page: Page): Promise<AuditReport> {
