@@ -155,6 +155,8 @@ Used here for the data layers, interleaved with the basemap through `@deck.gl/ma
 | P7 | https://deck.gl/docs/api-reference/core/sun-light | SunLight (Experimental) - deck.gl | 2026-11-16 |
 | P8 | https://deck.gl/docs/api-reference/core/directional-light | DirectionalLight - deck.gl | 2026-11-16 |
 | P9 | https://github.com/visgl/deck.gl/blob/master/modules/core/src/effects/lighting/sun-light.ts | SunLight source - deck.gl | 2026-11-16 |
+| P10 | https://deck.gl/docs/api-reference/geo-layers/tile-3d-layer | Tile3DLayer - deck.gl | 2026-11-16 |
+| P11 | https://github.com/visgl/loaders.gl/blob/master/modules/3d-tiles/src/tiles-3d-loader.ts | Tiles3DLoader source - loaders.gl | 2026-11-16 |
 
 ### Runs
 
@@ -163,6 +165,8 @@ Same setup and folders as the Runs table of the MapLibre section.
 | Id | Package and version | Date | Command | Output |
 |---|---|---|---|---|
 | R1 | @deck.gl/core 9.4.1 | 2026-11-12 | `cd v6 && node -e 'const p=JSON.parse(require("fs").readFileSync("node_modules/@deck.gl/core/package.json","utf8"));console.log("visgl:webgl-only" in p.exports["."])'` | true |
+| R2 | @loaders.gl/3d-tiles 4.5.4 and deck.gl 9.4.1 | 2026-11-16 | `node --test scripts/tests/photoreal-browser.node-test.mjs` | native WebGL fixture passed, decoded PNG released on exit |
+| R3 | deck.gl 9.4.1 | 2026-11-16 | `node node_modules/vitest/vitest.mjs run tests/unit/photoreal.test.ts` | late-root traversal and post-exit refusal passed |
 
 ### Idioms that changed
 
@@ -190,6 +194,12 @@ Same setup and folders as the Runs table of the MapLibre section.
 | S14 | Experimental _SunLight takes a Unix timestamp in milliseconds and calculates sun position (docs/10_FRONTEND.md FE-143). | READ | P7 | "Unix timestamp in milliseconds" |
 | S15 | DirectionalLight direction is a three-dimensional vector, defaulting downward; the clock uses its horizon crossing for night visibility (docs/10_FRONTEND.md FE-143). | READ | P8 | "3D vector specifies the direction" |
 | S16 | The official SunLight source exposes getProjectedLight with a layer argument, reads its viewport and calculates direction from its timestamp and viewport coordinates (docs/10_FRONTEND.md FE-143). | READ | P9 | "const {viewport} = layer.context;" |
+| S17 | Tile3DLayer accepts an explicit loader; Part P supplies the pinned loader (docs/10_FRONTEND.md FE-148). | READ | P10 | "A loader which is used" |
+| S18 | Tile3DLayer forwards loader and tileset configuration through loadOptions (docs/10_FRONTEND.md FE-148). | READ | P10 | "Forward parameters to the" |
+| S19 | Tile3DLayer exposes tile-load, tile-unload and tile-error callbacks (docs/10_FRONTEND.md FE-148). | READ | P10 | "when a tile failed to load" |
+| S20 | The current loader source offers loadGLTF to parse embedded binaries; installed-module identity remains a separate qualification (docs/10_FRONTEND.md FE-148). | READ | P11 | "Whether to parse any embedded glTF binaries" |
+| S21 | The invented fixture decoded PNG into ImageBitmap and closed the decoded image on exit (docs/10_FRONTEND.md FE-148). | OBSERVED | R2 | - |
+| S22 | Root completion starts traversal using the current viewport; late completion after exit destroys the tileset (docs/10_FRONTEND.md FE-148). | OBSERVED | R3 | - |
 | S23 | P6 reread on 2026-11-23: the shadow effect is experimental and needs the _shadow prop of a directional light; a layer's shadowEnabled prop toggles it per layer (docs/10_FRONTEND.md FE-143; decision 0048). | READ | P6 | "For rendering experimental shadow effect, _shadow prop of DirectionalLight must be set to true" |
 | S24 | P8 reread on 2026-11-23: _shadow is an optional boolean of a directional light, default false, that enables the experimental shadow effect; the sun light inherits it. | READ | P8 | "Enable experimental shadow effect, default value is false" |
 

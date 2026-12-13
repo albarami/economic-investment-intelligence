@@ -80,17 +80,26 @@ def test_http_error_has_empty_body_and_closes():
     assert body.closed
 
 
-def test_transport_error_has_closed_result():
+@pytest.mark.parametrize("satellite", [False, True])
+def test_transport_error_has_closed_result(satellite):
     def opener(request, timeout):
         raise OSError("SYN-transport")
 
-    assert proxy.fetch_tile(
-        opener,
-        "https://fixture.invalid/",
-        "3dtiles/root.json",
-        "SYN-unused",
-        satellite=False,
-    ) == (503, b"", {})
+    def fetch():
+        return proxy.fetch_tile(
+            opener,
+            "https://fixture.invalid/",
+            "3dtiles/root.json",
+            "SYN-unused",
+            satellite=satellite,
+        )
+
+    if satellite:
+        assert fetch() == (503, b"", {})
+    else:
+        # An unknown billable outcome must leave the journal pending.
+        with pytest.raises(proxy.AddressFailure, match=r"^NOT_FOUND$"):
+            fetch()
 
 
 def test_tile_opener_passes_request_timeout_and_redirect_guard(monkeypatch):

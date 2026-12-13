@@ -2,13 +2,21 @@
  * The Fact chip family. value and compact take a fact id, never free text.
  * No class word or mark is drawn on the chip.
  */
-import type { ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
-import { text, unitLabel, unitWord, type Language } from '../i18n';
+import {
+  direction,
+  text,
+  unitLabel,
+  unitWord,
+  type Language,
+  type StringKey,
+} from '../i18n';
 import { formatFactValue, formatRange, type SignMode } from './formatters';
 import { NumericInput, type Preset } from './NumericInput';
 import type { FactRegistry } from './registry';
 import type { Resolution } from './types';
+import type { ModeReason, SpendMeter } from '../stage/map-modes';
 
 export type ValueSize = 'hero' | 'large' | 'standard' | 'inline';
 
@@ -19,7 +27,16 @@ type Open = (factId: string) => void;
 
 export type FactChipProps =
   | {
+      variant: 'operational';
+      language: Language;
+      meter: SpendMeter | null;
+      reason: ModeReason | null;
+      factId?: never;
+      registry?: never;
+    }
+  | {
       variant: 'value';
+      meter?: never;
       size: ValueSize;
       factId: string;
       registry: FactRegistry;
@@ -29,6 +46,7 @@ export type FactChipProps =
     }
   | {
       variant: 'compact';
+      meter?: never;
       factId: string;
       registry: FactRegistry;
       language: Language;
@@ -62,19 +80,21 @@ function Isolate({
   children,
   language,
   automatic,
+  opaque,
 }: {
   children: ReactNode;
   language: Language;
   automatic: boolean;
+  opaque?: boolean;
 }) {
   if (automatic)
     return (
-      <bdi className="chip-num" lang={language}>
+      <bdi className="chip-num" dir="auto" lang={language}>
         {children}
       </bdi>
     );
   return (
-    <bdi className="chip-num" dir="ltr" lang="en">
+    <bdi className="chip-num" dir={opaque ? 'auto' : 'ltr'} lang="en">
       {children}
     </bdi>
   );
@@ -313,6 +333,7 @@ function readyBody(
 }
 
 export function FactChip(props: FactChipProps) {
+  if (props.variant === 'operational') return <OperationalChip {...props} />;
   if (props.variant === 'input') {
     if ('kind' in props) {
       const formatted = formatFactValue(
@@ -383,7 +404,11 @@ export function FactChip(props: FactChipProps) {
         data-state="ready"
         data-record={props.recordId}
       >
-        <Isolate language={props.language} automatic={date}>
+        <Isolate
+          language={props.language}
+          automatic={date}
+          opaque={props.kind === 'published_text'}
+        >
           {formatted.text}
         </Isolate>
       </span>
@@ -460,5 +485,154 @@ export function FactChip(props: FactChipProps) {
     >
       {view.body}
     </button>
+  );
+}
+
+/** One operational object, no release identity and no arithmetic. */
+function OperationalChip({
+  meter,
+  language,
+  reason,
+}: Extract<FactChipProps, { variant: 'operational' }>) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const quantity = (
+    name: string,
+    label: StringKey,
+    value: number | string,
+    unit: 'count' | 'usd' | 'published_text' | 'calendar_date',
+  ) => {
+    const formatted = formatFactValue(
+      value,
+      unit,
+      language,
+      unit === 'published_text' ? 'reference' : 'operational',
+    );
+    return (
+      <span className="operational-quantity" data-quantity={name}>
+        <span className="chip-unit">{text(language, label)}</span>
+        {formatted.ok ? (
+          <Isolate language={language} automatic={unit === 'calendar_date'}>
+            {formatted.text}
+          </Isolate>
+        ) : (
+          <Words language={language} state="error" />
+        )}
+      </span>
+    );
+  };
+  return (
+    <div
+      className="operational-meter"
+      data-fact-chip={meter === null ? undefined : 'operational'}
+      data-state={meter === null ? 'withheld' : 'ready'}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') setOpen(false);
+      }}
+      lang={language}
+      dir={direction(language)}
+    >
+      {meter === null ? (
+        <div className="chip">
+          <span className="chip-withheld" />
+          <span>
+            {text(language, 'operational.unavailable').replace(
+              '{reason}',
+              text(language, `mapModes.${reason ?? 'network'}`),
+            )}
+          </span>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="chip"
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={() => setOpen(!open)}
+          >
+            <span className="operational-quantities">
+              <span>{text(language, 'operational.title')}</span>
+              {quantity(
+                'requests',
+                'operational.requests',
+                meter.billable_requests,
+                'count',
+              )}
+              {quantity(
+                'limit',
+                'operational.limit',
+                meter.request_limit,
+                'count',
+              )}
+              {quantity('spend', 'operational.spend', meter.spend_usd, 'usd')}
+              {quantity(
+                'ceiling',
+                'operational.ceiling',
+                meter.ceiling_usd,
+                'usd',
+              )}
+              <span>{text(language, 'chip.open')}</span>
+            </span>
+          </button>
+          {meter.warning ? (
+            <p role="status">{text(language, 'operational.warning')}</p>
+          ) : null}
+          {open ? (
+            <section
+              id={panelId}
+              role="region"
+              aria-label={text(language, 'operational.title')}
+            >
+              <dl>
+                <dt>{text(language, 'operational.source')}</dt>
+                <dd>{text(language, 'operational.journal')}</dd>
+                <dt>{text(language, 'operational.method')}</dt>
+                <dd>
+                  <bdi dir="ltr">Budget.meter</bdi>{' '}
+                  {quantity(
+                    'version',
+                    'operational.version',
+                    meter.method_version,
+                    'published_text',
+                  )}
+                </dd>
+                <dt>{text(language, 'operational.price')}</dt>
+                <dd>
+                  <bdi dir="ltr">EII_PHOTOREAL_PRICE_PER_THOUSAND</bdi>{' '}
+                  {quantity(
+                    'price',
+                    'operational.priceUnit',
+                    meter.price_per_thousand_usd,
+                    'usd',
+                  )}
+                </dd>
+                <dt>{text(language, 'operational.pricingPage')}</dt>
+                <dd>{text(language, 'operational.toRecord')}</dd>
+                <dt>{text(language, 'operational.defaultPriceRead')}</dt>
+                <dd>
+                  {quantity(
+                    'retrieved',
+                    'operational.retrieved',
+                    meter.default_price_retrieved_on,
+                    'calendar_date',
+                  )}
+                </dd>
+                <dt>{text(language, 'operational.ceiling')}</dt>
+                <dd>
+                  <bdi dir="ltr">SPEND_CEILING_USD</bdi>{' '}
+                  {quantity(
+                    'ceiling',
+                    'operational.ceiling',
+                    meter.ceiling_usd,
+                    'usd',
+                  )}
+                </dd>
+              </dl>
+            </section>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }

@@ -80,6 +80,7 @@ def main() -> int:
     from eii_product.api.app import create_app
     from eii_product.api.health import HealthSource, local_assets
     from eii_product.api.startup import ServingPolicy
+    from eii_product.config import read_esri_api_key
     from eii_product.ledger.local import LocalLedger
     from eii_product.store.embedded import EmbeddedStore
     from eii_product.store.postgres import PostgresStore
@@ -178,7 +179,7 @@ def main() -> int:
         basemap_name="basemap.pmtiles",
         startup_policy=policy,
         health_source=health,
-        key_reader=lambda: None,
+        key_reader=read_esri_api_key,
         fc_setting_reader=lambda: None,
     )
     import uvicorn

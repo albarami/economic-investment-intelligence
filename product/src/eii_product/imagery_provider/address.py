@@ -128,19 +128,27 @@ def _metadata(response: object) -> dict[str, str]:
 def exchange_metadata(
     opener: Callable[..., object],
     request: Request,
+    *,
+    on_status: Callable[[int], None] | None = None,
 ) -> tuple[int, bytes, dict[str, str]]:
-    """Shared in-memory response exchange for address and map tile transports."""
+    """Report status before reading; a failed body must not erase billing evidence."""
     response = opener(request, timeout=REQUEST_TIMEOUT_S)
     enter = getattr(response, "__enter__", None)
     leave = getattr(response, "__exit__", None)
     if callable(enter) and callable(leave):
         body = enter()
         try:
-            return _status(body), _read(body), _metadata(body)
+            status = _status(body)
+            if on_status is not None:
+                on_status(status)
+            return status, _read(body), _metadata(body)
         finally:
             leave(None, None, None)
     try:
-        return _status(response), _read(response), _metadata(response)
+        status = _status(response)
+        if on_status is not None:
+            on_status(status)
+        return status, _read(response), _metadata(response)
     finally:
         close = getattr(response, "close", None)
         if callable(close):

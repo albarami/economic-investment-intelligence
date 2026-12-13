@@ -5,7 +5,7 @@
 import { text } from '../i18n';
 import type { Language } from './types';
 
-export type TextRole = 'fact' | 'reference';
+export type TextRole = 'fact' | 'reference' | 'operational';
 export type SignMode = 'auto' | 'always';
 
 export type FormatResult =
@@ -177,6 +177,13 @@ export function formatFactValue(
   role: TextRole = 'fact',
   sign: SignMode = 'auto',
 ): FormatResult {
+  // Operational USD stays byte-identical to the server's exact decimal.
+  if (role === 'operational' && unit === 'usd') {
+    return typeof value === 'string' &&
+      /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(value)
+      ? { ok: true, text: value }
+      : { ok: false, reason: 'bad-value' };
+  }
   if (value === null) return { ok: false, reason: 'bad-value' };
   if (unit === 'published_text') {
     if (typeof value !== 'string' || value.length === 0)
