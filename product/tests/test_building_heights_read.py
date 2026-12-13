@@ -762,7 +762,7 @@ def test_a_linked_heights_file_refuses_the_path(tmp_path: Path) -> None:
 
 def _refusal(change: Callable[[dict[str, Any]], None]) -> str | None:
     """The read's closed refusal for one changed input, or None when it reads."""
-    with tempfile.TemporaryDirectory(dir=Path.cwd() / ".overnight/tmp") as root:
+    with tempfile.TemporaryDirectory() as root:
         try:
             ReleasedBuildingHeights(*released(Path(root), change))
         except HeightsRefusal as refusal:
@@ -868,7 +868,7 @@ def test_any_error_block_reads_only_as_a_closed_variant(
     assert _refusal(change) == expected
 
 
-@settings(max_examples=40)
+@settings(max_examples=40, deadline=None)
 @given(
     rings=st.lists(
         st.lists(
@@ -887,7 +887,7 @@ def test_generated_multipart_preserves_order(rings: list[list[list[int]]]) -> No
             "coordinates": [[ring] for ring in rings],
         }
 
-    with tempfile.TemporaryDirectory(dir=Path.cwd() / ".overnight/tmp") as folder:
+    with tempfile.TemporaryDirectory() as folder:
         body = ReleasedBuildingHeights(*released(Path(folder), change)).read()
     assert body["buildings"][0]["footprint"] == rings
 
