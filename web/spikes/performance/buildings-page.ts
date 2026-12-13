@@ -3,55 +3,12 @@
  * gate profile: one scripted orbit, shadows on, then the next step.
  */
 import { MapLibreOverlay } from '@deck.gl/maplibre';
-import { Map, type Map as MapLibreMap } from 'maplibre-gl';
 import { SCENE_CENTER, SCENE_ZOOM } from './config.mjs';
 import { measureBuildings, type BuildingsDraw } from './buildings';
-import { extentRing, whenIdle } from './layers';
+import { mountExtentMap, whenIdle } from './layers';
 
 /** {deg} Bearing swept during one orbit, the same turn the spike already uses. */
 const ORBIT_BEARING_DEGREES = 120;
-const LAND = '#c5d0c8';
-
-function mountMap(container: HTMLElement, cap: number): MapLibreMap {
-  return new Map({
-    container,
-    style: {
-      version: 8,
-      name: 'Synthetic extent',
-      sources: {
-        extent: {
-          type: 'geojson',
-          data: {
-            type: 'Feature',
-            properties: {},
-            geometry: { type: 'Polygon', coordinates: [extentRing()] },
-          },
-        },
-      },
-      layers: [
-        {
-          id: 'extent',
-          type: 'fill',
-          source: 'extent',
-          paint: { 'fill-color': LAND },
-        },
-      ],
-    },
-    center: SCENE_CENTER,
-    zoom: SCENE_ZOOM,
-    bearing: 0,
-    pitch: 0,
-    interactive: false,
-    attributionControl: false,
-    maplibreLogo: false,
-    fadeDuration: 0,
-    pixelRatio: cap,
-    canvasContextAttributes: {
-      preserveDrawingBuffer: true,
-      contextType: 'webgl2',
-    },
-  });
-}
 
 export async function runBuildingsPage(input: {
   inventoryCount: number;
@@ -67,7 +24,7 @@ export async function runBuildingsPage(input: {
   ) => Promise<{ failure: string; path: string; qualification: string }>;
   showResult: (text: string) => void;
 }): Promise<void> {
-  const map = mountMap(input.container, input.cap);
+  const map = mountExtentMap(input.container, input.cap);
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
   await whenIdle(map, () => map.addControl(overlay));
   const trace = await measureBuildings({

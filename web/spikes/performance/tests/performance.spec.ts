@@ -1202,3 +1202,42 @@ test('roads full street load draws every link and carries the Simulated mark', a
     ),
   ]);
 });
+
+test('buildings-shadows smoke posts the contract for the supplied inventory', async ({
+  page,
+}) => {
+  type BuildingsPost = {
+    contract?: unknown;
+    version?: unknown;
+    provenance?: unknown;
+    layerSet?: unknown;
+    inventoryCount?: unknown;
+    profile?: unknown;
+    steps?: { buildingCount?: unknown; shadowsOn?: unknown }[];
+  };
+  const posted: { body: BuildingsPost | null } = { body: null };
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname !== '/__perf/trace') return;
+    const raw = request.postData();
+    if (raw === null) return;
+    posted.body = JSON.parse(raw) as BuildingsPost;
+  });
+  const spike = await open(
+    page,
+    '/en/_perf?profile=smoke&layers=buildings-shadows&inventory=1',
+  );
+  expect(spike.phase).toBe('done');
+  expect(spike.failure).toBe('');
+  expect(posted.body).not.toBeNull();
+  expect(posted.body?.contract).toBe('eii.performance-trace');
+  expect(posted.body?.version).toBe(2);
+  expect(posted.body?.provenance).toBe('Synthetic');
+  expect(posted.body?.layerSet).toBe('buildings-shadows');
+  expect(posted.body?.inventoryCount).toBe(1);
+  expect(posted.body?.profile).toBe('smoke');
+  expect(posted.body?.steps).toHaveLength(1);
+  expect(posted.body?.steps?.[0]?.buildingCount).toBe(1);
+  expect(posted.body?.steps?.[0]?.shadowsOn).toBe(true);
+  expect(posted.body).not.toHaveProperty('framesPerSecond');
+  expect(spike).not.toHaveProperty('framesPerSecond');
+});

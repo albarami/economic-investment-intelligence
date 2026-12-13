@@ -125,6 +125,13 @@ export const FULL_SITES = [
     'arabic reduced',
     '',
   ),
+  site(
+    'open',
+    'FULL',
+    "'/en/_perf?profile=smoke&layers=buildings-shadows&inventory=1'",
+    'buildings shadows contract',
+    'buildings-shadows smoke posts the contract for the supplied inventory',
+  ),
 ];
 
 export const SMALL_SITES = [

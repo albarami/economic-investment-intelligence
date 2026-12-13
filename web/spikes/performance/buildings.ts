@@ -45,6 +45,7 @@ export type BuildingsTrace = {
   lockSha256: string;
   userAgent: string;
   webglRenderer: string;
+  inventoryCount: number;
   steps: BuildingStepTrace[];
 };
 
@@ -181,6 +182,7 @@ export async function measureBuildings(input: {
     lockSha256: input.lockSha256,
     userAgent: input.userAgent,
     webglRenderer: input.webglRenderer,
+    inventoryCount: input.inventoryCount,
     steps,
   };
 }

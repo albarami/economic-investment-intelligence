@@ -9,6 +9,8 @@ import {
   BUILDINGS_TRACE_KEYS,
   BUILDINGS_TRACE_VERSION,
   capFromTrace,
+  nativeCaptureRefusal,
+  rendererRefusal,
 } from '../../src/stage/frame-budget.ts';
 import {
   isRoadSet,
@@ -76,16 +78,6 @@ const SUMMARY_KEYS = [
 
 const PERCENTILE_KEYS = ['p50', 'p95', 'p99'];
 
-const CAPTURE_KEYS = ['role', 'host', 'browser', 'tracePath', 'sha256'];
-
-const SOFTWARE_RENDERERS = [
-  'swiftshader',
-  'llvmpipe',
-  'software',
-  'microsoft basic render driver',
-];
-const WARP_WORD = /(?:^|[^a-z0-9])warp(?:[^a-z0-9]|$)/;
-const REMOTE_WORD = /(?:^|[^a-z0-9])remote(?:[^a-z0-9]|$)/;
 // Reaches 60 when the median frame interval is at most 17.5 ms.
 // A 60 Hz interval is 16.67 ms and a 59.94 Hz interval is 16.68 ms, so both pass.
 // A 50 Hz interval is 20 ms and a 30 Hz interval is 33.33 ms, so both are refused.
@@ -238,6 +230,9 @@ function judgeBuildings(value) {
     return fail('missing-field');
   }
   if (typeof value.webglRenderer !== 'string') return fail('missing-field');
+  if (!Number.isSafeInteger(value.inventoryCount) || value.inventoryCount < 1) {
+    return fail('inventory_count_invalid');
+  }
   if (!Array.isArray(value.steps) || value.steps.length === 0) {
     return fail('missing-step');
   }
@@ -293,16 +288,7 @@ export function readUnmaskedRenderer(context) {
 }
 
 export function judgeRenderer(renderer) {
-  if (typeof renderer !== 'string' || renderer.trim() === '') {
-    return 'missing-renderer';
-  }
-  const folded = renderer.toLowerCase();
-  for (const needle of SOFTWARE_RENDERERS) {
-    if (folded.includes(needle)) return 'software-renderer';
-  }
-  if (WARP_WORD.test(folded)) return 'software-renderer';
-  if (REMOTE_WORD.test(folded)) return 'remote-renderer';
-  return '';
+  return rendererRefusal(renderer);
 }
 
 function medianInterval(intervals) {
@@ -344,41 +330,7 @@ export function judgeEmptyCanvas(timestamps) {
 }
 
 function judgeNative(capture, userAgent) {
-  const shape = closed(capture, CAPTURE_KEYS);
-  if (shape) return shape;
-  if (capture.role !== 'owner' || capture.host !== 'windows-native') {
-    return 'non-native';
-  }
-  if (capture.browser !== 'chrome' && capture.browser !== 'edge') {
-    return 'non-native';
-  }
-  if (
-    typeof capture.tracePath !== 'string' ||
-    capture.tracePath.includes('..') ||
-    !capture.tracePath.startsWith('web/spikes/performance/evidence/')
-  ) {
-    return 'non-native';
-  }
-  if (
-    typeof capture.sha256 !== 'string' ||
-    !/^sha256:[0-9a-f]{64}$/.test(capture.sha256)
-  ) {
-    return 'non-native';
-  }
-  if (
-    typeof userAgent !== 'string' ||
-    !userAgent.includes('Windows') ||
-    userAgent.includes('Headless')
-  ) {
-    return 'non-native';
-  }
-  if (capture.browser === 'edge') {
-    return userAgent.includes('Edg') ? '' : 'non-native';
-  }
-  if (!userAgent.includes('Chrome') || userAgent.includes('Edg')) {
-    return 'non-native';
-  }
-  return '';
+  return nativeCaptureRefusal(capture, userAgent);
 }
 
 function qualify(trace, fresh, descriptor, capture) {
@@ -453,11 +405,15 @@ function qualify(trace, fresh, descriptor, capture) {
   return '';
 }
 
-function validateBuildings(trace) {
+function validateBuildings(trace, capture) {
   const shaped = judgeBuildings(trace);
   if (!shaped.ok) return shaped;
+  const renderer = judgeRenderer(trace.webglRenderer);
+  if (renderer) return fail(renderer);
+  const native = judgeNative(capture, trace.userAgent);
+  if (native) return fail(native);
   try {
-    capFromTrace(trace);
+    capFromTrace(trace, capture);
   } catch (error) {
     const failure =
       error instanceof Error ? error.message : 'malformed-payload';
@@ -467,7 +423,8 @@ function validateBuildings(trace) {
 }
 
 export function validateGate(trace, descriptor, capture) {
-  if (descriptor === BUILDINGS_LAYER_SET) return validateBuildings(trace);
+  if (descriptor === BUILDINGS_LAYER_SET)
+    return validateBuildings(trace, capture);
   const shaped = shapeOf(trace);
   if (!shaped.ok) return shaped;
   const failure = qualify(trace, shaped.fresh, descriptor, capture);

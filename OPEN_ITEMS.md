@@ -8976,3 +8976,14 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - Needed: the owner runs `npm --prefix web run spike:performance:serve` and opens the printed loopback address whose query is `layers=buildings-shadows&inventory=COUNT`, replacing `COUNT` with the building inventory count at run time. The page runs the slice S1 gate profile for each ladder step with shadows on and posts the trace. That native trace is what fixes the cap through `capFromTrace`.
 - Needed: after the concurrent fix of `use-buildings.ts` merges, pass the effective cap from `scaledCap` into the `cap` parameter of `use-buildings.ts`.
 - Needed by: S3-T16.
+
+## PO-S3-T16-BOX7-02 — OPEN, the first web unit run of box 7
+
+- ID: PO-S3-T16-BOX7-02
+- Status: OPEN
+- Raised by: S3-T16 box 7, second pass, 2026-12-14. Owner: the lead for S3-T16.
+- Concerns: the first `npm_config_offline=true npx vitest run` from `web/` on 2026-12-13, 21:58:50 to 22:08:00, exit 1.
+- Evidence: `tests/unit/map-credits.test.ts:276` (`accepts exactly the real dates over years x months 0-13 x days 0-32`) failed with `Test timed out in 5000ms`. Vitest reported 50 unhandled errors, each a forks worker that failed to start because it timed out waiting for the worker. Test files 1 failed and 50 passed (51). Tests 1 failed and 587 passed (588). Errors 50. Duration 549.75s.
+- Investigation: the calendar test hit the default 5000ms limit, and the pool then failed to start workers. That fits machine saturation on an unbounded worker run. It is not a failure of `frame-budget.ts` or the buildings spike. The completed rerun the same night (101 files, 1646 passed, exit 0) and this pass's `npx vitest run --maxWorkers=4` (02:44:22 to 02:44:57, 101 files, 1679 passed, exit 0) are disposition evidence only.
+- Disposition: left open. A later green run does not close it.
+- Needed by: S3-T16.

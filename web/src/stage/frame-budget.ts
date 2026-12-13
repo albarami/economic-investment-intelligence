@@ -45,6 +45,7 @@ export const BUILDINGS_TRACE_KEYS = [
   'lockSha256',
   'userAgent',
   'webglRenderer',
+  'inventoryCount',
   'steps',
 ] as const;
 
@@ -67,6 +68,10 @@ export type BuildingCapTrace = {
   layerSet: string;
   profile: string;
   userAgent: string;
+  /** Unmasked WebGL renderer string. A software or remote renderer is refused. */
+  webglRenderer: string;
+  /** {building} Inventory supplied at run time. The ladder is derived from this, not from the last step. */
+  inventoryCount: number;
   steps: BuildingStepTrace[];
 };
 
@@ -91,6 +96,93 @@ export function isNativeUserAgent(userAgent: string): boolean {
   if (!userAgent.includes('Windows')) return false;
   if (userAgent.includes('Edg')) return true;
   return userAgent.includes('Chrome');
+}
+
+const SOFTWARE_RENDERER_WORDS = [
+  'swiftshader',
+  'llvmpipe',
+  'software',
+  'microsoft basic render driver',
+] as const;
+const WARP_WORD = /(?:^|[^a-z0-9])warp(?:[^a-z0-9]|$)/;
+const REMOTE_WORD = /(?:^|[^a-z0-9])remote(?:[^a-z0-9]|$)/;
+const EVIDENCE_PATH_PREFIX = 'web/spikes/performance/evidence/';
+const SHA256_FIELD = /^sha256:[0-9a-f]{64}$/;
+
+function isCaptureField(key: string): boolean {
+  return (
+    key === 'role' ||
+    key === 'host' ||
+    key === 'browser' ||
+    key === 'tracePath' ||
+    key === 'sha256'
+  );
+}
+
+/** Same refusal names as the spike's renderer qualification. Empty means the renderer is accepted. */
+export function rendererRefusal(renderer: unknown): string {
+  if (typeof renderer !== 'string' || renderer.trim() === '') {
+    return 'missing-renderer';
+  }
+  const folded = renderer.toLowerCase();
+  for (const needle of SOFTWARE_RENDERER_WORDS) {
+    if (folded.includes(needle)) return 'software-renderer';
+  }
+  if (WARP_WORD.test(folded)) return 'software-renderer';
+  if (REMOTE_WORD.test(folded)) return 'remote-renderer';
+  return '';
+}
+
+function closedCapture(capture: unknown): string {
+  if (
+    capture === null ||
+    typeof capture !== 'object' ||
+    Array.isArray(capture)
+  ) {
+    return 'missing-field';
+  }
+  const record = capture as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!isCaptureField(key)) return 'unknown-field';
+  }
+  for (const key of ['role', 'host', 'browser', 'tracePath', 'sha256']) {
+    if (!Object.hasOwn(record, key)) return 'missing-field';
+  }
+  return '';
+}
+
+/** Same refusal names as the spike's native-capture qualification. Empty means the capture is accepted. */
+export function nativeCaptureRefusal(
+  capture: unknown,
+  userAgent: unknown,
+): string {
+  const shape = closedCapture(capture);
+  if (shape) return shape;
+  const record = capture as Record<string, unknown>;
+  if (record.role !== 'owner' || record.host !== 'windows-native') {
+    return 'non-native';
+  }
+  if (record.browser !== 'chrome' && record.browser !== 'edge') {
+    return 'non-native';
+  }
+  if (
+    typeof record.tracePath !== 'string' ||
+    record.tracePath.includes('..') ||
+    !record.tracePath.startsWith(EVIDENCE_PATH_PREFIX)
+  ) {
+    return 'non-native';
+  }
+  if (typeof record.sha256 !== 'string' || !SHA256_FIELD.test(record.sha256)) {
+    return 'non-native';
+  }
+  if (typeof userAgent !== 'string' || !isNativeUserAgent(userAgent)) {
+    return 'non-native';
+  }
+  if (record.browser === 'edge') {
+    return userAgent.includes('Edg') ? '' : 'non-native';
+  }
+  if (userAgent.includes('Edg')) return 'non-native';
+  return '';
 }
 
 export function ladderFromInventory(count: number): number[] {
@@ -169,15 +261,21 @@ function assertIncreasing(counts: readonly number[]): void {
   }
 }
 
-function assertCompleteLadder(counts: readonly number[]): void {
-  const expected = ladderFromInventory(counts[counts.length - 1]!);
+function assertCompleteLadder(
+  inventoryCount: number,
+  counts: readonly number[],
+): void {
+  const expected = ladderFromInventory(inventoryCount);
   if (expected.length !== counts.length) throw new Error('missing-step');
   for (let index = 0; index < expected.length; index += 1) {
     if (expected[index] !== counts[index]) throw new Error('missing-step');
   }
 }
 
-export function capFromTrace(trace: BuildingCapTrace): number {
+export function capFromTrace(
+  trace: BuildingCapTrace,
+  capture: unknown,
+): number {
   if (trace.contract !== PERFORMANCE_CONTRACT)
     throw new Error('wrong-contract');
   if (trace.version !== BUILDINGS_TRACE_VERSION)
@@ -188,14 +286,20 @@ export function capFromTrace(trace: BuildingCapTrace): number {
     throw new Error('unknown-layer-set');
   if (trace.profile === 'smoke') throw new Error('smoke-profile');
   if (trace.profile !== 'gate') throw new Error('unknown-profile');
-  if (!isNativeUserAgent(trace.userAgent)) throw new Error('non-native');
+  const renderer = rendererRefusal(trace.webglRenderer);
+  if (renderer) throw new Error(renderer);
+  const native = nativeCaptureRefusal(capture, trace.userAgent);
+  if (native) throw new Error(native);
+  if (!positiveInteger(trace.inventoryCount)) {
+    throw new Error('inventory_count_invalid');
+  }
   const steps = readSteps(trace.steps);
   for (const step of steps) {
     if (step.shadowsOn === false) throw new Error('shadows-off');
   }
   const counts = steps.map((step) => step.buildingCount);
   assertIncreasing(counts);
-  assertCompleteLadder(counts);
+  assertCompleteLadder(trace.inventoryCount, counts);
   let best: number | null = null;
   for (const step of steps) {
     const measured = measureOrbit(step.timestamps);

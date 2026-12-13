@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { LightingEffect } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import { ROAD_EXTENT, SCENE_CENTER } from '../config.mjs';
-import { judgeSubmission } from '../trace.mjs';
+import { judgeSubmission, validateGate } from '../trace.mjs';
 import { ladderFromInventory } from '../../../src/stage/frame-budget.ts';
 import { pageHarness } from './page-harness.mjs';
 import {
@@ -17,6 +17,16 @@ import {
 
 const CONTRACT = 'eii.performance-trace';
 const LOCK = `sha256:${'ab'.repeat(32)}`;
+const NATIVE_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const HARDWARE_RENDERER = 'ANGLE (NVIDIA, synthetic adapter)';
+const OWNER_CAPTURE = {
+  role: 'owner',
+  host: 'windows-native',
+  browser: 'chrome',
+  tracePath: 'web/spikes/performance/evidence/trace.buildings-shadows.json',
+  sha256: LOCK,
+};
 
 function advancingClock() {
   let now = 0;
@@ -134,6 +144,7 @@ test('the recorder writes the buildings trace fields and runs one step per ladde
   assert.equal(trace.provenance, 'Synthetic');
   assert.equal(trace.layerSet, BUILDINGS_LAYER_SET);
   assert.equal(trace.profile, 'gate');
+  assert.equal(trace.inventoryCount, count);
   assert.equal(trace.steps.length, ladder.length);
   assert.deepEqual(
     trace.steps.map((step) => step.buildingCount),
@@ -166,6 +177,48 @@ test('an unknown profile is refused by name', async () => {
     () => measureBuildings(measurement({ profile: 'tuned' })),
     { message: 'unknown-profile' },
   );
+});
+
+test('buildings qualification refuses an absent capture and keeps every other input', async () => {
+  const trace = await measureBuildings(
+    measurement({
+      inventoryCount: 1,
+      userAgent: NATIVE_AGENT,
+      webglRenderer: HARDWARE_RENDERER,
+    }),
+  );
+  const absent = validateGate(trace, BUILDINGS_LAYER_SET, null);
+  assert.equal(absent.ok, false);
+  assert.equal(absent.failure, 'missing-field');
+});
+
+test('buildings qualification refuses a non-native capture host', async () => {
+  const trace = await measureBuildings(
+    measurement({
+      inventoryCount: 1,
+      userAgent: NATIVE_AGENT,
+      webglRenderer: HARDWARE_RENDERER,
+    }),
+  );
+  const refused = validateGate(trace, BUILDINGS_LAYER_SET, {
+    ...OWNER_CAPTURE,
+    host: 'wsl',
+  });
+  assert.equal(refused.ok, false);
+  assert.equal(refused.failure, 'non-native');
+});
+
+test('buildings qualification refuses a software renderer', async () => {
+  const trace = await measureBuildings(
+    measurement({
+      inventoryCount: 1,
+      userAgent: NATIVE_AGENT,
+      webglRenderer: 'llvmpipe',
+    }),
+  );
+  const refused = validateGate(trace, BUILDINGS_LAYER_SET, OWNER_CAPTURE);
+  assert.equal(refused.ok, false);
+  assert.equal(refused.failure, 'software-renderer');
 });
 
 test('the page refuses buildings-shadows when the address has no inventory count', async () => {

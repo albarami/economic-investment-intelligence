@@ -22,6 +22,23 @@ import {
 const CONTRACT = 'eii.performance-trace';
 const NATIVE_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const EDGE_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+const HARDWARE_RENDERER = 'ANGLE (NVIDIA, synthetic adapter)';
+const OWNER_CAPTURE = {
+  role: 'owner',
+  host: 'windows-native',
+  browser: 'chrome',
+  tracePath: 'web/spikes/performance/evidence/trace.buildings-shadows.json',
+  sha256: `sha256:${'cd'.repeat(32)}`,
+};
+
+function qualify(
+  trace: BuildingCapTrace,
+  capture: unknown = OWNER_CAPTURE,
+): number {
+  return capFromTrace(trace, capture);
+}
 
 function reasonOf(run: () => unknown): string {
   try {
@@ -77,6 +94,7 @@ function gateTrace(
   steps: readonly BuildingStepTrace[],
   patch: Partial<BuildingCapTrace> = {},
 ): BuildingCapTrace {
+  const last = steps.length === 0 ? 1 : steps[steps.length - 1]!.buildingCount;
   return {
     contract: CONTRACT,
     version: BUILDINGS_TRACE_VERSION,
@@ -84,6 +102,8 @@ function gateTrace(
     layerSet: BUILDINGS_LAYER_SET,
     profile: 'gate',
     userAgent: NATIVE_AGENT,
+    webglRenderer: HARDWARE_RENDERER,
+    inventoryCount: last,
     steps: [...steps],
     ...patch,
   };
@@ -166,14 +186,14 @@ describe('capFromTrace (behaviour)', () => {
 
   it('returns the full inventory when every ladder step meets the gate', () => {
     const ladder = ladderFromInventory(8);
-    const cap = capFromTrace(gateTrace(stepsFor(ladder, () => fastOrbit())));
+    const cap = qualify(gateTrace(stepsFor(ladder, () => fastOrbit())));
     expect(cap).toBe(ladder[ladder.length - 1]);
   });
 
   it('returns the largest passing step when the top step fails the gate', () => {
     const ladder = ladderFromInventory(8);
     expect(ladder.length).toBeGreaterThan(1);
-    const cap = capFromTrace(
+    const cap = qualify(
       gateTrace(
         stepsFor(ladder, (index) =>
           index === ladder.length - 1 ? slowOrbit() : fastOrbit(),
@@ -184,16 +204,14 @@ describe('capFromTrace (behaviour)', () => {
   });
 
   it('keeps a step whose share is exactly the 95 percent gate', () => {
-    const cap = capFromTrace(
-      gateTrace(stepsFor([1], () => shareOrbit(1900, 100))),
-    );
+    const cap = qualify(gateTrace(stepsFor([1], () => shareOrbit(1900, 100))));
     expect(cap).toBe(1);
   });
 
   it('the slice S1 gate refuses a step at 90 percent of frames under 16.7 ms', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(gateTrace(stepsFor([1], () => shareOrbit(1800, 200)))),
+        qualify(gateTrace(stepsFor([1], () => shareOrbit(1800, 200)))),
       ),
     ).toBe('frame-rate');
   });
@@ -202,7 +220,7 @@ describe('capFromTrace (behaviour)', () => {
     const frames = Math.ceil(GATE_ORBIT_MS / GATE_FRAME_BUDGET_MS);
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () =>
               timestamps([{ intervalMs: GATE_FRAME_BUDGET_MS, count: frames }]),
@@ -216,7 +234,7 @@ describe('capFromTrace (behaviour)', () => {
   it('refuses a short orbit that never reaches 30 seconds', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => timestamps([{ intervalMs: 16, count: 10 }])),
           ),
@@ -229,7 +247,7 @@ describe('capFromTrace (behaviour)', () => {
     const ladder = ladderFromInventory(8);
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor(ladder, () => fastOrbit()),
             { profile: 'smoke' },
@@ -243,7 +261,7 @@ describe('capFromTrace (behaviour)', () => {
     const ladder = ladderFromInventory(8);
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor(ladder, () => fastOrbit()),
             {
@@ -255,10 +273,25 @@ describe('capFromTrace (behaviour)', () => {
     ).toBe('non-native');
   });
 
+  it('refuses a user agent that is not a string', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              userAgent: 1 as unknown as string,
+            },
+          ),
+        ),
+      ),
+    ).toBe('non-native');
+  });
+
   it('refuses a trace whose user agent is not a Windows browser', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             {
@@ -270,11 +303,27 @@ describe('capFromTrace (behaviour)', () => {
     ).toBe('non-native');
   });
 
+  it('refuses a Windows user agent that is neither Chrome nor Edge', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              userAgent:
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0',
+            },
+          ),
+        ),
+      ),
+    ).toBe('non-native');
+  });
+
   it('refuses a step with shadows off', () => {
     const ladder = ladderFromInventory(8);
     const steps = stepsFor(ladder, () => fastOrbit());
     steps[1] = { ...steps[1]!, shadowsOn: false };
-    expect(reasonOf(() => capFromTrace(gateTrace(steps)))).toBe('shadows-off');
+    expect(reasonOf(() => qualify(gateTrace(steps)))).toBe('shadows-off');
   });
 
   it('refuses a missing ladder step', () => {
@@ -282,9 +331,7 @@ describe('capFromTrace (behaviour)', () => {
     expect(ladder.length).toBeGreaterThan(2);
     const kept = ladder.filter((_, index) => index !== 1);
     expect(
-      reasonOf(() =>
-        capFromTrace(gateTrace(stepsFor(kept, () => fastOrbit()))),
-      ),
+      reasonOf(() => qualify(gateTrace(stepsFor(kept, () => fastOrbit())))),
     ).toBe('missing-step');
   });
 
@@ -293,16 +340,14 @@ describe('capFromTrace (behaviour)', () => {
     const counts = [...ladder];
     counts[1] = counts[0]!;
     expect(
-      reasonOf(() =>
-        capFromTrace(gateTrace(stepsFor(counts, () => fastOrbit()))),
-      ),
+      reasonOf(() => qualify(gateTrace(stepsFor(counts, () => fastOrbit())))),
     ).toBe('ladder-not-increasing');
   });
 
   it('refuses an unknown profile by the spike name', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             { profile: 'tuned' },
@@ -315,7 +360,7 @@ describe('capFromTrace (behaviour)', () => {
   it('refuses the wrong contract', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             { contract: 'other' },
@@ -328,7 +373,7 @@ describe('capFromTrace (behaviour)', () => {
   it('refuses the wrong version', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             { version: 1 },
@@ -341,7 +386,7 @@ describe('capFromTrace (behaviour)', () => {
   it('refuses the wrong provenance', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             { provenance: 'Public' },
@@ -354,7 +399,7 @@ describe('capFromTrace (behaviour)', () => {
   it('refuses the wrong layer set', () => {
     expect(
       reasonOf(() =>
-        capFromTrace(
+        qualify(
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             {
@@ -368,22 +413,322 @@ describe('capFromTrace (behaviour)', () => {
 
   it('refuses a step whose timestamps do not increase', () => {
     expect(
-      reasonOf(() => capFromTrace(gateTrace(stepsFor([1], () => [0, 16, 16])))),
+      reasonOf(() => qualify(gateTrace(stepsFor([1], () => [0, 16, 16])))),
     ).toBe('non-increasing-timestamps');
   });
 
   it('refuses a step with fewer than two timestamps', () => {
-    expect(
-      reasonOf(() => capFromTrace(gateTrace(stepsFor([1], () => [0])))),
-    ).toBe('empty-timestamps');
+    expect(reasonOf(() => qualify(gateTrace(stepsFor([1], () => [0]))))).toBe(
+      'empty-timestamps',
+    );
   });
 
   it('refuses a non-boolean shadows flag as a missing field', () => {
     const steps = stepsFor([1], () => fastOrbit());
     (steps[0] as { shadowsOn: unknown }).shadowsOn = 'yes';
-    expect(reasonOf(() => capFromTrace(gateTrace(steps)))).toBe(
-      'missing-field',
-    );
+    expect(reasonOf(() => qualify(gateTrace(steps)))).toBe('missing-field');
+  });
+
+  it('refuses removal of every rung, including the terminal rung', () => {
+    const count = 50;
+    const ladder = ladderFromInventory(count);
+    expect(ladder.length).toBeGreaterThan(1);
+    for (let index = 0; index < ladder.length; index += 1) {
+      const kept = ladder.filter((_, item) => item !== index);
+      expect(
+        reasonOf(() =>
+          qualify(
+            gateTrace(
+              stepsFor(kept, () => fastOrbit()),
+              {
+                inventoryCount: count,
+              },
+            ),
+          ),
+        ),
+      ).toBe('missing-step');
+    }
+  });
+
+  it('refuses every truncated suffix while the supplied inventory count stays', () => {
+    const count = 50;
+    const ladder = ladderFromInventory(count);
+    expect(ladder.length).toBeGreaterThan(1);
+    for (let length = 0; length < ladder.length; length += 1) {
+      expect(
+        reasonOf(() =>
+          qualify(
+            gateTrace(
+              stepsFor(ladder.slice(0, length), () => fastOrbit()),
+              {
+                inventoryCount: count,
+              },
+            ),
+          ),
+        ),
+      ).toBe('missing-step');
+    }
+  });
+
+  it('refuses an inventory count that is not a positive integer', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            { inventoryCount: 0 },
+          ),
+        ),
+      ),
+    ).toBe('inventory_count_invalid');
+  });
+
+  it('refuses a non-array step list by name', () => {
+    const trace = gateTrace(stepsFor([1], () => fastOrbit()));
+    (trace as { steps: unknown }).steps = 'none';
+    expect(reasonOf(() => qualify(trace))).toBe('missing-step');
+  });
+
+  it('refuses a step that is not an object', () => {
+    const trace = gateTrace(stepsFor([1], () => fastOrbit()));
+    (trace.steps as unknown[])[0] = null;
+    expect(reasonOf(() => qualify(trace))).toBe('missing-field');
+  });
+
+  it('refuses timestamps that are not an array', () => {
+    const steps = stepsFor([1], () => fastOrbit());
+    (steps[0] as { timestamps: unknown }).timestamps = 'none';
+    expect(reasonOf(() => qualify(gateTrace(steps)))).toBe('missing-field');
+  });
+
+  it('refuses a building count that is not a positive integer', () => {
+    const steps = stepsFor([1], () => fastOrbit());
+    steps[0] = { ...steps[0]!, buildingCount: 0 };
+    expect(
+      reasonOf(() => qualify(gateTrace(steps, { inventoryCount: 1 }))),
+    ).toBe('ladder-not-increasing');
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a non-finite timestamp %s by name',
+    (stamp) => {
+      const stamps = fastOrbit();
+      stamps[1] = stamp;
+      expect(
+        reasonOf(() => qualify(gateTrace(stepsFor([1], () => stamps)))),
+      ).toBe('non-finite-timestamp');
+    },
+  );
+
+  it('refuses an absent capture by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), null),
+      ),
+    ).toBe('missing-field');
+  });
+
+  it('refuses a capture that is not an object by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), 'owner'),
+      ),
+    ).toBe('missing-field');
+  });
+
+  it('refuses an array capture by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), [
+          { ...OWNER_CAPTURE },
+        ]),
+      ),
+    ).toBe('missing-field');
+  });
+
+  it('refuses a capture that omits one field by name', () => {
+    const capture = { ...OWNER_CAPTURE };
+    delete (capture as { host?: string }).host;
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), capture),
+      ),
+    ).toBe('missing-field');
+  });
+
+  it('refuses a capture with an unknown field by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), {
+          ...OWNER_CAPTURE,
+          extra: 'no',
+        }),
+      ),
+    ).toBe('unknown-field');
+  });
+
+  it.each([
+    ['role', 'guest'],
+    ['host', 'wsl'],
+    ['browser', 'synthetic'],
+    ['tracePath', 'notes/trace.json'],
+    ['tracePath', 'web/spikes/performance/evidence/../trace.json'],
+    ['sha256', 'sha256:abcd'],
+  ] as const)('refuses a non-native capture %s by name', (key, value) => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), {
+          ...OWNER_CAPTURE,
+          [key]: value,
+        }),
+      ),
+    ).toBe('non-native');
+  });
+
+  it('refuses a capture whose trace path is not a string', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), {
+          ...OWNER_CAPTURE,
+          tracePath: 1,
+        }),
+      ),
+    ).toBe('non-native');
+  });
+
+  it('refuses a capture whose digest is not a string', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), {
+          ...OWNER_CAPTURE,
+          sha256: 1,
+        }),
+      ),
+    ).toBe('non-native');
+  });
+
+  it('refuses an edge capture whose user agent is not Edge', () => {
+    expect(
+      reasonOf(() =>
+        qualify(gateTrace(stepsFor([1], () => fastOrbit())), {
+          ...OWNER_CAPTURE,
+          browser: 'edge',
+        }),
+      ),
+    ).toBe('non-native');
+  });
+
+  it('refuses a chrome capture whose user agent is Edge', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              userAgent: EDGE_AGENT,
+            },
+          ),
+        ),
+      ),
+    ).toBe('non-native');
+  });
+
+  it('accepts an edge capture with an Edge user agent', () => {
+    expect(
+      qualify(
+        gateTrace(
+          stepsFor([1], () => fastOrbit()),
+          { userAgent: EDGE_AGENT },
+        ),
+        { ...OWNER_CAPTURE, browser: 'edge' },
+      ),
+    ).toBe(1);
+  });
+
+  it('refuses a renderer that is not a string', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              webglRenderer: 1 as unknown as string,
+            },
+          ),
+        ),
+      ),
+    ).toBe('missing-renderer');
+  });
+
+  it('refuses a blank renderer by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            { webglRenderer: '   ' },
+          ),
+        ),
+      ),
+    ).toBe('missing-renderer');
+  });
+
+  it('refuses a software renderer by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              webglRenderer: 'llvmpipe',
+            },
+          ),
+        ),
+      ),
+    ).toBe('software-renderer');
+  });
+
+  it('refuses a warp renderer by the software name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              webglRenderer: 'ANGLE (synthetic, D3D11 WARP)',
+            },
+          ),
+        ),
+      ),
+    ).toBe('software-renderer');
+  });
+
+  it('refuses a remote renderer by name', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              webglRenderer: 'Microsoft Remote Display Adapter',
+            },
+          ),
+        ),
+      ),
+    ).toBe('remote-renderer');
+  });
+
+  it('keeps a renderer word that only contains remote inside another word', () => {
+    expect(
+      qualify(
+        gateTrace(
+          stepsFor([1], () => fastOrbit()),
+          {
+            webglRenderer: 'Synthetic preremoteadapter',
+          },
+        ),
+      ),
+    ).toBe(1);
   });
 });
 
