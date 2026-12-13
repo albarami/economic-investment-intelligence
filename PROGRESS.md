@@ -63667,3 +63667,10 @@ P3.2 pin repairs, complete equipped suite execution, exact T16/other task-own
 forced-difference confirmations and independent train confirmation remain
 with the lead. The last clean replay scope is scope-11-T15; later join repairs
 are separately identified. No push, merge, mutation campaign or S3 gate pass.
+
+
+## S3 re-cut f1 — S3-T22 forced integration differences
+
+Source head: `b5177d527028e21670126ce0c2c1caafc46e3674`. Environment: equipped locked workspace, offline provider `none`; Python 3.14.6, Node 22.22.3, DuckDB 2.0.0 and sqlglot 30.31.0; temporary outputs stay under `.overnight/tmp`. Maker OpenAI / GPT-6 (Codex; narrower serving variant not exposed). Persona: senior release engineer. Strict self-review persona: release-evidence reviewer. Skills: project-orientation, task-standards, github-flow, sanad-provenance, arabic-rtl (Web reference), strict-reviewer, muhasabah-gate; systematic-debugging, test-driven-development and verification-before-completion in plain meaning. Another maker has not confirmed these forced differences. No push. 
+
+Main 55657e59 recursively scans all calc files; re-cut 6fc8a5e4 added the pure class and geometry imports. The symbol inventory is exact, datetime symbols are narrowed to date and four forbidden-import/clock plants are added. The T22 mounted fixture now supplies T13 server membership. The two unit-file changes have identical TypeScript ASTs. Red: targeted Python command in `.overnight/OUT/red-python.txt`, exit 1 (22 failed, 166 passed, 119 subtests passed, before the build); web unit command in `red-web-unit.txt`, exit 1 (10 failed, 914 passed); format check exit 1 (two files). Green joined working files: purity 5 passed, places 24 passed, focused web 64 passed and all web unit 924 passed; format check exit 0; literal commands and exits in `.overnight/OUT/commands.jsonl`. The initial external-ignore formatter invocation matched no files; the corrected npm format command matched exactly the two named files.

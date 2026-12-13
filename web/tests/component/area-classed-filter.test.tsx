@@ -65,6 +65,7 @@ for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
                 payload: {
                   area_id: 'INVENTED-area',
                   outline,
+                  point_feature_ids: { public_places: empty ? [] : ['inside'] },
                   units: {},
                   snap_report: null,
                   record: {

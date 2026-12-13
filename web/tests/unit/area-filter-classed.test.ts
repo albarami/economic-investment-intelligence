@@ -24,7 +24,9 @@ for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
     it(`preserves ${key} source geography under ${outline.type}`, () => {
       const body = areaScene(key);
       expect(acceptPayload(body.payload, routeRegistry(body)).ok).toBe(true);
-      const result = filterPublicToOutline(body.payload, outline, { public_places: ['inside'] });
+      const result = filterPublicToOutline(body.payload, outline, {
+        public_places: ['inside'],
+      });
       expect(result.layers[1]).toBe(body.payload.layers[1]);
       expect(result.layers[1]!.features.length).toBeGreaterThan(0);
       expect(result.layers[0]!.features.map((f) => f.feature_id)).toEqual([
