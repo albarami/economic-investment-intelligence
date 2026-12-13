@@ -64156,3 +64156,34 @@ Final fix5 handoff validation: check_docs exit 0 (1391 text files, 109 Markdown 
     | `python3 scripts/check_docs.py` | passed | 0 |
     | `python3 scripts/check_tree.py` | passed | 0 |
     | `cmp AGENTS.md CLAUDE.md` | identical | 0 |
+
+- S3-T11 packet PK-SERIES correction row for review rv4 (REJECTED on criteria 3 and 5, findings F1 to F3), 2026-12-13 (the lead's fork, Anthropic, Claude Opus 5.5). It is appended; the decision 0180 row above stays unchanged. Base: b71403741 (full hash `git rev-parse b71403741`). Only `core/tests/test_bulk_month_consumers.py` and this file change; the production code, decision 0180 and C2, C22 and C30 are unchanged.
+  - **F1:** both outside-month cases now snapshot the whole caller mapping before each call and assert full equality after it, the outside row included (`totals[month] == D(999)`). The new plant P6 deletes one outside row only.
+  - **F2:** the two exact inputs of b71403741's parent are kept as `c31_issued_month_missing` regression cases: the direct input `{"2025-03": 2, "2025-04": 2, "2025-05": 4}` and the C31 route's year-only issued mapping (every month of 2024 at 5). Both refused as `c31_issued_calendar_undecided` before decision 0180; both now refuse as missing calendar months. No input is changed.
+  - **F3:** the original plant runs' exit codes were not recorded and no receipt of them is held, so no exit code is inferred from the earlier counts. The plants were rerun now, each alone against the changed test file, with `uv run --locked python -m pytest core/tests/test_bulk_month_consumers.py -q -p no:cacheprovider`, and the production file restored from a copy after each; `git diff --quiet` on it exited 0 every time. This is new evidence; the counts differ from the earlier row because the test file gained the F1 and F2 cases.
+
+    | Plant | Exit | Result |
+    |---|---|---|
+    | P1, missing-month guard removed | 1 | 6 failed, 20 passed |
+    | P2, bounds filter removed | 1 | 2 failed, 24 passed |
+    | P3, first month 2015-01 changed to 2015-02 | 1 | 5 failed, 21 passed |
+    | P4, short-calendar floor 7 lowered to 6 | 1 | 1 failed, 25 passed |
+    | P5, month-key check removed | 1 | 1 failed, 25 passed |
+    | P6, one outside row deleted from the caller's mapping | 1 | 2 failed, 24 passed |
+    | P6 against b71403741's own test file (red-first proof of F1) | 0 | 24 passed |
+
+  - **After the change:**
+
+    | Run | Result | Exit |
+    |---|---|---|
+    | `core/tests/test_bulk_month_consumers.py` | 26 passed | 0 |
+    | `core/tests` | 1243 passed | 0 |
+    | The 13 `custodian/tests/test_*series*.py` files | 379 passed | 0 |
+    | `ruff check .` | passed | 0 |
+    | `ruff format --check .` | passed | 0 |
+    | `mypy` | 685 source files, no issues | 0 |
+    | `python3 scripts/check_docs.py` | passed | 0 |
+    | `python3 scripts/check_tree.py` | passed | 0 |
+    | `cmp AGENTS.md CLAUDE.md` | identical | 0 |
+
+    The 16 product test files were not rerun: no production or product file changed.

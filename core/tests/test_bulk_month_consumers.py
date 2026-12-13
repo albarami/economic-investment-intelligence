@@ -122,11 +122,19 @@ def test_c31_issued_bounds_are_inclusive(month):
 def test_c31_issued_months_outside_the_calendar_are_ignored(month):
     # Decision 0180 (a) and (d): a month before the start or after the end
     # never enters a window or a flag, and is not refused.
+    # Review rv4 F1: the caller's whole mapping is unchanged, the outside row
+    # included; a snapshot of every key is compared, not selected keys.
     totals = full_issued()
     totals[month] = D(999)
+    before = dict(totals)
     assert issued_bulk_months(totals) == ()
+    assert totals == before
+    assert totals[month] == D(999)
     totals["2015-01"] = D(16)
+    before = dict(totals)
     assert issued_bulk_months(totals) == ("2015-01",)
+    assert totals == before
+    assert totals[month] == D(999)
 
 
 @pytest.mark.parametrize("month", ["2015-01", "2020-06", "2025-05"])
@@ -134,6 +142,22 @@ def test_c31_issued_missing_month_is_refused_by_name(month):
     # Decision 0180 (b): a missing calendar month is no data, never zero.
     totals = full_issued()
     del totals[month]
+    with pytest.raises(ValueError, match=r"^c31_issued_month_missing$"):
+        issued_bulk_months(totals)
+
+
+@pytest.mark.parametrize(
+    "totals",
+    [
+        {"2025-03": D(2), "2025-04": D(2), "2025-05": D(4)},
+        {month: D(5) for month in month_span("2024-01", "2024-12")},
+    ],
+)
+def test_c31_issued_base_inputs_are_missing_months(totals):
+    # Review rv4 F2: the two exact inputs of b7140374's parent, which refused
+    # as c31_issued_calendar_undecided, now refuse by decision 0180 (b) as
+    # missing calendar months: the direct three-month input and the route's
+    # year-only issued mapping.
     with pytest.raises(ValueError, match=r"^c31_issued_month_missing$"):
         issued_bulk_months(totals)
 
