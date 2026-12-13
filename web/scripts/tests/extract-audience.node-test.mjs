@@ -76,7 +76,19 @@ test('the string tables become screen and accessible items in both languages', (
 });
 
 test('the withheld word is emitted under the withheld kind', () => {
-  const evidence = collectEvidence(ROOT);
+  // S3-T18 removed the drawer class words from the real string tables, so
+  // the withheld classification is proved on a fixture string table.
+  const root = writeTree('withheld', {
+    'web/src/i18n/en.json':
+      '{"strings":{"drawer.class.suppressed":"Withheld"}}',
+    'web/src/i18n/ar.json':
+      '{"strings":{"drawer.class.suppressed":"محجوب"},"review":{}}',
+    'web/src/brief/catalogue.generated.json':
+      '{"claims":[],"components":[],"directives":[],"fragments":[],"questions":[],"version":"' +
+      '0'.repeat(64) +
+      '"}',
+  });
+  const evidence = collectEvidence(root);
   const items = itemsOf(evidence, 'web.strings.ar');
   const withheld = items.find(
     (entry) => entry.field === 'drawer.class.suppressed',
