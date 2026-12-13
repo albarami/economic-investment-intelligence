@@ -62878,3 +62878,16 @@ A probe of that wrapper gave: an outside connection "Network is unreachable", a 
 **F8, the lead's confirmation under decision 0173 item 3.** The lead read `TASKS.md` on merged main `ab5da9213a25584f7a757e7c0583330a5a41bcdc` on 2026-12-13. Under S3-T24, line 1295 holds the carried line of decision 0173 item 1 word for word, unticked. Under S2-T19, line 501 holds the moved-constituent line of item 2 word for word. The confirmation is made on this date and is not backdated. E45's credit to the retained constituents of S2-T19's first box rests on it, and the display constituent is not claimed as built.
 
 **N1.** It is recorded as OI-504, after go-live.
+
+## The gate record of slice S2: the slice gate passed — 2026-12-13
+
+| Field | Value |
+|---|---|
+| Scope | Records only. One closing entry of the slice S2 gate record, **Slice S2 gate record — full real-data audit on the merged commit** and its additions E1 to E49f. It changes no box, no criterion and no code. |
+| Result | Slice S2 passes its gate. The gate record is complete on main `85d6ce0cd7429623355c1830c8a5ee6b07064529`, the squash of pull request 364. Its tree `7e634b14b4a9` equals the tree of the approved head `a21160acab0b3b5398cd9b2e05c6fd0742fb3588`. |
+| C-P7 | Two independent blind approvals. Seat A (MiniMax, deciding) approved `4cfd0ba6`; that verdict stands on the records-only move to `a21160ac`, whose diff is append-only in `PROGRESS.md` and `OPEN_ITEMS.md`. Seat B (OpenAI) rejected eight findings in its first read, which entry E49f closed; its delta re-read approved `a21160ac` with every finding closed and no new blocking defect. |
+| Checks on that head | The six required hosted checks are green: 20 of 20 check runs pass. The history scan passed at push. |
+| Whole test on the merge result | Run by the lead with a fresh seed, with the network unavailable (finding F7): exit 0, 30853 passed, 0 failed. The squash tree equals the tested tree. |
+| Lanes | The S2 boxes still open are in the lanes the gate record assigns: background, or after the final go-live. They are not on the gate path. Open items OI-500 to OI-504 are after go-live. |
+| Follow-up | Seat B's non-blocking N2: entry E49f calls `ab5da921` the parent of `4cfd0ba6`. The actual chain is `a21160ac`, `4cfd0ba6`, `deeac443`, `ab5da921`; `ab5da921` is the base ancestor, not the parent. This line is that correction. |
+| Not claimed | This record does not tick an open S2 box, and it does not state that a later slice exists or passes. |
