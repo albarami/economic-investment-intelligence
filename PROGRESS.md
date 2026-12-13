@@ -64114,3 +64114,9 @@ Final fix5 handoff validation: check_docs exit 0 (1391 text files, 109 Markdown 
 - Input: S3L2-T11REC.rv1 (OpenAI) REJECTED the records unit 1 commit on eight rows (F1 to F8); the other 52 rows were verified. Its lines are kept unchanged (rule 38).
 - Change: `OPEN_ITEMS.md` gains 8 appended correction lines, each directly after the REV-41 line it corrects. PO-S2-43 (F1) keeps its closure with the corrected anchor, decision 0014 item 6. S2-T20L whole-suite failures (F4), PO-S2-T51-01 (F5), PO-S2-P56-01 (F6) and PO-S2-20-PICK1-01 (F8) keep their closures on newly cited original-failure mappings and specific confirmations. PO-S2-130 (F2) and PO-S2-RDP-01 (F7) are partly closed, with their document 17 record and `no_cell` parts open. PO-S2-134 (F3) is reopened.
 - Checks on this tree before this row was appended: `python3 scripts/check_docs.py` exit 0 (2059 text files, 230 Markdown); `python3 scripts/check_tree.py` exit 0 (8 rules); `git diff --check` exit 0; the same six records-guard test files as unit 1, exit 0, 175 passed.
+
+
+## S3-T11 records unit 1 correction 2 — F4 and F5 after the delta reader (2026-12-13)
+
+- Maker: the lead (Anthropic, Claude Opus 5.5), the only ledger writer. Input: S3L2-T11REC.rv2 rejected the closures of F4 and F5 and held the other six corrections; the advisor ruled that only F4 and F5 change.
+- Change: `OPEN_ITEMS.md` gains 2 appended lines, each after the first correction it limits. S2-T20L whole-suite failures and PO-S2-T51-01 keep their confirmed fixes and are reopened for the historic attribution remainder, owner S3-T11, its explicit disposition sought under the reviewed decision 0179 map with no deferral credit. No lost reconciliation is reconstructed or inferred.
