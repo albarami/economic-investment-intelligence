@@ -223,11 +223,9 @@ export async function submitArea(): Promise<void> {
   } catch {
     publish(
       {
-        tool: 'make_area',
-        status: 'INVALID_ARGUMENT',
-        reason: null,
-        release_id: '',
-        payload: null,
+        kind: 'refused',
+        httpStatus: 422,
+        code: 'INVALID_ARGUMENT',
       },
       session,
       generation,
@@ -384,7 +382,9 @@ function publish(
       ? filterPublicToOutline(
           layers,
           outline,
-          envelope.payload?.point_feature_ids ?? null,
+          envelope.kind === 'envelope'
+            ? (envelope.envelope.payload?.point_feature_ids ?? null)
+            : null,
         )
       : null;
   replaceArea({

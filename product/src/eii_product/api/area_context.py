@@ -102,7 +102,8 @@ class AreaContextFactory:
         release_id: str,
         routing: RoutingSource | None,
         *,
-        point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]] | None = None,
+        point_snapshot: Callable[[], Mapping[str, tuple[PublicPoint, ...]]]
+        | None = None,
     ) -> None:
         if routing is not None and not isinstance(routing, RoutingSource):
             raise ConfigError("routing_tiles")

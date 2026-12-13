@@ -38,7 +38,6 @@ UNITS = frozenset(
         "square_metre",
         "qar_per_ft2",
         "qar_per_m2",
-        "calendar_date",
     }
 )
 METRIC_KEYS = frozenset(

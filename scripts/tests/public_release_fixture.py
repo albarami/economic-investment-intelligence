@@ -397,7 +397,11 @@ def _columns(cell: str) -> list[ColumnSpec]:
     specs: list[ColumnSpec] = []
     seen: set[str] = set()
     for segment in _split_semi(cell):
-        if "as int" in segment and "as string" in segment and "fields" in segment:
+        if (
+            re.search(r"as (non-null )?int", segment)
+            and re.search(r"as (nullable )?string", segment)
+            and "fields" in segment
+        ):
             groups = _as_clauses(segment)
         else:
             groups = _segment_columns(segment)
@@ -437,10 +441,14 @@ def _segment_columns(segment: str) -> list[tuple[str, str, bool]]:
 
 
 def _as_clauses(segment: str) -> list[tuple[str, str, bool]]:
-    int_part, _, rest = segment.partition("as int")
+    int_match = re.search(r"as (non-null )?int", segment)
+    assert int_match is not None
+    int_part, rest = segment[: int_match.start()], segment[int_match.end() :]
+    int_nullable = int_match.group(1) is None
     int_names = re.findall(r"`([a-z][a-z0-9_]*)`", int_part.split("fields", 1)[-1])
-    str_names = re.findall(r"`([a-z][a-z0-9_]*)`", rest.split("as string", 1)[0])
-    return [(name, "int", True) for name in int_names] + [
+    str_part = re.split(r"as (?:nullable )?string", rest, maxsplit=1)[0]
+    str_names = re.findall(r"`([a-z][a-z0-9_]*)`", str_part)
+    return [(name, "int", int_nullable) for name in int_names] + [
         (name, "string", True) for name in str_names
     ]
 

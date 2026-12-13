@@ -247,15 +247,13 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         for descriptor in (*public_layer_descriptors(), *public_card_descriptors(None))
         for query in descriptor.queries
     }
-    assert (
-        packaged
-        == set(MAKE_AREA_QUERIES)
-        | set(QUERY_NAMES)
-        | set(sector_facts_descriptor().queries)
-        | {query.name for query in PACKAGED.queries if query.name.startswith("scan_places_")}
-        | public_reads
-        | set(public_transport_queries())
-    )
+    assert packaged == set(MAKE_AREA_QUERIES) | set(QUERY_NAMES) | set(
+        sector_facts_descriptor().queries
+    ) | {
+        query.name
+        for query in PACKAGED.queries
+        if query.name.startswith("scan_places_")
+    } | public_reads | set(public_transport_queries())
 
 
 def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:

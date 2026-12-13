@@ -11,6 +11,7 @@ from product.tests.test_mounted_release_http import loaded as loaded
 from uvicorn import Config, Server
 
 from eii_product.api.app import create_app
+from eii_product.api.startup import ServingPolicy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.registry import PACKAGED
@@ -28,6 +29,7 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
             store=store,
             ledger=ledger,
             release_dir=folder,
+            startup_policy=ServingPolicy("development", store.release_id, lambda: None),
             web_dir=Path("web/dist"),
             fc_setting_reader=lambda: None,
             key_reader=lambda: None,

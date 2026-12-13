@@ -35,7 +35,11 @@ PUBLIC_LAYER_KEYS = (
 # The same closed point/listing set the browser filters. Source-geography
 # layers (including point-shaped rail features) never enter this snapshot.
 PUBLIC_POINT_LAYER_KEYS = (
-    "public_places", "commercial_points", "address_points", "landmarks", "fdi_projects",
+    "public_places",
+    "commercial_points",
+    "address_points",
+    "landmarks",
+    "fdi_projects",
 )
 
 

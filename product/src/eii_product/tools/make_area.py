@@ -517,7 +517,9 @@ def _ok(
         "units": {} if cells is None else {"cells": cells},
         "snap_report": snap,
         "point_feature_ids": _point_feature_ids(
-            context.point_snapshot() if context.point_snapshot is not None else context.public_points,
+            context.point_snapshot()
+            if context.point_snapshot is not None
+            else context.public_points,
             outline_body,
         ),
     }

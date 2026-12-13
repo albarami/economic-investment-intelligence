@@ -10,6 +10,7 @@ from test_live_public_release_load import _RecordingPostgres
 
 from eii_product.api.app import create_app
 from eii_product.api.public_layers import PUBLIC_LAYER_KEYS
+from eii_product.api.startup import ServingPolicy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.loader import _parquet_rows, run_load
@@ -56,6 +57,7 @@ def mounted(loaded, tmp_path_factory):
         ledger=ledger,
         fc_setting_reader=lambda: None,
         release_dir=folder,
+        startup_policy=ServingPolicy("development", store.release_id, lambda: None),
     )
     yield Client(app), store, rows
     ledger.close()
@@ -224,6 +226,9 @@ def test_unverified_mount_and_pending_receipt_refuse(loaded, mounted, tmp_path):
                     store=store,
                     ledger=ledger,
                     release_dir=folder,
+                    startup_policy=ServingPolicy(
+                        "development", store.release_id, lambda: None
+                    ),
                     fc_setting_reader=lambda: None,
                 )
         finally:
@@ -489,6 +494,9 @@ def test_ledger_failure_does_not_admit_an_unemitted_fact(
                 store=store,
                 ledger=ledger,
                 release_dir=folder,
+                startup_policy=ServingPolicy(
+                    "development", store.release_id, lambda: None
+                ),
                 fc_setting_reader=lambda: None,
             )
         )

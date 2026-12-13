@@ -17,7 +17,9 @@ def membership_exchange(client):
     assert response.status_code == 200
     envelope = response.json()
     assert envelope["status"] == "OK"
-    assert first["feature_id"] in envelope["payload"]["point_feature_ids"]["public_places"]
+    assert (
+        first["feature_id"] in envelope["payload"]["point_feature_ids"]["public_places"]
+    )
     return {"layer": layer["payload"], "envelope": envelope}
 
 
@@ -37,17 +39,23 @@ def test_absent_snapshot_and_request_injection(service):
     assert response.status_code == 200
     assert response.json()["payload"]["point_feature_ids"] is None
     response = client.post(
-        "/api/tools/make_area", json={**args, "point_feature_ids": {"public_places": ["SYN-injected"]}}
+        "/api/tools/make_area",
+        json={**args, "point_feature_ids": {"public_places": ["SYN-injected"]}},
     )
     assert response.status_code == 422
 
 
 def test_invalid_request_never_reads_the_point_snapshot(service):
     client, _ledger, _store, _calls = service
+
     def plant():
         pytest.fail("invalid request opened the Public snapshot")
+
     client.app.state.area_contexts.point_snapshot = plant
-    assert client.post("/api/tools/make_area", json={"mode": "unregistered"}).status_code == 422
+    assert (
+        client.post("/api/tools/make_area", json={"mode": "unregistered"}).status_code
+        == 422
+    )
 
 
 if __name__ == "__main__":

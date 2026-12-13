@@ -118,7 +118,9 @@ def create_app(
     # Catalogue-only construction probes have no serving-store identity.
     app.state.area_contexts = (
         AreaContextFactory(
-            store.release_id, routing, point_snapshot=lambda: public_point_snapshot(store)
+            store.release_id,
+            routing,
+            point_snapshot=lambda: public_point_snapshot(store),
         )
         if store is not None and hasattr(store, "release_id")
         else None
