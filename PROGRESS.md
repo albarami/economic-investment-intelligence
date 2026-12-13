@@ -63801,3 +63801,39 @@ The following second plants use the same mutations as the first cycle, unchanged
 
 
 - Final direct required browser command: `UV_OFFLINE=1 PLAYWRIGHT_BROWSERS_PATH="$PWD/data/tools/playwright" uv run --locked python -m pytest product/tests/test_mounted_browser.py -q -p no:cacheprovider --hypothesis-seed=2424 --basetemp=.overnight/tmp/final-browser`: exit 0; one passed, zero failed/skipped, 20.51 seconds. This is the sole changed Python test file; the changed browser harness also ran through every restored browser proof. Full commit remains `630ccf683516b7a6433589a65d5f75834904d4a5` plus the scoped uncommitted repairs. Return report: `.overnight/RETURN.md`. Self-review approves the scoped repairs and evidence; independent approval and the lead's whole/live tests are not claimed. Muhasabah: PASS for the accuracy, scope and limitations of this handoff.
+
+
+## S3 integration join, fix round 1
+
+Maker: OpenAI; model GPT-6 (Codex). Builder: senior React and TypeScript
+engineer for the Public opening. Strict self-review: release-evidence reviewer.
+Loaded skills: project-orientation, task-standards, github-flow,
+sanad-provenance, strict-reviewer and muhasabah-gate. The brief's unavailable
+systematic-debugging, test-driven-development, frontend-design-pro and
+verification-before-completion skills are applied in their plain meaning.
+No independent approval or slice gate is claimed.
+
+Starting commit: `b574ee727bf8c292ecddaf6658a423026ddd5fb1` on the supplied
+local integration branch. Date: 2026-11-19. Run by: worker, local/offline;
+Node v22.22.3, npm 10.9.8, uv 0.11.31. Existing local browser and engine
+extension prerequisites only; no installation or live-store run. Evidence is
+in the delivered `.overnight/OUT/` logs and command JSON records. The lead
+retains the whole-test, hosted-check and other-maker confirmation gates.
+
+### S3-T24 / F1: static root composition
+
+Cause: mounted HTTP requests, state and effects were placed directly in
+`web/src/app/App.tsx`, violating the unchanged S0-T03 assertion that App is a
+static composition. Fix: App composes `MountedPublicShell`; that child owns
+the original mounted runtime and language/theme selection. Document 03,
+**Mounted Public transport (S3-T24)** records the boundary.
+
+Command from web: `node --test scripts/tests/shell-document.node-test.mjs`.
+Red: exit 1, two passed / one failed (`runtime`); green: exit 0, three
+passed / zero failed; no skipped or cancelled tests, seed not applicable.
+Logs: `f1-red.log`, `f1-green.log`. Three separate source plants put a
+request, state hook or effect hook back into App: each exits 1 with two
+passed / one failed; `f1-plant-request.log`, `f1-plant-state.log`,
+`f1-plant-effect.log`. Every plant is restored. The guard file is unchanged,
+including its existing request/export plants. This is a repair within
+S3-T24, not a new allowance for the older skeleton guard.

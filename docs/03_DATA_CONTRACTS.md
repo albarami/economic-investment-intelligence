@@ -1961,7 +1961,9 @@ This companion adds no property to Fact or to the lineage HTTP projection. Nativ
 references with their original spelling and the same companion binding; the
 transport does not parse or rename a source band.
 
-For the built-browser proof, `web/src/app/App.tsx` reads `?lang=ar` and
+The static `web/src/app/App.tsx` composes `MountedPublicShell`; that child owns
+the mounted HTTP requests, state and effects. For the built-browser proof,
+`web/src/app/MountedPublicShell.tsx` reads `?lang=ar` and
 `?theme=light` from the page URL to bootstrap Arabic and the light theme;
 other values default to English and the dark theme. The proof exercises every
 language/theme pair against the mounted same-origin HTTP transport.
