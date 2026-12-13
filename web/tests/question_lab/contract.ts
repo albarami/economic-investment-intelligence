@@ -39,6 +39,8 @@ const IDENTICAL_BILINGUAL = new Map([
   ['i18n:drawer.title', 'Source chain'],
   ['i18n:stage.attribution', '© OpenStreetMap © Protomaps'],
   ['i18n:unit.percent', '%'],
+  // The product's Latin wordmark, drawn lang="en" in both languages (S3-T15).
+  ['i18n:topbar.wordmark', 'EII'],
 ]);
 
 /** Translated attributes captured as keyed language slots. */
