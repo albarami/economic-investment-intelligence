@@ -10,6 +10,13 @@ import { rampToken } from '../../src/stage/layers/ramp';
 import { factId } from '../fixtures/facts';
 import { fcPayload, fcRegistry } from '../fixtures/fc-firms';
 import { layerRegistry } from '../fixtures/layer-registry';
+import { CARD_STYLES } from '../question_lab/styles';
+
+// The swatch edge ships as a token reference; resolve it through tokens.css.
+const [tokens = ''] = CARD_STYLES;
+const space3 = tokens.match(/--eii-space-3:\s*([^;]+);/)?.[1]?.trim() ?? '';
+const resolveSwatchEdge = (size: string) =>
+  size.replaceAll('var(--eii-space-3)', space3);
 
 afterEach(() => {
   cleanup();
@@ -113,8 +120,10 @@ describe('firms by tower layer', () => {
       expect(style).toContain(`var(${token})`);
       expect(element.style.width).not.toBe('');
       expect(element.style.height).not.toBe('');
-      expect(Number.parseFloat(element.style.width)).toBeGreaterThan(0);
-      expect(Number.parseFloat(element.style.height)).toBeGreaterThan(0);
+      const width = resolveSwatchEdge(element.style.width);
+      const height = resolveSwatchEdge(element.style.height);
+      expect(Number.parseFloat(width)).toBeGreaterThan(0);
+      expect(Number.parseFloat(height)).toBeGreaterThan(0);
     }
     expect(legend?.textContent).not.toContain('Public');
     expect(legend?.textContent).not.toContain('Synthetic');

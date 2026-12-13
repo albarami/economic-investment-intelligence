@@ -8966,3 +8966,8 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - F8: the layers and the map credits read one list of drawn rows (`buildingDraw`), so no credit names a source that no drawn row takes; a refused credit keeps its explanation while it withholds a row that would otherwise draw.
 - F9: both Arabic footprint strings take the reader's wording, "building footprints" and "source attribution", in the register of the neighbouring height refusal. The `pending-native-review` markers of both strings are kept: the wording is a reviewer's, not a native review.
 - Carried, unchanged: the OpenStreetMap copyright link stays owed (the read records no address for it), and the three full-suite load timeouts of fix1's F6 stay with Lead 1, closed only by a loaded rerun that passes.
+
+### S3-T10 design tokens, 2026-12-13
+
+- **OPEN, spacing (DES-42).** The drawing tools and inspectors in `web/src/styles/answer.css` retain `6rem` in their height limits. `--eii-space-9` is not defined on this base. Check the effective spacing at the supported text scales before substituting the token when it lands.
+- **OPEN, area lines (document 11, section 9.1).** The area-line casing in `web/src/styles/answer.css` retains `4px`. The Wall `4px` and laptop/tablet `3px` widths need dedicated design tokens. A spacing or focus token is not an area-line token.

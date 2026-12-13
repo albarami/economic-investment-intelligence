@@ -4,7 +4,7 @@ import { text, type Language } from '../../i18n';
 import type { ClassBreakGroup } from './payload';
 import { rampToken } from './ramp';
 
-const SWATCH_EDGE = '12px';
+const SWATCH_EDGE = 'var(--eii-space-3)';
 
 const CLASS_TEXT = {
   band_low: 'layers.night.class.band_low',

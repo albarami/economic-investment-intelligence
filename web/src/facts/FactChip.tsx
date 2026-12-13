@@ -589,7 +589,9 @@ function OperationalChip({
                 <dd>{text(language, 'operational.journal')}</dd>
                 <dt>{text(language, 'operational.method')}</dt>
                 <dd>
-                  <bdi dir="ltr">Budget.meter</bdi>{' '}
+                  <bdi dir="ltr" lang="en">
+                    Budget.meter
+                  </bdi>{' '}
                   {quantity(
                     'version',
                     'operational.version',
@@ -599,7 +601,9 @@ function OperationalChip({
                 </dd>
                 <dt>{text(language, 'operational.price')}</dt>
                 <dd>
-                  <bdi dir="ltr">EII_PHOTOREAL_PRICE_PER_THOUSAND</bdi>{' '}
+                  <bdi dir="ltr" lang="en">
+                    EII_PHOTOREAL_PRICE_PER_THOUSAND
+                  </bdi>{' '}
                   {quantity(
                     'price',
                     'operational.priceUnit',
@@ -620,7 +624,9 @@ function OperationalChip({
                 </dd>
                 <dt>{text(language, 'operational.ceiling')}</dt>
                 <dd>
-                  <bdi dir="ltr">SPEND_CEILING_USD</bdi>{' '}
+                  <bdi dir="ltr" lang="en">
+                    SPEND_CEILING_USD
+                  </bdi>{' '}
                   {quantity(
                     'ceiling',
                     'operational.ceiling',

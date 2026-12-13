@@ -119,8 +119,10 @@ it.each(['en', 'ar'] as const)(
   'contains all controls in the Stage flow in %s at narrow width',
   async (language) => {
     const { readFileSync } = await import('node:fs');
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
     const style = document.createElement('style');
-    style.textContent = readFileSync('src/styles/answer.css', 'utf8');
+    // tokens.css defines the custom properties that answer.css references.
+    style.textContent = tokens + readFileSync('src/styles/answer.css', 'utf8');
     document.head.append(style);
     vi.stubGlobal(
       'fetch',
@@ -152,9 +154,19 @@ it.each(['en', 'ar'] as const)(
     expect(
       view.container.querySelector('[data-answer]')?.contains(controls),
     ).toBe(false);
+    // jsdom leaves var() references unresolved in computed styles, so the
+    // minimum is read from tokens.css and resolved here.
+    const targetMin =
+      tokens.match(/--eii-target-min:\s*([^;]+);/)?.[1]?.trim() ?? '';
+    const resolveTargetMin = (size: string) =>
+      size.replaceAll('var(--eii-target-min)', targetMin);
     for (const target of controls.querySelectorAll('button, input, summary')) {
-      expect(getComputedStyle(target).minBlockSize).toBe('44px');
-      expect(getComputedStyle(target).minInlineSize).toBe('44px');
+      expect(resolveTargetMin(getComputedStyle(target).minBlockSize)).toBe(
+        '44px',
+      );
+      expect(resolveTargetMin(getComputedStyle(target).minInlineSize)).toBe(
+        '44px',
+      );
     }
     style.remove();
   },

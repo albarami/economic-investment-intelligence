@@ -113,6 +113,14 @@ body {
   margin: 0;
 }
 
+.buildings-legend h3 {
+  font: var(--eii-type-title);
+}
+
+.buildings-legend h4 {
+  font: var(--eii-type-label);
+}
+
 .brief {
   box-sizing: border-box;
   background: var(--eii-surface-1);
@@ -378,7 +386,10 @@ body {
 
 .stage-column > .draw-tools:has(button) {
   box-sizing: border-box;
-  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  max-block-size: max(
+    var(--eii-target-min),
+    calc(100dvh - var(--eii-sheet-size, 0px) - 6rem)
+  );
   overflow: auto;
 }
 
@@ -439,13 +450,13 @@ body {
 .area-line-accent {
   fill: none;
   stroke: var(--eii-accent);
-  stroke-width: 2px;
+  stroke-width: var(--eii-thread);
 }
 
 .area-line-strong {
   fill: none;
   stroke: var(--eii-line-strong);
-  stroke-width: 2px;
+  stroke-width: var(--eii-thread);
 }
 
 .draw-knob,
@@ -491,6 +502,15 @@ body {
     inline-size: auto;
     block-size: 100%;
   }
+
+  .opening-app a,
+  .opening-app summary {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--eii-target-min);
+    min-inline-size: var(--eii-target-min);
+    cursor: pointer;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -523,7 +543,7 @@ body {
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0;
-    z-index: 1;
+    z-index: var(--eii-z-overlay);
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -584,7 +604,7 @@ body {
   }
 
   .drawer {
-    z-index: 2;
+    z-index: var(--eii-z-tools);
   }
 }
 
@@ -650,8 +670,8 @@ body {
 .clock-control input,
 .stage-credits summary {
   box-sizing: border-box;
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
   max-inline-size: 100%;
   overflow-wrap: anywhere;
 }
@@ -705,7 +725,7 @@ body {
 .topbar .wordmark {
   margin: 0;
   margin-inline-end: auto;
-  font-weight: 700;
+  font-weight: 600;
 }
 .topbar .segmented {
   display: inline-flex;
@@ -719,11 +739,11 @@ body {
   gap: var(--eii-space-2);
 }
 .topbar .control-glyph {
-  inline-size: 1.25em;
-  block-size: 1.25em;
+  inline-size: var(--eii-space-5);
+  block-size: var(--eii-space-5);
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.8;
+  stroke-width: var(--eii-thread);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -756,7 +776,7 @@ body {
 }
 .guided-story [aria-current='step'] {
   color: var(--eii-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 .guided-moves {
   display: flex;
@@ -788,8 +808,8 @@ body {
 .opening-app select,
 .camera-controls button {
   box-sizing: border-box;
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
   max-inline-size: 100%;
   padding: var(--eii-space-2) var(--eii-space-3);
   border: var(--eii-edge) solid var(--eii-line-strong);
@@ -802,6 +822,8 @@ body {
 .opening-app button:focus-visible,
 .opening-app input:focus-visible,
 .opening-app select:focus-visible,
+.opening-app a:focus-visible,
+.opening-app summary:focus-visible,
 .camera-controls button:focus-visible {
   outline: var(--eii-focus-ring) solid var(--eii-accent);
   outline-offset: var(--eii-focus-offset);
@@ -874,7 +896,10 @@ body {
   z-index: var(--eii-z-tools);
   inset-inline-end: var(--eii-space-4);
   max-inline-size: calc(100% - var(--eii-space-6));
-  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  max-block-size: max(
+    var(--eii-target-min),
+    calc(100dvh - var(--eii-sheet-size, 0px) - 6rem)
+  );
   overflow: auto;
   color: var(--eii-text);
   background: var(--eii-surface-1);
@@ -890,8 +915,8 @@ body {
 .map-control-panel > summary,
 .layer-inspector > summary {
   box-sizing: border-box;
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
   padding: var(--eii-space-3);
   font: var(--eii-type-label);
   cursor: pointer;
@@ -912,13 +937,16 @@ body {
   box-sizing: border-box;
 }
 .layer-inspector {
-  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 10rem));
+  max-block-size: max(
+    var(--eii-target-min),
+    calc(100dvh - var(--eii-sheet-size, 0px) - 10rem)
+  );
 }
 .story-selection > summary,
 .drawing-disclosure > summary,
 .context-options > summary {
   box-sizing: border-box;
-  min-block-size: 44px;
+  min-block-size: var(--eii-target-min);
   padding: var(--eii-space-3);
   font: var(--eii-type-label);
   cursor: pointer;
@@ -971,7 +999,10 @@ body {
   inset-block-start: var(--eii-space-4);
   box-sizing: border-box;
   max-inline-size: calc(100% - var(--eii-space-6));
-  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  max-block-size: max(
+    var(--eii-target-min),
+    calc(100dvh - var(--eii-sheet-size, 0px) - 6rem)
+  );
   overflow: auto;
   border: var(--eii-edge) solid var(--eii-line-strong);
   border-radius: var(--eii-radius-s);
