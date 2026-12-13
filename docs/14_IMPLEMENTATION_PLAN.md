@@ -558,6 +558,32 @@ content-addressed release for rollback. L-1219 closes OI-346 on these anchors, w
 protected data. Every security check, slice gate and rule-24 claim guard remains; rule 44's placeholder descriptions
 change only when implementation actually works. This note claims no working command, live service or gate approval.
 
+### S3-T24 transport implementation and evidence boundary
+
+The mounted Public release/source-chain follow-on uses the existing API factory,
+fixed readers, loader receipt and browser registry. Its transport mapping is in
+document 03 **Mounted Public transport (S3-T24)**; its two existing GET paths and
+sanitized refusal policy remain under document 08 **8.1 Endpoints**.
+
+The lead-run `scripts/tests/live_public_playbook.py` now loads the invented cards
+fixture through the existing disposable database lifecycle and executes every
+scoped S3-T22 Public layer/card read plus the mounted summary and lineage reads
+on actual PostgreSQL and embedded DuckDB. It traces only completed fetches,
+requires coverage of every named query, and compares full results through
+`require_identical` with the existing normalization and BE-27 exclusions; no new
+numeric tolerance is introduced. Its existing `--diverge` form must exit three
+on an injected result difference. No service is started or stopped by a test.
+
+Actual live evidence remains pending until the lead records both exits, the
+release identity, executed query coverage and exact commit. The completion
+predicate refuses pending, incomplete, foreign-commit and missing-query records.
+S3-T25 and S3-T26 must join their query cases before this evidence closes.
+The built-browser companion uses the API factory with the built bundle and
+loaded invented fixture, never the visual-fixture registry or provenance route
+interception. A missing installed browser is a setup blocker, never an acceptance
+red or browser pass. The slice S3 Public-only flagship gate stays open until the
+live and browser evidence and independent review are supplied.
+
 ## 12. slice S4 — Synthetic world, months, presence and traffic
 
 **Decision 0040 source work and named sub-steps.** [decision 0040](decisions/0040-public-trade-sources-and-held-tables-in-use.md) adds the following; no non-queued task is amended and no completed evidence is relabelled. Each item belongs to this slice's existing integration and review gate.

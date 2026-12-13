@@ -58,6 +58,8 @@ export interface SourceRow {
 }
 
 export interface LineageRow {
+  /** HTTP chain request identity; row citations remain bound to this Fact. */
+  factId?: string;
   lineageId: string;
   releaseId: string;
   tableName: string;

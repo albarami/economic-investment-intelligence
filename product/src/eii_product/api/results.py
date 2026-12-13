@@ -58,6 +58,7 @@ def respond(
     ledger: LocalLedger,
     engine: EngineName,
     arguments: dict[str, Any],
+    prepare: Callable[[PublicResult], Callable[[], None]] | None = None,
 ) -> JSONResponse:
     """Do not release an envelope until exactly one ledger entry is verified."""
     try:
@@ -66,6 +67,11 @@ def respond(
             return refusal(422, "INVALID_ARGUMENT")
         if result.status not in GOVERNED:
             return refusal(500, "INTERNAL")
+        admit = (
+            prepare(result)
+            if prepare is not None and isinstance(result, PublicResult)
+            else None
+        )
         facts = result.facts if isinstance(result, PublicResult) else ()
         blocks = result.blocks if isinstance(result, PublicResult) else ()
         caveats = list(result.caveat_keys) if isinstance(result, PublicResult) else []
@@ -97,6 +103,8 @@ def respond(
         with ledger.transaction():
             ledger.write(entry)
             ledger.require_entry(entry)
+        if admit is not None:
+            admit()
         return response
     except Exception as error:
         return error_response(error)

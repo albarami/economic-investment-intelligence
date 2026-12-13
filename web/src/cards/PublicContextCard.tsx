@@ -99,7 +99,8 @@ export function contextAccepted(
     keys.push('ageBand', 'sex');
     if (
       item.ageBand !== null &&
-      (typeof item.ageBand !== 'string' || !/^[0-9]+$/.test(item.ageBand))
+      (typeof item.ageBand !== 'string' ||
+        !formatFactValue(item.ageBand, 'published_text', 'en', 'reference').ok)
     )
       return false;
     if (!['female', 'male', 'none'].includes(String(item.sex))) return false;

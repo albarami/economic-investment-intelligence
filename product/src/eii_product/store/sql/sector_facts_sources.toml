@@ -37,3 +37,8 @@ nullable = false
 name = "sha256"
 type = "string"
 nullable = false
+
+[[tables.columns]]
+name = "kind"
+type = "string"
+nullable = false

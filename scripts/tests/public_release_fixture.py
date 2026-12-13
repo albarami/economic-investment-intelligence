@@ -638,6 +638,7 @@ def _cards_tables() -> tuple[TableWrite, ...]:
             for source in _cards_sources():
                 values: dict[str, object] = dict(source)
                 values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
+                values["kind"] = "public_dataset"
                 rows.append(row(**values))
         elif table.name == "fact_lineage":
             source_for = {
@@ -649,6 +650,9 @@ def _cards_tables() -> tuple[TableWrite, ...]:
                 {
                     **item,
                     "source_id": source_for.get(str(item["table_name"]), SOURCE_ID),
+                    "lineage_id": "lin_pub_parcel_invented_suffix"
+                    if item["table_name"] == "pub_parcel"
+                    else item["lineage_id"],
                 }
                 for item in rows
             ]

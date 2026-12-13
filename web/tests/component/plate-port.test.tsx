@@ -26,7 +26,10 @@ describe('stage plate when no map is constructed', () => {
     expect(screen.queryByRole('button', { name: 'Polygon' })).toBeNull();
     expect(screen.getByText('Drawing waits for the map.')).toBeTruthy();
     await submitArea();
-    expect(calls).toEqual(['/api/map-modes']);
+    expect(calls).toEqual([
+      '/api/map-modes',
+      '/api/layers/zone_electricity_growth',
+    ]);
     expect(getArea().session.phase).toBe('idle');
     expect(getArea().session.vertices).toEqual([]);
   });

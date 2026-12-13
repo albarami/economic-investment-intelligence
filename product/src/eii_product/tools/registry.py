@@ -262,7 +262,7 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "night_lights_cells",
             "make_area_grid_cells",
             "make_area_municipalities",
-            "sector_facts_lineage",
+            "public_lineage_for_table",
             "sector_facts_sources",
         ),
         "population_age_sex": (
@@ -270,13 +270,13 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "population_age_sex_bands",
             "make_area_grid_cells",
             "make_area_municipalities",
-            "sector_facts_lineage",
+            "public_lineage_for_table",
             "sector_facts_sources",
         ),
         "venue_busyness": (
             "venue_busyness_rows",
             "venue_busyness_places",
-            "sector_facts_lineage",
+            "public_lineage_for_table",
             "sector_facts_sources",
         ),
     }
@@ -321,7 +321,8 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
         queries = (
             (() if key == "zone_electricity_growth" else ("layer_" + key,))
             + extras.get(key, ())
-            + ("sector_facts_lineage", "sector_facts_sources")
+            + ("public_lineage_for_table", "sector_facts_sources")
+            + (("sector_facts_lineage",) if key == "zone_electricity_growth" else ())
         )
 
         def run(store: ReleaseStore, inputs: Mapping[str, Param]) -> ToolResult:
@@ -343,3 +344,13 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
         return ToolDescriptor("layer:" + key, run, queries)
 
     return tuple(descriptor_for(key) for key in PUBLIC_LAYER_KEYS)
+
+
+def public_transport_queries() -> tuple[str, ...]:
+    """S3-T24 read ownership; live Public proof executes these beside the readers."""
+    return (
+        "public_release_manifest",
+        "sector_facts_lineage",
+        "sector_facts_sources",
+        "layer_night_lights_months",
+    )

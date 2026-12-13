@@ -75,9 +75,14 @@ function chainOf(
     (row) => row.releaseId === fact.release_id && !blank(row.releaseId),
   );
   if (!release) return refused('release_identity');
-  const lineage = input.lineages.find(
-    (row) => row.lineageId === fact.lineage_ref,
-  );
+  const lineage =
+    input.lineages.find(
+      (row) =>
+        row.lineageId === fact.lineage_ref && row.factId === fact.fact_id,
+    ) ??
+    input.lineages.find(
+      (row) => row.lineageId === fact.lineage_ref && row.factId === undefined,
+    );
   if (!lineage) return refused('lineage');
   if (blank(lineage.method)) return refused('method');
   if (blank(lineage.methodVersion)) return refused('method_version');

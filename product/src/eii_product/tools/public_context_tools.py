@@ -64,8 +64,11 @@ def read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]
 def chain(
     store: ReleaseStore, table: str
 ) -> tuple[SourceChain, list[dict[str, Any]], list[dict[str, Any]]]:
-    ref = "lin_" + table
-    lines = read(store, "sector_facts_lineage", lineage=ref)
+    lines = read(store, "public_lineage_for_table", table_name=table)
+    refs = {r["lineage_id"] for r in lines}
+    if len(refs) != 1:
+        raise ValueError("missing_input")
+    ref = next(iter(refs))
     sources = read(
         store,
         "sector_facts_sources",

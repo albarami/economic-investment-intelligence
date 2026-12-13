@@ -822,6 +822,17 @@ Cookie: eii_seat=<signed session value>
 202 {"answer_id": "uuid", "events_url": "/api/answers/uuid/events"}
 ```
 
+The S3-T24 Public mount implements only the existing release and fact-lineage
+GET contracts, with the closed projections in document 03 **Mounted Public
+transport (S3-T24)**. The API factory requires an explicit verified release folder
+and completed load receipt. Both GETs refuse a body or query, use the existing
+sanitized error envelope, and return JSON with `nosniff` and no permissive CORS.
+Unknown facts refuse rather than being reconstructed from identifier text.
+The emitted-fact index is process-local and populated only by the existing fixed
+layer/card readers before releasing their responses, with card index admission
+only after the required ledger commit; the HTTP registry boundary
+adds no fields to Fact or the tool envelope. It makes no provider or model call.
+
 ### 8.2 The event stream
 
 The answer stream carries the event kinds that document 09 emits and document 10 consumes. The `answer_id` is the stream key that document 10 calls the brief id; the SSE `id` field is the per-answer sequence number. `data` is JSON.

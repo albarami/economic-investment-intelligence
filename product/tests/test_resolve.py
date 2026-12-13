@@ -239,6 +239,7 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
     from eii_product.tools.registry import (
         public_card_descriptors,
         public_layer_descriptors,
+        public_transport_queries,
     )
 
     public_reads = {
@@ -253,6 +254,7 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         | set(sector_facts_descriptor().queries)
         | {query.name for query in PACKAGED.queries if query.name.startswith("scan_places_")}
         | public_reads
+        | set(public_transport_queries())
     )
 
 

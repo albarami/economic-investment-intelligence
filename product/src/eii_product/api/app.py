@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from urllib.request import urlopen
 
 from fastapi import FastAPI
@@ -25,7 +26,12 @@ from eii_product.api.live_address_search import (
 )
 from eii_product.api.map_modes import build_router as build_map_router
 from eii_product.api.playbooks import build_router as build_playbook_router
-from eii_product.api.public_layers import PUBLIC_LAYER_KEYS, public_point_snapshot, read_layer
+from eii_product.api.public_layers import (
+    PUBLIC_LAYER_KEYS,
+    public_point_snapshot,
+    read_layer,
+)
+from eii_product.api.release import MountedRelease, build_release_router
 from eii_product.api.session_store import SESSION_CAP, SessionStore
 from eii_product.api.shapes import build_router as build_shapes_router
 from eii_product.api.startup import ServingPolicy
@@ -102,6 +108,13 @@ def create_app(
     sessions = SessionStore(session_cap)
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.state.sessions = sessions
+    mount = (
+        MountedRelease(store, release_dir)
+        if store is not None and release_dir is not None
+        else None
+    )
+    app.state.release_mount = mount
+    app.include_router(build_release_router(mount))
     # Catalogue-only construction probes have no serving-store identity.
     app.state.area_contexts = (
         AreaContextFactory(
@@ -124,7 +137,11 @@ def create_app(
     if store is not None and app.state.area_contexts is not None:
         from functools import partial
 
-        readers = {key: partial(read_layer, store, key) for key in PUBLIC_LAYER_KEYS}
+        def mounted_layer(key: str, month: str | None) -> dict[str, Any]:
+            body = read_layer(store, key, month)
+            return mount.layer(body) if mount is not None else body
+
+        readers = {key: partial(mounted_layer, key) for key in PUBLIC_LAYER_KEYS}
     app.include_router(
         build_layer_router(fc_setting, fc_rows_reader, public_readers=readers)
     )
@@ -143,7 +160,9 @@ def create_app(
         )
         if app.state.area_contexts is not None and ledger is not None:
             app.include_router(
-                build_tools_router(store, ledger, sessions, app.state.area_contexts)
+                build_tools_router(
+                    store, ledger, sessions, app.state.area_contexts, mount=mount
+                )
             )
     app.include_router(
         build_map_router(

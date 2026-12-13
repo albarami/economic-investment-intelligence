@@ -1901,6 +1901,66 @@ chips. Generic Brief slots refuse these metrics. Binding these readers to the
 integrated application remains S3-T10's work; this task adds no store query,
 public fetch or provider integration.
 
+### Mounted Public transport (S3-T24)
+
+The existing Fact object and tool envelope are unchanged. The API factory accepts an
+explicit release folder, verifies it with `check_release`, requires the completed
+`load_receipt.json` for that identity, checks both engine entries, the table
+inventory and row counts, and verifies the source-chain and manifest row digests.
+It compares the named
+`public_release_manifest` projection with `manifest_rows`. No folder is selected
+from a request. A store without a verified mount refuses the two reads.
+
+`GET /api/release` has exactly `release_id`, `release_kind`, `rules_version_id`,
+`tables`, `hour_keys`, `day_keys` and `month_keys`. Each table has exactly
+`releaseId` and `tableName`, copied from the verified loaded manifest. The Public
+mount reports `public_only`; it has no parameter-set or protected-window field.
+Hour/day controls are unavailable in this Public-only context and their lists are
+empty. The available night-light month list comes from the existing
+`layer_night_lights_months` fixed read. The summary contains no display values.
+
+`GET /api/facts/{fact_id}/lineage` accepts only the DAT-93 identifier pattern,
+with no body or query. Its exact keys are `fact_id`, `release_id`, `lineage`,
+`sources` and `binding`. An unknown identifier refuses: this mount matches only
+facts emitted by the existing closed Public layer/card readers during this
+process. Card chains validate before serialization and the ledger transaction;
+their index entries are admitted only after that transaction commits. A failed
+ledger write leaves no new fact eligible for the lineage read. The transport
+neither decodes the identifier nor adds a fact table. The Fact's
+`lineage_ref` selects `sector_facts_lineage`; its loaded `table_name` must exist
+in the verified manifest. `transform` supplies `method` and `methodVersion`.
+The existing reader's initial table selection uses `public_lineage_for_table`,
+which reads stored table bindings rather than constructing a lineage identifier.
+
+The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
+`method`, `methodVersion`, `sourceIds` and `inputClasses`; the C37 citation
+also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
+copied from its fixed reader's selected stored row. A source projection
+has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
+`licenceOrTerms`, `retrievalDate` and `sha256`. The existing
+`sector_facts_sources` read now includes stored `kind`. Its metadata and the
+lineage metadata must match the verified release files; fabricated-but-well-formed
+hashes or transforms refuse. Incomplete, unknown, foreign and non-Public chains
+refuse the value and any layer geometry dependent on it. No empty-source or zero
+fallback is supplied.
+
+`binding` has exactly `metricKey`, `presentation` and `qualifiers`. These are
+companions, never properties added to Fact. Layer feature metrics and closed FDI
+field slots supply their metric bindings. The card reader supplies the three
+existing C36-C38 metric keys and copies its selection qualifiers (weekday/hour,
+age band/sex) beside the Fact. `presentation` is `ordinary` for this scope.
+There is no numeric payload or arithmetic in these transport projections.
+`web/src/api/release.ts` rejects unknown transport properties and projects these
+closed records into the existing `RegistryInput` and `createRegistry`. Fact chips,
+layer acceptance and the drawer resolve the same Fact identifier. Conflicting
+base lineage records or source records with the same identity refuse rather than
+selecting the first copy. The validated outer `fact_id` becomes the optional
+`LineageRow.factId` companion in `RegistryInput`; row citations resolve by that
+identity, so two facts sharing a stored lineage retain their own row dates.
+This companion adds no property to Fact or to the lineage HTTP projection. Native population band keys remain opaque published-text
+references with their original spelling and the same companion binding; the
+transport does not parse or rename a source band.
+
 ## 10. The economic graph
 
 Graph tables are plain node and edge tables. Traversals are bounded: at most four steps per query

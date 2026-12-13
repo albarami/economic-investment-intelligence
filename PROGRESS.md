@@ -63685,3 +63685,71 @@ Four exact `from datetime import date` cases are appended after the two unchange
 The f1 forced-difference inventory corrects the origin of the web membership HTTP test to `6fc8a5e4aa46b9732b1aaf3663e6e8dfb80b2d45`, the Stage bind/unbind methods to `43ee40334a368a7319913db66aedd008187cb63f`, and the client membership field to `e34913e5d14e15c5c4b44863911f7e8b2819a148`. The f1 records' worker-output paths are replaced by descriptions: 20 references in this progress appendix and 2 in the open-items appendix. Every byte present in either file on the pre-f1 baseline is preserved. The open-items section stays unnumbered for the lead ledger.
 
 Applied f1 commit identities, supplied by the independent review and verified by local git history: S3-T22 `ee5ef846f371e203873fdd3649522f08b98458ae`; S3-T05 `b1a484e7a2cc72c6e88117d0fbfc1db629506a08`; S3-T14 `60edac4a22f921e3db7e734665441cb83417a1e8`; S3-T13 `060bf7dc2613b25cc351edd9a97fe1977ba9c86b`; S3-T16 `07e6bbb9529358dda922c215be8529032c5c9b43`. The f2 checkout has read-only git metadata: switching to the authorized branch returned exit 128. Delivery therefore uses one plain patch per owning task; no commit or push is claimed.
+### S3-T24 build one — local transport work, completion pending
+
+- Maker/model: OpenAI / GPT-6 (Codex). Builder persona: senior backend/database and bilingual product engineer. Self-review persona: strict principal backend-security, provenance and design reviewer. This is self-review under the worker brief, not another maker's approval.
+- Base and current commit: `3e34ec32158f4d6c9555684bd3e0cf0e13a8f8f9`. The base is confirmed, not merged, as the supplied brief states. No new commit or push exists. `git switch -c feat/s3-t24-mounted-public-release` exited 128 because Git metadata is read-only; the authorized changes remain in the working tree.
+- Authority: supplied S3-T24 task acceptance criteria, plan, binding review and ruling L-1160; document 03 **7.3 Columns**, **9. The fact object** and **Mounted Public transport (S3-T24)**; document 08 BE-07, BE-26, BE-46, BE-49, BE-103, BE-104, BE-116 and **8.1 Endpoints**. No decision record or task entry was copied from the inputs into this base; OPEN_ITEMS.md was not edited.
+- Environment: locked workspace, `UV_OFFLINE=1` for final Python checks, existing web dependencies with offline test-runner invocation, repository temporary fixtures, loopback-only API test server. Fixture seed: `15`, from `scripts/tests/public_release_fixture.py`. Invented cards release identity: `cae4be717cc54506dfce169682586bed9209261d95208792a2f8d520e3569063`; kind `public_only`; rules `invented-rules`. The fixture loader's recording database double is not actual PostgreSQL evidence. No data cache, provider, model, database service start/stop or lead-only live proof was used by this work.
+- Skills loaded: project-orientation, task-standards, github-flow, sanad-provenance, arabic-rtl (including its web reference), strict-reviewer, al-muhasibi and muhasabah-gate. Named test-driven-development, verification-before-completion, frontend-design-pro and design-audit skills were unavailable in the supplied installed catalog; their test-first, observed-exit, existing-design and bilingual/theme checks were applied explicitly.
+
+#### S3-T24 test-first evidence and corrections
+
+- Initial `uv run --locked python -m pytest product/tests/test_mounted_release_http.py -q`: exit 1; 14 failed, 11 passed. The fixture loaded; missing release/lineage routes and acceptance of fabricated metadata caused assertion failures. Existing refusals that already passed were not claimed as red evidence.
+- Initial `npm exec --offline -- vitest run tests/unit/release-client.test.ts`: exit 1; 1 failed, 15 passed, for unavailable transport. Implementation then produced exit 0; 16 passed. Added closed-field cases subsequently passed; conflicting identity cases first produced exit 1, 2 failed and 21 passed, then passed after consistency validation. The shared-lineage row-date case first failed, then passed after fact-scoped citation binding.
+- Initial `uv run --locked python -m pytest scripts/tests/test_live_public_playbook.py -q --tb=short`: exit 1; 5 failed, 2 passed for missing inventory/evidence checks. The expanded command tests later passed; all owned queries have individual missing-trace plants. The stand-in is refused before execution.
+- Incomplete receipts marked complete: focused test exit 1; 3 failed, 46 deselected. Added verification of engine entries, table counts and source-chain/manifest row digests; subsequent mounted suite exit 0, 50 passed, including the new actual-embedded query-inventory projection.
+- Venue row citation: focused test exit 1; 1 failed, 50 deselected because the stored row dates were absent. The same test then exited 0; 1 passed, 50 deselected with `rowRetrievalDate` and nullable `providerUpdatedOn` preserved.
+- Population source-band binding: focused web suite exit 1; 1 failed, 20 passed. The numeric-only acceptance check rejected the source's opaque band key. Rendering now validates it as a published-text Fact reference and still requires exact companion agreement. The fixture's bands were not renamed.
+- Ledger admission: focused test exit 1; 1 failed, 51 deselected. A failed ledger write left an unreturned card fact eligible for lineage. Validation now prepares bindings before serialization, and memory admission occurs only after the ledger transaction commits. Focused mounted/tool suites then exited 0; 77 passed.
+- Corrected setup/development failures are not acceptance reds: a browser launch failed because the configured executable is absent; a component helper initially used a non-file URL for its working directory; a refusal-placeholder assertion initially treated the placeholder button as a value. The helper working directory and assertion were corrected without changing a product guard. A nonconforming opaque lineage fixture was replaced by a valid suffixed lineage, preserving the existing core lineage rule. The card selection test was corrected to select the intended invented whole cells.
+- Intermediate whole core/product run: exit 1; 11 failed, 4184 passed. Deterministic fixture, query-ownership and selection defects were corrected. The later pre-admission-fix whole run exited 1; 1 failed, 4203 passed, with only the missing browser executable remaining. A final post-admission-fix run is recorded below when finished.
+- Intermediate whole web run: exit 1; 2 failed, 1019 passed. Fixed the new bootstrap's server-render access to the browser location and updated the absent-map test to permit the authorized layer GET while retaining its no-drawing/session assertions. Recheck exited 0; 67 files and 1021 tests passed.
+
+#### S3-T24 planted implementation violations
+
+Every plant below was removed immediately after its focused command; each exited 1 for the intended assertion, not fixture setup.
+
+- Verified source comparison removed: 2 failed, 48 deselected (fabricated source-only hash and method). The source-hash plant was scoped to its source query so a manifest mismatch could not stand in for source-chain verification.
+- Table inferred from lineage text: 1 failed, 49 deselected on the valid suffixed lineage.
+- Unknown response properties ignored: 2 failed, 48 deselected.
+- GET body/query rejection removed: 2 failed, 48 deselected.
+- Unbound metric allowed: 1 failed, 49 deselected.
+- Pending loader receipt accepted: 1 failed, 49 deselected.
+- Pending live evidence accepted: 1 failed, 3 passed, 33 deselected.
+- Actual parcel query execution omitted: 1 failed, 50 deselected on the embedded execution inventory.
+- Venue row citation omitted: 1 failed, 50 deselected.
+- Permissive CORS: 1 failed, 50 deselected.
+- Wrong JSON MIME type: 1 failed, 50 deselected.
+- Production fixture-registry import: node guard exit 1; 1 failed, 1 passed. Its original empty guard also failed before implementation; implemented guard exit 0, 2 passed.
+- Unknown web response properties accepted: 6 failed, 18 passed.
+- Conflicting source identities ignored: 1 failed, 23 passed.
+- First lineage reused across facts: 1 failed, 23 passed.
+- Source-band numeric-only guard restored: 1 failed, 20 passed.
+- Fact admitted before ledger commit: 1 failed, 51 deselected.
+
+#### S3-T24 completed checks and pending evidence
+
+- `uv run --locked ruff check .`: exit 0; all checks passed. Earlier import/style findings were corrected.
+- `uv run --locked ruff format --check .`: exit 0; 1016 files already formatted.
+- `uv run --locked mypy`: exit 0; 523 source files checked. Earlier annotations and accidental imports of untyped product test helpers into typed script tests were corrected.
+- `npm run lint`, `npm run format:check`, `npm run typecheck`: each exit 0; the tools report no finding counts beyond their successful output.
+- `npm run build`: exit 0; built the production bundle. The existing large-chunk advisory remains an advisory.
+- `npm exec --offline -- vitest run tests/unit tests/component`: final exit 0; 67 files, 1021 tests passed. The post-admission HTTP component rerun is recorded below when finished.
+- `node --test scripts/tests/mounted-transport.node-test.mjs`: exit 0; 2 tests passed.
+- `python3 scripts/check_tree.py`: exit 0; 8 rules checked. `cmp AGENTS.md CLAUDE.md`: exit 0; byte-identical and unchanged. `git diff --check`: exit 0.
+- The broader invented-fixture/command test batch is still running at this append; its actual result will be appended, not substituted here. Final documentation checks follow the evidence append.
+- Completion remains pending: the built-browser proof cannot launch its missing installed executable; this is not an acceptance red. Actual live PostgreSQL/embedded command exits, release identity, query coverage and exact commit remain the lead's evidence, with S3-T25/S3-T26 query cases joined before closure. No gate, independent approval, native Arabic approval, merge or whole-test pass is claimed.
+
+#### S3-T24 final fixture/component follow-up
+
+- The pending script/fixture batch completed: `uv run --locked python -m pytest scripts/tests/test_live_public_playbook.py scripts/tests/test_public_cards_fixture.py scripts/tests/test_public_release_fixture.py scripts/tests/test_public_release_fix2.py scripts/tests/test_public_release_fix3.py scripts/tests/test_live_public_release_load.py -q --tb=short`: exit 0; 89 passed and 13 subtests passed in 503.34 seconds.
+- Post-admission-fix real-HTTP component proof: web `npm exec --offline -- vitest run tests/component/mounted-chain.test.tsx`: exit 0; 72 passed. This rerun consumed the updated backend's actual response JSON; it is not a native browser run.
+- The early-admission planted violation exited 1; 1 failed, 51 deselected. It was restored. The final post-admission whole core/product check is still running at this append.
+
+#### S3-T24 final observed results
+
+- Final `uv run --locked python -m pytest core/tests product/tests -q --tb=short` after the admission fix: exit 1; 4204 passed, 1 failed in 152.12 seconds. The sole failure is `test_built_browser_uses_mounted_http`, whose configured Playwright executable is missing. No browser assertion executed; no acceptance red, browser pass or complete-suite pass is claimed.
+- Evidence-inclusive `python3 scripts/check_docs.py`: exit 0; 1643 text files and 124 Markdown files checked. `python3 scripts/check_tree.py`: exit 0; 8 rules checked. `cmp AGENTS.md CLAUDE.md`: exit 0. `git diff --check`: exit 0. Restored web dependency guard: exit 0; 2 passed.
+- Final code checks remained exit 0: Ruff check; Ruff format check (1016 files); mypy (523 source files). Web lint, formatting, type check and build each exited 0. Final web unit/component run: 1021 passed across 67 files; updated-backend component rerun: 72 passed.
+- The return report is `.overnight/RETURN.md`. Proposed open points are recorded there only. Self-review verdict for task completion: REJECTED pending actual built-browser execution and the lead's live/joined evidence. Muhasabah passes the truthfulness of this handoff, not task completion. Git metadata remains read-only; no commit, push, merge, independent approval or native Arabic approval is claimed.
