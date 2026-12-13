@@ -26,6 +26,7 @@ from eii_custodian.publicdata.comtrade.partition import (
     subdivide,
 )
 from eii_custodian.publicdata.comtrade.policy import (
+    NOT_STATED,
     NOT_STATED_WORDS,
     PARSER_METHOD,
     PARSER_VERSION,
@@ -472,6 +473,10 @@ def _slot(
     api_class: str,
     requested: str | None,
 ) -> str:
+    # PO-S2-80: a quota scope the publisher does not state yields no slot
+    # budget; daily_calls is never applied to an unstated scope.
+    if policy.quota_scope == NOT_STATED:
+        return "fail:not_stated_quota"
     if api_class == "public":
         if ledger.primary_calls >= policy.daily_calls:
             return "fail:budget_exhausted"

@@ -818,6 +818,34 @@ revision in the full key through receipt-backed assembly and
 across revisions occurs. The source policy remains unconfirmed; this offline
 parser change activates nothing and closes no S2-T23 acceptance box.
 
+#### Comtrade unstated reset rule and quota scope (PO-S2-80, S3-T11)
+
+Decision 0155 item 4 forbids activating a reset rule or a quota scope that the
+publisher does not state, and OI-440 records both as not stated on the
+publisher's public page. The closed policy therefore accepts, for `reset_rule`
+and `quota_scope` only, the typed value
+`{basis: not_stated_by_publisher, reading_key: KEY, reading_sha256: HASH}`, which
+cites the retained reading that found the field absent. Every other policy field
+keeps its existing parsing.
+
+- A bare `not_stated`, or a map without a non-empty reading key and hash,
+  refuses with `not_stated_reading_missing`; a malformed key, hash or basis
+  refuses with `not_stated_reading`.
+- The two fields are both stated or both not stated, because the live budget
+  combines them. One of each, or a map that also carries a value, refuses with
+  `not_stated_mixed`.
+- The reading enters the policy hash, so a changed citation changes the policy.
+- The live activation check refuses such a policy with `held_only`, before any
+  lock, ledger or request. `held_activation_check` keeps every other activation
+  check and admits it for assembly from held answers only.
+- No budget is derived from the absence: the ledger refuses an unstated reset
+  rule with `not_stated_window`, fresh or rolled, and the slot chooser refuses an
+  unstated quota scope with `fail:not_stated_quota` for both API classes.
+
+This change writes no registry policy, selection, manifest or `selected_hash`.
+The registry row stays `confirmed: false` until the activation build records the
+reviewed native mapping, the selected count bounds and the closed selection.
+
 S2-T26 compares portal imports, Comtrade reporter/mirror and BACI by partner and year, preserving each published figure with its source, period, unit and valuation basis; gaps and known causes are recorded, never averaged into a replacement figure. BACI/Comtrade supply exports and partners first, Gravity/Atlas model context next, then benchmarks. Registration or a paid tier for a new download is an owner open item, not a workaround. Decision 0034, PUB-11 and PUB-12 keep unlicensed values out of the repository and existing registry flags unchanged; confirmed open licences permit only the use and attribution they state. The registry `reconciliation` field of the trade sources is `none`, because PUB-74 gives `open` only to sources touched by R1 or R2, and the comparison record is `pub_trade_reconciliation`.
 
 The held-table usage inventory is decision 0040, **Held public tables and their use**: every registry key and every section 2.1 family has its fetch state and declared consumer. It is not an inventory of cache contents. Public Qatari shares, compatible mean pay and source size classes lead private calibration where they publish the same target; only the unprovided detail comes from private calibration. S4-T11/T12 own the comparison and source-category checks; private values never enter a report.

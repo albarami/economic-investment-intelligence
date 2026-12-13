@@ -22,6 +22,13 @@ NOT_STATED_BASIS = "not_stated_by_publisher"
 NOT_STATED_WORDS = "not stated by the publisher"
 CALENDAR_DAY = "calendar_day"
 KEYED_SLOT = "keyed_slot"
+# PO-S2-80 under decision 0155 item 4: the reset rule and the quota scope may be
+# recorded as not stated, only with the reading that found them absent. Such a
+# policy admits assembly from held answers only, never a live fetch plan.
+NOT_STATED = "not_stated"
+NOT_STATED_FIELDS = ("reset_rule", "quota_scope")
+_ABSENCE_FIELDS = frozenset({"basis", "reading_key", "reading_sha256"})
+_READING_KEY = re.compile(r"\A[a-z0-9_]+\Z")
 PERIOD_YEAR_LENGTH = 4
 PERIOD_MONTH_LENGTH = 7
 DAY_LENGTH = 10
@@ -168,6 +175,14 @@ class CountBounds:
 
 
 @dataclass(frozen=True)
+class StatedAbsence:
+    """The cited reading that found a policy field not stated by the publisher."""
+
+    reading_key: str
+    reading_sha256: str
+
+
+@dataclass(frozen=True)
 class UnconfirmedPolicy:
     """A registry policy that the lead has not activated."""
 
@@ -214,6 +229,22 @@ class Policy:
     price_source: str
     price_unavailable_reason: str
     confirmed: bool = True
+    reset_rule_reading: StatedAbsence | None = None
+    quota_scope_reading: StatedAbsence | None = None
+
+    def __post_init__(self) -> None:
+        """Hold the not-stated invariant for parsed and directly built policies."""
+        _check_absences(
+            (
+                (self.reset_rule, self.reset_rule_reading),
+                (self.quota_scope, self.quota_scope_reading),
+            )
+        )
+
+    @property
+    def held_only(self) -> bool:
+        """Return whether the policy admits held-answer assembly only."""
+        return self.reset_rule == NOT_STATED
 
     def limit_for(self, api_class: str) -> int:
         """Return the per-call record cap of one API class."""
@@ -306,7 +337,61 @@ def activation_check(
     licence_basis: str,
     decision_record: str,
 ) -> str | None:
-    """Return the failed check, or None when the row matches the canonical policy."""
+    """Return the failed check, or None when the row matches the canonical policy.
+
+    This is the live-fetch activation. A policy whose reset rule and quota scope
+    are not stated is refused with ``held_only``: no budget can be planned.
+    """
+    return _activation(
+        policy,
+        held=False,
+        row_count_min=row_count_min,
+        row_count_max=row_count_max,
+        period_first=period_first,
+        period_last=period_last,
+        licence_basis=licence_basis,
+        decision_record=decision_record,
+    )
+
+
+def held_activation_check(
+    policy: Policy | UnconfirmedPolicy | None,
+    *,
+    row_count_min: int | None,
+    row_count_max: int | None,
+    period_first: str,
+    period_last: str,
+    licence_basis: str,
+    decision_record: str,
+) -> str | None:
+    """Return the failed check for assembly from held answers only, or None.
+
+    Every live check stays, except that a reset rule and a quota scope both
+    recorded as not stated, each with its cited reading, are admitted.
+    """
+    return _activation(
+        policy,
+        held=True,
+        row_count_min=row_count_min,
+        row_count_max=row_count_max,
+        period_first=period_first,
+        period_last=period_last,
+        licence_basis=licence_basis,
+        decision_record=decision_record,
+    )
+
+
+def _activation(
+    policy: Policy | UnconfirmedPolicy | None,
+    *,
+    held: bool,
+    row_count_min: int | None,
+    row_count_max: int | None,
+    period_first: str,
+    period_last: str,
+    licence_basis: str,
+    decision_record: str,
+) -> str | None:
     if not isinstance(policy, Policy) or not policy.confirmed:
         return "metadata_unconfirmed"
     if licence_basis != "provider_terms" or decision_record != "":
@@ -321,10 +406,14 @@ def activation_check(
         return "period_bounds"
     if not _frequencies_match(policy):
         return "period_frequency"
-    if policy.reset_rule != CALENDAR_DAY:
-        return "reset_rule"
-    if policy.quota_scope != KEYED_SLOT:
-        return "quota_scope"
+    if policy.held_only:
+        if not held:
+            return "held_only"
+    else:
+        if policy.reset_rule != CALENDAR_DAY:
+            return "reset_rule"
+        if policy.quota_scope != KEYED_SLOT:
+            return "quota_scope"
     if policy.schema_reviewed is not True:
         return "schema_pending"
     if "product" in policy.subdivision_fields and not _chapter_mapping_ready(policy):
@@ -585,6 +674,9 @@ def _activated(raw: Mapping[object, object]) -> Policy:
     evidence_hash = _text_value(raw, "evidence_sha256")
     if _SHA.fullmatch(evidence_hash) is None:
         raise PolicyError("evidence_sha256")
+    reset_rule, reset_reading = _stated_or_absent(raw, "reset_rule")
+    quota_scope, quota_reading = _stated_or_absent(raw, "quota_scope")
+    _check_absences(((reset_rule, reset_reading), (quota_scope, quota_reading)))
     price_on = _text_value(raw, "price_retrieved_on")
     if price_on and _DATE_TEXT.fullmatch(price_on) is None:
         raise PolicyError("price_retrieved_on is not a date")
@@ -605,8 +697,8 @@ def _activated(raw: Mapping[object, object]) -> Policy:
         daily_calls=daily,
         keyed_record_limit=keyed,
         public_record_limit=public,
-        reset_rule=_text_value(raw, "reset_rule"),
-        quota_scope=_text_value(raw, "quota_scope"),
+        reset_rule=reset_rule,
+        quota_scope=quota_scope,
         daily_exhaustion_signal=_text_value(raw, "daily_exhaustion_signal"),
         reporter_key=reporter,
         mirror_partner_keys=partners,
@@ -630,7 +722,61 @@ def _activated(raw: Mapping[object, object]) -> Policy:
         price_retrieved_on=price_on,
         price_source=_text_value(raw, "price_source"),
         price_unavailable_reason=reason,
+        reset_rule_reading=reset_reading,
+        quota_scope_reading=quota_reading,
     )
+
+
+def _stated_or_absent(
+    raw: Mapping[object, object], name: str
+) -> tuple[str, StatedAbsence | None]:
+    value = raw.get(name)
+    if isinstance(value, str):
+        if value in {NOT_STATED, NOT_STATED_BASIS}:
+            raise PolicyError("not_stated_reading_missing")
+        return value, None
+    if not isinstance(value, dict):
+        raise PolicyError(name)
+    if set(value) - _ABSENCE_FIELDS:
+        raise PolicyError("not_stated_mixed")
+    if value.get("basis") != NOT_STATED_BASIS:
+        raise PolicyError("not_stated_reading")
+    key = value.get("reading_key")
+    digest = value.get("reading_sha256")
+    if key in {None, ""} or digest in {None, ""}:
+        raise PolicyError("not_stated_reading_missing")
+    if not isinstance(key, str) or _READING_KEY.fullmatch(key) is None:
+        raise PolicyError("not_stated_reading")
+    if not isinstance(digest, str) or _SHA.fullmatch(digest) is None:
+        raise PolicyError("not_stated_reading")
+    return NOT_STATED, StatedAbsence(key, digest)
+
+
+def _check_absences(
+    fields: tuple[tuple[str, StatedAbsence | None], ...],
+) -> None:
+    absent = 0
+    for value, reading in fields:
+        if value == NOT_STATED and reading is None:
+            raise PolicyError("not_stated_reading_missing")
+        if value != NOT_STATED and reading is not None:
+            raise PolicyError("not_stated_reading_stray")
+        if value == NOT_STATED:
+            absent += 1
+    # The live budget combines the reset rule and the quota scope, so a stated
+    # value is never combined with an absence: both are stated or neither is.
+    if absent not in {0, len(fields)}:
+        raise PolicyError("not_stated_mixed")
+
+
+def _absence_payload(value: str, reading: StatedAbsence | None) -> object:
+    if reading is None:
+        return value
+    return {
+        "basis": NOT_STATED_BASIS,
+        "reading_key": reading.reading_key,
+        "reading_sha256": reading.reading_sha256,
+    }
 
 
 def _frequencies_match(policy: Policy) -> bool:
@@ -926,9 +1072,9 @@ def _policy_payload(policy: Policy) -> dict[str, object]:
         "price_source": policy.price_source,
         "price_unavailable_reason": policy.price_unavailable_reason,
         "public_record_limit": policy.public_record_limit,
-        "quota_scope": policy.quota_scope,
+        "quota_scope": _absence_payload(policy.quota_scope, policy.quota_scope_reading),
         "reporter_key": policy.reporter_key,
-        "reset_rule": policy.reset_rule,
+        "reset_rule": _absence_payload(policy.reset_rule, policy.reset_rule_reading),
         "response_schema": {
             "aggregation_field": schema.aggregation_field,
             "classification_field": schema.classification_field,
