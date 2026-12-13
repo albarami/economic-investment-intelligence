@@ -8,8 +8,17 @@ from dataclasses import replace
 
 import pytest
 
+from eii_custodian.publicdata.additions.common import AdditionError
 from eii_custodian.publicdata.fetch.registry import load_registry
-from eii_custodian.publicdata.review.cache_fixture import select_fixture, write_cached
+from eii_custodian.publicdata.fetch.snapshots import SnapshotError
+from eii_custodian.publicdata.frame.checks import FrameError
+from eii_custodian.publicdata.grids.contracts import GridError
+from eii_custodian.publicdata.heights.model import HeightError
+from eii_custodian.publicdata.review.cache_fixture import (
+    CacheError,
+    select_fixture,
+    write_cached,
+)
 
 READERS = ("frame", "spine", "series", "grids", "places", "additions", "heights")
 
@@ -17,45 +26,46 @@ READERS = ("frame", "spine", "series", "grids", "places", "additions", "heights"
 # PO-S2-103: each reader and failure path is refused with its own exact type and
 # reason text; an unrelated exception, or the right type with another reason, fails.
 _SUBSTITUTED = {
-    "frame": ("FrameError", "syn_source: snapshot_hash_mismatch"),
-    "spine": ("CacheError", "syn_source: snapshot_hash_mismatch"),
-    "series": ("SnapshotError", "snapshot_hash_mismatch"),
-    "grids": ("GridError", "syn_source: snapshot_hash_mismatch"),
-    "places": ("ValueError", "syn-refused"),
-    "additions": ("AdditionError", "selected_input_refused"),
-    "heights": ("HeightError", "selected_input_refused"),
+    "frame": (FrameError, "syn_source: snapshot_hash_mismatch"),
+    "spine": (CacheError, "syn_source: snapshot_hash_mismatch"),
+    "series": (SnapshotError, "snapshot_hash_mismatch"),
+    "grids": (GridError, "syn_source: snapshot_hash_mismatch"),
+    "places": (ValueError, "syn-refused"),
+    "additions": (AdditionError, "selected_input_refused"),
+    "heights": (HeightError, "selected_input_refused"),
 }
 _MISSING = {
-    "frame": ("FrameError", "syn_source: snapshot_missing"),
-    "spine": ("CacheError", "syn_source: snapshot_missing"),
-    "series": ("SnapshotError", "snapshot_missing"),
-    "grids": ("GridError", "syn_source: snapshot_missing"),
-    "places": ("ValueError", "syn-refused"),
-    "additions": ("AdditionError", "selected_input_refused"),
-    "heights": ("HeightError", "selected_input_refused"),
+    "frame": (FrameError, "syn_source: snapshot_missing"),
+    "spine": (CacheError, "syn_source: snapshot_missing"),
+    "series": (SnapshotError, "snapshot_missing"),
+    "grids": (GridError, "syn_source: snapshot_missing"),
+    "places": (ValueError, "syn-refused"),
+    "additions": (AdditionError, "selected_input_refused"),
+    "heights": (HeightError, "selected_input_refused"),
 }
 _UNPINNED = {
-    "grids": ("GridError", "syn_source: snapshot_selection_invalid"),
-    "heights": ("HeightError", "snapshot_selection_invalid"),
+    "grids": (GridError, "syn_source: snapshot_selection_invalid"),
+    "heights": (HeightError, "snapshot_selection_invalid"),
 }
 _RECEIPT_FIELD = {
-    "additions": ("AdditionError", "selected_input_refused"),
-    "heights": ("HeightError", "cache_receipt_mismatch"),
+    "additions": (AdditionError, "selected_input_refused"),
+    "heights": (HeightError, "cache_receipt_mismatch"),
 }
 _EXTENSION = {
-    "additions": ("AdditionError", "export_unreadable"),
-    "heights": ("HeightError", "cache_receipt_mismatch"),
+    "additions": (AdditionError, "export_unreadable"),
+    "heights": (HeightError, "cache_receipt_mismatch"),
 }
 
 
 def assert_refused(expected, call):
-    """Refused with exactly the expected exception type name and reason text."""
+    """Refused with exactly the expected exception class (identity) and reason."""
     kind, reason = expected
     try:
         call()
     except Exception as error:  # every type is caught so a wrong one is named
-        assert type(error).__name__ == kind, (
-            f"wrong refusal type {type(error).__name__}: {error}"
+        assert type(error) is kind, (
+            f"wrong refusal type {type(error).__module__}."
+            f"{type(error).__qualname__}: {error}"
         )
         assert str(error) == reason, f"wrong refusal reason {error!s}"
         return error
@@ -146,6 +156,8 @@ def test_actual_reader_selects_referenced_older_of_two_without_aliases(
 @pytest.mark.parametrize("target", ["body", "receipt"])
 def test_actual_reader_refuses_substituted_selected_hash(tmp_path, reader, target):
     entry, old, new = archives(tmp_path, reader)
+    body, digest = read(reader, tmp_path, entry, old.stem)  # valid control
+    assert (json.loads(body), digest) == ([{"syn": "older"}], old.stem)
     if target == "body":
         old.write_bytes(new.read_bytes())
     else:
@@ -163,6 +175,8 @@ def test_actual_reader_does_not_fall_back_when_selected_older_is_missing(
     tmp_path, reader
 ):
     entry, old, new = archives(tmp_path, reader)
+    body, digest = read(reader, tmp_path, entry, old.stem)  # valid control
+    assert (json.loads(body), digest) == ([{"syn": "older"}], old.stem)
     old.unlink()
     assert_refused(_MISSING[reader], lambda: read(reader, tmp_path, entry, old.stem))
     assert new.is_file()
@@ -203,7 +217,7 @@ def test_selected_receipt_must_still_match_the_registered_reader(
     update_receipt(tmp_path, entry.key, path.stem, {field: value})
     expected = _RECEIPT_FIELD[reader]
     if (reader, field) == ("heights", "switched_off"):
-        expected = ("HeightError", "switched_off")
+        expected = (HeightError, "switched_off")
     assert_refused(expected, lambda: read(reader, tmp_path, entry, path.stem))
 
 
@@ -221,8 +235,6 @@ def test_archived_extension_must_match_the_reader(tmp_path, reader):
 
 def test_height_reader_retains_duplicate_receipt_field_refusal(tmp_path):
     import hashlib
-
-    from eii_custodian.publicdata.heights.model import HeightError
 
     entry = entry_for("heights")
     path = write_cached(tmp_path, entry, b"[]")
@@ -243,8 +255,6 @@ def test_height_duplicate_scan_cannot_replace_verified_receipt_metadata(
     tmp_path, monkeypatch
 ):
     from pathlib import Path
-
-    from eii_custodian.publicdata.heights.model import HeightError
 
     entry = entry_for("heights")
     path = write_cached(tmp_path, entry, b"[]")
@@ -270,7 +280,8 @@ _EVERY_EXPECTATION = sorted(
         for table in (_SUBSTITUTED, _MISSING, _UNPINNED, _RECEIPT_FIELD, _EXTENSION)
         for value in table.values()
     }
-    | {("HeightError", "switched_off")}
+    | {(HeightError, "switched_off")},
+    key=lambda pair: (pair[0].__qualname__, pair[1]),
 )
 
 
@@ -283,15 +294,22 @@ def test_refusal_assertion_rejects_an_unrelated_exception(expected):
         raise RuntimeError(reason)
 
     def same_type_other_reason():
-        error = type(kind, (Exception,), {})("syn-unrelated-reason")
-        raise error
+        raise kind("syn-unrelated-reason")
+
+    def same_named_impostor():
+        impostor = type(kind.__name__, (Exception,), {})
+        raise impostor(reason)
 
     def no_refusal():
         return None
 
-    with pytest.raises(AssertionError, match="wrong refusal type RuntimeError"):
+    with pytest.raises(
+        AssertionError, match=r"wrong refusal type builtins\.RuntimeError"
+    ):
         assert_refused(expected, unrelated_type)
     with pytest.raises(AssertionError, match="wrong refusal reason syn-unrelated"):
         assert_refused(expected, same_type_other_reason)
+    with pytest.raises(AssertionError, match=r"wrong refusal type .*test_assembly"):
+        assert_refused(expected, same_named_impostor)
     with pytest.raises(pytest.fail.Exception, match="no refusal"):
         assert_refused(expected, no_refusal)
