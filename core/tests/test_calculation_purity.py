@@ -154,6 +154,10 @@ def assert_calculation_directory(folder):
     [
         ("new_calculation.py", 'def helper(): return open("invented")'),
         ("nested/facts.py", "from datetime import datetime"),
+        ("new_calculation.py", "from datetime import date"),
+        ("nested/facts.py", "from datetime import date"),
+        ("nested/public_context.py", "from datetime import date"),
+        ("nested/scan_places.py", "from datetime import date"),
     ],
 )
 def test_unlisted_calculation_module_is_checked(tmp_path, name, source):
