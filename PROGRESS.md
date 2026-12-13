@@ -63984,3 +63984,18 @@ All plants are removed. Source and test changes are frozen for this record; rema
 Strict self-review: REJECT a completion or merge-ready claim while the supplied task's original per-guard test-order requirement, actual live record, joined browser proof and independent implementation review remain open. The evidence supports this local backend implementation and its tests only. Muhasabah checks sources, assumptions, scope and these explicit limits; it does not turn missing external evidence into approval.
 
 - Final `python3 scripts/check_docs.py`: exit 0; 1634 text files and 124 Markdown files checked. This follows the final source checks and includes the worker evidence above.
+
+### S3-T26 — fix round 1 (event contract row)
+
+Maker/model: OpenAI, GPT-6 (Codex). Builder persona: senior backend engineer applying the independent review's exact fix. Strict self-review persona: contract reviewer rejecting a document row that differs from its emitting code. Skills: project-orientation, task-standards, muhasabah-gate; verification-before-completion applied by its plain meaning because no installed skill of that name was found.
+
+Base: `938fc4896f489ccd73b3b3735daa08ecd99ae38a`. Finding F1: document 08 **8.2 The event stream** omitted the Public context cards' area fields. Extended only the `evidence` row with `{area_id, area_role}` for `night_lights` and `population_age_sex`: the headline area's identifier or null, and `near` or `wider`. Verified against `assistant/playbooks/engine.py` **execute** and the actual emitter, `product/src/eii_product/api/answers.py` **Answer.produce**; the brief's assistant/answers.py path does not exist. The emitted values match F1, so no wording deviation was needed. No code or test changed; earlier progress text is retained.
+
+Checks from the repository root, actual exits:
+
+- `python3 scripts/check_docs.py`: exit 0; 1634 text files, 124 Markdown files checked.
+- `python3 scripts/check_tree.py`: exit 0; 8 rules checked.
+- `cmp AGENTS.md CLAUDE.md`: exit 0; byte-identical, both unedited.
+- `UV_OFFLINE=1 uv run --locked python -m pytest product/tests/test_scan_places_docs.py product/tests/test_scan_places_neighbours.py product/tests/test_sector_facts_docs.py scripts/tests/test_check_docs_exceptions.py -q -p no:cacheprovider --hypothesis-seed=2626`: exit 0; 144 passed, 65 subtests passed in 16.03 seconds. These are all tracked Python test files found by searching for `08_BACKEND`; the exceptions suite builds an invented document fixture.
+
+Environment: existing locked workspace, Python requirement/pin 3.14, offline uv, seed 2626, pytest cache provider disabled. No network, live store, provider, database lifecycle command, commit or push. This correction closes only F1's document mismatch; the independent review's live, browser, seat-cookie, shape-only treatment and hardening/record open points remain for the lead. Muhasabah self-audit: PASS for this documentation correction and its evidence; no independent approval or task/slice gate closure is claimed.

@@ -892,7 +892,7 @@ The answer stream carries the event kinds that document 09 emits and document 10
 |---|---|---|
 | `plan_step` | plan step | `{step_id, tool, label_en, label_ar, state: "pending" or "running" or "done" or "failed"}` |
 | `stage` | stage directive | one object of the `stage` schema (section 6.2) |
-| `evidence` | evidence card | `{card_id, kind, status, fact_ids, facts, caveat_keys, template_key}` |
+| `evidence` | evidence card | `{card_id, kind, status, fact_ids, facts, caveat_keys, template_key}` plus `{area_id, area_role}` for Public context cards (`night_lights`, `population_age_sex`): `area_id` is the headline area's identifier, or null; `area_role` is `near` or `wider`. |
 | `receipt` | (application) | the privacy receipt with the accounting-gate result under "Checked before display" (BE-107), and a summary of egress records for this answer |
 | `narrative` | structured brief item | One validated item of document 09's brief schema, using `claim_key` and fact-id `slots` for Observed and Inferred items, or the pinned key and slots for another section. It carries no model-written prose. |
 | `withdrawn` | brief withdrawn | `{item_ids}`: model items withdrawn before a repaired or template brief replaces them |
