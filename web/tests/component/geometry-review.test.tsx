@@ -49,8 +49,12 @@ vi.mock('../../src/stage/layers/overlay', () => ({
 
 const OK = {
   tool: 'make_area',
+  call_id: 'INVENTED-call',
+  engine: 'embedded',
+  blocks: [],
+  facts: [],
+  caveat_keys: [],
   status: 'OK',
-  reason: null,
   release_id: 'rel-review',
   payload: {
     area_id: 'area-review',

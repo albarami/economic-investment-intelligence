@@ -21,7 +21,7 @@ fragments:
   - fragment_key: night_lights_not_activity
     kind: headline
     template_en: "NASA Black Marble. Night-time light is not a measure of business activity."
-    template_ar: "NASA Black Marble. الضوء الليلي ليس مقياسا للنشاط التجاري."
+    template_ar: "الضوء الليلي من NASA Black Marble ليس مقياسًا للنشاط التجاري."
   - fragment_key: relative_busyness_not_people
     kind: headline
     template_en: "An index relative to this venue's own busier times; not a count of people or a comparison between venues."
@@ -54,6 +54,34 @@ fragments:
     kind: headline
     template_en: "Source chain and attribution"
     template_ar: "سلسلة المصدر والإسناد"
+  - fragment_key: context_level_answer
+    kind: headline
+    template_en: "Answer"
+    template_ar: "الإجابة"
+  - fragment_key: context_level_comparison
+    kind: headline
+    template_en: "Comparison"
+    template_ar: "المقارنة"
+  - fragment_key: context_level_evidence
+    kind: headline
+    template_en: "Evidence and method"
+    template_ar: "الأدلة والمنهج"
+  - fragment_key: context_compare_night_lights
+    kind: headline
+    template_en: "No benchmark is available for this figure in this release."
+    template_ar: "لا يتوفر معيار مرجعي لهذه القيمة في هذا الإصدار."
+  - fragment_key: context_compare_venue_busyness
+    kind: headline
+    template_en: "This relative index is not a level to compare between venues."
+    template_ar: "هذا المؤشر النسبي ليس مستوى للمقارنة بين الأماكن."
+  - fragment_key: context_compare_population_age_sex
+    kind: headline
+    template_en: "This figure is display only and is not used for comparison."
+    template_ar: "هذه القيمة للعرض فقط ولا تستخدم للمقارنة."
+  - fragment_key: context_withheld_reason
+    kind: headline
+    template_en: "This figure is withheld under the release's disclosure rules."
+    template_ar: "حجبت هذه القيمة بموجب قواعد الإفصاح في الإصدار."
   - fragment_key: context_all_ages
     kind: headline
     template_en: "All age bands"
@@ -102,3 +130,7 @@ fragments:
     kind: headline
     template_en: "Sunday"
     template_ar: "الأحد"
+  - fragment_key: opening_electricity_unavailable
+    kind: headline
+    template_en: "The electricity figure for the opening screen is unavailable in this release."
+    template_ar: "مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار."

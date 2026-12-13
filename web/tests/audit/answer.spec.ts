@@ -7,6 +7,51 @@ const VIEWPORTS = [
   { width: 1024, height: 768 },
 ] as const;
 
+test('S3-T10 negative context keeps its withheld reason in both languages and themes', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const)
+    for (const lang of ['en', 'ar'] as const)
+      for (const theme of ['dark', 'light'] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto(
+          `/tests/visual/index.html?lang=${lang}&theme=${theme}&scene=context&mark=suppressed`,
+        );
+        await page.evaluate(() => document.fonts.ready);
+        const card = page.locator('[data-context-family="night_lights"]');
+        await expect(card.locator('[data-mark="withheld"]')).toBeVisible();
+        const reason = card.locator('.context-withheld p');
+        await expect(reason).toBeVisible();
+        expect((await reason.innerText()).trim()).not.toBe('');
+        const marker = await card
+          .locator('.context-withheld .chip-withheld')
+          .evaluate((node) => {
+            const word = node.querySelector('.mark-word')!;
+            return {
+              wordHeight: word.getBoundingClientRect().height,
+              lineHeight: parseFloat(getComputedStyle(word).lineHeight),
+              markerHeight: node.getBoundingClientRect().height,
+            };
+          });
+        expect(marker.wordHeight).toBeLessThanOrEqual(marker.lineHeight);
+        expect(marker.markerHeight).toBeGreaterThanOrEqual(marker.wordHeight);
+        await expect(
+          card.locator('[data-fact-chip="value"] .chip-num'),
+        ).toHaveCount(0);
+        await expect(
+          card.locator('[data-fact-chip="reference"]').first(),
+        ).toBeVisible();
+        expect(await card.innerText()).not.toMatch(/987|(?<![0-9])0(?![0-9])/);
+        await card.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: `../.overnight/tmp/S3-T10-captures/negative-withheld-${width}x${height}-${lang}-${theme}.png`,
+        });
+      }
+});
+
 test('Enter opens the chain and Escape returns focus', async ({ page }) => {
   await page.goto('/tests/visual/index.html?lang=en&theme=dark');
   const chip = page.locator('.brief [data-fact-chip]');

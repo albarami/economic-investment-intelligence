@@ -376,7 +376,7 @@
         ],
         [
           "template_ar",
-          "NASA Black Marble. الضوء الليلي ليس مقياسا للنشاط التجاري."
+          "الضوء الليلي من NASA Black Marble ليس مقياسًا للنشاط التجاري."
         ]
       ],
       "key": "night_lights_not_activity",
@@ -456,6 +456,74 @@
         ["template_ar", "سلسلة المصدر والإسناد"]
       ],
       "key": "context_source",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "Answer"],
+        ["template_ar", "الإجابة"]
+      ],
+      "key": "context_level_answer",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "Comparison"],
+        ["template_ar", "المقارنة"]
+      ],
+      "key": "context_level_comparison",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        ["template_en", "Evidence and method"],
+        ["template_ar", "الأدلة والمنهج"]
+      ],
+      "key": "context_level_evidence",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "No benchmark is available for this figure in this release."
+        ],
+        ["template_ar", "لا يتوفر معيار مرجعي لهذه القيمة في هذا الإصدار."]
+      ],
+      "key": "context_compare_night_lights",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This relative index is not a level to compare between venues."
+        ],
+        ["template_ar", "هذا المؤشر النسبي ليس مستوى للمقارنة بين الأماكن."]
+      ],
+      "key": "context_compare_venue_busyness",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This figure is display only and is not used for comparison."
+        ],
+        ["template_ar", "هذه القيمة للعرض فقط ولا تستخدم للمقارنة."]
+      ],
+      "key": "context_compare_population_age_sex",
+      "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "This figure is withheld under the release's disclosure rules."
+        ],
+        ["template_ar", "حجبت هذه القيمة بموجب قواعد الإفصاح في الإصدار."]
+      ],
+      "key": "context_withheld_reason",
       "kind": "headline"
     },
     {
@@ -553,6 +621,20 @@
       ],
       "key": "context_sunday",
       "kind": "headline"
+    },
+    {
+      "fields": [
+        [
+          "template_en",
+          "The electricity figure for the opening screen is unavailable in this release."
+        ],
+        [
+          "template_ar",
+          "مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار."
+        ]
+      ],
+      "key": "opening_electricity_unavailable",
+      "kind": "headline"
     }
   ],
   "questions": [
@@ -587,5 +669,5 @@
       "slots": []
     }
   ],
-  "version": "b6c5440e32f97225dfcb3d7daa827d82531d7f9ba9b808273ceb7b2a01959dd5"
+  "version": "c625bae674c9a9ee02d1ceebe92457ff7e650dab4311a1835042ccef54da4b4a"
 }

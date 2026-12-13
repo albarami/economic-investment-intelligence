@@ -2,6 +2,10 @@
  * Closed refusal codes for the layer plate. Each one is planted.
  */
 export const REFUSAL_CODES = [
+  'not_ranked_invalid',
+  'source_geometry_invalid',
+  'class_break_missing',
+  'class_break_invalid',
   'unknown_layer',
   'not_implemented',
   'boundaries_absent',

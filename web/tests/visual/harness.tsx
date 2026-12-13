@@ -15,7 +15,11 @@ import '../../src/styles/answer.css';
 import { catalogue } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
 import { PublicContextCard } from '../../src/cards/PublicContextCard';
-import { contextPayloads, contextRegistry } from '../fixtures/public-context';
+import {
+  contextInput,
+  contextPayloads,
+  contextRegistry,
+} from '../fixtures/public-context';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import type { FactRegistry } from '../../src/facts/registry';
 import { AnswerShell } from '../../src/shell/AnswerShell';
@@ -35,6 +39,14 @@ const language = params.get('lang') === 'ar' ? 'ar' : 'en';
 const theme = params.get('theme') === 'light' ? 'light' : 'dark';
 const scene = params.get('scene');
 const marked = params.get('marked') === '1';
+
+/** Separate withheld negative fixture; never a production Public success. */
+function withheldContextRegistry() {
+  const input = contextInput();
+  input.facts[0]!.fact.provenance = 'suppressed';
+  input.facts[0]!.fact.value = 987;
+  return registryFrom(input);
+}
 
 const root = document.getElementById('root');
 if (root === null) throw new Error('missing root');
@@ -282,7 +294,11 @@ createRoot(root).render(
             key={payload.family}
             payload={payload}
             language={language}
-            registry={contextRegistry()}
+            registry={
+              params.get('mark') === 'suppressed'
+                ? withheldContextRegistry()
+                : contextRegistry()
+            }
             onOpen={silence}
           />
         ))}

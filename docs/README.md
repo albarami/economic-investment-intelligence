@@ -211,6 +211,8 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0177](decisions/0177-oi274-shared-tender-chain-file-is-the-placement.md) | The one shared tender chain file, read by both callers each against its own pin, is the placement the last NEEDED sentence of OI-274 asks for; it applies only with four facts CONFIRMED by a reader of another maker, and changes no code, pin or check | Lead decision, 2026-12-12 |
 | [0178](decisions/0178-oi499-carried-to-s3-t11-by-decision-0146.md) | OI-499, the random answer-page browser timeout entered after decision 0175's table, is carried to S3-T11 by decision 0146's rule; its NEEDED line, the test and every check stay unchanged; it applies only with two facts CONFIRMED by a reader of another maker | Lead decision, 2026-12-12 |
 
+| [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
+
 ## Identifiers and change control
 
 1. A requirement ID has its document prefix and a number. It is defined exactly once, as the bare first cell of a requirement-table row; other documents may reference it only after confirming that definition.

@@ -44,7 +44,7 @@ All three packages use a `src` layout: `core/src/eii_core/`, `custodian/src/eii_
 | `facts` | The pinned fact object as a strict Pydantic model; deterministic `fact_id`; the reliability band helper that applies the rule in document 06. |
 | `manifest` | Manifest model, canonical hashing, `release_id` check, and the allow-list of release table names from the master design (section 5.4). |
 | `grid` | H3 helpers: the base cell of a point by index ownership (the stored cell that is the point's resolution-9 cell or that cell's resolution-8 parent, or none; [03](03_DATA_CONTRACTS.md) section 1.1), the outline of a resolution-8 base cell as the union of its seven resolution-9 children, cell to parent, distance rings, and a polygon or circle to frame cells under the containment rule of BE-84. It never derives a resolution from Greater Doha or the municipality, and never substitutes a nearest cell. No database access. |
-| `shapes` | The canonical form and SHA-256 of a drawn polygon; its validity checks (a simple polygon inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, the union of the eight municipality polygons and not the union of stored cell shapes, within the vertex and size limits fixed at the slice S2 gate); exact point-in-shape tests for Public points; the representative point of a shape for travel times (ASSUMPTION). No database access. |
+| `shapes` | The canonical form and SHA-256 of a drawn polygon; its validity checks (a simple polygon inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, the union of the eight municipality polygons and not the union of stored cell shapes, within 500 vertices, a request body of at most 64 KiB, and at most 50 shapes held per session (decision 0061 item 5)); exact point-in-shape tests for Public points; the representative point of a shape for travel times (ASSUMPTION). No database access. |
 | `ids` | All five synthetic identifier formats (`SYN-E-…`, `SYN-L-…`, `SYN-G-…`, `SYN-P-…`, `SYN-F-…`) and the complete `SYN-[ELGPF]-` pattern used to reject them in released data. The pattern exempts no column: since [decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) retired the firm list and its `firm_key`, a match in any column of any table, a `SYN-E-` value included, is rejected ([03](03_DATA_CONTRACTS.md) DAT-83, DAT-140). A register company's `registration_number` is the register's Public key, not a synthetic identifier; it stands only in `register_company_list`, `pub_register_company` and `pub_register_snapshot` (DAT-164, [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). |
 | `text` | Normalisation for matching: Unicode NFKC, case folding, Arabic normalisation (unify alef variants, remove diacritics and tatweel, unify final yaa and taa marbuta forms). ASSUMPTION: these steps are pending native review (OI-09). |
 | `situations` | The four situations (`weekday_lunch`, `weekday_evening`, `friday_evening`, `ramadan_iftar`) and the `summer` switch rule; the closed hour, day and month key lists of the release (document 03), the day keys including the three event days of decision 0016. |
@@ -81,6 +81,9 @@ All three packages use a `src` layout: `core/src/eii_core/`, `custodian/src/eii_
 | BE-06 | The front end (`web/`) reaches the backend only over HTTP; no Python module serves data to it by any other route. |
 | BE-102 | `eii_product` never imports or invokes the typed-decision gateway and does not read `EII_DECISION_PROVIDER` or `JEV_PRO_API_KEY`; those variables belong only to explicit offline build/evaluation scripts. The separate `gateway/` package (`eii_gateway`) is imported only by tooling under `evals/` and `scripts/`; nothing under `core/`, `custodian/` or `product/` imports it. |
 | BE-109 | `api/session_store.py` holds drawn shapes, traffic-aware drive-time areas fetched through the provider adapter (BE-130) and case sample files in process memory only, keyed by the verified `eii_seat` session and its seat. It has no disk, database, cache or log path. An entry is never visible to another session or another seat, and every entry is dropped when its session ends, at `./eii down` and at every restart. No `app` table holds any of them (DAT-149). |
+
+Interim S3-T22 amendment ([decision 0061](decisions/0061-public-routes-of-slice-s3.md) item 6): until S9-T02, shapes use the random `eii_session` cookie with an empty seat, HttpOnly, SameSite=Strict and Path=/, with no Secure flag on loopback HTTP until S3-T20. Storage is process memory only, cleared on restart. At most `SESSION_CAP` live sessions (default 1,000) are admitted; a new session beyond it is refused with `RATE_LIMITED` and no allocation, eviction or Set-Cookie. Existing sessions keep working. Admission and insertion share one lock. No client-supplied unknown session key is adopted.
+
 
 ## 3. The store interface
 
@@ -382,6 +385,32 @@ Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is 
 | Provider mode | When `EII_TRAFFIC_PROVIDER=tomtom`, `TOMTOM_API_KEY` is present and the presenter's offline control is not set, a `drive` area may be the traffic-aware drive-time area that the API process obtains from the pin, the cutoff (5, 10 or 15 minutes) and the closed values of the request through the traffic provider adapter (BE-129). It enters the product only here, is held in the session store (BE-109), bound to the session and seat like a drawn shape, and is marked with the provider and its retrieval time (BE-130). The provider choice is a server setting, never a request field, and "now" is not a key of the closed hour list (BE-67). The adapter is never called for a pin whose point has no base cell: the request is answered under [06](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-135, and no traffic-aware area is registered for it ([decision 0030](decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 10). Otherwise the drive area is the simulated one above. |
 | Parity case | The flagship pin with walk 5 and drive 10; a drive 10 area at two hours of one day key; a fixture polygon: identical unit lists and outlines on both engines. The provider mode has no parity case; it is tested on hand-made fixtures in the documented response format (BE-131). |
 
+#### site_check structured area projection
+
+S3-T26 projects the existing `POST /api/playbooks/site_check` body onto
+`make_area`, without adding a route. The body has `activity`, optional `lang`
+(`en` by default), and exactly one area alternative: a same-session `shape_id`,
+or `pin: {lat, lon}`. Only the pin alternative accepts the paired fields `mode`
+and `cutoff`; both absent selects walk with the existing default cutoff of five
+minutes. Explicit null fields, incomplete pairs, a shape combined with any pin,
+mode or cutoff field, and unknown fields are refused with `422 INVALID_ARGUMENT`
+before execution and write no ledger rows. Preset membership and coordinate
+validation reuse `make_area.validate_request`: distance, walk and free-flow drive
+only, with the cutoffs already specified above. This projection accepts no seat,
+release, routing, raw geometry, situation or provider field. A gazetteer choice
+continues through its existing typed tool path; this projection invents no pin
+from a named candidate.
+
+The route uses the same trusted area-context dependency as the mounted tools,
+including its release, routing and Public-point snapshot. Shapes are looked up
+by the session cookie and the dependency's seat. Under the lead's L-1160 ruling,
+until S9-T02 supplies the signed seat cookie, one opaque seat is bound to each
+admitted session. A second seat on that same session, injected only by overriding
+the trusted dependency in a test, cannot read its shapes. No request body field
+can choose a seat. A context whose release differs from the mounted store is
+refused before any tool executes; an invalid shape outcome rolls back the whole
+playbook transaction. S9-T02 must repeat that seat test using its signed cookie.
+
 `area_evidence`
 
 | Field | Contract |
@@ -428,8 +457,8 @@ The six income indicators of [decision 0016](decisions/0016-version-1-covers-the
 
 | Field | Contract |
 |---|---|
-| Inputs | `activity`; `topic` (`unit_economics`, `licences`, `churn`, `zone_momentum`, `pay_decomposition`, and from [decision 0017](decisions/0017-public-data-additions-and-public-splits.md) `employer_scale`, `market_context` and `visitor_markets`); `geography` (national, municipality or zone code); optional `scenario_inputs` for `unit_economics`: the six inputs of method card C4 in document 07 — monthly rent, seats, average bill, opening days (default 30), and the optional expected covers per day and monthly staff cost — plus the optional target surplus share `U` (default 0, break-even), and an optional `incentive_key` naming one `incentive` record of `pub_investqa_record` that the user chose, whose parameters are that record's `incentive_parameter` rows (DAT-143). |
-| Outputs | Public facts on their official geography; with `scenario_inputs`, the covers per day required and the breakpoint as `inferred` facts tagged "your inputs", every one computed by `eii_core.calc` under method card C4 (MTH-25 to MTH-28). Breakpoints appear only when expected covers are entered; the break-even point of the user's revenue range, which takes its covers from the user's capture rate, is returned by `revenue_range_scenario` (BE-124). The target-surplus result is a separate line labelled "to earn the sector's 2022 surplus share" and is never called break-even (MTH-26). With an `incentive_key`, the package's parameters enter the calculator as Public facts naming their source page and retrieval date, as document 07 defines; the result keeps the "your inputs" tag and no Public figure changes. Churn facts flag bulk months (capability S8). `employer_scale`: establishments and employees by size class and activity, with compensation where published, each bulletin with its own last year, and the 2015 census by municipality marked as dated 2015. `market_context`: wholesale and retail purchases, sales and stocks, national, as context and never a forecast. `visitor_markets`: hotels and hotel apartments by municipality, hotel guests by nationality as a Public split (BE-110) and visitor arrivals. |
+| Inputs | `activity`; `topic` (`unit_economics`, `licences`, `churn`, `zone_momentum`, `pay_decomposition`, and from [decision 0017](decisions/0017-public-data-additions-and-public-splits.md) `employer_scale`, `market_context` and `visitor_markets`, and from [decision 0040](decisions/0040-public-trade-sources-and-held-tables-in-use.md) `trade`); `geography` (national, municipality or zone code); optional `scenario_inputs` for `unit_economics`: the six inputs of method card C4 in document 07 — monthly rent, seats, average bill, opening days (default 30), and the optional expected covers per day and monthly staff cost — plus the optional target surplus share `U` (default 0, break-even), and an optional `incentive_key` naming one `incentive` record of `pub_investqa_record` that the user chose, whose parameters are that record's `incentive_parameter` rows (DAT-143). With `trade`, and only then, a strict `trade` object is required: `flow` and the optional `partner` are the source's own codes matched verbatim, `product_scope` is `TOTAL` or a two-digit chapter, no year or period argument exists, and `geography` must be national (S3-T06 part A). |
+| Outputs | Public facts on their official geography; with `scenario_inputs`, the covers per day required and the breakpoint as `inferred` facts tagged "your inputs", every one computed by `eii_core.calc` under method card C4 (MTH-25 to MTH-28). Breakpoints appear only when expected covers are entered; the break-even point of the user's revenue range, which takes its covers from the user's capture rate, is returned by `revenue_range_scenario` (BE-124). The target-surplus result is a separate line labelled "to earn the sector's 2022 surplus share" and is never called break-even (MTH-26). With an `incentive_key`, the package's parameters enter the calculator as Public facts naming their source page and retrieval date, as document 07 defines; the result keeps the "your inputs" tag and no Public figure changes. Churn facts flag bulk months (capability S8). `employer_scale`: establishments and employees by size class and activity, with compensation where published, each bulletin with its own last year, and the 2015 census by municipality marked as dated 2015. `market_context`: wholesale and retail purchases, sales and stocks, national, as context and never a forecast. `visitor_markets`: hotels and hotel apartments by municipality, hotel guests by nationality as a Public split (BE-110) and visitor arrivals. `trade`: the block `trade_reporter`, one `trade_reporter_measure` fact per stored `pub_comtrade_trade` reporter cell with Qatar as reporter, its value passed through unchanged, its key columns as qualifiers and its period as the fact period; an absent cell or a null value gives no fact and the reason `trade_coverage_gap`, never a zero and never a sum of chapters; two rows at one key give `duplicate_row_key`. Until S2-T23 box 1 records the value's precision, the reviewed (measure, unit) map and the source's url and licence, the packaged read is not registered and the block is `NO_DATA` with no read (S3-T06 part A). |
 | Statuses | `OK`; `NO_DATA`; `OUT_OF_SCOPE` for an activity with no published cost structure. |
 | Reads | `pub_sector_accounts`, `pub_licence_active`, `pub_licence_cancelled`, `pub_zone_utility`, `pub_wage_table`, `pub_price_index`, `pub_establishment_size`, `pub_census_2015_municipality`, `pub_trade_wr`, `pub_hotels_municipality`, `pub_visitor_markets`, `pub_investqa_record`, `pub_population_municipality`, `pub_census_national`, `fact_lineage`, `source_registry`. |
 | Parity case | Restaurants (activity 561), 2022, national unit economics; the national pay-versus-mix decomposition. |
@@ -745,6 +774,31 @@ The four cases of decision 0016 are guided stories with a one-click start: case 
 
 The two headline blocks of `site_check` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 11; [09](09_AI_ASSISTANT.md) AI-131) both use the requested headline area, which is one of the playbook's two evidence areas. That area is the area the user picked: a drawn shape, a radius, a walk time or a drive time; with nothing picked it is walk 5, the near area. A picked shape, radius or walk time is the near area, and a picked drive time is the wider area. `worker_pay` and `resident_pay` both use that one area's identifier, each snapped on its own partition under document 06, and the working block's main sectors and employer sizes are read from `register` on that same area. With an explicit drive selection both blocks, the `register` block included, use that drive area's identifier and never walk 5, and `area_evidence` runs once on that drive area. The near and wider areas stay the two evidence areas; no third area is made. Wider-area evidence, including coverage and traffic when that area is a drive area, stays clearly identified as the wider area. Presence by hour, the register and the public context use the requested headline area; outlets (`scan_places`, with neighbours), the people present by pay band and the site estimate use the near area. Staffing uses drive 30, the staffing-only cut-off pinned by the master design. A pairing of workers on the near area with residents on the wider area is refused (TST-250).
 
+S3-T26 implements only the selected-area propagation in the Public foundation
+bundle. A selected polygon, radius or walk replaces the near call; a selected
+drive replaces the wider call and is the headline. A pin's distinct other
+default remains context. `Bundle.area_roles` binds `headline`, `near` and `wider`
+to their actual identifiers; missing areas are null. No third area is built.
+For a shape-only request there is no clicked origin for a separate drive area:
+the wider step is `NO_DATA` with `context_pin_absent`, rather than inventing an
+origin or treating the selected polygon as a distinct wider context. Fly targets
+the headline's `area_id`; rings names the one or two returned areas. The exact
+outlines remain in the corresponding `make_area` step payloads.
+
+The closed definition also dispatches the existing `night_lights` and
+`population_age_sex` readers on the headline identifier through `run_card`, using
+the same context for decoding. Radiance uses the last published month key from
+`layer_night_lights_months`, as the existing layer reader does; population uses
+its existing `none` split. Their evidence cards add only `area_id` and the closed
+`area_role` (`near` or `wider`) to identify that binding. The facts keep their
+calculator metric keys, Public provenance and full existing chains. National
+sector context stays national and separately identified by its facts. This adds
+no protected block, simulated block, comparison, forecast or recommendation.
+Template narrative remains buffered by the unchanged accounting gate, and each
+tool outcome keeps its own identifier-only ledger row. Invalid arguments and
+execution failures retain atomic rollback and sanitized logs. No model or
+`/api/ask` call is part of this path.
+
 The template writer and the model path share the versioned catalogues under
 `product/assistant/catalogue/`: `claims.yaml`, `components.yaml`, `fragments.yaml` and
 `questions.yaml`. The template writer turns a bundle into the same structured brief as the model
@@ -783,7 +837,7 @@ window binding, not authentication. `EventSource` therefore needs no custom seat
 | `GET /api/seats` | none | the two company seat keys with labels, for the seat picker ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 15) |
 | `GET /api/seat/whoami` | none | `{seat, organisation_label_en, organisation_label_ar, fictional: true}`: the Viewing-as value from the signed cookie |
 | `POST /api/ask` | `{question, lang}` plus optional `{pin, shape_id, mode, cutoff, situation, summer, hour_key, day_key, month_key, scenario_inputs, case_key}` | `202 {answer_id, events_url}` |
-| `POST /api/playbooks/{playbook}` | structured playbook inputs, for any playbook of section 7 | `202 {answer_id, events_url}`; never calls the model |
+| `POST /api/playbooks/{playbook}` | structured playbook inputs, for any playbook of section 7; `site_check` uses the closed shape-or-pin projection in section 6.2, **site_check structured area projection** | `202 {answer_id, events_url}`; never calls the model |
 | `GET /api/answers/{answer_id}/events` | `Last-Event-ID` header optional | event stream (section 8.2) |
 | `POST /api/tools/{tool}` | tool input model of any tool of section 6.2 | tool result envelope; used by the dial, the hour, day and month controls, pins, drawn areas and area cards with no model |
 | `POST /api/areas/shapes` | `{geometry}` exactly: one GeoJSON polygon from the user's drawing | `201 {shape_id}`, bound to the session and seat (BE-117); `422 INVALID_ARGUMENT` for an extra property or a polygon that is not simple, lies outside the mapped land area or exceeds the vertex or size limit. Not model-callable |
@@ -819,6 +873,17 @@ Cookie: eii_seat=<signed session value>
 202 {"answer_id": "uuid", "events_url": "/api/answers/uuid/events"}
 ```
 
+The S3-T24 Public mount implements only the existing release and fact-lineage
+GET contracts, with the closed projections in document 03 **Mounted Public
+transport (S3-T24)**. The API factory requires an explicit verified release folder
+and completed load receipt. Both GETs refuse a body or query, use the existing
+sanitized error envelope, and return JSON with `nosniff` and no permissive CORS.
+Unknown facts refuse rather than being reconstructed from identifier text.
+The emitted-fact index is process-local and populated only by the existing fixed
+layer/card readers before releasing their responses, with card index admission
+only after the required ledger commit; the HTTP registry boundary
+adds no fields to Fact or the tool envelope. It makes no provider or model call.
+
 ### 8.2 The event stream
 
 The answer stream carries the event kinds that document 09 emits and document 10 consumes. The `answer_id` is the stream key that document 10 calls the brief id; the SSE `id` field is the per-answer sequence number. `data` is JSON.
@@ -827,7 +892,7 @@ The answer stream carries the event kinds that document 09 emits and document 10
 |---|---|---|
 | `plan_step` | plan step | `{step_id, tool, label_en, label_ar, state: "pending" or "running" or "done" or "failed"}` |
 | `stage` | stage directive | one object of the `stage` schema (section 6.2) |
-| `evidence` | evidence card | `{card_id, kind, status, fact_ids, facts, caveat_keys, template_key}` |
+| `evidence` | evidence card | `{card_id, kind, status, fact_ids, facts, caveat_keys, template_key}` plus `{area_id, area_role}` for Public context cards (`night_lights`, `population_age_sex`): `area_id` is the headline area's identifier, or null; `area_role` is `near` or `wider`. |
 | `receipt` | (application) | the privacy receipt with the accounting-gate result under "Checked before display" (BE-107), and a summary of egress records for this answer |
 | `narrative` | structured brief item | One validated item of document 09's brief schema, using `claim_key` and fact-id `slots` for Observed and Inferred items, or the pinned key and slots for another section. It carries no model-written prose. |
 | `withdrawn` | brief withdrawn | `{item_ids}`: model items withdrawn before a repaired or template brief replaces them |
@@ -855,7 +920,7 @@ A drawn shape enters from the browser. A traffic-aware drive-time area enters th
 
 | ID | Requirement |
 |---|---|
-| BE-117 | `POST /api/areas/shapes` is the only way a polygon drawn by the user enters the product; the one other polygon that enters is the traffic-aware drive-time area of BE-130. It accepts one GeoJSON polygon from the user's drawing, checks it with `eii_core.shapes` (simple, inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, within the vertex and size limits fixed at the slice S2 gate), and stores its canonical form in the session store under a `shape_id` that is the SHA-256 of that form, bound to the session and seat. `make_area` accepts a `shape_id` only from the same session and seat. The route is not model-callable, and the model never writes a coordinate of a shape. Ledger rows and logs record the `shape_id` or the `area_id`, never the coordinates. |
+| BE-117 | `POST /api/areas/shapes` is the only way a polygon drawn by the user enters the product; the one other polygon that enters is the traffic-aware drive-time area of BE-130. It accepts one GeoJSON polygon from the user's drawing, checks it with `eii_core.shapes` (simple, inside the mapped land area of [03](03_DATA_CONTRACTS.md) section 1.1, within 500 vertices, a request body of at most 64 KiB, and at most 50 shapes held per session (decision 0061 item 5)), and stores its canonical form in the session store under a `shape_id` that is the SHA-256 of that form, bound to the session and seat. `make_area` accepts a `shape_id` only from the same session and seat. The route is not model-callable, and the model never writes a coordinate of a shape. Ledger rows and logs record the `shape_id` or the `area_id`, never the coordinates. |
 | BE-118 | `POST /api/cases/{case_key}/sample-file` is the only way a case sample file enters a session, and it takes a closed key, never a file (ASSUMPTION: version 1 receives no file from the browser, so no real record can enter; [02](02_ARCHITECTURE.md) ARC-128, [10](10_FRONTEND.md) FE-120). It accepts only the case keys `c3` and `c4` and a request body that is exactly `{sample_key}`, the closed key of one of that case's committed synthetic sample files (document 03 DAT-150). It refuses with `INVALID_ARGUMENT` another case key, an unknown sample key, an extra property and any body that carries a file in any encoding, a path or a URL, and it keeps nothing of a refused request. The server reads the file that the key names from the committed sample files shipped with the application ([13](13_DEPLOYMENT_AND_OPERATIONS.md) OPS-67), never from a location the request gives, and loads it only when its SHA-256 equals the committed value; a file whose SHA-256 differs, or that fails the case's closed column schema (document 03 section 12.2), is not loaded, nothing of it is kept, and the route returns `INTERNAL`; the log records the failure but no content of the file (BE-95). A loaded file is held in the session store for the session and seat that loaded it. `own_records` computes its facts with `eii_core.calc`: provenance `synthetic`, the caveat key `your_inputs`, evidence status `inferred`, marked as a sample file that stands for the company's own records, with a lineage that names the method card and the committed file's SHA-256. The file, its facts and any brief that uses them are never written to the release, a store, `app.brief`, `ledger_entry` (which records only the call, the case key and the status), `egress_record`, a log or the memo; they are never sent to the model (ASSUMPTION: the egress record keeps exact payloads beyond the session), so the template writer places their cards; and another seat receives 404 with the same body as for a case with no file. Saving such a brief returns `INVALID_ARGUMENT`. |
 
 ### 8.4 The imagery provider
@@ -985,7 +1050,7 @@ Model unavailability is not an error: it is reported as a `status` event with `w
 | `STORE_UNAVAILABLE` | 503 | the selected store did not answer |
 | `QUERY_TIMEOUT` | 504 | statement exceeded its timeout |
 | `RELEASE_MISMATCH` | 503 | store release differs from the configured release |
-| `RATE_LIMITED` | 429 | seat exceeded its request rate |
+| `RATE_LIMITED` | 429 | seat exceeded its request rate, or the process holds its live-session cap (BE-109; decision 0061 item 6; L-1036 item 1) |
 | `INTERNAL` | 500 | anything else |
 
 | ID | Requirement |
@@ -1089,7 +1154,7 @@ ASSUMPTIONS made in this document (each also marked where it appears):
 
 OPEN items raised by decisions 0016 and 0017 that touch this document:
 
-- OPEN: the apportioning weight for drawn shapes (area, or a public population grid) is fixed in document 07 and confirmed at slice S2; the vertex and size limits of a drawn shape are fixed at the same gate (BE-117).
+- OPEN: the apportioning weight for drawn shapes (area, or a public population grid) is fixed in document 07 and confirmed at slice S2; the drawn-shape limits are now fixed by decision 0061 item 5 (BE-117).
 - OPEN: the closed criterion list of `area_ranking` is fixed at slice S2 (document 07, method card C11). Document 07 now fixes how a `situation`'s hours combine for a drive area (C25), the candidate kinds of `area_ranking` (C11), the criteria of `activity_fit` (C16), the area types of `similar_areas` (C17), the access scores and times of `reachable_access` (C12) and the projection method (C21).
 - Settled (decision 0023 item 10, PUB-108): `pub_tender` is the public source of tenders; `investment_context` gains a `tenders` topic that reads it once task S2-T19 has fetched the visitor-readable source and it passes its checks.
 - OPEN: the page structure of the FDI dashboard and of the agency's pages, and whether a project's location is a point or a city, are confirmed at slice S2 against a synthetic test page of the same shape.
@@ -1151,6 +1216,16 @@ Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-s
 
 `GET /api/gis-imagery/{date}/{level}/{row}/{column}` serves only explicitly selected verified released pictures, with credits from `/api/gis-imagery/credit`; the page shows the selected date's publisher, service, retrieval date and terms/basis while imagery is visible (PUB-110). A missing snapshot remains missing coverage. No product reader imports custodian code, contacts the centre, reads the external root or infers a number from a tile. Level 11 and free text are refused by name before any send, with keys present/absent and offline control set/unset. This supplement leaves BE-135, BE-136, AI-130, FE-142, TST-248, TST-249, OPS-73 and the keyed provider unchanged.
 
+The structured-address fixed SQL strings and composite index definition live in
+`eii_product.store.structured_address_sql`; the API keeps the existing
+`prepare_read`, `StoredAddressSearch` and `INDEX_DDL` interfaces, with identical
+queries, typed bindings, candidate bounds and refusal behavior. This placement
+retains the S3-T22 guard against inline SQL in API modules.
+
+## Building heights read (S3-T16)
+
+`GET /api/building-heights` is the fixed read of the S2-T20 heights asset (C47, MTH-125) for the 3D buildings of S3-T16. It takes no argument. The asset is no release table: `eii_product.api.building_heights.ReleasedBuildingHeights` reads one released folder pinned by the SHA-256 of `manifest.heights.json` (stored as `<sha256>.json`) and accepts `heights.json` and `buildings.geojson` only when their bytes match the `heights` (written) and `building_table` (read) hashes the manifest records, and the building inventory's `manifest.buildings.json` only when it matches the hash of the `building_table` record's `source_chain` and records that table's hash as its `output_sha256`. It returns each building's key, outer ring of each footprint polygon: one ring for a Polygon, and one per part, in source order, for a MultiPolygon (decision 0077), height text and height source; one closed entry per fallback (`floor_count`, `3dglobfp`, `wsf3d`): the four fact ids of its pair count and mean signed, mean absolute and median absolute errors, or exactly `{source, reason: "no_pairs"}`; the Facts, each bound to its metric key (`building_height_pairs`, `building_height_mean_signed_error`, `building_height_mean_abs_error`, `building_height_median_abs_error`) and qualifier `height_source`; and their one lineage (`asset_heights`, method `MTH-125`, version `C47`) whose Public sources are every fetched height file the manifest read (its `publisher`, `url`, `licence_id`, `retrieved_utc` and `sha256`, which the producer's `_file_record` writes), every input of the building inventory's `source_chain` (`publisher`, `fetch_url`, `licence_id`, `retrieved_utc`, `sha256`) and every landmark citation of `landmark_heights` (`landmark_heights/<landmark_id>`: `publisher`, `page_url`, `licence_basis`, `retrieved_on`, `page_sha256`). Each error block must be exactly the producer's five fields: the no-pairs variant has reason `no_pairs`, the integer count `0` and three null statistics; the statistics variant has reason `""`, an integer count from 1 to 2^53 and three decimal texts that a browser number holds exactly. A footprint coordinate must be a finite JSON number (never a boolean or text), longitude within ±180 and latitude within ±90, in a two-number point. A missing link of any chain, a height that is not positive and finite, a row without a footprint, a footprint that is neither a Polygon nor a MultiPolygon, or a MultiPolygon with no part, a malformed error block or coordinate, or any hash mismatch refuses the whole read by a closed reason. **Startup wiring.** Every startup path (the installed `scripts/operations/serve.py` and the embedded `scripts/operations/development.py`) mounts its checked release in `create_app` (`MountedRelease`), which takes the heights from that release's manifest: no `artefacts/heights/` entry means no heights, and the route answers `404` `{status: NO_DATA, reason: heights_absent}`; otherwise the entries must be exactly `heights.json`, `buildings.geojson`, `manifest.buildings.json` and one `<sha256>.json` whose recorded hash is its own name (else `heights_release_artefacts`), and that hash, covered by the release id, is the read's pin; a refused read stops the start with its closed reason. **Release assembly.** On this base the four files enter a release only as entries of the reviewed assembly's `artefacts` list, each with its SHA-256, which the producer binds like any artefact; the cache staging writer of the earlier S3 train (`heights_artefacts.stage_heights` through decision 0096's `place_artefact`) is not on this base and is owed with that decision. The browser reader `readBuildingHeights` accepts the body only whole and binds every slot to its own metric, unit, fallback, table and method before a Fact chip renders it; a building chip opens the source-chain drawer with the read's own registry. A viewing exercise on the real heights remains owed with the lead's live run.
+
 ## S3-T16 Part A implementation boundary
 
 The in-progress Part A API mounts `GET /api/map-modes`,
@@ -1192,3 +1267,83 @@ provider echoes are checked before replacing any response header. The browser
 receives the credit in `X-Attribution`, which is an application response header,
 not a claimed native tile header. This adapter is tested against invented
 responses and is not verified against the live provider (PUB-109, OPS-73).
+
+### S3-T22 Public route implementation boundary
+
+Decision 0061's Public tools are mounted through `api/tools.py` and the exact
+section 6.1 result adapter. R2 reads a session without admitting one. A drawn
+shape is decoded only through that session's shape port; routing is the trusted
+application dependency. S3-T26 now passes this dependency to the playbook regardless of whether routing
+was configured, so a registered shape never loses its session context. Missing
+routing keeps the existing routing-unavailable refusal; no substitute is used.
+Public layer dispatch delegates to the fixed reads listed in document 03,
+**Fixed Public route reads (S3-T22)**. Existing financial-centre handling and
+its refusal bodies are preserved. The selected-use store in `land-use.ts` is
+shared by the overlay, feature list, selected panel and category legend. The
+initial category is the first payload group; only the closed category control
+changes it. All groups remain in the payload. After area submission, only
+Public point/listing layers are filtered by server-returned exact membership; classed and unclassed
+source-geography layers remain whole, including rail/protection geometry,
+health-centre catchments, zoning, parcels and property-price fills (L-1036
+item 3). The area cards continue to use the exact outline. Source geometry
+retains holes and every multipart island under document 03's Source-geometry
+extension (L-1060 item 2). Scoped parity cases execute the named reads, with
+a second-engine stand-in labelled as ownership/coverage evidence only.
+Mutation campaigns remain open as recorded in PROGRESS.md; this boundary
+asserts neither live two-store parity nor a slice-gate pass.
+
+### S3 re-cut exact membership integration
+
+The area-context factory binds a trusted callback to the same serving release's
+fixed Public layer reads. Only a successful `make_area` outline invokes it;
+invalid arguments never read the snapshot. The snapshot copies the emitted
+feature IDs and positions of the closed Public point/listing set. Missing
+context snapshots return unavailable membership, never browser geometry.
+The typed envelope and browser filter retain source-geography objects whole.
+The API/browser integration specimen and present/absent/injected snapshot plants
+are in `test_area_membership_http.py` and `area-membership-http.test.ts`.
+
+### S3-T25 offline gazetteer transport
+
+`POST /api/tools/resolve` uses the existing typed tool route, common envelope and
+section 12 refusal boundary. Its request is exactly section 6.2 `resolve`'s
+`text`, `lang` and `kind`. A retained `ResolveContext` reads the six existing
+named queries once per mounted store on first use. Matching still runs in the
+existing resolver. The HTTP projection checks the closed candidates again and
+emits no facts, blocks or privacy receipt. The ledger omits typed resolver text;
+neither this route nor its browser consumer invokes address search.
+
+The opening picker remains S3-T10's responsibility. Its consumer seam is
+`postResolve` followed by `submitPlaceArea(selected.key, preset.id)`, where the
+selection is a place candidate and the preset is from the existing distance,
+walk or drive catalogue. `assemblePlaceBody` sends only `place_key`, `mode` and
+`cutoff` to the existing `make_area` route. No candidate coordinate, guessed pin,
+new endpoint or official boundary is added. The drawing presentation consumes
+only the returned outline and exact Public membership. The area identifier
+remains the server's opaque identifier in the area response. Preset changes for
+a named choice reuse the selected key at this seam rather than synthesising a
+pin for the drawing controls. The summary says this is a preset around a chosen
+place, and `layers.boundaries.absent` remains visible. Preset numerals use the
+existing input Fact chip; identifiers and geometry remain non-text drawing
+metadata under BE-49. Candidate labels containing numerals fail the existing
+plain-label guard before a picker may display them; the no-facts resolver
+contract is not widened to carry invented label facts.
+
+The opt-in invented resolver fixture covers an in-cell place, an on-land place
+without a base cell, an outside-land place, an activity and no match in both
+languages. Null-cell areas retain their null anchor, empty unit lists and exact
+Public point context. `live_public_playbook.py` contributes mounted resolver
+and selected-key area cases, traces successful named-query executions per
+engine, and refuses an omitted query on either engine. Local embedded execution
+is tested separately; final real PostgreSQL/embedded evidence is the lead's
+S3-T24 run. This section records an implementation seam, not live parity,
+native-language approval or a slice gate.
+
+The key validator also accepts the frame builder's existing administrative
+namespaces (`district:`, `zone:` and `municipality:`), including their numeric
+or underscored identifier suffixes. It refuses foreign namespaces, path syntax
+and forbidden identifier digit runs before any read. The selected key still
+resolves only by the existing bound gazetteer query; no key is rewritten to a
+landmark key or converted to a client-supplied coordinate. This is a validator
+correction for the existing gazetteer-key input, with the make-area algorithm
+and its existing tests retained.

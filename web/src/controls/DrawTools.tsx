@@ -56,6 +56,9 @@ export function DrawTools({ language }: { language: Language }) {
           </button>
         ))}
       </div>
+      {session.selectedKnob !== null ? (
+        <p role="status">{text(language, 'draw.moveVertex')}</p>
+      ) : null}
       {session.tool === 'travel' ? (
         <p data-part="mode-heading">{text(language, 'draw.mode.walk')}</p>
       ) : null}

@@ -5,10 +5,10 @@ from datetime import date
 from decimal import Decimal as D
 
 import pytest
-from shapely.geometry import Point, box
 
 from eii_core.calc.facts import NoData, SourceChain
 from eii_core.facts import fact_id
+from eii_core.shapes import canonical_ring
 from eii_product.assistant.catalogue.brief import _layout
 from eii_product.assistant.catalogue.entries import _claim, _claims
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
@@ -18,11 +18,18 @@ from eii_product.assistant.catalogue.schema import (
     Refusal,
     ReturnedFact,
 )
+from eii_product.tools.area_outline import CircleOutline, PolygonOutline
 from eii_product.tools.public_context import (
     read_night_lights,
     read_population_age_sex,
     read_venue_busyness,
 )
+
+
+def square(x0, y0, x1, y1):
+    return PolygonOutline(
+        canonical_ring(((y0, x0), (y0, x1), (y1, x1), (y1, x0), (y0, x0)))
+    )
 
 
 def slot_row(slot):
@@ -82,11 +89,11 @@ def test_night_reader_centre_not_overlap():
         dict(cell=2, radiance=D(10), period="2024-01", source_id="ntl_blackmarble"),
         dict(cell=3, radiance=D(99), period="2024-01", source_id="ntl_blackmarble"),
     ]
-    centres = {1: Point(0, 0), 2: Point(1, 1), 3: Point(3, 3)}
+    centres = {1: (0, 0), 2: (1, 1), 3: (3, 3)}
     result = read_night_lights(
         rows,
         centres=centres,
-        geometry=box(0, 0, 1, 1),
+        area=square(0, 0, 1, 1),
         area_id=AREA,
         period="2024-01",
         **context("pub_night_lights"),
@@ -97,7 +104,7 @@ def test_night_reader_centre_not_overlap():
     assert read_night_lights(
         rows,
         centres=centres,
-        geometry=box(5, 5, 6, 6),
+        area=square(5, 5, 6, 6),
         area_id=AREA,
         period="2024-01",
         **context("pub_night_lights"),
@@ -129,7 +136,7 @@ def test_population_whole_cells_boundary_and_round_once():
     for sex, expected in [("female", D(23)), ("male", D(24)), (None, D(47))]:
         result = read_population_age_sex(
             pop_rows(),
-            geometry=box(0, 0, 1, 1),
+            area=square(0, 0, 1, 1),
             area_id=AREA,
             period="2025",
             sex=sex,
@@ -142,7 +149,7 @@ def test_population_whole_cells_boundary_and_round_once():
         assert fact.caveat_keys == ["calculated", "grid_cells_summed"]
     assert read_population_age_sex(
         pop_rows(),
-        geometry=box(4, 4, 5, 5),
+        area=square(4, 4, 5, 5),
         area_id=AREA,
         period="2025",
         **context("pub_pop_agesex_grid"),
@@ -155,7 +162,7 @@ def test_planted_overlap_weight_and_broken_lineage():
     with pytest.raises(ValueError):
         read_population_age_sex(
             rows,
-            geometry=box(0, 0, 1, 1),
+            area=square(0, 0, 1, 1),
             area_id=AREA,
             period="2025",
             **context("pub_pop_agesex_grid"),
@@ -163,7 +170,7 @@ def test_planted_overlap_weight_and_broken_lineage():
     kwargs = context("pub_pop_agesex_grid")
     kwargs["source_rows"] = []
     assert read_population_age_sex(
-        pop_rows(), geometry=box(0, 0, 1, 1), area_id=AREA, period="2025", **kwargs
+        pop_rows(), area=square(0, 0, 1, 1), area_id=AREA, period="2025", **kwargs
     ) == NoData("missing_input")
 
 
@@ -374,7 +381,7 @@ def test_busyness_binding_serializes_reader_qualifiers_unchanged():
 def test_population_binding_serializes_reader_qualifiers_unchanged(sex, age_band):
     result = read_population_age_sex(
         pop_rows(),
-        geometry=box(0, 0, 1, 1),
+        area=square(0, 0, 1, 1),
         area_id=AREA,
         period="2025",
         sex=sex,
@@ -393,3 +400,44 @@ def test_population_binding_serializes_reader_qualifiers_unchanged(sex, age_band
     assert wire["fact"] == result.fact.model_dump(mode="json")
     assert wire["metricKey"] == "population_grid_people"
     assert wire["presentation"] == "ordinary"
+
+
+def test_circle_reader_cases():
+    rows = [
+        dict(cell=1, radiance=D(4), period="2024-01", source_id="ntl_blackmarble"),
+        dict(cell=2, radiance=D(10), period="2024-01", source_id="ntl_blackmarble"),
+    ]
+    area = CircleOutline(D(0), D(0), 500)
+    result = read_night_lights(
+        rows,
+        centres={1: (0, 0), 2: (1, 1)},
+        area=area,
+        area_id=AREA,
+        period="2024-01",
+        **context("pub_night_lights"),
+    )
+    assert result.value == D(4)
+    pop = read_population_age_sex(
+        pop_rows(),
+        area=area,
+        area_id=AREA,
+        period="2025",
+        **context("pub_pop_agesex_grid"),
+    )
+    assert pop.fact.value == D(22)
+    empty = CircleOutline(D(5), D(5), 500)
+    assert read_night_lights(
+        rows,
+        centres={1: (0, 0), 2: (1, 1)},
+        area=empty,
+        area_id=AREA,
+        period="2024-01",
+        **context("pub_night_lights"),
+    ) == NoData("missing_input")
+    assert read_population_age_sex(
+        pop_rows(),
+        area=empty,
+        area_id=AREA,
+        period="2025",
+        **context("pub_pop_agesex_grid"),
+    ) == NoData("missing_input")

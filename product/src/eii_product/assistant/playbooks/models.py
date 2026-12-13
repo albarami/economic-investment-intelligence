@@ -54,6 +54,7 @@ class Bundle:
     stage: list[dict[str, Any]] = field(default_factory=list)
     cards: list[dict[str, Any]] = field(default_factory=list)
     facts: dict[str, Evidence] = field(default_factory=dict)
+    area_roles: dict[str, str | None] = field(default_factory=dict)
 
     def wire(self) -> dict[str, Any]:
         return dict(
@@ -62,6 +63,7 @@ class Bundle:
             inputs=self.inputs,
             steps=self.steps,
             stage=self.stage,
+            area_roles=self.area_roles,
             cards=self.cards,
             facts=[item.wire() for item in self.facts.values()],
         )

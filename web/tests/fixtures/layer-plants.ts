@@ -9,6 +9,19 @@ import {
 import type { LayerPayload } from '../../src/stage/layers/payload';
 
 export const PLANTS: Record<(typeof REFUSAL_CODES)[number], LayerPayload> = {
+  source_geometry_invalid: basePayload({
+    layers: [
+      {
+        ...basePayload().layers[0]!,
+        features: [
+          {
+            ...basePayload().layers[0]!.features[0]!,
+            geometry: { type: 'Point', coordinates: [NaN, 0] },
+          },
+        ],
+      },
+    ],
+  }),
   unknown_layer: basePayload({
     layers: [
       {
@@ -421,6 +434,17 @@ export const PLANTS: Record<(typeof REFUSAL_CODES)[number], LayerPayload> = {
     ],
     credits: SAMPLE_CREDITS,
   }),
+  not_ranked_invalid: basePayload({
+    layers: [{ ...basePayload().layers[0]!, not_ranked: [] }],
+  }),
+  class_break_invalid: basePayload({
+    layers: [{ ...basePayload().layers[0]!, class_breaks: [] }],
+  }),
+  class_break_missing: (() => {
+    const p = nightPlant({});
+    delete p.layers[0]!.class_breaks;
+    return p;
+  })(),
   wrong_layer_type: basePayload({
     layers: [{ ...basePayload().layers[0]!, forced_type: 'TextLayer' }],
   }),

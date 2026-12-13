@@ -65,8 +65,13 @@ function layers(): LayerPayload {
 function envelope(status: string, outline: unknown) {
   return {
     tool: 'make_area',
+    call_id: 'INVENTED-call',
+    engine: 'embedded',
+    blocks: [],
+    facts: [],
+    caveat_keys: [],
     status,
-    reason: status === 'OK' ? null : 'governed',
+
     release_id: 'rel-draw',
     payload:
       status === 'OK'

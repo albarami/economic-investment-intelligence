@@ -41,6 +41,9 @@ const INERT_PROTOCOL_RELATIVE = [
   ['/\\', '(.+'],
   // luma.gl: regular-expression source of a fragment-input pattern
   ['\\\\', 'b${U(l.name'],
+  // luma.gl: the same fragment-input pattern under the minifier's other helper
+  // name, as the build emits it once the building shadows bundle the shader
+  ['\\\\', 'b${H(l.name'],
   // loaders.gl: regular-expression source of a file-extension pattern
   ['/\\', '.([^.]+'],
   // loaders.gl: regular-expression source of an svg-address pattern
@@ -49,6 +52,11 @@ const INERT_PROTOCOL_RELATIVE = [
 
 // Licence texts, accepted by path and SHA-256 only.
 const LICENCE_TEXTS = [
+  // Pinned decoder notices; identity, never a host allowance.
+  [
+    'dist/licences/photoreal-loaders.txt',
+    '092a0a3ad1bc93e3667f666257cadb82b9a2acac483d6c798df3aed156c876e3',
+  ],
   // Pinned RTL plugin and its bundled ICU notice; identity, never a host allowance.
   [
     'dist/licences/mapbox-gl-rtl-text.txt',

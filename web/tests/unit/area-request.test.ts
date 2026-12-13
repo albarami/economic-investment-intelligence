@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import * as requests from '../../src/controls/area-request';
 
 import {
   assembleDriveBody,
   assemblePinBody,
+  assemblePlaceBody,
   assembleShapeBody,
   driveBodyExact,
 } from '../../src/controls/area-request';
@@ -10,6 +12,47 @@ import {
 const PIN = { latitude: 0.2, longitude: 0.3 };
 
 describe('drive body fields', () => {
+  it.each(['district:INVENTED-null', 'zone:INVENTED_zone', 'municipality:7'])(
+    'preserves administrative gazetteer key %s without a pin',
+    (key) => {
+      expect(assemblePlaceBody(key, 'distance-a')).toEqual({
+        place_key: key,
+        mode: 'distance',
+        cutoff: 250,
+      });
+    },
+  );
+  it('carries the exact selected key and only an existing closed preset', () => {
+    expect(assemblePlaceBody('INVENTED-null', 'distance-a')).toEqual({
+      place_key: 'INVENTED-null',
+      mode: 'distance',
+      cutoff: 250,
+    });
+    expect(assemblePlaceBody('INVENTED-garden', 'walk-b')).toEqual({
+      place_key: 'INVENTED-garden',
+      mode: 'walk',
+      cutoff: 10,
+    });
+    expect(assemblePlaceBody('INVENTED-garden', 'drive-c')).toEqual({
+      place_key: 'INVENTED-garden',
+      mode: 'drive',
+      cutoff: 15,
+    });
+    expect(assemblePlaceBody('activity:INVENTED', 'distance-a')).toBeNull();
+    expect(assemblePlaceBody('INVENTED-garden', 'INVENTED-preset')).toBeNull();
+  });
+  it('exposes the selected key plus closed preset assembler', () => {
+    expect(typeof Reflect.get(requests, 'assemblePlaceBody')).toBe('function');
+  });
+  it.each([
+    'district:',
+    'district:../INVENTED',
+    'register:INVENTED',
+    'district:' + '7'.repeat(8),
+    'zone:INVENTED-' + '7'.repeat(11),
+  ])('refuses unsafe key %s before posting', (key) => {
+    expect(assemblePlaceBody(key, 'distance-a')).toBeNull();
+  });
   it('holds exactly latitude, longitude, mode and cutoff', () => {
     const body = assembleDriveBody(PIN, 10);
     expect(Object.keys(body).sort()).toEqual([

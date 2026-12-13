@@ -1,11 +1,12 @@
 /**
  * Applies a drawing event, then posts the typed body when the person submits.
  */
-import type { FetchLike, MakeAreaEnvelope } from '../api/areas';
+import type { FetchLike, AreaAnswer } from '../api/areas';
 import { postMakeArea, postShape } from '../api/areas';
 import {
   assembleDriveBody,
   assemblePinBody,
+  assemblePlaceBody,
   assembleShapeBody,
   assembleShapeIdBody,
   driveBodyExact,
@@ -19,6 +20,7 @@ import {
 } from '../controls/draw-session';
 import { presentAnswer } from '../controls/present';
 import { filterPublicToOutline } from '../stage/layers/area-filter';
+import { resetUseChoice } from '../stage/layers/land-use';
 import type { LayerPayload } from '../stage/layers/payload';
 import { useSyncExternalStore } from 'react';
 
@@ -32,6 +34,11 @@ let layers: LayerPayload | null = null;
 let lastDriveBody: unknown = null;
 let submitLock = false;
 let requestGeneration = 0;
+let selectedRequest: import('../api/public-opening').SelectedArea | null = null;
+
+export function selectedAreaRequest() {
+  return selectedRequest;
+}
 /** Set by a touch or pen Use pointerup; cleared by that gesture's click. */
 let compatibilityClick = false;
 const portListeners = new Set<() => void>();
@@ -167,6 +174,8 @@ export function lastPostedDriveBody(): unknown {
 export function dispatch(event: SessionEvent): void {
   if (event.type === 'escape' || event.type === 'select-tool')
     requestGeneration += 1;
+  if (event.type === 'escape' || event.type === 'select-tool')
+    selectedRequest = null;
   const active = port;
   if (!active) return;
   const area = getArea();
@@ -222,14 +231,47 @@ export async function submitArea(): Promise<void> {
   } catch {
     publish(
       {
-        tool: 'make_area',
-        status: 'INVALID_ARGUMENT',
-        reason: null,
-        release_id: '',
-        payload: null,
+        kind: 'refused',
+        httpStatus: 422,
+        code: 'INVALID_ARGUMENT',
       },
       session,
       generation,
+    );
+  } finally {
+    submitLock = false;
+  }
+}
+
+/** S3-T10's picker supplies only a selected gazetteer key and closed preset id. */
+export async function submitPlaceArea(
+  placeKey: string,
+  presetId: string,
+): Promise<void> {
+  const body = assemblePlaceBody(placeKey, presetId);
+  if (submitLock || !fetchImpl || !body) return;
+  submitLock = true;
+  const generation = ++requestGeneration;
+  const session: ReturnType<typeof getArea>['session'] = {
+    ...getArea().session,
+    tool: body.mode === 'distance' ? 'radius' : 'travel',
+    mode: body.mode,
+    cutoff: body.cutoff,
+    pin: null,
+    vertices: [],
+    closed: false,
+  };
+  try {
+    port?.restoreGestures();
+    const answer = await postMakeArea(body, fetchImpl);
+    rememberSelection(answer, body, generation);
+    publish(answer, session, generation, true);
+  } catch {
+    publish(
+      { kind: 'refused', httpStatus: 422, code: 'INVALID_ARGUMENT' },
+      session,
+      generation,
+      true,
     );
   } finally {
     submitLock = false;
@@ -248,7 +290,7 @@ async function submitPolygon(
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
-        reason: null,
+        caveatKeys: [],
         line: 'strong',
         outline: null,
         ownRing: session.vertices,
@@ -269,12 +311,10 @@ async function submitPolygon(
   const posted = await postShape(shaped.body, fetchLike);
   if (generation !== requestGeneration) return;
   if (!posted.ok) {
-    const envelope: MakeAreaEnvelope = {
-      tool: 'make_area',
-      status: 'INVALID_ARGUMENT',
-      reason: null,
-      release_id: '',
-      payload: null,
+    const envelope: AreaAnswer = {
+      kind: 'refused',
+      httpStatus: posted.status,
+      code: 'shape_refused',
     };
     publish(envelope, session, generation);
     return;
@@ -283,6 +323,7 @@ async function submitPolygon(
     assembleShapeIdBody(posted.shapeId),
     fetchLike,
   );
+  rememberSelection(envelope, assembleShapeIdBody(posted.shapeId), generation);
   publish(envelope, session, generation);
 }
 
@@ -297,7 +338,7 @@ async function submitPin(
       session: { ...session, phase: 'refused' },
       presented: {
         status: 'INVALID_ARGUMENT',
-        reason: null,
+        caveatKeys: [],
         line: 'none',
         outline: null,
         ownRing: [],
@@ -328,17 +369,31 @@ async function submitPin(
     lastDriveBody = assembleDriveBody(session.pin, session.cutoff);
   }
   const envelope = await postMakeArea(assembled.body, fetchLike);
+  rememberSelection(envelope, assembled.body, generation);
   publish(envelope, session, generation);
 }
 
+function rememberSelection(
+  answer: AreaAnswer,
+  request: import('../api/public-opening').SelectedArea,
+  generation: number,
+) {
+  if (generation !== requestGeneration) return;
+  selectedRequest =
+    answer.kind === 'envelope' && answer.envelope.status === 'OK'
+      ? request
+      : null;
+}
+
 function publish(
-  envelope: MakeAreaEnvelope,
+  envelope: AreaAnswer,
   session: ReturnType<typeof getArea>['session'],
   generation: number,
+  namedPlace = false,
 ): void {
   if (generation !== requestGeneration) return;
   const presented = presentAnswer(envelope, {
-    kind: session.tool === 'polygon' ? 'polygon' : 'pin',
+    kind: namedPlace ? 'place' : session.tool === 'polygon' ? 'polygon' : 'pin',
     mode: session.mode,
     cutoff: session.cutoff,
     ownRing: session.vertices,
@@ -350,7 +405,9 @@ function publish(
       ? filterPublicToOutline(
           layers,
           outline,
-          envelope.payload?.point_feature_ids ?? null,
+          envelope.kind === 'envelope'
+            ? (envelope.envelope.payload?.point_feature_ids ?? null)
+            : null,
         )
       : null;
   replaceArea({
@@ -366,9 +423,12 @@ function publish(
 
 export function resetArea(): void {
   requestGeneration += 1;
+  resetUseChoice();
+  selectedRequest = null;
   lastDriveBody = null;
   compatibilityClick = false;
   port?.restoreGestures();
+  port?.recentre?.();
   clearArea();
   if (port) {
     replaceArea({

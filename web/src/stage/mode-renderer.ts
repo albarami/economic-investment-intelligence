@@ -1,3 +1,5 @@
+import type { Layer } from '@deck.gl/core';
+import { photoreal } from './photoreal';
 /** Ephemeral renderer: all remote bytes cross the existing local transport. */
 import {
   addProtocol,
@@ -6,19 +8,24 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import { requestLocal } from '../api/address-search.mjs';
-import type { MapMode } from './map-modes';
+import type { MapMode, ModeFailureReason, SpendMeter } from './map-modes';
 
 let serial = 0;
 export function modeRenderer(
   map: Map,
   open: StyleSpecification,
-  onFailure?: (mode: MapMode) => void,
+  onFailure?: (mode: MapMode, reason: ModeFailureReason) => void,
+  attach: (layer: Layer | null) => void = () => undefined,
+  onMeter: ((meter: SpendMeter) => void) | undefined = undefined,
 ) {
   const protocol = `eii-imagery-${serial++}`;
   let active: AbortController | null = null;
   let registered = false;
+  let native: ReturnType<typeof photoreal> | null = null;
   function clear() {
     active?.abort();
+    native?.dispose();
+    native = null;
     if (registered) removeProtocol(protocol);
     registered = false;
   }
@@ -26,10 +33,11 @@ export function modeRenderer(
     remove: clear,
     async setMode(mode: MapMode, credit: (value: string) => void) {
       clear();
+      credit('');
       const controller = new AbortController();
       active = controller;
-      const failed = () => {
-        if (!controller.signal.aborted) onFailure?.(mode);
+      const failed = (reason: ModeFailureReason = 'network') => {
+        if (!controller.signal.aborted) onFailure?.(mode, reason);
       };
       const credits = new Set<string>();
       const read = async (path: string, signal = controller.signal) => {
@@ -85,8 +93,11 @@ export function modeRenderer(
         });
         return;
       }
-      map.setStyle(open);
-      throw new Error('renderer unavailable');
+      const renderer = photoreal(attach, credit, failed, onMeter);
+      native = renderer;
+      await renderer.start();
+      if (!controller.signal.aborted)
+        map.setStyle({ version: 8, sources: {}, layers: [] });
     },
   };
 }

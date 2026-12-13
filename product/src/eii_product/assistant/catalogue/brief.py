@@ -471,7 +471,10 @@ def _target(value: object, path: str) -> Refusal | None:
         return None
     name = next(iter(keys))
     ident = value[name]
-    if isinstance(ident, str) and IDENTIFIER.fullmatch(ident) is not None:
+    if isinstance(ident, str) and (
+        IDENTIFIER.fullmatch(ident) is not None
+        or (name == "area_id" and valid_area_id(ident))
+    ):
         return None
     return Refusal("STAGE_VALUE", f"{path}.{name}")
 

@@ -8,7 +8,13 @@ import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { text, type Language } from '../../i18n';
 import { FDI_FILTERS, FDI_WORD_FIELDS, type FdiFilter } from './fdi';
-import type { FdiFilterValue, InvestmentCredits } from './payload';
+import type {
+  FdiFilterValue,
+  InvestmentCredits,
+  LayerFeature,
+  LayerPayload,
+  TextSegment,
+} from './payload';
 import { SegmentText } from './Segments';
 
 export interface FdiFeature {
@@ -17,6 +23,7 @@ export interface FdiFeature {
   year?: string;
   metric_key: string;
   words?: Record<string, string>;
+  field_segments?: LayerFeature['field_segments'];
   caveat_keys?: string[];
   capex_fact_id?: string;
   jobs_fact_id?: string;
@@ -49,12 +56,7 @@ export function FdiBlock({
   features: readonly FdiFeature[];
   credits: InvestmentCredits | null;
   countFacts: readonly { fact_id: string; year: string }[];
-  filterOptions?: {
-    sector: readonly string[];
-    source_country: readonly string[];
-    period: readonly string[];
-    stated_location: readonly string[];
-  };
+  filterOptions?: LayerPayload['filter_options'];
   selectedId: string;
   onOpenChain: (factId: string) => void;
 }) {
@@ -68,22 +70,29 @@ export function FdiBlock({
         {FDI_FILTERS.map((key) => (
           <li key={key} data-filter={key}>
             {text(language, filterLabel(key))}
-            {(filterOptions?.[key] ?? []).map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                data-choice={choice}
-                aria-pressed={filters[key] === choice}
-                onClick={() =>
-                  setFilters((current) => ({
-                    ...current,
-                    [key]: current[key] === choice ? undefined : choice,
-                  }))
-                }
-              >
-                <bdi>{choice}</bdi>
-              </button>
-            ))}
+            {(filterOptions?.[key] ?? []).map((option) => {
+              const choice = typeof option === 'string' ? option : option.key;
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  data-choice={choice}
+                  aria-pressed={filters[key] === choice}
+                  onClick={() =>
+                    setFilters((current) => ({
+                      ...current,
+                      [key]: current[key] === choice ? undefined : choice,
+                    }))
+                  }
+                >
+                  {typeof option === 'string' ? (
+                    <bdi>{choice}</bdi>
+                  ) : (
+                    <SegmentText segments={option.label} language={language} />
+                  )}
+                </button>
+              );
+            })}
           </li>
         ))}
       </ul>
@@ -236,6 +245,7 @@ function FdiFields({
           key={field}
           field={field}
           value={feature.words?.[field]}
+          segments={feature.field_segments?.[field]}
           language={language}
         />
       ))}
@@ -340,11 +350,19 @@ function FdiWord({
   field,
   value,
   language,
+  segments,
 }: {
   field: string;
   value: string | undefined;
   language: Language;
+  segments?: readonly TextSegment[];
 }) {
+  if (segments)
+    return (
+      <span data-field={field}>
+        <SegmentText segments={segments} language={language} />
+      </span>
+    );
   if (!value) {
     return (
       <span data-field={field}>{text(language, 'layers.fdi.unstated')}</span>

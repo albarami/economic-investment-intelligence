@@ -1,9 +1,11 @@
+import type { Layer } from '@deck.gl/core';
 /**
  * MapLibre starts only when an extract address is injected.
  * Bundled worker and RTL plugin addresses; named imports.
  */
 import {
   Map,
+  LngLatBounds,
   addProtocol,
   setWorkerUrl,
   setRTLTextPlugin,
@@ -12,14 +14,22 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/mapbox-gl-rtl-text.js?url';
 import { Protocol } from 'pmtiles';
-import type { MapMode } from './map-modes';
+import type { AreaOutline } from '../api/areas';
+import { circleBoundary } from './layers/area-filter';
+import type { MapMode, ModeFailureReason, SpendMeter } from './map-modes';
 import { modeRenderer } from './mode-renderer';
 import { overlayFor } from './layers/overlay';
+import type { ShadowView } from './buildings3d';
 
 import { restoreNamed, suspendNamed, type GestureBag } from './gestures';
 
 export interface OverlayMount {
   setClock?(timestamp: number): void;
+  /** Verified building layers under a shadow cap (S3-T16). */
+  setBuildings?(layers: Layer[], cap: number): void;
+  getPayloadLayers?(): Layer[];
+  setPayloadLayers?(layers: Layer[]): void;
+  setPhotoreal?(layer: Layer | null): void;
   onAdd(map: Map): HTMLElement;
   onRemove(map: Map): void;
 }
@@ -45,9 +55,20 @@ export interface DrawingEvent {
 }
 
 export interface MapHandle {
-  onModeError?(listener: (mode: MapMode) => void): () => void;
+  focusArea?(outline: AreaOutline): void;
+  camera?(command: CameraCommand): void;
+  cameraState?(): CameraState;
+  restoreCamera?(view: CameraState): void;
+  onModeError?(
+    listener: (mode: MapMode, reason: ModeFailureReason) => void,
+  ): () => void;
+  onSpendMeter?(listener: (meter: SpendMeter) => void): () => void;
   setMode?(mode: MapMode, credit: (text: string) => void): Promise<void>;
   setClock?(timestamp: number): void;
+  /** Kept across overlay changes; the mounted overlay verifies them. */
+  setBuildings?(layers: Layer[], cap: number): void;
+  /** The view's centre and edges in degrees, for the shadow selection. */
+  viewBounds?(): ShadowView;
   remove(): void;
   mountOverlay(overlay: OverlayMount): void;
   bind(type: string, listener: (event: DrawingEvent) => void): void;
@@ -64,6 +85,15 @@ export interface MapHandle {
    */
   bindView(listener: () => void): void;
   unbindView(listener: () => void): void;
+}
+
+export type CameraCommand =
+  'north' | 'south' | 'east' | 'west' | 'zoomIn' | 'zoomOut' | 'recentre';
+export interface CameraState {
+  center: [number, number];
+  zoom: number;
+  bearing: number;
+  pitch: number;
 }
 
 export interface MapSurface {
@@ -109,17 +139,43 @@ export async function startMap(
     interactive: true,
     ...MAP_OPTIONS,
   });
-  let modeListener: ((mode: MapMode) => void) | null = null;
-  const modes = modeRenderer(map, style, (mode) => modeListener?.(mode));
+  const initialCenter = map.getCenter();
+  const home: CameraState = {
+    center: [initialCenter.lng, initialCenter.lat],
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+  };
+  let modeListener:
+    ((mode: MapMode, reason: ModeFailureReason) => void) | null = null;
+  let meterListener: ((meter: SpendMeter) => void) | null = null;
+  let photorealLayer: Layer | null = null;
+  const modes = modeRenderer(
+    map,
+    style,
+    (mode, reason) => modeListener?.(mode, reason),
+    (layer) => {
+      photorealLayer = layer;
+      clockOverlay.setPhotoreal?.(layer);
+    },
+    (meter) => meterListener?.(meter),
+  );
   let clockOverlay: OverlayMount = overlayFor(null, null, undefined, true);
   clockOverlay.onAdd(map);
   let timestamp: number | null = null;
+  let buildings: { layers: Layer[]; cap: number } | null = null;
   return {
     ...createHandle(surfaceFrom(map), {
       mount(overlay) {
+        if (overlay.getPayloadLayers && clockOverlay.setPayloadLayers) {
+          clockOverlay.setPayloadLayers(overlay.getPayloadLayers());
+          return;
+        }
         clockOverlay.onRemove(map);
         clockOverlay = overlay;
         overlay.onAdd(map);
+        if (buildings) overlay.setBuildings?.(buildings.layers, buildings.cap);
+        overlay.setPhotoreal?.(photorealLayer);
         if (timestamp !== null) overlay.setClock?.(timestamp);
       },
       remove() {
@@ -128,10 +184,61 @@ export async function startMap(
         map.remove();
       },
     }),
+    focusArea(outline) {
+      const points =
+        outline.type === 'Circle'
+          ? circleBoundary(outline.coordinates, outline.radius_m)
+          : outline.coordinates.flat();
+      const bounds = new LngLatBounds();
+      for (const [lon, lat] of points) bounds.extend([lon, lat]);
+      if (!bounds.isEmpty())
+        map.fitBounds(bounds, { duration: 0, padding: 64, maxZoom: 16 });
+    },
+    camera(command) {
+      if (command === 'recentre') {
+        map.jumpTo(home);
+        return;
+      }
+      if (command === 'zoomIn') {
+        map.zoomIn({ duration: 0 });
+        return;
+      }
+      if (command === 'zoomOut') {
+        map.zoomOut({ duration: 0 });
+        return;
+      }
+      const offset: [number, number] =
+        command === 'north'
+          ? [0, -100]
+          : command === 'south'
+            ? [0, 100]
+            : command === 'east'
+              ? [100, 0]
+              : [-100, 0];
+      map.panBy(offset, { duration: 0 });
+    },
+    cameraState() {
+      const center = map.getCenter();
+      return {
+        center: [center.lng, center.lat],
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
+      };
+    },
+    restoreCamera(view) {
+      map.jumpTo(view);
+    },
     onModeError(listener) {
       modeListener = listener;
       return () => {
         modeListener = null;
+      };
+    },
+    onSpendMeter(listener) {
+      meterListener = listener;
+      return () => {
+        if (meterListener === listener) meterListener = null;
       };
     },
     async setMode(mode, credit) {
@@ -141,6 +248,23 @@ export async function startMap(
     setClock(value) {
       timestamp = value;
       clockOverlay.setClock?.(value);
+    },
+    setBuildings(layers, cap) {
+      clockOverlay.setBuildings?.(layers, cap);
+      buildings = { layers, cap };
+    },
+    viewBounds() {
+      const bounds = map.getBounds();
+      const center = map.getCenter();
+      return {
+        centre: [center.lng, center.lat],
+        bounds: [
+          bounds.getWest(),
+          bounds.getSouth(),
+          bounds.getEast(),
+          bounds.getNorth(),
+        ],
+      };
     },
   };
 }

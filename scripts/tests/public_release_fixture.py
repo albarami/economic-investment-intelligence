@@ -223,13 +223,27 @@ def fixture_tables() -> tuple[TableWrite, ...]:
     return tuple(tables)
 
 
-def build_fixture(destination: Path, *, playbook: bool = False) -> str:
+def build_fixture(
+    destination: Path,
+    *,
+    playbook: bool = False,
+    cards: bool = False,
+    resolver: bool = False,
+    artefacts: tuple[dict[str, str], ...] = (),
+) -> str:
     """Build the fixture release and return its release id."""
     return write_public_only(
         destination,
         _scalars(),
-        _manifest_sources(),
-        _playbook_tables() if playbook else fixture_tables(),
+        _cards_sources() if cards or resolver else _manifest_sources(),
+        _resolve_tables()
+        if resolver
+        else _cards_tables()
+        if cards
+        else _playbook_tables()
+        if playbook
+        else fixture_tables(),
+        artefacts=artefacts,
     )
 
 
@@ -385,7 +399,11 @@ def _columns(cell: str) -> list[ColumnSpec]:
     specs: list[ColumnSpec] = []
     seen: set[str] = set()
     for segment in _split_semi(cell):
-        if "as int" in segment and "as string" in segment and "fields" in segment:
+        if (
+            re.search(r"as (non-null )?int", segment)
+            and re.search(r"as (nullable )?string", segment)
+            and "fields" in segment
+        ):
             groups = _as_clauses(segment)
         else:
             groups = _segment_columns(segment)
@@ -425,10 +443,14 @@ def _segment_columns(segment: str) -> list[tuple[str, str, bool]]:
 
 
 def _as_clauses(segment: str) -> list[tuple[str, str, bool]]:
-    int_part, _, rest = segment.partition("as int")
+    int_match = re.search(r"as (non-null )?int", segment)
+    assert int_match is not None
+    int_part, rest = segment[: int_match.start()], segment[int_match.end() :]
+    int_nullable = int_match.group(1) is None
     int_names = re.findall(r"`([a-z][a-z0-9_]*)`", int_part.split("fields", 1)[-1])
-    str_names = re.findall(r"`([a-z][a-z0-9_]*)`", rest.split("as string", 1)[0])
-    return [(name, "int", True) for name in int_names] + [
+    str_part = re.split(r"as (?:nullable )?string", rest, maxsplit=1)[0]
+    str_names = re.findall(r"`([a-z][a-z0-9_]*)`", str_part)
+    return [(name, "int", int_nullable) for name in int_names] + [
         (name, "string", True) for name in str_names
     ]
 
@@ -602,3 +624,427 @@ def _playbook_tables() -> tuple[TableWrite, ...]:
             table = TableWrite(table.name, table.columns, tuple(rows))
         tables.append(table)
     return tuple(tables) + _playbook_frames()
+
+
+def _cards_sources() -> tuple[dict[str, str], ...]:
+    return _manifest_sources() + tuple(
+        {**_source_record(), "source_id": key, "title": MARKER + key}
+        for key in ("ntl_blackmarble", "busy_besttime", "worldpop_qat_agesex")
+    )
+
+
+def _resolve_tables() -> tuple[TableWrite, ...]:
+    """Opt-in bilingual gazetteer and spine; all inputs remain invented."""
+    tables = []
+    for table in _cards_tables():
+        rows = table.rows
+        if table.name == "gazetteer":
+            base = dict(rows[0])
+            rows = (
+                {
+                    **base,
+                    "name_en": "INVENTED-Garden",
+                    "name_ar": "حديقة مخترعة",
+                    "aliases": "INVENTED-Garden alias",
+                },
+                {
+                    **base,
+                    "place_key": "district:INVENTED-null",
+                    "kind": "district",
+                    "name_en": "INVENTED-Court",
+                    "name_ar": "ساحة مخترعة",
+                    "aliases": None,
+                    "lon": Decimal("2.5"),
+                    "lat": Decimal("2.5"),
+                    "cell": None,
+                },
+                {
+                    **base,
+                    "place_key": "INVENTED-outside",
+                    "name_en": "INVENTED-Outside",
+                    "name_ar": "خارج مخترع",
+                    "aliases": None,
+                    "lon": Decimal("4"),
+                    "lat": Decimal("4"),
+                    "cell": None,
+                },
+            )
+        elif table.name == "graph_node":
+            rows = tuple(
+                {
+                    "node_id": key,
+                    "node_type": kind,
+                    "code": code,
+                    "label_en": en,
+                    "label_ar": ar,
+                    "provenance": "public",
+                    "source_id": SOURCE_ID,
+                }
+                for key, kind, code, en, ar in (
+                    (
+                        "activity:INVENTED-craft",
+                        "activity",
+                        "INVENTED-code",
+                        "INVENTED-Craft",
+                        "حرفة مخترعة",
+                    ),
+                    (
+                        "isic:INVENTED-craft",
+                        "isic_class",
+                        "INVENTED-class",
+                        "INVENTED-Class",
+                        "فئة مخترعة",
+                    ),
+                    (
+                        "category:INVENTED-craft",
+                        "place_category",
+                        "INVENTED-category",
+                        "INVENTED-Category",
+                        "صنف مخترع",
+                    ),
+                )
+            )
+        elif table.name == "graph_edge":
+            rows = tuple(
+                {
+                    "edge_id": key,
+                    "edge_type": kind,
+                    "from_node_id": origin,
+                    "to_node_id": target,
+                    "provenance": "public",
+                    "basis": "INVENTED-basis",
+                    "period": None,
+                    "attr_unit": None,
+                    "attr_unit_2": None,
+                    "source_id": SOURCE_ID,
+                    "attr_value": None,
+                    "attr_value_2": None,
+                }
+                for key, kind, origin, target in (
+                    (
+                        "INVENTED-classified",
+                        "classified_as",
+                        "activity:INVENTED-craft",
+                        "isic:INVENTED-craft",
+                    ),
+                    (
+                        "INVENTED-listed",
+                        "listed_as",
+                        "isic:INVENTED-craft",
+                        "category:INVENTED-craft",
+                    ),
+                )
+            )
+        elif table.name == "fact_lineage":
+            rows = (
+                *rows,
+                *(
+                    {
+                        **dict(rows[0]),
+                        "lineage_id": "lin_" + name,
+                        "table_name": name,
+                        "source_id": SOURCE_ID,
+                        "input_class": "public",
+                        "transform": LINEAGE_TRANSFORM,
+                    }
+                    for name in ("graph_node", "graph_edge", "zone", "municipality")
+                ),
+            )
+        tables.append(TableWrite(table.name, table.columns, rows))
+    return tuple(tables)
+
+
+def _cards_tables() -> tuple[TableWrite, ...]:
+    """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
+    from shapely.geometry import Polygon
+
+    import h3
+
+    cells = [h3.str_to_int(h3.latlng_to_cell(lat, lat, 9)) for lat in (1, 1.5, 2, 2.9)]
+    centres = [h3.cell_to_latlng(h3.int_to_str(cell)) for cell in cells]
+    square = Polygon([(0, 0), (3, 0), (3, 3), (0, 3), (0, 0)]).wkb
+    built = []
+    for table in _playbook_tables():
+
+        def row(base: TableWrite = table, /, **values: object) -> dict[str, object]:
+            return {**_one_row(base.name, base.columns), **values}
+
+        rows: Sequence[Mapping[str, object]] = table.rows
+        if table.name == "source_registry":
+            rows = []
+            for source in _cards_sources():
+                values: dict[str, object] = dict(source)
+                values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
+                values["kind"] = "public_dataset"
+                rows.append(row(**values))
+        elif table.name == "fact_lineage":
+            source_for = {
+                "pub_night_lights": "ntl_blackmarble",
+                "pub_venue_busyness": "busy_besttime",
+                "pub_pop_agesex_grid": "worldpop_qat_agesex",
+            }
+            rows = [
+                {
+                    **item,
+                    "source_id": source_for.get(str(item["table_name"]), SOURCE_ID),
+                    "lineage_id": "lin_pub_parcel_invented_suffix"
+                    if item["table_name"] == "pub_parcel"
+                    else item["lineage_id"],
+                }
+                for item in rows
+            ]
+            rows.append(
+                row(
+                    lineage_id="lin_gazetteer",
+                    table_name="gazetteer",
+                    source_id=SOURCE_ID,
+                    input_class="public",
+                    transform=LINEAGE_TRANSFORM,
+                )
+            )
+        elif table.name == "gazetteer":
+            rows = [
+                row(
+                    place_key="INVENTED-landmark-a",
+                    kind="landmark",
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    cell=cells[0],
+                )
+            ]
+        elif table.name == "grid_cell":
+            rows = [
+                row(
+                    cell=cell,
+                    resolution=9,
+                    parent_r7=h3.str_to_int(h3.cell_to_parent(h3.int_to_str(cell), 7)),
+                    geometry=Polygon(
+                        [
+                            (lon, lat)
+                            for lat, lon in h3.cell_to_boundary(h3.int_to_str(cell))
+                        ]
+                    ).wkb,
+                )
+                for cell in cells
+            ]
+        elif table.name == "pub_night_lights":
+            rows = [
+                row(
+                    cell=cell,
+                    period="2026-03",
+                    radiance=Decimal(value),
+                    source_id="ntl_blackmarble",
+                )
+                for cell, value in zip(
+                    cells, ("4.0000", "7.0000", "10.0000", "5.0000"), strict=True
+                )
+            ]
+            rows.append(
+                row(
+                    cell=cells[0],
+                    period="2026-02",
+                    radiance=Decimal("3.0000"),
+                    source_id="ntl_blackmarble",
+                )
+            )
+        elif table.name == "pub_pop_agesex_grid":
+            rows = [
+                row(
+                    grid_key=f"INVENTED-grid-{i}",
+                    lat=Decimal(str(lat)).quantize(Decimal("0.000001")),
+                    lon=Decimal(str(lon)).quantize(Decimal("0.000001")),
+                    age_band=band,
+                    sex=sex,
+                    people=Decimal(10),
+                    period="2025",
+                    source_id="worldpop_qat_agesex",
+                )
+                for i, (lat, lon) in enumerate(centres)
+                for band in ("a00_14", "a15_64")
+                for sex in ("female", "male")
+            ]
+        elif table.name == "pub_venue_busyness":
+            days = (
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+                "sunday",
+            )
+            rows = [
+                row(
+                    place_id="INVENTED-venue-a",
+                    day_of_week=day,
+                    hour=hour,
+                    busyness_index=40,
+                    retrieved_on=date(2026, 1, 2),
+                    provider_updated_on=date(2026, 1, 1),
+                    source_id="busy_besttime",
+                )
+                for day in days
+                for hour in range(24)
+                if (day, hour) != ("friday", 3)
+            ]
+        elif table.name == "pub_place":
+            rows = [
+                row(
+                    place_id="INVENTED-venue-" + key,
+                    name="INVENTED-venue-" + key,
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    cell=cells[0],
+                )
+                for key in ("a", "b")
+            ]
+        elif table.name == "zone":
+            rows = [
+                row(
+                    zone_code="INVENTED-zone-" + key,
+                    name_en="INVENTED-zone-" + key,
+                    name_ar="INVENTED-zone-" + key,
+                    geometry=square,
+                )
+                for key in ("a", "b", "c", "d", "e", "floor", "zero", "missing")
+            ]
+        elif table.name == "pub_zone_utility":
+            rows = [
+                row(
+                    zone_code="INVENTED-zone-" + key,
+                    period=period,
+                    utility="electricity",
+                    value=Decimal(value),
+                    unit="kWh",
+                    partial_year=False,
+                )
+                for key, baseline, end in (
+                    ("a", 1000000, 1100000),
+                    ("b", 1000000, 1200000),
+                    ("c", 1000000, 1300000),
+                    ("d", 1000000, 1400000),
+                    ("e", 1000000, 1500000),
+                    ("floor", 400000, 600000),
+                    ("zero", 0, 100000),
+                )
+                for period, value in (("2021", baseline), ("2025", end))
+            ]
+        elif table.name == "district":
+            rows = [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    name_en="INVENTED-district-" + key,
+                    name_ar="INVENTED-district-" + key,
+                    geometry=square,
+                )
+                for key in "abcdefghij"
+            ]
+        elif table.name == "pub_land_price":
+            rows = [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    use_category="invented_commercial",
+                    period="2025",
+                    guide_price=Decimal(value),
+                    price_basis="per_ft2",
+                )
+                for key, value in zip(
+                    "abcdefghij", (1, 2, 2, 3, 5, 8, 8, 8, 13, 21), strict=True
+                )
+            ]
+            rows += [
+                row(
+                    district_key="INVENTED-district-" + key,
+                    use_category="invented_residential",
+                    period="2025",
+                    guide_price=Decimal(value),
+                    price_basis="per_ft2",
+                )
+                for key, value in (("a", 50), ("j", 30))
+            ]
+        elif table.name == "pub_rail_plan":
+            rows = [
+                row(feature_key="fea-abcdefabcdefabcd", feature_kind="planned_station")
+            ]
+        elif table.name == "pub_health_centre":
+            rows = [
+                row(
+                    feature_key="fea-bcdefabcdefabcde",
+                    feature_kind="centre",
+                    period=None,
+                )
+            ]
+        elif table.name == "pub_zoning":
+            rows = [
+                row(
+                    feature_key="fea-cdefabcdefabcdef",
+                    geometry=square,
+                    permitted_uses='{"use":"INVENTED-use"}',
+                    height_rule="{}",
+                    setback_rule="{}",
+                )
+            ]
+        elif table.name == "pub_parcel":
+            rows = [row(feature_key="fea-defabcdefabcdefa", geometry=square)]
+        elif table.name == "pub_property_sale":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-01",
+                    property_type="INVENTED-property",
+                    deal_count=1,
+                    median_price_per_m2=Decimal("40.00"),
+                )
+            ]
+        elif table.name == "pub_property_quarter":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-Q1",
+                    use_key="invented_commercial",
+                    unit_type="all",
+                    median_price_per_ft2=Decimal("40.00"),
+                    land_deal_count=1,
+                    land_median_price_per_ft2=Decimal("30.00"),
+                    median_price=None,
+                    price_basis=None,
+                )
+            ]
+        elif table.name == "pub_property_resi":
+            rows = [
+                row(
+                    district_key="INVENTED-district-a",
+                    period="2025-01",
+                    unit_type="INVENTED-unit",
+                    price_basis="per_unit",
+                )
+            ]
+        elif table.name in {"pub_poi_comm", "pub_address_point", "pub_place_fsq"}:
+            rows = [
+                row(
+                    cell=cells[0],
+                    lon=Decimal("1.0"),
+                    lat=Decimal("1.0"),
+                    **(
+                        {"source_release": "2025-01-10"}
+                        if table.name == "pub_place_fsq"
+                        else {}
+                    ),
+                )
+            ]
+        elif table.name == "fdi_projects":
+            rows = [
+                row(
+                    project_key="fdi_abcdefabcdefabcd",
+                    announced="2025-01-02",
+                    project_year=2025,
+                    project_month=0,
+                    capex_currency="USD",
+                    capex_unit="Mn USD",
+                    lat=Decimal("1.0"),
+                    lng=Decimal("1.0"),
+                    tags='["INVENTED-tag"]',
+                )
+            ]
+        built.append(TableWrite(table.name, table.columns, tuple(rows)))
+    return tuple(built)

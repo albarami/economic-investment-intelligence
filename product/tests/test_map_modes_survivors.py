@@ -1,6 +1,7 @@
 """Exact offline route contracts for the map-mode mutation pass."""
 
 import json
+from decimal import Decimal
 
 import pytest
 from fastapi import FastAPI
@@ -9,6 +10,23 @@ from product.tests.test_map_modes import provider as provider
 
 from eii_product.api import map_modes
 from eii_product.api.app import create_app
+from eii_product.photoreal_tiles.limit import SPEND_CEILING_USD
+
+
+def expected_meter(*, limit=None, warning=False):
+    """Literal initial-journal contract of decision 0063 item 1."""
+    return {
+        "billable_requests": 0,
+        "request_limit": int(SPEND_CEILING_USD * 1000 / Decimal("6"))
+        if limit is None
+        else limit,
+        "spend_usd": "0",
+        "warning": warning,
+        "ceiling_usd": format(SPEND_CEILING_USD, "f"),
+        "price_per_thousand_usd": "6",
+        "method_version": "1",
+        "default_price_retrieved_on": "2026-11-13",
+    }
 
 
 def assert_refusal(response, *, capped=False):
@@ -32,6 +50,7 @@ def test_zero_budget_refuses_exactly(tmp_path, provider, monkeypatch, configured
     assert json.loads(invoke(app, "/api/map-modes")[1])["photoreal"] == {
         "available": False,
         "reason": "cap_reached",
+        "meter": expected_meter(limit=0, warning=True),
     }
     assert count.read_text() == "ready:0\n"
     assert calls == []
@@ -52,6 +71,7 @@ def test_invalid_configuration_reason(tmp_path, provider, monkeypatch, setting, 
     assert json.loads(invoke(app, "/api/map-modes")[1])["photoreal"] == {
         "available": False,
         "reason": "count_unavailable",
+        "meter": None,
     }
     assert_refusal(invoke(app, "/api/photoreal/views", "POST"))
     assert calls == []
@@ -76,12 +96,14 @@ def test_modes_use_independent_settings(
     expected = {
         "open": {"available": True, "reason": None},
         "satellite": {"available": True, "reason": None},
-        "photoreal": {"available": True, "reason": None},
+        "photoreal": {"available": True, "reason": None, "meter": expected_meter()},
     }
     expected[unavailable] = {
         "available": False,
         "reason": "no_key" if missing.endswith("KEY") else "no_address",
     }
+    if unavailable == "photoreal":
+        expected[unavailable]["meter"] = expected_meter()
     assert modes == expected
     assert calls == []
 
@@ -106,6 +128,7 @@ def test_damaged_counter_reason_and_body(tmp_path, provider):
     assert json.loads(invoke(app, "/api/map-modes")[1])["photoreal"] == {
         "available": False,
         "reason": "count_unavailable",
+        "meter": None,
     }
     assert calls == []
 
@@ -155,16 +178,18 @@ def test_schema_refusal_exact_body(provider):
     assert result.headers["cache-control"] == "no-store"
 
 
-def test_view_limit_refusal_keeps_exact_count(tmp_path, provider):
+def test_project_limit_refusal_keeps_exact_count(tmp_path, provider, monkeypatch):
+    monkeypatch.setenv("EII_PHOTOREAL_LIMIT", "600")
     count, calls, _, opener = provider
     app = create_app(tmp_path, opener=opener, count_path=count)
     query = view_query(app)
-    for _ in range(600):
-        assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] == 200
+    status, raw, _ = invoke(app, "/api/photoreal/3dtiles/root.json", query=query)
+    assert status == 200
+    alias = json.loads(raw)["root"]["content"]["uri"]
+    for _ in range(599):
+        assert invoke(app, alias, query=query)[0] == 200
     before = count.read_bytes()
-    assert_refusal(
-        invoke(app, "/api/photoreal/3dtiles/root.json", query=query), capped=True
-    )
+    assert_refusal(invoke(app, alias, query=query), capped=True)
     assert len(calls) == 600
     assert count.read_bytes() == before
     assert before.endswith(b"pending:599\nready:600\n")
@@ -179,6 +204,10 @@ def test_offline_reader_requires_literal_false(provider):
     assert json.loads(invoke(app, "/api/map-modes")[1]) == {
         "open": {"available": True, "reason": None},
         "satellite": {"available": False, "reason": "offline"},
-        "photoreal": {"available": False, "reason": "offline"},
+        "photoreal": {
+            "available": False,
+            "reason": "offline",
+            "meter": expected_meter(),
+        },
     }
     assert calls == []

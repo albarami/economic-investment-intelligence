@@ -222,6 +222,8 @@ Subjects follow [decision 0016](decisions/0016-version-1-covers-the-whole-initia
 
 ### 5.1 Claim and component families added for version 1
 
+The S3-T14 context-card levels use the closed headline fragments `context_level_answer`, `context_level_comparison` and `context_level_evidence`; their family-specific comparison text uses `context_compare_night_lights`, `context_compare_venue_busyness` and `context_compare_population_age_sex`, and the withheld explanation uses `context_withheld_reason`. These entries live in `fragments.yaml` and its generated web export. As section 5 defines, changing catalogue content changes the combined `catalogue_version` hash; the YAML `version: 1` is the file-schema version enforced by `FILE_VERSION` in `product/src/eii_product/assistant/catalogue/schema.py`, not a count or content revision.
+
 The catalogues grow to cover the journeys and stay closed, versioned and typed. Each family below holds a closed list of claim keys and components in the catalogue files; the keys named here show each family's naming. The English source text of every fixed caveat sentence is set in [11 Design direction](11_DESIGN_DIRECTION.md); this table names the keys. Release tables and their fields are those of [03 Data contracts](03_DATA_CONTRACTS.md).
 
 | Family | Example claim keys and components | Subject | Allowed provenance | Required caveat keys | Rule the validator enforces |

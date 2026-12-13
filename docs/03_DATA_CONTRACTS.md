@@ -1545,10 +1545,10 @@ Every number on screen is rendered from one fact. The schema below is binding an
     "value": {"type": ["number", "string", "null"]},
     "unit": {"enum": ["count", "qar_per_month", "qar", "qar_thousand", "qar_million", "qar_per_kg",
                       "qar_per_m2", "usd_million", "kwh", "riders", "ratio", "percent", "index", "relative_index",
-                      "wage_band", "size_band", "volume_band", "metres", "minutes",
+                      "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
-                      "radiance_nw_cm2_sr", "qar_per_ft2", "years"]},
+                      "radiance_nw_cm2_sr", "qar_per_ft2", "years", "announced_jobs", "decimal_degree"]},
     "period": {"type": "string", "minLength": 4},
     "geography": {
       "type": "object", "additionalProperties": false, "required": ["kind"],
@@ -1595,7 +1595,8 @@ Every number on screen is rendered from one fact. The schema below is binding an
                                                 "qar_per_kg", "qar_per_m2", "usd_million", "kwh",
                                                 "riders", "ratio", "percent", "index", "relative_index", "metres",
                                                 "minutes", "covers_per_day", "people_per_km2",
-                                                "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years"]}},
+                                                "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years",
+                                                "announced_jobs", "decimal_degree"]}},
             "required": ["unit"]},
      "then": {"properties": {"value": {"type": ["number", "null"]}}}},
     {"if": {"properties": {"unit": {"const": "rank"}}, "required": ["unit"]},
@@ -1857,6 +1858,15 @@ readers bind the canonical area identifier to the release and select source-cell
 centres with boundary inclusion. Only `eii_core.calc.public_context` computes the
 mean or the whole-cell sum, using exact arithmetic and one display rounding.
 Returned area facts use `area_shape` with `area_id` and no `apportioned_from`.
+S3-T22 forced difference F7 replaces the former shapely `geometry` argument with
+`area: CircleOutline | PolygonOutline`. Night-light `centres` are a mapping of
+integer cell keys to `(latitude, longitude)` float tuples. `area_outline.covers`
+delegates a Circle to `eii_core.shapes.within_radius` around the requested pin
+and requested cutoff, and a Polygon to `point_in_polygon` on the exact ring,
+boundary included. No buffer, bounding box, snapped-cell selection or
+apportionment enters these readers; calculator calls and fact construction
+remain unchanged ([decision 0061](decisions/0061-public-routes-of-slice-s3.md) item 12).
+
 Empty selections and unresolved source chains return `NO_DATA` with the existing
 `missing_input` reason, never an imputed value.
 
@@ -1891,6 +1901,73 @@ additional-fact property and renders numbers, periods and dates through Fact
 chips. Generic Brief slots refuse these metrics. Binding these readers to the
 integrated application remains S3-T10's work; this task adds no store query,
 public fetch or provider integration.
+
+### Mounted Public transport (S3-T24)
+
+The existing Fact object and tool envelope are unchanged. The API factory accepts an
+explicit release folder, verifies it with `check_release`, requires the completed
+`load_receipt.json` for that identity, checks both engine entries, the table
+inventory and row counts, and verifies the source-chain and manifest row digests.
+It compares the named
+`public_release_manifest` projection with `manifest_rows`. No folder is selected
+from a request. A store without a verified mount refuses the two reads.
+
+`GET /api/release` has exactly `release_id`, `release_kind`, `rules_version_id`,
+`tables`, `hour_keys`, `day_keys` and `month_keys`. Each table has exactly
+`releaseId` and `tableName`, copied from the verified loaded manifest. The Public
+mount reports `public_only`; it has no parameter-set or protected-window field.
+Hour/day controls are unavailable in this Public-only context and their lists are
+empty. The available night-light month list comes from the existing
+`layer_night_lights_months` fixed read. The summary contains no display values.
+
+`GET /api/facts/{fact_id}/lineage` accepts only the DAT-93 identifier pattern,
+with no body or query. Its exact keys are `fact_id`, `release_id`, `lineage`,
+`sources` and `binding`. An unknown identifier refuses: this mount matches only
+facts emitted by the existing closed Public layer/card readers during this
+process. Card chains validate before serialization and the ledger transaction;
+their index entries are admitted only after that transaction commits. A failed
+ledger write leaves no new fact eligible for the lineage read. The transport
+neither decodes the identifier nor adds a fact table. The Fact's
+`lineage_ref` selects `sector_facts_lineage`; its loaded `table_name` must exist
+in the verified manifest. `transform` supplies `method` and `methodVersion`.
+The existing reader's initial table selection uses `public_lineage_for_table`,
+which reads stored table bindings rather than constructing a lineage identifier.
+
+The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
+`method`, `methodVersion`, `sourceIds` and `inputClasses`; the C37 citation
+also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
+copied from its fixed reader's selected stored row. A source projection
+has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
+`licenceOrTerms`, `retrievalDate` and `sha256`. The existing
+`sector_facts_sources` read now includes stored `kind`. Its metadata and the
+lineage metadata must match the verified release files; fabricated-but-well-formed
+hashes or transforms refuse. Incomplete, unknown, foreign and non-Public chains
+refuse the value and any layer geometry dependent on it. No empty-source or zero
+fallback is supplied.
+
+`binding` has exactly `metricKey`, `presentation` and `qualifiers`. These are
+companions, never properties added to Fact. Layer feature metrics and closed FDI
+field slots supply their metric bindings. The card reader supplies the three
+existing C36-C38 metric keys and copies its selection qualifiers (weekday/hour,
+age band/sex) beside the Fact. `presentation` is `ordinary` for this scope.
+There is no numeric payload or arithmetic in these transport projections.
+`web/src/api/release.ts` rejects unknown transport properties and projects these
+closed records into the existing `RegistryInput` and `createRegistry`. Fact chips,
+layer acceptance and the drawer resolve the same Fact identifier. Conflicting
+base lineage records or source records with the same identity refuse rather than
+selecting the first copy. The validated outer `fact_id` becomes the optional
+`LineageRow.factId` companion in `RegistryInput`; row citations resolve by that
+identity, so two facts sharing a stored lineage retain their own row dates.
+This companion adds no property to Fact or to the lineage HTTP projection. Native population band keys remain opaque published-text
+references with their original spelling and the same companion binding; the
+transport does not parse or rename a source band.
+
+The static `web/src/app/App.tsx` composes `MountedPublicShell`; that child owns
+the mounted HTTP requests, state and effects. For the built-browser proof,
+`web/src/app/MountedPublicShell.tsx` reads `?lang=ar` and
+`?theme=light` from the page URL to bootstrap Arabic and the light theme;
+other values default to English and the dark theme. The proof exercises every
+language/theme pair against the mounted same-origin HTTP transport.
 
 ## 10. The economic graph
 
@@ -3101,3 +3178,143 @@ bounded format/dimension checks and a full rasterio/GDAL JPEG pixel read inside
 errors. Missing scan/quantization structure and decoder-reported invalid or truncated
 scans become invalid-tile gaps during acquisition, and refuse archive verification
 if planted in a stored member (L-1303).
+
+### Fixed Public route reads (S3-T22)
+
+The pass-2 readers `eii_product.api.public_layers.read_layer` and
+`eii_product.tools.public_context_tools.run_card` read only the named inventory
+queries below. They copy published values and geometry; only the existing core
+calculators compute card aggregates, hero eligibility and map classes. This is
+route wiring for decision 0061, not completion of S3-T10's screen integration.
+
+The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
+`layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
+`layer_commercial_points`, `layer_address_points`, `layer_parcels`,
+`layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
+`layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
+`layer_zone_geometry`. Their adjacent contracts bind the section **7.3 Columns**
+projections. The property-price read uses `pub_property_sale`, matching the
+existing browser registry; land prices use `pub_land_price`, and their geometry
+comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.
+The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
+reads geometry from `zone`; only the calculator's `ranked_unrounded` output
+admits a zone to MTH-126. Excluded zones carry no number or class.
+
+The card inventory adds `night_lights_cells`, `venue_busyness_rows`,
+`venue_busyness_places`, `population_age_sex_rows` and
+`population_age_sex_bands`. The first reads a requested month, the venue read
+binds the listed place keys, and the population reads keep the source bands and
+periods. The fixed readers above select the exact outline. Venue hours are
+identifiers in payload entries; their indices are facts. A missing hour keeps
+its reason and no figure. Both groups reuse `sector_facts_lineage` and
+`sector_facts_sources`; no HTTP handler writes SQL.
+
+The strict Fact identity list gains the existing closed layer-slot metrics:
+`place_listing`, `guide_price_class`, `rail_feature`, `health_centre_name`,
+`permitted_use`, `poi_category`, `address_zone`, `address_street`,
+`address_building`, `parcel_area`, `landmark_name`, `fdi_company`,
+`district_sale`, `radiance_class`, and `electricity_growth_class`. Land-price
+identities retain `use_category` and `price_basis` qualifiers. Published
+price-per-area facts retain `qar_per_ft2` or `qar_per_m2`; parcel areas retain
+`square_metre`, never a count. These three units accept only Public, Observed
+facts. Public source-geography codes additionally admit `cell:` for a frame
+cell and `feature:` for a source feature, also Public and Observed only.
+`calendar_date` validates an ISO date and the existing Public metadata status;
+a source-retrieval date may bind the chain of a non-numeric listing, while its
+published name remains typed text. This extends the strict schema without
+changing a protected geography, a privacy rule or an existing numeric unit.
+
+The scoped parity cases execute all named reads on an embedded fixture and a
+second-engine delegation stand-in; the latter is ownership/coverage evidence
+only. Campaign disposition is recorded in PROGRESS.md. No live two-store evidence is claimed (L-1036 item 2).
+
+`eii_product.api.results.wire_fact` is the fixed Fact wire projection used by
+R1 and R2. It preserves metadata strings and emits numeric values as JSON
+numbers, which the existing Fact-chip formatter accepts. Its tested guard
+refuses a numeric value whose browser-number round trip would change the
+published value (`numeric_wire_invalid`), rather than publishing a rounded
+replacement. Parcel area adds the numeric unit `square_metre` to the closed
+Fact schema and formatter. No formatting or rounding algorithm changes.
+
+Source-geometry extension (S3-T22, ruling L-1060 item 2): a source feature
+may carry `geometry`, exactly `{type, coordinates}`, with one of four kinds:
+`Point` has one `[longitude, latitude]` position; `LineString` has a list of
+positions; `Polygon` has a list of rings, exterior first, then holes;
+`MultiPolygon` has a list of polygons in that same ring structure (RFC 7946).
+No other kind or member is accepted. Every position has exactly two finite,
+non-boolean numbers, longitude in [-180, 180] and latitude in [-90, 90]. The
+maximum coordinate-list depth is four (MultiPolygon), with at most 64 polygons,
+64 rings per polygon, 4,096 positions per ring or line, and 16,384 positions
+in the complete geometry. Lines have at least two positions, rings at least
+four, polygons at least one ring and multipolygons at least one polygon.
+Every ring is closed, exterior rings are counterclockwise and holes clockwise;
+zero signed area is refused. `eii_core.calc.source_geometry` checks these
+bounds and orientation before emission. No source island or hole is dropped,
+no ring is reordered, and no vertex is rounded, simplified or repaired.
+The browser checks orientation exactly for the supplied binary numbers too:
+integer arithmetic at a common binary scale decides acceptance only, never a
+displayed figure. The shared `source-orientation.json` fixture covers thin
+exteriors, reversed rings, corresponding holes, subnormal and zero-area rings.
+Invalid geometry refuses the complete response as sanitized INTERNAL.
+
+The existing simple `position`, `path` and exterior `ring` members retain their
+wire form. `geometry` is mutually exclusive with these members; Point binds
+`geometry_kind=point`, LineString binds `line`, and Polygon/MultiPolygon bind
+`outline` or `fill`. Simple source polygons keep `ring` for byte compatibility;
+holes and multipart polygons use `geometry`. A not-ranked hero zone carries
+exactly `feature_id`, `name_segments`, `reason_key` and either `ring` or polygon
+`geometry`, never both. The browser validates the closed geometry using exact
+BigInt sign arithmetic over the input doubles for orientation and passes all
+rings and parts to its renderer; invalid geometry is refused, never
+projected onto a simpler shape. The LineString renderer uses the existing
+outline-width token as its minimum pixel width. DAT-146 is unchanged: its
+single outer ring and no-hole limit governs drawn areas, not source layers.
+
+ASSUMPTION (L-1060 asks for documented bounds without specifying values): the
+limits above bound each source feature's transport; they never authorize
+truncation or reduction. A source exceeding a limit is refused whole.
+
+
+FDI `announced` references retain the stored year, month or day precision;
+the reader never supplies a missing month or day (DAT-155). The gatherer credit
+copies the registered source `attribution` text, which preserves its original
+data credit, rather than substituting the publishing organisation.
+
+S3-T12 fix5 completes the S3-T22 producer/renderer binding for announcements
+with a source year (FE-116, FE-139); OI-265 records the undated-year decision.
+Every ordinary feature carries its verified record `source_id`. A
+`pub_place_fsq.source_release` is copied as a `calendar_date` reference in that
+source's `sourceRelease` metadata; a missing/invalid date or conflicting dates
+for one source refuses the response. Source metadata survives subsequent facts.
+
+The FDI reader copies every section **7.3 Columns** field already projected by
+`layer_fdi_projects`. The closed `field_segments` map holds the text and
+identifier fields, including all additional page columns of DAT-142; null
+fields remain unstated. Digit-bearing fields reference verified `fdi_field`
+facts in `published_text`; no browser splitting or numeral extraction occurs.
+Dates keep their source precision. Capex, jobs and the two source coordinates
+have separate `capex_fact_id`, `jobs_fact_id`, `lon_fact_id` and `lat_fact_id`
+bindings: metrics `fdi_capex`, `fdi_jobs` and `fdi_location`, with the existing
+`usd_million` unit and the added numeric units `announced_jobs` (fractional
+published jobs, never an integer `count`) and `decimal_degree` (the source's
+longitude or latitude, without conversion). These units require Public,
+Observed, `not_applicable` metadata; capex and jobs require `fdi_estimates`.
+The `field` identity qualifier keeps longitude, latitude and individual text
+fields distinct. These are transport units for existing columns, not new source
+attributes. Digit-only reference strings retain their string type through JSON
+validation. The four filters carry source category keys and typed label
+segments; every reference resolves through the Fact registry before display.
+
+The fixed `layer_fdi_gazetteer` read binds the published `place_key` to the
+released gazetteer point. Its successful keys enter `gazetteer_points`, never
+keys inferred from location text. Source coordinates are preserved when given;
+a reviewed gazetteer binding supplies geometry otherwise. A direct source point
+is eligible without a gazetteer key only when its coordinates equal the two
+verified `fdi_location` facts. This is an acceptance check, not a displayed
+calculation. A project without supported placement remains listed. No address
+or coordinate is invented.
+
+The nullable `announced` and `project_year` columns leave a year-policy gap with
+FE-116. An undated record keeps its absent year and the browser's existing
+`fdi_year_missing` refusal; no year is inferred from retrieval metadata.
+OI-265 asks for the minimal contract decision before those records can display.

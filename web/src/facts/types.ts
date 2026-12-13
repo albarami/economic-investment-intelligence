@@ -58,6 +58,8 @@ export interface SourceRow {
 }
 
 export interface LineageRow {
+  /** HTTP chain request identity; row citations remain bound to this Fact. */
+  factId?: string;
   lineageId: string;
   releaseId: string;
   tableName: string;
@@ -98,6 +100,8 @@ export interface FactBinding {
     hour?: string;
     age_band?: string;
     sex?: 'female' | 'male' | 'none';
+    /** The fallback a building-height error statistic measures (C47). */
+    height_source?: string;
   }>;
   rangeLowId?: string;
   rangeHighId?: string;

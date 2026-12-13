@@ -115,9 +115,13 @@ describe('server-owned exact-shape membership', () => {
   it('carries returned membership through the area client', () => {
     const envelope = readEnvelope({
       tool: 'make_area',
-      status: 'OK',
-      reason: null,
+      call_id: 'INVENTED-call',
       release_id: 'INVENTED-release',
+      engine: 'embedded',
+      blocks: [],
+      facts: [],
+      caveat_keys: [],
+      status: 'OK',
       payload: {
         area_id: 'area-review',
         outline,
@@ -131,9 +135,9 @@ describe('server-owned exact-shape membership', () => {
         },
       },
     });
-    expect(envelope.status).toBe('OK');
-    if (envelope.status !== 'OK') throw new Error('invalid test envelope');
-    expect(envelope.payload?.point_feature_ids).toEqual({
+    expect(envelope.kind).toBe('envelope');
+    if (envelope.kind !== 'envelope') throw new Error('invalid test envelope');
+    expect(envelope.envelope.payload?.point_feature_ids).toEqual({
       public_places: ['edge', 'vertex'],
     });
   });
@@ -142,9 +146,13 @@ describe('server-owned exact-shape membership', () => {
     (point_feature_ids) => {
       const envelope = readEnvelope({
         tool: 'make_area',
-        status: 'OK',
-        reason: null,
+        call_id: 'INVENTED-call',
         release_id: 'INVENTED-release',
+        engine: 'embedded',
+        blocks: [],
+        facts: [],
+        caveat_keys: [],
+        status: 'OK',
         payload: {
           area_id: 'area-review',
           outline,
@@ -158,9 +166,10 @@ describe('server-owned exact-shape membership', () => {
           },
         },
       });
-      expect(envelope.status).toBe('OK');
-      if (envelope.status !== 'OK') throw new Error('invalid test envelope');
-      expect(envelope.payload?.point_feature_ids).toBeNull();
+      expect(envelope.kind).toBe('envelope');
+      if (envelope.kind !== 'envelope')
+        throw new Error('invalid test envelope');
+      expect(envelope.envelope.payload?.point_feature_ids).toBeNull();
     },
   );
 });

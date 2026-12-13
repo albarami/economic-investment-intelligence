@@ -1,5 +1,5 @@
-import { AnswerShell } from '../shell/AnswerShell';
+import { MountedPublicShell } from './MountedPublicShell';
 
 export function App() {
-  return <AnswerShell language="en" theme="dark" extractUrl={null} />;
+  return <MountedPublicShell extractUrl={null} />;
 }

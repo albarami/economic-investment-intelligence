@@ -197,7 +197,7 @@ def test_public_points_are_selected_against_the_outline() -> None:
 
     result = _one({"shape_id": "ab" * 32}, shapes=One())
     assert result.status == "OK"
-    assert str(anchor) in result.payload["cells"]
+    assert str(anchor) in result.payload["units"]["cells"]
     outline = tuple(
         (point[1], point[0]) for point in result.payload["outline"]["coordinates"][0]
     )

@@ -7,15 +7,20 @@ import { App } from '../../src/app/App';
 const DIGIT = /\p{Nd}/u;
 
 describe('App', () => {
-  it('renders an empty stage and brief with no fixture and no digit', () => {
+  it('renders an asset-absent stage until the mount names an extract', () => {
     const markup = renderToStaticMarkup(createElement(App));
     expect(markup).toContain('data-state="asset-absent"');
-    expect(markup).toContain('data-fragment="foundation_headline"');
-    expect(markup).toContain('data-state="default"');
-    expect(markup).not.toContain('data-fact-chip');
+    expect(markup).toContain('data-fragment="opening_electricity_unavailable"');
+    expect(markup).toContain('data-scene="opening"');
+    expect(markup).toContain('What decision are you making?');
+    expect(markup).toContain('data-action="guided-story"');
+    expect(markup).not.toContain('data-fragment="foundation_headline"');
+    expect(markup).toContain('dir="ltr"');
+    expect(markup).toContain('data-part="attribution"');
     expect(markup).not.toContain('SYN-E-');
     expect(markup).not.toContain('pending-native-review');
-    const textOnly = markup.replace(/<[^>]*>/g, '');
+    const chips = markup.replace(/<span class="chip[^>]*>.*?<\/span>/gs, '');
+    const textOnly = chips.replace(/<[^>]*>/g, '');
     expect(DIGIT.test(textOnly)).toBe(false);
   });
 });

@@ -105,6 +105,7 @@ def load_or_new(
     reset_rule: str,
 ) -> Ledger:
     """Load the ledger. A changed selection keeps the old counters and is refused."""
+    _refuse_absent_window(reset_rule)
     path = directory / STATE_NAME
     if not path.is_file():
         return fresh(policy_sha256, selection_sha256, pending, today)
@@ -120,6 +121,7 @@ def load_or_new(
 
 def roll_budget(ledger: Ledger, today: str, reset_rule: str) -> Ledger:
     """Apply the one supported reset. A later calendar day clears both slot counters."""
+    _refuse_absent_window(reset_rule)
     if reset_rule != "calendar_day":
         raise StateError("reset_rule")
     if (
@@ -144,6 +146,13 @@ def roll_budget(ledger: Ledger, today: str, reset_rule: str) -> Ledger:
             next_eligible="",
         )
     return ledger
+
+
+def _refuse_absent_window(reset_rule: str) -> None:
+    # PO-S2-80: a reset rule the publisher does not state opens no budget
+    # window, fresh or rolled; such a policy admits held answers only.
+    if reset_rule == "not_stated":
+        raise StateError("not_stated_window")
 
 
 def reserve(ledger: Ledger, slot: str) -> Ledger:

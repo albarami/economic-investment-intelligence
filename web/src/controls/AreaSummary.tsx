@@ -35,6 +35,9 @@ export function AreaSummary({ language }: { language: Language }) {
       data-shape={presented.shapeKind}
       data-mode={presented.mode ?? ''}
     >
+      {presented.namedPlace ? (
+        <p data-part="place-preset">{text(language, 'draw.summary.place')}</p>
+      ) : null}
       <p>{text(language, kindLabel(presented.shapeKind))}</p>
       {presented.mode ? (
         <p data-part="mode-word">{text(language, modeLabel(presented.mode))}</p>

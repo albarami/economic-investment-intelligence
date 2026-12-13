@@ -10,9 +10,6 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from shapely.geometry import Point
-from shapely.geometry.base import BaseGeometry
-
 from eii_core.calc.facts import NoData, SourceChain
 from eii_core.calc.public_context import (
     NightLightsDisplay,
@@ -25,6 +22,7 @@ from eii_core.calc.public_context import (
     calc_venue_busyness,
 )
 from eii_core.facts import Fact, validate_chain
+from eii_product.tools.area_outline import CircleOutline, PolygonOutline, covers
 from eii_product.tools.areas import parse_area_id
 from eii_product.tools.fact_builder import build_published
 
@@ -96,15 +94,6 @@ def _schema(row: Row, keys: frozenset[str], source_id: str) -> None:
         raise ValueError("Public context release schema mismatch")
 
 
-def _geometry(geometry: BaseGeometry) -> None:
-    if (
-        geometry.geom_type not in {"Polygon", "MultiPolygon"}
-        or geometry.is_empty
-        or not geometry.is_valid
-    ):
-        raise ValueError("area geometry invalid")
-
-
 def _build(
     result: NightLightsDisplay | PopulationDisplay | VenueBusynessDisplay | NoData,
     *,
@@ -147,8 +136,8 @@ def _build(
 def read_night_lights(
     rows: Sequence[Row],
     *,
-    centres: Mapping[int, Point],
-    geometry: BaseGeometry,
+    centres: Mapping[int, tuple[float, float]],
+    area: CircleOutline | PolygonOutline,
     area_id: str,
     period: str,
     source: SourceChain,
@@ -158,7 +147,6 @@ def read_night_lights(
 ) -> Fact | NoData:
     """Fixed pub_night_lights projection; frame centres, never overlap weights."""
     parse_area_id(area_id, release_id)
-    _geometry(geometry)
     selected = []
     for row in rows:
         _schema(row, _NIGHT, "ntl_blackmarble")
@@ -167,7 +155,7 @@ def read_night_lights(
         key = row["cell"]
         if type(key) is not int or key not in centres:
             raise ValueError("frame centre missing")
-        if geometry.covers(centres[key]):
+        if covers(area, *centres[key]):
             value = row["radiance"]
             selected.append(
                 RadianceCell(str(key), None if value is None else _decimal(value))
@@ -187,7 +175,7 @@ def read_night_lights(
 def read_population_age_sex(
     rows: Sequence[Row],
     *,
-    geometry: BaseGeometry,
+    area: CircleOutline | PolygonOutline,
     area_id: str,
     period: str,
     source: SourceChain,
@@ -199,7 +187,6 @@ def read_population_age_sex(
 ) -> ContextBinding | NoData:
     """Fixed native-grid read, boundary included; never resample or split cells."""
     parse_area_id(area_id, release_id)
-    _geometry(geometry)
     if sex not in {None, "female", "male"}:
         raise ValueError("source sex category required")
     selected = []
@@ -211,8 +198,7 @@ def read_population_age_sex(
             or (age_band is not None and row["age_band"] != age_band)
         ):
             continue
-        centre = Point(float(_decimal(row["lon"])), float(_decimal(row["lat"])))
-        if geometry.covers(centre):
+        if covers(area, _decimal(row["lat"]), _decimal(row["lon"])):
             selected.append(
                 PopulationCell(
                     _text(row["grid_key"]),

@@ -227,6 +227,13 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
         "context_updated",
         "context_update_not_stated",
         "context_source",
+        "context_level_answer",
+        "context_level_comparison",
+        "context_level_evidence",
+        "context_compare_night_lights",
+        "context_compare_venue_busyness",
+        "context_compare_population_age_sex",
+        "context_withheld_reason",
         "context_all_ages",
         "context_age_band",
         "context_female",
@@ -239,6 +246,7 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
         "context_friday",
         "context_saturday",
         "context_sunday",
+        "opening_electricity_unavailable",
     )
     headline = loaded.fragments[0].fields
     decision = loaded.fragments[1].fields
