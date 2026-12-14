@@ -9027,3 +9027,13 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: On this head `product/assistant/catalogue/claims.yaml` and `components.yaml` ship only C36 and C38, and `fragments.yaml` has no `venue_busyness` family headline. `web/tests/component/public-context-gaps.test.tsx` requires that headline to be null and the C37 card and tab to be absent. The box's presence requirement and that later approved absence cannot both be ticked on this head.
 - DONE SO FAR: C36 and C38 have their shipped claims, components, family headlines and caveat keys; `relative_busyness_not_people` remains a shipped caveat. The unchanged C37 contract has fixture-injected tests only. No catalogue, test or acceptance wording was changed by this record.
 - NEEDED BY: S3-T14 box 7.
+
+## OI-508 — S3-T16 boxes 12 and 13 still state the withdrawn view budget
+
+- ID: OI-508
+- TYPE: OPEN
+- RAISED BY: S3-T16 Acceptance criteria, boxes 12 and 13
+- CONCERNS: TASKS.md S3-T16 Acceptance criteria
+- WHY: The box texts still say "one view loads at most 600 tiles, and a planted view that requests more fails" and "the refusal at the limit and the view budget are tested without the provider". Decision 0064 item 7 withdraws the per-view budget. Decision 0063, section "Passages amended", the TASKS.md S3-T16 bullet, already gives the replacement wording. OI-306 names the ceiling only. Neither box is reworded here.
+- NEEDED: the lead's records change applying that wording, or a ruling.
+- NEEDED BY: before boxes 12 and 13 can be decided as written.

@@ -68000,3 +68000,68 @@ Counts: **13 TICK, 6 OPEN, 2 NEEDS-DECISION**. OI-306 already names the per-view
 | R18 | `uv run --locked python -P -m pytest scripts/tests/test_check_tree.py -q -p no:cacheprovider`; `.overnight/OUT/18-python-check-tree-test.log` | 18:38:03-18:38:06 | 0; 32 passed, 33 subtests passed |
 
 The test files are behaviour proofs except R17, which is coverage-only for the provider-request guard, and R18, which is coverage-only for the existing environment/tree guard. No test or production file was planted or restored in this records job; no `cmp` restoration claim is made.
+
+### S3-T16 acceptance boxes corrected on the reader's findings (2026-12-14)
+
+Job S3L1-T16TICK.b2. Records only, on the same head as the subsection above. The earlier rows stay. No box text is reworded. No code or test file changed, so this round has no new behaviour red, no plant and no byte restoration.
+
+Round 1 job S3L1-T16TICK.b1, from its return: senior acceptance auditor; strict self-review that refused a tick without code and test evidence read and a proving run on that head; skills project-orientation, task-standards, spec-to-code-compliance, sanad-provenance, verification-before-completion, muhasabah-gate and github-flow; no network command, no dependency installation, no real record, release, register or vault, and only the two lead-selected tool caches used by their own tools.
+
+**F1.** Box 19 is OPEN. The missing clause is "once S2-T19's amendment of item 30 is met". That amendment is not met on this head: TASKS.md S2-T19, the amendment of decision 0079 items 1 to 4, says the fetch is pending; TASKS.md S2-T51's fetch box stays unticked and says fixtures establish no real coverage. `web/src/shell/AnswerShell.tsx:139-154` mounts `Stage` with no `comparison` input. The port heading "S3-T16 free choice of released imagery dates, ported (2026-12-14)" claims invented input only and no real imagery coverage. What would prove the box: the path from an explicitly selected verified release (decision 0079 item 4) to the Stage's `comparison` input, with a test on an invented release through the mounted shell, and S2-T19's amendment of item 30 met. If the typed seam is read as the whole box, that reading needs its own recorded decision and an open item, not a tick. Counts at this correction, before box 2 is ticked: **12 TICK, 7 OPEN, 2 NEEDS-DECISION**.
+
+**Box 2 is TICK.** The documentation clause asks for a reading from the current official documentation, with the experimental status recorded. It does not say the record must live in PROGRESS. CLAUDE.md rule 42 names the reference notes as the place for readings of libraries newer than model training data. In `web/REFERENCE_NOTES.md`, section "deck.gl 9.4", page P6 is LightingEffect read 2026-11-12, page P7 is SunLight (Experimental) read 2026-11-16, and page P8 is DirectionalLight read 2026-11-16. Statements S12, S13 and S14 record the experimental status; S12 itself carries no date, and its page date is 2026-11-12. S13 records a P6 reread on 2026-11-16. S23 and S24 record rereads on 2026-11-23. Those dates are earlier than the headings "S3-T16 P1 fix2 — review rv2 F7 to F9 (2026-12-13)" and "S3-T16 box 7 — building cap from a frame-rate trace with shadows on (2026-12-13)". That order is an inference from the heading dates, not from commit dates. The other clauses, read again on this head: lighting effect with its sun light at `web/src/stage/layers/overlay.ts:437-455` and `web/src/stage/clock-light.ts:19-27`; shadows in view where a height exists at `web/src/stage/buildings3d.ts:485-506` and `:556-569`, the heightless plant at `web/tests/unit/buildings3d.test.ts:615-626` and the over-cap plant at `:627-633`, and the sun-light cases at `:671-702`; one day basis and no district at `web/tests/component/clock.test.tsx:8-24` and `web/tests/component/stage-modes.test.tsx:335-336`; nearest keep shadows and the limit words at `buildings3d.ts:497-505` and `web/src/stage/BuildingsLegend.tsx:167-171`, with the over-cap and missing-words plants at `web/tests/component/buildings-legend.test.tsx:148-161`; "estimated heights", source and error behind More evidence at `buildings-legend.test.tsx:73-78` and `:88-115`. The cap in `buildings3d.ts` (`PROVISIONAL_BUILDING_CAP`) is still provisional. The measured-cap sentence of decision 0048 item 2 is box 7's criterion and stays open there.
+
+**F2.** Correction of the counts paragraph above: OI-306 does not name this conflict. OI-508 holds both box texts, anchored at TASKS.md S3-T16 Acceptance criteria, decision 0064 item 7, and decision 0063 section "Passages amended", the TASKS.md S3-T16 bullet. What is needed is the lead's records change applying that wording, or a ruling.
+
+**N1.** In `web/tests/component/stage-modes-p1a.test.tsx`, the hourly comparison reads `[data-hour]`. No component under `web/src` emits that attribute, so that comparison is vacuous on the rendered Stage. The binding assertions in the same test are the clock call, the unchanged month, the unchanged night legend and the unchanged fact chips. Bind the detector to the real attribute when the FE-106 hour control lands. Box 3 stays TICK on those binding assertions.
+
+**N2.** `web/tests/component/stage-modes.test.tsx` asserts the fixture's invented attribution, not the NASA acknowledgement sentence. It proves the legend renders the source's attribution. The acknowledgement itself is `test_night_lineage_and_source_cite_doi_and_acknowledgement` in `custodian/tests/test_night_lights.py`, which requires the lineage and source rows to carry `NASA_ACK`. That file was found with `git ls-files`, read, and run (R19). Box 4 stays TICK.
+
+**N3.** "Reached through the same switch" is the Photorealistic radio beside Open map at `web/tests/component/stage-modes.test.tsx:102-110`: a click while it is disabled leaves Open map checked. The browser side of "only to the server's own same-origin route" is `web/tests/unit/photoreal-session.test.ts:3-16`: view and tile requests stay on `/api/photoreal` paths, and a foreign host is refused. `web/src/stage/photoreal.ts` calls `photorealSession`. The file was found with `git ls-files`, read, and run (R20). The key and offline offer stays with `product/tests/test_map_modes.py` (R16). Box 10 stays TICK.
+
+**N4.** The web guard `web/tests/unit/no-provider.test.ts` refuses a provider host and a planted fetch to one. It was found with `git ls-files`, read, and run (R21), with the product file (R17). Box 9 stays TICK.
+
+**N5.** The tie of credits to drawn rows is `web/tests/component/stage-buildings.test.tsx:195-247` (a fallback credit shows while that height draws, and no height credit shows when no fallback height draws) and `web/tests/unit/map-credits.test.ts:50-64`, `:325` and `:414-425` (no credit without a drawn fallback, credits exactly the drawn fallbacks, and names only those fallbacks). `web/src/stage/Stage.tsx:623-629` mounts `HeightCredits` only when drawn heights exist. Both files were found with `git ls-files`, read, and run (R22, R23). Box 15 stays TICK.
+
+**N6.** Boxes 5, 15 (the GIS centre source line while an imagery-history view is on) and 16 are proved at the component and Stage-prop seam. No shell code supplies `comparison`: the `AnswerShell` mount named under F1 passes none.
+
+**N7.** Box 17 stays OPEN. A second unproved clause: document 13, OPS-74, still says "One view loads at most 600 tiles (the view budget)".
+
+**N8.** Pack citations in this correction use stable anchors: decision 0064 item 7; decision 0063 sections "Passages amended" and "Consequences" (box 11 still owes the pricing-page address in Consequences); decision 0048 items 1 to 4, with item 2's measured cap left on box 7; decision 0079 item 4; OI-306; OI-508; OI-121 (box 21); PO-S3-T16-BOX7-01 (box 7). Boxes 7, 11, 12, 13, 17, 20 and 21 stay as the earlier subsection decided them, except that boxes 12 and 13 now have OI-508. Box 20 still needs the owner's showing-machine measurement under decision 0064 item 47. Box 21 still needs the owner's showing-screen measurement under decision 0064 item 48 and OI-121.
+
+Counts after box 2, with no further untick: **13 TICK, 6 OPEN, 2 NEEDS-DECISION**. Ticked boxes: 1, 2, 3, 4, 5, 6, 8, 9, 10, 14, 15, 16, 18. Open boxes: 7, 11, 17, 19, 20, 21. Needs a decision: 12, 13.
+
+| Box | Files on this head | Run and count |
+|---:|---|---|
+| 1 | `web/tests/unit/buildings3d.test.ts`, `web/tests/component/buildings-legend.test.tsx` | R10, exit 0, 2 files, 87 passed |
+| 2 | those two, plus `web/tests/component/clock.test.tsx` and `web/tests/component/stage-modes.test.tsx`; the reading is section "deck.gl 9.4" of `web/REFERENCE_NOTES.md`, not a test file | R10, 87 passed; R11, 23 passed; R14, 9 passed |
+| 3 | `web/tests/component/stage-modes-p1a.test.tsx`, `web/tests/component/stage-modes.test.tsx` | R11, exit 0, 2 files, 23 passed |
+| 4 | those two, plus `custodian/tests/test_night_lights.py` | R11, 23 passed; R19, exit 0, 70 passed |
+| 5 | `web/tests/component/swipe-history.test.tsx` | R12, exit 0, 1 file, 41 passed |
+| 6 | `web/tests/unit/clock-light.test.ts`, `web/tests/component/clock.test.tsx` | R13, exit 0, 1 file, 4 passed; R14, 9 passed |
+| 8 | `web/tests/component/map-controls-p1a.test.tsx`, `web/tests/credit-place/credit-place-scan.node-test.mjs`, `product/tests/test_map_modes.py` | R14, 9 passed; R15, exit 0, 9 passed, 0 failed, 0 skipped; R16, exit 0, 70 passed |
+| 9 | `product/tests/test_no_provider_request.py`, `web/tests/unit/no-provider.test.ts` | R17, exit 0, 33 passed; R21, exit 0, 1 file, 4 passed |
+| 10 | `product/tests/test_map_modes.py`, `web/tests/component/stage-modes.test.tsx`, `web/tests/unit/photoreal-session.test.ts` | R16, 70 passed; R11, 23 passed; R20, exit 0, 1 file, 6 passed |
+| 14 | `scripts/tests/test_check_tree.py` | R18, exit 0, 32 passed, 33 subtests passed |
+| 15 | `web/tests/component/swipe-history.test.tsx`, `web/tests/component/stage-buildings.test.tsx`, `web/tests/unit/map-credits.test.ts` | R12, 41 passed; R22, exit 0, 1 file, 16 passed; R23, exit 0, 1 file, 38 passed |
+| 16 | `web/tests/component/map-controls-p1a.test.tsx`, `web/tests/component/clock.test.tsx`, `web/tests/unit/rtl-condition.test.ts` | R14, exit 0, 3 files, 9 passed |
+| 18 | `web/tests/component/buildings-legend.test.tsx` | R10, 87 passed |
+
+| Run | Command | UTC start-end | Exit and counts | Kind |
+|---|---|---|---|---|
+| R10 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/buildings3d.test.ts tests/component/buildings-legend.test.tsx --reporter=verbose` | 19:52:19-19:52:20 | 0; 2 files, 87 passed | Behaviour |
+| R11 | from `web/`: `npm_config_offline=true npx vitest run tests/component/stage-modes-p1a.test.tsx tests/component/stage-modes.test.tsx --reporter=verbose` | 19:52:20-19:52:22 | 0; 2 files, 23 passed | Behaviour |
+| R12 | from `web/`: `npm_config_offline=true npx vitest run tests/component/swipe-history.test.tsx --reporter=verbose` | 19:52:22-19:52:24 | 0; 1 file, 41 passed | Behaviour |
+| R13 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/clock-light.test.ts --reporter=verbose` | 19:52:24-19:52:25 | 0; 1 file, 4 passed | Behaviour |
+| R14 | from `web/`: `npm_config_offline=true npx vitest run tests/component/map-controls-p1a.test.tsx tests/component/clock.test.tsx tests/unit/rtl-condition.test.ts --reporter=verbose` | 19:52:25-19:52:26 | 0; 3 files, 9 passed | Behaviour |
+| R15 | from `web/`: `node --test tests/credit-place/credit-place-scan.node-test.mjs` | 19:51:55-19:52:01 | 0; 9 passed, 0 failed, 0 skipped | Behaviour |
+| R16 | `uv run --locked python -P -m pytest product/tests/test_map_modes.py -v -p no:cacheprovider` | 19:51:47-19:51:52 | 0; 70 passed | Behaviour |
+| R17 | `uv run --locked python -P -m pytest product/tests/test_no_provider_request.py -v -p no:cacheprovider` | 19:51:48-19:51:52 | 0; 33 passed | Coverage-only for the existing provider-request guard |
+| R18 | `uv run --locked python -P -m pytest scripts/tests/test_check_tree.py -v -p no:cacheprovider` | 19:51:50-19:51:56 | 0; 32 passed, 33 subtests passed | Coverage-only for the existing environment and tree guard |
+| R19 | `uv run --locked python -P -m pytest custodian/tests/test_night_lights.py -v -p no:cacheprovider` | 19:51:52-19:52:04 | 0; 70 passed | Behaviour |
+| R20 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/photoreal-session.test.ts --reporter=verbose` | 19:52:26-19:52:27 | 0; 1 file, 6 passed | Behaviour |
+| R21 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/no-provider.test.ts --reporter=verbose` | 19:52:27-19:52:27 | 0; 1 file, 4 passed | Coverage-only for the existing web provider-request guard |
+| R22 | from `web/`: `npm_config_offline=true npx vitest run tests/component/stage-buildings.test.tsx --reporter=verbose` | 19:52:27-19:52:29 | 0; 1 file, 16 passed | Behaviour |
+| R23 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/map-credits.test.ts --reporter=verbose` | 19:52:29-19:52:30 | 0; 1 file, 38 passed | Behaviour |
+
+Logs are under `.overnight/OUT/` as `r10-web-buildings.log` through `r23-web-map-credits.log`, with `r15-web-credit-place-node.log`, `r16-python-map-modes.log`, `r17-python-no-provider.log`, `r18-python-check-tree.log` and `r19-python-night-lights.log`. R15 is the node test of the credit-place file; it is not a vitest file. No test or production file was planted or restored; no `cmp` restoration claim is made.
