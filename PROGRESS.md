@@ -68491,3 +68491,15 @@ Inspected all twelve full-card captures under `.overnight/OUT/shots/`, named `{C
 N1 added the five fields and the earlier S3L1-DESCHK14.r1 packet reference to OI-509 only. The first edit helper exited 1 at 23:02:22 before writing because it miscounted the paragraphs. The unchanged file was verified, the helper corrected and the record checked at 23:02:54, exit 0. F1 remains open. The Arabic card stays out of presentations until the owner chooses a remedy and the count wording is fixed. N2 (the tablet calculation specific to 768 px), N4 (no scrolling column in the capture scene) and N5 (11rem stacked labels) were noted and left unchanged. The mounted proof remains separate.
 
 At 23:02:54–23:03:08 the local Prettier check on both web files, ESLint with zero warnings allowed on the spec and `tsc --noEmit -p .` each exited 0. Before this append, at 23:03:08–23:03:11, `python3 scripts/check_docs.py` checked 2352 text files and 235 Markdown files, `python3 scripts/check_tree.py` checked eight rules and `git diff --numstat` listed the three edited files. All exited 0. The return records the final checks including this subsection.
+
+### S3-T14 credit layout: the Fable re-read's notes recorded (2026-12-15)
+
+- The design re-read S3L1-T14CREDF2.rv2 (Fable, max) APPROVED the fix pass, with B1 closed in all six Arabic captures. Its NON-BLOCKING notes are recorded here.
+- **N6, correction to S3L1-T14CREDF2.b2.** Single-line values start at the card's start edge. A value that wraps fills its row, and its lines follow its own script (document 11 DES-38). The earlier sentence "The values start on the right in Arabic and the left in English" is true of single-line values only. No code change is made; the reader recommends none. The owner's alternative, `.context-chain .chip-num { text-align: match-parent; }` with a per-line assertion, is recorded and not built.
+- **N7.** The `bdi` wrapper in `web/src/facts/SourceCredit.tsx` still has no `dir` in markup, so the CSS line corrects this card only. The owner is the next task that changes the shared source-credit renderer. It sets `dir` from the language helper, removes the card's `direction: inherit;` line, keeps the start-gap guard, and re-runs the component and parity suites.
+- **N8.** The two older context cases of `web/tests/visual/answer.spec.ts` and the two component suites of the first pass are covered by the lead's whole test of this train on the merge result.
+- **N9, owners and slices of the carried notes.**
+  - N2, the tablet-range expectation at the spec's size list: the task that next adds a tablet-range size.
+  - N4, a start-gap assertion at a phone size: the S3-T14 mounted proof.
+  - N5, the 11rem label basis that does not follow the wall type sizes: the work that brings presenter mode or a longer label to the card.
+  All three stay inside slice S3.
