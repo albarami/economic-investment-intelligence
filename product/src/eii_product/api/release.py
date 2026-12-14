@@ -181,6 +181,11 @@ class MountedRelease:
         ).model_dump()
 
     def project(self, fact: Fact, binding: Binding) -> dict[str, Any]:
+        return self._project(fact, binding, self.summary)
+
+    def _project(
+        self, fact: Fact, binding: Binding, summary: Callable[[], dict[str, Any]]
+    ) -> dict[str, Any]:
         if (
             fact.release_id != self.store.release_id
             or fact.provenance != "public"
@@ -189,7 +194,7 @@ class MountedRelease:
             raise ValueError("chain_refused")
         if binding.metricKey not in METRIC_KEYS:
             raise ValueError("metric_unbound")
-        summary = self.summary()
+        verified_summary = summary()
         lines = read(self.store, "sector_facts_lineage", lineage=fact.lineage_ref)
         sources = read(
             self.store,
@@ -227,7 +232,7 @@ class MountedRelease:
         ):
             raise ValueError("chain_refused")
         table = next(iter(names))
-        if not any(r["tableName"] == table for r in summary["tables"]):
+        if not any(r["tableName"] == table for r in verified_summary["tables"]):
             raise ValueError("chain_refused")
         method, version = next(iter(transforms)).rsplit("@", 1)
         lineage_fields = dict(
@@ -266,9 +271,10 @@ class MountedRelease:
         ).model_dump()
 
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
+        summary = self.summary()
         # Validate the whole response before admitting any fact.
         for fact, binding in facts:
-            self.project(fact, binding)
+            self._project(fact, binding, lambda: summary)
         for fact, binding in facts:
             self.emitted[fact.fact_id] = (fact, binding)
 
@@ -313,6 +319,7 @@ class MountedRelease:
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
         """Validate before the ledger transaction; admit only after its commit."""
+        summary = self.summary()
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",
@@ -343,7 +350,7 @@ class MountedRelease:
                 (fact, Binding(metricKey=metrics[result.tool], qualifiers=qualifiers))
             )
         for fact, binding in facts:
-            self.project(fact, binding)
+            self._project(fact, binding, lambda: summary)
         prepared = {fact.fact_id: (fact, binding) for fact, binding in facts}
         return lambda: self.emitted.update(prepared)
 
