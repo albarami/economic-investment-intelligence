@@ -158,6 +158,8 @@ class MutationRunnerTests(unittest.TestCase):
             (root / "pyproject.toml").write_text("")
             (root / "docs").mkdir()
             (root / "docs/synthetic.txt").write_text("invented reference")
+            (root / "web/tests/fixtures").mkdir(parents=True)
+            (root / "web/tests/fixtures/synthetic.json").write_text('["invented"]')
             package = root / "custodian"
             (package / "src/synthetic").mkdir(parents=True)
             (package / "tests").mkdir()
@@ -167,8 +169,11 @@ class MutationRunnerTests(unittest.TestCase):
             )
             (package / "tests/test_toy.py").write_text(
                 "from synthetic.toy import value\nfrom pathlib import Path\n"
+                "FIXTURE = Path('web/tests/fixtures/synthetic.json').read_text()\n"
                 "def test_value():\n    assert value() == 2\n"
                 "    assert (Path(__file__).parents[2] / 'docs/synthetic.txt').read_text() == 'invented reference'\n"
+                "    assert FIXTURE == '[\"invented\"]'\n"
+                "    assert (Path(__file__).parents[2] / 'web/tests/fixtures/synthetic.json').read_text() == FIXTURE\n"
             )
             (package / "pyproject.toml").write_text("")
             (root / "scripts/tests").mkdir(parents=True)
@@ -218,7 +223,7 @@ class MutationRunnerTests(unittest.TestCase):
                 ),
             ):
                 code = runner.main()
-            self.assertEqual(code, 0)
+            self.assertEqual(code, 0, output.getvalue())
             for name in ("custodian", "product", "core"):
                 self.assertIn(
                     name + "/src/synthetic/toy.py: made=1 killed=1 survived=0",

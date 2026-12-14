@@ -506,9 +506,10 @@ def run_packages(
             if Path(module).parts[0] == package
         ]
         work = folder / package
-        # Instrumented tests are one level deeper; preserve their repository-doc path.
-        if (folder / "docs").is_dir():
-            shutil.copytree(folder / "docs", work / "docs")
+        # Instrumented tests are one level deeper; preserve repository fixture paths.
+        for name in ("docs", "web"):
+            if (folder / name).is_dir():
+                shutil.copytree(folder / name, work / name)
         config = work / "pyproject.toml"
         original = config.read_text()
         pytest_settings = dict(
