@@ -9091,3 +9091,13 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 - WHY: That amendment says those boundaries are Public layers of the map, each on its own published geography with the centre's source line while it is on. Document 08, under the heading that lists open items raised by decision 0023, the bullet that begins "Settled (task S3-T12)", says no key is added for official district and zone boundaries because that source is absent, and the map shows a catalogue sentence with no outline. On this head `web/tests/unit/layers.test.ts` expects the closed layer keys not to contain `official_boundaries`, `web/src/stage/layers/PublicLayers.tsx` shows the boundaries-absent catalogue sentence, and `web/src/stage/layers/refuse.ts` refuses a request to draw boundaries.
 - DONE SO FAR: No boundary layer was added. The box text is unchanged.
 - NEEDED BY: S3-T12 box 10.
+
+
+## OI-511 — S3-T12 box 6 cannot be ticked as written
+
+- ID: OI-511
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md) item 7's required display of FDI capital and jobs as announced estimates qualifies the blanket prohibition in TASKS.md, S3-T12 Acceptance criteria, box 6: "no Synthetic or Simulated value, and no estimate, share or score, is attached to a real named place, business, building or FDI project". The box was not reworded, and it stays unticked.
+- WHY: Decision 0026 item 7 shows an investment project in full, including its capital and jobs figures, always labelled as announced estimates, never added to measured figures or shown beside them without that label. Box 6 forbids any estimate attached to an FDI project. Those requirements conflict, so the box cannot be ticked as written.
+- DONE SO FAR: The conflict is recorded by the PROGRESS.md subsection **S3-T12 correction of the public-layer geography and refusal box decision (2026-12-15)** as NEEDS-DECISION. No FDI display, code, test or acceptance wording was changed; box 6 remains unticked.
+- NEEDED BY: S3-T12 box 6.
