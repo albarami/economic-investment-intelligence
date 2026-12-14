@@ -333,7 +333,11 @@ raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
     def test_launcher_is_offline_and_command_scoped(self) -> None:
         launcher = (ROOT / "eii").read_text()
         self.assertIn("--locked --offline --package eii-product", launcher)
-        self.assertIn("--locked --offline --all-packages --group engine", launcher)
+        self.assertIn(
+            "--locked --offline --all-packages --group engine "
+            "--quiet python -I scripts/commands/main.py",
+            launcher,
+        )
         self.assertNotIn("PYTHONPATH", launcher)
         with patch("operations.process.subprocess.Popen") as spawn:
             with self.assertRaisesRegex(Refusal, "operation_command_refused"):

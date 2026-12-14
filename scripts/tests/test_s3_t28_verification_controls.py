@@ -32,7 +32,10 @@ class VerificationControls(WorkspaceCase):
         shell = shutil.which("sh")
         self.assertIsNotNone(shell)
         product = "--locked --offline --package eii-product"
-        custodian = "--locked --offline --all-packages --group engine"
+        custodian = (
+            "--locked --offline --all-packages --group engine "
+            "--quiet python -I scripts/commands/main.py"
+        )
         for word, fragment, product_side in (
             ("up", product, True),
             ("build-public", custodian, False),
@@ -98,6 +101,16 @@ class VerificationControls(WorkspaceCase):
 
             launcher.write_text(source)
             assertion()
+
+            def plant(changed: str, selected_fragment: str = fragment) -> None:
+                self.assertEqual(source.count(selected_fragment), 1)
+                launcher.write_text(source.replace(selected_fragment, changed, 1))
+                try:
+                    self.require_red(assertion)
+                finally:
+                    launcher.write_text(source)
+                self.assertEqual(launcher.read_bytes(), source.encode("utf-8"))
+
             tokens = (
                 ("--locked", "--offline", "--package eii-product")
                 if product_side
@@ -105,20 +118,15 @@ class VerificationControls(WorkspaceCase):
             )
             for token in tokens:
                 changed = fragment.replace(token, "", 1)
-                launcher.write_text(source.replace(fragment, changed, 1))
                 with self.subTest(command=word, omitted=token):
-                    self.require_red(assertion)
+                    plant(changed)
             if product_side:
                 changed = fragment.replace("eii-product", "eii-custodian")
-                launcher.write_text(source.replace(fragment, changed, 1))
                 with self.subTest(command=word, plant="custodian-package"):
-                    self.require_red(assertion)
+                    plant(changed)
             else:
-                launcher.write_text(
-                    source.replace(fragment, fragment.replace("--group engine", ""), 1)
-                )
                 with self.subTest(command=word, plant="missing-engine-group"):
-                    self.require_red(assertion)
+                    plant(fragment.replace("--group engine", ""))
 
     def test_each_task_module_is_nonempty_and_each_driver_import_guard_is_deciding(
         self,

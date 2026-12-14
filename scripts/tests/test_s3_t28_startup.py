@@ -71,18 +71,8 @@ class Startup(WorkspaceCase):
     def mounted_identity(self) -> tuple[Callable[[], None], Any]:
         checked, receipt, _, _ = snapshots(self.root)
         (self.root / RECEIPT_NAME).write_bytes(encoded(receipt))
-        rows = sorted(
-            manifest_rows(checked.document), key=lambda row: str(row["table_name"])
-        )
-        columns = tuple(rows[0])
         store = self.store()
-        store.fetch.return_value = QueryResult(
-            columns,
-            tuple(
-                tuple(cast(NormalValue, row[column]) for column in columns)
-                for row in rows
-            ),
-        )
+        self.bind_rows(store, IDENTITY, checked.document)
         return (
             lambda: serve.confirm_mounted_identity(
                 self.root, IDENTITY, checked.document, store
@@ -608,13 +598,6 @@ class Startup(WorkspaceCase):
         store.release_id = release_id
         rows = sorted(manifest_rows(document), key=lambda row: str(row["table_name"]))
         columns = tuple(rows[0])
-        store.fetch.return_value = QueryResult(
-            columns,
-            tuple(
-                tuple(cast(NormalValue, row[column]) for column in columns)
-                for row in rows
-            ),
-        )
         store.fetch.reset_mock()
         store.fetch.return_value = QueryResult(
             columns,
@@ -624,9 +607,11 @@ class Startup(WorkspaceCase):
             ),
         )
 
-    def call_served_receipt(self, folder: Path, release_id: str, store: Any) -> None:
+    def call_served_receipt(
+        self, folder: Path, release_id: str, store: Any, *, seal: bool = True
+    ) -> None:
         """The health callback. A driver-free run uses the digest seam, not a skip."""
-        if _drivers_denied():
+        if seal and _drivers_denied():
             with patch("eii_product.store.release_check.check_release", _digest_seam):
                 serve.receipt_valid(folder, release_id, store)
             return
@@ -681,13 +666,7 @@ class Startup(WorkspaceCase):
         del document
 
         def verify() -> None:
-            if seal and _drivers_denied():
-                with patch(
-                    "eii_product.store.release_check.check_release", _digest_seam
-                ):
-                    serve.receipt_valid(folder, release_id, store)
-                return
-            serve.receipt_valid(folder, release_id, store)
+            self.call_served_receipt(folder, release_id, store, seal=seal)
 
         return verify
 
@@ -822,6 +801,22 @@ class Startup(WorkspaceCase):
         self.assertEqual(caught.exception.reason, "startup_identity_mismatch")
         store.fetch.assert_not_called()
 
+    def test_served_receipt_refuses_checked_and_mounted_b_at_startup_a(self) -> None:
+        """Only the startup binding disagrees with B and B's mounted rows."""
+        folder_a, identity_a, store, _document_a = self.mount_release()
+        folder_b = self.root / "release-b"
+        shutil.copytree(folder_a, folder_b)
+        identity_b = self.retarget_release(folder_b, "invented-code-b")
+        self.assertNotEqual(identity_a, identity_b)
+        document_b = json.loads(
+            (folder_b / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.bind_rows(store, identity_b, document_b)
+        with self.assertRaises(Refusal) as caught:
+            self.call_served_receipt(folder_b, identity_a, store)
+        self.assertEqual(caught.exception.reason, "startup_identity_mismatch")
+        store.fetch.assert_not_called()
+
     def test_health_probe_changed_artefact_after_start_is_failed(self) -> None:
         """One listed artefact byte changed after a healthy probe is refused next."""
         folder, release_id, store, _document = self.mount_release()
@@ -840,8 +835,18 @@ class Startup(WorkspaceCase):
         (folder / "tiles" / "basemap.pmtiles").write_bytes(
             payload[:-1] + bytes([payload[-1] ^ 0x01])
         )
+        store.fetch.reset_mock()
+        observed_reason = ""
+        try:
+            self.call_served_receipt(folder, release_id, store)
+        except Refusal as refusal:
+            observed_reason = refusal.reason
+        self.assertEqual(observed_reason, "startup_artefact_mismatch")
+        store.fetch.assert_not_called()
         status, body = self.http_health(source)
         self.assert_outcome(status, body, 503, ("degraded", "up", "failed"))
+        self.finish_probe(source)
+        store.fetch.assert_not_called()
 
     def test_served_receipt_refuses_an_unlisted_file_before_fetch(self) -> None:
         """An extra file is the inventory refusal, before any mounted-row read."""
