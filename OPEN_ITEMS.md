@@ -9047,3 +9047,20 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: in the first local `./eii test --seed 2026111201 --suite web-unit`, run before that job's build, the Arabic case timed out after 5000 ms at its line 226 while lint overlapped the suite. Its body and controls are byte-identical on the later head. It passed in all six focused runs and in the built suite (2022 passed), and the hosted web-unit job and the lead's whole test later passed. The cause is not known. Under rule 39, a green re-run does not close it.
 - NEEDED: a cause: either a reproduction under the same load with a timing record of the case's waits, or proof that the overlap of lint with the suite alone explains it.
 - NEEDED BY: before the next change to that test file, or at the S3 gate, whichever comes first.
+
+## OI-512 — the donor branch's stronger audience-origin checks, and six choices where its tests contradict main's, wait for S3-T18
+
+- ID: OI-512
+- TYPE: DEFERRED WORK INSIDE S3, NOT A CUT
+- RAISED BY: the R1 live repair, ruling L-5734 and the joint advisor and observer decision D (L-5736); the second pass of job S3L1-R1PINS found the contradictions.
+- CONCERNS: S3-T18 (audience origin marks removed from the map foundation) and its acceptance boxes; `web/src/facts/SourceChainDrawer.tsx`, `web/src/i18n/ar.json`, `web/src/i18n/en.json`, `web/src/stage/layers/registry.ts`, `web/src/stage/layers/` legend code, and their tests `web/tests/component/chain.test.tsx`, `web/tests/component/layers.test.tsx`, `web/tests/unit/layers.test.ts`, `web/tests/audit/answer.spec.ts`.
+- WHY: an earlier S3-T18 build on a donor branch (commit 9fce2d0c, held by the lead on a local keep ref, never pushed) carries a stronger audience-origin control than main has: a closed lexicon, Arabic clitic and refusal-catalogue checks, company key sets and a legend that shows only the withheld sample. It came into the R1 repair line only through two scratch join commits, so decision D took it out of R1, keeping main's own guard (`scripts/check_audience_origin.py` with its tests), which passes. Its tests and main's demand opposite results in six places:
+  1. the source-chain drawer's title in Arabic, and its direction;
+  2. the review-mark vocabulary: main keeps 233 reviewed keys marked `model-review`, the donor marks every key `pending-native-review`;
+  3. the refusal for a layer with no map: main says "not drawn from a published source", the donor "has no map in this version" with no origin named;
+  4. the Arabic review markers of the layer strings;
+  5. whether `company_points` is implemented in the layer registry;
+  6. the layer legend's line samples: main four provenance patterns, the donor one withheld sample.
+  Two more differences sit beside them: the lexicon fixtures, and the Arabic `still_to_test` wording in `web/tests/audit/answer.spec.ts` ("لم يُختبر بعد" on main, "يحتاج إلى اختبار" on the donor).
+- NEEDED: inside S3-T18, a ruling on each of the six choices and the two differences by the Arabic expert persona and a design reader, against DES-95, decision 0035, decision 0140 and S3-T12's chain for company points, never by picking a side for convenience; then the donor's stronger checks ported onto main under that ruling, with their own pin, plants and an independent review.
+- NEEDED BY: before S3 passes its gate. S3 cannot pass with this item open.
