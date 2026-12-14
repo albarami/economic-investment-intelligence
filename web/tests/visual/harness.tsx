@@ -22,6 +22,8 @@ import {
 } from '../fixtures/public-context';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import type { FactRegistry } from '../../src/facts/registry';
+import { Stage } from '../../src/stage/Stage';
+import { originInput } from '../fixtures/audience-origin';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import {
   completeInput,
@@ -251,137 +253,173 @@ function OpenedDrawer() {
 }
 
 createRoot(root).render(
-  <StrictMode>
-    <AnswerShell
-      language={language}
-      theme={theme}
-      extractUrl={null}
-      registry={marked ? markedRegistry() : completeRegistry()}
-      receiptHref="https://example.invalid/receipt"
-      draft={{
-        catalogueVersion: catalogue.version,
-        accountingPassed: true,
-        subject: 'area',
-        componentKey: 'foundation_note',
-        props: [],
-        directive: null,
-        slots: [{ factId: factId(0), provenance: 'public', metric: 'people' }],
-      }}
-    />
-    {scene === 'states' ? <States /> : null}
-    {scene === 'context' && params.get('plant') === 'line-height' ? (
-      <style data-plant="line-height">
-        {'.public-context-card { line-height: 1.7; }'}
-      </style>
-    ) : null}
-    {scene === 'context' ? (
-      <section
-        data-context-scene
-        lang={language}
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
-        data-theme={theme}
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          marginInline: 'auto',
-          inlineSize: 'min(90vw, 48rem)',
-          display: 'grid',
-          gap: '1rem',
+  scene === 'origin-comparison' ? (
+    <div
+      className="shell"
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      data-theme={theme}
+    >
+      <Stage
+        language={language}
+        theme={theme}
+        extractUrl={null}
+        registry={registryFrom(
+          originInput(params.get('withheld') === '1', true),
+        )}
+        comparison={{
+          kind: 'scenario',
+          baselineFactId: factId(0),
+          changedFactId: factId(1),
         }}
-      >
-        {contextPayloads.map((payload) => (
-          <PublicContextCard
-            key={payload.family}
-            payload={payload}
-            language={language}
-            registry={
-              params.get('mark') === 'suppressed'
-                ? withheldContextRegistry()
-                : contextRegistry()
-            }
+      />
+      <aside className="brief" />
+    </div>
+  ) : (
+    <StrictMode>
+      <AnswerShell
+        language={language}
+        theme={theme}
+        extractUrl={null}
+        registry={
+          params.get('withheld') === '1'
+            ? registryFrom(originInput(true, false))
+            : marked
+              ? markedRegistry()
+              : completeRegistry()
+        }
+        receiptHref="https://example.invalid/receipt"
+        draft={{
+          catalogueVersion: catalogue.version,
+          accountingPassed: true,
+          subject: 'area',
+          componentKey: 'foundation_note',
+          props: [],
+          directive: null,
+          slots: [
+            {
+              factId: factId(0),
+              provenance:
+                params.get('withheld') === '1' ? 'suppressed' : 'public',
+              metric: 'people',
+            },
+          ],
+        }}
+      />
+      {scene === 'states' ? <States /> : null}
+      {scene === 'context' && params.get('plant') === 'line-height' ? (
+        <style data-plant="line-height">
+          {'.public-context-card { line-height: 1.7; }'}
+        </style>
+      ) : null}
+      {scene === 'context' ? (
+        <section
+          data-context-scene
+          lang={language}
+          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          data-theme={theme}
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            marginInline: 'auto',
+            inlineSize: 'min(90vw, 48rem)',
+            display: 'grid',
+            gap: '1rem',
+          }}
+        >
+          {contextPayloads.map((payload) => (
+            <PublicContextCard
+              key={payload.family}
+              payload={payload}
+              language={language}
+              registry={
+                params.get('mark') === 'suppressed'
+                  ? withheldContextRegistry()
+                  : contextRegistry()
+              }
+              onOpen={silence}
+            />
+          ))}
+        </section>
+      ) : null}
+      {scene === 'open' ? <OpenedDrawer /> : null}
+      <div
+        data-plant="wrong-side"
+        style={{
+          position: 'fixed',
+          insetInlineStart: 0,
+          insetInlineEnd: 'auto',
+          inlineSize: '448px',
+          blockSize: '8px',
+          opacity: 0,
+          pointerEvents: 'none',
+        }}
+      />
+      <section className="mixed-set">
+        <p data-case="range" lang="ar" dir="rtl">
+          المدى الظاهر{' '}
+          <FactChip
+            variant="value"
+            size="inline"
+            factId={factId(3)}
+            registry={mixed}
+            language="ar"
             onOpen={silence}
           />
-        ))}
+        </p>
+        <p data-case="negative" lang="ar" dir="rtl">
+          التغير المسجل{' '}
+          <FactChip
+            variant="value"
+            size="inline"
+            factId={factId(4)}
+            registry={mixed}
+            language="ar"
+            onOpen={silence}
+          />
+        </p>
+        <p data-case="percent-en" lang="en" dir="ltr">
+          <FactChip
+            variant="value"
+            size="inline"
+            factId={factId(5)}
+            registry={mixed}
+            language="en"
+            onOpen={silence}
+          />
+        </p>
+        <p data-case="percent" lang="ar" dir="rtl">
+          النسبة المعروضة{' '}
+          <FactChip
+            variant="value"
+            size="inline"
+            factId={factId(5)}
+            registry={mixed}
+            language="ar"
+            onOpen={silence}
+          />
+        </p>
+        <p data-case="currency" lang="ar" dir="rtl">
+          المبلغ الظاهر{' '}
+          <FactChip
+            variant="value"
+            size="inline"
+            factId={factId(6)}
+            registry={mixed}
+            language="ar"
+            onOpen={silence}
+          />
+        </p>
+        <p data-case="place" lang="ar" dir="rtl">
+          الاسم اللاتيني <bdi>Sample Reach</bdi>
+        </p>
       </section>
-    ) : null}
-    {scene === 'open' ? <OpenedDrawer /> : null}
-    <div
-      data-plant="wrong-side"
-      style={{
-        position: 'fixed',
-        insetInlineStart: 0,
-        insetInlineEnd: 'auto',
-        inlineSize: '448px',
-        blockSize: '8px',
-        opacity: 0,
-        pointerEvents: 'none',
-      }}
-    />
-    <section className="mixed-set">
-      <p data-case="range" lang="ar" dir="rtl">
-        المدى الظاهر{' '}
-        <FactChip
-          variant="value"
-          size="inline"
-          factId={factId(3)}
-          registry={mixed}
-          language="ar"
-          onOpen={silence}
-        />
+      <p className="chip-num" data-measure="digits" lang="en" dir="ltr">
+        {digits.map((digit) => (
+          <span key={digit} data-digit={digit}>
+            {digit}
+          </span>
+        ))}
       </p>
-      <p data-case="negative" lang="ar" dir="rtl">
-        التغير المسجل{' '}
-        <FactChip
-          variant="value"
-          size="inline"
-          factId={factId(4)}
-          registry={mixed}
-          language="ar"
-          onOpen={silence}
-        />
-      </p>
-      <p data-case="percent-en" lang="en" dir="ltr">
-        <FactChip
-          variant="value"
-          size="inline"
-          factId={factId(5)}
-          registry={mixed}
-          language="en"
-          onOpen={silence}
-        />
-      </p>
-      <p data-case="percent" lang="ar" dir="rtl">
-        النسبة المعروضة{' '}
-        <FactChip
-          variant="value"
-          size="inline"
-          factId={factId(5)}
-          registry={mixed}
-          language="ar"
-          onOpen={silence}
-        />
-      </p>
-      <p data-case="currency" lang="ar" dir="rtl">
-        المبلغ الظاهر{' '}
-        <FactChip
-          variant="value"
-          size="inline"
-          factId={factId(6)}
-          registry={mixed}
-          language="ar"
-          onOpen={silence}
-        />
-      </p>
-      <p data-case="place" lang="ar" dir="rtl">
-        الاسم اللاتيني <bdi>Sample Reach</bdi>
-      </p>
-    </section>
-    <p className="chip-num" data-measure="digits" lang="en" dir="ltr">
-      {digits.map((digit) => (
-        <span key={digit} data-digit={digit}>
-          {digit}
-        </span>
-      ))}
-    </p>
-  </StrictMode>,
+    </StrictMode>
+  ),
 );

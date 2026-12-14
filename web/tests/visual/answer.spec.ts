@@ -130,7 +130,7 @@ test('Public context cards fit in both languages and themes', async ({
         expect(prose).not.toMatch(/\p{N}/u);
         if (width === 1440)
           await cards.screenshot({
-            path: `../.overnight/evidence/context-${lang}-${theme}.png`,
+            path: `../.overnight/OUT/context-${lang}-${theme}.png`,
           });
       }
     }
@@ -356,5 +356,138 @@ for (const viewport of PHONE_VIEWPORTS) {
         ).toBe('contents');
       });
     }
+  }
+}
+
+// Decision 0049 item 2, including both orientations of each named phone.
+const ORIGIN_VIEWPORTS = [
+  [360, 640],
+  [640, 360],
+  [390, 844],
+  [844, 390],
+  [768, 1024],
+  [1366, 768],
+  [1920, 1080],
+  [2560, 1440],
+  [3440, 1440],
+  [3840, 2160],
+] as const;
+
+async function originCapture(page: Page, withheld: boolean) {
+  const plant = process.env.EII_ORIGIN_PLANT ?? '';
+  const findings = await page.locator('.shell').evaluate(
+    async (root, options) => {
+      const modulePath = '/tests/fixtures/audience-origin.ts';
+      const guards = await import(/* @vite-ignore */ modulePath);
+      const factsPath = '/tests/fixtures/facts.ts';
+      const facts = await import(/* @vite-ignore */ factsPath);
+      const fixture = facts.completeInput();
+      const allowed = guards.sourceText(fixture.sources, fixture.lineages);
+      guards.plantInto(root, options.plant, options.language, 7391);
+      return [
+        ...guards.originLabels(root, allowed),
+        ...guards.originStyles(root),
+        ...(options.withheld ? guards.exposedCounts(root, 7391) : []),
+      ];
+    },
+    {
+      plant,
+      withheld,
+      language:
+        (await page.locator('.shell').getAttribute('dir')) === 'rtl'
+          ? 'ar'
+          : 'en',
+    },
+  );
+  expect(findings).toEqual([]);
+}
+
+for (const [width, height] of ORIGIN_VIEWPORTS) {
+  for (const language of ['en', 'ar'] as const) {
+    test(`landed origin surfaces preserve controls ${width}x${height} ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.route('**/api/map-modes', (route) =>
+        route.fulfill({
+          json: {
+            open: { available: true, reason: null },
+            satellite: { available: false, reason: 'offline' },
+            photoreal: { available: false, reason: 'cap_reached', meter: null },
+          },
+        }),
+      );
+      for (const withheld of [false, true]) {
+        await page.goto(
+          `/tests/visual/index.html?lang=${language}&withheld=${withheld ? '1' : '0'}`,
+        );
+        await visibleAnswer(page);
+        await expect(page.locator('.shell')).toHaveAttribute(
+          'dir',
+          language === 'ar' ? 'rtl' : 'ltr',
+        );
+        await expect(page.locator('.stage')).toHaveAttribute('dir', 'ltr');
+        if (withheld)
+          await expect(page.locator('.brief .chip-withheld')).toHaveText(
+            language === 'ar'
+              ? 'حجبت هذه القيمة بموجب قواعد الإفصاح'
+              : 'Withheld under the disclosure rules',
+          );
+        await originCapture(page, withheld);
+        await page.locator('.brief [data-fact-chip]').focus();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await visibleAnswer(page, '.drawer [data-fact-chip="value"]');
+        for (const part of [
+          'method',
+          'source',
+          'coverage',
+          'caveat',
+          'reliability',
+        ]) {
+          await expect(
+            page.locator(`.drawer [data-part="${part}"]`),
+          ).not.toHaveText('');
+        }
+        await originCapture(page, withheld);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.brief [data-fact-chip]')).toBeFocused();
+      }
+      await page.goto(
+        `/tests/visual/index.html?scene=origin-comparison&lang=${language}`,
+      );
+      const controls = page.locator('.comparison-controls button');
+      await expect(controls).toHaveCount(3);
+      const baseline = page.getByRole('group', {
+        name: language === 'ar' ? 'خط الأساس' : 'Baseline',
+        exact: true,
+      });
+      for (const action of ['click', 'keyboard'] as const) {
+        for (const index of [1, 0, 2]) {
+          const control = controls.nth(index);
+          await expect(control).toBeInViewport({ ratio: 1 });
+          await expect(control).not.toHaveAccessibleName('');
+          if (action === 'click') await control.click();
+          else {
+            await control.focus();
+            await page.keyboard.press('Enter');
+          }
+          await expect(controls.nth(index === 1 ? 1 : 0)).toHaveAttribute(
+            'aria-pressed',
+            'true',
+          );
+          await expect(baseline).toBeVisible();
+          await originCapture(page, false);
+        }
+      }
+      expect(
+        await page
+          .locator('.shell')
+          .evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+      await page.screenshot({
+        path: test.info().outputPath('origin-comparison.png'),
+      });
+    });
   }
 }

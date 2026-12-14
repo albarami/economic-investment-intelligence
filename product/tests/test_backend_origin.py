@@ -8,6 +8,7 @@ planted false official or measured claim fails on its own.
 from __future__ import annotations
 
 import copy
+import json
 from collections.abc import Callable
 from typing import Any
 
@@ -235,3 +236,29 @@ def test_each_planted_removal_fails_only_its_own_check() -> None:
     assert _refusal_of(blank_name) == "marker_blank"
     assert _refusal_of(public_origin) == "origin_not_generated"
     assert _refusal_of(nothing) == "passed"
+
+
+@pytest.mark.parametrize("origin", sorted(GENERATED_ORIGINS))
+@pytest.mark.parametrize("level", LEVELS)
+@pytest.mark.parametrize("key", MARKER_KEYS)
+def test_marker_validation_round_trip_for_both_origins(
+    origin: str, level: str, key: str
+) -> None:
+    encoded = json.dumps(_release(origin), sort_keys=True)
+    restored = json.loads(encoded)
+    require_generated_output(restored)
+    assert json.dumps(restored, sort_keys=True) == encoded
+    for node_level in LEVELS:
+        assert {
+            name: _level_of(restored, node_level)[name] for name in MARKER_KEYS
+        } == (_markers(origin))
+    del _level_of(restored, level)[key]
+    where = "release" + "".join(
+        f".{step}[0]" for step in ("files", "tables", "records")[: LEVELS.index(level)]
+    )
+    with pytest.raises(BackendOriginRefusal) as refusal:
+        require_generated_output(restored)
+    assert (refusal.value.code, refusal.value.where) == (
+        "marker_missing",
+        f"{where}.{key}",
+    )
