@@ -9069,10 +9069,13 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 
 - ID: OI-509
 - TYPE: OPEN
+- RAISED BY: S3-T14 design check F1 under L-5679 item 2.
+- CONCERNS: `unit.count`, `unit.firms` and `unit.buildings` in `web/src/i18n/ar.json` and `unitLabel` in `web/src/i18n/index.ts`.
+- WHY: S3-T14 design check F1 (L-5679 item 2) found «23 أشخاص» where the count requires «23 شخصًا». F1 cites four images from the earlier `S3L1-DESCHK14.r1` packet, `C38-ar-390x844.png`, `C38-ar-390x844-full.png`, `C38-ar-1440x900.png` and `C38-ar-1440x900-full.png`. The visible chip and its accessible name share the same fixed word. In `web/src/i18n/ar.json` the three keys are `unit.count` for people (called `unit.people` in the brief), `unit.firms` and `unit.buildings`. The shared `unitLabel` in `web/src/i18n/index.ts` receives the unit and metric without the count.
+- NEEDED: The owner chooses one of the remedies below. Then fix the count agreement in both the visible chip and its accessible name.
+- NEEDED BY: Before the Arabic card is presented.
 
 **Do not present the Arabic card until the owner decides the remedy and the wording is fixed.** Native review remains with OI-09 under S3-T10 and document 11, DES-41.
-
-S3-T14 design check F1 (L-5679 item 2) found «23 أشخاص» where the count requires «23 شخصًا». The design check cites `C38-ar-390x844.png`, `C38-ar-390x844-full.png`, `C38-ar-1440x900.png` and `C38-ar-1440x900-full.png`. The visible chip and its accessible name share the same fixed word. In `web/src/i18n/ar.json` the three keys are `unit.count` for people (called `unit.people` in the brief), `unit.firms` and `unit.buildings`. The shared `unitLabel` in `web/src/i18n/index.ts` receives the unit and metric without the count.
 
 Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules 16, 17 and 46, the owner must decide which approach to use for both the visible and accessible wording.
 

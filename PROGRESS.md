@@ -68462,3 +68462,32 @@ From `web/`, `npx playwright test -c playwright.answer.config.ts tests/visual/an
 An additional `npx vitest run tests/question_lab/contract.test.tsx` exited 1 on the candidate (20:47:21–20:47:30) and on the clean base (20:48:10–20:48:20). Each had 168 passes and 12 failures. The original failure blocks match byte for byte, including names, locations and reasons. The parity reader accepts both card stylesheets and reports `css-unsupported` on the existing landscape `:is(h1, p)` selector in `web/src/styles/answer.css` from the S3-T18/S3-T19 answer fix `4fcdd7de63a5f16085bc1b71bc4ac529ff8e4ddc`. That owner’s issue is reported in `.overnight/ALERT.md`. All three candidate files were restored with `cmp` exit 0. The parity suite remains red.
 
 F1 is recorded as OI-509. The people key is `unit.count` on this head. The Arabic card stays out of presentations until the owner decides the count agreement remedy and it is fixed. No wording, catalogue, acceptance mark or parity rule changed.
+
+### S3-T14 — Source values align with the Arabic start edge (S3L1-T14CREDF2.b2, 2026-12-15 Qatar)
+
+L-5732 item 1, design read S3L1-T14CREDF2.rv1 B1, document 11 DES-35, DES-38, DES-144 and DES-160. The clean detached base was `f6354d8cecd806435715e96fb5a95a87a236759e`. A senior front-end engineer for bilingual Arabic and English data interfaces checked the card at the widths the Brief gives it. The independent design reader must reject a failure to mirror, a direction selector, a physical layout property, a guard that cannot fail or a change outside the four assigned files. Review is pending.
+
+The builder used project-orientation, task-standards, arabic-rtl, webapp-testing, sanad-provenance, github-flow, strict-reviewer and muhasabah-gate. The brief supplied the applicable frontend-design-pro, design-audit, receiving-code-review, test-driven-development, dimensional-analysis, spec-to-code-compliance, verification-before-completion and requesting-code-review rules.
+
+Times below are UTC on 2026-12-14. Linux x86_64, Node v22.22.3, npm 10.9.8, Python 3.14.4, uv 0.11.31, one Chromium worker, offline with invented fixtures and no seed argument. At 22:58:21–22:58:22 `sha256sum -c MANIFEST.sha256` in the input directory verified all three files, exit 0. At 22:58:28–22:58:32 `uv run --locked python -m unittest scripts.tests.test_versions_real -v` passed both tests. That command, `uv cache dir`, the create and remove probe for `eii-probe-t14credf2b`, `git rev-parse HEAD` and `git status --short --branch` each exited 0.
+
+The value wrapper now inherits the card direction through the sole production addition, `direction: inherit;` in `web/src/cards/public-context.css`. The inner chip keeps its own text direction. The new behaviour assertion measures each chip from its own value box's start edge in the card direction. The maximum absolute gap must be at most one CSS pixel. The width, row count, 12rem minimum and containment checks remain in place.
+
+From `web/`, each browser run used `npm_config_offline=true ./node_modules/.bin/playwright test -c playwright.answer.config.ts tests/visual/answer.spec.ts -g "context credits fit the Brief" --output=../.overnight/OUT/playwright-KEY` with the log key below. The pre-edit receipt is `.overnight/OUT/red-first.md`. The final test file replay is also in `red-first.txt`. Full outputs and times are in the corresponding logs and `times.tsv`.
+
+| UTC | Key | Exit | Evidence |
+|---|---|---|---|
+| 22:59:47–22:59:52 | red | 1 | On the base CSS, four English controls passed and four Arabic cases failed at `web/tests/visual/answer.spec.ts:216:61`. Both cards had maximum gaps of 321 px at 1440×900 and 218.59375 px at 768×1024. |
+| 23:00:12–23:00:17 | red-formatted | 1 | After Prettier wrapped the chip query, the same four failures at `answer.spec.ts:218:61` and four passes, still before the CSS edit. |
+| 23:00:37–23:00:41 | green | 0 | All eight passed with inherited direction. |
+| 23:00:52–23:00:57 | plant | 1 | Removing only that declaration restored the base CSS hash. The same four Arabic cases failed at `answer.spec.ts:218:61` with the same gaps. All four English cases passed. |
+| 23:01:02–23:01:06 | restored | 0 | Restored the saved CSS by copy, `cmp` exit 0. All eight passed and eight screenshot hashes matched. |
+| 23:01:13–23:01:18 | wide | 0 | Added 1920×1080 for both cards and languages (N3). All twelve passed. |
+| 23:01:48–23:01:55 | wide-plant | 1 | Repeated the one-line deletion with the final spec. Six English controls passed. Six Arabic cases failed at `answer.spec.ts:219:61`, including 387 px gaps on both wide cards. |
+| 23:02:04–23:02:10 | wide-restored | 0 | Restored by copy, `cmp` exit 0. All twelve passed and all twelve PNG hashes matched. |
+
+Inspected all twelve full-card captures under `.overnight/OUT/shots/`, named `{C36,C38}-{en,ar}-{1440x900,768x1024,1920x1080}.png`. The diff adds no colour declaration, so this proof uses the dark theme. The 18 C36 and 26 C38 pairs stack at 1440×900 and 768×1024 and form two columns at 1920×1080. The values start on the right in Arabic and the left in English. Long notices and hashes wrap inside the cards. The four original-size English captures match the first pass byte for byte.
+
+N1 added the five fields and the earlier S3L1-DESCHK14.r1 packet reference to OI-509 only. The first edit helper exited 1 at 23:02:22 before writing because it miscounted the paragraphs. The unchanged file was verified, the helper corrected and the record checked at 23:02:54, exit 0. F1 remains open. The Arabic card stays out of presentations until the owner chooses a remedy and the count wording is fixed. N2 (the tablet calculation specific to 768 px), N4 (no scrolling column in the capture scene) and N5 (11rem stacked labels) were noted and left unchanged. The mounted proof remains separate.
+
+At 23:02:54–23:03:08 the local Prettier check on both web files, ESLint with zero warnings allowed on the spec and `tsc --noEmit -p .` each exited 0. Before this append, at 23:03:08–23:03:11, `python3 scripts/check_docs.py` checked 2352 text files and 235 Markdown files, `python3 scripts/check_tree.py` checked eight rules and `git diff --numstat` listed the three edited files. All exited 0. The return records the final checks including this subsection.

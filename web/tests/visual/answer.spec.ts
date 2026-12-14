@@ -140,6 +140,7 @@ test('Public context cards fit in both languages and themes', async ({
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 768, height: 1024 },
+  { width: 1920, height: 1080 },
 ]) {
   for (const lang of ['en', 'ar']) {
     for (const [id, family, sources] of [
@@ -190,6 +191,15 @@ for (const viewport of [
             expected: column - 2 * token('--eii-space-4'),
             minimum: 12 * parseFloat(root.fontSize),
             widths: values.map((value) => value.getBoundingClientRect().width),
+            startGaps: values.map((value) => {
+              const cell = value.getBoundingClientRect();
+              const chip = value
+                .querySelector('.chip')!
+                .getBoundingClientRect();
+              return style.direction === 'rtl'
+                ? cell.right - chip.right
+                : chip.left - cell.left;
+            }),
             contained: values.every(
               (value) =>
                 fits(value.parentElement!) &&
@@ -205,6 +215,10 @@ for (const viewport of [
           layout.minimum,
         );
         expect(layout.contained).toBe(true);
+        // Each value starts at its own start edge, in the card's direction.
+        expect(Math.max(...layout.startGaps.map(Math.abs))).toBeLessThanOrEqual(
+          1,
+        );
         await card.screenshot({ path: `../.overnight/OUT/shots/${name}.png` });
       });
     }
