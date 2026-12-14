@@ -282,115 +282,210 @@ def test_url_user_does_not_reach_the_loader() -> None:
 
 
 def test_each_store_holds_the_fixture_receipt_terms(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     """DuckDB and PostgreSQL each keep the fixture receipt's own terms pair."""
-    code, out = _drive(monkeypatch, capsys, [])
-    preset = _preset()
-    mismatched: list[str] = []
-    for store in ("duckdb", "postgres"):
-        for row in preset.rows["source_registry"]:
-            words = row.get("terms_words")
-            read_on = row.get("terms_read_on")
-            if words != "INVENTED terms of this receipt" or read_on != "2026-04-05":
-                mismatched.append(store)
-    assert mismatched == [], mismatched
+    import public_release_fixture as fixture
+
+    from eii_product.store.loader import _read_embedded
+    from eii_product.store.release_check import CheckedRelease, check_release
+
+    copied = _copied_rows()
+    readers: list[_RecordingPostgres] = []
+    owners: list[_RecordingPostgres] = []
+    snapshot = tmp_path / "release.duckdb"
+    checked_hold: list[CheckedRelease] = []
+
+    def before(name: str, folder: Path) -> None:
+        if name != "source_registry_terms":
+            return
+        shutil.copyfile(folder / "release.duckdb", snapshot)
+        checked_hold.append(check_release(folder))
+
+    code, out = _drive(
+        monkeypatch,
+        capsys,
+        [],
+        rows=copied,
+        before_check=before,
+        readers=readers,
+        owners=owners,
+    )
+    receipts = fixture.source_receipts()
+    duckdb_rows = _read_embedded(snapshot, checked_hold[0])["source_registry"]
+    _assert_receipt_terms(duckdb_rows, receipts)
+    _assert_receipt_terms(readers[0].rows["source_registry"], receipts)
+    _assert_receipt_terms(_received_rows(owners[0], "source_registry"), receipts)
     assert code == 0
     assert "source_terms_mismatch" not in out
 
 
-def test_terms_column_gap_loads_in_neither_duckdb_nor_postgres(tmp_path: Path) -> None:
-    """A registry missing terms_words is refused before either store loads."""
-    from decimal import Decimal
-
-    from eii_core.source_chain import SOURCE_KEYS
-    from eii_custodian.release.public_only import TableWrite, write_public_only
-    from eii_product.store.release_check import ReleaseRefusal, check_release
-
-    folder = tmp_path / "release"
-    source = {
-        "licence": "INVENTED-licence",
-        "licence_basis": "INVENTED-basis",
-        "publisher": "INVENTED-publisher",
-        "retrieved_on": "2026-01-02",
-        "sha256": "ab" * 32,
-        "source_id": "src-invented",
-        "title": "INVENTED-dataset",
-        "url": "https://invented.invalid/page",
-    }
-    row = dict(source)
-    row["terms_read_on"] = "2026-04-05"
-    row["kind"] = "public_dataset"
-    columns = [ColumnSpec(key, "string", False) for key in SOURCE_KEYS]
-    columns.append(ColumnSpec("terms_read_on", "string", True))
-    columns.append(ColumnSpec("kind", "string", False))
-    write_public_only(
-        folder,
-        {
-            "build_id": "build-invented",
-            "built_at": "2026-01-02T00:00:00Z",
-            "code_version": "invented-code",
-            "engine_versions": {
-                "duckdb": "2.0.0",
-                "postgis_target": "3.6",
-                "python": "3.14",
-            },
-            "release_contract_version": "release.v1",
-            "release_kind": "public_only",
-            "rules_version_id": "invented-rules",
-        },
-        (source,),
-        (
-            TableWrite(
-                "pub_census_national",
-                (
-                    ColumnSpec("period", "string", False),
-                    ColumnSpec("indicator", "string", False),
-                    ColumnSpec("value", "decimal(18,4)", False),
-                    ColumnSpec("unit", "string", False),
-                    ColumnSpec("source_id", "string", False),
-                ),
-                (
-                    {
-                        "indicator": "INVENTED-indicator",
-                        "period": "2020",
-                        "source_id": "src-invented",
-                        "unit": "persons",
-                        "value": Decimal("1.2500"),
-                    },
-                ),
-            ),
-            TableWrite("source_registry", tuple(columns), (row,)),
-            TableWrite(
-                "fact_lineage",
-                (
-                    ColumnSpec("lineage_id", "string", False),
-                    ColumnSpec("source_id", "string", False),
-                    ColumnSpec("table_name", "string", False),
-                    ColumnSpec("transform", "string", False),
-                ),
-                (
-                    {
-                        "lineage_id": "lin_pub_census_national",
-                        "source_id": "src-invented",
-                        "table_name": "pub_census_national",
-                        "transform": "invented.module.hold@v1",
-                    },
-                ),
-            ),
-        ),
+def test_duckdb_terms_discrepancy_names_duckdb(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A DuckDB terms readback that is not the receipt names only that store."""
+    code, out = _drive(
+        monkeypatch,
+        capsys,
+        [],
+        before_check=_terms_before(duckdb=True, postgres_rows=None),
     )
-    refused = False
+    assert code == 1
+    assert out == "FAIL public-release-load: source_terms_mismatch duckdb\n"
+
+
+def test_postgres_terms_discrepancy_names_postgres(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A PostgreSQL terms readback that is not the receipt names only that store."""
+    copied = _copied_rows()
+    code, out = _drive(
+        monkeypatch,
+        capsys,
+        [],
+        rows=copied,
+        before_check=_terms_before(duckdb=False, postgres_rows=copied),
+    )
+    assert code == 1
+    assert out == "FAIL public-release-load: source_terms_mismatch postgres\n"
+
+
+def test_both_stores_terms_discrepancy_names_both(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Terms readbacks that differ in both stores name duckdb and postgres."""
+    copied = _copied_rows()
+    code, out = _drive(
+        monkeypatch,
+        capsys,
+        [],
+        rows=copied,
+        before_check=_terms_before(duckdb=True, postgres_rows=copied),
+    )
+    assert code == 1
+    assert out == "FAIL public-release-load: source_terms_mismatch duckdb postgres\n"
+
+
+def test_terms_column_gap_loads_in_neither_duckdb_nor_postgres(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A registry missing terms_words is refused before either store loads."""
+    _assert_omitted_terms_column_refuses_load(
+        tmp_path / "release", monkeypatch, capsys, "terms_words"
+    )
+
+
+def test_terms_read_on_column_gap_loads_in_neither_store(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A registry missing terms_read_on is refused before either store loads."""
+    _assert_omitted_terms_column_refuses_load(
+        tmp_path / "release", monkeypatch, capsys, "terms_read_on"
+    )
+
+
+_NOT_ON_RECEIPT = "INVENTED terms not on this receipt"
+
+
+def _terms_before(
+    *,
+    duckdb: bool,
+    postgres_rows: dict[str, tuple[dict[str, object], ...]] | None,
+) -> Callable[[str, Path], None]:
+    def before(name: str, folder: Path) -> None:
+        if name != "source_registry_terms":
+            return
+        if duckdb:
+            _shift_duckdb_terms(folder)
+        if postgres_rows is not None:
+            _shift_registry_terms(postgres_rows)
+
+    return before
+
+
+def _shift_registry_terms(rows: dict[str, tuple[dict[str, object], ...]]) -> None:
+    table = [dict(row) for row in rows["source_registry"]]
+    table[0]["terms_words"] = _NOT_ON_RECEIPT
+    rows["source_registry"] = tuple(table)
+
+
+def _shift_duckdb_terms(folder: Path) -> None:
+    import duckdb
+
+    connection = duckdb.connect(str(folder / "release.duckdb"))
     try:
-        check_release(folder)
-    except ReleaseRefusal as fault:
-        refused = (
-            fault.reason == "source_terms_column" and fault.detail == "terms_words"
+        connection.execute(
+            "UPDATE source_registry SET terms_words = ?",
+            [_NOT_ON_RECEIPT],
         )
-    reached: list[str] = []
-    if not refused:
-        reached.extend(("duckdb", "postgres"))
-    assert reached == [], reached
+    finally:
+        connection.close()
+
+
+def _assert_receipt_terms(
+    rows: Sequence[Mapping[str, object]],
+    receipts: Sequence[Mapping[str, str]],
+) -> None:
+    by_source: dict[str, Mapping[str, object]] = {}
+    for row in rows:
+        source_id = row.get("source_id")
+        if type(source_id) is not str:
+            message = "source_id is not text"
+            raise AssertionError(message)
+        by_source[source_id] = row
+    assert tuple(by_source) == tuple(item["source_id"] for item in receipts)
+    for receipt in receipts:
+        row = by_source[receipt["source_id"]]
+        assert row.get("terms_words") == receipt["terms_words"]
+        assert row.get("terms_read_on") == receipt["terms_read_on"]
+
+
+def _received_rows(
+    connection: _RecordingPostgres, table: str
+) -> tuple[dict[str, object], ...]:
+    columns = connection.columns[table]
+    stored = connection.received.get(table, ())
+    return tuple(
+        {column.name: values[index] for index, column in enumerate(columns)}
+        for values in stored
+    )
+
+
+def _assert_omitted_terms_column_refuses_load(
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    column: str,
+) -> None:
+    from unittest.mock import Mock
+
+    from public_release_fixture import invented_terms_release
+
+    from eii_product.store import loader
+
+    invented_terms_release(folder, omit=column)
+    connect, postgres, embedded = Mock(), Mock(), Mock()
+    monkeypatch.setattr(loader, "_stage_postgres", postgres)
+    monkeypatch.setattr(loader, "_stage_embedded", embedded)
+    code = loader.run_load(
+        folder, host="127.0.0.1", port=1, database="INVENTED", connect=connect
+    )
+    captured = capsys.readouterr()
+    connect.assert_not_called()
+    postgres.assert_not_called()
+    embedded.assert_not_called()
+    assert not (folder / loader.READER_NAME).exists()
+    assert not (folder / loader.PARTIAL_READER).exists()
+    assert not (folder / "load_receipt.json").exists()
+    assert code == 4
+    refused = f"FAIL load-release: source_terms_column {column}"
+    assert refused in captured.err.splitlines()
 
 
 def _boom(*_args: object, **_kwargs: object) -> object:
@@ -546,6 +641,8 @@ def _drive(
     srids: tuple[int, ...] | None = None,
     schema_left: bool = False,
     before_check: Callable[[str, Path], None] | None = None,
+    readers: list[_RecordingPostgres] | None = None,
+    owners: list[_RecordingPostgres] | None = None,
 ) -> tuple[int, str]:
     preset = _preset()
     supplied = preset.rows if rows is None else rows
@@ -554,7 +651,7 @@ def _drive(
     def connect(_target: object, _database: str) -> object:
         state["n"] += 1
         if state["n"] == 3:
-            return _RecordingPostgres(
+            reader = _RecordingPostgres(
                 supplied,
                 names=preset.names,
                 columns=preset.columns,
@@ -562,13 +659,19 @@ def _drive(
                 srids=srids,
                 schema_left=schema_left,
             )
+            if readers is not None:
+                readers.append(reader)
+            return reader
         return _ControlConnection()
 
     def owner_connect() -> Callable[..., object]:
         def inner(**_kwargs: object) -> object:
-            return _RecordingPostgres(
+            owner = _RecordingPostgres(
                 preset.rows, names=preset.names, columns=preset.columns
             )
+            if owners is not None:
+                owners.append(owner)
+            return owner
 
         return inner
 
@@ -641,6 +744,7 @@ class _RecordingPostgres:
         self.columns = columns
         self.srids = srids
         self.schema_left = schema_left
+        self.received: dict[str, tuple[tuple[object, ...], ...]] = {}
 
     def execute(self, sql: str, params: object = None) -> list[tuple[object, ...]]:
         if "rolsuper" in sql:
@@ -683,8 +787,12 @@ class _RecordingPostgres:
             ]
         return []
 
-    def copy_rows(self, sql: str, _rows: object) -> None:
-        del sql
+    def copy_rows(self, sql: str, rows: object) -> None:
+        if type(rows) is not list:
+            message = "copied rows are not a list"
+            raise AssertionError(message)
+        name, _separator, _rest = sql.split('."', 1)[1].partition('"')
+        self.received[name] = tuple(tuple(row) for row in rows)
 
     def cursor(self) -> _Cursor:
         return _Cursor(self)

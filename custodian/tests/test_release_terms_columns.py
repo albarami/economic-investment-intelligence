@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from custodian.tests.test_release_producer import change_phase, two_source_inputs
 from public_assembly_fixture import dump, inputs
+from public_release_fixture import invented_terms_release
 
-from eii_core.manifest import ColumnSpec
-from eii_core.source_chain import SOURCE_KEYS
 from eii_custodian.release import producer
-from eii_custodian.release.public_only import TableWrite, write_public_only
 from eii_product.store.release_check import ReleaseRefusal, check_release
 
 _WORDS = "terms to be read"
@@ -277,84 +274,5 @@ def _release(
     null: str | None = None,
     empty: str | None = None,
 ) -> None:
-    source = {
-        "licence": "INVENTED-licence",
-        "licence_basis": "INVENTED-basis",
-        "publisher": "INVENTED-publisher",
-        "retrieved_on": "2026-01-02",
-        "sha256": "ab" * 32,
-        "source_id": "src-invented",
-        "title": "INVENTED-dataset",
-        "url": "https://invented.invalid/page",
-    }
-    terms: dict[str, object] = {
-        "terms_words": "INVENTED terms of this receipt",
-        "terms_read_on": "2026-04-05",
-    }
-    if empty is not None:
-        terms[empty] = ""
-    if null is not None:
-        terms[null] = None
-    if drop is not None:
-        del terms[drop]
-    row: dict[str, object] = dict(source)
-    row.update(terms)
-    row["kind"] = "public_dataset"
-    columns = [ColumnSpec(key, "string", False) for key in SOURCE_KEYS]
-    columns.extend(ColumnSpec(name, "string", True) for name in terms if name != "kind")
-    columns.append(ColumnSpec("kind", "string", False))
-    census = TableWrite(
-        "pub_census_national",
-        (
-            ColumnSpec("period", "string", False),
-            ColumnSpec("indicator", "string", False),
-            ColumnSpec("value", "decimal(18,4)", False),
-            ColumnSpec("unit", "string", False),
-            ColumnSpec("source_id", "string", False),
-        ),
-        (
-            {
-                "indicator": "INVENTED-indicator",
-                "period": "2020",
-                "source_id": "src-invented",
-                "unit": "persons",
-                "value": Decimal("1.2500"),
-            },
-        ),
-    )
-    registry = TableWrite("source_registry", tuple(columns), (row,))
-    lineage = TableWrite(
-        "fact_lineage",
-        (
-            ColumnSpec("lineage_id", "string", False),
-            ColumnSpec("source_id", "string", False),
-            ColumnSpec("table_name", "string", False),
-            ColumnSpec("transform", "string", False),
-        ),
-        (
-            {
-                "lineage_id": "lin_pub_census_national",
-                "source_id": "src-invented",
-                "table_name": "pub_census_national",
-                "transform": "invented.module.hold@v1",
-            },
-        ),
-    )
-    write_public_only(
-        folder,
-        {
-            "build_id": "build-invented",
-            "built_at": "2026-01-02T00:00:00Z",
-            "code_version": "invented-code",
-            "engine_versions": {
-                "duckdb": "2.0.0",
-                "postgis_target": "3.6",
-                "python": "3.14",
-            },
-            "release_contract_version": "release.v1",
-            "release_kind": "public_only",
-            "rules_version_id": "invented-rules",
-        },
-        (source,),
-        (census, registry, lineage),
-    )
+    """Write a public release whose source_registry terms omit or break one field."""
+    invented_terms_release(folder, omit=drop, null=null, empty=empty)
