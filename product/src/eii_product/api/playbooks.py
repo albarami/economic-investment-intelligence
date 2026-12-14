@@ -154,9 +154,11 @@ def build_router(
             return refusal(422, "INVALID_ARGUMENT")
         answer_id = str(uuid4())
         session: SessionKey | None = None
+        executing = False
         try:
             try:
                 with ledger.transaction():
+                    executing = True
                     bundle = execute(
                         store,
                         definition,
@@ -166,6 +168,7 @@ def build_router(
                         answer_id,
                         area_context=context,
                     )
+                    executing = False
                     # Chains validate before the commit; admission waits for it.
                     admit = None if mount is None else mount.prepare_answer(bundle)
                     session = None if admit is None else admitted(request)
@@ -181,6 +184,17 @@ def build_router(
         except Exception as error:
             from eii_product.api.results import error_response
 
+            # Only execution and its ledger invariant belong to the playbook.
+            # Card lineage, store, timeout and commit failures keep their class.
+            diagnostic = reason(error)
+            if executing and diagnostic in {"operation_failed", "ledger_cardinality"}:
+                return refusal(
+                    500,
+                    "PLAYBOOK_FAILED",
+                    message_key=diagnostic,
+                    answer_id=answer_id,
+                    release_id=store.release_id,
+                )
             return error_response(
                 error, answer_id=answer_id, release_id=store.release_id
             )

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -525,7 +525,8 @@ class Production:
             receipt = snapshot.sidecar
             if entry.source_id not in {"places_ovt", "bldg_ovt"}:
                 try:
-                    receipt = relabel_receipt(entry, receipt)
+                    # Match the same storage key checked above, including listings.
+                    receipt = relabel_receipt(replace(entry, key=stored_key), receipt)
                 except ReceiptRelabelError as exc:
                     raise AssemblyError("assembly_lineage_missing") from exc
             self.receipts[entry.key] = receipt

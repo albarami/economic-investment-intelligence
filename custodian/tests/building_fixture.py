@@ -1,6 +1,7 @@
 """Invented national inventory inputs; no fetched file or network."""
 
 import json
+from collections import Counter
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -195,6 +196,7 @@ def bind_height_table(cache, entries, path, *, write_manifest=True):
         dump,
         fingerprint,
     )
+    from eii_custodian.publicdata.buildings import count_footprint, footprint_credits
     from eii_custodian.publicdata.fetch.bounded import file_hash
     from eii_custodian.publicdata.fetch.snapshots import (
         read_snapshot,
@@ -230,6 +232,11 @@ def bind_height_table(cache, entries, path, *, write_manifest=True):
             read_snapshot(cache / row.key, snapshot.stem), snapshot.stem
         )
     if write_manifest:
+        # Each kept fixture footprint has the invented source used by world().
+        sources = footprint()["sources"]
+        contributors = Counter()
+        for _ in json.loads(path.read_bytes())["features"]:
+            count_footprint(sources, contributors)
         path.with_name("manifest.buildings.json").write_bytes(
             dump(
                 {
@@ -238,6 +245,7 @@ def bind_height_table(cache, entries, path, *, write_manifest=True):
                     "output_sha256": file_hash(path),
                     "national_completeness": True,
                     "source_chain": chain,
+                    **footprint_credits(contributors),
                 }
             )
         )

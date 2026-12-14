@@ -131,11 +131,26 @@ def test_published_label_rejects_a_last_bound_taken_from_the_registry():
 
 
 @pytest.mark.parametrize("field", ["terms_words", "terms_read_on", "licence_basis"])
-def test_terms_records_may_drift(field):
+def test_terms_records_may_drift(field, monkeypatch):
     row = entry()
     evidence = receipt(row)
     evidence[field] = "Invented later reading"
+    if field == "licence_basis":
+        from eii_custodian.publicdata.fetch import relabels
+
+        assert c.receipt_disagreement(row, evidence) == "licence_basis"
+        reviewed = relabels.ReceiptRelabel(
+            row.key,
+            row.source_id,
+            field,
+            evidence[field],
+            row.licence_basis,
+            "a" * 40,
+            "0130",
+        )
+        monkeypatch.setattr(relabels, "load_receipt_relabels", lambda: (reviewed,))
     assert c.receipt_disagreement(row, evidence) == ""
+    assert evidence[field] == "Invented later reading"
 
 
 @pytest.mark.parametrize(

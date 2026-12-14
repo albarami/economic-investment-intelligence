@@ -153,7 +153,6 @@ RATIO_FIELDS = RATIO_FIELDS | frozenset({"busyness_index"})
 _R1_NOT_DRAWN = frozenset(
     {
         "company",
-        "heading",
         "tariff_code",
         "period_label",
         "field_value",
@@ -1211,6 +1210,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                 elif (
                     field in ADMIN_FIELDS
                     or field in TEXT_FIELDS
+                    or (table == "pub_investqa_record" and field == "heading")
                     or value is None
                     or isinstance(value, (bool, dict, list))
                 ):

@@ -96,6 +96,7 @@ def test_the_producers_output_reads_whole_with_every_chain(produced: Path) -> No
         (produced / "assets/buildings/manifest.buildings.json").read_bytes()
     )["source_chain"]
     assert set(inventory) <= set(sources)
+    assert body["footprint_datasets"] == ["SYN contributor"]
     landmark = sources["landmark_heights/SYN-LM-0001"]
     assert landmark["publisher"] == "Fixture Heights Publisher"
     assert landmark["datasetOrPage"] == "https://syn-heights.invalid/SYN/landmark-page"

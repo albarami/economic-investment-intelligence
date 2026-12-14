@@ -19,6 +19,7 @@ import pytest
 from product.tests.public_http_support import Client
 from product.tests.test_building_heights_read import write_asset
 from public_release_fixture import build_fixture
+from routing_release_fixture import TILES, invented_extract
 from test_live_public_release_load import _RecordingPostgres
 
 from eii_product.api.building_heights import (
@@ -51,7 +52,10 @@ def _release(root: Path) -> tuple[Path, str, str]:
     asset = root / "asset"
     pin = write_asset(asset)
     folder = root / "release"
-    identity = build_fixture(folder, cards=True, artefacts=tuple(_refs(asset)))
+    # The base's startup also mounts the release's one routing extract
+    # (decision 0096 item 2), so the invented release carries it too.
+    routing = invented_extract(folder / TILES)
+    identity = build_fixture(folder, cards=True, artefacts=(routing, *_refs(asset)))
     shutil.copytree(asset, folder / RELEASE_FOLDER)
     checked = check_release(folder)
     rows = {
