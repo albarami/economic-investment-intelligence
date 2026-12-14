@@ -281,6 +281,118 @@ def test_url_user_does_not_reach_the_loader() -> None:
     assert kwargs["user"] == "eii_owner"
 
 
+def test_each_store_holds_the_fixture_receipt_terms(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """DuckDB and PostgreSQL each keep the fixture receipt's own terms pair."""
+    code, out = _drive(monkeypatch, capsys, [])
+    preset = _preset()
+    mismatched: list[str] = []
+    for store in ("duckdb", "postgres"):
+        for row in preset.rows["source_registry"]:
+            words = row.get("terms_words")
+            read_on = row.get("terms_read_on")
+            if words != "INVENTED terms of this receipt" or read_on != "2026-04-05":
+                mismatched.append(store)
+    assert mismatched == [], mismatched
+    assert code == 0
+    assert "source_terms_mismatch" not in out
+
+
+def test_terms_column_gap_loads_in_neither_duckdb_nor_postgres(tmp_path: Path) -> None:
+    """A registry missing terms_words is refused before either store loads."""
+    from decimal import Decimal
+
+    from eii_core.source_chain import SOURCE_KEYS
+    from eii_custodian.release.public_only import TableWrite, write_public_only
+    from eii_product.store.release_check import ReleaseRefusal, check_release
+
+    folder = tmp_path / "release"
+    source = {
+        "licence": "INVENTED-licence",
+        "licence_basis": "INVENTED-basis",
+        "publisher": "INVENTED-publisher",
+        "retrieved_on": "2026-01-02",
+        "sha256": "ab" * 32,
+        "source_id": "src-invented",
+        "title": "INVENTED-dataset",
+        "url": "https://invented.invalid/page",
+    }
+    row = dict(source)
+    row["terms_read_on"] = "2026-04-05"
+    row["kind"] = "public_dataset"
+    columns = [ColumnSpec(key, "string", False) for key in SOURCE_KEYS]
+    columns.append(ColumnSpec("terms_read_on", "string", True))
+    columns.append(ColumnSpec("kind", "string", False))
+    write_public_only(
+        folder,
+        {
+            "build_id": "build-invented",
+            "built_at": "2026-01-02T00:00:00Z",
+            "code_version": "invented-code",
+            "engine_versions": {
+                "duckdb": "2.0.0",
+                "postgis_target": "3.6",
+                "python": "3.14",
+            },
+            "release_contract_version": "release.v1",
+            "release_kind": "public_only",
+            "rules_version_id": "invented-rules",
+        },
+        (source,),
+        (
+            TableWrite(
+                "pub_census_national",
+                (
+                    ColumnSpec("period", "string", False),
+                    ColumnSpec("indicator", "string", False),
+                    ColumnSpec("value", "decimal(18,4)", False),
+                    ColumnSpec("unit", "string", False),
+                    ColumnSpec("source_id", "string", False),
+                ),
+                (
+                    {
+                        "indicator": "INVENTED-indicator",
+                        "period": "2020",
+                        "source_id": "src-invented",
+                        "unit": "persons",
+                        "value": Decimal("1.2500"),
+                    },
+                ),
+            ),
+            TableWrite("source_registry", tuple(columns), (row,)),
+            TableWrite(
+                "fact_lineage",
+                (
+                    ColumnSpec("lineage_id", "string", False),
+                    ColumnSpec("source_id", "string", False),
+                    ColumnSpec("table_name", "string", False),
+                    ColumnSpec("transform", "string", False),
+                ),
+                (
+                    {
+                        "lineage_id": "lin_pub_census_national",
+                        "source_id": "src-invented",
+                        "table_name": "pub_census_national",
+                        "transform": "invented.module.hold@v1",
+                    },
+                ),
+            ),
+        ),
+    )
+    refused = False
+    try:
+        check_release(folder)
+    except ReleaseRefusal as fault:
+        refused = (
+            fault.reason == "source_terms_column" and fault.detail == "terms_words"
+        )
+    reached: list[str] = []
+    if not refused:
+        reached.extend(("duckdb", "postgres"))
+    assert reached == [], reached
+
+
 def _boom(*_args: object, **_kwargs: object) -> object:
     message = "connection was opened"
     raise AssertionError(message)

@@ -247,6 +247,9 @@ def _loaded_checks(
     _before(before_check, "public_tables_parity", folder)
     compared = public_tables_parity(connection, checked, schema, postgis, folder)
     ran += 1
+    _before(before_check, "source_registry_terms", folder)
+    source_registry_terms(connection, checked, schema, postgis, folder)
+    ran += 1
     _before(before_check, "receipt_complete_not_artefact", folder)
     receipt_complete_not_artefact(folder, release_id)
     ran += 1
@@ -319,6 +322,41 @@ def public_tables_parity(
     _require_null_key(embedded.get("grid_cell", ()))
     _require_null_key(postgres.get("grid_cell", ()))
     return compared
+
+
+def source_registry_terms(
+    connection: object,
+    checked: CheckedRelease,
+    schema: str,
+    postgis: str,
+    folder: Path,
+) -> None:
+    """Each store's registry terms are that source's own fixture receipt."""
+    import public_release_fixture as fixture
+
+    from eii_product.store.loader import _read_embedded, _read_postgres
+
+    receipts = {item["source_id"]: item for item in fixture.source_receipts()}
+    embedded = _read_embedded(folder / "release.duckdb", checked)
+    postgres = _read_postgres(connection, checked, schema, postgis)
+    mismatched: list[str] = []
+    for store, tables in (("duckdb", embedded), ("postgres", postgres)):
+        rows = tables.get("source_registry", ())
+        if len(rows) == 0:
+            mismatched.append(store)
+            continue
+        for row in rows:
+            source_id = row.get("source_id")
+            receipt = receipts.get(source_id) if type(source_id) is str else None
+            if (
+                receipt is None
+                or row.get("terms_words") != receipt["terms_words"]
+                or row.get("terms_read_on") != receipt["terms_read_on"]
+            ):
+                mismatched.append(store)
+                break
+    if mismatched:
+        raise _Stop("source_terms_mismatch " + " ".join(mismatched))
 
 
 def _same_table(

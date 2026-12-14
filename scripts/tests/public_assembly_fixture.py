@@ -33,6 +33,8 @@ def inputs(cache: Path) -> dict[str, Any]:
         licence_id="INVENTED-licence",
         licence_basis="dataset",
         retrieved_utc="2026-01-02T00:00:00Z",
+        terms_words="terms to be read",
+        terms_read_on="pending",
         public_splits=[],
         commit_allowed=False,
         switched_off=False,
