@@ -68418,3 +68418,16 @@ The reader (Codex gpt-6-astra, OpenAI) returned REJECTED on one BLOCKING finding
 - **Checker exit (NON-BLOCKING).** The builder's tasks-diff check printed `not a tick-only change` and recorded exit 0. The diff was in fact tick-only, so scope stands, but that checker's exit is not evidence; a replacement check must propagate its failure status.
 
 Corrected counts: TICK 4 (boxes 1, 3, 7 and 8), OPEN 4 (boxes 2, 4, 5 and 6), NEEDS-DECISION 0.
+
+### S3-T01 boxes 1 and 3 recorded from the approved card read, rechecked on the train S3-7 head (2026-12-15)
+
+Lead records entry. It ticks two boxes on evidence already approved by a reader of another family, after a fresh check on this head. Box 2 stays open.
+
+- **The approved evidence.** Card read S3L2-T01CARD1.rv1 (Google gemini-3.1-pro-preview, 14 December, APPROVED, no findings) on a277645b2. It found:
+  - box 1 MET: every registered tool reads through a loader-minted `QueryName`, and `require_query` in `product/src/eii_product/store/registry.py` refuses SQL text, a bare name, an unknown name or a foreign inventory's name before any driver call; plant P1 reached that refusal;
+  - box 3 MET: `test_every_packaged_query_passes_the_lint` and `test_forbidden_construct_is_refused` in `product/tests/test_store_lint.py`; plant P2 (a DISTINCT in a packaged query) failed for "forbidden construct" and was restored;
+  - box 2 OPEN: its only gap is the live two-store run.
+- **Changes since then.** From a277645b2 to c952da79, 56 files changed under `product/src/eii_product/store`, including new packaged queries, and eight tool modules changed. The two guards did not: `git diff --stat a277645b c952da79` is empty for `store/registry.py`, `store/lint.py` and `tests/test_store_lint.py`. So the planted branches P1 and P2 are unchanged.
+- **Fresh run on this head.** On the joined head 12a002d1 (code identical to c952da79), `uv run --locked python -m pytest product/tests/test_store_lint.py product/tests/test_store_registry.py product/tests/test_store_parity.py -p no:cacheprovider -q`, 22:49:43 to 22:49:47 UTC: exit 0, 263 passed. The lint test reads every packaged query on this head, the new ones included.
+- `git grep -E 'import (duckdb|psycopg)|from (duckdb|psycopg)|\.execute\('` over `product/src/eii_product/tools` finds no match: no tool module reaches a driver.
+- **Box 2** stays OPEN. The live two-store parity pair `scripts/tests/live_store_registry.py`, plain and with `--diverge` exiting 3, runs from the lead's shell after the live database is recovered, and never against the live site.

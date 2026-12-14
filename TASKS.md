@@ -1160,7 +1160,7 @@ box is changed by this verification round.
 
 ### S3-T01 — Store interface and portable query registry
 - Goal: Implement named portable SQL and normalized results for the first Public tools.
-- Acceptance criteria: [ ] tools cannot supply SQL; [ ] each registered tool has parity; [ ] the portability lint rejects forbidden SQL.
+- Acceptance criteria: [x] tools cannot supply SQL; [ ] each registered tool has parity; [x] the portability lint rejects forbidden SQL.
 - Scope: `product/eii_product/store/`, named SQL and store tests.
 - Depends: S2-T08.
 - Requirements: BE-07, BE-26, TST-40.
