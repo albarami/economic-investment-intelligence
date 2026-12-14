@@ -1219,7 +1219,7 @@ box is changed by this verification round.
 - Delivery: hard; personas AI; status done (pull request 63, merged 2026-11-16).
 ### S3-T08 — Public playbook, API and template stream
 - Goal: Serve evidence before a catalogue-rendered Public brief with no model call. The brief is buffered until the accounting gate has passed.
-- Acceptance criteria: [ ] template output is deterministic; [ ] evidence cards may appear before the brief; [ ] the structured brief is buffered until the accounting gate passes; [ ] invalid components are not rendered.
+- Acceptance criteria: [x] template output is deterministic; [x] evidence cards may appear before the brief; [x] the structured brief is buffered until the accounting gate passes; [x] invalid components are not rendered.
 - Scope: Public playbook, API streaming modules and tests.
 - Depends: S3-T03, S3-T04, S3-T05, S3-T06, S3-T07.
 - Requirements: BE-60, BE-65, AI-18.
