@@ -89,7 +89,11 @@ def fetch_tile(
         status = value
 
     try:
-        return exchange_metadata(opener, request, on_status=remember_status)
+        status, raw, headers = exchange_metadata(
+            opener, request, on_status=remember_status
+        )
+        headers.pop("x-eii-error-code", None)
+        return status, raw, headers
     except HTTPError as error:
         error.close()
         return error.code, b"", {}
@@ -97,11 +101,11 @@ def fetch_tile(
         if satellite:
             return 503, b"", {"x-eii-error-code": reason(error)}
         if status is not None and 200 <= status < 300:
-            raise BillableFailure from None
+            raise BillableFailure(reason(error)) from None
         if isinstance(error, RedirectRefused):
-            return 503, b"", {}
+            return 503, b"", {"x-eii-error-code": reason(error)}
         # No trustworthy billable result: leave Budget.request's pending entry unresolved.
-        raise AddressFailure from None
+        raise AddressFailure(reason(error)) from None
 
 
 def safe_response(raw: bytes, headers: dict[str, str], key: str) -> bool:
@@ -134,5 +138,5 @@ def satellite_credit(opener: Callable[..., object], base: str, key: str) -> str:
         if not isinstance(credit, str):
             return ""
         return credit
-    except Exception:
-        return ""
+    except Exception as error:
+        raise AddressFailure(reason(error)) from None

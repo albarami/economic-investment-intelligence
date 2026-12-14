@@ -65904,3 +65904,81 @@ not ok 258 - S3-T10 built opening and audit browser proofs
 - `scripts/tests/test_s3_t28_matrix.py`, the other test file that imports `eii_product.store.release_shape`, 12:48:18Z to 12:48:20Z, exit 0: 36 passed, 312 subtests passed.
 - `uv run --locked ruff check` and `uv run --locked ruff format --check` on the two Python paths, both exit 0.
 - `uv run --locked mypy`, candidate 12:48:20Z, exit 1, 9 errors. The base file, checked the same way at 12:48:01Z, also exit 1 with the same 9 errors. The missing `listed_inputs_reason` error is line 8 on the base and line 89 on the candidate. The other eight lines are unchanged.
+
+### R1 provider headers cannot choose the local refusal reason, ported onto the R1 join (2026-12-14)
+
+- Base: ff44bf5232ca1c1b9a1b89955e038a93edd6a1a5, initially clean. Senior expert persona: application-security engineer porting approved untrusted-header fixes hunk by hunk. Strict reviewer persona: a reader rejecting scope expansion, lost join behaviour, altered R1 tests, harness-only reds or any new product failure. Independent other-maker review remains a handoff step.
+- The independent static read identified the provider-header injection at fetch_tile, both API reason readers and the missing regression coverage. Round 1 stopped before production edits because the complete R1 test set needed the diagnostic constructors, the missing-release-column split and the satellite survivor update.
+- Environment and manifest checks passed before input reads, edits or tests. Offline uv was used; no network acquisition, installation, database operation or real-data read was performed. AGENTS.md and CLAUDE.md remain identical.
+- Red first on the unchanged production base after installing the four byte-exact R1 test files: 59 failed, 125 passed, 184 collected, exit 1, all assertion failures. All nodes and traceback locations are retained in .overnight/OUT/RED-NODES.md and red.log; test hashes are in install-tests.log. The 69 earlier targeted cases already passed. The satellite survivor now passes while the photoreal transport survivor is red at its specific diagnostic assertion.
+- The first observational full-base run overlapped test installation and is excluded from regression evidence. A fresh stable full-base run, with all four R1 files already installed, completed before any production edit. Its full log is base-product-stable.log.
+
+Hunks and source commits (production paths are under product/src/eii_product):
+
+| Source commit | File:line on candidate | Hunk and disposition |
+|---|---|---|
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/photoreal_tiles/proxy.py:91 | Ported unpack / strip / return in R1-head merged form; the local satellite exception header at :102 remains unchanged from round 3. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/proxy.py:104 | Ported BillableFailure(reason(error)); a known successful status remains billable. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/proxy.py:105 | Ported the redirect exception's locally generated reason header. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/proxy.py:108 | Ported AddressFailure(reason(error)); unresolved billing stays pending. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/proxy.py:141 | Ported satellite-credit exception classification through AddressFailure(reason(error)). |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/limit.py:19 | Adapted import to closed_code only: the admitted diagnostic constructor needs it; unrelated journal reason-propagation hunks were excluded. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/photoreal_tiles/limit.py:76 | Ported R1-head BillableFailure diagnostic constructor, default and closed_code projection. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/imagery_provider/address.py:19 | Ported closed_code import and R1-head separator after the endpoint constant. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/src/eii_product/imagery_provider/address.py:35 | Ported AddressFailure diagnostic constructor with unchanged NOT_FOUND default. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:122 | Ported explicit no_key for disappearing satellite key. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:128 | Ported explicit attribution_unavailable for missing satellite credit. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:141 | Ported explicit response_unavailable for unsafe satellite response. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:179 | Ported explicit no_key for disappearing photoreal key. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:207 | Ported photoreal response_reason call; existing view disposal remains. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:229 | Ported response_reason, including closed-code fallback and transport cap rejection, plus refuse's NOT_FOUND default at :235. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:281 | Ported deliver response_reason call. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:287 | Ported explicit attribution_unavailable for absent or malformed required credit. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/api/map_modes.py:302 | Ported explicit response_unavailable for disallowed media type. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/src/eii_product/tools/sector_facts.py:725 | Ported only the KeyError split; ValueError classification at :728 and all calculations remain unchanged. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/tests/reason_contract.py:1 | Added the full R1-head helper; cmp 0 against served bytes and equality against git show 9fce2d0c. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/tests/test_reason_round_two.py:1 | Added the full R1-head regression file with its Hypothesis generator; same two equality checks. |
+| 7bdf5432108abf4f6c3720ff7faa8e163ca33793 | product/tests/test_map_modes_survivors.py:8 | Ported all R1-head survivor hunks (helper import, exact governed envelope, explicit reasons); same two equality checks. |
+| 516b4735cd080efbe29ef31232c529af76fba158 | product/tests/test_photoreal_proxy_survivors.py:98 | Ported R1-head satellite result and photoreal exception assertions; same two equality checks. |
+
+- The four test files compare equal against both served R1-head bytes and git show 9fce2d0c. Four production files also equal R1 head. limit.py ports the constructor and closed_code import only; journal exception-propagation hunks are outside this port. The existing round-3 satellite reason branch and budget guards remain.
+- Green: all 184 targeted cases passed after the port and after each plant restoration. This includes all six missing-column cases, all four raw-photoreal cases, both survivor files and all 69 earlier targeted cases.
+- P1 removed only proxy.py's header strip: all four provider-header cases failed at assertions (cap cases at test_reason_round_two.py:61; source_missing cases at reason_contract.py:13). Saved candidate bytes restored, cmp exit 0, then 184 passed.
+- P2 passed the response_reason header through unchanged: the cap case failed at test_reason_round_two.py:183, 429 versus 404. Saved candidate bytes restored, cmp exit 0, then 184 passed. Guard-site searches and full plant output are retained.
+- Full product comparison: stable base 261 failed, 3300 passed, 53 errors; candidate 202 failed, 3359 passed, 53 errors; exactly one browser test deselected on each side. Exactly the 59 recorded assertion reds disappear. No base-green node becomes red. All 255 remaining failures/errors have matching failure points and error lines after masking volatile identifiers and addresses. Original failure groups were read; six truncated-UUID cases were additionally read in full before extending that narrow mask. Full per-node reasons and ownership (R1 join integrator) are in the return report and FAILURE-REVIEW.md. The full product suite remains failing; no inherited failure is closed by this port.
+- Mypy remains exit 1 with the same base diagnostic at product/src/eii_product/api/playbooks.py:189: SessionKey has no attribute keep. That file is outside the port and unchanged. Core, ruff, format, docs and tree pass.
+- Supplemental injected-opener and constructor checks pass 11 assertions. Their first scratch run had an incorrect redirect expectation; source inspection confirmed RedirectRefused inherits AddressFailure's NOT_FOUND default, and only that scratch assertion was corrected. No mandated test was changed.
+
+Commands, UTC times and real exit codes (complete output captured during execution under .overnight/OUT):
+
+| Log key | Command | UTC start / end | Exit |
+|---|---|---|---|
+| red | uv run --locked python -m pytest product/tests/test_reason_round_two.py product/tests/test_map_modes_survivors.py product/tests/test_photoreal_proxy_survivors.py product/tests/test_reason_part_b.py product/tests/test_public_layer_absence.py -vv -p no:cacheprovider | 2026-12-14T16:25:41.724445+00:00 / 2026-12-14T16:25:51.398199+00:00 | 1 |
+| base-product-stable | uv run --locked python -m pytest product/tests -q -p no:cacheprovider --deselect product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http | 2026-12-14T16:32:37.329685+00:00 / 2026-12-14T16:38:57.988212+00:00 | 1 |
+| green | uv run --locked python -m pytest product/tests/test_reason_round_two.py product/tests/test_map_modes_survivors.py product/tests/test_photoreal_proxy_survivors.py product/tests/test_reason_part_b.py product/tests/test_public_layer_absence.py -vv -p no:cacheprovider | 2026-12-14T16:39:45.814178+00:00 / 2026-12-14T16:39:53.246208+00:00 | 0 |
+| P1-red | uv run --locked python -m pytest product/tests/test_reason_round_two.py::test_provider_header_cannot_choose_error -vv -p no:cacheprovider | 2026-12-14T16:40:15.368633+00:00 / 2026-12-14T16:40:15.988533+00:00 | 1 |
+| P1-restore | cmp .overnight/OUT/P1.saved product/src/eii_product/photoreal_tiles/proxy.py | 2026-12-14T16:40:16.006009+00:00 / 2026-12-14T16:40:16.007023+00:00 | 0 |
+| P1-green | uv run --locked python -m pytest product/tests/test_reason_round_two.py product/tests/test_map_modes_survivors.py product/tests/test_photoreal_proxy_survivors.py product/tests/test_reason_part_b.py product/tests/test_public_layer_absence.py -vv -p no:cacheprovider | 2026-12-14T16:40:16.030443+00:00 / 2026-12-14T16:40:23.260860+00:00 | 0 |
+| P2-red | uv run --locked python -m pytest 'product/tests/test_reason_round_two.py::test_transport_reason_cannot_claim_budget_cap[headers2-response_unavailable]' -vv -p no:cacheprovider | 2026-12-14T16:40:28.079488+00:00 / 2026-12-14T16:40:28.653296+00:00 | 1 |
+| P2-restore | cmp .overnight/OUT/P2.saved product/src/eii_product/api/map_modes.py | 2026-12-14T16:40:28.671378+00:00 / 2026-12-14T16:40:28.672358+00:00 | 0 |
+| P2-green | uv run --locked python -m pytest product/tests/test_reason_round_two.py product/tests/test_map_modes_survivors.py product/tests/test_photoreal_proxy_survivors.py product/tests/test_reason_part_b.py product/tests/test_public_layer_absence.py -vv -p no:cacheprovider | 2026-12-14T16:40:28.696351+00:00 / 2026-12-14T16:40:36.741049+00:00 | 0 |
+| product | uv run --locked python -m pytest product/tests -q -p no:cacheprovider --deselect product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http | 2026-12-14T16:40:39.621256+00:00 / 2026-12-14T16:46:51.137234+00:00 | 1 |
+| core | uv run --locked python -m pytest core/tests -q -p no:cacheprovider | 2026-12-14T16:40:39.621251+00:00 / 2026-12-14T16:40:44.672758+00:00 | 0 |
+| ruff | uv run --locked ruff check . | 2026-12-14T16:40:39.621254+00:00 / 2026-12-14T16:40:39.710076+00:00 | 0 |
+| format | uv run --locked ruff format --check . | 2026-12-14T16:40:39.727713+00:00 / 2026-12-14T16:40:39.786053+00:00 | 0 |
+| base-mypy | uv run --locked mypy | 2026-12-14T16:29:21.116620+00:00 / 2026-12-14T16:29:30.404131+00:00 | 1 |
+| mypy | uv run --locked mypy | 2026-12-14T16:40:39.803503+00:00 / 2026-12-14T16:40:40.310545+00:00 | 1 |
+| docs | python3 scripts/check_docs.py | 2026-12-14T16:40:40.328498+00:00 / 2026-12-14T16:40:43.285569+00:00 | 0 |
+| tree | python3 scripts/check_tree.py | 2026-12-14T16:40:43.303375+00:00 / 2026-12-14T16:40:43.377222+00:00 | 0 |
+| leaf-boundaries | uv run --locked python .overnight/OUT/leaf_checks.py | 2026-12-14T16:46:20.178930+00:00 / 2026-12-14T16:46:20.269931+00:00 | 1 |
+| leaf-boundaries-corrected | uv run --locked python .overnight/OUT/leaf_checks.py | 2026-12-14T16:46:41.883856+00:00 / 2026-12-14T16:46:41.968985+00:00 | 0 |
+
+- Environment: Linux, Python 3.14.6, pytest 9.2.0; pinned Node path and real-version tests passed. Hypothesis profile eii uses database=None. Verbose-run seeds:
+  - red: 1797265541.
+  - green: 1797266386.
+  - P1-red: 1797266415.
+  - P1-green: 1797266416.
+  - P2-red: 1797266428.
+  - P2-green: 1797266428.
+- Quiet full/core runs use the repository's automatic time seed; -q does not emit its exact value. No explicit seed override was supplied.
+- Skills: project-orientation located the existing reason helpers and assigned slice; task-standards fixed scope and personas; test-driven-development equivalent enforced the pre-edit red receipt and restored plants; differential-review and security-review equivalent traced the untrusted-header channel and preserved billing boundaries; sharp-edges checked hostile leaves and closed reasons; property-based-testing retained R1's closed-code/arbitrary-text generator; receiving-code-review equivalent verified every reported missing hunk against the base and sources; requesting-code-review equivalent supplies the complete diff, hunk table, preserved tests and remaining failures for the other-maker reader; sanad-provenance binds claims to source hashes and actual logs; verification-before-completion equivalent and muhasabah-gate checked scope, restoration and honest failing-suite reporting.

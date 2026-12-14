@@ -16,6 +16,8 @@ from pathlib import Path
 from threading import RLock
 from typing import TextIO, TypedDict, TypeVar
 
+from eii_core.reasons import closed_code
+
 T = TypeVar("T")
 LOCK = RLock()
 COUNT_PATH = Path(__file__).resolve().parents[4] / "data" / "photoreal-count.log"
@@ -71,8 +73,8 @@ def meter_for_count(count: int, limit: int, price: Decimal) -> SpendMeter:
 class BillableFailure(Exception):
     """A known successful provider status whose response could not be consumed."""
 
-    def __init__(self) -> None:
-        super().__init__("response_unavailable")
+    def __init__(self, diagnostic: str = "response_unavailable") -> None:
+        super().__init__(closed_code(diagnostic, "response_unavailable"))
 
 
 def encode_spend_meter(meter: SpendMeter) -> str:
