@@ -123,6 +123,8 @@ export async function pageHarness(
   let mountInput;
   let orbit;
   let clock = 0;
+  const defaultFrameStepMs = 16;
+  const frameStepMs = options.frameStepMs ?? defaultFrameStepMs;
   let bearing = 0;
   const particles = options.particles ?? [{ position: [1, 2] }];
   const scene = {
@@ -247,7 +249,7 @@ export async function pageHarness(
   // S1-T13 displays the renderer for one frame before registering the orbit.
   if (!options.deferFrames) {
     for (let index = 0; index < 200 && callbacks.length && !orbit; index++) {
-      clock = index * 16;
+      clock = index * frameStepMs;
       callbacks.shift()(clock);
       await new Promise((resolve) => setImmediate(resolve));
     }

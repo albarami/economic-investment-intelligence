@@ -1240,4 +1240,20 @@ test('buildings-shadows smoke posts the contract for the supplied inventory', as
   expect(posted.body?.steps?.[0]?.shadowsOn).toBe(true);
   expect(posted.body).not.toHaveProperty('framesPerSecond');
   expect(spike).not.toHaveProperty('framesPerSecond');
+  expect(spike.qualification).toBe('smoke-profile');
+});
+
+test('a planted software renderer on buildings-shadows cannot qualify', async ({
+  page,
+}) => {
+  await expectEarlyRefusal(
+    page,
+    '/en/_perf?layers=buildings-shadows&inventory=1&plant=software-renderer',
+    'refused: software-renderer',
+    'Microsoft Basic Render Driver',
+  );
+  const spike = await page.evaluate(() => window.__spike);
+  if (spike === undefined) throw new Error('spike diagnostics are absent');
+  expect(spike.qualification).toBe('');
+  expect(spike.savedPath).toBe('');
 });

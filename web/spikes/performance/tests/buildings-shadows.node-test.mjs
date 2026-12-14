@@ -1,12 +1,17 @@
 /** Behaviour tests for the buildings-shadows spike set. No frame rate is asserted. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
 import { test } from 'node:test';
 import { LightingEffect } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
-import { ROAD_EXTENT, SCENE_CENTER } from '../config.mjs';
+import { ORBIT_MS, ROAD_EXTENT, SCENE_CENTER, SEED } from '../config.mjs';
+import { startStaticServer } from '../server.mjs';
 import { judgeSubmission, validateGate } from '../trace.mjs';
 import { ladderFromInventory } from '../../../src/stage/frame-budget.ts';
 import { pageHarness } from './page-harness.mjs';
+import { temporaryFolder } from './temporary-folder.mjs';
 import {
   BUILDINGS_LAYER_SET,
   BUILDINGS_TRACE_VERSION,
@@ -35,6 +40,78 @@ function advancingClock() {
     callback(now);
     return 1;
   };
+}
+
+/** {ms} Passing gate orbit: 16 ms intervals cover the 30 s orbit and stay under 16.7 ms. */
+function passingTimestamps() {
+  const intervalMs = 16;
+  const frames = Math.ceil(ORBIT_MS / intervalMs);
+  const stamps = [0];
+  for (let index = 0; index < frames; index += 1) {
+    stamps.push(stamps[stamps.length - 1] + intervalMs);
+  }
+  return stamps;
+}
+
+function passingBuildingsTrace(overrides = {}) {
+  const inventoryCount = 1;
+  const ladder = ladderFromInventory(inventoryCount);
+  return {
+    contract: CONTRACT,
+    version: BUILDINGS_TRACE_VERSION,
+    provenance: 'Synthetic',
+    seed: SEED,
+    layerSet: BUILDINGS_LAYER_SET,
+    profile: 'gate',
+    codeCommit: 'page',
+    lockSha256: LOCK,
+    userAgent: NATIVE_AGENT,
+    webglRenderer: HARDWARE_RENDERER,
+    inventoryCount,
+    steps: ladder.map((buildingCount) => ({
+      buildingCount,
+      shadowsOn: true,
+      timestamps: passingTimestamps(),
+    })),
+    ...overrides,
+  };
+}
+
+function ask(origin, body) {
+  return new Promise((resolve, reject) => {
+    const url = new URL('/__perf/trace', origin);
+    const payload = Buffer.from(body, 'utf8');
+    const request = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: url.port,
+        path: url.pathname,
+        method: 'POST',
+        headers: {
+          host: url.host,
+          origin,
+          'content-type': 'application/json',
+          'content-length': String(payload.length),
+        },
+      },
+      (response) => {
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => {
+          resolve({
+            status: response.statusCode,
+            body: Buffer.concat(chunks).toString('utf8'),
+          });
+        });
+      },
+    );
+    request.setTimeout(2000, () => {
+      request.destroy(new Error('timed-out'));
+    });
+    request.on('error', reject);
+    request.write(payload);
+    request.end();
+  });
 }
 
 function measurement(overrides = {}) {
@@ -179,28 +256,27 @@ test('an unknown profile is refused by name', async () => {
   );
 });
 
-test('buildings qualification refuses an absent capture and keeps every other input', async () => {
-  const trace = await measureBuildings(
-    measurement({
-      inventoryCount: 1,
-      userAgent: NATIVE_AGENT,
-      webglRenderer: HARDWARE_RENDERER,
-    }),
+test('buildings qualification accepts a native capture when every frame meets the gate', () => {
+  const accepted = validateGate(
+    passingBuildingsTrace(),
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
   );
-  const absent = validateGate(trace, BUILDINGS_LAYER_SET, null);
+  assert.equal(accepted.ok, true);
+});
+
+test('buildings qualification refuses an absent capture and keeps every other input', () => {
+  const absent = validateGate(
+    passingBuildingsTrace(),
+    BUILDINGS_LAYER_SET,
+    null,
+  );
   assert.equal(absent.ok, false);
   assert.equal(absent.failure, 'missing-field');
 });
 
-test('buildings qualification refuses a non-native capture host', async () => {
-  const trace = await measureBuildings(
-    measurement({
-      inventoryCount: 1,
-      userAgent: NATIVE_AGENT,
-      webglRenderer: HARDWARE_RENDERER,
-    }),
-  );
-  const refused = validateGate(trace, BUILDINGS_LAYER_SET, {
+test('buildings qualification refuses a non-native capture host', () => {
+  const refused = validateGate(passingBuildingsTrace(), BUILDINGS_LAYER_SET, {
     ...OWNER_CAPTURE,
     host: 'wsl',
   });
@@ -208,17 +284,37 @@ test('buildings qualification refuses a non-native capture host', async () => {
   assert.equal(refused.failure, 'non-native');
 });
 
-test('buildings qualification refuses a software renderer', async () => {
-  const trace = await measureBuildings(
-    measurement({
-      inventoryCount: 1,
-      userAgent: NATIVE_AGENT,
-      webglRenderer: 'llvmpipe',
-    }),
+test('buildings qualification refuses a software renderer', () => {
+  const refused = validateGate(
+    passingBuildingsTrace({ webglRenderer: 'llvmpipe' }),
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
   );
-  const refused = validateGate(trace, BUILDINGS_LAYER_SET, OWNER_CAPTURE);
   assert.equal(refused.ok, false);
   assert.equal(refused.failure, 'software-renderer');
+});
+
+test('buildings qualification refuses the planted passing adapter by name', () => {
+  const refused = validateGate(
+    passingBuildingsTrace({ webglRenderer: 'Synthetic passing adapter' }),
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
+  );
+  assert.equal(refused.ok, false);
+  assert.equal(refused.failure, 'synthetic-renderer');
+});
+
+test('a passing buildings submission refuses only a zero inventory count', () => {
+  const trace = passingBuildingsTrace();
+  const accepted = validateGate(trace, BUILDINGS_LAYER_SET, OWNER_CAPTURE);
+  assert.equal(accepted.ok, true);
+  const zero = validateGate(
+    { ...trace, inventoryCount: 0 },
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
+  );
+  assert.equal(zero.ok, false);
+  assert.equal(zero.failure, 'inventory_count_invalid');
 });
 
 test('the page refuses buildings-shadows when the address has no inventory count', async () => {
@@ -231,4 +327,73 @@ test('the page refuses buildings-shadows when the address has no inventory count
     'refused: inventory_count_required',
   );
   assert.equal(page.orbit, undefined);
+});
+
+test('a buildings gate does not adopt a planted passing renderer', async () => {
+  const page = await pageHarness('', false, false, {
+    search: `?profile=gate&layers=${BUILDINGS_LAYER_SET}&inventory=1&plant=slow-scene`,
+    renderer: 'llvmpipe',
+  });
+  assert.equal(page.window.__spike.webglRenderer, 'llvmpipe');
+  assert.equal(page.window.__spike.failure, 'software-renderer');
+  assert.equal(page.requests.length, 0);
+  assert.equal(page.window.__spike.qualification, '');
+});
+
+test('a failed buildings probe states only the refusal reason', async () => {
+  const slowProbeMs = 50;
+  const page = await pageHarness('', false, false, {
+    search: `?profile=gate&layers=${BUILDINGS_LAYER_SET}&inventory=1&plant=capped-frame-rate`,
+    frameStepMs: slowProbeMs,
+  });
+  assert.equal(page.window.__spike.failure, 'capped-frame-rate');
+  assert.equal(
+    page.nodes.get('#map-failure').textContent,
+    'refused: capped-frame-rate',
+  );
+  assert.equal(page.window.__spike.webglRenderer, 'Synthetic hardware adapter');
+});
+
+test('the server names a buildings smoke trace smoke-profile', async () => {
+  const root = temporaryFolder('eii-perf-buildings-smoke-');
+  const sink = path.join(root, 'sink');
+  const evidenceDir = path.join(root, 'evidence');
+  fs.mkdirSync(evidenceDir);
+  fs.writeFileSync(path.join(root, 'index.html'), '<p>synthetic spike</p>\n');
+  let serial = 0;
+  const started = await startStaticServer({
+    mode: 'development',
+    root,
+    sink,
+    evidenceDir,
+    native: false,
+    traceName: () => {
+      serial += 1;
+      return `buildings-shadows.smoke-${serial}.json`;
+    },
+  });
+  assert.equal(started.ok, true, started.failure);
+  try {
+    for (const webglRenderer of ['', HARDWARE_RENDERER]) {
+      const trace = passingBuildingsTrace({
+        profile: 'smoke',
+        webglRenderer,
+        steps: [
+          {
+            buildingCount: 1,
+            shadowsOn: true,
+            timestamps: [0, 16],
+          },
+        ],
+      });
+      const posted = await ask(started.origin, JSON.stringify(trace));
+      assert.equal(posted.status, 200, posted.body);
+      const receipt = JSON.parse(posted.body);
+      assert.equal(receipt.ok, true);
+      assert.equal(receipt.qualification, 'smoke-profile');
+    }
+  } finally {
+    await started.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

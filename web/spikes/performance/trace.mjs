@@ -8,8 +8,11 @@ import {
   BUILDINGS_STEP_KEYS,
   BUILDINGS_TRACE_KEYS,
   BUILDINGS_TRACE_VERSION,
+  NATIVE_CAPTURE_KEYS,
   capFromTrace,
+  closedObjectRefusal,
   nativeCaptureRefusal,
+  plantedPassingRendererRefusal,
   rendererRefusal,
 } from '../../src/stage/frame-budget.ts';
 import {
@@ -89,23 +92,8 @@ function fail(failure) {
   return { ok: false, failure };
 }
 
-function ownKeys(value) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return Object.keys(value);
-}
-
 function closed(value, allowed) {
-  const keys = ownKeys(value);
-  if (keys === null) return 'missing-field';
-  for (const key of keys) {
-    if (!allowed.includes(key)) return 'unknown-field';
-  }
-  for (const key of allowed) {
-    if (!Object.hasOwn(value, key)) return 'missing-field';
-  }
-  return '';
+  return closedObjectRefusal(value, allowed);
 }
 
 function nearestRank(sorted, percentile) {
@@ -330,6 +318,8 @@ export function judgeEmptyCanvas(timestamps) {
 }
 
 function judgeNative(capture, userAgent) {
+  const shape = closed(capture, NATIVE_CAPTURE_KEYS);
+  if (shape) return shape;
   return nativeCaptureRefusal(capture, userAgent);
 }
 
@@ -408,8 +398,11 @@ function qualify(trace, fresh, descriptor, capture) {
 function validateBuildings(trace, capture) {
   const shaped = judgeBuildings(trace);
   if (!shaped.ok) return shaped;
+  if (trace.profile === PROFILE_SMOKE) return fail('smoke-profile');
   const renderer = judgeRenderer(trace.webglRenderer);
   if (renderer) return fail(renderer);
+  const planted = plantedPassingRendererRefusal(trace.webglRenderer);
+  if (planted) return fail(planted);
   const native = judgeNative(capture, trace.userAgent);
   if (native) return fail(native);
   try {

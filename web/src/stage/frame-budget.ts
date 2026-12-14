@@ -104,19 +104,41 @@ const SOFTWARE_RENDERER_WORDS = [
   'software',
   'microsoft basic render driver',
 ] as const;
+/** Exact planted identity. A longer name that merely contains these words stays. */
+const PLANTED_PASSING_RENDERER = 'synthetic passing adapter';
 const WARP_WORD = /(?:^|[^a-z0-9])warp(?:[^a-z0-9]|$)/;
 const REMOTE_WORD = /(?:^|[^a-z0-9])remote(?:[^a-z0-9]|$)/;
 const EVIDENCE_PATH_PREFIX = 'web/spikes/performance/evidence/';
 const SHA256_FIELD = /^sha256:[0-9a-f]{64}$/;
 
-function isCaptureField(key: string): boolean {
-  return (
-    key === 'role' ||
-    key === 'host' ||
-    key === 'browser' ||
-    key === 'tracePath' ||
-    key === 'sha256'
-  );
+/** Closed fields of a native-capture note. The spike qualification path uses this same list. */
+export const NATIVE_CAPTURE_KEYS = [
+  'role',
+  'host',
+  'browser',
+  'tracePath',
+  'sha256',
+] as const;
+
+/**
+ * Closed-object check shared with the spike. Empty means the value has exactly
+ * the allowed keys. The only refusals are `missing-field` and `unknown-field`.
+ */
+export function closedObjectRefusal(
+  value: unknown,
+  allowed: readonly string[],
+): string {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return 'missing-field';
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!allowed.includes(key)) return 'unknown-field';
+  }
+  for (const key of allowed) {
+    if (!Object.hasOwn(record, key)) return 'missing-field';
+  }
+  return '';
 }
 
 /** Same refusal names as the spike's renderer qualification. Empty means the renderer is accepted. */
@@ -133,22 +155,17 @@ export function rendererRefusal(renderer: unknown): string {
   return '';
 }
 
-function closedCapture(capture: unknown): string {
-  if (
-    capture === null ||
-    typeof capture !== 'object' ||
-    Array.isArray(capture)
-  ) {
-    return 'missing-field';
-  }
-  const record = capture as Record<string, unknown>;
-  for (const key of Object.keys(record)) {
-    if (!isCaptureField(key)) return 'unknown-field';
-  }
-  for (const key of ['role', 'host', 'browser', 'tracePath', 'sha256']) {
-    if (!Object.hasOwn(record, key)) return 'missing-field';
+/** Buildings qualification and cap selection refuse the planted passing identity. */
+export function plantedPassingRendererRefusal(renderer: unknown): string {
+  if (typeof renderer !== 'string') return '';
+  if (renderer.toLowerCase() === PLANTED_PASSING_RENDERER) {
+    return 'synthetic-renderer';
   }
   return '';
+}
+
+function closedCapture(capture: unknown): string {
+  return closedObjectRefusal(capture, NATIVE_CAPTURE_KEYS);
 }
 
 /** Same refusal names as the spike's native-capture qualification. Empty means the capture is accepted. */
@@ -288,6 +305,8 @@ export function capFromTrace(
   if (trace.profile !== 'gate') throw new Error('unknown-profile');
   const renderer = rendererRefusal(trace.webglRenderer);
   if (renderer) throw new Error(renderer);
+  const planted = plantedPassingRendererRefusal(trace.webglRenderer);
+  if (planted) throw new Error(planted);
   const native = nativeCaptureRefusal(capture, trace.userAgent);
   if (native) throw new Error(native);
   if (!positiveInteger(trace.inventoryCount)) {

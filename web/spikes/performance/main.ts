@@ -189,16 +189,23 @@ function environmentGate(profile: string, plant: string): boolean {
   );
 }
 
-function plantedRenderer(real: string, plant: string): string {
+const PASSING_PLANTED_ENVIRONMENT = new Set([
+  'capped-frame-rate',
+  'slow-scene',
+  COARSE_CLOCK,
+]);
+
+function keepsRealEnvironment(layerSet: string, plant: string): boolean {
+  return (
+    layerSet === BUILDINGS_LAYER_SET && PASSING_PLANTED_ENVIRONMENT.has(plant)
+  );
+}
+
+function plantedRenderer(real: string, plant: string, layerSet = ''): string {
+  if (keepsRealEnvironment(layerSet, plant)) return real;
   if (plant === 'software-renderer') return PLANTED_SOFTWARE_RENDERER;
   if (plant === 'remote-renderer') return PLANTED_REMOTE_RENDERER;
-  if (
-    plant === 'capped-frame-rate' ||
-    plant === 'slow-scene' ||
-    plant === COARSE_CLOCK
-  ) {
-    return PASSING_PLANTED_RENDERER;
-  }
+  if (PASSING_PLANTED_ENVIRONMENT.has(plant)) return PASSING_PLANTED_RENDERER;
   return real;
 }
 
@@ -276,7 +283,13 @@ function liveTimestamps(durationMs: number): Promise<number[]> {
   });
 }
 
-async function emptyCanvasTimestamps(plant: string): Promise<number[]> {
+async function emptyCanvasTimestamps(
+  plant: string,
+  layerSet = '',
+): Promise<number[]> {
+  if (keepsRealEnvironment(layerSet, plant)) {
+    return liveTimestamps(EMPTY_CANVAS_PROBE_MS);
+  }
   if (plant === 'capped-frame-rate') {
     return plantedTimestamps(CAPPED_INTERVAL_MS, EMPTY_CANVAS_PROBE_MS);
   }
@@ -354,7 +367,7 @@ async function start(): Promise<void> {
   let environmentShown = false;
   if (environmentGate(spike.profile, plant)) {
     const probe = probeContext(container);
-    const held = plantedRenderer(probe.renderer, plant);
+    const held = plantedRenderer(probe.renderer, plant, spike.layerSet);
     probe.close();
     await showRenderer(held);
     environmentShown = true;
@@ -370,9 +383,12 @@ async function start(): Promise<void> {
     return;
   }
   if (environmentGate(spike.profile, plant)) {
-    const verdict = judgeEmptyCanvas(await emptyCanvasTimestamps(plant));
+    const verdict = judgeEmptyCanvas(
+      await emptyCanvasTimestamps(plant, spike.layerSet),
+    );
     if (!verdict.ok) {
-      refuse(verdict.failure, verdict.framesPerSecond);
+      const showRate = spike.layerSet !== BUILDINGS_LAYER_SET;
+      refuse(verdict.failure, showRate ? verdict.framesPerSecond : undefined);
       return;
     }
   }
@@ -392,7 +408,13 @@ async function start(): Promise<void> {
         cap,
         codeCommit: 'page',
         lockSha256: LOCK_PLACEHOLDER,
-        post: postTrace,
+        post: async (payload) => {
+          const posted = await postTrace(payload);
+          spike.submitFailure = posted.failure;
+          spike.qualification = posted.qualification;
+          spike.savedPath = posted.path;
+          return posted;
+        },
         showResult(text) {
           show('#result', text);
           spike.phase = 'done';

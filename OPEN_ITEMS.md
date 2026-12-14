@@ -8987,3 +8987,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - Investigation: the calendar test hit the default 5000ms limit, and the pool then failed to start workers. That fits machine saturation on an unbounded worker run. It is not a failure of `frame-budget.ts` or the buildings spike. The completed rerun the same night (101 files, 1646 passed, exit 0) and this pass's `npx vitest run --maxWorkers=4` (02:44:22 to 02:44:57, 101 files, 1679 passed, exit 0) are disposition evidence only.
 - Disposition: left open. A later green run does not close it.
 - Needed by: S3-T16.
+
+## PO-S3-T16-BOX7-02 correction — the cause is unconfirmed (2026-12-14)
+
+- The investigation line above is unchanged. It offers machine saturation as a fit for the timeout and the worker failures. That cause is unconfirmed pending investigation. PO-S3-T16-BOX7-02 stays open. A later green run does not close it.

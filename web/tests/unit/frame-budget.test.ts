@@ -217,13 +217,23 @@ describe('capFromTrace (behaviour)', () => {
   });
 
   it('does not count a frame of exactly 16.7 ms as under the budget', () => {
-    const frames = Math.ceil(GATE_ORBIT_MS / GATE_FRAME_BUDGET_MS);
+    // {ms} One interval equal to the budget, then 16 ms and 20 ms runs.
+    // 1899/2000 is under 95 percent; counting the equal frame reaches 95 percent.
+    const equalBudgetFrames = 1;
+    const underBudgetFrames = 1899;
+    const overBudgetFrames = 100;
+    const underBudgetIntervalMs = 16;
+    const overBudgetIntervalMs = 20;
     expect(
       reasonOf(() =>
         qualify(
           gateTrace(
             stepsFor([1], () =>
-              timestamps([{ intervalMs: GATE_FRAME_BUDGET_MS, count: frames }]),
+              timestamps([
+                { intervalMs: GATE_FRAME_BUDGET_MS, count: equalBudgetFrames },
+                { intervalMs: underBudgetIntervalMs, count: underBudgetFrames },
+                { intervalMs: overBudgetIntervalMs, count: overBudgetFrames },
+              ]),
             ),
           ),
         ),
@@ -310,8 +320,7 @@ describe('capFromTrace (behaviour)', () => {
           gateTrace(
             stepsFor([1], () => fastOrbit()),
             {
-              userAgent:
-                'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0',
+              userAgent: NATIVE_AGENT.replace('Chrome', 'Firefox'),
             },
           ),
         ),
@@ -324,6 +333,48 @@ describe('capFromTrace (behaviour)', () => {
     const steps = stepsFor(ladder, () => fastOrbit());
     steps[1] = { ...steps[1]!, shadowsOn: false };
     expect(reasonOf(() => qualify(gateTrace(steps)))).toBe('shadows-off');
+  });
+
+  it('refuses a same-length ladder whose terminal value is not the inventory', () => {
+    const inventory = 8;
+    const ladder = ladderFromInventory(inventory);
+    const counts = [...ladder];
+    const terminal = counts[counts.length - 1]!;
+    counts[counts.length - 1] = terminal - 1;
+    expect(counts).toHaveLength(ladder.length);
+    expect(counts[counts.length - 1]).not.toBe(inventory);
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor(counts, () => fastOrbit()),
+            {
+              inventoryCount: inventory,
+            },
+          ),
+        ),
+      ),
+    ).toBe('missing-step');
+  });
+
+  it('refuses an extra increasing rung after a correct inventory terminal', () => {
+    const inventory = 8;
+    const ladder = ladderFromInventory(inventory);
+    const extra = ladder[ladder.length - 1]! + 1;
+    const counts = [...ladder, extra];
+    expect(counts[counts.length - 2]).toBe(inventory);
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor(counts, () => fastOrbit()),
+            {
+              inventoryCount: inventory,
+            },
+          ),
+        ),
+      ),
+    ).toBe('missing-step');
   });
 
   it('refuses a missing ladder step', () => {
@@ -671,6 +722,34 @@ describe('capFromTrace (behaviour)', () => {
         ),
       ),
     ).toBe('missing-renderer');
+  });
+
+  it('refuses the planted passing adapter at cap selection', () => {
+    expect(
+      reasonOf(() =>
+        qualify(
+          gateTrace(
+            stepsFor([1], () => fastOrbit()),
+            {
+              webglRenderer: 'Synthetic passing adapter',
+            },
+          ),
+        ),
+      ),
+    ).toBe('synthetic-renderer');
+  });
+
+  it('keeps a longer renderer name that only contains the planted adapter words', () => {
+    expect(
+      qualify(
+        gateTrace(
+          stepsFor([1], () => fastOrbit()),
+          {
+            webglRenderer: 'Synthetic passing adapterized',
+          },
+        ),
+      ),
+    ).toBe(1);
   });
 
   it('refuses a software renderer by name', () => {
