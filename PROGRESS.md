@@ -68065,3 +68065,8 @@ Counts after box 2, with no further untick: **13 TICK, 6 OPEN, 2 NEEDS-DECISION*
 | R23 | from `web/`: `npm_config_offline=true npx vitest run tests/unit/map-credits.test.ts --reporter=verbose` | 19:52:29-19:52:30 | 0; 1 file, 38 passed | Behaviour |
 
 Logs are under `.overnight/OUT/` as `r10-web-buildings.log` through `r23-web-map-credits.log`, with `r15-web-credit-place-node.log`, `r16-python-map-modes.log`, `r17-python-no-provider.log`, `r18-python-check-tree.log` and `r19-python-night-lights.log`. R15 is the node test of the credit-place file; it is not a vitest file. No test or production file was planted or restored; no `cmp` restoration claim is made.
+
+**Correction on the round 2 reader's notes (2026-12-14).** The rows above stay.
+- NB1: round 1's maker was Moonshot Kimi, run through Devin as `kimi-k3-1-pro-high`. The personas, skills and environment recorded above are unchanged.
+- NB2: round 2 ran on `7f2b0ecf8fd4c5c0073a6b5686f55c24920f3ff5` (round 1's records commit), not on the train S3-6 dry-join head that the earlier subsection names. Only records differ between them; code and tests are the same, so no rerun is needed for this correction.
+- NB3: box 2's documentation reading is held where CLAUDE.md, section "Commands and information locations", names it: the reference-notes row. The photorealistic session test covers tile paths at `web/tests/unit/photoreal-session.test.ts:4-16`, the view lifecycle at `:17-48` and descendant requests at `:49-68`. Both claims stay proved.
