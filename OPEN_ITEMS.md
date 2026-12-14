@@ -9064,3 +9064,18 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
   Two more differences sit beside them: the lexicon fixtures, and the Arabic `still_to_test` wording in `web/tests/audit/answer.spec.ts` ("لم يُختبر بعد" on main, "يحتاج إلى اختبار" on the donor).
 - NEEDED: inside S3-T18, a ruling on each of the six choices and the two differences by the Arabic expert persona and a design reader, against DES-95, decision 0035, decision 0140 and S3-T12's chain for company points, never by picking a side for convenience; then the donor's stronger checks ported onto main under that ruling, with their own pin, plants and an independent review.
 - NEEDED BY: before S3 passes its gate. S3 cannot pass with this item open.
+
+## OI-509 — Arabic count agreement in Fact chips on the S3-T14 context card
+
+- ID: OI-509
+- TYPE: OPEN
+
+**Do not present the Arabic card until the owner decides the remedy and the wording is fixed.** Native review remains with OI-09 under S3-T10 and document 11, DES-41.
+
+S3-T14 design check F1 (L-5679 item 2) found «23 أشخاص» where the count requires «23 شخصًا». The design check cites `C38-ar-390x844.png`, `C38-ar-390x844-full.png`, `C38-ar-1440x900.png` and `C38-ar-1440x900-full.png`. The visible chip and its accessible name share the same fixed word. In `web/src/i18n/ar.json` the three keys are `unit.count` for people (called `unit.people` in the brief), `unit.firms` and `unit.buildings`. The shared `unitLabel` in `web/src/i18n/index.ts` receives the unit and metric without the count.
+
+Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules 16, 17 and 46, the owner must decide which approach to use for both the visible and accessible wording.
+
+1. Have tested calculation code supply the plural category with the fact.
+2. Put a caption the number does not govern, such as «عدد الأشخاص», beside the bare numeral chip.
+3. Use `Intl.PluralRules('ar')` in the web layer only if the owner interprets rules 16 and 17 as permitting it.

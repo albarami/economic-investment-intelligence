@@ -137,6 +137,80 @@ test('Public context cards fit in both languages and themes', async ({
   }
 });
 
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 768, height: 1024 },
+]) {
+  for (const lang of ['en', 'ar']) {
+    for (const [id, family, sources] of [
+      ['C36', 'night_lights', 2],
+      ['C38', 'population_age_sex', 3],
+    ] as const) {
+      const name = `${id}-${lang}-${viewport.width}x${viewport.height}`;
+      test(`context credits fit the Brief at ${name}`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await page.goto(
+          `/tests/visual/index.html?scene=context&width=brief&lang=${lang}&theme=dark`,
+        );
+        const card = page.locator(
+          `[data-context-scene] .brief-column [data-context-family="${family}"]`,
+        );
+        await expect(card).toHaveAttribute(
+          'dir',
+          lang === 'ar' ? 'rtl' : 'ltr',
+        );
+        await card.locator('[data-context-level="evidence"] > button').click();
+        await expect(card.locator('[data-context-source]')).toHaveCount(
+          sources,
+        );
+        const layout = await card.evaluate(async (node) => {
+          await document.fonts.ready;
+          const box = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          const token = (key: string) =>
+            parseFloat(style.getPropertyValue(key));
+          const column =
+            innerWidth === 768 ? innerWidth * 0.45 : token('--eii-brief-width');
+          const root = getComputedStyle(document.documentElement);
+          const values = [
+            ...node.querySelectorAll(
+              '.context-chain > div:not([data-context-source]) > dd, .context-chain .chain-value',
+            ),
+          ];
+          const fits = (item: Element) => {
+            const rect = item.getBoundingClientRect();
+            return (
+              rect.left >= box.left &&
+              rect.right <= box.right &&
+              item.scrollWidth <= item.clientWidth
+            );
+          };
+          return {
+            width: box.width,
+            expected: column - 2 * token('--eii-space-4'),
+            minimum: 12 * parseFloat(root.fontSize),
+            widths: values.map((value) => value.getBoundingClientRect().width),
+            contained: values.every(
+              (value) =>
+                fits(value.parentElement!) &&
+                fits(value.previousElementSibling!) &&
+                fits(value),
+            ),
+          };
+        });
+        expect(layout.width).toBeCloseTo(layout.expected, 1);
+        // Table and method, then four credit and four metadata rows per source.
+        expect(layout.widths).toHaveLength(2 + 8 * sources);
+        expect(Math.min(...layout.widths)).toBeGreaterThanOrEqual(
+          layout.minimum,
+        );
+        expect(layout.contained).toBe(true);
+        await card.screenshot({ path: `../.overnight/OUT/shots/${name}.png` });
+      });
+    }
+  }
+}
+
 test('reduced motion drops the drawer entrance', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/tests/visual/index.html?lang=en&theme=dark');

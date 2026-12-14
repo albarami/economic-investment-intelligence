@@ -68437,3 +68437,28 @@ Lead records entry. It ticks two boxes on evidence already approved by a reader 
 - The reader of the S3-T01 box record (job S3L1-T01REC.rv1, APPROVED) made one NON-BLOCKING note: the S3-T01 status line in TASKS.md still said "every box stays unticked", which is no longer true once boxes 1 and 3 are ticked.
 - Correction: the line now reads "at that merge, every box remained unticked", stating the state at pull request 334 instead of a present-tense claim. No acceptance mark changed; box 2 stays open.
 - Records only; no code or test file changed.
+
+### S3-T14 — Context credits at the Brief’s own widths (S3L1-T14CREDF2.b1, 2026-12-14)
+
+L-5679 item 2, design check F2, document 11 DES-01 and DES-35. Base `f8d871cd1455b0729c881e7411ab3dcbf1b28b61` was clean and detached. The builder was a senior front-end engineer for bilingual Arabic and English data interfaces. The independent design reader must reject a substitute width, a replacement at-rule or changes outside the five assigned paths. Review and the mounted proof remain pending. The work applied project-orientation, task-standards, test-driven development, frontend-design-pro and design-audit guidance, arabic-rtl, webapp-testing, sanad-provenance, strict-reviewer, github-flow, verification-before-completion and muhasabah-gate.
+
+Linux x86_64, Node v22.22.3, npm 10.9.8, Python 3.14.4, uv 0.11.31, offline, invented fixtures, no seed argument. Times are UTC. At 20:40:51 `sha256sum -c MANIFEST.sha256` in the input directory exited 0 for both files. At 20:40:56–20:40:59 `uv run --locked python -m unittest scripts.tests.test_versions_real -v` passed both tests, `uv cache dir` and the create/remove probe for `eii-probe-t14credf2` exited 0, and the head and status checks exited 0.
+
+Only the context scene accepts `width=brief`. It uses the product’s `.opening-app .shell` grid and `.brief-column` padding. At 1440×900 the 448 px token leaves 416 px after padding. At 768×1024 the 45% track leaves 313.6 px after padding. The browser checks those card widths, the 12rem value minimum and containment of every pair, label and value across 18 rows on C36 and 26 on C38 in both languages. Only the card stylesheet changed in production. The viewport grid became wrapping rows with an 11rem label and a flexible 17rem value. Explicit row direction overrides the shared drawer’s column direction within the card.
+
+From `web/`, `npx playwright test -c playwright.answer.config.ts tests/visual/answer.spec.ts -g "context credits fit the Brief"` exercised eight behaviour cases. Full commands, output paths, timestamps and exits are in `.overnight/OUT/times.tsv` and the matching logs. The pre-edit receipt `red-first.md` records the hashes and all eight assertions.
+
+| UTC | Check | Exit and evidence |
+|---|---|---|
+| 20:45:06–20:45:14 | Base CSS | 1, eight failures at `web/tests/visual/answer.spec.ts:204`. Minimum boxes measured 56 px in English and 61 px in Arabic against 192 px at both sizes. |
+| 20:45:55–20:46:02 | Fixed CSS | 0, eight passed. The eight full-card captures in `.overnight/OUT/shots/` use `C36` or `C38`, `en` or `ar`, and `1440x900` or `768x1024` joined by hyphens with extension `.png`. Terms and hashes wrap inside the cards. |
+| 20:46:07–20:46:11 | `npx vitest run tests/component/public-context-levels.test.tsx tests/component/chain.test.tsx --reporter=verbose` | 0, 55 passed per file, 110 total. |
+| 20:46:11–20:46:23 | `npx tsc --noEmit -p .`, then `npx eslint` and `npx prettier --check` on the three changed web files | All exited 0. ESLint warned once that CSS has no matching configuration. Both TypeScript files also passed `npx eslint --max-warnings 0` at 20:49:19–20:49:21. |
+| 20:46:43–20:46:51 | Reinstated only the old `@media` grid | 1, all eight failed at the same width assertion, including all four tablet cases. |
+| 20:46:56–20:47:00 | Restored the saved CSS | `cmp` exited 0, three SHA-256 checks matched and eight browser cases passed, exit 0. |
+| 20:47:10–20:47:15 and 20:48:30–20:48:39 | Existing context checks, then the same Playwright file with `-g "context"` | 0 on each run, two existing cases passed, then all ten passed together. |
+| 20:49:16–20:49:19 | Root `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` before this append | Both exited 0, 2352 text files, 235 Markdown files and eight tree rules. Final checks and `git diff --numstat` are recorded in the return. |
+
+An additional `npx vitest run tests/question_lab/contract.test.tsx` exited 1 on the candidate (20:47:21–20:47:30) and on the clean base (20:48:10–20:48:20). Each had 168 passes and 12 failures. The original failure blocks match byte for byte, including names, locations and reasons. The parity reader accepts both card stylesheets and reports `css-unsupported` on the existing landscape `:is(h1, p)` selector in `web/src/styles/answer.css` from the S3-T18/S3-T19 answer fix `4fcdd7de63a5f16085bc1b71bc4ac529ff8e4ddc`. That owner’s issue is reported in `.overnight/ALERT.md`. All three candidate files were restored with `cmp` exit 0. The parity suite remains red.
+
+F1 is recorded as OI-509. The people key is `unit.count` on this head. The Arabic card stays out of presentations until the owner decides the count agreement remedy and it is fixed. No wording, catalogue, acceptance mark or parity rule changed.
