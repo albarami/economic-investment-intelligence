@@ -68403,3 +68403,18 @@ Runs on this head, Linux, provider `none`, logs written by the commands. Python 
 - Node, because `web/tests/node/question-lab.node-test.mjs` uses `node:test` and the Vitest include list does not name it: `node --test tests/node/question-lab.node-test.mjs` from `web/`, 2026-12-15T01:00:21+03:00, exit 0, 2 passed and 0 failed. Log `.overnight/OUT/node-question-lab-baselines.log`.
 
 Project-orientation and task-standards set the head and the eight marks. Spec-to-code-compliance and sanad-provenance traced each clause to this head's lines, tests and the lab commit. Verification-before-completion and muhasabah-gate checked the runs, the three open clauses and the five marks. No code, test, guard or baseline changed.
+
+#### Correction to the S3-T21 box decisions on the train S3-7 head (reader S3L1-T21TICK.rv1, 2026-12-15)
+
+The reader (Codex gpt-6-astra, OpenAI) returned REJECTED on one BLOCKING finding. This correction is appended by the lead; the rows above stand as written.
+
+- **Box 6 ("every guard has a planted violation") is OPEN, not TICK.** Three guards lack an executed plant on this head:
+  - the family-set refusal `question_families` in `evals/question_lab/cases.py` (`raise ValueError("question_families")`) has no negative case in any test (`git grep -n question_families` finds only the raise);
+  - the guard that `guards.v1.json` describes as removing an input hash is cited to `scripts/tests/test_question_lab_runner.py`, whose test checks only the valid hash;
+  - the guard it describes as malformed Arabic identifiers is cited to `scripts/tests/test_question_lab.py`, whose test checks only unchanged manifest cases.
+  The manifest test checks strings and test-name presence, not the execution of those violations. Box 6 is reticked only when each missing plant has recorded red-for-its-reason evidence. The box mark is restored to open; its wording is unchanged.
+- **Gallery sizes (NON-BLOCKING).** The proposed gallery closure names one stage width and one phone width. The amendment beside box 4 and decision 0049 items 2 and 6 need every named size, phone rotations included, in both languages and both themes.
+- **Citation (NON-BLOCKING).** The zero-execution assertion cited at `scripts/tests/test_question_lab.py:100-103` is at `:104`; the citation reads `:101-104`.
+- **Checker exit (NON-BLOCKING).** The builder's tasks-diff check printed `not a tick-only change` and recorded exit 0. The diff was in fact tick-only, so scope stands, but that checker's exit is not evidence; a replacement check must propagate its failure status.
+
+Corrected counts: TICK 4 (boxes 1, 3, 7 and 8), OPEN 4 (boxes 2, 4, 5 and 6), NEEDS-DECISION 0.
