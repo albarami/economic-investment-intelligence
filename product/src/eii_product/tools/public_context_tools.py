@@ -114,6 +114,18 @@ def run_card(
         raise ValueError("missing_input")
     outline = read_outline(decoded.payload["outline"])
     table = "pub_night_lights" if tool == "night_lights" else "pub_pop_agesex_grid"
+    if tool == "population_age_sex" and table not in {
+        row["table_name"] for row in read(store, "public_release_manifest")
+    }:
+        # A sealed omission has neither rows nor lineage. Present tables still
+        # require their complete chain below; missing lineage is not NO_DATA.
+        return PublicResult(
+            tool,
+            "NO_DATA",
+            store.release_id,
+            payload={"entries": [{"status": "NO_DATA", "reason_key": "missing_input"}]},
+            reason="missing_input",
+        )
     source, lines, sources = chain(store, table)
     common = dict(
         area=outline,

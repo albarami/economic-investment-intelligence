@@ -5,12 +5,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from product.tests.public_http_support import Client
+from product.tests.public_http_support import _MANIFEST_COLUMNS, Client
 from product.tests.test_shapes_http import refused
 from product.tests.test_tools_http import KEYS, CardStore
 from public_release_fixture import _resolve_tables
 
 from eii_product.api.app import create_app
+from eii_product.api.public_layers import read_layer
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.normalise import hold_geometry
 from eii_product.store.protocol import QueryResult
@@ -24,6 +25,15 @@ class ResolveStore(CardStore):
 
     def __init__(self):
         self.tables = {table.name: table.rows for table in _resolve_tables()}
+        self.tables["release_manifest"] = [
+            {
+                **dict.fromkeys(_MANIFEST_COLUMNS, "INVENTED"),
+                "release_id": self.release_id,
+                "table_name": name,
+                "row_count": len(rows),
+            }
+            for name, rows in sorted(self.tables.items())
+        ]
         self.calls = []
 
     def fetch(self, query, params):
@@ -54,6 +64,22 @@ class ResolveStore(CardStore):
                 ),
             )
         return super().fetch(PACKAGED.lookup(query.name), params)
+
+
+def test_undeclared_company_points_are_withheld():
+    store = ResolveStore()
+    manifest = store.tables["release_manifest"]
+    manifest.remove(
+        next(r for r in manifest if r["table_name"] == "pub_register_company")
+    )
+    result = read_layer(store, "company_points")
+    assert result["status"] == "NO_DATA"
+    assert result["payload"].get("withheld") == [{"reason_key": "missing_input"}]
+    assert store.calls == [
+        "public_release_manifest",
+        "public_lineage_for_table",
+        "sector_facts_sources",
+    ]
 
 
 @pytest.fixture
