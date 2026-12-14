@@ -280,14 +280,17 @@
     "operational.retrieved": "Read on",
     "operational.unavailable": "Operational spend meter unavailable: {reason}",
     "comparison.history.label": "Imagery history comparison",
-    "comparison.history.before": "Earlier view",
-    "comparison.history.after": "Later view",
-    "comparison.history.showBefore": "Show earlier view",
-    "comparison.history.showAfter": "Show later view",
+    "comparison.history.before": "Left image",
+    "comparison.history.after": "Right image",
+    "comparison.history.showBefore": "Show left image",
+    "comparison.history.showAfter": "Show right image",
     "unit.usd_million": "Million US dollars",
     "unit.announced_jobs": "Announced jobs",
     "unit.decimal_degree": "Degrees",
     "credits.footprints.lead": "Building footprints: ",
-    "credits.footprints.refused": "Buildings are not drawn: a footprint credit is missing."
+    "credits.footprints.refused": "Buildings are not drawn: a footprint credit is missing.",
+    "comparison.history.leftDate": "Left image date",
+    "comparison.history.rightDate": "Right image date",
+    "comparison.history.unavailable": "Imagery comparison unavailable: this release does not contain distinct verified imagery dates for this place."
   }
 }
