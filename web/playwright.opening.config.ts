@@ -22,6 +22,10 @@ export default defineConfig({
         '--use-gl=angle',
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
+        // Software compositing: the GPU compositor on SwiftShader took about
+        // 4 s per first capture at 3840x2160 on a four-core runner. WebGL
+        // still draws through SwiftShader.
+        '--disable-gpu-compositing',
       ],
     },
   },
