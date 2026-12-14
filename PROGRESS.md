@@ -66546,3 +66546,85 @@ Command receipts (UTC start, elapsed seconds, real exit, emitted pytest seed; ro
 | font-missing-route-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:49:39.476274+00:00 | 1.905 | 0 | 1797252580 |
 | final-python | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised` | 2026-12-14T12:49:41.381500+00:00 | 2.061 | 0 | 1797252582 |
 | final-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields\|holds the document 11 values in the token file for both themes\|computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:49:43.442452+00:00 | 0.569 | 0 | — |
+
+### S3-T27 criterion 1, the two strengthened guard tests (2026-12-14)
+
+Job `S3L1-T27C.b1`; measured base `987e122f66bf50ef769dee695f5a21f0f6973466`. Scope: TASKS.md **S3-T27 — Same-origin offline basemap and glyph assets**, criterion 1, the missing-font and name-field rows only. Both are coverage-only: their base already has the guards. This record supplies base-green, deletion and restored-green evidence, not a historical behaviour red or a completed criterion/slice gate. Only the Python test changes; the unreachable name-field row remains open.
+
+Builder persona: senior test engineer for map serving and HTTP range handling. Strict self-review persona: a reader rejecting setup failures as reds, weakened assertions, product changes, tests reaching into internals and unrelated changes. Independent acceptance review remains with another maker through the coordinator; no independent verdict is claimed here.
+
+Admission: from `.overnight/IN`, `sha256sum -c MANIFEST.sha256` started and ended at 2026-12-14T13:28:25Z, exit 0, every entry OK, before any IN read, edit or test. No input-order slip. Step 0 prefixed the pinned Node bin to PATH. `uv run --locked python -m unittest scripts.tests.test_versions_real -v` ran from 13:28:25Z to 13:28:26Z, exit 0, two tests (runner time 0.445 s). `uv cache dir` and creation/removal of the empty `eii-probe-t27c` each exited 0 at 13:28:26Z. HEAD matched the measured base and status was empty, each exit 0.
+
+Environment: Linux, Python 3.14.6, Node 22.22.3, locked existing local dependencies, provider `none`. Replay subprocesses set `UV_OFFLINE=1`, `npm_config_offline=true`, `PYTHONDONTWRITEBYTECODE=1` and TMPDIR under `.overnight/OUT/tmp/`; pytest uses the same repository-local temporary root. No install, fetch, network command, real-data/cache/release/register read, database operation or browser replay. The uv-cache probe is the explicit admission exception. Raw logs and command receipts with log hashes are under `.overnight/OUT/`.
+
+Before any product deletion, both focused base controls passed. The before-plants receipt was written at 2026-12-14T13:30:24.758204Z, with these SHA-256 values:
+
+- Base `product/tests/test_frontend_http.py`: `4a422113d5344d6436edb6a68b97a04d04eddd3fc5fb4199d011f82374682200`.
+- Strengthened Python test file: `8aacd6a8c460966a2ccc5ac3ada4a5ae6b59d03e91bf481fd02f3ac551782423`.
+- Unchanged `web/tests/unit/basemap-labels.test.ts`: `ed7199e3c456d2ef3b1ff1406491cdbd6894227bbd22bfa7d54246957bae5c90`.
+
+The missing-font test reuses `font_client` and `Client`. A local ASGI wrapper forwards the real application messages unchanged, suppressing a re-raised server exception only after the terminal response body was forwarded. An exception before response completion still propagates. It constructs no response and preserves the existing missing-file input and every `error()` assertion, including the exact 404/NOT_FOUND envelope. Thus a completed framework 500 reaches the existing status assertion instead of escaping the client. No assertion or planted input was dropped.
+
+| Test file and guard | Form | Removed hunk / checker (served commit and implementation file) | Red command receipt; exit; assertion file:line | Green command receipt; exit | Plant and red command receipt; exit; assertion file:line | Restoration cmp; final green |
+|---|---|---|---|---|---|---|
+| product/tests/test_frontend_http.py — test_missing_font_file_is_refused; _inside file-presence refusal | C, coverage-only | measured base: product/src/eii_product/api/frontend.py, replace only `return resolved if resolved.is_file() else None` with `return resolved` | font-is-file-deleted; 1; product/tests/test_frontend_http.py:36, via the named test:236; `assert 500 == 404` | font-base; 0 | same single-deletion coverage plant; font-is-file-deleted; 1; same assertion:36 | font-is-file-cmp = 0 against saved git show HEAD bytes; font-is-file-restored = 0 |
+| product/tests/test_frontend_http.py — test_missing_font_file_is_refused; glyph null-path refusal | C, coverage-only | measured base: product/src/eii_product/api/frontend.py, delete only glyph's `if path is None: return refusal(404, "NOT_FOUND")`; retain its exception catch | font-null-path-deleted; 1; product/tests/test_frontend_http.py:36, via the named test:236; `assert 500 == 404` | font-base and font-is-file-restored; 0 | same single-deletion coverage plant; font-null-path-deleted; 1; same assertion:36 | font-null-path-cmp = 0 against saved git show HEAD bytes; font-null-path-restored = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads only allow-listed name fields; keep's readsForbiddenField refusal | C, coverage-only; OPEN | measured base: web/src/stage/basemap.ts, delete only `if (readsForbiddenField(layer.layout?.['text-field'])) return null;` | no qualifying red; name-filter-deleted = 0 | name-base; 0 | name-filter-deleted = 0; no deletion-red credit | name-filter-cmp = 0 against saved git show HEAD bytes; name-filter-restored = 0 |
+
+All refusal sites were searched before deleting a guard. In frontend.py: `_inside` resolves inside its base, refuses a non-file and catches resolution errors; `_font_path` refuses an unserved stack, unmatched span, invalid alignment/block length/upper bound and a resolved stack escape; `glyph` catches path/conversion errors and refuses a null path. Index/asset routes separately refuse unavailable roots, invalid asset names and null paths. Each font plant removes only its stated guard; every other refusal remains. In basemap.ts, `readsForbiddenField` rejects a non-string get field or membership outside ALLOWED_NAME_FIELDS and traverses nested arrays; `keep` separately drops numeric/undrawn IDs, processes non-symbol layers and refuses non-kept label IDs before the field check.
+
+The name-field row is unreachable for a forbidden field through the public functions, by these exact statements in `web/src/stage/basemap.ts`:
+
+- `extractStyle` normalises language with `const lang = request.language === 'ar' ? 'ar' : 'en';` and passes each generated layer to `keep`; a null extract returns `plainStyle`, which has only background layers.
+- `keep` executes `const layer = label(source, language, sizes);` immediately before `if (readsForbiddenField(layer.layout?.['text-field'])) return null;`.
+- In `label`, the layout spreads `...Object.fromEntries(kept)` first and then assigns `'text-field': nameField(language)`, overwriting any source expression.
+- `nameField` returns `['get', 'name:ar']` for Arabic; English returns `['case', ['has', 'name:en'], ['get', 'name:en'], ['has', 'script'], '', ['coalesce', ['get', 'name'], '']]`. All get fields are literal allow-list members. `has('script')` is not a get and the checker does not examine it.
+
+Consequently no supplied style field survives to that refusal; its single-deletion observation stays green. The web test and product remain unchanged. No mutated export, internal function access, package mock or forced expression is used to claim a red. This row stays open for a separately scoped product-design decision.
+
+`web/tests/map/answer.spec.ts` offline basemap cases (including absent archive/glyph), and opening, audit and mounted-browser harnesses: **a later browser job**. They are not replayed or closed here.
+
+Pre-commit full controls: precommit-python = 0 (31 passed), precommit-web = 0 (27 passed), precommit-ruff = 0, precommit-format = 0. Selected web probes report 26 unselected tests as skipped; their one selected test runs. Both font deletion logs contain the preserved test's AssertionError, not an import, fixture, transport or uncaught framework failure. Every full failure log was read. Product restoration comparisons and the unchanged web-test comparison are required before handoff; no product file remains changed.
+
+Skills applied: project-orientation located the existing serving/client and label pipeline; task-standards fixed the senior builder and strict self-review personas; served test-driven-development used the coverage-only base-green/deletion-red/restored-green sequence; served systematic-debugging traced framework exceptions and the overwritten name expression before changing a test; served verification-before-completion requires actual exits and byte-restoration proof; served sanad-provenance binds claims to hashes, UTC receipts and raw logs; records-to-code compliance equivalent from the brief checks the guard claims against the actual statements without claiming a separate compliance workflow; github-flow keeps a single scoped Conventional Commit or the authorised patch fallback, with no push; served muhasabah-gate retains the unreachable row and browser limits. No pins, fixtures, privacy controls or product guards are weakened.
+
+Command receipts (UTC start, elapsed seconds, real exit and printed pytest seed; root unless `web`). Receipt keys resolve to `.overnight/OUT/<key>.log`; their SHA-256 values are in `receipts.jsonl`. This is append-only evidence, with no earlier PROGRESS byte changed.
+
+| Receipt | Directory | Exact command | UTC start | Seconds | Exit | Pytest seed |
+|---|---|---|---|---|---|---|
+| font-base | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:00.342661+00:00 | 1.045 | 0 | 1797255000 |
+| name-base | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:01.439288+00:00 | 1.814 | 0 | — |
+| font-is-file-deleted | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:24.793790+00:00 | 0.719 | 1 | 1797255025 |
+| font-is-file-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:30:25.532937+00:00 | 0.001 | 0 | — |
+| font-is-file-restored | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:25.552752+00:00 | 0.675 | 0 | 1797255025 |
+| font-null-path-deleted | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:29.365531+00:00 | 0.776 | 1 | 1797255029 |
+| font-null-path-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:30:30.164184+00:00 | 0.001 | 0 | — |
+| font-null-path-restored | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:30.185080+00:00 | 0.68 | 0 | 1797255030 |
+| name-filter-deleted | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:30.937957+00:00 | 0.682 | 0 | — |
+| name-filter-cmp | . | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T13:30:31.641840+00:00 | 0.001 | 0 | — |
+| name-filter-restored | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:31.661454+00:00 | 0.631 | 0 | — |
+| precommit-ruff | . | `uv run --locked ruff check product/tests/test_frontend_http.py` | 2026-12-14T13:30:49.266090+00:00 | 0.064 | 0 | — |
+| precommit-format | . | `uv run --locked ruff format --check product/tests/test_frontend_http.py` | 2026-12-14T13:30:49.352303+00:00 | 0.058 | 0 | — |
+| precommit-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts` | 2026-12-14T13:30:49.305514+00:00 | 0.725 | 0 | — |
+| precommit-python | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py -q -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:49.264818+00:00 | 1.362 | 0 | — |
+
+Handoff correction and final verification: `git add product/tests/test_frontend_http.py PROGRESS.md` at 2026-12-14T13:32:08.024307Z exited 128 because the worktree metadata is read-only. No commit was attempted and HEAD stays at the measured base. The authorised fallback is the complete `git diff --binary HEAD` patch and its SHA-256 under `.overnight/OUT/`; the coordinator commits it. A clean committed status cannot be claimed in this fallback: the two scoped files remain modified. No staged/new tracked file or product change is required.
+
+All required executable checks on the candidate passed: check-docs (2333 text files, 235 Markdown files), check-tree (8 rules), final-python (31 tests), final-web (27 tests), final-ruff, final-format, web-lint and web-typecheck, each exit 0. Checks run after the staging refusal against candidate bytes, since no candidate commit can exist here. Restored product files, the unchanged web test and AGENTS/CLAUDE each compare equal (exit 0); diff whitespace check exits 0. The following receipts extend this same subsection; prior evidence is unchanged.
+
+| Receipt | Directory | Exact command | UTC start | Seconds | Exit |
+|---|---|---|---|---|---|
+| final-web-test-cmp | . | `cmp web/tests/unit/basemap-labels.test.ts .overnight/OUT/basemap-labels.test.ts.head` | 2026-12-14T13:32:07.814773+00:00 | 0.004 | 0 |
+| final-frontend-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:32:07.845732+00:00 | 0.001 | 0 |
+| final-basemap-cmp | . | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T13:32:07.875583+00:00 | 0.001 | 0 |
+| final-diff-check | . | `git diff --check` | 2026-12-14T13:32:07.896572+00:00 | 0.052 | 0 |
+| final-agent-rules-cmp | . | `cmp AGENTS.md CLAUDE.md` | 2026-12-14T13:32:07.969920+00:00 | 0.002 | 0 |
+| git-add | . | `git add product/tests/test_frontend_http.py PROGRESS.md` | 2026-12-14T13:32:08.024307+00:00 | 0.002 | 128 |
+| final-format | . | `uv run --locked ruff format --check product/tests/test_frontend_http.py` | 2026-12-14T13:32:21.640745+00:00 | 0.061 | 0 |
+| final-ruff | . | `uv run --locked ruff check product/tests/test_frontend_http.py` | 2026-12-14T13:32:21.636152+00:00 | 0.076 | 0 |
+| check-tree | . | `python3 scripts/check_tree.py` | 2026-12-14T13:32:21.644973+00:00 | 0.099 | 0 |
+| final-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts` | 2026-12-14T13:32:21.642884+00:00 | 0.97 | 0 |
+| final-python | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py -q -p no:cacheprovider` | 2026-12-14T13:32:21.638615+00:00 | 1.806 | 0 |
+| web-typecheck | web | `npm run typecheck` | 2026-12-14T13:32:21.644513+00:00 | 4.007 | 0 |
+| check-docs | . | `python3 scripts/check_docs.py` | 2026-12-14T13:32:21.643170+00:00 | 4.167 | 0 |
+| web-lint | web | `npm run lint` | 2026-12-14T13:32:21.644178+00:00 | 10.268 | 0 |

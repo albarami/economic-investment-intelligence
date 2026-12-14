@@ -212,7 +212,28 @@ def test_font_symlink_escape_and_missing_inventory_fail(web, fonts, tmp_path):
 
 def test_missing_font_file_is_refused(web, fonts):
     (fonts / map_assets.FONT_STACK / "1536-1791.pbf").unlink()
-    error(font_client(web, fonts).get("/fonts/Noto%20Sans%20Medium/1536-1791.pbf"))
+    app = font_client(web, fonts).app
+
+    async def response_only(scope, receive, send):
+        complete = False
+
+        async def forward(message):
+            nonlocal complete
+            await send(message)
+            if message["type"] == "http.response.body" and not message.get(
+                "more_body", False
+            ):
+                complete = True
+
+        try:
+            await app(scope, receive, forward)
+        except Exception:
+            # Inspect the server's completed response, including a 500, while
+            # keeping errors before a complete response visible to the runner.
+            if not complete:
+                raise
+
+    error(Client(response_only).get("/fonts/Noto%20Sans%20Medium/1536-1791.pbf"))
 
 
 def test_over_long_font_range_is_refused_not_raised(web, fonts):
