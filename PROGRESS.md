@@ -64363,3 +64363,1511 @@ Environment: existing locked workspace, offline, no network, live store, provide
 ## S3-T16 box 7 — documentation checks after the rows above (2026-12-14)
 
 - From the root, umask 0022, after the two rows above: `python3 scripts/check_docs.py` 08:50:18 to 08:50:22 exit 0, `checked 2320 text files, 233 Markdown files: OK`. `python3 scripts/check_tree.py` 08:50:22 exit 0, `checked 8 rules: OK`. The same two commands after this row was appended, 08:50:30 to 08:50:33, both exit 0, with the same two summaries.
+
+## S3-T16 box 7 — train record and the closing review's records findings (2026-12-14)
+
+| Item | Evidence |
+|---|---|
+| Scope | Box 7 of S3-T16: the five commits of `s3/t16-box7` over the S3-T06 part A commit `1c397536620f`, whose first twelve hex characters are `8855f31f495e`, `daaa20ecc663`, `b32b39b9633a`, `a99f07a317a4` and `92aaf1753c85`, laid by cherry-pick onto the joined head `3de3b468bc1c` of pull request 369 as five commits with the same messages and authors, then this records commit. No trailer. |
+| Build and personas | Builder: Cursor, grok-4.7-high, rounds b1 to b5. Persona: senior WebGL and map-rendering performance engineer. Strict reviewer persona: a reader who plants an uncapped scene, a hard-coded building count and a cap that rises on a slow device. Each round's skills are in its own row above. |
+| Reviews | Static reads by Codex (OpenAI), each REJECTED round fixed by the next build round: S3L2-T16BOX7.rv1 (gpt-6-astra) REJECTED on the tree of `8855f31f495e` (`0a34b6841d88`); rv2 (gpt-6.3-astra) REJECTED on the tree of `daaa20ecc663` (`d155b304bd08`); rv3 (gpt-6.3-astra) REJECTED on `b32b39b9633a`; rv4 (gpt-6.3-astra) REJECTED on `a99f07a317a4`; rv5 (gpt-6.3-astra, reasoning effort max) APPROVED on `92aaf1753c85` (tree `ec010e675e24`), finished 09:27:32, with three NON-BLOCKING records findings, appended below. |
+| Join proof | A script compares the 22 paths of `1c397536620f..92aaf1753c85` with the fifth cherry-pick, `13a02aa68aa9`, file by file. 19 paths carry the task's own blob. `PROGRESS.md` and `OPEN_ITEMS.md` are the joined head's file followed by exactly the task's appended lines (83 and 25). One difference is forced by the join: `web/src/stage/buildings3d.ts`, which the joined head changed in S3-T16 P1 (rv1 F2, rv2 F7 to F9). Its train blob is git's automatic merge: the task's changed lines (3 added, 2 removed, one hunk at line 529) are identical, and the joined head's hunks (lines 59 to 318) do not overlap them. No path outside the task's set changed. |
+| Still needed | The parity run of the two `test:checks` suites, the join confirmation by a maker other than the one that joined, hosted checks on the joined head and the lead's merge-result whole test with a fresh seed, each recorded in an appended row. The amendment of decision 0064 item 47 stays unticked until the owner's native measurement. Every box stays unticked. |
+
+### Finding 1 of rv5, as the reader wrote it
+
+> **NON-BLOCKING — incomplete historical check records.** R6:41–43 supplies summaries and totals instead of both original opening failure sections required by R5:44. R6:49 explicitly reports that the discarded root-collection exit and counts were unavailable. Append the original b5 section from R10:4630–5970 with its totals and the corresponding original b2 section and totals. Recover the discarded collection's exit and counts from its original capture if retained. Otherwise preserve them as unavailable. Independent comparison of the original b2 log remains unverified.
+
+- b5's original section is lines 4630 to 5970 of b5's `npm run test:checks` capture, `.overnight/OUT/T16B7-test-checks.txt` (sha256 first sixteen hex characters 04f2fe353960e96d, written 2026-12-14 08:49:20). It is reproduced in full in the first block below. The only change is that the build slot's absolute folder prefix is written `SLOT/`. Totals: tests 1015, suites 4, pass 1014, fail 1, cancelled 0, skipped 0, todo 0, exit 1, from 08:13:11 to 08:49:20. The one failure is `S3-T10 built opening and audit browser proofs`: its Playwright run of 69 tests ends `69 failed`, each with the first error `Fixture "mounted" timeout of 30000ms exceeded during setup.` at `e2e/opening-fixture.ts:13`.
+- b2's original capture, 7579 lines, is not retained: the build slot's capture of that name now holds b5's run. What survives is the lead's cut of it (sha256 first sixteen hex characters ffe8e4617ad8212d). The cut holds the failing test's first 120 lines, reproduced in the second block below with the same prefix change, and b2's totals: tests 1005, suites 4, pass 1004, fail 1, cancelled 0, skipped 0, todo 0, exit 1, from 02:07:27 to 02:43:32. The rest of b2's failure section, past its first 120 lines, is unavailable.
+- The discarded root-folder vitest collection: no capture of it is retained. Its exit and counts are unavailable.
+- The independent comparison of the original b2 log remains unverified.
+
+### Finding 2 of rv5, as the reader wrote it
+
+> **NON-BLOCKING — check chronology.** R6:3 places the version tests and cache probe before the manifest check, contrary to R5:116–117. Append this ordering as a deviation and place manifest verification before the version tests in future runs.
+
+- Deviation: in round b5, the version check (07:55:34 to 07:55:35, exit 0) and the uv-cache probe (07:55:35) ran before the IN manifest check (07:55:41, exit 0, 30 entries). The brief puts the manifest check before the first command that reads a file under IN and before any edit, test or candidate command. Future runs place the manifest check before the version tests.
+
+### Finding 3 of rv5, as the reader wrote it
+
+> **NON-BLOCKING — return declarations.** R6:71,75 omits the `spec-to-code-compliance` application recorded at `PROGRESS.md:64197` and declares no protected paths despite the ledger and recording guard changes. Append the skill's contribution and identify the three changed paths with their purposes under R5:249,293–300.
+
+- `spec-to-code-compliance`: the row "S3-T16 box 7 — a slow scene does not call the buildings page" names it in its Skills line, and b5's return gives no clause for it. The builder's contribution is not recorded in any retained file and is unavailable. The closing review applied the same skill, and it found these three records findings.
+- Protected paths, as the brief defines them (a changed path that decides pass or fail, among them a ledger or a guard). Commit `92aaf1753c85` changed three paths:
+  - `PROGRESS.md`, the ledger: it appends the round's two rows.
+  - `web/spikes/performance/tests/buildings-shadows.node-test.mjs`, the guard: one assertion that a buildings slow scene calls `runBuildingsPage` zero times.
+  - `web/spikes/performance/tests/page-harness.mjs`, the guard's observation: the empty buildings-page module becomes an asynchronous `runBuildingsPage` spy that records each call and resolves, read as `buildingsPageCalls`.
+
+  b5's return declared `PROTECTED PATHS TOUCHED: none.`. This row corrects that declaration and leaves the return unchanged.
+
+#### b5's original failure section
+
+```text
+# Subtest: S3-T10 built opening and audit browser proofs
+not ok 258 - S3-T10 built opening and audit browser proofs
+  ---
+  duration_ms: 2099862.8717
+  type: 'test'
+  location: 'SLOT/web/scripts/tests/opening-browser.node-test.mjs:6:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    Running 69 tests using 1 worker
+    
+      ✘   1 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en dark (55ms)
+      ✘   2 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en light (58ms)
+      ✘   3 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar dark (61ms)
+      ✘   4 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar light (71ms)
+      ✘   5 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en dark (66ms)
+      ✘   6 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en light (57ms)
+      ✘   7 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar dark (66ms)
+      ✘   8 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar light (65ms)
+      ✘   9 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en dark (71ms)
+      ✘  10 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en light (72ms)
+      ✘  11 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar dark (80ms)
+      ✘  12 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar light (70ms)
+      ✘  13 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en dark (61ms)
+      ✘  14 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en light (64ms)
+      ✘  15 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar dark (63ms)
+      ✘  16 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar light (75ms)
+      ✘  17 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en dark (62ms)
+      ✘  18 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en light (81ms)
+      ✘  19 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar dark (60ms)
+      ✘  20 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar light (84ms)
+      ✘  21 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en dark (67ms)
+      ✘  22 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en light (68ms)
+      ✘  23 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar dark (69ms)
+      ✘  24 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar light (86ms)
+      ✘  25 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en dark (73ms)
+      ✘  26 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en light (57ms)
+      ✘  27 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar dark (54ms)
+      ✘  28 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar light (70ms)
+      ✘  29 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en dark (59ms)
+      ✘  30 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en light (59ms)
+      ✘  31 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar dark (55ms)
+      ✘  32 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar light (61ms)
+      ✘  33 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en dark (58ms)
+      ✘  34 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en light (59ms)
+      ✘  35 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar dark (56ms)
+      ✘  36 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar light (53ms)
+      ✘  37 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en dark (59ms)
+      ✘  38 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en light (54ms)
+      ✘  39 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar dark (60ms)
+      ✘  40 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar light (53ms)
+      ✘  41 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en dark (56ms)
+      ✘  42 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en light (59ms)
+      ✘  43 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar dark (64ms)
+      ✘  44 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar light (57ms)
+      ✘  45 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en dark (54ms)
+      ✘  46 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en light (53ms)
+      ✘  47 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar dark (55ms)
+      ✘  48 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar light (56ms)
+      ✘  49 [chromium] › tests/audit/opening.spec.ts:183:1 › overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards (56ms)
+      ✘  50 [chromium] › tests/audit/opening.spec.ts:228:1 › wall greyscale and reduced-motion opening preserve the same controls (54ms)
+      ✘  51 [chromium] › tests/audit/opening.spec.ts:245:1 › a planted unreadable control fails the contrast audit (55ms)
+      ✘  52 [chromium] › tests/audit/opening.spec.ts:259:1 › map attribution has its own measured plate and a transparent plant is refused (55ms)
+      ✘  53 [chromium] › tests/audit/opening.spec.ts:283:1 › a planted control cover is rejected when it hides the usable map (53ms)
+      ✘  54 [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (en) (54ms)
+      ✘  55 [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (ar) (55ms)
+      ✘  56 [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (en) (65ms)
+      ✘  57 [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (ar) (55ms)
+      ✘  58 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (en) (56ms)
+      ✘  59 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (en) (60ms)
+      ✘  60 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (en) (68ms)
+      ✘  61 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (en) (58ms)
+      ✘  62 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (ar) (57ms)
+      ✘  63 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (ar) (64ms)
+      ✘  64 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (ar) (53ms)
+      ✘  65 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (ar) (57ms)
+      ✘  66 [chromium] › tests/e2e/opening.spec.ts:302:1 › the first opening frame waits for the bundled bilingual interface fonts (57ms)
+      ✘  67 [chromium] › tests/e2e/opening.spec.ts:328:1 › missing interface faces refuse font readiness and never show a story (54ms)
+      ✘  68 [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (en) (53ms)
+      ✘  69 [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (ar) (55ms)
+    
+    
+      1) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-en-dark-chromium/error-context.md
+    
+      2) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en light ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-en-light-chromium/error-context.md
+    
+      3) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-ar-dark-chromium/error-context.md
+    
+      4) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar light ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-ar-light-chromium/error-context.md
+    
+      5) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-640x360-en-dark-chromium/error-context.md
+    
+      6) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en light ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-640x360-en-light-chromium/error-context.md
+    
+      7) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-640x360-ar-dark-chromium/error-context.md
+    
+      8) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar light ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-640x360-ar-light-chromium/error-context.md
+    
+      9) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-390x844-en-dark-chromium/error-context.md
+    
+      10) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en light ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-390x844-en-light-chromium/error-context.md
+    
+      11) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar dark ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-390x844-ar-dark-chromium/error-context.md
+    
+      12) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar light ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-390x844-ar-light-chromium/error-context.md
+    
+      13) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en dark ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-844x390-en-dark-chromium/error-context.md
+    
+      14) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en light ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-844x390-en-light-chromium/error-context.md
+    
+      15) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar dark ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-844x390-ar-dark-chromium/error-context.md
+    
+      16) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar light ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-844x390-ar-light-chromium/error-context.md
+    
+      17) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-768x1024-en-dark-chromium/error-context.md
+    
+      18) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-768x1024-en-light-chromium/error-context.md
+    
+      19) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-768x1024-ar-dark-chromium/error-context.md
+    
+      20) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-768x1024-ar-light-chromium/error-context.md
+    
+      21) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1024x768-en-dark-chromium/error-context.md
+    
+      22) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1024x768-en-light-chromium/error-context.md
+    
+      23) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1024x768-ar-dark-chromium/error-context.md
+    
+      24) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1024x768-ar-light-chromium/error-context.md
+    
+      25) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1366x768-en-dark-chromium/error-context.md
+    
+      26) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1366x768-en-light-chromium/error-context.md
+    
+      27) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1366x768-ar-dark-chromium/error-context.md
+    
+      28) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1366x768-ar-light-chromium/error-context.md
+    
+      29) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1440x900-en-dark-chromium/error-context.md
+    
+      30) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1440x900-en-light-chromium/error-context.md
+    
+      31) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar dark ───────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1440x900-ar-dark-chromium/error-context.md
+    
+      32) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar light ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1440x900-ar-light-chromium/error-context.md
+    
+      33) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1920x1080-en-dark-chromium/error-context.md
+    
+      34) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1920x1080-en-light-chromium/error-context.md
+    
+      35) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1920x1080-ar-dark-chromium/error-context.md
+    
+      36) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-1920x1080-ar-light-chromium/error-context.md
+    
+      37) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-2560x1440-en-dark-chromium/error-context.md
+    
+      38) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-2560x1440-en-light-chromium/error-context.md
+    
+      39) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-2560x1440-ar-dark-chromium/error-context.md
+    
+      40) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-2560x1440-ar-light-chromium/error-context.md
+    
+      41) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3440x1440-en-dark-chromium/error-context.md
+    
+      42) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3440x1440-en-light-chromium/error-context.md
+    
+      43) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3440x1440-ar-dark-chromium/error-context.md
+    
+      44) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3440x1440-ar-light-chromium/error-context.md
+    
+      45) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3840x2160-en-dark-chromium/error-context.md
+    
+      46) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3840x2160-en-light-chromium/error-context.md
+    
+      47) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar dark ──────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3840x2160-ar-dark-chromium/error-context.md
+    
+      48) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar light ─────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-3840x2160-ar-light-chromium/error-context.md
+    
+      49) [chromium] › tests/audit/opening.spec.ts:183:1 › overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-overflow-num-49b28-lants-fail-their-own-guards-chromium/error-context.md
+    
+      50) [chromium] › tests/audit/opening.spec.ts:228:1 › wall greyscale and reduced-motion opening preserve the same controls 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-wall-greysca-2102e--preserve-the-same-controls-chromium/error-context.md
+    
+      51) [chromium] › tests/audit/opening.spec.ts:245:1 › a planted unreadable control fails the contrast audit 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-a-planted-un-7188a-ol-fails-the-contrast-audit-chromium/error-context.md
+    
+      52) [chromium] › tests/audit/opening.spec.ts:259:1 › map attribution has its own measured plate and a transparent plant is refused 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-map-attribut-766ee-ransparent-plant-is-refused-chromium/error-context.md
+    
+      53) [chromium] › tests/audit/opening.spec.ts:283:1 › a planted control cover is rejected when it hides the usable map 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-a-planted-co-c58b1-hen-it-hides-the-usable-map-chromium/error-context.md
+    
+      54) [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-Public-opening-7ee58-area-evidence-and-reset-en--chromium/error-context.md
+    
+      55) [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-Public-opening-7c21e-area-evidence-and-reset-ar--chromium/error-context.md
+    
+      56) [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-Public-layers--d43bb-text-use-mounted-chains-en--chromium/error-context.md
+    
+      57) [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-Public-layers--6268e-text-use-mounted-chains-ar--chromium/error-context.md
+    
+      58) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-954a9-erves-its-story-request-en--chromium/error-context.md
+    
+      59) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-2ffc1-erves-its-story-request-en--chromium/error-context.md
+    
+      60) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-38c41-erves-its-story-request-en--chromium/error-context.md
+    
+      61) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-a9d0a-erves-its-story-request-en--chromium/error-context.md
+    
+      62) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-14800-erves-its-story-request-ar--chromium/error-context.md
+    
+      63) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-a4015-erves-its-story-request-ar--chromium/error-context.md
+    
+      64) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-faf9b-erves-its-story-request-ar--chromium/error-context.md
+    
+      65) [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-single-pointer-db005-erves-its-story-request-ar--chromium/error-context.md
+    
+      66) [chromium] › tests/e2e/opening.spec.ts:302:1 › the first opening frame waits for the bundled bilingual interface fonts 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-the-first-open-201a3-d-bilingual-interface-fonts-chromium/error-context.md
+    
+      67) [chromium] › tests/e2e/opening.spec.ts:328:1 › missing interface faces refuse font readiness and never show a story 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-missing-interf-748ab-ness-and-never-show-a-story-chromium/error-context.md
+    
+      68) [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (en) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-camera-buttons-8e9f4-view-on-language-change-en--chromium/error-context.md
+    
+      69) [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (ar) 
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/e2e-opening-camera-buttons-6d3b8-view-on-language-change-ar--chromium/error-context.md
+    
+      69 failed
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar dark ──────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar light ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar dark ─────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar light ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar dark ────────────────
+        [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar light ───────────────
+        [chromium] › tests/audit/opening.spec.ts:183:1 › overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards 
+        [chromium] › tests/audit/opening.spec.ts:228:1 › wall greyscale and reduced-motion opening preserve the same controls 
+        [chromium] › tests/audit/opening.spec.ts:245:1 › a planted unreadable control fails the contrast audit 
+        [chromium] › tests/audit/opening.spec.ts:259:1 › map attribution has its own measured plate and a transparent plant is refused 
+        [chromium] › tests/audit/opening.spec.ts:283:1 › a planted control cover is rejected when it hides the usable map 
+        [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (en) 
+        [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (en) 
+        [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (en) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (en) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (en) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (en) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (ar) 
+        [chromium] › tests/e2e/opening.spec.ts:302:1 › the first opening frame waits for the bundled bilingual interface fonts 
+        [chromium] › tests/e2e/opening.spec.ts:328:1 › missing interface faces refuse font readiness and never show a story 
+        [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (en) 
+        [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (ar) 
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://SLOT/web/scripts/tests/opening-browser.node-test.mjs:34:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+```
+
+#### b2's failure section, its first 120 lines (the lead's cut)
+
+```text
+not ok 258 - S3-T10 built opening and audit browser proofs
+  ---
+  duration_ms: 2096970.972297
+  type: 'test'
+  location: 'SLOT/web/scripts/tests/opening-browser.node-test.mjs:6:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    Running 69 tests using 1 worker
+    
+      ✘   1 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en dark (53ms)
+      ✘   2 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en light (50ms)
+      ✘   3 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar dark (56ms)
+      ✘   4 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar light (60ms)
+      ✘   5 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en dark (62ms)
+      ✘   6 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 en light (55ms)
+      ✘   7 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar dark (59ms)
+      ✘   8 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 640x360 ar light (62ms)
+      ✘   9 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en dark (65ms)
+      ✘  10 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 en light (59ms)
+      ✘  11 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar dark (58ms)
+      ✘  12 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 390x844 ar light (61ms)
+      ✘  13 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en dark (64ms)
+      ✘  14 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 en light (63ms)
+      ✘  15 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar dark (53ms)
+      ✘  16 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 844x390 ar light (54ms)
+      ✘  17 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en dark (64ms)
+      ✘  18 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 en light (69ms)
+      ✘  19 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar dark (54ms)
+      ✘  20 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 768x1024 ar light (63ms)
+      ✘  21 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en dark (66ms)
+      ✘  22 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 en light (71ms)
+      ✘  23 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar dark (67ms)
+      ✘  24 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1024x768 ar light (56ms)
+      ✘  25 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en dark (54ms)
+      ✘  26 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 en light (56ms)
+      ✘  27 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar dark (59ms)
+      ✘  28 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1366x768 ar light (60ms)
+      ✘  29 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en dark (57ms)
+      ✘  30 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 en light (55ms)
+      ✘  31 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar dark (52ms)
+      ✘  32 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1440x900 ar light (55ms)
+      ✘  33 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en dark (53ms)
+      ✘  34 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 en light (52ms)
+      ✘  35 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar dark (73ms)
+      ✘  36 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 1920x1080 ar light (54ms)
+      ✘  37 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en dark (52ms)
+      ✘  38 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 en light (52ms)
+      ✘  39 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar dark (49ms)
+      ✘  40 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 2560x1440 ar light (51ms)
+      ✘  41 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en dark (51ms)
+      ✘  42 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 en light (49ms)
+      ✘  43 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar dark (51ms)
+      ✘  44 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3440x1440 ar light (51ms)
+      ✘  45 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en dark (52ms)
+      ✘  46 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 en light (52ms)
+      ✘  47 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar dark (51ms)
+      ✘  48 [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 3840x2160 ar light (55ms)
+      ✘  49 [chromium] › tests/audit/opening.spec.ts:183:1 › overflow, numeral, origin, Arabic clipping and mirrored-map plants fail their own guards (53ms)
+      ✘  50 [chromium] › tests/audit/opening.spec.ts:228:1 › wall greyscale and reduced-motion opening preserve the same controls (50ms)
+      ✘  51 [chromium] › tests/audit/opening.spec.ts:245:1 › a planted unreadable control fails the contrast audit (52ms)
+      ✘  52 [chromium] › tests/audit/opening.spec.ts:259:1 › map attribution has its own measured plate and a transparent plant is refused (49ms)
+      ✘  53 [chromium] › tests/audit/opening.spec.ts:283:1 › a planted control cover is rejected when it hides the usable map (48ms)
+      ✘  54 [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (en) (48ms)
+      ✘  55 [chromium] › tests/e2e/opening.spec.ts:60:3 › Public opening to selected-area evidence and reset (ar) (49ms)
+      ✘  56 [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (en) (48ms)
+      ✘  57 [chromium] › tests/e2e/opening.spec.ts:141:3 › Public layers and venue context use mounted chains (ar) (51ms)
+      ✘  58 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (en) (50ms)
+      ✘  59 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (en) (49ms)
+      ✘  60 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (en) (49ms)
+      ✘  61 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (en) (56ms)
+      ✘  62 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer polygon preserves its story request (ar) (49ms)
+      ✘  63 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer distance preserves its story request (ar) (52ms)
+      ✘  64 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer walk preserves its story request (ar) (51ms)
+      ✘  65 [chromium] › tests/e2e/opening.spec.ts:230:5 › single-pointer drive preserves its story request (ar) (50ms)
+      ✘  66 [chromium] › tests/e2e/opening.spec.ts:302:1 › the first opening frame waits for the bundled bilingual interface fonts (56ms)
+      ✘  67 [chromium] › tests/e2e/opening.spec.ts:328:1 › missing interface faces refuse font readiness and never show a story (52ms)
+      ✘  68 [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (en) (52ms)
+      ✘  69 [chromium] › tests/e2e/opening.spec.ts:341:3 › camera buttons pan, zoom, recentre and retain the view on language change (ar) (50ms)
+    
+    
+      1) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-en-dark-chromium/error-context.md
+    
+      2) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 en light ────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+    
+          11 | const ROOT = path.resolve(WEB, '..');
+          12 | type Fixture = { origin: string; work: string };
+        > 13 | export const test = base.extend<Record<string, never>, { mounted: Fixture }>({
+             |                          ^
+          14 |   mounted: [
+          15 |     async ({ playwright: browserDriver }, provide) => {
+          16 |       void browserDriver;
+            at SLOT/web/tests/e2e/opening-fixture.ts:13:26
+    
+        Error Context: ../.overnight/tmp/S3-T10-browser-results/audit-opening-opening-audit-360x640-en-light-chromium/error-context.md
+    
+      3) [chromium] › tests/audit/opening.spec.ts:24:7 › opening audit 360x640 ar dark ─────────────────
+    
+        Fixture "mounted" timeout of 30000ms exceeded during setup.
+    
+           at e2e/opening-fixture.ts:13
+```
