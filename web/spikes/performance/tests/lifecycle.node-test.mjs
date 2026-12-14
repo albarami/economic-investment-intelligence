@@ -82,12 +82,12 @@ test('a completed response clears its deadline and preserves its value', async (
 
 test('the trace HTTP client bounds a response that never ends', async () => {
   const source = fs.readFileSync(
-    new URL('./trace.node-test.mjs', import.meta.url),
+    new URL('./trace-request.mjs', import.meta.url),
     'utf8',
   );
   const body = source.slice(
     source.indexOf('function ask('),
-    source.indexOf("test('production mode"),
+    source.indexOf('export { ask };'),
   );
   const ask = new Function('http', 'waitForResponse', body + '\nreturn ask;')(
     http,

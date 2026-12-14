@@ -1,17 +1,23 @@
 /** Behaviour tests for the buildings-shadows spike set. No frame rate is asserted. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import { LightingEffect } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
-import { ORBIT_MS, ROAD_EXTENT, SCENE_CENTER, SEED } from '../config.mjs';
+import {
+  EMPTY_CANVAS_PROBE_MS,
+  ORBIT_MS,
+  ROAD_EXTENT,
+  SCENE_CENTER,
+  SEED,
+} from '../config.mjs';
 import { startStaticServer } from '../server.mjs';
 import { judgeSubmission, validateGate } from '../trace.mjs';
 import { ladderFromInventory } from '../../../src/stage/frame-budget.ts';
 import { pageHarness } from './page-harness.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { ask } from './trace-request.mjs';
 import {
   BUILDINGS_LAYER_SET,
   BUILDINGS_TRACE_VERSION,
@@ -77,41 +83,45 @@ function passingBuildingsTrace(overrides = {}) {
   };
 }
 
-function ask(origin, body) {
-  return new Promise((resolve, reject) => {
-    const url = new URL('/__perf/trace', origin);
-    const payload = Buffer.from(body, 'utf8');
-    const request = http.request(
-      {
-        hostname: '127.0.0.1',
-        port: url.port,
-        path: url.pathname,
-        method: 'POST',
-        headers: {
-          host: url.host,
-          origin,
-          'content-type': 'application/json',
-          'content-length': String(payload.length),
-        },
-      },
-      (response) => {
-        const chunks = [];
-        response.on('data', (chunk) => chunks.push(chunk));
-        response.on('end', () => {
-          resolve({
-            status: response.statusCode,
-            body: Buffer.concat(chunks).toString('utf8'),
-          });
-        });
-      },
-    );
-    request.setTimeout(2000, () => {
-      request.destroy(new Error('timed-out'));
+/** {ms} One recorded frame. Under the 16.7 ms gate budget. */
+const RECORDED_FRAME_MS = 16;
+/** {ms} Injected empty-canvas step, above the 17.5 ms probe ceiling. */
+const SLOW_INJECTED_FRAME_MS = 40;
+const SLOW_PROBE_ORIGIN_MS = 7;
+const CAPPED_PROBE_ORIGIN_MS = 4;
+
+/** Asynchronous clock. Each requested frame advances by intervalMs. */
+function asyncFrameClock(intervalMs) {
+  let now = 0;
+  return (callback) => {
+    return setImmediate(() => {
+      now += intervalMs;
+      callback(now);
     });
-    request.on('error', reject);
-    request.write(payload);
-    request.end();
-  });
+  };
+}
+
+/**
+ * Drives emptyCanvasTimestamps. A planted clock resolves with no frame queued,
+ * so a missing callback is the planted path and the assertion sees those stamps.
+ */
+function driveInjectedTicks(page, ticks) {
+  for (const time of ticks) {
+    try {
+      page.tick(time);
+    } catch (error) {
+      if (error instanceof TypeError) return;
+      throw error;
+    }
+  }
+}
+
+function injectedProbeTicks(originMs) {
+  return [
+    originMs,
+    originMs + SLOW_INJECTED_FRAME_MS,
+    originMs + EMPTY_CANVAS_PROBE_MS,
+  ];
 }
 
 function measurement(overrides = {}) {
@@ -222,6 +232,8 @@ test('the recorder writes the buildings trace fields and runs one step per ladde
   assert.equal(trace.layerSet, BUILDINGS_LAYER_SET);
   assert.equal(trace.profile, 'gate');
   assert.equal(trace.inventoryCount, count);
+  assert.equal(trace.userAgent, 'Synthetic');
+  assert.equal(trace.webglRenderer, 'Synthetic');
   assert.equal(trace.steps.length, ladder.length);
   assert.deepEqual(
     trace.steps.map((step) => step.buildingCount),
@@ -317,6 +329,16 @@ test('a passing buildings submission refuses only a zero inventory count', () =>
   assert.equal(zero.failure, 'inventory_count_invalid');
 });
 
+/** Coverage-only: judgeSubmission already refuses a zero inventory on the parent. */
+test('judgeSubmission accepts a passing trace and refuses only a zero inventory count', () => {
+  const trace = passingBuildingsTrace();
+  assert.deepEqual(judgeSubmission(trace), { ok: true });
+  assert.deepEqual(judgeSubmission({ ...trace, inventoryCount: 0 }), {
+    ok: false,
+    failure: 'inventory_count_invalid',
+  });
+});
+
 test('the page refuses buildings-shadows when the address has no inventory count', async () => {
   const page = await pageHarness('', false, false, {
     search: `?layers=${BUILDINGS_LAYER_SET}`,
@@ -354,6 +376,81 @@ test('a failed buildings probe states only the refusal reason', async () => {
   assert.equal(page.window.__spike.webglRenderer, 'Synthetic hardware adapter');
 });
 
+test('a buildings slow scene with an accepted renderer refuses capped-frame-rate before recording', async () => {
+  const page = await pageHarness('', false, false, {
+    search: `?profile=gate&layers=${BUILDINGS_LAYER_SET}&inventory=1&plant=slow-scene`,
+    renderer: 'Synthetic hardware adapter',
+    frameStepMs: SLOW_INJECTED_FRAME_MS,
+  });
+  assert.equal(page.window.__spike.webglRenderer, 'Synthetic hardware adapter');
+  assert.equal(page.window.__spike.failure, 'capped-frame-rate');
+  assert.equal(
+    page.nodes.get('#map-failure').textContent,
+    'refused: capped-frame-rate',
+  );
+  assert.equal(page.requests.length, 0);
+  assert.equal(page.orbit, undefined);
+});
+
+test('buildings empty-canvas times for the passing plants are the injected ticks', async () => {
+  const page = await pageHarness('', false, false, {
+    search: `?layers=${BUILDINGS_LAYER_SET}`,
+  });
+  const slowTicks = injectedProbeTicks(SLOW_PROBE_ORIGIN_MS);
+  const slowPending = page.api.emptyCanvasTimestamps(
+    'slow-scene',
+    BUILDINGS_LAYER_SET,
+  );
+  driveInjectedTicks(page, slowTicks);
+  assert.deepEqual(Array.from(await slowPending), slowTicks);
+  const cappedTicks = injectedProbeTicks(CAPPED_PROBE_ORIGIN_MS);
+  const cappedPending = page.api.emptyCanvasTimestamps(
+    'capped-frame-rate',
+    BUILDINGS_LAYER_SET,
+  );
+  driveInjectedTicks(page, cappedTicks);
+  assert.deepEqual(Array.from(await cappedPending), cappedTicks);
+});
+
+/** Coverage-only: the recorder already stores the agent and renderer on the parent. */
+test('a recorded buildings trace keeps the supplied agent and renderer and refuses one qualification change', async () => {
+  const trace = await measureBuildings(
+    measurement({
+      inventoryCount: 1,
+      userAgent: NATIVE_AGENT,
+      webglRenderer: HARDWARE_RENDERER,
+      requestFrame: asyncFrameClock(RECORDED_FRAME_MS),
+    }),
+  );
+  assert.equal(trace.userAgent, NATIVE_AGENT);
+  assert.equal(trace.webglRenderer, HARDWARE_RENDERER);
+  const accepted = validateGate(trace, BUILDINGS_LAYER_SET, OWNER_CAPTURE);
+  assert.equal(accepted.ok, true);
+  const absent = validateGate(trace, BUILDINGS_LAYER_SET, null);
+  assert.equal(absent.ok, false);
+  assert.equal(absent.failure, 'missing-field');
+  const foreign = validateGate(trace, BUILDINGS_LAYER_SET, {
+    ...OWNER_CAPTURE,
+    host: 'wsl',
+  });
+  assert.equal(foreign.ok, false);
+  assert.equal(foreign.failure, 'non-native');
+  const software = validateGate(
+    { ...trace, webglRenderer: 'llvmpipe' },
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
+  );
+  assert.equal(software.ok, false);
+  assert.equal(software.failure, 'software-renderer');
+  const planted = validateGate(
+    { ...trace, webglRenderer: 'Synthetic passing adapter' },
+    BUILDINGS_LAYER_SET,
+    OWNER_CAPTURE,
+  );
+  assert.equal(planted.ok, false);
+  assert.equal(planted.failure, 'synthetic-renderer');
+});
+
 test('the server names a buildings smoke trace smoke-profile', async () => {
   const root = temporaryFolder('eii-perf-buildings-smoke-');
   const sink = path.join(root, 'sink');
@@ -386,7 +483,11 @@ test('the server names a buildings smoke trace smoke-profile', async () => {
           },
         ],
       });
-      const posted = await ask(started.origin, JSON.stringify(trace));
+      const posted = await ask(started.origin, {
+        path: '/__perf/trace',
+        method: 'POST',
+        body: JSON.stringify(trace),
+      });
       assert.equal(posted.status, 200, posted.body);
       const receipt = JSON.parse(posted.body);
       assert.equal(receipt.ok, true);

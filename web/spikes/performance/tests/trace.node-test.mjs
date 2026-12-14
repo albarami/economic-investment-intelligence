@@ -1,9 +1,8 @@
-import { waitForResponse } from './response-deadline.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
+import { ask } from './trace-request.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import {
@@ -486,44 +485,6 @@ function slowTrace() {
     shareUnderBudget: summary.shareUnderBudget,
   };
   return trace;
-}
-
-function ask(origin, input) {
-  return waitForResponse((resolve, reject) => {
-    const url = new URL(input.path, origin);
-    const payload =
-      input.body === undefined ? null : Buffer.from(input.body, 'utf8');
-    const headers = { host: url.host };
-    if (input.originHeader !== null)
-      headers.origin = input.originHeader ?? origin;
-    if (payload) {
-      headers['content-type'] = 'application/json';
-      headers['content-length'] = String(payload.length);
-    }
-    const request = http.request(
-      {
-        hostname: '127.0.0.1',
-        port: url.port,
-        path: `${url.pathname}${url.search}`,
-        method: input.method,
-        headers,
-      },
-      (response) => {
-        const chunks = [];
-        response.on('data', (chunk) => chunks.push(chunk));
-        response.on('end', () => {
-          resolve({
-            status: response.statusCode,
-            body: Buffer.concat(chunks).toString('utf8'),
-          });
-        });
-      },
-    );
-    request.on('error', reject);
-    if (payload) request.write(payload);
-    request.end();
-    return () => request.destroy();
-  });
 }
 
 test('production mode is refused before the server listens', () => {
