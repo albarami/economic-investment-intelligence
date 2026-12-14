@@ -1226,7 +1226,7 @@ box is changed by this verification round.
 - Delivery: hard; personas Backend; status queued.
 ### S3-T09 — Stage, Brief, Fact chip and source chain
 - Goal: Build the core answer UI and refuse to render a fact without complete sanad.
-- Acceptance criteria: [x] only Fact chips render numerals; [x] every chip opens its source chain; [x] incomplete lineage refuses rendering; [x] no audience origin marks appear, while backend origin markers remain (decision 0035 items 1 and 3).
+- Acceptance criteria: [x] only Fact chips render numerals; [ ] every chip opens its source chain; [x] incomplete lineage refuses rendering; [x] no audience origin marks appear, while backend origin markers remain (decision 0035 items 1 and 3).
 - Scope: core Stage and Brief components, Fact chip, evidence drawer and tests.
 - Depends: S0-T03, S3-T07.
 - Requirements: FE-39, DES-71, DES-95, DAT-105.
