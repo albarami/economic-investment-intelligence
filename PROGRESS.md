@@ -66709,3 +66709,330 @@ scripts/tests/test_s3_t28_promotion.py::Promotion::test_initial_promote_and_roll
 The case supplies invented merged-main/six-check, different-maker APPROVED, whole-test, staging-installation, retention, completed-feature and existing-gate reports bound to its fixture commit/release/archive. Its process, staging probe, retention and readiness callbacks are invented interfaces. It exercises initial activation, promotion to the fixture candidate and rollback, asserting the release/backend pairs, predecessor, three log entries and two retirements. It does not run hosted checks, obtain a new independent approval, measure a real staging smoke/health response or grant promotion.
 
 Still open, with no box ticked: **AC3**, start on a real release with its matching complete load receipt and two-store parity; **AC6**, staging smoke and health on a real release; **AC7**, real promotion. Those operational rows depend on a staged release and a granted promotion and remain with the lead's authorised operational sequence. This local evidence does not close them. Protected freeze/register/start obligations remain assigned to S11-T09 under [decision 0071](docs/decisions/0071-after-go-live-operations-and-continuous-promotion.md), items 5 and 6. The fixed-entry reconciliation is [decision 0082](docs/decisions/0082-one-fixed-public-entry-promotion-switches-the-served-release.md), items 1 to 4; this row grants no public handover.
+
+### S3-T12, S3-T14, S3-T17 and S3-T18, the proof at the base (2026-12-14)
+
+- Job S3L2-T1218PRF.b1; measured base `f02ef6b36186d8418a4771c32efe155abd14a373`, tree `21d955074599a7888394bc603b5556a02067c201`, branch `s3/t1218-prf-b1`. Builder: OpenAI Codex, senior front-end test engineer for accessible map interfaces and audience-origin guards. Strict self-review persona: principal accessibility, provenance-honesty and evidence reviewer. A different-family reader remains with the lead; previous-tree approval is not inherited.
+- Scope: evidence replay, one recovered component test and this appended subsection. No product changes, no task box ticked and no status line changed. Environment: Linux, pinned Node v22.22.3/npm 10.9.8 first on PATH, decision provider `none`, local dependencies and this clone's headless browser shell; offline except the browser config's loopback fixture. Temporary paths use this clone's `.overnight/tmp`; umask 0022 for the checks. No database or whole test was run here.
+- Input manifest: `sha256sum -c MANIFEST.sha256` from `.overnight/IN`, UTC 14:24:33, exit 0; brief and installed orientation/standards skill files were read before it. Step 0: pinned `command -v npm` resolved the v22.22.3 installation; `npm --version` printed 10.9.8. The version unittest ran UTC 14:24:44 to 14:24:45, exit 0, 2 tests OK. `uv cache dir` and the empty-file create/remove probe ran UTC 14:24:45, each exit 0. The base, tree and clean-status SHA-256 pins all matched. These are observed shell receipts, before any edit or candidate test.
+- Initial `npm run build` from `web/` ran UTC 14:24:57 to 14:25:01, 4 seconds, exit 0, before every other test except the version unittest. The subsequent `git status --porcelain --untracked-files=all` printed no line. Receipt `build.log` retains the full build output, including its ordinary chunk-size warning.
+
+**Whole-test tree and the changed browser surfaces.** The supplied whole-test receipt records `exit 0 seed 2200692253` on `bc0dac51e39dfd5014488fe3b21224cb5cd00c44`. Its tree `8d5210db5929d0d7bb77630fe353bb0c88ca0e04` equals the tree of squash `8f286edd2c390007f6257cdf210b7e3af91f3ca0` (diff of zero lines). That receipt prints `suite web-checks: 953 passed, 0 failed, 0 skipped in 744.7 s (38.3% of 1942 s limit)`, `suite web-unit: 615 passed, 0 failed, 0 skipped in 14.3 s (2.4% of 600 s limit)`, and `total passed: 32198 wall_s: 3183`; both web return-code files print 0. Only this supplied whole-test run is cited; it is not a whole test on this base or candidate.
+
+`git diff --stat 8f286edd HEAD -- web/tests/audit web/tests/visual web/tests/component/origin-absence.test.tsx web/tests/fixtures/audience-origin.ts` exited 0 (receipt `tree-delta`):
+
+```text
+ web/tests/audit/answer.spec.ts              |  51 +++-
+ web/tests/audit/draw.spec.ts                |   4 +-
+ web/tests/audit/floors.ts                   |  54 +++++
+ web/tests/audit/mounted-release.mjs         |  96 ++++++++
+ web/tests/audit/opening-audit.ts            | 156 ++++++++-----
+ web/tests/audit/opening.spec.ts             | 296 ++++++++++++++++++++++++
+ web/tests/fixtures/audience-origin.ts       | 346 ++++++++++++++++++++++++++++
+ web/tests/visual/answer.spec.ts             |  65 ++++++
+ web/tests/visual/draw-harness.tsx           |   6 +-
+ web/tests/visual/draw.html                  |   2 +-
+ web/tests/visual/harness.tsx                |  20 +-
+ web/tests/visual/source-geometry-harness.ts |  59 +++++
+ web/tests/visual/source-geometry.html       |  11 +
+ web/tests/visual/source-geometry.spec.ts    |  23 ++
+ 14 files changed, 1124 insertions(+), 65 deletions(-)
+```
+
+Those browser surfaces have changed since that tested tree. The following replay on the measured base supplies their current browser evidence; older S3-T13 visual-round counts in this ledger are not substituted. Part A excludes the two named attribution/empty-page tests and all map/answer tests owned by the separate job. The selected list reporter prints every test passed, with no failed or skipped test.
+
+| Part A test (reporter path and name) | S3-T13 or S3-T18 box wording supported, or none | Result | Receipt |
+|---|---|---|---|
+| `tests/audit/answer.spec.ts:10:1` S3-T10 negative context keeps its withheld reason in both languages and themes | S3-T18: a withheld fixture shows neither zero nor a hidden count (visible withholding portion only) | passed (1.7s) | A-browser |
+| `tests/audit/answer.spec.ts:55:1` Enter opens the chain and Escape returns focus | none | passed (251ms) | A-browser |
+| `tests/audit/answer.spec.ts:65:1` a tap opens the chain | none | passed (302ms) | A-browser |
+| `tests/audit/answer.spec.ts:71:1` Arabic keeps the stage unmirrored | none | passed (277ms) | A-browser |
+| `tests/audit/answer.spec.ts:82:1` status words keep shapes without class marks in greyscale | S3-T18: all method honesty marks, suppression and source validation remain (status-shape portion) | passed (294ms) | A-browser |
+| `tests/audit/answer.spec.ts:106:1` the ten digits share one width | none | passed (224ms) | A-browser |
+| `tests/audit/answer.spec.ts:118:1` a numeric run stays isolated inside the chip | none | passed (224ms) | A-browser |
+| `tests/audit/answer.spec.ts:129:1` five mixed-direction cases keep their isolates | none | passed (260ms) | A-browser |
+| `tests/audit/answer.spec.ts:186:1` the closed face has no class word or mark | S3-T18: no audience origin label remains | passed (503ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 3840 | none | passed (306ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1920 | none | passed (293ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1440 | none | passed (277ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1024 | none | passed (278ms) | A-browser |
+| `tests/audit/answer.spec.ts:250:1` list items carry no browser marker | none | passed (276ms) | A-browser |
+| `tests/audit/answer.spec.ts:262:1` tab stays inside the dialog in both directions | none | passed (440ms) | A-browser |
+| `tests/audit/answer.spec.ts:292:1` the drawer is at the inline end and within the tablet | none | passed (527ms) | A-browser |
+| `tests/audit/answer.spec.ts:311:1` an Arabic drawer isolates a bracketed version | none | passed (276ms) | A-browser |
+| `tests/audit/answer.spec.ts:327:1` focus order is close then receipt then close in both languages | none | passed (386ms) | A-browser |
+| `tests/audit/answer.spec.ts:348:1` a planted wrong-side style fails the inline-end check | none | passed (453ms) | A-browser |
+| `tests/audit/answer.spec.ts:369:1` opened scenes omit origin marks and keep status and withholding | S3-T18: all method honesty marks, suppression and source validation remain (status/withholding portion); no audience origin label remains | passed (1.5s) | A-browser |
+| `tests/audit/answer.spec.ts:442:1` a carried percent is one platform percentage in both locales | none | passed (229ms) | A-browser |
+| `tests/audit/answer.spec.ts:466:1` an Arabic date is not forced left to right | none | passed (286ms) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-en-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-en-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-ar-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-ar-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-en-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-en-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-ar-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-ar-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:234:1` planted draw violations fail their own guards, then restore green | S3-T18: no origin label or texture appears, with a planted origin label that fails; accessible text included | passed (598ms) | A-browser |
+| `tests/audit/draw.spec.ts:366:1` an unknown preset id is refused | none | passed (1ms) | A-browser |
+| `tests/audit/draw.spec.ts:372:1` a preset value that does not format is refused | none | passed (0ms) | A-browser |
+| `tests/audit/draw.spec.ts:379:1` a preset unit with no word is refused | none | passed (1ms) | A-browser |
+| `tests/audit/draw.spec.ts:386:1` answer headline contrast is its own plant | none | passed (417ms) | A-browser |
+| `tests/audit/draw.spec.ts:401:1` arabic chip letter-spacing is its own plant | none | passed (417ms) | A-browser |
+| `tests/audit/draw.spec.ts:416:1` a removed mode word is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (448ms) | A-browser |
+| `tests/audit/draw.spec.ts:432:1` a removed cutoff chip is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (469ms) | A-browser |
+| `tests/audit/draw.spec.ts:450:1` a 500 cut-off shown as 1500 is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (427ms) | A-browser |
+| `tests/audit/draw.spec.ts:471:1` a changed cutoff unit is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (416ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part [data-part="mode-word"] hidden by visibility is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (413ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part [data-part="mode-word"] hidden by opacity is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (443ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part .chip-num hidden by visibility is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (411ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part .chip-unit hidden by opacity is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (392ms) | A-browser |
+| `tests/audit/draw.spec.ts:544:1` a dot-sized circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (403ms) | A-browser |
+| `tests/audit/draw.spec.ts:561:1` an off-viewport circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (394ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with visibility hidden are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (431ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with opacity 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (413ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke-opacity 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (408ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke-width 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (431ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke transparent are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (443ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with display none are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (411ms) | A-browser |
+| `tests/audit/draw.spec.ts:612:1` a hidden circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (395ms) | A-browser |
+| `tests/audit/draw.spec.ts:627:1` a transparent circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (412ms) | A-browser |
+| `tests/audit/draw.spec.ts:642:1` an unstroked circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (412ms) | A-browser |
+| `tests/audit/draw.spec.ts:659:1` a missing circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (434ms) | A-browser |
+| `tests/audit/draw.spec.ts:672:1` accessible class words are their own plant | S3-T18: no origin label or texture appears, with a planted origin label that fails; accessible text included | passed (521ms) | A-browser |
+| `tests/audit/draw.spec.ts:714:1` a focus spec restores the control that was active | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (208ms) | A-browser |
+| `tests/visual/draw.spec.ts:12:3` en: keyboard draws a polygon and the summary sits beside the answer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (277ms) | A-browser |
+| `tests/visual/draw.spec.ts:44:3` en: touch places vertices and a knob drag moves one vertex | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (554ms) | A-browser |
+| `tests/visual/draw.spec.ts:96:3` en: keyboard edits a polygon vertex and the request stays a shape | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (310ms) | A-browser |
+| `tests/visual/draw.spec.ts:135:3` en: keyboard completes a radius and a drive without a pointer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (423ms) | A-browser |
+| `tests/visual/draw.spec.ts:191:3` en: touch completes a radius and a walk without a mouse | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (702ms) | A-browser |
+| `tests/visual/draw.spec.ts:234:3` en: tap moves a vertex and Cancel clears the drawing | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (525ms) | A-browser |
+| `tests/visual/draw.spec.ts:12:3` ar: keyboard draws a polygon and the summary sits beside the answer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (280ms) | A-browser |
+| `tests/visual/draw.spec.ts:44:3` ar: touch places vertices and a knob drag moves one vertex | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (527ms) | A-browser |
+| `tests/visual/draw.spec.ts:96:3` ar: keyboard edits a polygon vertex and the request stays a shape | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (305ms) | A-browser |
+| `tests/visual/draw.spec.ts:135:3` ar: keyboard completes a radius and a drive without a pointer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (480ms) | A-browser |
+| `tests/visual/draw.spec.ts:191:3` ar: touch completes a radius and a walk without a mouse | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (736ms) | A-browser |
+| `tests/visual/draw.spec.ts:234:3` ar: tap moves a vertex and Cancel clears the drawing | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (507ms) | A-browser |
+| `tests/visual/draw.spec.ts:274:1` the drawer covers the drawing controls on a tablet in both languages | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (472ms) | A-browser |
+| `tests/visual/draw.spec.ts:311:1` knobs meet the target size and show a focus ring | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (259ms) | A-browser |
+| `tests/visual/draw.spec.ts:331:1` Arabic tools touch the stage edge that English leaves on the other side | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (369ms) | A-browser |
+| `tests/visual/draw.spec.ts:345:1` drawing does not overflow the four viewports | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (745ms) | A-browser |
+
+**Part B, recovered sections and their destinations.** Comparison preceded the new file. The base search `git grep -n -E "plantInto|environmentPlant|originLabels|originStyles" HEAD -- web/` returned only the fixture definitions; no test called them (`B-base-calls`). The existing context-level test calls `exposedCounts` but has no accessible-count plant. The one new file is `web/tests/component/audience-origin-s3.test.tsx`; full comparison, searches and adaptations are in the local port map. All retained assertions were preserved structurally (`B-assertion-parity`); no component, fixture, role, label or export required a port adaptation.
+
+| Recovered ref and section | Disposition and reason | Destination in new test, or base coverage |
+|---|---|---|
+| e196e4655, helpers and mounts, 1–172 | port; existing fixture guards and current entry, disclosure and Swipe surfaces reused | 1–174; `input` 43, `mount` 69, `findings` 168 |
+| e196e4655, bilingual describe and one-field withheld refusal, 174–194 | port; base has the state refusal, but not this bilingual render-empty assertion | 176–196; base `swipe-history.test.tsx` 242 |
+| e196e4655, clean case, 197–201 | port; base shell absence uses another checker and lacks these three guards together | 199–203 |
+| e196e4655, withheld case, 203–207 | port; injected hidden value on current entry, disclosure and refused comparison | 205–209 |
+| e196e4655, four exact-reason plants, 209–225 | port; no base caller of the fixture plant/label/style guards | 211–227, exact assertion 221 |
+| e196e4655, accessible zero/hidden-value edge describe and it, 232–258 | port; no equivalent base accessible-count edge matrix | 234–260, exact assertion 250 |
+| 72cbc8019 / daca0266f, input and opened-disclosure setup, 81–118 and 387–433 | port via C34 hidden input and disclosure mount; avoids a second mount/suite | 35–174 and 199–227 |
+| 72cbc8019 / daca0266f, withheld chip and drawer describe/it, 466–491 | port via C34 disclosure: the shell retains its withheld chip and opens the withheld drawer, checked by the combined findings | 69–174 and 205–209 |
+| 72cbc8019 / daca0266f, planted-guard describe/it, 717–762 | port via C34 exact full findings, rather than duplicate before/after counts | 211–227 |
+| 72cbc8019 / daca0266f, genuine credit, source-allowance and wording/diacritic controls, 764–794 | port unchanged; only their CREDIT/LINEAGE allowance and textElement setup extracted, unrelated scenes omitted | 262–311 |
+| 72cbc8019 / daca0266f, grouped Arabic hidden count and visible zero, 796–802 | port unchanged; includes the isolated visible-zero control absent from C34's accessible matrix | 313–319 |
+| 72cbc8019 / daca0266f, ordinary origin absence, 245–355 and 391–403 | already covered at base for drawer/FDI/layers/chip/shell by origin-absence; other ordinary absence-only surfaces are outside this hidden-count/plant port | `origin-absence.test.tsx` 219–232 |
+| 72cbc8019 / daca0266f, withheld positive controls, 494–519 | already covered at base | `origin-absence.test.tsx` 234–250; `public-context-levels.test.tsx` 191–212 |
+| 72cbc8019 / daca0266f, 1–80, 120–244, 356–386, 435–465, 520–716 | out of scope: unrelated scene setup, catalogue text and method/range/non-drag/plugin/backend/source positive controls; no wholesale pick | not applicable to this port; existing tests unchanged |
+
+Base component result: `B-base`, exit 0, 67 passed. The raw logs show every red at the test file's own `expect`, with expected/received values. Neither a setup fault nor a wait/timeout is counted. Before deletions, the guarded-field search (`B-guard-sites`) enumerated visible and accessible findings separately: `originLabels` fixture sites 185/196 and `exposedCounts` 270/281. An attribute-only plant has no visible text; no second guard refuses the same value. Only the inner accessible-attribute loop of the named function was removed; the style guard was never changed.
+
+| Guard | Form and deletion or plant | Red receipt, exit, assertion and result | Green receipt and exit | Restoration cmp (no output) |
+|---|---|---|---|---|
+| hidden-count | B, failing first: delete only exposedCounts ACCESSIBLE_ATTRIBUTES loop | B-count-first-red, 1; new test :221:34, :250:32, :316:44; 31 failed, 36 passed | B-count-first-green, 0; 67 passed | B-count-first-cmp, 0 |
+| hidden-count | B, planted violation: same loop deletion again | B-count-plant-red, 1; same assertion sites and names; 31 failed, 36 passed | B-count-plant-green, 0; 67 passed | B-count-plant-cmp, 0 |
+| accessible origin label | B, failing first: delete only originLabels ACCESSIBLE_ATTRIBUTES loop | B-label-first-red, 1; new test :221:34; six accessible-plant assertions, both languages; 6 failed, 61 passed | B-label-first-green, 0; 67 passed | B-label-first-cmp, 0 |
+| accessible origin label | B, planted violation: same loop deletion again | B-label-plant-red, 1; same assertion site and names; 6 failed, 61 passed | B-label-plant-green, 0; 67 passed | B-label-plant-cmp, 0 |
+| hidden-count | C, fixture switch EII_ORIGIN_PLANT=hidden-count | B-env-hidden-red, 1; new test :202:32 and :208:32, clean and withheld cases in both languages; 12 failed, 55 passed | B-env-hidden-green, 0; 67 passed | no fixture edit; B-final-cmp, 0 |
+
+The fixture was saved with `git show HEAD:web/tests/fixtures/audience-origin.ts > .overnight/tmp/audience-origin.head.ts`; each restoration used that exact copy and a separate `cmp`. The final fixture comparison exits 0. `B-three` runs the new file with `origin-absence.test.tsx` and `public-context-levels.test.tsx`: exit 0, 3 files, 188 passed. `B-final-diff` (`git diff --stat`) prints no tracked difference because the only candidate test is new and untracked at that point. It does not hide a changed fixture. All raw commands, red names, diagnostics, greens and comparisons are retained unedited in the local plants receipt.
+
+**Prepared criterion rows for the lead; no acceptance box is changed.** The approved criterion read supplied with the brief is the source of the pre-existing code/test assessment. The supplied whole-test receipt above is used only for its exact tree; the current browser/ported tests are the new evidence, all using invented fixtures.
+
+| Task | Boxes with scoped evidence | Boxes still open and reason |
+|---|---|---|
+| S3-T12 | Approved read: Public places thresholds/incompleteness; complete FDI fields/credits/estimate caveats; official geography and published splits; radiance and dated places; subject exclusions; source-chain access; one hero; GIS, accident, company-point and contributing-credit refusal logic, through layer components and their fake-payload tests. Supplied whole-test tree is documented above. | Real released layers and S3-T24 projection were unserved in that read. GIS planned/operating and parcel claims, accident geography, register labour-detail and contributing-credit amendments still need their real-run evidence. Part A/B does not supply those inputs or tick the boxes. |
+| S3-T13 | Approved unit/component tests support typed polygon/radius/walk/drive inputs and displayed shape/mode/cut-off. A-browser supplies the previously missing keyboard/touch drawing/editing, typed fixture requests, summary/readout guards and bilingual visual audits, with each selected result above. | The selected fixture replay closes the missing-browser-evidence item for these specs. Exact Public layers over a real release and complete integration remain unproved here; task-wide or slice-gate closure is not asserted. |
+| S3-T14 | Approved read: calc/read and card tests cover radiance wording/mean/NO_DATA; population whole-cell display-only sum; Fact-chip/catalogue boundaries and three disclosure levels, method/source/withheld/control behavior on fakes. Existing public-context-levels is green with the new file (B-three). A-browser includes the visible negative context fixture. | C37 keyed acquisition and scheduled refresh stay after go-live under decision 0169, with no unverified card. Contributing-source credit depends on the unserved S3-T24 projection. This job does not audit real seasonal series for the named STL/MSTL sub-step or qualify all context-card visual cases; no actual source acquisition or real input is read. |
+| S3-T17 | Approved read: setting-only invented register shape, tested tower counts/lineage, district-count-only refusal, tower list/company-card restrictions, labour-detail exclusion and no attached jobs while Q19 is open, via API/calc/layer tests. Supplied whole-test receipt is tree-bound above. | Real released firms-by-tower layers and mounted source-chain integration remain unserved in the approved read and untested by this job. |
+| S3-T18 | Approved read: drawer/FDI/layers/chip/shell absence and isolated visible/accessibility origin plants; backend provenance and method-honesty controls. A-browser adds the current face/drawer/status/drawing evidence. Part B supplies entry, disclosure, baseline/reset component, hidden-count, accessible-label and texture exact-reason plants and restored-guard proofs in both languages. Product/privacy/security controls are byte-unchanged. | Broader aggregation and the full baseline/reset story still belong to their later producers; the current Swipe component refuses withheld comparisons. Real release layers and generated records/tables/files/releases with generator metadata are not produced or qualified here. The eight-size amendment is not fully qualified by this selected browser run. Different-family review and final-head whole test remain with the lead. |
+
+**Skills and self-review.** project-orientation located current surfaces and reused existing guards; task-standards fixed the two personas and narrow scope; sanad-provenance bound counts and claims to captured commands and exact trees; test-driven-development (brief equivalent, no installed copy) supplied the required guard-removal reds before restored greens; systematic-debugging (brief equivalent) distinguished assertion reds from setup/timeouts and checked every refusal site; verification-before-completion (brief equivalent) retained real exits and byte comparisons; spec-to-code-compliance equivalent rules mapped criterion wording to scoped fixture evidence and left integration open (the installed skill's separate workflow/output paths are outside this brief); strict-reviewer self-review checked preserved assertions and exact reasons, without claiming independent approval; github-flow preserved the supplied branch and one-commit/no-push handoff; muhasabah-gate checked provenance, scope and the remaining open criteria. No skill broadens writable paths or requires an extra suite here.
+
+**Receipt table.** All times below are UTC and seconds are measured by the receipt driver. Full raw output is `.overnight/OUT/<receipt>.log`; multiline command bodies are reproduced immediately below, not replaced by descriptions. The initial shell observations precede that driver and are recorded above. Pre-commit lint/typecheck/format checks each exited 0; final-head checks and the commit are recorded in the return.
+
+| Receipt | Directory | Exact command (multiline bodies below) | UTC start | Seconds | Exit |
+|---|---|---|---|---|---|
+| B-base-calls | . | `git grep -n -E "plantInto&#124;environmentPlant&#124;originLabels&#124;originStyles" HEAD -- web/` | 2026-12-14T14:26:26.102370+00:00 | 0.029487 | 0 |
+| B-base-coverage | . | `git grep -n -E "scenario_state_untested&#124;withheld&#124;hidden-count&#124;origin-label&#124;origin-style" HEAD -- web/tests/component/origin-absence.test.tsx web/tests/component/public-context-levels.test.tsx web/tests/component/comparison.test.tsx web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:26.152710+00:00 | 0.005634 | 0 |
+| tree-delta | . | `git diff --stat 8f286edd HEAD -- web/tests/audit web/tests/visual web/tests/component/origin-absence.test.tsx web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:26.183596+00:00 | 0.00317 | 0 |
+| B-surfaces | . | `git grep -n -E "export function (AnswerShell&#124;Swipe&#124;swipeStates&#124;SourceChainDrawer&#124;FactChip)&#124;comparison.showChanged&#124;comparison.reset&#124;scenario_state_untested&#124;exposedCounts" HEAD -- web/src/shell/AnswerShell.tsx web/src/stage/Swipe.tsx web/src/facts/SourceChainDrawer.tsx web/src/facts/FactChip.tsx web/src/i18n/en.json web/src/i18n/ar.json web/tests/` | 2026-12-14T14:26:34.996707+00:00 | 0.01597 | 0 |
+| A-browser | web | `timeout --kill-after=30 1200 unshare -rn sh -c 'ip link set lo up && u=$0 g=$1 && shift && exec unshare --user --map-user="$u" --map-group="$g" -- "$@"' "$(id -u)" "$(id -g)" node node_modules/playwright/cli.js test --config playwright.answer.config.ts tests/audit/answer.spec.ts tests/audit/draw.spec.ts tests/visual/draw.spec.ts --grep-invert "map attribution is visible&#124;the empty page requests no tile"` | 2026-12-14T14:26:15.766269+00:00 | 40.806394 | 0 |
+| B-guard-sites | . | `git grep -n -E "ACCESSIBLE_ATTRIBUTES&#124;originWordIn&#124;guard:&#124;shown\(value\)&#124;count === hidden&#124;count === 0&#124;PLANT_WORD&#124;data-provenance" HEAD -- web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:56.857904+00:00 | 0.00675 | 0 |
+| B-existing-controls | . | `git grep -n -E "scenario_state_untested&#124;suppressed&#124;reset&#124;origin&#124;withheld&#124;RTLTextPlugin" HEAD -- web/tests/component/swipe-history.test.tsx web/tests/component/map-controls-p1a.test.tsx web/tests/component/origin-absence.test.tsx web/tests/component/public-context-levels.test.tsx web/tests/unit/basemap-labels.test.ts` | 2026-12-14T14:26:56.885042+00:00 | 0.006355 | 0 |
+| B-port | . | `python3 - <<'PY' [full body below: B-port]` | 2026-12-14T14:28:24.779241+00:00 | 0.01422 | 0 |
+| B-format | web | `node node_modules/prettier/bin/prettier.cjs --write tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:28:33.211008+00:00 | 0.165451 | 0 |
+| B-base | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:28:33.394986+00:00 | 2.458981 | 0 |
+| B-save-head | . | `git show HEAD:web/tests/fixtures/audience-origin.ts > .overnight/tmp/audience-origin.head.ts` | 2026-12-14T14:29:11.874892+00:00 | 0.00338 | 0 |
+| B-initial-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:11.878615+00:00 | 0.001739 | 0 |
+| B-count-first-delete | . | `python3 - <<'PY' [full body below: B-count-first-delete]` | 2026-12-14T14:29:11.880617+00:00 | 0.021488 | 0 |
+| B-count-first-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:11.902448+00:00 | 1.975707 | 1 |
+| B-count-first-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:13.878521+00:00 | 0.001918 | 0 |
+| B-count-first-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:13.880615+00:00 | 0.001448 | 0 |
+| B-count-first-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:13.882231+00:00 | 1.645471 | 0 |
+| B-count-plant-delete | . | `python3 - <<'PY' [full body below: B-count-plant-delete]` | 2026-12-14T14:29:15.528078+00:00 | 0.014829 | 0 |
+| B-count-plant-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:15.543146+00:00 | 1.866085 | 1 |
+| B-count-plant-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:17.410014+00:00 | 0.002068 | 0 |
+| B-count-plant-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:17.412344+00:00 | 0.001325 | 0 |
+| B-count-plant-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:17.413909+00:00 | 1.800758 | 0 |
+| B-label-first-delete | . | `python3 - <<'PY' [full body below: B-label-first-delete]` | 2026-12-14T14:29:19.214951+00:00 | 0.014917 | 0 |
+| B-label-first-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:19.230126+00:00 | 1.734457 | 1 |
+| B-label-first-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:20.964906+00:00 | 0.001984 | 0 |
+| B-label-first-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:20.967245+00:00 | 0.001454 | 0 |
+| B-label-first-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:20.968939+00:00 | 1.767224 | 0 |
+| B-label-plant-delete | . | `python3 - <<'PY' [full body below: B-label-plant-delete]` | 2026-12-14T14:29:22.736476+00:00 | 0.01419 | 0 |
+| B-label-plant-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:22.750940+00:00 | 1.879743 | 1 |
+| B-label-plant-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:24.631019+00:00 | 0.0024 | 0 |
+| B-label-plant-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:24.633811+00:00 | 0.001832 | 0 |
+| B-label-plant-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:24.635832+00:00 | 1.619843 | 0 |
+| B-env-hidden-red | web | `EII_ORIGIN_PLANT=hidden-count npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:26.255961+00:00 | 1.962522 | 1 |
+| B-env-hidden-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:28.218930+00:00 | 1.929832 | 0 |
+| B-three | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx tests/component/origin-absence.test.tsx tests/component/public-context-levels.test.tsx` | 2026-12-14T14:29:30.149220+00:00 | 4.063268 | 0 |
+| B-final-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:34.212784+00:00 | 0.001621 | 0 |
+| B-final-diff | . | `git diff --stat` | 2026-12-14T14:29:34.214586+00:00 | 0.003581 | 0 |
+| B-assertion-parity | . | `node --input-type=commonjs <<'JS' [full body below: B-assertion-parity]` | 2026-12-14T14:30:00.449444+00:00 | 0.194366 | 0 |
+| pre-lint | web | `npm run lint` | 2026-12-14T14:30:00.709284+00:00 | 9.74287 | 0 |
+| pre-typecheck | web | `npm run typecheck` | 2026-12-14T14:30:10.472423+00:00 | 2.866729 | 0 |
+| pre-format | web | `npm run format:check` | 2026-12-14T14:30:13.358971+00:00 | 4.152686 | 0 |
+
+B-port, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+source = Path('.overnight/IN/R-e196e4655-audience-origin-s3.test.tsx').read_text()
+source = source.replace('/** S3-C34: landed surfaces only; the full story moments remain later work. */', '/** Recovered from e196e4655 (S3-C34); S3-T18 originals: 72cbc8019, daca0266f. */')
+source = source.replace('  makeFact,\n', '  makeFact,\n  makeLineage,\n  makeSource,\n')
+original = Path('.overnight/IN/R-72cbc8019-audience-origin.test.tsx').read_text().splitlines()
+credit = '\n'.join(original[82:91])
+helper = '\n'.join(original[459:464])
+checks = '\n'.join(original[763:802])
+source += '\n' + credit + '\nconst ALLOWED = sourceText(CREDIT, LINEAGE);\n\n' + helper + '\n\n'
+source += "describe('recovered isolated origin and hidden-count controls', () => {\n" + checks + '\n});\n'
+Path('web/tests/component/audience-origin-s3.test.tsx').write_text(source)
+print(source)
+PY
+```
+
+B-count-first-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function exposedCounts(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-count-plant-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function exposedCounts(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-label-first-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function originLabels(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-label-plant-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function originLabels(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-assertion-parity, exact command:
+
+```sh
+node --input-type=commonjs <<'JS'
+const fs = require('node:fs');
+const ts = require('./web/node_modules/typescript');
+const target = 'web/tests/component/audience-origin-s3.test.tsx';
+const oldC = '.overnight/IN/R-e196e4655-audience-origin-s3.test.tsx';
+const oldT = '.overnight/IN/R-72cbc8019-audience-origin.test.tsx';
+const parse = p => ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const printer = ts.createPrinter({removeComments:true});
+const current = parse(target);
+if (current.parseDiagnostics.length) throw Error('parse diagnostics');
+function assertions(source, lower=1, upper=Infinity) {
+  const result = [];
+  function walk(node) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    if (ts.isExpressionStatement(node) && node.getText(source).startsWith('expect(') && line >= lower && line <= upper)
+      result.push(printer.printNode(ts.EmitHint.Unspecified, node, source));
+    ts.forEachChild(node, walk);
+  }
+  walk(source);
+  return result;
+}
+const actual = assertions(current);
+const retained = [...assertions(parse(oldC)), ...assertions(parse(oldT), 764, 802)];
+for (const assertion of retained) if (!actual.includes(assertion)) throw Error('assertion changed: '+assertion);
+const functions = [];
+function walk(node) {
+  if (ts.isFunctionDeclaration(node)) {
+    const first = current.getLineAndCharacterOfPosition(node.getStart(current)).line + 1;
+    const last = current.getLineAndCharacterOfPosition(node.end).line + 1;
+    functions.push({name:node.name.text, first, last, lines:last-first+1});
+  }
+  ts.forEachChild(node,walk);
+}
+walk(current);
+console.log(JSON.stringify({assertionsPreserved:retained.length, dropped:0, functions, lines:fs.readFileSync(target,'utf8').split('\n').length-1},null,2));
+JS
+```
+
+Git handoff correction: staging and commit each exited 128 because this clone's Git metadata is read-only. An escalation request was rejected before command execution (`approval request failed`). The brief's patch fallback applies: the completed candidate remains uncommitted, the supplied HEAD stays at the measured base, and the return records final checks on these candidate bytes plus the complete patch and its hash. No earlier evidence row changes. Pre-commit checks after the subsection was appended: check_docs exit 0 (2345 text files, 235 Markdown files), check_tree exit 0 (8 rules), AGENTS/CLAUDE cmp exit 0.
