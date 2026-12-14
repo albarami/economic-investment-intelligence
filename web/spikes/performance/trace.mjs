@@ -4,6 +4,18 @@ import roadData from './road-data.json' with { type: 'json' };
  * Percentiles and the share under the frame budget are computed here and nowhere else.
  */
 import {
+  BUILDINGS_LAYER_SET,
+  BUILDINGS_STEP_KEYS,
+  BUILDINGS_TRACE_KEYS,
+  BUILDINGS_TRACE_VERSION,
+  NATIVE_CAPTURE_KEYS,
+  capFromTrace,
+  closedObjectRefusal,
+  nativeCaptureRefusal,
+  plantedPassingRendererRefusal,
+  rendererRefusal,
+} from '../../src/stage/frame-budget.ts';
+import {
   isRoadSet,
   CAP_LABEL,
   CAP_VALUE,
@@ -69,16 +81,6 @@ const SUMMARY_KEYS = [
 
 const PERCENTILE_KEYS = ['p50', 'p95', 'p99'];
 
-const CAPTURE_KEYS = ['role', 'host', 'browser', 'tracePath', 'sha256'];
-
-const SOFTWARE_RENDERERS = [
-  'swiftshader',
-  'llvmpipe',
-  'software',
-  'microsoft basic render driver',
-];
-const WARP_WORD = /(?:^|[^a-z0-9])warp(?:[^a-z0-9]|$)/;
-const REMOTE_WORD = /(?:^|[^a-z0-9])remote(?:[^a-z0-9]|$)/;
 // Reaches 60 when the median frame interval is at most 17.5 ms.
 // A 60 Hz interval is 16.67 ms and a 59.94 Hz interval is 16.68 ms, so both pass.
 // A 50 Hz interval is 20 ms and a 30 Hz interval is 33.33 ms, so both are refused.
@@ -90,23 +92,8 @@ function fail(failure) {
   return { ok: false, failure };
 }
 
-function ownKeys(value) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return null;
-  }
-  return Object.keys(value);
-}
-
 function closed(value, allowed) {
-  const keys = ownKeys(value);
-  if (keys === null) return 'missing-field';
-  for (const key of keys) {
-    if (!allowed.includes(key)) return 'unknown-field';
-  }
-  for (const key of allowed) {
-    if (!Object.hasOwn(value, key)) return 'missing-field';
-  }
-  return '';
+  return closedObjectRefusal(value, allowed);
 }
 
 function nearestRank(sorted, percentile) {
@@ -207,7 +194,60 @@ function shapeOf(value) {
   return { ok: true, fresh };
 }
 
+function judgeBuildings(value) {
+  const root = closed(value, BUILDINGS_TRACE_KEYS);
+  if (root) return fail(root);
+  if (value.contract !== CONTRACT) return fail('wrong-contract');
+  if (value.version !== BUILDINGS_TRACE_VERSION) return fail('wrong-version');
+  if (value.provenance !== PROVENANCE) return fail('wrong-provenance');
+  if (value.layerSet !== BUILDINGS_LAYER_SET) return fail('unknown-layer-set');
+  if (value.seed !== SEED) return fail('wrong-seed');
+  if (value.profile !== PROFILE_GATE && value.profile !== PROFILE_SMOKE) {
+    return fail('unknown-profile');
+  }
+  if (typeof value.codeCommit !== 'string' || value.codeCommit === '') {
+    return fail('missing-commit');
+  }
+  if (
+    typeof value.lockSha256 !== 'string' ||
+    !/^sha256:[0-9a-f]{64}$/.test(value.lockSha256)
+  ) {
+    return fail('missing-lock');
+  }
+  if (typeof value.userAgent !== 'string' || value.userAgent === '') {
+    return fail('missing-field');
+  }
+  if (typeof value.webglRenderer !== 'string') return fail('missing-field');
+  if (!Number.isSafeInteger(value.inventoryCount) || value.inventoryCount < 1) {
+    return fail('inventory_count_invalid');
+  }
+  if (!Array.isArray(value.steps) || value.steps.length === 0) {
+    return fail('missing-step');
+  }
+  for (const step of value.steps) {
+    const shape = closed(step, BUILDINGS_STEP_KEYS);
+    if (shape) return fail(shape);
+    if (typeof step.shadowsOn !== 'boolean') return fail('missing-field');
+    if (!Number.isSafeInteger(step.buildingCount) || step.buildingCount < 1) {
+      return fail('inventory_count_invalid');
+    }
+    const fresh = summariseFrames(step.timestamps);
+    if (!fresh.ok) return fresh;
+  }
+  return { ok: true };
+}
+
+function isBuildingsTrace(value) {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    value.layerSet === BUILDINGS_LAYER_SET
+  );
+}
+
 export function judgeSubmission(value) {
+  if (isBuildingsTrace(value)) return judgeBuildings(value);
   const shaped = shapeOf(value);
   if (!shaped.ok) return shaped;
   return { ok: true };
@@ -236,16 +276,7 @@ export function readUnmaskedRenderer(context) {
 }
 
 export function judgeRenderer(renderer) {
-  if (typeof renderer !== 'string' || renderer.trim() === '') {
-    return 'missing-renderer';
-  }
-  const folded = renderer.toLowerCase();
-  for (const needle of SOFTWARE_RENDERERS) {
-    if (folded.includes(needle)) return 'software-renderer';
-  }
-  if (WARP_WORD.test(folded)) return 'software-renderer';
-  if (REMOTE_WORD.test(folded)) return 'remote-renderer';
-  return '';
+  return rendererRefusal(renderer);
 }
 
 function medianInterval(intervals) {
@@ -287,41 +318,9 @@ export function judgeEmptyCanvas(timestamps) {
 }
 
 function judgeNative(capture, userAgent) {
-  const shape = closed(capture, CAPTURE_KEYS);
+  const shape = closed(capture, NATIVE_CAPTURE_KEYS);
   if (shape) return shape;
-  if (capture.role !== 'owner' || capture.host !== 'windows-native') {
-    return 'non-native';
-  }
-  if (capture.browser !== 'chrome' && capture.browser !== 'edge') {
-    return 'non-native';
-  }
-  if (
-    typeof capture.tracePath !== 'string' ||
-    capture.tracePath.includes('..') ||
-    !capture.tracePath.startsWith('web/spikes/performance/evidence/')
-  ) {
-    return 'non-native';
-  }
-  if (
-    typeof capture.sha256 !== 'string' ||
-    !/^sha256:[0-9a-f]{64}$/.test(capture.sha256)
-  ) {
-    return 'non-native';
-  }
-  if (
-    typeof userAgent !== 'string' ||
-    !userAgent.includes('Windows') ||
-    userAgent.includes('Headless')
-  ) {
-    return 'non-native';
-  }
-  if (capture.browser === 'edge') {
-    return userAgent.includes('Edg') ? '' : 'non-native';
-  }
-  if (!userAgent.includes('Chrome') || userAgent.includes('Edg')) {
-    return 'non-native';
-  }
-  return '';
+  return nativeCaptureRefusal(capture, userAgent);
 }
 
 function qualify(trace, fresh, descriptor, capture) {
@@ -396,7 +395,29 @@ function qualify(trace, fresh, descriptor, capture) {
   return '';
 }
 
+function validateBuildings(trace, capture) {
+  const shaped = judgeBuildings(trace);
+  if (!shaped.ok) return shaped;
+  if (trace.profile === PROFILE_SMOKE) return fail('smoke-profile');
+  const renderer = judgeRenderer(trace.webglRenderer);
+  if (renderer) return fail(renderer);
+  const planted = plantedPassingRendererRefusal(trace.webglRenderer);
+  if (planted) return fail(planted);
+  const native = judgeNative(capture, trace.userAgent);
+  if (native) return fail(native);
+  try {
+    capFromTrace(trace, capture);
+  } catch (error) {
+    const failure =
+      error instanceof Error ? error.message : 'malformed-payload';
+    return fail(failure);
+  }
+  return { ok: true };
+}
+
 export function validateGate(trace, descriptor, capture) {
+  if (descriptor === BUILDINGS_LAYER_SET)
+    return validateBuildings(trace, capture);
   const shaped = shapeOf(trace);
   if (!shaped.ok) return shaped;
   const failure = qualify(trace, shaped.fresh, descriptor, capture);
