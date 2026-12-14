@@ -7,14 +7,22 @@ function transport() {
   const input = completeInput();
   const fact = input.facts[0]!.fact;
   // HTTP projections use the same existing registry types, no manufactured links.
-  const release = {
+  const release: Record<string, unknown> = {
     release_id: fact.release_id,
     release_kind: 'public_only',
     rules_version_id: 'INVENTED-rules',
     tables: input.tables,
+    artefacts: [
+      {
+        releaseId: fact.release_id,
+        path: 'INVENTED/artefact.bin',
+        sha256: 'ab'.repeat(32),
+      },
+    ],
     hour_keys: [],
     day_keys: [],
     month_keys: [],
+    basemap_url: null,
   };
   const binding = input.facts[0]!;
   const chain = {
@@ -174,4 +182,118 @@ it('keeps row citations bound to each fact when a stored lineage is shared', asy
     '2026-02-02',
   );
   vi.unstubAllGlobals();
+});
+
+const BASEMAP_TILES = '/tiles/basemap.pmtiles';
+
+function artefact(release: Record<string, unknown>): Record<string, unknown> {
+  const rows = release.artefacts;
+  if (!Array.isArray(rows) || rows[0] === undefined) throw new Error('fixture');
+  return rows[0] as Record<string, unknown>;
+}
+
+async function expectChainRefused(
+  change: (release: Record<string, unknown>) => void,
+): Promise<void> {
+  const { fact, release } = transport();
+  change(release);
+  await expect(loadRegistryInput([fact])).rejects.toThrow('chain_refused');
+  vi.unstubAllGlobals();
+}
+
+describe('nine-key release summary', () => {
+  it('accepts a nine-key release summary with an artefact row and basemap_url null', async () => {
+    const { fact } = transport();
+    const input = await loadRegistryInput([fact]);
+    expect(createRegistry(input).resolve(fact.fact_id).status).toBe('ready');
+    vi.unstubAllGlobals();
+  });
+
+  it('accepts a nine-key release summary when basemap_url is the basemap tile path', async () => {
+    const { fact, release } = transport();
+    release.basemap_url = BASEMAP_TILES;
+    const input = await loadRegistryInput([fact]);
+    expect(createRegistry(input).resolve(fact.fact_id).status).toBe('ready');
+    vi.unstubAllGlobals();
+  });
+
+  it('accepts a nine-key release summary with an empty artefacts list', async () => {
+    const { fact, release } = transport();
+    release.artefacts = [];
+    const input = await loadRegistryInput([fact]);
+    expect(createRegistry(input).resolve(fact.fact_id).status).toBe('ready');
+    vi.unstubAllGlobals();
+  });
+
+  it('refuses a release summary with one unexpected tenth key', async () => {
+    await expectChainRefused((release) => {
+      release.unexpected = 'INVENTED';
+    });
+  });
+
+  it('refuses a release summary that omits basemap_url', async () => {
+    await expectChainRefused((release) => {
+      delete release.basemap_url;
+    });
+  });
+
+  it('refuses a release summary that omits artefacts', async () => {
+    await expectChainRefused((release) => {
+      delete release.artefacts;
+    });
+  });
+
+  it('refuses a release summary whose artefacts value is not a list', async () => {
+    await expectChainRefused((release) => {
+      release.artefacts = 'INVENTED';
+    });
+  });
+
+  it('refuses an artefact row with an unexpected key', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).extra = 'INVENTED';
+    });
+  });
+
+  it('refuses an artefact row that omits path', async () => {
+    await expectChainRefused((release) => {
+      delete artefact(release).path;
+    });
+  });
+
+  it('refuses an artefact row whose path is empty', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).path = '';
+    });
+  });
+
+  it('refuses an artefact row whose releaseId is not the summary release', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).releaseId = 'INVENTED-other-release';
+    });
+  });
+
+  it('refuses an artefact sha256 of 63 lowercase hex characters', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).sha256 = 'ab'.repeat(32).slice(0, 63);
+    });
+  });
+
+  it('refuses an artefact sha256 of 64 uppercase hex characters', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).sha256 = 'ab'.repeat(32).toUpperCase();
+    });
+  });
+
+  it('refuses an artefact sha256 that is empty', async () => {
+    await expectChainRefused((release) => {
+      artefact(release).sha256 = '';
+    });
+  });
+
+  it('refuses a basemap_url other than the basemap tile path', async () => {
+    await expectChainRefused((release) => {
+      release.basemap_url = 'INVENTED-basemap';
+    });
+  });
 });
