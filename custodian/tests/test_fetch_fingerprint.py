@@ -568,6 +568,23 @@ def test_machinery_seed_scope_contains_the_fetch_loop(
     }
 
 
+def test_release_profile_is_machinery_without_pulling_assembly() -> None:
+    """Proposed decision 0126: the resume plan reads release_profile in the
+    fetch loop; its refusal class comes from assembly_error, never assembly,
+    so an assembly edit cannot reach the static machinery closure."""
+    from eii_custodian.publicdata import assembly, assembly_error
+
+    roots = default_roots()
+    machinery = closure_files(roots, roots.seeds, scoped=True)
+    publicdata = roots.code_root / "custodian/src/eii_custodian/publicdata"
+    assert publicdata / "release_profile.py" in machinery
+    assert publicdata / "assembly_error.py" in machinery
+    assert publicdata / "assembly.py" not in machinery
+    assert publicdata / "assembly_refusals.py" not in machinery
+    # One class: every caller of assembly.AssemblyError catches the same one.
+    assert assembly.AssemblyError is assembly_error.AssemblyError
+
+
 def test_code_exclusions_are_disjoint_from_every_closure() -> None:
     """Nothing under .venv/.git/node_modules may enter a computed closure."""
     roots = default_roots()

@@ -27,6 +27,7 @@ from operations.config import (
     runtime_environment,
 )
 
+NAME = "EII_FC_REGISTER_FILE"
 PROVIDER_KEYS = ("ESRI_API_KEY", "MAPTILE_API_KEY")
 SERVED = ("live", "staging")
 MAP_SETTINGS = (
@@ -35,8 +36,7 @@ MAP_SETTINGS = (
     "EII_PHOTOREAL_LIMIT",
     "EII_PHOTOREAL_PRICE_PER_THOUSAND",
 )
-# The financial-centre register setting of S3-P10 is not on this train.
-SERVED_NAMES = frozenset({*PROVIDER_KEYS, *MAP_SETTINGS})
+SERVED_NAMES = frozenset({NAME, *PROVIDER_KEYS, *MAP_SETTINGS})
 VALUE = "INVENTED-provider-key-material"
 
 

@@ -3,28 +3,334 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import importlib
 import json
+import shutil
+import sys
 import threading
 import time
-from typing import Any
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any, cast
 from unittest.mock import Mock, patch
 
 from fastapi.routing import APIRoute
 from pydantic import ValidationError
-from s3_t28_support import COMMIT, IDENTITY, WorkspaceCase
+from s3_t28_support import COMMIT, IDENTITY, WorkspaceCase, snapshots
 from test_s3_t28_promotion import request
 
+from eii_core.manifest import canonical_json, release_hash
+from eii_product.api import health
 from eii_product.api.app import create_app
 from eii_product.api.health import Health, HealthSource, build_router, local_assets
 from eii_product.api.startup import ServingPolicy
 from eii_product.config import ConfigError
-from eii_product.store.protocol import StoreHealth
+from eii_product.store.protocol import (
+    NormalValue,
+    QueryResult,
+    StoreHealth,
+    StoreRefusal,
+)
+from eii_product.store.receipt import RECEIPT_NAME, ReceiptRefusal
+from eii_product.store.release_check import (
+    CheckedRelease,
+    ReleaseRefusal,
+    check_release,
+    manifest_rows,
+)
 from eii_product.store.startup import StartupRefusal
+from operations import serve
 from operations.common import Refusal, encoded, sha
 from operations.evidence import exposure
 
 
 class Startup(WorkspaceCase):
+    @contextmanager
+    def probe_clock(self, entered: threading.Event) -> Iterator[list[float]]:
+        """Advance the probe's clock by its join budget once the worker blocks."""
+        clock = [0.0]
+        join = threading.Thread.join
+
+        def budget_join(thread: threading.Thread, timeout: float | None = None) -> None:
+            self.assertTrue(entered.wait(1.0))
+            if timeout is None:
+                self.fail("probe join requires its timeout budget")
+            clock[0] += timeout
+            join(thread, timeout=0.0)
+
+        with (
+            patch(
+                "eii_product.api.health.time.monotonic", side_effect=lambda: clock[0]
+            ),
+            patch("threading.Thread.join", autospec=True, side_effect=budget_join),
+        ):
+            yield clock
+
+    def mounted_identity(self) -> tuple[Callable[[], None], Any]:
+        checked, receipt, _, _ = snapshots(self.root)
+        (self.root / RECEIPT_NAME).write_bytes(encoded(receipt))
+        rows = sorted(
+            manifest_rows(checked.document), key=lambda row: str(row["table_name"])
+        )
+        columns = tuple(rows[0])
+        store = self.store()
+        store.fetch.return_value = QueryResult(
+            columns,
+            tuple(
+                tuple(cast(NormalValue, row[column]) for column in columns)
+                for row in rows
+            ),
+        )
+        return (
+            lambda: serve.confirm_mounted_identity(
+                self.root, IDENTITY, checked.document, store
+            ),
+            store,
+        )
+
+    def test_health_probe_rehashes_the_release_on_each_probe(self) -> None:
+        """Each probe checks the release again; a second read is a second hash."""
+        folder, release_id, store, document = self.mount_release()
+        calls: list[Path] = []
+
+        def counting(target: Path) -> object:
+            calls.append(target)
+            return _checked_release(target)
+
+        source = HealthSource(
+            store,
+            self.release_verify(folder, release_id, store, document, seal=False),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        with patch(
+            "eii_product.store.release_check.check_release", side_effect=counting
+        ):
+            first = source.read()
+            self.finish_probe(source, threading.Event())
+            second = source.read()
+        self.assertEqual(
+            (first.status, first.postgres, first.parity), ("ok", "up", "identical")
+        )
+        self.assertEqual(
+            (second.status, second.postgres, second.parity), ("ok", "up", "identical")
+        )
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(set(calls), {folder})
+
+    def test_health_probe_slow_verifier_keeps_postgres_up(self) -> None:
+        verify, store = self.mounted_identity()
+        release = threading.Event()
+        verifying = threading.Event()
+
+        def slow_verify() -> None:
+            verifying.set()
+            release.wait()
+            verify()
+
+        source = HealthSource(store, slow_verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        try:
+            with (
+                self.probe_clock(verifying),
+                self.assertLogs("eii_product.api.health", level="WARNING") as logs,
+            ):
+                started = time.monotonic()
+                result = source.read()
+                self.assertEqual(
+                    (result.postgres, result.parity, result.status),
+                    ("up", "unverified", "degraded"),
+                )
+                self.assertLess(
+                    time.monotonic() - started, health.POSTGRES_PING_MAX_AGE_SECONDS
+                )
+            self.assertEqual(len(logs.records), 1)
+            self.assertEqual(logs.records[0].getMessage(), "health_probe_refused")
+            self.assertEqual(logs.records[0].levelname, "WARNING")
+            self.assertEqual(
+                getattr(logs.records[0], "error_code", None), "verification_timeout"
+            )
+        finally:
+            release.set()
+            assert source._probe.thread is not None
+            source._probe.thread.join()
+
+    def test_health_probe_stale_ping_reads_down(self) -> None:
+        verify, store = self.mounted_identity()
+        release = threading.Event()
+        verifying = threading.Event()
+
+        def slow_verify() -> None:
+            verifying.set()
+            release.wait()
+            verify()
+
+        source = HealthSource(store, slow_verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        try:
+            with (
+                self.probe_clock(verifying) as clock,
+                self.assertLogs("eii_product.api.health", level="WARNING") as logs,
+            ):
+                self.assertEqual(source.read().postgres, "up")
+                clock[0] = 5.0
+                self.assertEqual(source.read().postgres, "down")
+                clock[0] = 5.2
+                result = source.read()
+                self.assertEqual(result.postgres, "down")
+                self.assertEqual(result.status, "degraded")
+            self.assertEqual(
+                [getattr(record, "error_code", None) for record in logs.records],
+                ["verification_timeout"] * 3,
+            )
+            store.ping.assert_called_once_with(4.0)
+        finally:
+            release.set()
+            assert source._probe.thread is not None
+            source._probe.thread.join()
+
+    def test_health_probe_completed_stale_ping_reads_down(self) -> None:
+        verify, store = self.mounted_identity()
+        release = threading.Event()
+        verifying = threading.Event()
+        clock = [0.0]
+        join = threading.Thread.join
+
+        def slow_verify() -> None:
+            verifying.set()
+            release.wait()
+            verify()
+
+        def completing_join(thread: threading.Thread, timeout: float) -> None:
+            self.assertTrue(verifying.wait(1.0))
+            clock[0] = 5.2
+            release.set()
+            join(thread, timeout=1.0)
+            self.assertFalse(thread.is_alive())
+
+        source = HealthSource(store, slow_verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        try:
+            with (
+                patch(
+                    "eii_product.api.health.time.monotonic",
+                    side_effect=lambda: clock[0],
+                ),
+                patch(
+                    "threading.Thread.join", autospec=True, side_effect=completing_join
+                ),
+            ):
+                result = source.read()
+                self.assertEqual(result.postgres, "down")
+                self.assertEqual(result.status, "degraded")
+                self.assertEqual(result.parity, "identical")
+            store.ping.assert_called_once_with(4.0)
+        finally:
+            release.set()
+            assert source._probe.thread is not None
+            join(source._probe.thread)
+
+    def test_health_probe_unanswered_ping_is_down(self) -> None:
+        verify, store = self.mounted_identity()
+        release = threading.Event()
+        pinging = threading.Event()
+
+        def slow_ping(timeout: float) -> StoreHealth:
+            pinging.set()
+            release.wait()
+            return StoreHealth(ok=True)
+
+        store.ping.side_effect = slow_ping
+        source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        try:
+            with (
+                self.probe_clock(pinging),
+                self.assertLogs("eii_product.api.health", level="WARNING") as logs,
+            ):
+                result = source.read()
+            self.assertEqual(result.postgres, "down")
+            self.assertEqual(result.status, "degraded")
+            self.assertEqual(
+                [getattr(record, "error_code", None) for record in logs.records],
+                ["verification_timeout"],
+            )
+        finally:
+            release.set()
+            assert source._probe.thread is not None
+            source._probe.thread.join()
+
+    def test_health_probe_negative_ping_skips_verification(self) -> None:
+        _, store = self.mounted_identity()
+        store.ping.return_value = Mock(ok=False)
+        verify = Mock()
+        source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        result = source.read()
+        self.assertEqual(result.postgres, "down")
+        self.assertEqual(result.status, "degraded")
+        verify.assert_not_called()
+
+    def test_mounted_identity_mismatch_is_startup_identity_mismatch(self) -> None:
+        verify, store = self.mounted_identity()
+        result = store.fetch.return_value
+        rows = [list(row) for row in result.rows]
+        rows[0][result.columns.index("sha256")] = "de" * 32
+        store.fetch.return_value = QueryResult(result.columns, tuple(map(tuple, rows)))
+        with self.assertRaises(Refusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "startup_identity_mismatch")
+
+    def test_mounted_identity_receipt_missing(self) -> None:
+        verify, _ = self.mounted_identity()
+        (self.root / RECEIPT_NAME).unlink()
+        with self.assertRaises(ReceiptRefusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "receipt_missing")
+
+    def test_mounted_identity_receipt_unreadable(self) -> None:
+        verify, _ = self.mounted_identity()
+        (self.root / RECEIPT_NAME).write_bytes(b"not-json")
+        with self.assertRaises(ReceiptRefusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "receipt_unreadable")
+
+    def change_receipt(self, **changes: object) -> None:
+        path = self.root / RECEIPT_NAME
+        path.write_bytes(encoded(dict(json.loads(path.read_bytes()), **changes)))
+
+    def test_mounted_identity_receipt_forbidden_field(self) -> None:
+        verify, _ = self.mounted_identity()
+        self.change_receipt(window_key="INVENTED-window")
+        with self.assertRaises(ReceiptRefusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "receipt_forbidden_field")
+
+    def test_mounted_identity_receipt_not_complete(self) -> None:
+        verify, _ = self.mounted_identity()
+        self.change_receipt(state="partial")
+        with self.assertRaises(ReceiptRefusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "receipt_not_complete")
+
+    def test_mounted_identity_receipt_release_mismatch(self) -> None:
+        verify, _ = self.mounted_identity()
+        self.change_receipt(release_id="c" + IDENTITY[1:])
+        with self.assertRaises(ReceiptRefusal) as caught:
+            verify()
+        self.assertEqual(caught.exception.reason, "receipt_release_mismatch")
+
+    def test_mounted_identity_store_refusal_keeps_postgres_up(self) -> None:
+        verify, store = self.mounted_identity()
+        store.fetch.side_effect = StoreRefusal("STORE_UNAVAILABLE")
+        source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        with self.assertLogs("eii_product.api.health", level="WARNING") as logs:
+            result = source.read()
+        self.assertEqual(
+            (result.postgres, result.parity, result.status),
+            ("up", "failed", "degraded"),
+        )
+        self.assertEqual(
+            getattr(logs.records[0], "error_code", None), "STORE_UNAVAILABLE"
+        )
+
     def test_http_health_status_for_each_independent_degradation(self) -> None:
         store = self.store()
         verify = Mock()
@@ -56,17 +362,32 @@ class Startup(WorkspaceCase):
                 self.assertEqual(json.loads(response.body)["store"], "postgres")
 
     def test_local_assets_reflect_present_and_missing_inputs(self) -> None:
+        from eii_product.store.release_check import CheckedRelease
+
         release, web = self.root / "release", self.root / "web"
-        (release / "tiles").mkdir(parents=True)
-        (release / "fonts").mkdir()
+        (release / "artefacts/tiles").mkdir(parents=True)
+        (release / "artefacts/fonts/Noto Sans Medium").mkdir(parents=True)
         (web / "assets").mkdir(parents=True)
-        (release / "tiles/basemap.pmtiles").write_bytes(b"INVENTED-tile")
+        (release / "artefacts/tiles/basemap.pmtiles").write_bytes(b"INVENTED-tile")
+        (release / "artefacts/fonts/Noto Sans Medium/0-255.pbf").write_bytes(
+            b"INVENTED-glyph"
+        )
         (web / "assets/font.woff2").write_bytes(b"INVENTED-font")
-        self.assertEqual(local_assets(release, web), ("ok", "ok", "ok"))
-        (release / "tiles/basemap.pmtiles").unlink()
-        self.assertEqual(local_assets(release, web), ("missing", "ok", "ok"))
+        checked = CheckedRelease(
+            release,
+            {
+                "artefacts": [
+                    {"path": "artefacts/tiles/basemap.pmtiles"},
+                    {"path": "artefacts/fonts/Noto Sans Medium/0-255.pbf"},
+                ]
+            },
+            {},
+        )
+        self.assertEqual(local_assets(checked, web), ("ok", "ok", "ok"))
+        (release / "artefacts/tiles/basemap.pmtiles").unlink()
+        self.assertEqual(local_assets(checked, web), ("missing", "ok", "ok"))
         (web / "assets/font.woff2").unlink()
-        self.assertEqual(local_assets(release, web), ("missing", "missing", "ok"))
+        self.assertEqual(local_assets(checked, web), ("missing", "missing", "ok"))
 
     def test_failed_new_entry_readiness_stops_only_that_owned_child(self) -> None:
         from operations.config import Environment
@@ -202,6 +523,8 @@ class Startup(WorkspaceCase):
             self.assertIs(source._probe.thread, thread)
         finally:
             release.set()
+            assert source._probe.thread is not None
+            source._probe.thread.join()
 
     def test_direct_policy_runs_shared_verifier_and_rejects_traffic(self) -> None:
         verify = Mock()
@@ -261,3 +584,410 @@ class Startup(WorkspaceCase):
         raw["actor"] = "lead"
         with self.assertRaisesRegex(Refusal, "public_entry_requires_s3_t20"):
             exposure(self.root, raw)
+
+    def mount_release(self) -> tuple[Path, str, Any, dict[str, Any]]:
+        """A synthetic release, its receipt, and the mounted manifest rows."""
+        folder = self.root / "SYN-release"
+        folder.mkdir()
+        if _drivers_denied():
+            document = _write_driver_free_release(folder, "invented-code")
+        else:
+            tests = str(Path(__file__).resolve().parents[2] / "product" / "tests")
+            if tests not in sys.path:
+                sys.path.insert(0, tests)
+            module: Any = importlib.import_module("test_release_check")
+            document, _rows = module._parquet_release(folder)
+        release_id = str(document["release_id"])
+        _write_receipt(folder, release_id)
+        store = self.store()
+        self.bind_rows(store, release_id, document)
+        return folder, release_id, store, document
+
+    def bind_rows(self, store: Any, release_id: str, document: dict[str, Any]) -> None:
+        """Point the stand-in at one release's manifest rows."""
+        store.release_id = release_id
+        rows = sorted(manifest_rows(document), key=lambda row: str(row["table_name"]))
+        columns = tuple(rows[0])
+        store.fetch.return_value = QueryResult(
+            columns,
+            tuple(
+                tuple(cast(NormalValue, row[column]) for column in columns)
+                for row in rows
+            ),
+        )
+        store.fetch.reset_mock()
+        store.fetch.return_value = QueryResult(
+            columns,
+            tuple(
+                tuple(cast(NormalValue, row[column]) for column in columns)
+                for row in rows
+            ),
+        )
+
+    def call_served_receipt(self, folder: Path, release_id: str, store: Any) -> None:
+        """The health callback. A driver-free run uses the digest seam, not a skip."""
+        if _drivers_denied():
+            with patch("eii_product.store.release_check.check_release", _digest_seam):
+                serve.receipt_valid(folder, release_id, store)
+            return
+        serve.receipt_valid(folder, release_id, store)
+
+    def retarget_release(self, folder: Path, code_version: str) -> str:
+        """Change one manifest field and recompute the release id. Files stay."""
+        path = folder / "manifest.json"
+        document = json.loads(path.read_text(encoding="utf-8"))
+        if type(document) is not dict:
+            raise AssertionError("invented manifest")
+        document["code_version"] = code_version
+        document["release_id"] = release_hash(document)
+        path.write_bytes(canonical_json(document).encode("utf-8"))
+        identity = document["release_id"]
+        if type(identity) is not str:
+            raise AssertionError("invented release id")
+        return identity
+
+    def list_one_artefact(self, folder: Path) -> tuple[str, dict[str, Any]]:
+        """Add one listed artefact whose bytes match the manifest digest."""
+        payload = b"INVENTED-artefact"
+        relative = "tiles/basemap.pmtiles"
+        path = folder / relative
+        path.parent.mkdir(parents=True)
+        path.write_bytes(payload)
+        manifest_path = folder / "manifest.json"
+        document = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if type(document) is not dict or type(document.get("artefacts")) is not list:
+            raise AssertionError("invented manifest")
+        document["artefacts"].append(
+            {"path": relative, "sha256": hashlib.sha256(payload).hexdigest()}
+        )
+        document["release_id"] = release_hash(document)
+        manifest_path.write_bytes(canonical_json(document).encode("utf-8"))
+        identity = document["release_id"]
+        if type(identity) is not str:
+            raise AssertionError("invented release id")
+        _write_receipt(folder, identity)
+        return identity, document
+
+    def release_verify(
+        self,
+        folder: Path,
+        release_id: str,
+        store: Any,
+        document: dict[str, Any],
+        *,
+        seal: bool = True,
+    ) -> Callable[[], None]:
+        """Call the served receipt check. `document` is the mounted manifest."""
+        del document
+
+        def verify() -> None:
+            if seal and _drivers_denied():
+                with patch(
+                    "eii_product.store.release_check.check_release", _digest_seam
+                ):
+                    serve.receipt_valid(folder, release_id, store)
+                return
+            serve.receipt_valid(folder, release_id, store)
+
+        return verify
+
+    def flip_release_byte(self, folder: Path) -> None:
+        path = folder / "tables" / "pub_census_national.parquet"
+        data = bytearray(path.read_bytes())
+        data[-1] ^= 0x01
+        path.write_bytes(bytes(data))
+
+    def finish_probe(
+        self, source: HealthSource, release: threading.Event | None = None
+    ) -> None:
+        if release is not None:
+            release.set()
+        thread = source._probe.thread
+        if thread is not None:
+            thread.join(timeout=5)
+
+    def http_health(self, source: HealthSource) -> tuple[int, dict[str, Any]]:
+        route = build_router(source).routes[0]
+        assert isinstance(route, APIRoute)
+        response = asyncio.run(route.endpoint())
+        body = json.loads(response.body)
+        self.assertIsInstance(body, dict)
+        return response.status_code, body
+
+    def assert_closed_body(self, body: dict[str, Any]) -> None:
+        self.assertEqual(set(body), set(Health.model_fields))
+        rendered = json.dumps(body)
+        self.assertNotIn(str(self.root), rendered)
+        self.assertNotIn("Traceback", rendered)
+        self.assertNotIn("ReleaseRefusal", rendered)
+        self.assertNotIn("digest_mismatch", rendered)
+
+    def assert_outcome(
+        self,
+        status: int,
+        body: dict[str, Any],
+        expected_status: int,
+        outcome: tuple[str, str, str],
+    ) -> None:
+        self.assert_closed_body(body)
+        self.assertEqual(status, expected_status)
+        self.assertEqual((body["status"], body["postgres"], body["parity"]), outcome)
+
+    def read_blocked(
+        self, source: HealthSource, entered: threading.Event
+    ) -> tuple[int, dict[str, Any]]:
+        real_join = threading.Thread.join
+
+        def join_after_block(
+            thread: threading.Thread, timeout: float | None = None
+        ) -> None:
+            self.assertTrue(entered.wait(30))
+            real_join(thread, timeout)
+
+        with (
+            patch(
+                "eii_product.api.health.HEALTH_PROBE_BUDGET_SECONDS",
+                0.0,
+                create=True,
+            ),
+            patch("threading.Thread.join", autospec=True, side_effect=join_after_block),
+        ):
+            return self.http_health(source)
+
+    def test_health_probe_healthy_release_is_identical(self) -> None:
+        folder, release_id, store, document = self.mount_release()
+        source = HealthSource(
+            store,
+            self.release_verify(folder, release_id, store, document),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 200, ("ok", "up", "identical"))
+
+    def test_health_probe_invalid_release_bytes_are_failed(self) -> None:
+        folder, release_id, store, document = self.mount_release()
+        self.flip_release_byte(folder)
+        source = HealthSource(
+            store,
+            self.release_verify(folder, release_id, store, document),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 503, ("degraded", "up", "failed"))
+
+    def test_health_probe_changed_bytes_after_start_are_failed(self) -> None:
+        folder, release_id, store, document = self.mount_release()
+        source = HealthSource(
+            store,
+            self.release_verify(folder, release_id, store, document),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 200, ("ok", "up", "identical"))
+        self.finish_probe(source)
+        self.flip_release_byte(folder)
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 503, ("degraded", "up", "failed"))
+
+    def test_served_receipt_for_a_with_rows_of_b_is_refused_before_fetch(self) -> None:
+        """Receipt A on a folder that checks as B, with B's rows, is not accepted."""
+        folder_a, identity_a, store, _document_a = self.mount_release()
+        folder_b = self.root / "release-b"
+        shutil.copytree(folder_a, folder_b)
+        identity_b = self.retarget_release(folder_b, "invented-code-b")
+        self.assertNotEqual(identity_a, identity_b)
+        shutil.copyfile(folder_a / RECEIPT_NAME, folder_b / RECEIPT_NAME)
+        document_b = json.loads(
+            (folder_b / "manifest.json").read_text(encoding="utf-8")
+        )
+        self.bind_rows(store, identity_a, document_b)
+        with self.assertRaises(Refusal) as caught:
+            self.call_served_receipt(folder_b, identity_a, store)
+        self.assertEqual(caught.exception.reason, "startup_identity_mismatch")
+        store.fetch.assert_not_called()
+
+    def test_served_receipt_refuses_a_different_mounted_release_before_fetch(
+        self,
+    ) -> None:
+        """Rows of A with the store still bound to another release id are refused."""
+        folder, release_id, store, document = self.mount_release()
+        store.release_id = "b" * 32
+        self.assertNotEqual(store.release_id, release_id)
+        self.bind_rows(store, "b" * 32, document)
+        with self.assertRaises(Refusal) as caught:
+            self.call_served_receipt(folder, release_id, store)
+        self.assertEqual(caught.exception.reason, "startup_identity_mismatch")
+        store.fetch.assert_not_called()
+
+    def test_health_probe_changed_artefact_after_start_is_failed(self) -> None:
+        """One listed artefact byte changed after a healthy probe is refused next."""
+        folder, release_id, store, _document = self.mount_release()
+        release_id, document = self.list_one_artefact(folder)
+        self.bind_rows(store, release_id, document)
+        source = HealthSource(
+            store,
+            self.release_verify(folder, release_id, store, document),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 200, ("ok", "up", "identical"))
+        self.finish_probe(source)
+        payload = (folder / "tiles" / "basemap.pmtiles").read_bytes()
+        (folder / "tiles" / "basemap.pmtiles").write_bytes(
+            payload[:-1] + bytes([payload[-1] ^ 0x01])
+        )
+        status, body = self.http_health(source)
+        self.assert_outcome(status, body, 503, ("degraded", "up", "failed"))
+
+    def test_served_receipt_refuses_an_unlisted_file_before_fetch(self) -> None:
+        """An extra file is the inventory refusal, before any mounted-row read."""
+        folder, release_id, store, _document = self.mount_release()
+        (folder / "INVENTED-extra.txt").write_bytes(b"INVENTED")
+        with self.assertRaises(Refusal) as caught:
+            self.call_served_receipt(folder, release_id, store)
+        self.assertEqual(caught.exception.reason, "startup_inventory_mismatch")
+        store.fetch.assert_not_called()
+
+    def test_health_probe_database_refusal_is_unverified(self) -> None:
+        store = self.store()
+        store.ping.return_value = Mock(ok=False)
+        calls: list[Path] = []
+
+        def counting(target: Path) -> object:
+            calls.append(target)
+            return check_release(target)
+
+        source = HealthSource(
+            store,
+            self.release_verify(self.root, store.release_id, store, {}),
+            lambda: 0,
+            lambda: ("ok", "ok", "ok"),
+        )
+        with patch(
+            "eii_product.store.release_check.check_release", side_effect=counting
+        ):
+            status, body = self.http_health(source)
+        self.assert_outcome(status, body, 503, ("degraded", "down", "unverified"))
+        self.assertEqual(calls, [])
+
+    def test_health_probe_timeout_after_ping_is_unverified(self) -> None:
+        store = self.store()
+        entered = threading.Event()
+        release = threading.Event()
+
+        def block_check() -> None:
+            entered.set()
+            release.wait()
+
+        source = HealthSource(store, block_check, lambda: 0, lambda: ("ok", "ok", "ok"))
+        self.addCleanup(self.finish_probe, source, release)
+        with self.assertLogs("eii_product.api.health", level="WARNING") as logs:
+            status, body = self.read_blocked(source, entered)
+        self.assert_outcome(status, body, 503, ("degraded", "up", "unverified"))
+        self.assertEqual(len(logs.records), 1)
+        self.assertEqual(logs.records[0].getMessage(), "health_probe_refused")
+        self.assertEqual(
+            getattr(logs.records[0], "error_code", None), "verification_timeout"
+        )
+
+    def test_health_probe_timeout_during_ping_is_unverified(self) -> None:
+        store = self.store()
+        entered = threading.Event()
+        release = threading.Event()
+        verify = Mock()
+
+        def block_ping(timeout: float) -> StoreHealth:
+            entered.set()
+            release.wait()
+            return StoreHealth(ok=True)
+
+        store.ping.side_effect = block_ping
+        source = HealthSource(store, verify, lambda: 0, lambda: ("ok", "ok", "ok"))
+        self.addCleanup(self.finish_probe, source, release)
+        status, body = self.read_blocked(source, entered)
+        self.assert_outcome(status, body, 503, ("degraded", "down", "unverified"))
+        verify.assert_not_called()
+
+
+def _drivers_denied() -> bool:
+    """The driver-free discovery installs this finder and forbids both store drivers."""
+    return any(getattr(finder, "s3_t28_tripwire", False) for finder in sys.meta_path)
+
+
+def _checked_release(folder: Path) -> object:
+    """Real file check when the engine is present; the digest seam otherwise."""
+    if _drivers_denied():
+        return _digest_seam(folder)
+    return check_release(folder)
+
+
+def _digest_seam(folder: Path) -> CheckedRelease:
+    """Hash listed table files and the release id. Artefact bytes stay with verify_artefacts."""
+    document = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    if type(document) is not dict:
+        raise ReleaseRefusal("release_missing")
+    tables = document.get("tables")
+    if type(tables) is not list:
+        raise ReleaseRefusal("empty_table_list")
+    for entry in tables:
+        if type(entry) is not dict:
+            raise ReleaseRefusal("digest_mismatch")
+        file_name = entry.get("file")
+        recorded = entry.get("sha256")
+        if type(file_name) is not str or type(recorded) is not str:
+            raise ReleaseRefusal("digest_mismatch")
+        digest = hashlib.sha256((folder / file_name).read_bytes()).hexdigest()
+        if digest != recorded:
+            raise ReleaseRefusal("digest_mismatch")
+    if release_hash(document) != document.get("release_id"):
+        raise ReleaseRefusal("digest_mismatch")
+    return CheckedRelease(folder, document, {})
+
+
+def _write_receipt(folder: Path, release_id: str) -> None:
+    (folder / RECEIPT_NAME).write_bytes(
+        encoded({"release_id": release_id, "state": "complete"})
+    )
+
+
+def _write_driver_free_release(folder: Path, code_version: str) -> dict[str, Any]:
+    """One invented manifest and table file. No store driver is imported."""
+    payload = b"INVENTED-table"
+    relative = "tables/pub_census_national.parquet"
+    target = folder / relative
+    target.parent.mkdir(parents=True)
+    target.write_bytes(payload)
+    document: dict[str, Any] = {
+        "artefacts": [],
+        "build_id": "build-invented",
+        "built_at": "2026-01-02T00:00:00Z",
+        "code_version": code_version,
+        "engine_versions": {
+            "duckdb": "2.0.0",
+            "postgis_target": "3.6",
+            "python": "3.14",
+        },
+        "release_contract_version": "release.v1",
+        "release_id": "ab" * 32,
+        "release_kind": "public_only",
+        "rules_version_id": "invented-rules",
+        "sources": [],
+        "tables": [
+            {
+                "file": relative,
+                "grain": "invented",
+                "name": "pub_census_national",
+                "provenance_class": "public",
+                "row_count": 1,
+                "schema_sha256": "cd" * 32,
+                "sha256": hashlib.sha256(payload).hexdigest(),
+            }
+        ],
+    }
+    document["release_id"] = release_hash(document)
+    (folder / "manifest.json").write_bytes(canonical_json(document).encode("utf-8"))
+    return document

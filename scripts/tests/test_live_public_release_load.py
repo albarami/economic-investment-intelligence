@@ -13,9 +13,12 @@ import live_public_release_load as live
 import pytest
 
 from eii_core.manifest import ColumnSpec
-from eii_product.store.loader import owner_connect_kwargs
+from eii_product.store.embedded import EmbeddedStore
+from eii_product.store.loader import _parquet_rows, owner_connect_kwargs, run_load
+from eii_product.store.registry import PACKAGED
 from eii_product.store.release_check import (
     RELEASE_MANIFEST_COLUMNS,
+    check_release,
     digest_rows,
     manifest_rows,
 )
@@ -37,13 +40,19 @@ def test_usage_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
 def test_parser_refusal_is_its_own_reason(capsys: pytest.CaptureFixture[str]) -> None:
     code = live.main([], {"EII_DATABASE_URL": "not-a-url"}, connect=_boom)
     assert code == 1
-    assert "scheme is not postgresql or postgres" in capsys.readouterr().out
+    assert (
+        capsys.readouterr().out
+        == "FAIL public-release-load: scheme is not postgresql or postgres\n"
+    )
 
 
 def test_host_off_loopback_never_connects(capsys: pytest.CaptureFixture[str]) -> None:
     code = live.main([], {"EII_DATABASE_URL": OFF}, connect=_boom)
     assert code == 1
-    assert "EII_DATABASE_URL host is not 127.0.0.1" in capsys.readouterr().out
+    assert (
+        capsys.readouterr().out
+        == "FAIL public-release-load: EII_DATABASE_URL host is not 127.0.0.1\n"
+    )
 
 
 def test_proof_database_name() -> None:
@@ -586,3 +595,71 @@ def _quoted_table(sql: str) -> str:
     if marker not in sql:
         return ""
     return sql.rsplit(marker, 1)[1].rstrip('"')
+
+
+def load_recorded_release(folder: Path) -> None:
+    """Replay one built folder through the recording stand-in. No database is opened."""
+    checked = check_release(folder)
+    rows: dict[str, tuple[dict[str, object], ...]] = {}
+    tables = checked.document["tables"]
+    for name, columns in checked.schemas.items():
+        file = ""
+        if type(tables) is list:
+            for entry in tables:
+                if type(entry) is dict and entry.get("name") == name:
+                    found = entry.get("file")
+                    if type(found) is str:
+                        file = found
+        rows[name] = tuple(dict(row) for row in _parquet_rows(folder / file, columns))
+    rows["release_manifest"] = tuple(
+        dict(row) for row in manifest_rows(checked.document)
+    )
+    connection = _RecordingPostgres(rows, names=tuple(rows), columns=checked.schemas)
+    if (
+        run_load(
+            folder,
+            host="invented.invalid",
+            port=1,
+            database="INVENTED",
+            connect=lambda **kw: connection,
+        )
+        != 0
+    ):
+        raise RuntimeError("invented_release_load_refused")
+
+
+def embedded_fixture_store(folder: Path, release_id: str) -> EmbeddedStore:
+    """Replay a built fixture through the real loader onto the embedded store.
+
+    The recorded Postgres stand-in drives ``run_load`` exactly as the mounted
+    offline tests do; no database or network is touched.
+    """
+    load_recorded_release(folder)
+    return EmbeddedStore(folder / "release.duckdb", release_id, PACKAGED)
+
+
+def test_parser_fixed_outcomes_stay_distinct(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert live._target({"EII_DATABASE_URL": URL}).host == "127.0.0.1"
+    for url, expected in (
+        (
+            URL.replace("postgresql:", "https:", 1),
+            "scheme is not postgresql or postgres",
+        ),
+        (URL + "?extra=INVENTED", "query or fragment not allowed"),
+        (URL.replace("127.0.0.1", "127.0.0.1,127.0.0.2"), "more than one host"),
+        (URL.replace("127.0.0.1", ""), "no host"),
+        (URL.replace("127.0.0.1", "[127.0.0.1"), "cannot be parsed"),
+        (URL.replace(":55440", ":wrong"), "port is not a number from 1 to 65535"),
+        (URL.replace(":55440", ""), "no port"),
+        (URL.replace("owner:invented-secret-token@", ""), "no user"),
+        (URL.replace("/postgres", "/"), "no database name"),
+        (
+            URL.replace("owner:", "own%00er:", 1),
+            "user, password or database holds a NUL character",
+        ),
+        (OFF, "EII_DATABASE_URL host is not 127.0.0.1"),
+    ):
+        assert live.main([], {"EII_DATABASE_URL": url}, connect=_boom) == 1
+        assert capsys.readouterr().out == "FAIL public-release-load: " + expected + "\n"

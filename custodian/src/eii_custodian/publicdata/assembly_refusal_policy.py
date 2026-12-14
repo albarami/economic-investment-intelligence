@@ -156,7 +156,8 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         assembly_investment_review_missing assembly_lineage_missing
         assembly_membership_invalid assembly_native_policy_missing
         assembly_native_source_unknown assembly_order_invalid assembly_output_invalid
-        assembly_path_invalid assembly_places_incomplete assembly_regression_refused
+        assembly_path_invalid assembly_places_incomplete assembly_profile_invalid
+        assembly_profile_mismatch assembly_regression_refused
         assembly_reports_invalid assembly_t29_refused assembly_table_duplicate
         assembly_tender_pages_incomplete assembly_tender_terms_incomplete
         assembly_tenders_shape_invalid assembly_terms_review_invalid

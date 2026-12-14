@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import preflight
+from eii_core.reasons import reason
 from preflight_rows import RELEASE_ROWS
 from preflight_store import Line
 
@@ -57,7 +58,7 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
                 return exits.finish(error.exit_code, "up", error.reason)
             if isinstance(error, (ReceiptRefusal, StartupRefusal)):
                 return exits.finish(4, "up", error.reason)
-            return exits.finish(4, "up", "startup_verification_failed")
+            return exits.finish(4, "up", reason(error))
         if loaded:
             # This is the pinned state-changing load step, not a probe retry.
             updated = tuple(
@@ -80,8 +81,8 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
                 serve_embedded(root, environ)
             except Refusal as error:
                 return exits.finish(error.code, "up", error.reason)
-            except Exception:
-                return exits.finish(4, "up", "startup_refused")
+            except Exception as error:
+                return exits.finish(4, "up", reason(error))
             return 0
         return exits.finish(1, "up", table.by_word("up").detail)
     from operations.common import Refusal
@@ -97,6 +98,6 @@ def run(root: Path, environ: Mapping[str, str], args: Sequence[str]) -> int:
 
         if isinstance(error, (ReceiptRefusal, StartupRefusal)):
             return exits.finish(4, "up", error.reason)
-        return exits.finish(4, "up", "startup_refused")
+        return exits.finish(4, "up", reason(error))
     print("PASS up: owned loopback entry is ready on the authorised release")
     return 0

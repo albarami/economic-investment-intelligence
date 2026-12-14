@@ -1,0 +1,146 @@
+[
+  {
+    "key": "gis_address",
+    "source_id": "gis_address",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_boundaries",
+    "source_id": "gis_boundaries",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_context",
+    "source_id": "gis_context",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_imagery_history",
+    "source_id": "gis_imagery_history",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_land_price",
+    "source_id": "gis_land_price",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_landmarks",
+    "source_id": "gis_landmarks",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_locator",
+    "source_id": "gis_locator",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_parcels",
+    "source_id": "gis_parcels",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_phcc",
+    "source_id": "gis_phcc",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_poi_comm",
+    "source_id": "gis_poi_comm",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_rail",
+    "source_id": "gis_rail",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "gis_zoning",
+    "source_id": "gis_zoning",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "price_ext/producer-price-index-ppi",
+    "source_id": "price_ext",
+    "field": "licence_id",
+    "before": "",
+    "after": "CC-BY-4.0",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "tenders_pub",
+    "source_id": "tenders_pub",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "un_comtrade",
+    "source_id": "un_comtrade",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  },
+  {
+    "key": "satellite_cdse_backup",
+    "source_id": "satellite_cdse_backup",
+    "field": "licence_id",
+    "before": "",
+    "after": "not_stated",
+    "commit": "8c4ff6ea295225e9973cea5e81818d2aa36eb24d",
+    "record": "0130"
+  }
+]

@@ -21,9 +21,11 @@ from .assembly_io import HeldRecord, bound_files, local, read_object, write_reco
 from .fetch.bounded import file_hash
 from .fetch.private_use import released_licence_id
 from .fetch.registry import Entry, RegistryError, parse_yaml, read_yaml
+from .fetch.relabels import ReceiptRelabelError, relabel_receipt
 from .fetch.snapshots import Snapshot, read_snapshot, reviewed_selections
 from .fetch.transport import Transport
 from .frame.build import FrameResult, build_public_frame, read_cached
+from .release_profile import Profile, absence, parse, plan
 from .trade_reconciliation import Selection
 
 # docs/07_ECONOMIC_METHODS.md, C10 Staffing bands beside published averages
@@ -86,6 +88,10 @@ class Production:
     draw_exclusions: list[dict[str, Any]] = field(default_factory=list)
     held_phases: dict[str, HeldRecord] = field(default_factory=dict)
     intake_refusal: str = ""
+    # Proposed decision 0126: the closed profile, chosen before any stage, and
+    # the units it omits in this run (fixed by run() before the first stage).
+    profile: Profile = Profile.FULL
+    omitted: frozenset[str] = frozenset()
 
     def adapters(self) -> dict[str, Callable[[], Mapping[str, str]]]:
         return {
@@ -95,6 +101,7 @@ class Production:
             "reviewed_selections": self.reviewed_selections,
             "frame": self.frame,
             "register_tables": self.register_tables,
+            "routing": self.routing,
             "spine_graph": self.spine_graph,
             "additions": self.additions,
             "gis_property_singles": self.gis_property_singles,
@@ -140,8 +147,11 @@ class Production:
             self.frame_result = None
             self.intake_refusal = ""
             self.pin_pending_reason = ""
+            self.profile = parse(self.profile)
+            self.omitted = frozenset()
             # Persist the seed before the clock, review, cache or source reader.
-            write_record(self.cache, "assembly/build.json", {"figure_seed": self.seed})
+            write_record(self.cache, "assembly/build.json", self._build_record())
+            self.omitted = self._plan()
             self.stamp = self.clock()
             steps = tuple(
                 Step(item.name, adapters[item.name], self._declared_outputs(item))
@@ -149,13 +159,49 @@ class Production:
             )
         try:
             completed = run_steps(self.cache, steps, lines=self.lines)
-            from .assembly_reports import require_complete
+            from .assembly_reports import release_may_be_built
 
             with stage_refusals(self.lines, "require_complete"):
-                require_complete(self.audit)
+                release_may_be_built(self.audit, self.profile)
             return completed
         finally:
             self.held_phases.clear()
+
+    def _build_record(self) -> dict[str, object]:
+        """The seed, and the profile of a run that is not ``full``."""
+        if self.profile is Profile.FULL:
+            return {"figure_seed": self.seed}
+        return {"figure_seed": self.seed, "profile": self.profile.value}
+
+    def _plan(self) -> frozenset[str]:
+        """The omitted units, from the state before the first stage runs."""
+        from .stage import LOCAL_EXPECTATIONS_DIR
+
+        if self.profile is Profile.FULL:
+            return frozenset()
+        expected = local(self.cache, LOCAL_EXPECTATIONS_DIR + "/PUB-71.json")
+        if expected.is_symlink() or (expected.exists() and not expected.is_file()):
+            raise AssemblyError("assembly_input_refused")
+        pins = next(item for item in INVENTORY if item.name == "method_pins")
+        return plan(
+            self.profile,
+            pub71_expected=expected.is_file(),
+            pins_pending=not self._declared_outputs(pins),
+            social_unconfirmed=self._social_unconfirmed(),
+        )
+
+    def _social_unconfirmed(self) -> bool:
+        """The social-services slug is selected and its indicators are open."""
+        from .additions.industry import indicators_unconfirmed
+        from .release_profile import UNITS
+
+        (key,) = UNITS["industry_additions"]
+        entry = next((e for e in self.entries if e.key == key), None)
+        return (
+            entry is not None
+            and not entry.skip_reason
+            and indicators_unconfirmed(entry, self.review)
+        )
 
     def _declared_outputs(self, item: InventoryItem) -> tuple[str, ...]:
         """The pending pin phase declares no outputs: it writes nothing.
@@ -275,6 +321,11 @@ class Production:
                 read_snapshot(local(source_cache, entry.key), digest).body
             )
         return payload
+
+    def routing(self) -> dict[str, str]:
+        from .routing import build_routing
+
+        return build_routing(self)
 
     def needed_frame(self) -> FrameResult:
         if self.frame_result is None:
@@ -417,7 +468,9 @@ class Production:
         if set(selected) - keys:
             raise AssemblyError("snapshot_selection_invalid")
         from .assembly_native import NATIVE_SOURCES, read_native
+        from .release_profile import source_units
 
+        omitted = source_units(self.omitted)
         for entry in self.entries:
             if entry.key in unavailable:
                 continue
@@ -442,6 +495,8 @@ class Production:
                 self.receipts[entry.key] = citation
                 continue
             if entry.key not in selected:
+                if entry.key in omitted:
+                    continue
                 if confirmation is not None and own_run_pending(
                     confirmation, entry, None
                 ):
@@ -464,11 +519,20 @@ class Production:
                 or snapshot.sidecar.get("source_id") != entry.source_id
             ):
                 raise AssemblyError("assembly_lineage_missing")
-            self.receipts[entry.key] = snapshot.sidecar
+            if entry.key in omitted:
+                # A pinned input of an omitted unit is verified, never bound.
+                continue
+            receipt = snapshot.sidecar
+            if entry.source_id not in {"places_ovt", "bldg_ovt"}:
+                try:
+                    receipt = relabel_receipt(entry, receipt)
+                except ReceiptRelabelError as exc:
+                    raise AssemblyError("assembly_lineage_missing") from exc
+            self.receipts[entry.key] = receipt
             self.selection_reads[entry.key] = (selected[entry.key], snapshot.sha256)
             if is_own_run_entry(entry):
                 assert confirmation is not None
-                completion_evidence(confirmation, entry, snapshot.sidecar)
+                completion_evidence(confirmation, entry, receipt)
                 from .assembly_tenders import verify_archive_terms, verify_intake_match
 
                 verify_archive_terms(snapshot.body, snapshot.sidecar)
@@ -629,7 +693,13 @@ class Production:
         cells = frozenset(
             int(row["cell"]) for row in self.needed_frame().tables["grid_cell"]
         )
-        bundle = load_bundle(local(self.cache, BUNDLE), local(self.cache, PIN), cells)
+        directory, pin = local(self.cache, BUNDLE), local(self.cache, PIN)
+        if "register_tables" in self.omitted:
+            # A staged bundle is still verified in full; its tables are not used.
+            if any(path.exists() or path.is_symlink() for path in (directory, pin)):
+                load_bundle(directory, pin, cells)
+            return self._omit("register_tables")
+        bundle = load_bundle(directory, pin, cells)
         for item in bundle.receipts:
             if item["use"] != "current":
                 continue
@@ -680,6 +750,11 @@ class Production:
                 "activity_check": bundle.manifest["activity_check"],
             },
         )
+
+    def _omit(self, unit: str) -> dict[str, str]:
+        """Proposed decision 0126: the phase publishes nothing, visibly."""
+        self.lines.append("NO_DATA " + unit + " " + absence(unit)["reason"])
+        return self.record(unit, {**absence(unit), "tables": {}})
 
     def spine_graph(self) -> dict[str, str]:
         from .review.activity import (
@@ -762,12 +837,17 @@ class Production:
     def additions(self) -> dict[str, str]:
         from .additions.build import build_additions
         from .additions.common import ADDITION_FAMILIES
+        from .release_profile import source_units
 
+        omitted = source_units(self.omitted)
         selected = {
             e.key: self.selected[e.key]
             for e in self.entries
-            if e.source_id in ADDITION_FAMILIES and not e.skip_reason
+            if e.source_id in ADDITION_FAMILIES
+            and not e.skip_reason
+            and e.key not in omitted
         }
+        self._validate_omitted_additions(omitted)
         if any(
             entry.source_id == "prop_resi_units" and entry.key in selected
             for entry in self.entries
@@ -851,6 +931,16 @@ class Production:
             },
         )
 
+    def _validate_omitted_additions(self, omitted: Mapping[str, str]) -> None:
+        """A selected export of an omitted slug keeps its published shape."""
+        from .additions.build import _cached_export
+        from .additions.industry import validate_unlabelled
+
+        for entry in self.entries:
+            if entry.key in omitted and entry.key in self.selected:
+                raw, _ = _cached_export(self.cache, entry, self.selected[entry.key])
+                validate_unlabelled(entry, raw, self.review)
+
     def gis_property_singles(self) -> dict[str, str]:
         from .assembly_layers import build_layers
 
@@ -874,6 +964,8 @@ class Production:
         from .places_fsq.policy import PlaceStandIn, assert_policy, load_mapping
         from .places_fsq.select import FRAME_BOX
 
+        if "fsq" in self.omitted:
+            return self._omit("fsq")
         row = next((e for e in self.entries if e.key == RELEASE_KEY), None)
         if row is None or row.key not in self.selected:
             raise AssemblyError("assembly_fsq_missing")
@@ -1071,7 +1163,8 @@ class Production:
                     continue
                 payload = self.raw(entry)
                 inputs[entry.source_id] = (entry, payload, self.receipts[entry.key])
-            return produce(self.cache, self.review, inputs)
+            withheld = frozenset({"PUB-71"} if "pub71" in self.omitted else ())
+            return produce(self.cache, self.review, inputs, withheld=withheld)
         except (ValueError, KeyError, TypeError):
             raise AssemblyError(SECTION10_REFUSED) from None
 
@@ -1166,6 +1259,10 @@ class Production:
         )
         from .busyness.security import assert_clean
 
+        if "busyness" in self.omitted:
+            # No provider request is made; the secret-output check still runs.
+            assert_clean(self.environ, self.lines)
+            return self._omit("busyness")
         eligible = [
             entry
             for entry in self.entries
@@ -1272,6 +1369,7 @@ class Production:
 
         bound_files(self.cache, self.files)
         bound_files(self.cache.parent, self.data_files)
+        self._check_profile()
         # Every section 10 record produced in this run (series_stage cleared
         # the folder) is compared again; one the series stage does not own is
         # compared only here. A figure no producer wrote stays not measured.
@@ -1285,6 +1383,31 @@ class Production:
             "regressions": {"missing": list(section.missing), "mismatch": ""},
         }
         return self.record("final_audit", self.audit)
+
+    def _check_profile(self) -> None:
+        """The bound profile and its plan, checked again before the audit."""
+        from .registers.bundle import _TABLES
+        from .release_profile import source_units
+
+        if self.profile is Profile.FULL:
+            # full is the assembly as it was: nothing may be omitted.
+            if self.omitted:
+                raise AssemblyError("assembly_profile_mismatch")
+            return
+        bound = read_object(self.cache, "assembly/build.json")
+        if bound != self._build_record() or self.omitted != self._plan():
+            raise AssemblyError("assembly_profile_mismatch")
+        omitted_tables = {
+            "register_tables": _TABLES,
+            "busyness": ("pub_venue_busyness",),
+            "fsq": ("pub_place_fsq",),
+        }
+        for unit, names in omitted_tables.items():
+            if unit in self.omitted and set(names) & self.tables.keys():
+                raise AssemblyError("assembly_output_invalid")
+        keys = source_units(self.omitted).keys()
+        if keys & (self.receipts.keys() | self.source_tables.keys()):
+            raise AssemblyError("assembly_output_invalid")
 
     def draw(self) -> dict[str, str]:
         from .assembly_reports import draw_tables

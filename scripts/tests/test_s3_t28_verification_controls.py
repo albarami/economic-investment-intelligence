@@ -32,13 +32,17 @@ class VerificationControls(WorkspaceCase):
         shell = shutil.which("sh")
         self.assertIsNotNone(shell)
         product = "--locked --offline --package eii-product"
-        custodian = "--locked --offline --package eii-custodian --group engine"
-        for word, fragment, package in (
-            ("up", product, "eii-product"),
-            ("build-release", custodian, "eii-custodian"),
+        custodian = "--locked --offline --all-packages --group engine"
+        for word, fragment, product_side in (
+            ("up", product, True),
+            ("build-public", custodian, False),
+            ("build-world", custodian, False),
+            ("build-release", custodian, False),
         ):
 
-            def assertion(command: str = word, expected: str = package) -> None:
+            def assertion(
+                command: str = word, product_command: bool = product_side
+            ) -> None:
                 result = subprocess.run(
                     [str(shell), str(launcher), command],
                     env={"PATH": str(self.root)},
@@ -48,28 +52,63 @@ class VerificationControls(WorkspaceCase):
                 )
                 self.assertEqual(result.returncode, 7, "launcher missed fake uv")
                 values = result.stdout.splitlines()
-                for required in ("--locked", "--offline", "--package", expected):
+                for required in ("--locked", "--offline"):
                     self.assertIn(
                         required, values, "launcher contract admitted omission"
                     )
-                if expected == "eii-product":
+                if product_command:
+                    self.assertIn(
+                        "--package", values, "launcher lost the product package"
+                    )
+                    self.assertIn(
+                        "eii-product", values, "launcher lost the product package"
+                    )
                     self.assertNotIn(
                         "eii-custodian",
                         values,
                         "launcher admitted Custodian to Product",
                     )
+                    self.assertNotIn(
+                        "--all-packages",
+                        values,
+                        "launcher admitted every package to Product",
+                    )
+                    self.assertNotIn(
+                        "--group",
+                        values,
+                        "launcher admitted the engine group to Product",
+                    )
                 else:
+                    self.assertIn(
+                        "--all-packages", values, "launcher lost every package"
+                    )
                     self.assertIn("--group", values, "launcher lost engine group")
                     self.assertIn("engine", values, "launcher lost engine group")
+                    self.assertNotIn(
+                        "--package", values, "launcher kept a package selector"
+                    )
+                    self.assertNotIn(
+                        "eii-product", values, "launcher admitted Product to the build"
+                    )
+                    self.assertNotIn(
+                        "eii-custodian",
+                        values,
+                        "launcher kept a custodian package selector",
+                    )
 
             launcher.write_text(source)
             assertion()
-            for token in ("--locked", "--offline", "--package " + package):
+            tokens = (
+                ("--locked", "--offline", "--package eii-product")
+                if product_side
+                else ("--locked", "--offline", "--all-packages", "--group engine")
+            )
+            for token in tokens:
                 changed = fragment.replace(token, "", 1)
                 launcher.write_text(source.replace(fragment, changed, 1))
                 with self.subTest(command=word, omitted=token):
                     self.require_red(assertion)
-            if word == "up":
+            if product_side:
                 changed = fragment.replace("eii-product", "eii-custodian")
                 launcher.write_text(source.replace(fragment, changed, 1))
                 with self.subTest(command=word, plant="custodian-package"):

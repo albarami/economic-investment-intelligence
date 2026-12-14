@@ -14,10 +14,30 @@ from s3_t28_support import IDENTITY, ROOT, WorkspaceCase
 
 import sandbox_launch
 import sandbox_profiles
+from operations import process
 from operations.build import build_release
 from operations.common import Refusal
 from operations.policy import require_sources
 from operations.process import identity, require_command, require_owned, wait_ready
+
+
+class FakeClock:
+    """An invented monotonic clock; a sleep advances it and nothing waits."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+    def patched(self) -> Any:
+        return (
+            patch("operations.process.time.monotonic", self.monotonic),
+            patch("operations.process.time.sleep", self.sleep),
+        )
 
 
 class Boundaries(WorkspaceCase):
@@ -26,6 +46,7 @@ class Boundaries(WorkspaceCase):
         for value in (
             dict(status="degraded", release_id=IDENTITY, release_hash=IDENTITY),
             dict(status="ok", release_id="cd" * 32, release_hash="cd" * 32),
+            dict(status="ok", release_id="cd" * 32, release_hash=IDENTITY),
             dict(status="ok", release_id=IDENTITY, release_hash="cd" * 32),
         ):
             with (
@@ -36,10 +57,90 @@ class Boundaries(WorkspaceCase):
                 wait_ready(record, "live", Mock(return_value=value))
         with (
             patch("operations.process.require_owned"),
-            patch("operations.process.time.monotonic", side_effect=[0.0, 6.0]),
+            patch(
+                "operations.process.time.monotonic",
+                side_effect=[0.0, process.READY_SECONDS + 1.0],
+            ),
             self.assertRaisesRegex(Refusal, "startup_not_ready"),
         ):
             wait_ready(record, "live", Mock())
+
+    def test_startup_timeout_refuses_at_the_bound_and_not_before(self) -> None:
+        # Plant: removing the final refusal admits a child that never answers.
+        record = dict(port=18088, release_id=IDENTITY)
+        clock = FakeClock()
+        monotonic, sleep = clock.patched()
+        with (
+            patch("operations.process.require_owned"),
+            monotonic,
+            sleep,
+            self.assertRaisesRegex(Refusal, "startup_not_ready"),
+        ):
+            wait_ready(record, "live", lambda *_: None)
+        self.assertGreaterEqual(clock.now, process.READY_SECONDS)
+        self.assertLess(clock.now, process.READY_SECONDS + 1.0)
+
+    def test_dead_child_refuses_at_once_without_the_long_wait(self) -> None:
+        # Plant: dropping the per-poll ownership check waits out the bound.
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait(timeout=process.READY_SECONDS)
+        record = dict(
+            environment="live",
+            pid=child.pid,
+            start_ticks="0",
+            cmdline_sha256="0" * 64,
+            nonce="INVENTED-nonce",
+            port=18088,
+            release_id=IDENTITY,
+        )
+        probe = Mock(return_value=None)
+        clock = FakeClock()
+        monotonic, sleep = clock.patched()
+        with (
+            monotonic,
+            sleep,
+            self.assertRaisesRegex(Refusal, "process_identity_mismatch"),
+        ):
+            wait_ready(record, "live", probe)
+        self.assertEqual(clock.now, 0.0)
+        probe.assert_not_called()
+
+    def test_child_dying_while_starting_refuses_at_its_next_poll(self) -> None:
+        # Plant: dropping the per-poll ownership check waits out the bound.
+        record = dict(port=18088, release_id=IDENTITY)
+        clock = FakeClock()
+        monotonic, sleep = clock.patched()
+        owned = Mock(side_effect=[None, None, Refusal("process_identity_mismatch")])
+        with (
+            patch("operations.process.require_owned", owned),
+            monotonic,
+            sleep,
+            self.assertRaisesRegex(Refusal, "process_identity_mismatch"),
+        ):
+            wait_ready(record, "live", lambda *_: None)
+        self.assertLess(clock.now, 1.0)
+
+    def test_every_other_answered_refusal_is_raised_at_once(self) -> None:
+        # Plant: retrying every answered refusal delays these by the window.
+        record = dict(port=18088, release_id=IDENTITY)
+        for reason in (
+            "startup_status_degraded",
+            "startup_store_status",
+            "startup_model_live",
+            "traffic_mode_refused",
+            "startup_not_ready",
+        ):
+            clock = FakeClock()
+            monotonic, sleep = clock.patched()
+            with (
+                self.subTest(reason=reason),
+                patch("operations.process.require_owned"),
+                monotonic,
+                sleep,
+                self.assertRaisesRegex(Refusal, reason),
+            ):
+                wait_ready(record, "live", Mock(side_effect=Refusal(reason)))
+            self.assertEqual(clock.now, 0.0)
 
     def test_static_operation_policy_has_each_database_control_plant(self) -> None:
         sources = {
@@ -87,7 +188,8 @@ for path in sorted((root / "scripts/tests").glob("test_s3_t28_*.py")):
     suite.addTests(require_cases(loader, importlib.import_module(path.stem)))
 result = unittest.TextTestRunner(stream=sys.stdout, verbosity=0).run(suite)
 print("driver-free cases:", result.testsRun)
-raise SystemExit(0 if result.wasSuccessful() else 1)
+print("driver-free skipped:", len(result.skipped))
+raise SystemExit(0 if result.wasSuccessful() and not result.skipped else 1)
 """
         result = subprocess.run(
             [sys.executable, "-I", "-B", "-c", program, str(ROOT)],
@@ -133,7 +235,7 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
             self.sandbox(*args)
             return SimpleNamespace(returncode=4)
 
-        with self.assertRaisesRegex(Refusal, "assembly_build_refused"):
+        with self.assertRaisesRegex(Refusal, "operation_failed"):
             build_release(self.root, sandbox=fail, validate=Mock())
         self.assertFalse(self.vault.exists())
         self.assertFalse((self.root / "data/releases").exists())
@@ -231,9 +333,7 @@ raise SystemExit(0 if result.wasSuccessful() else 1)
     def test_launcher_is_offline_and_command_scoped(self) -> None:
         launcher = (ROOT / "eii").read_text()
         self.assertIn("--locked --offline --package eii-product", launcher)
-        self.assertIn(
-            "--locked --offline --package eii-custodian --group engine", launcher
-        )
+        self.assertIn("--locked --offline --all-packages --group engine", launcher)
         self.assertNotIn("PYTHONPATH", launcher)
         with patch("operations.process.subprocess.Popen") as spawn:
             with self.assertRaisesRegex(Refusal, "operation_command_refused"):

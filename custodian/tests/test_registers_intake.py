@@ -29,6 +29,8 @@ from eii_custodian.publicdata.registers.intake import from_environment, read_fil
 from eii_custodian.publicdata.registers.parse import parse
 from eii_custodian.publicdata.registers.provenance import Frame, digest
 from eii_custodian.publicdata.registers.validate import (
+    FURTHER_PROTECTED_TABLES,
+    LIVE_RELEASE_TABLES,
     RELEASE_TABLES,
     scan_artefact,
     validate_release,
@@ -354,11 +356,17 @@ def test_table_catalogue_drift_and_every_other_table_identifier_plant(tmp_path):
         .split("### 7.3 Columns\n", 1)[0]
     )
     names = frozenset(re.findall(r"^\| `([a-z0-9_]+)` \|", pack, re.MULTILINE))
-    assert names == RELEASE_TABLES
+    assert names == LIVE_RELEASE_TABLES
+    assert RELEASE_TABLES == LIVE_RELEASE_TABLES | FURTHER_PROTECTED_TABLES
+    assert FURTHER_PROTECTED_TABLES == frozenset(
+        """
+pub_wdi_benchmark pub_unctad_fdi_benchmark pub_weo_benchmark pub_ilostat_benchmark
+""".split()
+    )
     built = build(
         tmp_path, "public_only", frame_value(), (capture(), capture("fc_register")), ()
     )
-    for table in names - {
+    for table in RELEASE_TABLES - {
         "pub_register_company",
         "pub_register_snapshot",
         "register_company_list",

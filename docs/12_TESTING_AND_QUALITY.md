@@ -949,6 +949,10 @@ The existing resume/selection gap checks retain their eligibility rules. Separat
 tracked-file archives prove the new plants red on the prior commit and each new
 producer/pre-publication guard red when removed alone, then restored green.
 
+## S3-T28 operational evidence
+
+The `scripts/tests/test_s3_t28_*.py` TestCase suites use invented workspace-local fixtures and lazy engine interfaces. They test configuration isolation, Public-only kinds, exact installation, receipts/identity/inventory/parity/role/interruption, closed health, durable activation and rollback, process ownership and operator sequencing. A mock or snapshot result is contract evidence only. Real sandbox enforcement, real engine loading, hosted checks and different-maker approval are reported separately. No test starts or stops the project database or opens a public route.
+
 ## Closed assembly refusal diagnostics (S2-P56)
 
 The public assembly build log records `REFUSED <stage> <reason>` through the

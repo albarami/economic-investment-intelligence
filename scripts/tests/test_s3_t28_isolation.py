@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
-import s3_t28_support  # noqa: F401  (puts scripts/ and the src folders on sys.path)
+import s3_t28_support as support
 
 from operations.common import Refusal
 from operations.config import (
@@ -22,6 +22,8 @@ from operations.config import (
     runtime_environment,
     write_target,
 )
+
+ROOT = support.ROOT
 
 
 class Isolation(unittest.TestCase):
@@ -84,6 +86,7 @@ class Isolation(unittest.TestCase):
             ),
             patch("operations.runtime.installed", return_value=(self.root, {})),
             patch("operations.runtime.check_stores"),
+            patch("eii_product.store.release_check.check_release"),
             patch(
                 "eii_product.api.health.local_assets", return_value=("ok", "ok", "ok")
             ),
@@ -143,7 +146,9 @@ class Isolation(unittest.TestCase):
             )
 
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
+        scratch = ROOT / ".overnight" / "tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        self.tmp = tempfile.TemporaryDirectory(dir=scratch)
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
@@ -195,9 +200,19 @@ class Isolation(unittest.TestCase):
             ("EII_DECISION_PROVIDER", "jev", "decision_mode_refused"),
             ("EII_PRESENTER", "1", "presenter_mode_refused"),
             ("EII_TRAFFIC_PROVIDER", "tomtom", "traffic_mode_refused"),
+            ("EII_BUSYNESS_SOURCE", "live", "busyness_mode_refused"),
+            ("EII_WEATHER_SOURCE", "live", "weather_mode_refused"),
         ):
-            with self.subTest(key=key), self.assertRaisesRegex(Refusal, reason):
+            with self.subTest(key=key), self.assertRaisesRegex(Refusal, f"^{reason}$"):
                 runtime_environment({key: value})
+        accepted = runtime_environment({})
+        self.assertEqual(accepted["EII_BUSYNESS_SOURCE"], "off")
+        self.assertEqual(accepted["EII_WEATHER_SOURCE"], "off")
+        explicit = runtime_environment(
+            {"EII_BUSYNESS_SOURCE": "off", "EII_WEATHER_SOURCE": "off"}
+        )
+        self.assertEqual(explicit["EII_BUSYNESS_SOURCE"], "off")
+        self.assertEqual(explicit["EII_WEATHER_SOURCE"], "off")
 
     def test_each_path_database_and_port_collision(self) -> None:
         live, staging = self.env("live"), self.env("staging")

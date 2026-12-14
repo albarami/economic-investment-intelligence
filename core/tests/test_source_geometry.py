@@ -7,7 +7,11 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from source_geometry_support import zone_ring
 
+from eii_core.calc import source_geometry
 from eii_core.calc.source_geometry import validate_source_geometry
 
 OUTER = [[0.123456789, 0], [3, 0], [3, 3], [0, 3], [0.123456789, 0]]
@@ -55,8 +59,8 @@ def test_geometry_is_unchanged(geometry):
         {"type": "Polygon", "coordinates": [HOLE, OUTER]},
         {"type": "Polygon", "coordinates": [OUTER] * 65},
         {"type": "MultiPolygon", "coordinates": [[OUTER]] * 65},
-        {"type": "LineString", "coordinates": [[1, 2]] * 4097},
-        {"type": "MultiPolygon", "coordinates": [[OUTER] + [HOLE] * 63] * 64},
+        {"type": "LineString", "coordinates": [[1, 2]] * 65537},
+        {"type": "MultiPolygon", "coordinates": [[zone_ring(32768)]] * 3},
         {"type": "Point", "coordinates": [1, 2, 3]},
         {"type": "Point", "coordinates": [True, 2]},
         {"type": "Point", "coordinates": [float("nan"), 2]},
@@ -72,16 +76,103 @@ def test_geometry_refusals(geometry):
         validate_source_geometry(geometry)
 
 
-def test_closed_limits_are_inclusive():
-    assert validate_source_geometry(
-        {"type": "LineString", "coordinates": [[1, 2]] * 4096}
+@pytest.mark.parametrize("sizes", [(5000,), (3400,) * 5])
+def test_large_zone_geometry_is_preserved(sizes):
+    geometry = {
+        "type": "MultiPolygon",
+        "coordinates": [[zone_ring(size)] for size in sizes],
+    }
+    before = deepcopy(geometry)
+    assert validate_source_geometry(geometry) is geometry
+    assert geometry == before
+
+
+@pytest.mark.parametrize("limit", ["parts", "rings", "vertices", "positions"])
+@pytest.mark.parametrize("excess", [0, 1])
+def test_closed_limits_are_inclusive(limit, excess, monkeypatch):
+    if limit == "parts":
+        geometry = {"type": "MultiPolygon", "coordinates": [[OUTER]] * (64 + excess)}
+    elif limit == "rings":
+        geometry = {"type": "Polygon", "coordinates": [OUTER] + [HOLE] * (63 + excess)}
+    elif limit == "vertices":
+        # Isolate the per-path guard from the equal whole-geometry budget.
+        monkeypatch.setattr(source_geometry, "POSITION_LIMIT", 65537)
+        geometry = {"type": "Polygon", "coordinates": [zone_ring(65536 + excess)]}
+    else:
+        geometry = {
+            "type": "MultiPolygon",
+            "coordinates": [[zone_ring(32768)], [zone_ring(32768 + excess)]],
+        }
+    if excess:
+        with pytest.raises(ValueError, match=r"^source_geometry_invalid$"):
+            validate_source_geometry(geometry)
+    else:
+        assert validate_source_geometry(geometry) is geometry
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        pytest.param(None, id="object-type"),
+        pytest.param({"coordinates": [1, 2]}, id="missing-member"),
+        pytest.param({"type": "Point", "coordinates": (1, 2)}, id="position-type"),
+        pytest.param({"type": "Point", "coordinates": [1]}, id="position-length"),
+        pytest.param({"type": "Point", "coordinates": ["1", 2]}, id="number-type"),
+        pytest.param({"type": "Point", "coordinates": [1, False]}, id="boolean"),
+        pytest.param(
+            {"type": "Point", "coordinates": [1, float("inf")]}, id="infinite"
+        ),
+        pytest.param({"type": "Point", "coordinates": [-181, 2]}, id="longitude-low"),
+        pytest.param({"type": "Point", "coordinates": [1, -91]}, id="latitude-low"),
+        pytest.param({"type": "LineString", "coordinates": ()}, id="path-type"),
+        pytest.param(
+            {"type": "LineString", "coordinates": [[1, 2]]}, id="line-minimum"
+        ),
+        pytest.param(
+            {"type": "Polygon", "coordinates": [OUTER[:3]]}, id="ring-minimum"
+        ),
+        pytest.param({"type": "Polygon", "coordinates": ()}, id="polygon-type"),
+        pytest.param(
+            {"type": "Polygon", "coordinates": [[[0, 0]] * 4]}, id="zero-area"
+        ),
+        pytest.param({"type": "MultiPolygon", "coordinates": ()}, id="parts-type"),
+        pytest.param({"type": "MultiPolygon", "coordinates": []}, id="parts-minimum"),
+    ],
+)
+def test_geometry_refusal_branches(geometry):
+    with pytest.raises(ValueError, match=r"^source_geometry_invalid$"):
+        validate_source_geometry(geometry)
+
+
+@given(
+    st.lists(
+        st.tuples(
+            st.floats(min_value=-180, max_value=180),
+            st.floats(min_value=-90, max_value=90),
+        ).map(list),
+        min_size=2,
+        max_size=100,
     )
-    assert validate_source_geometry(
-        {"type": "MultiPolygon", "coordinates": [[OUTER]] * 64}
-    )
-    assert validate_source_geometry(
-        {"type": "Polygon", "coordinates": [OUTER] + [HOLE] * 63}
-    )
+)
+def test_generated_geometry_preserves_source_positions(points):
+    geometry = {"type": "LineString", "coordinates": points}
+    before = deepcopy(geometry)
+    assert validate_source_geometry(geometry) is geometry
+    assert geometry == before
+
+
+@pytest.mark.parametrize(
+    "geometry",
+    [
+        {"type": "LineString", "coordinates": [[1, 2]] * 4096},
+        {"type": "LineString", "coordinates": [[1, 2]] * 4097},
+        {"type": "MultiPolygon", "coordinates": [[OUTER] + [HOLE] * 63] * 64},
+    ],
+)
+def test_former_small_budget_geometries_are_preserved(geometry):
+    before = deepcopy(geometry)
+    assert validate_source_geometry(geometry) is geometry
+    assert geometry == before
 
 
 _EXACT_FIXTURE = json.loads(

@@ -15,6 +15,7 @@ from eii_product.store.postgres import release_schema
 if TYPE_CHECKING:
     from preflight_database import DbTarget
 from eii_core.manifest import ColumnSpec
+from eii_core.reasons import reason
 from eii_product.store.protocol import StoreHealth, StoreRefusal, require_identity
 from eii_product.store.release_check import CheckedRelease
 
@@ -78,13 +79,13 @@ def main(
         print(f"FAIL public-release-load: {error.reason}")
         return error.code
     except _ParserRefusal as error:
-        print(f"FAIL public-release-load: {error}")
+        print(f"FAIL public-release-load: {reason(error)}")
         return 1
     except StoreRefusal as error:
-        print(f"FAIL public-release-load: {error}")
+        print(f"FAIL public-release-load: {reason(error)}")
         return 1
-    except Exception:
-        print("FAIL public-release-load: engine operation failed")
+    except Exception as error:
+        print("FAIL public-release-load: " + reason(error))
         return 1
     print(PASS_LINE)
     print(json.dumps(evidence, sort_keys=True, separators=(",", ":")))
@@ -368,8 +369,8 @@ def receipt_complete_not_artefact(folder: Path, release_id: str) -> None:
     named = _receipt_named(artefacts)
     try:
         receipt = read_receipt(folder, release_id)
-    except ReceiptRefusal:
-        raise _Stop("receipt_not_complete") from None
+    except ReceiptRefusal as error:
+        raise _Stop(reason(error)) from None
     require_receipt(receipt.get("state"), receipt.get("release_id"), release_id, named)
 
 

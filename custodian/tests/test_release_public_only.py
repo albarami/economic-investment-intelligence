@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import struct
+import subprocess
+import sys
+from collections.abc import Mapping
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
 
 from eii_core.manifest import (
     CATALOGUE,
@@ -17,12 +24,22 @@ from eii_core.manifest import (
     by_name,
     canonical_json,
     release_hash,
+    schema_document,
     schema_hash,
 )
-from eii_core.source_chain import SOURCE_KEYS
+from eii_core.source_chain import (
+    SOURCE_KEYS,
+    ChainTable,
+    SourceChainRefusal,
+    require_public_chain,
+)
 from eii_custodian.release.public_only import (
+    RowSpool,
     TableWrite,
     WriterRefusal,
+    _write_parquet,
+    _write_spooled_parquet,
+    write_parquet_from_spool,
     write_public_only,
 )
 
@@ -460,3 +477,683 @@ def _schema_text(path: Path) -> bytes:
     value = rows[0][0]
     assert isinstance(value, bytes)
     return value
+
+
+_RICH = (
+    ColumnSpec("amount", "decimal(18,4)", True),
+    ColumnSpec("day", "date", False),
+    ColumnSpec("moment", "timestamp", False),
+    ColumnSpec("geom", "geometry", True, "Point", 4326),
+    ColumnSpec("flag", "bool", False),
+    ColumnSpec("note", "string", True),
+    ColumnSpec("label", "string", False),
+)
+_NARROW = (
+    ColumnSpec("i", "int", False),
+    ColumnSpec("s", "string", False),
+)
+_ROW_GROUP_ROWS = 122882
+_THREADS_ROWS = 2_000_000
+_MEMORY_ROWS = 40_000
+_MEMORY_WIDTH = 2_000
+_MEMORY_LIMIT = "64MB"
+# DuckDB's MB is decimal: R11 shows memory_limit 2GB displayed as 1.8 GiB.
+_MEMORY_LIMIT_BYTES = 64_000_000
+_UTC_EPOCH = 1767225600
+_LONG_LABEL = "مرحبا " + ("أ" * 120)
+
+
+def _ewkb_point(x: float, y: float) -> bytes:
+    return struct.pack("<BIi2d", 1, 1 | 0x20000000, 4326, x, y)
+
+
+def _json_value(column: ColumnSpec, value: object) -> object:
+    if value is None:
+        return None
+    if column.logical_type == "geometry":
+        if type(value) is not bytes:
+            message = "geometry value"
+            raise AssertionError(message)
+        return value.hex()
+    if column.logical_type.startswith("decimal("):
+        if type(value) is not Decimal:
+            message = "decimal value"
+            raise AssertionError(message)
+        return format(value, "f")
+    if column.logical_type == "date":
+        if type(value) is not date:
+            message = "date value"
+            raise AssertionError(message)
+        return value.isoformat()
+    if column.logical_type == "timestamp":
+        if type(value) is not datetime:
+            message = "timestamp value"
+            raise AssertionError(message)
+        moment = value
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(UTC).replace(tzinfo=None)
+        if moment.microsecond:
+            return moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return value
+
+
+def _dump_spool(
+    path: Path,
+    columns: tuple[ColumnSpec, ...],
+    rows: tuple[Mapping[str, object], ...],
+) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            payload = {
+                column.name: _json_value(column, row[column.name]) for column in columns
+            }
+            handle.write(json.dumps(payload, ensure_ascii=False))
+            handle.write("\n")
+
+
+def _schema(columns: tuple[ColumnSpec, ...]) -> str:
+    return canonical_json(schema_document(columns))
+
+
+def _per_row_bytes(
+    folder: Path,
+    columns: tuple[ColumnSpec, ...],
+    rows: tuple[Mapping[str, object], ...],
+) -> bytes:
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "per.parquet"
+    _write_parquet(path, TableWrite("invented_rows", columns, rows), _schema(columns))
+    return path.read_bytes()
+
+
+def _spool_bytes(
+    folder: Path,
+    columns: tuple[ColumnSpec, ...],
+    spool: Path,
+    **pins: object,
+) -> bytes:
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "spool.parquet"
+    if pins:
+        _write_spooled_parquet(
+            path,
+            "invented_rows",
+            columns,
+            spool,
+            _schema(columns),
+            threads=int(pins.get("threads", 1)),
+            preserve_insertion_order=bool(pins.get("preserve_insertion_order", True)),
+            copy_extra=str(pins.get("copy_extra", "")),
+        )
+    else:
+        write_parquet_from_spool(
+            path, "invented_rows", columns, spool, _schema(columns)
+        )
+    return path.read_bytes()
+
+
+def _row_group_count(path: Path) -> int:
+    import duckdb
+
+    connection = duckdb.connect()
+    try:
+        found = connection.execute(
+            "SELECT count(DISTINCT row_group_id) FROM parquet_metadata(?)",
+            [str(path)],
+        ).fetchone()
+    finally:
+        connection.close()
+    assert found is not None
+    return int(found[0])
+
+
+def _rich_row(index: int) -> dict[str, object]:
+    if index == 0:
+        return {
+            "amount": Decimal("1.2500"),
+            "day": date(2020, 1, 15),
+            "moment": datetime(2026, 1, 1),
+            "geom": _ewkb_point(1.0, 2.0),
+            "flag": True,
+            "note": _LONG_LABEL,
+            "label": _LONG_LABEL,
+        }
+    if index == 1:
+        return {
+            "amount": None,
+            "day": date(1999, 12, 31),
+            "moment": datetime(2024, 6, 15, 13, 45, 1, tzinfo=UTC),
+            "geom": None,
+            "flag": False,
+            "note": None,
+            "label": "ب",
+        }
+    return {
+        "amount": Decimal("2.0000"),
+        "day": date(2020, 1, 15),
+        "moment": datetime(2026, 1, 1),
+        "geom": None,
+        "flag": index % 2 == 0,
+        "note": "n",
+        "label": "a",
+    }
+
+
+def test_row_spool_records_path_and_count(tmp_path: Path) -> None:
+    """The shared handle is the spool path and the row count."""
+    spool = RowSpool(tmp_path / "rows.ndjson", 3)
+    assert spool.path == tmp_path / "rows.ndjson"
+    assert spool.row_count == 3
+
+
+def test_empty_spool_matches_the_per_row_file(tmp_path: Path) -> None:
+    """A blank spool copies the same empty Parquet file as no rows."""
+    spool = tmp_path / "rows.ndjson"
+    spool.write_text("\n\n", encoding="utf-8")
+    per = _per_row_bytes(tmp_path, _RICH, ())
+    streamed = _spool_bytes(tmp_path, _RICH, spool)
+    assert streamed == per
+
+
+def test_spool_writer_refuses_an_unknown_table_name(tmp_path: Path) -> None:
+    """A name that is not an identifier is refused before a file is written."""
+    spool = tmp_path / "rows.ndjson"
+    spool.write_bytes(b"")
+    with pytest.raises(WriterRefusal) as caught:
+        write_parquet_from_spool(
+            tmp_path / "out.parquet",
+            "1bad",
+            _NARROW,
+            spool,
+            _schema(_NARROW),
+        )
+    assert caught.value.reason == "unknown_table"
+
+
+def test_spool_writer_refuses_an_unknown_logical_type(tmp_path: Path) -> None:
+    """A logical type outside the writer's map is column_mismatch."""
+    spool = tmp_path / "rows.ndjson"
+    spool.write_bytes(b"")
+    columns = (ColumnSpec("label", "nope", False),)
+    with pytest.raises(WriterRefusal) as caught:
+        write_parquet_from_spool(
+            tmp_path / "out.parquet",
+            "invented_rows",
+            columns,
+            spool,
+            "invented-schema",
+        )
+    assert caught.value.reason == "column_mismatch"
+
+
+def _chain(spool: Path) -> tuple[ChainTable, ...]:
+    registry = ChainTable("source_registry", (_source_record(),))
+    lineage = ChainTable(
+        "fact_lineage",
+        (
+            {
+                "lineage_id": "lin_pub_census_national",
+                "source_id": "src-invented",
+                "table_name": "pub_census_national",
+                "transform": "invented.module.hold@v1",
+            },
+        ),
+    )
+    return (ChainTable("pub_census_national", (), spool), registry, lineage)
+
+
+def _write_source_spool(path: Path, second: str) -> None:
+    path.write_text(
+        '{"source_id": "src-invented"}\n' + second + "\n",
+        encoding="utf-8",
+    )
+
+
+def test_public_source_id_streams_from_the_spool(tmp_path: Path) -> None:
+    """A public table's source_id check reads the spool and not a row tuple."""
+    spool = tmp_path / "rows.ndjson"
+    _write_source_spool(spool, '{"source_id": "src-invented"}')
+    require_public_chain(_sources(), _chain(spool))
+
+
+def test_spool_source_id_unknown_is_refused(tmp_path: Path) -> None:
+    """One unknown source_id in the spool is source_link_unknown."""
+    spool = tmp_path / "rows.ndjson"
+    _write_source_spool(spool, '{"source_id": "src-other"}')
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_unknown"
+
+
+def test_spool_source_id_missing_is_refused(tmp_path: Path) -> None:
+    """One object without source_id is source_link_missing."""
+    spool = tmp_path / "rows.ndjson"
+    _write_source_spool(spool, "{}")
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_missing"
+
+
+def test_spool_line_that_is_not_json_is_incomplete(tmp_path: Path) -> None:
+    """One broken JSON line is source_link_incomplete."""
+    spool = tmp_path / "rows.ndjson"
+    _write_source_spool(spool, "{")
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_incomplete"
+
+
+def test_spool_line_that_is_not_an_object_is_incomplete(tmp_path: Path) -> None:
+    """One JSON array is source_link_incomplete."""
+    spool = tmp_path / "rows.ndjson"
+    _write_source_spool(spool, "[]")
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_incomplete"
+
+
+def test_spool_bad_utf8_line_is_incomplete(tmp_path: Path) -> None:
+    """One bad UTF-8 line is source_link_incomplete."""
+    spool = tmp_path / "rows.ndjson"
+    spool.write_bytes(b'{"source_id": "\xff"}')
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_incomplete"
+
+
+def test_absent_spool_is_incomplete(tmp_path: Path) -> None:
+    """A spool path that is not a file is source_link_incomplete."""
+    spool = tmp_path / "missing.ndjson"
+    with pytest.raises(SourceChainRefusal) as caught:
+        require_public_chain(_sources(), _chain(spool))
+    assert caught.value.reason == "source_link_incomplete"
+
+
+def test_blank_spool_line_is_skipped(tmp_path: Path) -> None:
+    """An empty line between two valid rows is skipped."""
+    spool = tmp_path / "rows.ndjson"
+    spool.write_text(
+        '{"source_id": "src-invented"}\n\n{"source_id": "src-invented"}\n',
+        encoding="utf-8",
+    )
+    require_public_chain(_sources(), _chain(spool))
+
+
+def _narrow_spool(path: Path, count: int) -> None:
+    with path.open("w", encoding="utf-8") as handle:
+        for index in range(count):
+            handle.write(f'{{"i":{index},"s":"{index}"}}\n')
+
+
+def test_spool_threads_above_one_changes_bytes(tmp_path: Path) -> None:
+    """threads above 1 is the only change, and the Parquet bytes differ."""
+    spool = tmp_path / "rows.ndjson"
+    _narrow_spool(spool, _THREADS_ROWS)
+    pinned = _spool_bytes(tmp_path / "one", _NARROW, spool, threads=1)
+    planted = _spool_bytes(tmp_path / "four", _NARROW, spool, threads=4)
+    assert planted != pinned
+
+
+def test_spool_insertion_order_off_changes_bytes(tmp_path: Path) -> None:
+    """preserve_insertion_order=false is the only change, and the bytes differ.
+
+    At threads=1 the pinned engine keeps the same bytes (measured on 2,000,000
+    rows). The setting changes bytes when it is the only difference from the
+    threads-above-1 write, which is the plan DuckDB calls Batch Insert.
+    """
+    spool = tmp_path / "rows.ndjson"
+    _narrow_spool(spool, _THREADS_ROWS)
+    pinned = _spool_bytes(
+        tmp_path / "pinned",
+        _NARROW,
+        spool,
+        threads=1,
+        preserve_insertion_order=True,
+    )
+    at_one = _spool_bytes(
+        tmp_path / "one",
+        _NARROW,
+        spool,
+        threads=1,
+        preserve_insertion_order=False,
+    )
+    above = _spool_bytes(
+        tmp_path / "above",
+        _NARROW,
+        spool,
+        threads=4,
+        preserve_insertion_order=True,
+    )
+    planted = _spool_bytes(
+        tmp_path / "plant",
+        _NARROW,
+        spool,
+        threads=4,
+        preserve_insertion_order=False,
+    )
+    assert at_one == pinned
+    assert planted != above
+
+
+def test_reordered_spool_rows_change_bytes(tmp_path: Path) -> None:
+    """The same settings and COPY, with the spool rows swapped, differ."""
+    rows = (_rich_row(0), _rich_row(1))
+    per = _per_row_bytes(tmp_path, _RICH, rows)
+    spool = tmp_path / "rows.ndjson"
+    _dump_spool(spool, _RICH, rows)
+    assert _spool_bytes(tmp_path / "match", _RICH, spool) == per
+    _dump_spool(spool, _RICH, (rows[1], rows[0]))
+    assert _spool_bytes(tmp_path / "swap", _RICH, spool) != per
+
+
+def test_changed_copy_option_changes_bytes(tmp_path: Path) -> None:
+    """One extra COPY option, COMPRESSION UNCOMPRESSED, changes the bytes."""
+    rows = (_rich_row(0),)
+    spool = tmp_path / "rows.ndjson"
+    _dump_spool(spool, _RICH, rows)
+    pinned = _spool_bytes(tmp_path / "pinned", _RICH, spool)
+    planted = _spool_bytes(
+        tmp_path / "plant",
+        _RICH,
+        spool,
+        copy_extra="COMPRESSION UNCOMPRESSED",
+    )
+    assert planted != pinned
+    assert _per_row_bytes(tmp_path / "per", _RICH, rows) == pinned
+
+
+def test_spool_writer_pins_its_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A production call uses threads 1, insertion order, and the five pins."""
+    import eii_custodian.release.public_only as writer
+
+    captured: dict[str, object] = {}
+    original = writer._spool_settings
+
+    def _record(
+        temp_directory: Path,
+        *,
+        threads: int,
+        preserve_insertion_order: bool,
+        memory_limit: str,
+    ) -> tuple[str, ...]:
+        captured["threads"] = threads
+        captured["preserve_insertion_order"] = preserve_insertion_order
+        statements = original(
+            temp_directory,
+            threads=threads,
+            preserve_insertion_order=preserve_insertion_order,
+            memory_limit=memory_limit,
+        )
+        captured["statements"] = statements
+        return statements
+
+    monkeypatch.setattr(writer, "_spool_settings", _record)
+    spool = tmp_path / "rows.ndjson"
+    _narrow_spool(spool, 1)
+    write_parquet_from_spool(
+        tmp_path / "out.parquet",
+        "invented_rows",
+        _NARROW,
+        spool,
+        _schema(_NARROW),
+    )
+    assert captured["threads"] == 1
+    assert captured["preserve_insertion_order"] is True
+    assert captured["statements"] == (
+        "SET threads=1",
+        "SET preserve_insertion_order=true",
+        "SET memory_limit='2GB'",
+        f"SET temp_directory='{spool.parent}'",
+        "SET TimeZone='UTC'",
+    )
+
+
+_ZONE_SCRIPT = """
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import duckdb
+from eii_core.manifest import ColumnSpec, canonical_json, schema_document
+from eii_custodian.release.public_only import (
+    TableWrite,
+    _write_parquet,
+    write_parquet_from_spool,
+)
+
+folder = Path(sys.argv[1])
+columns = (ColumnSpec("moment", "timestamp", False),)
+schema = canonical_json(schema_document(columns))
+per_path = folder / "per.parquet"
+_write_parquet(
+    per_path,
+    TableWrite("invented_rows", columns, ({"moment": datetime(2026, 1, 1)},)),
+    schema,
+)
+spool = folder / "rows.ndjson"
+spool.write_text('{"moment": "2026-01-01T00:00:00"}\\n', encoding="utf-8")
+spool_path = folder / "spool.parquet"
+write_parquet_from_spool(spool_path, "invented_rows", columns, spool, schema)
+connection = duckdb.connect()
+try:
+    per_epoch = connection.execute(
+        "SELECT CAST(epoch(moment) AS BIGINT) FROM read_parquet(?)",
+        [str(per_path)],
+    ).fetchone()[0]
+    spool_epoch = connection.execute(
+        "SELECT CAST(epoch(moment) AS BIGINT) FROM read_parquet(?)",
+        [str(spool_path)],
+    ).fetchone()[0]
+finally:
+    connection.close()
+print(f"epoch {per_epoch} {spool_epoch}")
+"""
+
+
+def test_naive_timestamp_is_utc_in_asia_riyadh(tmp_path: Path) -> None:
+    """A naive instant is the UTC epoch when the process zone is Asia/Riyadh."""
+    completed = subprocess.run(
+        [sys.executable, "-c", _ZONE_SCRIPT, str(tmp_path)],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "TZ": "Asia/Riyadh"},
+    )
+    epoch_line = next(
+        line for line in completed.stdout.splitlines() if line.startswith("epoch ")
+    )
+    per_text, spool_text = epoch_line.split()[1:]
+    assert int(per_text) == _UTC_EPOCH
+    assert int(spool_text) == _UTC_EPOCH
+
+
+_MEMORY_SCRIPT = """
+import sys
+import time
+from pathlib import Path
+
+from eii_core.manifest import ColumnSpec, canonical_json, schema_document
+from eii_custodian.release.public_only import _write_spooled_parquet
+
+count = int(sys.argv[1])
+mode = sys.argv[2]
+folder = Path(sys.argv[3])
+width = int(sys.argv[4])
+columns = (ColumnSpec("i", "int", False), ColumnSpec("s", "string", False))
+schema = canonical_json(schema_document(columns))
+spool = folder / "rows.ndjson"
+pad = "x" * width
+with spool.open("w", encoding="utf-8") as handle:
+    for index in range(count):
+        handle.write('{"i":' + str(index) + ',"s":"' + pad + '"}\\n')
+held = None
+if mode == "list":
+    held = spool.read_text(encoding="utf-8").splitlines()
+started = time.perf_counter()
+_write_spooled_parquet(
+    folder / "out.parquet",
+    "invented_rows",
+    columns,
+    spool,
+    schema,
+    memory_limit="64MB",
+)
+elapsed = time.perf_counter() - started
+if held is not None and len(held) != count:
+    raise SystemExit("list length")
+status = Path("/proc/self/status").read_text(encoding="utf-8")
+hwm = 0
+for line in status.splitlines():
+    if line.startswith("VmHWM:"):
+        hwm = int(line.split()[1])
+print(f"{elapsed:.6f} {hwm}")
+"""
+
+
+def _measure(folder: Path, count: int, mode: str) -> tuple[float, int]:
+    """Wall seconds and VmHWM in KiB. Both sides of the ratio use that unit."""
+    folder.mkdir(parents=True, exist_ok=True)
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            _MEMORY_SCRIPT,
+            str(count),
+            mode,
+            str(folder),
+            str(_MEMORY_WIDTH),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    elapsed_text, hwm_text = completed.stdout.strip().split()
+    print(f"measure mode={mode} rows={count} seconds={elapsed_text} hwm_kib={hwm_text}")
+    return float(elapsed_text), int(hwm_text)
+
+
+def test_spool_writer_memory_stays_within_the_row_ratio(tmp_path: Path) -> None:
+    """VmHWM at 4N is at most 1.5 times VmHWM at N. A held list is not.
+
+    The writer runs at memory_limit 64MB. 4N rows are wide enough that the
+    spool is at least four times that limit, so the engine spills. Both the
+    stream and the planted list are held to VmHWM, in KiB.
+    """
+    one_seconds, one_kib = _measure(tmp_path / "n", _MEMORY_ROWS, "stream")
+    four_seconds, four_kib = _measure(tmp_path / "four", _MEMORY_ROWS * 4, "stream")
+    _list_one_seconds, list_one = _measure(tmp_path / "list-n", _MEMORY_ROWS, "list")
+    _list_four_seconds, list_four = _measure(
+        tmp_path / "list-four", _MEMORY_ROWS * 4, "list"
+    )
+    spool_bytes = (tmp_path / "four" / "rows.ndjson").stat().st_size
+    assert spool_bytes >= 4 * _MEMORY_LIMIT_BYTES
+    assert four_kib * 2 <= one_kib * 3
+    assert list_four * 2 > list_one * 3
+    assert one_seconds >= 0
+    assert four_seconds >= 0
+    assert _MEMORY_LIMIT == "64MB"
+
+
+def test_streamed_rows_match_per_row_parquet_bytes(tmp_path: Path) -> None:
+    """Spool bytes match the per-row writer, including two row groups.
+
+    A geometry table's per-row writer keeps 122881 rows in the first Parquet
+    row group, so the next row is what opens the second group.
+    """
+    rows = tuple(_rich_row(index) for index in range(_ROW_GROUP_ROWS))
+    per_path = tmp_path / "per.parquet"
+    _write_parquet(per_path, TableWrite("invented_rows", _RICH, rows), _schema(_RICH))
+    spool = tmp_path / "rows.ndjson"
+    _dump_spool(spool, _RICH, rows)
+    streamed_path = tmp_path / "spool.parquet"
+    write_parquet_from_spool(
+        streamed_path, "invented_rows", _RICH, spool, _schema(_RICH)
+    )
+    assert _row_group_count(streamed_path) > 1
+    assert streamed_path.read_bytes() == per_path.read_bytes()
+
+
+@settings(max_examples=6, deadline=None)
+@given(
+    st.lists(
+        st.tuples(
+            st.one_of(
+                st.none(),
+                st.integers(min_value=-40, max_value=40).map(
+                    lambda number: Decimal(number) / Decimal(100)
+                ),
+            ),
+            st.dates(min_value=date(2000, 1, 1), max_value=date(2030, 12, 31)),
+            st.datetimes(
+                min_value=datetime(2000, 1, 1),
+                max_value=datetime(2030, 12, 31),
+            ),
+            st.one_of(
+                st.none(),
+                st.integers(min_value=0, max_value=8).map(
+                    lambda number: _ewkb_point(float(number), float(number + 1))
+                ),
+            ),
+            st.booleans(),
+            st.one_of(st.none(), st.text(alphabet="abأب", min_size=0, max_size=8)),
+            st.text(alphabet="abأب", min_size=0, max_size=8),
+        ),
+        min_size=0,
+        max_size=3,
+    )
+)
+@example([])
+@example(
+    [
+        (
+            Decimal("1.2500"),
+            date(2020, 1, 15),
+            datetime(2026, 1, 1),
+            _ewkb_point(1.0, 2.0),
+            True,
+            _LONG_LABEL,
+            _LONG_LABEL,
+        )
+    ]
+)
+def test_spool_bytes_match_per_row_for_generated_rows(
+    tmp_path_factory: pytest.TempPathFactory,
+    generated: list[
+        tuple[Decimal | None, date, datetime, bytes | None, bool, str | None, str]
+    ],
+) -> None:
+    """Oracle: the spool writer matches the per-row writer on generated rows."""
+    rows = tuple(
+        {
+            "amount": amount,
+            "day": day,
+            "moment": moment,
+            "geom": geom,
+            "flag": flag,
+            "note": note,
+            "label": label,
+        }
+        for amount, day, moment, geom, flag, note, label in generated
+    )
+    folder = tmp_path_factory.mktemp("spool-property")
+    per = _per_row_bytes(folder, _RICH, rows)
+    spool = folder / "rows.ndjson"
+    _dump_spool(spool, _RICH, rows)
+    assert _spool_bytes(folder, _RICH, spool) == per
+
+
+@settings(max_examples=8, deadline=None)
+@given(st.lists(st.sampled_from(["", " ", "\t"]), min_size=0, max_size=4))
+def test_generated_blank_spool_lines_are_skipped(
+    tmp_path_factory: pytest.TempPathFactory,
+    blanks: list[str],
+) -> None:
+    """Blank lines between two valid source rows stay source_link_incomplete-free."""
+    folder = tmp_path_factory.mktemp("blank-spool")
+    spool = folder / "rows.ndjson"
+    lines = ['{"source_id": "src-invented"}', *blanks, '{"source_id": "src-invented"}']
+    spool.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    require_public_chain(_sources(), _chain(spool))

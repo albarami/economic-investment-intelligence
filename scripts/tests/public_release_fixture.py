@@ -106,7 +106,6 @@ _SUPPLEMENTAL_COLUMNS = (
         "`source_id`, `source_version`, `country_code`, `indicator_code`, `dimension_key`, `frequency`, `period`, `unit` string; `currency` string (Y); `scale` string; `price_basis` string (Y); `publisher_status` string; `historical_value`, `publisher_estimate_value`, `publisher_forecast_value`, `unclassified_value` string (Y); `value_status`, `source_flags`, `receipt_sha256`, `source_row_key` string",
     ),
 )
-
 _CONTRACTS = Path(__file__).resolve().parents[2] / "docs" / "03_DATA_CONTRACTS.md"
 _NAME_EXACT = frozenset(
     {
@@ -812,6 +811,21 @@ def _cards_tables() -> tuple[TableWrite, ...]:
                     cell=cells[0],
                 )
             ]
+        elif table.name == "pub_register_company":
+            # S3-T12 box 12: one invented register company at a frame cell and
+            # one whose registered location does not resolve (never drawn).
+            rows = [
+                row(
+                    registration_number="INVENTED-register-a",
+                    registered_cell=cells[1],
+                    establishment_nationality="INVENTED-nationality",
+                ),
+                row(
+                    registration_number="INVENTED-register-b",
+                    registered_cell=None,
+                    establishment_nationality=None,
+                ),
+            ]
         elif table.name == "grid_cell":
             rows = [
                 row(
@@ -965,6 +979,24 @@ def _cards_tables() -> tuple[TableWrite, ...]:
         elif table.name == "pub_rail_plan":
             rows = [
                 row(feature_key="fea-abcdefabcdefabcd", feature_kind="planned_station")
+            ]
+        elif table.name == "pub_accident_zone":
+            # S3-T12: invented source zones; an older year, a zero count and a
+            # zone without a reviewed crosswalk (never zero, never placed).
+            rows = [
+                row(
+                    source_zone=source_zone,
+                    period=period,
+                    zone_code=None if code is None else "INVENTED-zone-" + code,
+                    accident_count=count,
+                    coverage_key="counted" if code else "geography_missing",
+                )
+                for source_zone, period, code, count in (
+                    ("51", "2023", "a", 9),
+                    ("51", "2024", "a", 5),
+                    ("52", "2024", "b", 0),
+                    ("53", "2024", None, None),
+                )
             ]
         elif table.name == "pub_health_centre":
             rows = [

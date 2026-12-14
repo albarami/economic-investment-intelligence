@@ -10,11 +10,13 @@ from test_live_public_release_load import _RecordingPostgres
 
 from eii_product.api.app import create_app
 from eii_product.api.public_layers import PUBLIC_LAYER_KEYS
-from eii_product.api.startup import ServingPolicy
+from eii_product.api.startup import developer_policy
+from eii_product.config import ConfigError
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.loader import _parquet_rows, run_load
 from eii_product.store.protocol import QueryResult
+from eii_product.store.receipt import ReceiptRefusal
 from eii_product.store.registry import PACKAGED
 from eii_product.store.release_check import check_release, manifest_rows
 
@@ -57,7 +59,7 @@ def mounted(loaded, tmp_path_factory):
         ledger=ledger,
         fc_setting_reader=lambda: None,
         release_dir=folder,
-        startup_policy=ServingPolicy("development", store.release_id, lambda: None),
+        startup_policy=developer_policy(folder),
     )
     yield Client(app), store, rows
     ledger.close()
@@ -76,9 +78,11 @@ def test_mounted_release_closed_projection(mounted):
         "release_kind",
         "rules_version_id",
         "tables",
+        "artefacts",
         "hour_keys",
         "day_keys",
         "month_keys",
+        "basemap_url",
     }
     assert body["release_id"] == store.release_id
     assert body["release_kind"] == "public_only"
@@ -220,15 +224,13 @@ def test_unverified_mount_and_pending_receipt_refuse(loaded, mounted, tmp_path):
         pending["state"] = "pending"
         try:
             receipt_path.write_text(json.dumps(pending))
-            with pytest.raises(ValueError, match="mount_unverified"):
+            with pytest.raises(ReceiptRefusal, match="receipt_not_complete"):
                 create_app(
                     Path("product/tests/fixtures/tiles"),
                     store=store,
                     ledger=ledger,
                     release_dir=folder,
-                    startup_policy=ServingPolicy(
-                        "development", store.release_id, lambda: None
-                    ),
+                    startup_policy=developer_policy(folder),
                     fc_setting_reader=lambda: None,
                 )
         finally:
@@ -494,9 +496,7 @@ def test_ledger_failure_does_not_admit_an_unemitted_fact(
                 store=store,
                 ledger=ledger,
                 release_dir=folder,
-                startup_policy=ServingPolicy(
-                    "development", store.release_id, lambda: None
-                ),
+                startup_policy=developer_policy(folder),
                 fc_setting_reader=lambda: None,
             )
         )
@@ -509,3 +509,42 @@ def test_ledger_failure_does_not_admit_an_unemitted_fact(
         assert client.get("/api/facts/" + expected + "/lineage").status_code == 404
     finally:
         ledger.close()
+
+
+def test_unconfigured_mount_names_no_basemap(mounted):
+    summary = mounted[0].get("/api/release").json()
+    assert "basemap_url" in summary
+    assert summary["basemap_url"] is None
+
+
+def test_configured_mount_names_the_same_origin_basemap(mounted, loaded, tmp_path):
+    folder, _, _ = loaded
+    store = mounted[1]
+    ledger = LocalLedger(tmp_path / "map-ledger.sqlite")
+    try:
+        app = create_app(
+            tmp_path / "tiles",
+            store=store,
+            ledger=ledger,
+            release_dir=folder,
+            startup_policy=developer_policy(folder),
+            basemap_name="basemap.pmtiles",
+            fc_setting_reader=lambda: None,
+        )
+        assert Client(app).get("/api/release").json()["basemap_url"] == (
+            "/tiles/basemap.pmtiles"
+        )
+    finally:
+        ledger.close()
+
+
+@pytest.mark.parametrize(
+    "name", ("../basemap.pmtiles", "other.pmtiles", "https://invented.invalid/map")
+)
+def test_basemap_configuration_refuses_unknown_names(name, tmp_path, mounted, loaded):
+    from eii_product.api.release import MountedRelease
+
+    with pytest.raises(ConfigError, match="basemap_name"):
+        create_app(tmp_path, basemap_name=name, fc_setting_reader=lambda: None)
+    with pytest.raises(ValueError, match="mount_unverified"):
+        MountedRelease(mounted[1], loaded[0], basemap_name=name)
