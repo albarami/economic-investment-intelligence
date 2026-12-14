@@ -68365,3 +68365,12 @@ Chromium is not installed for this slot. A probe of `data/tools/playwright` at 2
 | 8 | TICK | A named-area field sits beside the polygon tool at `web/tests/component/draw-named-area.test.tsx:131-148`. Keyboard choice posts only the place key at `:150-192`. Vertices are placed by single clicks and by Enter at `:195-259`, through `web/src/controls/draw-session.ts:192-207` and `:238-263`. A selected vertex also moves by a later click at the test `:216-235`, which is the single-pointer alternative to the drag at `web/src/controls/AreaOutline.tsx:249-260`. The right-to-left plugin is called before the map at `web/src/stage/map-boot.ts:176-181`, pinned at `web/package.json:53` (`0.3.0`) and `:56` (`maplibre-gl` `6.17.0`). `web/tests/unit/rtl-condition.test.ts:49-64` keeps that call unless an approved record names this minor version. | `c20d3e781` | draw-named-area 8, kind behaviour; rtl-condition 4, kind coverage-only source guard. Both in the vitest command. No deletion plant |
 
 Kinds: boxes 2 and 7 and the drawing half of box 8 are behaviour. The right-to-left half of box 8 is coverage-only: it reads the boot source and the pin. This job changes no code, so that guard was not deleted and there is no `cmp`. The zero plant of box 7 changes no file.
+
+#### Correction to the S3-T10 box decisions on the train S3-7 head (reader S3L1-T10TICK.rv1, 2026-12-15)
+
+The reader (Codex gpt-6-astra, OpenAI) returned REJECTED on one BLOCKING finding. This correction is appended by the lead; the rows above stand as written.
+
+- **Box 2 ("no model call occurs") is OPEN, not TICK.** No proving execution of the no-model-call behaviour was run on this head. The template-writer validation and a hand-planted sentinel prove narrower properties. A train summary cannot supply a named assertion. What would close it: an exact-head detailed browser log showing the named opening tests and the provider-attempt teardown passing, mapped clause by clause. The box mark is restored to open; its wording is unchanged.
+- **Numeral lint (NON-BLOCKING).** "The numeral lint passed" overstates the evidence. `web/scripts/tests/numerals-rule.node-test.mjs` runs RuleTester cases on supplied snippets (`web/eslint-rules/numerals-only-in-fact-chip.test.mjs`), which is not the application lint command of `web/package.json`. The application lint stays unverified here, and box 3 stays OPEN.
+
+Corrected counts: TICK 2 (the shared fact object, and the named-area drawing), OPEN 6, NEEDS-DECISION 0.
