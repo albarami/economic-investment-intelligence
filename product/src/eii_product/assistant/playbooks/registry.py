@@ -15,7 +15,14 @@ class Closed(BaseModel):
 
 class Call(Closed):
     key: str
-    tool: Literal["resolve", "make_area", "stage", "sector_facts"]
+    tool: Literal[
+        "resolve",
+        "make_area",
+        "stage",
+        "sector_facts",
+        "night_lights",
+        "population_age_sex",
+    ]
     arguments: dict[str, Any]
 
 

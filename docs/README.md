@@ -211,6 +211,9 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0177](decisions/0177-oi274-shared-tender-chain-file-is-the-placement.md) | The one shared tender chain file, read by both callers each against its own pin, is the placement the last NEEDED sentence of OI-274 asks for; it applies only with four facts CONFIRMED by a reader of another maker, and changes no code, pin or check | Lead decision, 2026-12-12 |
 | [0178](decisions/0178-oi499-carried-to-s3-t11-by-decision-0146.md) | OI-499, the random answer-page browser timeout entered after decision 0175's table, is carried to S3-T11 by decision 0146's rule; its NEEDED line, the test and every check stay unchanged; it applies only with two facts CONFIRMED by a reader of another maker | Lead decision, 2026-12-12 |
 | [0179](decisions/0179-s3-t11-keeps-120-carried-rows-and-names-54-conditional-exceptions.md) | S3-T11 keeps 120 of the 174 carried slice S2 rows still needing work; each of 54 named exceptions leaves it only after its named prerequisites and another maker's proof, and returns at once if its consumer becomes active or a recheck fails; no closure credit | Decided by the advisor and the observer under the owner's delegation, 2026-12-13 |
+| [0180](decisions/0180-c31-issued-calendar.md) | Card C31's issues take decision 0078's bulk rule on the calendar January 2015 through May 2025, both included; a missing month refuses by name and is never zero; a calendar under seven months refuses; earlier months stay for D6 and audit | Delegated method choice of the advisor and the observer, 2026-12-13 |
+
+| [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 
 ## Identifiers and change control
 

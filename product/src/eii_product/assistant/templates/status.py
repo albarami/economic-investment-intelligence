@@ -7,6 +7,8 @@ STEP_LABELS = {
     "make_area": ("Read the area", "قراءة المنطقة"),
     "stage": ("Show the area", "عرض المنطقة"),
     "sector_facts": ("Read the public context", "قراءة السياق العام"),
+    "night_lights": ("Read night-time radiance", "قراءة الإشعاع الليلي"),
+    "population_age_sex": ("Read the population context", "قراءة السياق السكاني"),
 }
 STATUS_KEYS = {
     "OK": "public_evidence",

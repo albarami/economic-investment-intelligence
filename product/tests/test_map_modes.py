@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from decimal import Decimal
 from urllib.parse import unquote
 
 import pytest
 
 from eii_product.api.app import create_app
+from eii_product.photoreal_tiles.limit import SPEND_CEILING_USD
 
 
 def invoke(app, path, method="GET", query=""):
@@ -81,6 +83,28 @@ def provider(tmp_path, monkeypatch):
                 ).encode(),
                 headers={"Content-Type": "application/json"},
             )
+        if "/v1/3dtiles/root.json?" in request.full_url and response.raw == b"SYN-tile":
+            return Response(
+                status=response.status,
+                raw=json.dumps(
+                    {
+                        "asset": {"version": "1.1"},
+                        "geometricError": 0,
+                        "root": {
+                            "geometricError": 0,
+                            "boundingVolume": {"sphere": [0, 0, 0, 1]},
+                            "content": {"uri": "child.glb?session=SYN-session"},
+                        },
+                    }
+                ).encode(),
+                headers={**response.headers, "Content-Type": "application/json"},
+            )
+        if "/v1/3dtiles/child.glb?" in request.full_url:
+            return Response(
+                status=response.status,
+                raw=b"SYN-tile",
+                headers={"Content-Type": "model/gltf-binary"},
+            )
         return response
 
     return count, calls, response, opener
@@ -139,7 +163,7 @@ def test_modes_are_closed_and_keyless_requests_never_send(tmp_path, monkeypatch)
     assert json.loads(raw) == {
         "open": {"available": True, "reason": None},
         "satellite": {"available": False, "reason": "no_key"},
-        "photoreal": {"available": False, "reason": "no_key"},
+        "photoreal": {"available": False, "reason": "no_key", "meter": None},
     }
     assert headers[b"cache-control"] == b"no-store"
     assert invoke(app, "/api/imagery/tiles/0/0/0")[0] == 404
@@ -227,10 +251,10 @@ def test_limit_price_and_serialized_concurrency(tmp_path, provider, monkeypatch)
     from concurrent.futures import ThreadPoolExecutor
     from decimal import Decimal
 
-    from eii_product.photoreal_tiles.limit import billable_limit
+    from eii_product.photoreal_tiles.limit import SPEND_CEILING_USD, billable_limit
 
-    assert billable_limit(Decimal("6")) == 3333
-    assert billable_limit(Decimal("12")) == 1666
+    assert billable_limit(Decimal("6")) == int(SPEND_CEILING_USD * 1000 / 6)
+    assert billable_limit(Decimal("12")) == int(SPEND_CEILING_USD * 1000 / 12)
     count, calls, _, opener = provider
     monkeypatch.setenv("EII_PHOTOREAL_LIMIT", "1")
     app = create_app(tmp_path, opener=opener, count_path=count)
@@ -247,17 +271,60 @@ def test_limit_price_and_serialized_concurrency(tmp_path, provider, monkeypatch)
     assert json.loads(invoke(app, "/api/map-modes")[1])["photoreal"] == {
         "available": False,
         "reason": "cap_reached",
+        "meter": {
+            "billable_requests": 1,
+            "request_limit": 1,
+            "spend_usd": "0.006",
+            "warning": True,
+            "ceiling_usd": format(SPEND_CEILING_USD, "f"),
+            "price_per_thousand_usd": "6",
+            "method_version": "1",
+            "default_price_retrieved_on": "2026-11-13",
+        },
     }
     restarted = create_app(tmp_path, opener=opener, count_path=count)
     assert invoke(restarted, "/api/photoreal/views", "POST")[0] == 429
 
 
-@pytest.mark.parametrize("damage", ["missing", "malformed", "pending", "lowered"])
-def test_counter_damage_fails_closed(tmp_path, provider, damage):
+@pytest.mark.parametrize(
+    "damage",
+    ["missing", "malformed", "pending", "lowered", "restart-lowered", "restart-jumped"],
+)
+def test_counter_damage_fails_closed(tmp_path, provider, damage, monkeypatch):
+    from eii_product.photoreal_tiles.limit import Budget, BudgetFailure
+
     count, calls, _, opener = provider
+    if damage.startswith("restart-"):
+        journal = (
+            "ready:0\npending:0\nready:1\npending:1\nready:0\n"
+            if damage == "restart-lowered"
+            else "ready:0\npending:0\nready:2\n"
+        )
+        count.write_text(journal)
+        # A fresh reader has no in-process prefix history to catch this damage.
+        budget = Budget(count)
+        with pytest.raises(BudgetFailure, match="count_unavailable"):
+            budget.count()
+        with pytest.raises(BudgetFailure, match="count_unavailable"):
+            budget.request(3333, lambda: calls.append("SYN-send"), bool)
+        app = create_app(tmp_path, opener=opener, count_path=count)
+        state = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]
+        assert state == {
+            "available": False,
+            "reason": "count_unavailable",
+            "meter": None,
+        }
+        assert invoke(app, "/api/photoreal/views", "POST")[0] == 404
+        assert calls == []
+        assert count.read_text() == journal
+        return
     app = create_app(tmp_path, opener=opener, count_path=count)
     query = view_query(app)
-    assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] == 200
+    status, raw, _ = invoke(app, "/api/photoreal/3dtiles/root.json", query=query)
+    assert status == 200
+    alias = json.loads(raw)["root"]["content"]["uri"]
+    # A prior availability result must not replace the transaction's journal check.
+    monkeypatch.setattr(Budget, "available", lambda self, maximum: None)
     if damage == "missing":
         count.unlink()
     elif damage == "malformed":
@@ -267,20 +334,189 @@ def test_counter_damage_fails_closed(tmp_path, provider, damage):
             f.write("pending:1\n")
     else:
         count.write_text("ready:0\n")
-    assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] != 200
+    assert invoke(app, alias, query=query)[0] == 404
     assert len(calls) == 1
 
 
-def test_view_budget_and_restart_forget_view(tmp_path, provider):
+def test_view_above_six_hundred_and_restart_forgets_view(tmp_path, provider):
     count, calls, _, opener = provider
     app = create_app(tmp_path, opener=opener, count_path=count)
     query = view_query(app)
-    for _ in range(600):
-        assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] == 200
-    assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] == 429
-    assert len(calls) == 600
+    status, raw, _ = invoke(app, "/api/photoreal/3dtiles/root.json", query=query)
+    assert status == 200
+    alias = json.loads(raw)["root"]["content"]["uri"]
+    for _ in range(601):
+        assert invoke(app, alias, query=query)[0] == 200
+    assert len(calls) == 602
+    assert count.read_text().endswith("ready:602\n")
     restarted = create_app(tmp_path, opener=opener, count_path=count)
     assert invoke(restarted, "/api/photoreal/3dtiles/root.json", query=query)[0] == 404
+
+
+def test_named_spend_ceiling_controls_the_billable_limit(monkeypatch):
+    from eii_product.photoreal_tiles import limit
+
+    assert limit.billable_limit(Decimal("5")) == 3333
+    original = limit.billable_limit(Decimal("10"))
+    # Plant a different ceiling: a literal in billable_limit must fail this test.
+    monkeypatch.setattr(limit, "SPEND_CEILING_USD", Decimal("1"), raising=False)
+    assert limit.billable_limit(Decimal("10")) == 100
+    assert limit.billable_limit(Decimal("10")) < original
+
+
+def test_meter_price_below_floor_keeps_request_limit(tmp_path, provider, monkeypatch):
+    count, calls, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_PRICE_PER_THOUSAND", "5")
+    monkeypatch.delenv("EII_PHOTOREAL_LIMIT", raising=False)
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    status, raw, headers = invoke(app, "/api/map-modes")
+    assert status == 200 and headers[b"cache-control"] == b"no-store"
+    meter = json.loads(raw)["photoreal"]["meter"]
+    assert meter["request_limit"] == 3333
+    assert meter["price_per_thousand_usd"] == "5"
+    assert count.read_text() == "ready:0\n"
+    assert calls == []
+
+
+def seed_journal(count, total):
+    count.write_text(
+        "ready:0\n" + "".join(f"pending:{n}\nready:{n + 1}\n" for n in range(total))
+    )
+
+
+@pytest.mark.parametrize("total,warned", [(7, False), (8, True), (9, True)])
+def test_meter_warning_below_at_and_above_fraction(
+    tmp_path, provider, monkeypatch, total, warned
+):
+    count, calls, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_LIMIT", "10")
+    monkeypatch.setenv("EII_PHOTOREAL_PRICE_PER_THOUSAND", "7.125")
+    seed_journal(count, total)
+    before = count.read_bytes()
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    status, raw, headers = invoke(app, "/api/map-modes")
+    assert status == 200
+    state = json.loads(raw)["photoreal"]
+    assert state["available"] is True
+    assert state["meter"] == {
+        "billable_requests": total,
+        "request_limit": 10,
+        "spend_usd": str(Decimal(total) * Decimal("7.125") / 1000),
+        "warning": warned,
+        "ceiling_usd": format(SPEND_CEILING_USD, "f"),
+        "price_per_thousand_usd": "7.125",
+        "method_version": "1",
+        "default_price_retrieved_on": "2026-11-13",
+    }
+    assert headers[b"cache-control"] == b"no-store"
+    assert count.read_bytes() == before
+    assert calls == []
+
+
+def test_warning_fraction_is_one_named_default(tmp_path, provider, monkeypatch):
+    from eii_product.photoreal_tiles import limit
+
+    count, _, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_LIMIT", "10")
+    seed_journal(count, 5)
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    monkeypatch.setattr(limit, "WARNING_FRACTION", Decimal("0.50"), raising=False)
+    assert (
+        json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]["warning"]
+        is True
+    )
+
+
+def test_meter_keeps_small_decimal_money_in_plain_notation(
+    tmp_path, provider, monkeypatch
+):
+    count, calls, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_PRICE_PER_THOUSAND", "0.000001")
+    seed_journal(count, 1)
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    meter = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]
+    assert meter["spend_usd"] == "0.000000001"
+    assert calls == []
+
+
+def test_meter_updates_on_requests_and_survives_restart(tmp_path, provider):
+    count, calls, _, opener = provider
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    initial = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]
+    assert initial["billable_requests"] == 0
+    query = view_query(app)
+    assert invoke(app, "/api/photoreal/3dtiles/root.json", query=query)[0] == 200
+    updated = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]
+    assert updated["billable_requests"] == 1
+    assert updated["spend_usd"] == "0.006"
+    restarted = create_app(tmp_path, opener=opener, count_path=count)
+    assert (
+        json.loads(invoke(restarted, "/api/map-modes")[1])["photoreal"]["meter"]
+        == updated
+    )
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("configured", ["2", "99999"])
+def test_meter_setting_can_only_lower_named_ceiling(
+    tmp_path, provider, monkeypatch, configured
+):
+    from eii_product.photoreal_tiles.limit import SPEND_CEILING_USD
+
+    count, _, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_LIMIT", configured)
+    monkeypatch.setenv("EII_PHOTOREAL_PRICE_PER_THOUSAND", "12")
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    meter = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]
+    assert meter["request_limit"] == min(
+        int(configured), int(SPEND_CEILING_USD * 1000 / Decimal("12"))
+    )
+
+
+def test_meter_at_cap_keeps_total_and_refuses_without_sending(
+    tmp_path, provider, monkeypatch
+):
+    count, calls, _, opener = provider
+    monkeypatch.setenv("EII_PHOTOREAL_LIMIT", "1")
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    query = view_query(app)
+    status, raw, _ = invoke(app, "/api/photoreal/3dtiles/root.json", query=query)
+    assert status == 200
+    alias = json.loads(raw)["root"]["content"]["uri"]
+    before = count.read_bytes()
+    state = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]
+    assert state["reason"] == "cap_reached"
+    assert state["meter"] == {
+        "billable_requests": 1,
+        "request_limit": 1,
+        "spend_usd": "0.006",
+        "warning": True,
+        "ceiling_usd": format(SPEND_CEILING_USD, "f"),
+        "price_per_thousand_usd": "6",
+        "method_version": "1",
+        "default_price_retrieved_on": "2026-11-13",
+    }
+    assert invoke(app, alias, query=query)[0] == 429
+    assert count.read_bytes() == before
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("journal", [None, "broken\n", "ready:0\npending:0\n"])
+def test_meter_never_invents_a_total_for_unavailable_count(tmp_path, provider, journal):
+    count, calls, _, opener = provider
+    if journal is None:
+        count.unlink()
+    else:
+        count.write_text(journal)
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    state = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]
+    assert state == {
+        "available": False,
+        "reason": "count_unavailable",
+        "meter": None,
+    }
+    assert invoke(app, "/api/photoreal/views", "POST")[0] == 404
+    assert calls == []
 
 
 def test_actual_redirect_handler_refuses_without_following():
@@ -364,6 +600,8 @@ def test_missing_attribution_refuses_the_picture(tmp_path, provider):
     response.headers.pop("X-Attribution")
     app = create_app(tmp_path, opener=opener, count_path=count)
     assert invoke(app, "/api/imagery/tiles/0/0/0")[0] == 404
+    # Native tileset metadata has no header attribution contract (N3 C5).
+    # Missing GLB copyright is refused by the qualified client loader.
     assert (
         invoke(app, "/api/photoreal/3dtiles/root.json", query=view_query(app))[0] == 200
     )
@@ -535,15 +773,23 @@ def test_photoreal_without_credit_header_delivers_tile(tmp_path, provider):
     count, calls, response, opener = provider
     response.headers.pop("X-Attribution")
     app = create_app(tmp_path, opener=opener, count_path=count)
-    status, raw, headers = invoke(
-        app, "/api/photoreal/3dtiles/root.json", query=view_query(app)
-    )
+    query = view_query(app)
+    status, raw, headers = invoke(app, "/api/photoreal/3dtiles/root.json", query=query)
     assert status == 200
-    assert raw == b"SYN-tile"
+    root = json.loads(raw)
     assert headers[b"cache-control"] == b"no-store"
     assert b"x-attribution" not in headers
     assert len(calls) == 1
     assert count.read_text().endswith("ready:1\n")
+    alias = root["root"]["content"]["uri"]
+    assert "?" not in alias
+    status, raw, headers = invoke(app, alias, query=query)
+    assert status == 200
+    assert raw == b"SYN-tile"
+    assert headers[b"cache-control"] == b"no-store"
+    assert b"x-attribution" not in headers
+    assert len(calls) == 2
+    assert count.read_text().endswith("ready:2\n")
 
 
 @pytest.mark.parametrize(
@@ -562,3 +808,14 @@ def test_optional_photoreal_credit_is_validated(tmp_path, provider, credit):
         assert headers[b"x-attribution"] == b"SYN-credit"
     else:
         assert b"x-attribution" not in headers
+
+
+def test_meter_operational_provenance_is_server_bound(tmp_path, provider):
+    count, calls, _, opener = provider
+    app = create_app(tmp_path, opener=opener, count_path=count)
+    meter = json.loads(invoke(app, "/api/map-modes")[1])["photoreal"]["meter"]
+    assert meter["method_version"] == "1"
+    assert meter["ceiling_usd"] == format(SPEND_CEILING_USD, "f")
+    assert meter["price_per_thousand_usd"] == "6"
+    assert meter["default_price_retrieved_on"] == "2026-11-13"
+    assert calls == []

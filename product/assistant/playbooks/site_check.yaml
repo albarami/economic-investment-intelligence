@@ -18,6 +18,12 @@ calls:
   - key: sector
     tool: sector_facts
     arguments: {topic: unit_economics, geography: national}
+  - key: night
+    tool: night_lights
+    arguments: {}
+  - key: population
+    tool: population_age_sex
+    arguments: {split: none}
 caveat_keys: []
 still_to_test: [foundation_read_sources]
 not_measured: []

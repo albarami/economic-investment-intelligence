@@ -945,6 +945,23 @@ class ShardContract(unittest.TestCase):
                     else [f"ci.yml: {reason}"],
                 )
 
+    def test_suite_checkout_history_is_exact(self) -> None:
+        workflows = rules._reference_workflows()
+        job = workflows["ci.yml"]["jobs"]["suite"]
+        checkout = job["steps"][0]["with"]
+        checkout["fetch-depth"] = "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
+        self.assertEqual(ci_aggregate.job_problems("suite", job), [])
+        for value in (None, "${{ matrix.suite == 'python-guards' && 0 || 1 }}", 1):
+            with self.subTest(value=value):
+                if value is None:
+                    checkout.pop("fetch-depth", None)
+                else:
+                    checkout["fetch-depth"] = value
+                self.assertEqual(
+                    ci_aggregate.job_problems("suite", job),
+                    ["FAIL step-missing: suite: Check out"],
+                )
+
     def test_guard_shares_the_aggregate_shape_check(self) -> None:
         """An excluded suite fails the workflow guard with the aggregate's reason."""
         self.assertEqual(

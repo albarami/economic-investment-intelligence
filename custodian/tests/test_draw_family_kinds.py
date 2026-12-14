@@ -88,6 +88,39 @@ def test_family_unknown_field_refuses_even_null(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "field,shown",
+    [
+        ("undeclared", "undeclared"),
+        (None, "field_unnamed"),
+        (7, "field_unnamed"),
+        ("Undeclared Name", "field_unnamed"),
+        ("syn_" + "1" * 8, "field_unnamed"),
+        ("x" * 64, "field_unnamed"),
+    ],
+)
+def test_family_unknown_field_names_table_and_field(tmp_path, field, shown):
+    """DRAWCLS: the bound build log names the table and a safe field name."""
+    from eii_custodian.publicdata.assembly_log import build_lines
+
+    state, row = family(tmp_path, value="null")
+    row["field_name"] = field
+    lines: list[str] = []
+    with (
+        build_lines(lines),
+        pytest.raises(AssemblyError, match=r"^assembly_draw_field_unknown$"),
+    ):
+        read(state)
+    assert lines == [f"DRAW_FIELD_UNKNOWN pub_price_ext {shown}"]
+
+
+def test_family_unknown_field_without_bound_log_writes_nothing(tmp_path):
+    state, row = family(tmp_path, value="null")
+    row["field_name"] = "undeclared"
+    with pytest.raises(AssemblyError, match=r"^assembly_draw_field_unknown$"):
+        read(state)
+
+
+@pytest.mark.parametrize(
     "change",
     [
         "missing",

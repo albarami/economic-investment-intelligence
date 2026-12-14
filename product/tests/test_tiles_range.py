@@ -468,7 +468,7 @@ def test_the_api_app_serves_the_tile_and_the_status(tile_server: int) -> None:
 PMTILES_NAME = "basemap.pmtiles"
 PMTILES_BYTES = map_assets.build_archive()
 PMTILES_SIZE = len(PMTILES_BYTES)
-PMTILES_SHA256 = "5669eccd8fb14e8cc0cb2bc336f7d3e42f42da0add2cba5775ac56be2350fc9f"
+PMTILES_SHA256 = "e6332860bdf12691acc3dc5dd9860e07968bab11a247f9d9d3d9be95b1396885"
 
 
 @contextmanager
@@ -504,8 +504,32 @@ def _pmtiles_dir(tmp: str) -> Path:
     return tile_dir
 
 
+def test_place_point_sits_at_the_declared_centre_in_every_tile() -> None:
+    # R1-LABELS.rv1 F1: the label point is the archive centre projected into
+    # each tile, never one fixed tile position, so the fitted view holds it.
+    points = {}
+    for z in range(map_assets.MAX_ZOOM + 1):
+        n = 1 << z
+        x, y = map_assets._tile_xy(map_assets.CENTER_LON, map_assets.CENTER_LAT, z)
+        px, py = map_assets._tile_point(
+            map_assets.CENTER_LON, map_assets.CENTER_LAT, z, x, y
+        )
+        assert 0 <= px < map_assets.EXTENT
+        assert 0 <= py < map_assets.EXTENT
+        lon = (x + px / map_assets.EXTENT) / n * 360.0 - 180.0
+        assert abs(lon - map_assets.CENTER_LON) <= 360.0 / n / map_assets.EXTENT
+        points[z] = (px, py)
+        move_to = b"".join(
+            map_assets._varint(value)
+            for value in (9, map_assets._zigzag(px), map_assets._zigzag(py))
+        )
+        assert map_assets._bytes(4, move_to) in map_assets._mvt_tile(z, x, y)
+    assert points[0] == (2048, 2047)
+    assert points[map_assets.MAX_ZOOM] == (43, 4052)
+
+
 def test_pmtiles_full_request_returns_exact_bytes() -> None:
-    assert PMTILES_SIZE == 2705
+    assert PMTILES_SIZE == 2706
     assert hashlib.sha256(PMTILES_BYTES).hexdigest() == PMTILES_SHA256
     with (
         tempfile.TemporaryDirectory() as tmp,

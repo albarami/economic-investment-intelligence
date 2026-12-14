@@ -10,6 +10,8 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from eii_product.imagery_provider.address import AddressFailure, exchange_metadata
+from eii_product.photoreal_tiles.limit import BillableFailure
+from eii_product.photoreal_tiles.native import Target
 
 _TILE = re.compile(r"3dtiles/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.(?:json|glb|b3dm)")
 
@@ -35,6 +37,10 @@ def valid_base(base: str) -> bool:
         return False
 
 
+class RedirectRefused(AddressFailure):
+    pass
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(
         self,
@@ -45,7 +51,7 @@ class NoRedirect(HTTPRedirectHandler):
         headers: object,
         newurl: str,
     ) -> None:
-        raise AddressFailure
+        raise RedirectRefused
 
 
 def tile_opener(request: Request, timeout: float) -> object:
@@ -59,19 +65,42 @@ def fetch_tile(
     key: str,
     *,
     satellite: bool,
+    native: Target | None = None,
 ) -> tuple[int, bytes, dict[str, str]]:
     if not valid_base(base):
         raise AddressFailure
     parameter = "token" if satellite else "key"
-    request = Request(base.rstrip("/") + "/" + path + "?" + urlencode({parameter: key}))
+    query = {parameter: key}
+    url = base.rstrip("/") + "/" + path
+    if native is not None:
+        if satellite:
+            raise AddressFailure
+        origin = urlsplit(base)
+        url = f"{origin.scheme}://{origin.netloc}{native.path}"
+        if native.session is not None:
+            query["session"] = native.session
+    request = Request(url + "?" + urlencode(query))
     request.add_header("Cache-Control", "no-store")
+    status: int | None = None
+
+    def remember_status(value: int) -> None:
+        nonlocal status
+        status = value
+
     try:
-        return exchange_metadata(opener, request)
+        return exchange_metadata(opener, request, on_status=remember_status)
     except HTTPError as error:
         error.close()
         return error.code, b"", {}
-    except Exception:
-        return 503, b"", {}
+    except Exception as error:
+        if satellite:
+            return 503, b"", {}
+        if status is not None and 200 <= status < 300:
+            raise BillableFailure from None
+        if isinstance(error, RedirectRefused):
+            return 503, b"", {}
+        # No trustworthy billable result: leave Budget.request's pending entry unresolved.
+        raise AddressFailure from None
 
 
 def safe_response(raw: bytes, headers: dict[str, str], key: str) -> bool:

@@ -73,14 +73,17 @@ def _parse(
     field_map: dict[str, object],
     *,
     field: str = "number",
+    decoy: bool = False,
 ):
     entry = _entry("visits_museum")
-    entry = replace(
-        entry,
-        columns=tuple(
-            (field if name == "number" else name, kind) for name, kind in entry.columns
-        ),
+    columns = tuple(
+        (field if name == "number" else name, kind) for name, kind in entry.columns
     )
+    if decoy:
+        # PO-S2-142: keep the default measure column as a registered decoy
+        # beside the renamed one, so reading the wrong field changes the value.
+        columns += tuple(item for item in entry.columns if item[0] == "number")
+    entry = replace(entry, columns=columns)
     return parse_museum(
         entry,
         rows,
@@ -98,9 +101,12 @@ def test_parser_reads_the_yaml_declared_measure_field(
     field_map = _reviewed(_field_map(), NOTE)
     field_map["missing_measures"][KEY]["field"] = "syn_visits"  # type: ignore[index]
     source_row = _museum_row()
-    source_row.pop("number")
+    # PO-S2-142: the undeclared default field holds a different value, so a
+    # parser that ignores the declared field fails both the numeric and the
+    # NOTE case instead of omitting the row either way.
+    source_row["number"] = "9"
     source_row["syn_visits"] = value
-    parsed = _parse(tmp_path, [source_row], field_map, field="syn_visits")
+    parsed = _parse(tmp_path, [source_row], field_map, field="syn_visits", decoy=True)
     assert [row["value"] for row in parsed.rows] == ([7] if value == "7" else [])
     assert _coverage(parsed, "missing_measure") == (0 if value == "7" else 1)
 

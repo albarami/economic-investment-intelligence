@@ -220,3 +220,14 @@ it.each([1, 2])(
     );
   },
 );
+
+it('preserves the source own age-band key beside the fact', () => {
+  const input = contextInput();
+  input.facts[2]!.qualifiers = { age_band: 'a00_14', sex: 'female' };
+  expect(
+    contextAccepted(
+      { ...contextPayloads[2], ageBand: 'a00_14' },
+      createRegistry(input),
+    ),
+  ).toBe(true);
+});

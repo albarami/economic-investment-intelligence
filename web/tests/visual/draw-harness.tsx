@@ -81,8 +81,12 @@ const standIn: FetchLike = async (path, init) => {
     status: 200,
     json: async () => ({
       tool: 'make_area',
+      call_id: 'INVENTED-call',
+      engine: 'embedded',
+      blocks: [],
+      facts: [],
+      caveat_keys: [],
       status: 'OK',
-      reason: null,
       release_id: 'rel-draw',
       payload: {
         area_id: 'area-draw',

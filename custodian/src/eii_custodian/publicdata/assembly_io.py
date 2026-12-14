@@ -104,7 +104,55 @@ class HeldRecord:
 _PARTIAL_CREATE_ATTEMPTS = 8
 
 
+class RecordEncodeError(UnicodeError):
+    """FRAMEMEM R5: a record character cannot be written as UTF-8.
+
+    It carries whole-record character positions and fixed wording only, never
+    record text, so a refusal report cannot repeat record content.
+    """
+
+    def __init__(self, start: int, end: int) -> None:
+        super().__init__(
+            f"record character not encodable as UTF-8 at characters {start} to {end}"
+        )
+        self.start = start
+        self.end = end
+
+
+def _encode_at(text: str, before: int) -> bytes | tuple[int, int]:
+    """Encode one buffer, or return the whole-record character positions of
+    its first unencodable character. Nothing is raised from this frame."""
+    try:
+        return text.encode("utf-8")
+    except UnicodeEncodeError as error:
+        return error.start + before, error.end + before
+
+
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
+    """Write one record; an unencodable character refuses with its positions.
+
+    FRAMEMEM R5: the writer's frames have unwound and this frame has released
+    the record, its name and its folder before ``RecordEncodeError`` is raised
+    outside every handler, so neither its context nor its traceback keeps
+    record text.
+    """
+    outcome = _write_record(cache, name, value)
+    if isinstance(outcome, dict):
+        return outcome
+    del cache, name, value
+    if outcome is None:
+        # S3L2-PKASMIO.rv4 sweep: the reread refusal is raised here too, after
+        # the writer's buffers and this frame's inputs are released.
+        raise AssemblyError("assembly_output_invalid")
+    raise RecordEncodeError(*outcome)
+
+
+def _write_record(
+    cache: Path, name: str, value: object
+) -> dict[str, str] | tuple[int, int] | None:
+    """Write the temporary and replace the destination; return the digest
+    mapping, an unencodable character's positions, or None on a reread
+    mismatch. Every return removes the temporary."""
     path = local(cache, name)
     digest = sha256()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,19 +177,30 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
             if collision is None:
                 raise FileExistsError(path)
             raise collision
-        with os.fdopen(descriptor, "wb") as stream:
+        try:
+            stream = os.fdopen(descriptor, "wb")
+        except BaseException:
+            os.close(descriptor)
+            raise
+        with stream:
             pending: list[str] = []
             characters = 0
+            written = 0
             for chunk in record_encoder().iterencode(value):
                 pending.append(chunk)
                 characters += len(chunk)
                 if characters >= 16384:
-                    body = "".join(pending).encode("utf-8")
+                    body = _encode_at("".join(pending), written)
+                    if isinstance(body, tuple):
+                        return body
                     stream.write(body)
                     digest.update(body)
                     pending.clear()
+                    written += characters
                     characters = 0
-            body = "".join(pending).encode("utf-8")
+            body = _encode_at("".join(pending), written)
+            if isinstance(body, tuple):
+                return body
             stream.write(body)
             digest.update(body)
             stream.write(b"\n")
@@ -150,7 +209,7 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
             os.fsync(stream.fileno())
         reread = file_hash(temporary)
         if reread != digest.hexdigest():
-            raise AssemblyError("assembly_output_invalid")
+            return None
         try:
             os.chmod(temporary, stat.S_IMODE(os.stat(path).st_mode))
         except FileNotFoundError:

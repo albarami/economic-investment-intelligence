@@ -91,6 +91,28 @@ body {
   font: var(--eii-type-caption);
 }
 
+.buildings-legend {
+  position: absolute;
+  inset-inline-end: var(--eii-space-4);
+  inset-block-end: var(--eii-space-4);
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: min(22rem, calc(100% - var(--eii-space-6)));
+  max-block-size: 50%;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--eii-space-2) var(--eii-space-3);
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+  border-radius: var(--eii-radius-s);
+  font: var(--eii-type-caption);
+}
+
+.buildings-legend p,
+.buildings-legend dl {
+  margin: 0;
+}
+
 .brief {
   box-sizing: border-box;
   background: var(--eii-surface-1);
@@ -207,6 +229,12 @@ body {
   block-size: var(--eii-space-5);
 }
 
+/* A withheld chip carries its reason in words; the box grows to hold it. */
+.chip[data-state='withheld'] .chip-withheld {
+  inline-size: auto;
+  block-size: auto;
+}
+
 .chip-skeleton {
   background: var(--eii-surface-3);
   border-radius: var(--eii-radius-s);
@@ -290,6 +318,7 @@ body {
 .chain-pair {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--eii-space-2);
   inline-size: 100%;
 }
@@ -300,6 +329,8 @@ body {
 }
 
 .chain-value {
+  display: block;
+  text-align: start;
   font: var(--eii-type-body);
   overflow-wrap: anywhere;
 }
@@ -651,4 +682,347 @@ body {
 .map-controls > * {
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+
+/* Opening/story controls use the existing type, surface and focus tokens. */
+.opening-app .brief-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--eii-space-4);
+  padding: var(--eii-space-4);
+  box-sizing: border-box;
+  overflow: auto;
+  max-block-size: 100dvh;
+}
+/* S3-T15 top bar, ported from the look: the wordmark at the inline start,
+   the controls after it; the bar takes the language's direction. */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+.topbar .wordmark {
+  margin: 0;
+  margin-inline-end: auto;
+  font-weight: 700;
+}
+.topbar .segmented {
+  display: inline-flex;
+}
+.topbar [aria-pressed='true'] {
+  border-color: var(--eii-accent);
+}
+.topbar [data-control='motion'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+.topbar .control-glyph {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* DES-17: the theme cross-fades in --eii-dur-scene; DES-51: shorter under
+   reduced or paused motion (--eii-dur-base). */
+:root[data-theme-change] * {
+  transition:
+    background-color var(--eii-dur-scene) var(--eii-ease-enter),
+    color var(--eii-dur-scene) var(--eii-ease-enter),
+    border-color var(--eii-dur-scene) var(--eii-ease-enter);
+}
+:root[data-motion='reduced'][data-theme-change] * {
+  transition-duration: var(--eii-dur-base);
+}
+/* S3-T10: the Guided story's own step header. */
+.guided-story {
+  display: grid;
+  gap: var(--eii-space-2);
+}
+.guided-story p,
+.guided-story ol {
+  margin: 0;
+}
+/* No list marker in either direction: position is carried by the ordered
+   list and aria-current, so no numeral is drawn outside a Fact chip (rule 23). */
+.guided-story ol {
+  padding-inline-start: 0;
+  list-style-type: none;
+  color: var(--eii-text-2);
+}
+.guided-story [aria-current='step'] {
+  color: var(--eii-text);
+  font-weight: 700;
+}
+.guided-moves {
+  display: flex;
+  gap: var(--eii-space-2);
+}
+.public-opening,
+.public-story,
+.resolve-picker,
+.layer-chooser {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--eii-space-3);
+}
+.public-opening h1,
+.public-story h1 {
+  font: var(--eii-type-title);
+  margin-block: var(--eii-space-4);
+}
+.public-opening nav,
+.named-presets,
+.picker-results,
+.camera-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+.opening-app button,
+.opening-app input,
+.opening-app select,
+.camera-controls button {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  padding: var(--eii-space-2) var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  font: var(--eii-type-label);
+  overflow-wrap: anywhere;
+}
+.opening-app button:focus-visible,
+.opening-app input:focus-visible,
+.opening-app select:focus-visible,
+.camera-controls button:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: var(--eii-focus-offset);
+}
+.opening-app button:disabled {
+  color: var(--eii-text-2);
+  border-color: var(--eii-line);
+}
+.opening-app .draw-tools {
+  position: static;
+  max-inline-size: none;
+  padding: 0;
+}
+.opening-app .layer-plate {
+  max-block-size: 45dvh;
+  max-inline-size: min(20rem, 70%);
+  overflow: auto;
+  box-sizing: border-box;
+}
+.opening-app .brief-column > *,
+.opening-app .public-story > *,
+.opening-app .public-context-card {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.opening-app .stage-column {
+  min-inline-size: 0;
+}
+@media (max-width: 1199px) and (min-width: 768px) {
+  .opening-app .shell {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 45%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+.public-opening p {
+  margin: 0;
+}
+.public-opening h1 {
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .opening-app[data-opening-scene='opening'] .shell {
+    --eii-sheet-size: min(26rem, 65dvh);
+  }
+  .opening-app[data-opening-scene='opening'] .brief-column {
+    gap: var(--eii-space-2);
+  }
+}
+.context-options {
+  font: var(--eii-type-label);
+  margin-block-end: var(--eii-space-3);
+}
+.context-options[open] {
+  max-block-size: 16rem;
+  overflow: auto;
+}
+.context-options button {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+  margin: var(--eii-space-1);
+}
+
+/* Production inspectors disclose the same controls without obscuring the map. */
+.map-control-panel,
+.layer-inspector {
+  position: absolute;
+  z-index: var(--eii-z-tools);
+  inset-inline-end: var(--eii-space-4);
+  max-inline-size: calc(100% - var(--eii-space-6));
+  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  overflow: auto;
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+}
+.map-control-panel {
+  inset-block-start: var(--eii-space-4);
+}
+.layer-inspector {
+  inset-block-start: 5rem;
+}
+.map-control-panel > summary,
+.layer-inspector > summary {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: var(--eii-space-3);
+  font: var(--eii-type-label);
+  cursor: pointer;
+}
+.map-control-panel > summary:focus-visible,
+.layer-inspector > summary:focus-visible,
+.context-options > summary:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: calc(-1 * var(--eii-focus-ring));
+}
+.opening-app .layer-inspector .layer-plate {
+  position: static;
+  max-block-size: none;
+  max-inline-size: 100%;
+}
+.opening-app .map-control-panel .map-controls {
+  padding: var(--eii-space-3);
+  box-sizing: border-box;
+}
+.layer-inspector {
+  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 10rem));
+}
+.story-selection > summary,
+.drawing-disclosure > summary,
+.context-options > summary {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  padding: var(--eii-space-3);
+  font: var(--eii-type-label);
+  cursor: pointer;
+}
+.story-selection > summary:focus-visible,
+.drawing-disclosure > summary:focus-visible {
+  outline: var(--eii-focus-ring) solid var(--eii-accent);
+  outline-offset: calc(-1 * var(--eii-focus-ring));
+}
+.context-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+  margin-block-end: var(--eii-space-3);
+}
+.context-tabs [aria-pressed='true'] {
+  border-color: var(--eii-accent);
+  background: var(--eii-surface-3);
+}
+
+.opening-app .stage-column {
+  isolation: isolate;
+}
+.opening-app .stage-credits {
+  z-index: var(--eii-z-tools);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--eii-space-6));
+  background: var(--eii-surface-3);
+  color: var(--eii-text);
+  padding: var(--eii-space-2) var(--eii-space-3);
+  border-radius: var(--eii-radius-s);
+}
+.opening-app .stage-credits p {
+  margin: 0;
+}
+.selection-caption,
+.story-caption {
+  color: var(--eii-text-2);
+  font: var(--eii-type-caption);
+}
+.selection-caption,
+.busyness-place {
+  display: block;
+}
+
+.opening-app .drawing-disclosure {
+  position: absolute;
+  z-index: var(--eii-z-tools);
+  inset-inline-start: var(--eii-space-4);
+  inset-block-start: var(--eii-space-4);
+  box-sizing: border-box;
+  max-inline-size: calc(100% - var(--eii-space-6));
+  max-block-size: max(44px, calc(100dvh - var(--eii-sheet-size, 0px) - 6rem));
+  overflow: auto;
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  border-radius: var(--eii-radius-s);
+  color: var(--eii-text);
+  background: var(--eii-surface-1);
+}
+.opening-app .drawing-disclosure .draw-tools {
+  max-inline-size: 20rem;
+  padding: var(--eii-space-3);
+  box-sizing: border-box;
+}
+
+.operational-meter,
+.operational-quantities {
+  display: grid;
+  gap: var(--eii-space-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-align: start;
+}
+
+.operational-meter .chip {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
+.operational-quantity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+
+.operational-meter section {
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  padding: var(--eii-space-3);
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+}
+
+.operational-meter dd {
+  margin-inline-start: 0;
+}
+
+.operational-meter {
+  box-sizing: border-box;
+  padding: var(--eii-space-2);
+}
+
+/* An open explanation must remain separate from the map's attribution. */
+.stage:has(.operational-meter [aria-expanded='true']) > .stage-credits {
+  position: relative;
+  inset: auto;
+  padding: var(--eii-space-4);
 }

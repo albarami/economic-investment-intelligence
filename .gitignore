@@ -50,3 +50,6 @@ evals/typed_decisions/runs/*.json
 
 # Local operation state, archives and build scratch
 .operations/
+
+# Conversation lab packets; versioned inputs, budgets and ledger stay tracked.
+evals/question_lab/runs/

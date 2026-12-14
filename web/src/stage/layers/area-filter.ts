@@ -3,6 +3,14 @@ import type { AreaOutline, PublicPointIds } from '../../api/areas';
 import type { LayerPayload } from './payload';
 import { layerEntry } from './registry';
 
+const POINT_LAYERS = new Set([
+  'public_places',
+  'commercial_points',
+  'address_points',
+  'landmarks',
+  'fdi_projects',
+]);
+
 export function filterPublicToOutline(
   payload: LayerPayload,
   _outline: AreaOutline,
@@ -17,6 +25,7 @@ export function filterPublicToOutline(
         entry?.className !== 'Frame (Public)'
       )
         return layer;
+      if (!POINT_LAYERS.has(layer.key)) return layer;
       const ids = new Set(membership?.[layer.key] ?? []);
       return {
         ...layer,

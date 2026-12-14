@@ -146,6 +146,13 @@
   --eii-accent: #e69f00;
   --eii-map-land: #1e2630;
   --eii-map-water: #121b24;
+  /* Document 11 section 4.1 map tokens (DES-53). */
+  --eii-map-road-minor: #27313d;
+  --eii-map-road-major: #3a4757;
+  --eii-map-building: #364252;
+  --eii-map-boundary: #66758a;
+  --eii-map-label-1: #d5dbe0;
+  --eii-map-label-2: #a3aeba;
   --eii-scrim: rgba(16, 21, 28, 0.72);
   --eii-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
@@ -165,6 +172,13 @@
   --eii-accent: #a85400;
   --eii-map-land: #e4e1db;
   --eii-map-water: #c3ced6;
+  /* Document 11 section 4.1 map tokens (DES-53). */
+  --eii-map-road-minor: #d6d2ca;
+  --eii-map-road-major: #c2beb5;
+  --eii-map-building: #d3cfc7;
+  --eii-map-boundary: #75716a;
+  --eii-map-label-1: #22282f;
+  --eii-map-label-2: #4e5660;
   --eii-scrim: rgba(20, 24, 29, 0.4);
   --eii-shadow-2: 0 4px 16px rgba(20, 24, 29, 0.18);
   color-scheme: light;

@@ -16,13 +16,14 @@ import zipfile
 from collections.abc import Mapping, Sequence
 from functools import partial
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 from unittest.mock import patch
 
 from packaging import markers
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import cache_space
 import workspace_guard as guard
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -213,6 +214,7 @@ def seed_cache(cache: Path, source: Path | None = None) -> None:
         if proc.returncode != 0:
             raise RuntimeError(f"uv cache dir failed: {proc.stderr.strip()}")
         source = Path(proc.stdout.strip())
+    cache_space.require_space(source, cache)
     shutil.copytree(
         source,
         cache,
@@ -1245,6 +1247,91 @@ class CleanEnvironment(unittest.TestCase):
                 self.assertEqual(proc.returncode, want, proc.stderr)
                 self.assertIn(fragment, proc.stderr)
         self.assertEqual(alone_count, 4)
+
+
+class _FreeBytes(NamedTuple):
+    total: int
+    used: int
+    free: int
+
+
+class CacheSpace(unittest.TestCase):
+    def test_low_space_is_refused_by_name_before_any_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            (source / "payload").write_bytes(b"invented")
+            target = root / "target"
+            target.mkdir()
+            need = cache_space.copy_need(source, target.stat().st_dev)
+            free = need - 1
+            with (
+                patch.object(
+                    cache_space.shutil,
+                    "disk_usage",
+                    return_value=_FreeBytes(0, 0, free),
+                ),
+                self.assertRaises(cache_space.InsufficientSpace) as caught,
+            ):
+                seed_cache(target, source)
+            self.assertEqual(
+                str(caught.exception),
+                f"insufficient_space: need {need} bytes, free {free} bytes in {target}",
+            )
+            self.assertEqual(list(target.iterdir()), [])
+
+    def test_exact_space_is_enough(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            payload = source / "payload"
+            payload.write_bytes(b"invented")
+            target = root / "target"
+            need = cache_space.copy_need(source, root.stat().st_dev)
+            with patch.object(
+                cache_space.shutil,
+                "disk_usage",
+                return_value=_FreeBytes(0, 0, need),
+            ):
+                seed_cache(target, source)
+            self.assertEqual((target / "payload").read_bytes(), payload.read_bytes())
+
+    def test_need_counts_each_copied_file_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            archive = source / "archive"
+            archive.mkdir(parents=True)
+            original = archive / "file"
+            original.write_bytes(b"invented")
+            (source / "alias").hardlink_to(original)
+            (source / "file-link").symlink_to("archive/file")
+            foreign = original.stat().st_dev + 1
+            self.assertEqual(
+                cache_space.copy_need(source, foreign),
+                original.stat().st_size + cache_space.SPACE_MARGIN_BYTES,
+            )
+
+    def test_need_leaves_out_files_that_are_linked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            source.mkdir()
+            payload = source / "payload"
+            payload.write_bytes(b"invented")
+            target = root / "target"
+            target.mkdir()
+            own = target.stat().st_dev
+            self.assertEqual(
+                cache_space.copy_need(source, own),
+                cache_space.SPACE_MARGIN_BYTES,
+            )
+            self.assertEqual(
+                cache_space.copy_need(source, own + 1),
+                payload.stat().st_size + cache_space.SPACE_MARGIN_BYTES,
+            )
 
 
 if __name__ == "__main__":

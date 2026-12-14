@@ -470,6 +470,78 @@ def test_restricted_gis_verified_bytes_and_truthful_lineage(tmp_path):
         local.read_gis(tmp_path, case)
 
 
+def _drifted_gis_licence_case(tmp_path, field):
+    """A GIS-ZONES snapshot whose receipt licence drifted behind a valid hash.
+
+    The receipt and its index row stay consistent, so the snapshot receipt-hash
+    check passes and only the licence guards can refuse the case.
+    """
+    from custodian.tests.snapshot_fixture import update_receipt
+    from custodian.tests.test_method_cache import _write_cached_source
+
+    from eii_custodian.publicdata.fetch.snapshots import read_snapshot
+
+    local, inventory = modules()
+    case = inventory.case_by_id("GIS-ZONES")
+    digest = _write_cached_source(
+        tmp_path,
+        case.source_key,
+        {"layers": [{"layer_id": 0, "layer_name": "invented", "features": []}]},
+    )
+    (tmp_path / "method_pins.json").write_text(json.dumps({case.source_key: digest}))
+    update_receipt(tmp_path, case.source_key, digest, {field: "invented-drifted"})
+    selected = read_snapshot(tmp_path / case.source_key, digest)  # hash check passes
+    assert selected.sidecar[field] == "invented-drifted"
+    entry = next(e for e in load_registry() if e.key == case.source_key)
+    return local, case, entry, digest, selected.sidecar
+
+
+@pytest.mark.parametrize("field", ["licence_id", "licence_basis"])
+def test_restricted_gis_receipt_licence_row_alone_refuses_drift(
+    tmp_path, monkeypatch, field
+):
+    """T19 individual-licence guard: the _receipt licence row, isolated."""
+    local, case, entry, digest, sidecar = _drifted_gis_licence_case(tmp_path, field)
+    # Remove the other licence guard so only the _receipt row can refuse.
+    monkeypatch.setattr(local, "validate_lineage", lambda chain, entry, case: None)
+    with pytest.raises(ValueError, match=r"^receipt_invalid$"):
+        local._receipt(entry, sidecar, digest, case)
+    with pytest.raises(local.ExpectationError, match=r"^GIS-ZONES:source_invalid$"):
+        local.read_gis(tmp_path, case)
+
+
+@pytest.mark.parametrize("field", ["licence_id", "licence_basis"])
+def test_restricted_gis_lineage_licence_check_alone_refuses_drift(tmp_path, field):
+    """T19 individual-licence guard: the validate_lineage licence check, isolated.
+
+    The chain is built from the drifted receipt exactly as _receipt builds it;
+    every other lineage field matches, so only the licence check can refuse.
+    """
+    local, case, entry, digest, sidecar = _drifted_gis_licence_case(tmp_path, field)
+    chain = local.CaseLineage(
+        case.case_id,
+        entry.key,
+        case.method,
+        case.version,
+        sidecar["publisher"],
+        sidecar["title_en"],
+        sidecar["fetch_url"],
+        sidecar["retrieved_utc"][:10],
+        digest,
+        sidecar["licence_id"],
+        sidecar["licence_basis"],
+        entry.release_tables[0] if entry.release_tables else None,
+    )
+    with pytest.raises(ValueError, match=r"^lineage_licence$"):
+        local.validate_lineage(chain, entry, case)
+    # Valid control: the same chain with the registered licence is accepted.
+    local.validate_lineage(
+        replace(chain, licence_id=entry.licence_id, licence_basis=entry.licence_basis),
+        entry,
+        case,
+    )
+
+
 def test_restricted_count_record_and_missing_record(tmp_path):
     local, inventory = modules()
     pub, companion = fixture(tmp_path)

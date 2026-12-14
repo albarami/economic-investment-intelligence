@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { basePayload, CHAIN_ID, NIGHT_PARENT, plain } from '../fixtures/layers';
 import { layerRegistry } from '../fixtures/layer-registry';
-import { Stage } from '../../src/stage/Stage';
+import { Stage, MapCredits } from '../../src/stage/Stage';
 import {
   completeInput,
   factId,
@@ -36,7 +36,7 @@ afterEach(() => {
 const modes = {
   open: { available: true, reason: null },
   satellite: { available: false, reason: 'offline' },
-  photoreal: { available: false, reason: 'cap_reached' },
+  photoreal: { available: false, reason: 'cap_reached', meter: null },
 };
 const registry = registryFrom({
   ...completeInput(),
@@ -518,6 +518,86 @@ it('gives mounted Arabic Stage credits their own direction and isolates runtime 
     expect(view.queryByText('SYN-runtime-credit')).not.toBeNull(),
   );
   const runtime = view.getByText('SYN-runtime-credit');
-  expect(runtime.getAttribute('dir')).toBe('ltr');
+  expect(runtime.getAttribute('dir')).toBe('auto');
   expect(runtime.closest('[dir="auto"]')).not.toBeNull();
 });
+
+it('payload replacement preserves the running map and selected mode', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            open: { available: true, reason: null },
+            satellite: { available: false, reason: 'no_key' },
+            photoreal: { available: true, reason: null, meter: null },
+          }),
+        ),
+    ),
+  );
+  const handle = {
+    ...drawingMembers(),
+    remove: vi.fn(),
+    mountOverlay: vi.fn(),
+    setMode: vi.fn(async () => undefined),
+  };
+  const starter = vi.fn(() => handle);
+  const factory = vi.fn(() => ({ onAdd: vi.fn(), onRemove: vi.fn() }));
+  const first = nightScene();
+  const second = nightScene();
+  const props = {
+    language: 'en' as const,
+    theme: 'dark' as const,
+    extractUrl: '/SYN-map.pmtiles',
+    mapStarter: starter,
+    overlayFactory: factory,
+    registry: layerRegistry([
+      { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
+    ]),
+  };
+  const view = render(<Stage {...props} layerPayload={first} />);
+  await waitFor(() => expect(handle.mountOverlay).toHaveBeenCalledTimes(1));
+  const legend = view.container.querySelector('[data-part="night-legend"]');
+  expect(legend).not.toBeNull();
+  const legendText = legend?.textContent;
+  fireEvent.click(view.getByRole('radio', { name: /Photorealistic/ }));
+  await waitFor(() =>
+    expect(handle.setMode).toHaveBeenCalledWith(
+      'photoreal',
+      expect.any(Function),
+    ),
+  );
+  view.rerender(<Stage {...props} layerPayload={second} />);
+  await waitFor(() => expect(handle.mountOverlay).toHaveBeenCalledTimes(2));
+  expect(view.container.querySelector('[data-part="night-legend"]')).toBe(
+    legend,
+  );
+  expect(legend?.textContent).toBe(legendText);
+  expect(starter).toHaveBeenCalledTimes(1);
+  expect(handle.remove).not.toHaveBeenCalled();
+  expect(
+    view
+      .getByRole('radio', { name: /Photorealistic/ })
+      .getAttribute('aria-checked'),
+  ).toBe('true');
+});
+
+it.each([
+  ['en', 'photoreal'],
+  ['ar', 'photoreal'],
+  ['en', 'satellite'],
+  ['ar', 'satellite'],
+] as const)(
+  'runtime credit numerals stay inside a reference chip in %s / %s',
+  (language, mode) => {
+    const credit = 'Invented credit 2026';
+    const view = render(
+      <MapCredits language={language} mode={mode} credit={credit} />,
+    );
+    const value = view.getByText(credit);
+    expect(value.closest('[data-fact-chip="reference"]')).not.toBeNull();
+    expect(value.closest('bdi')).not.toBeNull();
+    expect(view.container.textContent).toContain(credit);
+  },
+);

@@ -181,6 +181,11 @@ typed.run('eii/numerals-only-in-fact-chip types', rule, {
   ],
   invalid: [
     {
+      filename: 'probe-meter.tsx',
+      code: 'declare const meter: { billable_requests: number };\nexport const view = <p>{meter.billable_requests}</p>;\n',
+      errors: [{ messageId: 'jsx-number' }],
+    },
+    {
       filename: 'probe-count.tsx',
       code: 'const count: number = 4;\nexport const view = <p>{count}</p>;\n',
       errors: [{ messageId: 'jsx-number' }],

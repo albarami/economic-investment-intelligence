@@ -28,6 +28,23 @@ API_NAMES = frozenset(
         "EII_DECISION_PROVIDER",
     }
 )
+# OPS-73 and OPS-74: the running API process of live and staging alone reads
+# the imagery and photorealistic tile keys and the four map settings at run
+# time; they stay refused in every other environment and in the install step.
+RUNTIME_MAP_NAMES = frozenset(
+    {
+        "ESRI_API_KEY",
+        "MAPTILE_API_KEY",
+        "EII_IMAGERY_TILE_BASE",
+        "EII_PHOTOREAL_TILE_BASE",
+        "EII_PHOTOREAL_LIMIT",
+        "EII_PHOTOREAL_PRICE_PER_THOUSAND",
+    }
+)
+ENVIRONMENT_NAMES = {
+    "staging": RUNTIME_MAP_NAMES,
+    "live": RUNTIME_MAP_NAMES,
+}
 INSTALL_NAMES = frozenset({"EII_SOURCE_RELEASE_DIR", "EII_APPLICATION_ARCHIVE"})
 RESTRICTED = frozenset(
     {
@@ -59,7 +76,12 @@ def api_port(value: str, default: int = 8000) -> int:
 def runtime_environment(
     environ: Mapping[str, str], *, installing: bool = False
 ) -> dict[str, str]:
-    allowed = API_NAMES | (INSTALL_NAMES if installing else frozenset())
+    served = API_NAMES | ENVIRONMENT_NAMES.get(
+        environ.get("EII_ENVIRONMENT") or "development", frozenset()
+    )
+    if installing:
+        served = served - RUNTIME_MAP_NAMES
+    allowed = served | (INSTALL_NAMES if installing else frozenset())
     for name, value in environ.items():
         if (
             value
@@ -78,7 +100,7 @@ def runtime_environment(
     ):
         if environ.get(name, "") not in ("", expected):
             raise Refusal(reason, 1)
-    result = {name: value for name, value in environ.items() if name in API_NAMES}
+    result = {name: value for name, value in environ.items() if name in served}
     result.update(
         EII_DECISION_PROVIDER="none",
         EII_PRESENTER="0",

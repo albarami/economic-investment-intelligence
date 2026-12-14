@@ -1,13 +1,20 @@
+import { FactChip } from '../facts/FactChip';
 /**
  * The map column. With no extract the page draws land and sea and
  * does not construct a map or request a tile.
  */
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
 
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
-import type { MapHandle, OverlayMount } from './map-boot';
+import type { MapHandle, OverlayMount, CameraState } from './map-boot';
 import { portFromHandle } from './live-port';
 import {
   publishViewRevision,
@@ -18,9 +25,9 @@ import {
 import type { LayerPayload } from './layers/payload';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
-import { FactChip } from '../facts/FactChip';
 import {
   parseModes,
+  modeFailureReason,
   selectedMode,
   type MapMode,
   type MapModes,
@@ -30,11 +37,18 @@ import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
+import { useArea } from '../state/store';
+import { BuildingsLegend } from './BuildingsLegend';
+import { FootprintCredits, HeightCredits } from './HeightCredits';
+import { buildingDraw } from './building-draw';
+import { heightCreditInputs } from './map-credits';
+import type { BuildingHeightsRead } from './buildings3d';
+import { useBuildings } from './use-buildings';
 
 const UNAVAILABLE: MapModes = {
   open: { available: true, reason: null },
   satellite: { available: false, reason: 'network' },
-  photoreal: { available: false, reason: 'network' },
+  photoreal: { available: false, reason: 'network', meter: null },
 };
 
 export type StagePhase =
@@ -60,6 +74,9 @@ export function Stage({
   comparison = null,
   dayBasis,
   canvas = null,
+  quiet = false,
+  compactControls = false,
+  buildingCap,
 }: {
   comparison?: ComparisonInput | null;
   dayBasis?: string;
@@ -72,18 +89,19 @@ export function Stage({
   inert?: boolean;
   layerPayload?: LayerPayload | null;
   registry?: FactRegistry | null;
-  onOpenChain?: (factId: string) => void;
+  onOpenChain?: (factId: string, from?: FactRegistry) => void;
   overlayFactory?: (
     payload: LayerPayload,
     registry: FactRegistry | null,
   ) => OverlayMount;
   canvas?: ReactElement | null;
+  quiet?: boolean;
+  compactControls?: boolean;
+  /** The shadow cap (S3-T16); the measured default stands without one. */
+  buildingCap?: number;
 }) {
   const [reportedModes, setModes] = useState<MapModes>(UNAVAILABLE);
-  const modes: MapModes = {
-    ...reportedModes,
-    photoreal: { available: false, reason: 'renderer_unavailable' },
-  };
+  const modes: MapModes = reportedModes;
   const [fraction, setFraction] = useState('0');
   const currentFraction = useRef('0');
   const [requested, setRequested] = useState<MapMode>('open');
@@ -91,6 +109,9 @@ export function Stage({
   const needsMap = extractUrl !== null || mode !== 'open';
   const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
   const activeHandle = useRef<MapHandle | null>(null);
+  const savedView = useRef<CameraState | null>(null);
+  const selectedArea = useArea();
+  const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
   const drawnOn = useRef<MapHandle | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -109,15 +130,25 @@ export function Stage({
       });
     return () => controller.abort();
   }, []);
-  const controls = (
+  const controlContent = (
     <div className="map-controls" dir={direction(language)}>
-      <MapModeSwitch
-        language={language}
-        modes={modes}
-        selected={mode}
-        onChange={setRequested}
-      />
-      {needsMap ? (
+      {!quiet ? (
+        <>
+          <MapModeSwitch
+            language={language}
+            modes={modes}
+            selected={mode}
+            onChange={setRequested}
+          />
+          <FactChip
+            variant="operational"
+            language={language}
+            meter={modes.photoreal.meter}
+            reason={modes.photoreal.reason}
+          />
+        </>
+      ) : null}
+      {needsMap && !quiet ? (
         <ClockScrubber
           language={language}
           dayBasis={dayBasis}
@@ -137,7 +168,44 @@ export function Stage({
           onOpen={onOpenChain ?? (() => undefined)}
         />
       ) : null}
+      {compactControls ? (
+        <div
+          className="camera-controls"
+          role="group"
+          aria-label={text(language, 'map.pan')}
+        >
+          {(
+            [
+              'north',
+              'west',
+              'east',
+              'south',
+              'zoomIn',
+              'zoomOut',
+              'recentre',
+            ] as const
+          ).map((command) => (
+            <button
+              key={command}
+              type="button"
+              data-camera={command}
+              disabled={!needsMap || paused}
+              onClick={() => activeHandle.current?.camera?.(command)}
+            >
+              {text(language, `map.${command}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
+  );
+  const controls = compactControls ? (
+    <details className="map-control-panel" dir={direction(language)}>
+      <summary>{text(language, 'map.controls')}</summary>
+      {controlContent}
+    </details>
+  ) : (
+    controlContent
   );
   const host = useRef<HTMLDivElement>(null);
   const requestKey = `${theme}|${language}|${extractUrl ?? ''}`;
@@ -162,6 +230,17 @@ export function Stage({
         : 'rejected';
 
   useEffect(() => {
+    const outline = selectedArea.presented?.outline ?? null;
+    if (outline === null) {
+      focusedOutline.current = null;
+      return;
+    }
+    if (phase !== 'ready' || outline === focusedOutline.current) return;
+    activeHandle.current?.focusArea?.(outline);
+    focusedOutline.current = outline;
+  }, [selectedArea.presented?.outline, phase]);
+
+  useEffect(() => {
     if (!needsMap || paused) return;
     const node = host.current;
     if (!node) return;
@@ -184,7 +263,16 @@ export function Stage({
         }
         handle = next;
         activeHandle.current = next;
-        held.token = registerPort(portFromHandle(next));
+        if (savedView.current) next.restoreCamera?.(savedView.current);
+        held.token = registerPort(
+          portFromHandle(next, () => {
+            setRequested('open');
+            currentFraction.current = '0';
+            setFraction('0');
+            const resetClock = clockTimestamp(clockDay(dayBasis), 0);
+            if (resetClock !== null) next.setClock?.(resetClock);
+          }),
+        );
         const measure = (): void => {
           const width = node.clientWidth > 0 ? node.clientWidth : 320;
           const height = node.clientHeight > 0 ? node.clientHeight : 320;
@@ -204,10 +292,21 @@ export function Stage({
         setResult({ key, phase: 'ready', handle: next });
       })
       .catch(() => {
-        if (!removed) setResult({ key, phase: 'error' });
+        if (!removed) {
+          setResult({ key, phase: 'error' });
+          setModes((previous) => ({
+            ...previous,
+            photoreal: {
+              ...previous.photoreal,
+              available: false,
+              reason: 'renderer_unavailable',
+            },
+          }));
+        }
       });
     return () => {
       removed = true;
+      savedView.current = handle?.cameraState?.() ?? savedView.current;
       activeHandle.current = null;
       if (held.refresh) handle?.unbindView(held.refresh);
       releasePort(held.token);
@@ -224,21 +323,34 @@ export function Stage({
     mapStarter,
   ]);
 
+  const isLive = useCallback(
+    (handle: MapHandle) => activeHandle.current === handle,
+    [],
+  );
+  const buildings = useBuildings({
+    isLive,
+    handle: result.handle ?? null,
+    ready: phase === 'ready',
+    hidden: mode === 'photoreal',
+    cap: buildingCap,
+  });
+
   // Answers replace the overlay on the existing map. Camera, projection and
   // the focused drawing controls survive a new layer payload.
   useEffect(() => {
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
-    const drawn = !!layerPayload && !!registry;
+    const visiblePayload = quiet ? null : layerPayload;
+    const drawn = !!visiblePayload && !!registry;
     if (!drawn && drawnOn.current !== handle) return;
     let current = true;
     const style = extractStyle({ theme, language, extractUrl });
     void Promise.resolve()
       .then(() =>
-        layerPayload && registry
+        visiblePayload && registry
           ? overlayFactory
-            ? overlayFactory(layerPayload, registry)
-            : loadOverlay(layerPayload, style, registry)
+            ? overlayFactory(visiblePayload, registry)
+            : loadOverlay(visiblePayload, style, registry)
           : loadEmptyOverlay(style),
       )
       .then((overlay) => {
@@ -256,6 +368,7 @@ export function Stage({
     };
   }, [
     layerPayload,
+    quiet,
     registry,
     overlayFactory,
     phase,
@@ -269,17 +382,32 @@ export function Stage({
   useEffect(() => {
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
+    return handle.onSpendMeter?.((meter) => {
+      setModes((previous) => ({
+        ...previous,
+        photoreal: { ...previous.photoreal, meter },
+      }));
+    });
+  }, [phase, requestKey, result.handle]);
+
+  useEffect(() => {
+    const handle = result.handle;
+    if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     let current = true;
     void handle
       .setMode?.(mode, (value) => {
         if (current) setCredit({ mode, text: value });
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (current) {
           setRequested('open');
           setModes((previous) => ({
             ...previous,
-            [mode]: { available: false, reason: 'network' },
+            [mode]: {
+              ...previous[mode],
+              available: false,
+              reason: modeFailureReason(error),
+            },
           }));
         }
       });
@@ -292,11 +420,11 @@ export function Stage({
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
     const controller = new AbortController();
-    const unsubscribe = handle.onModeError?.((failed) => {
+    const unsubscribe = handle.onModeError?.((failed, reason = 'network') => {
       setRequested('open');
       setModes((previous) => ({
         ...previous,
-        [failed]: { available: false, reason: 'network' },
+        [failed]: { ...previous[failed], available: false, reason },
       }));
       void requestLocal('/api/map-modes', {
         cache: 'no-store',
@@ -309,9 +437,10 @@ export function Stage({
           if (!controller.signal.aborted && next)
             setModes({
               ...next,
-              [failed]: next[failed].available
-                ? { available: false, reason: 'network' }
-                : next[failed],
+              [failed]:
+                reason === 'renderer_unavailable' || next[failed].available
+                  ? { ...next[failed], available: false, reason }
+                  : next[failed],
             });
         })
         .catch(() => undefined);
@@ -349,7 +478,8 @@ export function Stage({
         />
         <LayerChrome
           language={language}
-          payload={layerPayload}
+          collapsible={compactControls}
+          payload={quiet ? null : layerPayload}
           registry={registry}
           onOpenChain={onOpenChain}
         />
@@ -369,31 +499,46 @@ export function Stage({
       inert={inert ? true : undefined}
     >
       <div ref={host} className="stage-host" />
-      <p className="stage-status">{text(language, phaseKey(phase))}</p>
+      {!compactControls || phase !== 'ready' ? (
+        <p className="stage-status">{text(language, phaseKey(phase))}</p>
+      ) : null}
       {controls}
       <MapCredits
         language={language}
         mode={mode}
         credit={credit.mode === mode ? credit.text : ''}
+        heights={buildings?.heights ?? null}
       />
       <LayerChrome
         language={language}
-        payload={layerPayload}
+        collapsible={compactControls}
+        payload={quiet ? null : layerPayload}
         registry={registry}
         onOpenChain={onOpenChain}
       />
+      {buildings ? (
+        <BuildingsLegend
+          language={language}
+          heights={buildings.heights}
+          selection={buildings.selection}
+          picked={buildings.picked}
+          onOpenChain={(id) => onOpenChain?.(id, buildings.heights.registry)}
+        />
+      ) : null}
       {canvas}
     </section>
   );
 }
 
 function LayerChrome({
+  collapsible,
   language,
   payload,
   registry,
   onOpenChain,
 }: {
   language: Language;
+  collapsible?: boolean;
   payload: LayerPayload | null;
   registry: FactRegistry | null;
   onOpenChain?: (factId: string) => void;
@@ -408,7 +553,7 @@ function LayerChrome({
       </LayerPlate>
     );
   }
-  return (
+  const content = (
     <PublicLayers
       payload={payload}
       language={language}
@@ -416,17 +561,30 @@ function LayerChrome({
       onOpenChain={onOpenChain ?? (() => undefined)}
     />
   );
+  return collapsible ? (
+    <details className="layer-inspector" dir={direction(language)}>
+      <summary>{text(language, 'layers.choose')}</summary>
+      {content}
+    </details>
+  ) : (
+    content
+  );
 }
 
 export function MapCredits({
   language,
   mode = 'open',
   credit = '',
+  heights = null,
 }: {
   language: Language;
   mode?: MapMode;
   credit?: string;
+  /** The drawn building heights; their fallback credits show while drawn. */
+  heights?: BuildingHeightsRead | null;
 }) {
+  // The credits name only the sources of the rows the layers draw (PUB-110).
+  const draw = heights ? buildingDraw(heights) : null;
   if (mode === 'photoreal')
     return (
       <p
@@ -434,15 +592,15 @@ export function MapCredits({
         data-part="attribution"
         dir={direction(language)}
       >
-        <span dir="auto">
+        {credit ? (
           <FactChip
             variant="reference"
-            language={language}
             kind="published_text"
             value={credit}
-            recordId="photoreal-credit"
+            recordId="map-photoreal-credit"
+            language={language}
           />
-        </span>
+        ) : null}
       </p>
     );
   return (
@@ -452,16 +610,29 @@ export function MapCredits({
       dir={direction(language)}
     >
       <p>{text(language, 'stage.attribution')}</p>
+      {heights && draw?.footprints ? (
+        <FootprintCredits
+          language={language}
+          datasets={heights.footprint_datasets}
+        />
+      ) : null}
+      {heights && draw && draw.heights.length > 0 ? (
+        <HeightCredits
+          language={language}
+          drawn={draw.heights}
+          inputs={heightCreditInputs(heights.sources)}
+        />
+      ) : null}
       {mode === 'satellite' && credit ? (
         <details>
           <summary>{text(language, 'mapModes.credits')}</summary>
           <p dir="auto">
             <FactChip
               variant="reference"
-              language={language}
               kind="published_text"
               value={credit}
-              recordId="satellite-credit"
+              recordId="map-satellite-credit"
+              language={language}
             />
           </p>
         </details>
@@ -492,15 +663,15 @@ async function loadEmptyOverlay(
 }
 
 async function loadOverlay(
-  payload: LayerPayload,
+  payload: LayerPayload | null,
   style: ReturnType<typeof extractStyle>,
-  registry: FactRegistry,
+  registry: FactRegistry | null,
 ): Promise<OverlayMount> {
   const overlay = await import('./layers/overlay');
   return overlay.overlayFor(
     payload,
     overlay.firstLabelLayerId(style),
-    registry,
+    registry ?? undefined,
     true,
   );
 }

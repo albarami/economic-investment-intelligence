@@ -336,6 +336,20 @@ export function answerAccepted(
   draft: AnswerDraft,
   registry: FactRegistry | null,
 ): boolean {
+  // The runtime boundary must stay closed even for a structurally typed caller.
+  // Extra model properties never become an accepted display candidate.
+  const keys = [
+    'catalogueVersion',
+    'accountingPassed',
+    'subject',
+    'componentKey',
+    'claimKey',
+    'inList',
+    'props',
+    'directive',
+    'slots',
+  ];
+  if (Object.keys(draft).some((key) => !keys.includes(key))) return false;
   if (registry === null) return false;
   // Context displays require their typed card renderer, which always carries
   // their caveat and selection metadata. Generic Brief slots cannot render them.

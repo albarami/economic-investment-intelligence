@@ -51,9 +51,9 @@ def test_units_whole_and_deterministic() -> None:
     }
     first, _routed = _call(store, request)
     second, _again = _call(store, request)
-    cells = first.payload["cells"]
+    cells = first.payload["units"]["cells"]
     assert first.status == "OK"
-    assert cells == second.payload["cells"]
+    assert cells == second.payload["units"]["cells"]
     assert cells == sorted(cells)
     frame = {cell: resolution for cell, resolution in FRAME}
     assert all(int(cell) in frame for cell in cells)
@@ -82,7 +82,7 @@ def test_base_cell_is_always_in_the_cell_set() -> None:
         },
     )
     anchor = result.payload["record"]["anchor_cell"]
-    assert anchor in result.payload["cells"]
+    assert anchor in result.payload["units"]["cells"]
 
     def without_union(cells, base):
         return [cell for cell in cells if cell != base]
@@ -90,9 +90,9 @@ def test_base_cell_is_always_in_the_cell_set() -> None:
     def expect_member(cells, base) -> None:
         assert base in cells
 
-    expect_member(result.payload["cells"], anchor)
+    expect_member(result.payload["units"]["cells"], anchor)
     with pytest.raises(AssertionError):
-        expect_member(without_union(result.payload["cells"], anchor), anchor)
+        expect_member(without_union(result.payload["units"]["cells"], anchor), anchor)
 
 
 def test_distance_cells_from_the_base_cell_centre_and_outline_from_the_pin() -> None:
@@ -119,8 +119,8 @@ def test_distance_cells_from_the_base_cell_centre_and_outline_from_the_pin() -> 
         str(cell)
         for cell in cells_in_circle(float(EDGE_PIN[0]), float(EDGE_PIN[1]), 250, FRAME)
     ]
-    assert result.payload["cells"] == from_centre
-    assert result.payload["cells"] != from_pin
+    assert result.payload["units"]["cells"] == from_centre
+    assert result.payload["units"]["cells"] != from_pin
 
 
 def test_walk_and_drive_start_at_the_pin() -> None:
@@ -158,7 +158,7 @@ def test_polygon_selecting_no_cell_is_ok() -> None:
     store = _store()
     result, _routed = _call(store, {"shape_id": SHAPE_EMPTY})
     assert result.status == "OK"
-    assert result.payload["cells"] == []
+    assert result.payload["units"]["cells"] == []
     assert result.payload["outline"]["type"] == "Polygon"
 
     def nonempty(cells):
@@ -170,7 +170,7 @@ def test_polygon_selecting_no_cell_is_ok() -> None:
         assert nonempty(cells) == []
 
     with pytest.raises(ValueError, match="no frame cell"):
-        expect_empty(result.payload["cells"])
+        expect_empty(result.payload["units"]["cells"])
 
 
 def test_pin_without_base_cell() -> None:
@@ -186,7 +186,7 @@ def test_pin_without_base_cell() -> None:
     )
     assert result.status == "OK"
     assert result.payload["record"]["anchor_cell"] is None
-    assert result.payload["cells"] is None
+    assert result.payload["units"] == {}
     assert result.payload["snap_report"] is None
     assert "protected" not in result.payload["record"]
 
@@ -201,7 +201,7 @@ def test_pin_without_base_cell() -> None:
 
     def expect_absent(payload) -> None:
         assert payload["record"]["anchor_cell"] is None
-        assert payload["cells"] is None
+        assert payload["units"] == {}
         assert payload["snap_report"] is None
 
     expect_absent(result.payload)

@@ -6,6 +6,7 @@ import uuid
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from typing import TypedDict
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
@@ -13,11 +14,15 @@ from fastapi.responses import JSONResponse, Response
 from eii_product.config import map_setting, read_maptile_api_key
 from eii_product.photoreal_tiles.limit import (
     LOCK,
-    VIEW_LIMIT,
     Budget,
     BudgetFailure,
+    JournalStep,
     billable_limit,
+    encode_spend_meter,
+    journal_order_token,
+    meter_for_count,
 )
+from eii_product.photoreal_tiles.native import NativeFailure, NativeViews
 from eii_product.photoreal_tiles.proxy import (
     closed_path,
     fetch_tile,
@@ -37,16 +42,20 @@ def build_router(
 ) -> APIRouter:
     router = APIRouter()
     budget = Budget(count_path)
-    views: dict[str, int] = {}
+    native = NativeViews()
 
-    def limit() -> int:
+    def pricing() -> tuple[Decimal, int]:
         try:
             price = Decimal(map_setting("EII_PHOTOREAL_PRICE_PER_THOUSAND") or "6")
             maximum = billable_limit(price)
             configured = map_setting("EII_PHOTOREAL_LIMIT")
-            return min(maximum, max(0, int(configured))) if configured else maximum
+            limit = min(maximum, max(0, int(configured))) if configured else maximum
+            return price, limit
         except (ValueError, InvalidOperation):
             raise BudgetFailure("count_unavailable") from None
+
+    def limit() -> int:
+        return pricing()[1]
 
     def reason(satellite: bool) -> str | None:
         key = key_reader() if satellite else read_maptile_api_key()
@@ -71,7 +80,21 @@ def build_router(
         modes: dict[str, object] = {"open": {"available": True, "reason": None}}
         for mode, satellite in (("satellite", True), ("photoreal", False)):
             why = reason(satellite)
-            modes[mode] = {"available": why is None, "reason": why}
+            if satellite:
+                modes[mode] = {"available": why is None, "reason": why}
+                continue
+            meter = None
+            try:
+                price, maximum = pricing()
+                meter = budget.meter(maximum, price)
+                if why in {None, "cap_reached"}:
+                    why = (
+                        "cap_reached" if meter["billable_requests"] >= maximum else None
+                    )
+            except BudgetFailure:
+                if why is None or why == "cap_reached":
+                    why = "count_unavailable"
+            modes[mode] = {"available": why is None, "reason": why, "meter": meter}
         return JSONResponse(modes, headers=NO_STORE)
 
     @router.get("/api/imagery/tiles/{z}/{x}/{y}")
@@ -115,9 +138,16 @@ def build_router(
         if why is not None:
             return refuse(why)
         with LOCK:
+            native.purge()
             identifier = uuid.uuid4().hex
-            views[identifier] = 0
+            native.create(identifier)
         return JSONResponse({"view_id": identifier}, headers=NO_STORE)
+
+    @router.delete("/api/photoreal/views/{identifier}")
+    def dispose_view(identifier: str) -> Response:
+        with LOCK:
+            native.dispose(identifier)
+        return Response(status_code=204, headers=NO_STORE)
 
     @router.get("/api/photoreal/{path:path}")
     def photoreal(path: str, request: Request) -> Response:
@@ -129,16 +159,21 @@ def build_router(
             return refuse()
         view = request.query_params["view"]
         with LOCK:
-            if view not in views:
+            if not native.contains(view):
                 return refuse()
             why = reason(False)
             if why is not None:
                 return refuse(why)
-            if views[view] >= VIEW_LIMIT:
-                return refuse("cap_reached")
             key = read_maptile_api_key()
             if not key:
                 return refuse()
+            try:
+                target = native.target(
+                    view, path, map_setting("EII_PHOTOREAL_TILE_BASE")
+                )
+            except NativeFailure:
+                return refuse()
+            step = JournalStep()
             try:
                 result = budget.request(
                     limit(),
@@ -148,14 +183,35 @@ def build_router(
                         path,
                         key,
                         satellite=False,
+                        native=target,
                     ),
                     lambda response: 200 <= response[0] < 300,
+                    step,
                 )
             except BudgetFailure as error:
                 return refuse(str(error))
-            if 200 <= result[0] < 300:
-                views[view] += 1
-            return deliver(result, key, require_credit=False)
+            issued = meter_header(pricing, step.count)
+            status, raw, headers = result
+            if not 200 <= status < 300 or not safe_response(raw, headers, key):
+                native.dispose(view)
+                return refuse()
+            try:
+                if target.path.endswith(".json"):
+                    raw = native.rewrite(
+                        view, target, raw, map_setting("EII_PHOTOREAL_TILE_BASE")
+                    )
+                    headers["content-type"] = "application/json"
+                native.refuse_session_echo(view, raw)
+            except NativeFailure:
+                native.dispose(view)
+                return refuse()
+            return deliver(
+                (status, raw, headers),
+                key,
+                require_credit=False,
+                meter=None if issued is None else issued["meter"],
+                order=None if issued is None else issued["order"],
+            )
 
     return router
 
@@ -169,8 +225,38 @@ def refuse(reason: str = "no_key") -> JSONResponse:
     )
 
 
+class IssuedSpend(TypedDict):
+    meter: str
+    order: str
+
+
+def meter_header(
+    pricing: Callable[[], tuple[Decimal, int]],
+    step: int | None,
+) -> IssuedSpend | None:
+    """Meter and order token for the journal step just appended.
+
+    A failed read sends neither. The token is that step, not a later count.
+    """
+    if step is None:
+        return None
+    try:
+        price, maximum = pricing()
+        return {
+            "meter": encode_spend_meter(meter_for_count(step, maximum, price)),
+            "order": journal_order_token(step),
+        }
+    except BudgetFailure:
+        return None
+
+
 def deliver(
-    result: tuple[int, bytes, dict[str, str]], key: str, *, require_credit: bool
+    result: tuple[int, bytes, dict[str, str]],
+    key: str,
+    *,
+    require_credit: bool,
+    meter: str | None = None,
+    order: str | None = None,
 ) -> Response:
     status, raw, headers = result
     if not 200 <= status < 300 or not safe_response(raw, headers, key):
@@ -183,6 +269,10 @@ def deliver(
         return refuse()
     if credit:
         outgoing["X-Attribution"] = credit
+    if meter is not None:
+        outgoing["X-Spend-Meter"] = meter
+        if order is not None:
+            outgoing["X-Spend-Order"] = order
     content_type = headers.get("content-type", "application/octet-stream")
     if content_type not in {
         "image/png",

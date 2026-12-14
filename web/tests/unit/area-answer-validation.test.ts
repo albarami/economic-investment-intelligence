@@ -15,8 +15,12 @@ const RING = [
 function validAnswer() {
   return {
     tool: 'make_area',
+    call_id: 'INVENTED-call',
+    engine: 'embedded',
+    blocks: [],
+    facts: [],
+    caveat_keys: [],
     status: 'OK',
-    reason: null,
     release_id: 'rel-draw',
     payload: {
       area_id: 'area-draw',
@@ -42,8 +46,11 @@ function fetchOf(answer: unknown): FetchLike {
 
 async function expectInvalid(answer: unknown) {
   const envelope = await postMakeArea({ shape_id: SHAPE_ID }, fetchOf(answer));
-  expect(envelope.status).toBe('INVALID_ARGUMENT');
-  expect(envelope.payload).toBeNull();
+  expect(envelope).toStrictEqual({
+    kind: 'refused',
+    httpStatus: 200,
+    code: 'malformed',
+  });
   const presented = presentAnswer(envelope, {
     kind: 'polygon',
     mode: null,
@@ -64,8 +71,10 @@ describe('area answer validation', () => {
       fetchOf(answer),
     );
 
-    expect(envelope).toStrictEqual(answer);
-    expect(envelope.payload?.outline.coordinates).toBe(
+    expect(envelope.kind).toBe('envelope');
+    if (envelope.kind !== 'envelope') throw new Error('invalid test envelope');
+    expect(envelope.envelope).toStrictEqual(answer);
+    expect(envelope.envelope.payload?.outline.coordinates).toBe(
       answer.payload.outline.coordinates,
     );
   });
@@ -120,9 +129,8 @@ describe('area answer validation', () => {
     await expectInvalid(answer);
   });
 
-  it('refuses a missing reason with no payload, outline, or layers', async () => {
-    const answer = validAnswer() as Record<string, unknown>;
-    delete answer.reason;
+  it('refuses an undeclared reason field with no payload, outline, or layers', async () => {
+    const answer = { ...validAnswer(), reason: null };
 
     await expectInvalid(answer);
   });

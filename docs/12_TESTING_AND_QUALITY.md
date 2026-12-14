@@ -62,6 +62,7 @@ The three planes are defined in [02_ARCHITECTURE.md](02_ARCHITECTURE.md). The ta
 | End to end | experience | the story and exploration flows work in a real browser | Playwright with Chromium | every pull request (smoke), nightly (full) |
 | Visual | experience | layout at four sizes in two languages | Playwright screenshots | every pull request (story frames), nightly (full matrix) |
 | Provenance audit | experience | every numeral sits in a Fact chip; origin marks are absent and backend origin metadata remains validated (decision 0035 items 1, 3 and 5) | Playwright DOM crawl plus a lint rule | every pull request |
+| Audience origin | repository and experience | no synthetic/simulated/generated/sample/demo origin label in any audience surface; suppression, method honesty and Public attribution retained; backend origin markers complete | `scripts/check_audience_origin.py` over evidence from `web/scripts/extract-audience.mjs` and the typed catalogue loader, with `scripts/audience_origin_rules.json`; planted violations in `scripts/tests/test_audience_origin.py` and `web/scripts/tests/extract-audience.node-test.mjs` | every pull request |
 | Assistant evaluation | product | the assistant plans, declines and narrates correctly | harness in `evals/` | every pull request and release (template writer and recorded provider); live model at go-live only, by owner decision after OI-01 is closed |
 | Attack suite | custodian | the privacy controls stop the planted attacks | harness in `evals/` | nightly and every release build |
 | Performance | product and experience | latency and frame-rate targets | timing harness; Playwright frame counter | nightly smoke; gate runs on the build machine |
@@ -334,6 +335,15 @@ For C19 under MTH-55 and MTH-76, the sealed fixture of indicators 1 to 3 holds, 
 | TST-103 | Every exported briefing pack page must pass the same audit on its rendered text. |
 
 ### 3.11 Assistant evaluation harness
+
+The S3-T21 implementation in [the conversation lab](../evals/question_lab/README.md)
+uses deterministic code oracles and the existing loaded S3 fixture. `N` counts
+distinct question identities, each in both languages; planned cells never count
+as executed cells. Per-run packets are ignored, while manifests, budgets, the
+guard-to-plant map and the append-only ledger are tracked. Missing independent
+seal, approved CI baselines, prerequisite S3-T10 evidence, ratified native-device
+budgets or human reviews leave qualification incomplete. Invented trace and
+rendered-component tests cannot close those external gates (decision 0044).
 
 The assistant is specified in [09_AI_ASSISTANT.md](09_AI_ASSISTANT.md).
 

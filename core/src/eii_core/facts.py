@@ -35,11 +35,37 @@ UNITS = frozenset(
         "calendar_date",
         "radiance_nw_cm2_sr",
         "relative_index",
+        "square_metre",
+        "qar_per_ft2",
+        "qar_per_m2",
+        "calendar_year",
+        "usd_million",
+        "announced_jobs",
+        "decimal_degree",
     }
 )
 METRIC_KEYS = frozenset(
     (
         "bulk_month",
+        "place_listing",
+        "guide_price_class",
+        "rail_feature",
+        "health_centre_name",
+        "permitted_use",
+        "poi_category",
+        "address_zone",
+        "address_street",
+        "address_building",
+        "parcel_area",
+        "landmark_name",
+        "fdi_company",
+        "fdi_capex",
+        "fdi_jobs",
+        "fdi_location",
+        "fdi_field",
+        "district_sale",
+        "radiance_class",
+        "electricity_growth_class",
         "night_lights_radiance",
         "venue_busyness_index",
         "population_grid_people",
@@ -97,6 +123,11 @@ METRIC_KEYS = frozenset(
         "place_name",
         "place_licence",
         "place_source_attribution",
+        "building_height_pairs",
+        "building_height_mean_signed_error",
+        "building_height_mean_abs_error",
+        "building_height_median_abs_error",
+        "trade_reporter_measure",
     )
 )
 QUALIFIER_KEYS = frozenset(
@@ -108,6 +139,8 @@ QUALIFIER_KEYS = frozenset(
         "nationality_group",
         "breakdown_key",
         "utility",
+        "use_category",
+        "price_basis",
         "facility_type",
         "trade_type",
         "base_period",
@@ -125,6 +158,23 @@ QUALIFIER_KEYS = frozenset(
         "sex",
         "day_of_week",
         "hour",
+        "height_source",
+        "field",
+        # The pub_comtrade_trade catalogue key; period stays in Fact.period.
+        "series_role",
+        "reporter_code",
+        "partner_code",
+        "partner2_code",
+        "frequency",
+        "flow_code",
+        "classification",
+        "classification_revision",
+        "product_code",
+        "aggregation_level",
+        "customs_code",
+        "transport_mode_code",
+        "valuation_basis",
+        "measure",
     }
 )
 KEY = re.compile(r"[a-z][a-z0-9_]*")
@@ -137,7 +187,9 @@ class Fact(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
     fact_id: str
-    value: Decimal | int | float | str | None
+    # JSON Decimal parsing accepts digit-only strings; prefer the declared text
+    # branch so published references retain their exact type and spelling.
+    value: str | Decimal | int | float | None
     unit: str
     period: str
     geography: dict[str, str]
@@ -199,15 +251,38 @@ class Fact(BaseModel):
         elif set(geo) == {"kind", "public_code"} and geo["kind"] == "public":
             if (
                 re.fullmatch(
-                    r"(zone|municipality|district|place):.+", geo["public_code"]
+                    r"(zone|municipality|district|place|cell|feature):.+",
+                    geo["public_code"],
                 )
                 is None
             ):
                 raise ValueError("geography_invalid")
         else:
             raise ValueError("geography_invalid")
+        if (
+            geo.get("public_code", "").startswith(("cell:", "feature:"))
+            or self.unit in {"square_metre", "qar_per_ft2", "qar_per_m2"}
+        ) and (self.provenance, self.input_classes, self.evidence_status) != (
+            "public",
+            ["public"],
+            "observed",
+        ):
+            raise ValueError("published_status_invalid")
         if self.unit not in UNITS:
             raise ValueError("unit_unknown")
+        if self.unit in {"usd_million", "announced_jobs", "decimal_degree"}:
+            if (
+                self.provenance,
+                self.input_classes,
+                self.evidence_status,
+                self.reliability,
+            ) != ("public", ["public"], "observed", "not_applicable"):
+                raise ValueError("published_status_invalid")
+            if (
+                self.unit in {"usd_million", "announced_jobs"}
+                and "fdi_estimates" not in self.caveat_keys
+            ):
+                raise ValueError("announced_estimate_unlabelled")
         if not self.input_classes or len(set(self.input_classes)) != len(
             self.input_classes
         ):
@@ -235,10 +310,16 @@ class Fact(BaseModel):
                 self.reliability,
             ) != ("public", ["public"], "observed", "not_applicable"):
                 raise ValueError("published_status_invalid")
-        elif self.unit == "calendar_month":
+        elif self.unit in {"calendar_month", "calendar_year"}:
             if (
                 type(self.value) is not str
-                or re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", self.value) is None
+                or re.fullmatch(
+                    r"[1-9][0-9]{3}-(0[1-9]|1[0-2])"
+                    if self.unit == "calendar_month"
+                    else r"[1-9][0-9]{3}",
+                    self.value,
+                )
+                is None
             ):
                 raise ValueError("calendar_month_invalid")
             if (

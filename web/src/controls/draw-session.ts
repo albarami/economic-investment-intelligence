@@ -54,6 +54,7 @@ export type SessionEvent =
   | { type: 'refuse' };
 
 export interface MapPort {
+  recentre?(): void;
   unproject(point: { x: number; y: number }): PinInput;
   project(vertex: PinInput): { x: number; y: number };
   suspendGestures(): void;

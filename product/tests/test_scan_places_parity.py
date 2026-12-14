@@ -142,7 +142,8 @@ def test_scan_places_parity_guard_with_stand_in_second_engine(tmp_path, scenario
             ),
             context.area,
         )
-        assert area.payload["cells"] is None
+        assert area.payload["units"] == {}
+        assert area.payload["snap_report"] is None
         assert area.payload["record"]["anchor_cell"] is None
         request["area_id"] = area.payload["area_id"]
         row.update(lat=NO_CELL[0], lon=NO_CELL[1])

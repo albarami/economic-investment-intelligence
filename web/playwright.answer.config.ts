@@ -24,7 +24,11 @@ process.env.PLAYWRIGHT_BROWSERS_PATH = browserHome(import.meta.url);
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['**/answer.spec.ts', '**/draw.spec.ts'],
+  testMatch: [
+    '**/answer.spec.ts',
+    '**/draw.spec.ts',
+    '**/source-geometry.spec.ts',
+  ],
   fullyParallel: false,
   workers: 1,
   retries: 0,

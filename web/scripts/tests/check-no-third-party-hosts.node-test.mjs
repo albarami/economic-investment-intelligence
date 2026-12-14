@@ -608,3 +608,19 @@ test('RTL plugin licence is accepted by exact path and bytes', () => {
     'FAIL absolute-url: dist/licences/mapbox-gl-rtl-text.txt',
   );
 });
+
+test('dist/licences/photoreal-loaders.txt requires unchanged installed notice bytes', () => {
+  const home = licenceRoot();
+  const bytes = fs.readFileSync(
+    path.join(WEB, 'node_modules/@loaders.gl/draco/LICENSE'),
+  );
+  const file = path.join(home, 'dist/licences/photoreal-loaders.txt');
+  fs.writeFileSync(file, bytes);
+  assert.equal(run(['--root', home, '--dist']).status, 0);
+  bytes[0] ^= 1;
+  fs.writeFileSync(file, bytes);
+  assertFail(
+    run(['--root', home, '--dist']),
+    'FAIL absolute-url: dist/licences/photoreal-loaders.txt',
+  );
+});

@@ -5,13 +5,27 @@ import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
 import { unimplementedReason } from './checks';
+import { ClassLegend } from './ClassLegend';
 import { FcFirmsChrome } from './FcFirmsTowerPanel';
 import { FdiBlock } from './FdiPanel';
-import type { LayerFeature, LayerPayload } from './payload';
+import type { ClassBreakGroup, LayerFeature, LayerPayload } from './payload';
 import { rampToken } from './ramp';
 import { acceptPayload } from './refuse';
 import { bindSelection } from './selection';
+import {
+  activeUse,
+  chooseUse,
+  forUse,
+  landGroupKeys,
+  useLandUse,
+} from './land-use';
 import { SegmentText } from './Segments';
+
+const NOT_RANKED_TEXT = {
+  below_ranking_floor: 'layers.not_ranked.below_ranking_floor',
+  no_denominator: 'layers.not_ranked.no_denominator',
+  missing_input: 'layers.not_ranked.missing_input',
+} as const;
 
 const NIGHT_CLASS = {
   band_low: 'layers.night.class.band_low',
@@ -39,6 +53,7 @@ export function PublicLayers({
   onOpenChain: (factId: string) => void;
 }) {
   const accepted = acceptPayload(payload, registry);
+  const useChoice = useLandUse();
   const [selected, setSelected] = useState(payload.selected_feature_id ?? '');
   useEffect(() => {
     bindSelection(setSelected);
@@ -58,8 +73,19 @@ export function PublicLayers({
     );
   }
   const draw = accepted.draw;
-  const rows = draw.layers.flatMap((layer) =>
+  const groups = landGroupKeys(draw.layers);
+  const active = activeUse(groups, useChoice);
+  const shown = forUse(draw.layers, active);
+  const landGroup = shown.find((layer) => layer.key === 'land_prices')
+    ?.classBreaks[0];
+  const rows = shown.flatMap((layer) =>
     layer.features.map((feature) => ({ layer, feature })),
+  );
+  const notRankedRows = draw.layers.flatMap((layer) =>
+    layer.notRanked.map((entry) => ({ layer, entry })),
+  );
+  const selectedNotRanked = notRankedRows.find(
+    (row) => row.entry.feature_id === selected,
   );
   const selectedFeature = rows.find(
     (row) => row.feature.feature_id === selected,
@@ -117,10 +143,122 @@ export function PublicLayers({
           language={language}
           night={draw.night}
           attribution={draw.nightAttribution}
+          group={
+            draw.layers.find((layer) => layer.key === 'night_lights')
+              ?.classBreaks[0]
+          }
+          registry={registry}
+          onOpenChain={onOpenChain}
         />
       ) : null}
-      {draw.visibleHero === 'land_prices' ? (
-        <p data-legend="guide">{text(language, 'layers.guide.name')}</p>
+      {groups.length ? (
+        <div
+          role="group"
+          data-part="land-use"
+          aria-label={text(language, 'layers.guide.use')}
+        >
+          {groups.map((key) => (
+            <button
+              key={key}
+              type="button"
+              data-use={key}
+              aria-pressed={key === active}
+              onClick={() => chooseUse(key)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                chooseUse(key);
+              }}
+            >
+              <FactChip
+                variant="reference"
+                language={language}
+                kind="published_text"
+                value={key}
+                recordId={key}
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {landGroup ? (
+        <section data-part="land-price-legend" data-group={active ?? undefined}>
+          <p data-legend="guide">{text(language, 'layers.guide.name')}</p>
+          <ClassLegend
+            group={landGroup}
+            language={language}
+            registry={registry}
+            onOpenChain={onOpenChain}
+          />
+        </section>
+      ) : null}
+      {draw.visibleHero === 'zone_electricity_growth' ? (
+        <section data-part="hero-legend">
+          <p>{text(language, 'layers.hero.name')}</p>
+          {draw.layers
+            .find((layer) => layer.key === 'zone_electricity_growth')
+            ?.classBreaks.map((group, index) => (
+              <ClassLegend
+                key={index}
+                group={group}
+                language={language}
+                registry={registry}
+                onOpenChain={onOpenChain}
+              />
+            ))}
+          <ul>
+            {Object.entries(NOT_RANKED_TEXT)
+              .filter(([reason]) =>
+                notRankedRows.some((row) => row.entry.reason_key === reason),
+              )
+              .map(([reason, key]) => (
+                <li key={reason}>{text(language, key)}</li>
+              ))}
+          </ul>
+        </section>
+      ) : null}
+      {notRankedRows.map(({ entry }) => (
+        <button
+          key={entry.feature_id}
+          type="button"
+          data-not-ranked={entry.feature_id}
+          onClick={() => setSelected(entry.feature_id)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            setSelected(entry.feature_id);
+          }}
+        >
+          <SegmentText segments={entry.name_segments} language={language} />
+          {text(language, 'layers.not_ranked.name')}
+        </button>
+      ))}
+      {!selectedFeature && selectedNotRanked ? (
+        <section
+          data-part="not-ranked-panel"
+          data-zone={selectedNotRanked.entry.feature_id}
+          data-reason={selectedNotRanked.entry.reason_key}
+        >
+          <SegmentText
+            segments={selectedNotRanked.entry.name_segments}
+            language={language}
+          />
+          <p>
+            {text(
+              language,
+              NOT_RANKED_TEXT[selectedNotRanked.entry.reason_key],
+            )}
+          </p>
+          <button
+            type="button"
+            data-action="source-chain"
+            onClick={() =>
+              onOpenChain(selectedNotRanked.layer.sourceChainFactId)
+            }
+          >
+            {text(language, 'layers.chain.action')}
+          </button>
+        </section>
       ) : null}
       <FcFirmsChrome
         language={language}
@@ -410,10 +548,16 @@ function NightLegend({
   language,
   night,
   attribution,
+  group,
+  registry,
+  onOpenChain,
 }: {
   language: Language;
   night: NonNullable<LayerPayload['night']>;
   attribution: LayerPayload['sources'][number]['attribution'];
+  group: ClassBreakGroup | undefined;
+  registry: FactRegistry;
+  onOpenChain: (id: string) => void;
 }) {
   const classKey = NIGHT_CLASS[night.class_id as keyof typeof NIGHT_CLASS];
   const directionKey =
@@ -442,6 +586,14 @@ function NightLegend({
       <p data-caveat={night.caveat_key}>
         {text(language, 'layers.night.caveat')}
       </p>
+      {group ? (
+        <ClassLegend
+          group={group}
+          language={language}
+          registry={registry}
+          onOpenChain={onOpenChain}
+        />
+      ) : null}
       <p data-credit="night_lights">
         <SegmentText segments={attribution} language={language} />
       </p>

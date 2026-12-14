@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../../src/app/App';
@@ -22,11 +22,15 @@ describe('stage plate when no map is constructed', () => {
     });
     clearArea();
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Guided story' }));
     expect(screen.queryByRole('button', { name: 'Use this area' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Polygon' })).toBeNull();
     expect(screen.getByText('Drawing waits for the map.')).toBeTruthy();
     await submitArea();
-    expect(calls).toEqual(['/api/map-modes']);
+    expect(calls).toEqual([
+      '/api/map-modes',
+      '/api/layers/zone_electricity_growth',
+    ]);
     expect(getArea().session.phase).toBe('idle');
     expect(getArea().session.vertices).toEqual([]);
   });

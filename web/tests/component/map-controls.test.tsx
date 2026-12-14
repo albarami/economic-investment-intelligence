@@ -19,7 +19,7 @@ afterEach(cleanup);
 const modes = {
   open: { available: true, reason: null },
   satellite: { available: false, reason: 'no_key' },
-  photoreal: { available: false, reason: 'cap_reached' },
+  photoreal: { available: false, reason: 'cap_reached', meter: null },
 } as const;
 
 it('keeps open selected and hides satellite without its key', () => {
@@ -251,6 +251,6 @@ it('sets Arabic photoreal credits direction and isolates runtime text', () => {
       ?.getAttribute('dir'),
   ).toBe('rtl');
   const runtime = view.getByText('SYN-credit');
-  expect(runtime.getAttribute('dir')).toBe('ltr');
+  expect(runtime.getAttribute('dir')).toBe('auto');
   expect(runtime.closest('[dir="auto"]')).not.toBeNull();
 });

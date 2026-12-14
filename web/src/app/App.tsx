@@ -1,5 +1,7 @@
-import { AnswerShell } from '../shell/AnswerShell';
+import { MountedPublicShell } from './MountedPublicShell';
+
+export const EXTRACT_URL = '/tiles/basemap.pmtiles';
 
 export function App() {
-  return <AnswerShell language="en" theme="dark" extractUrl={null} />;
+  return <MountedPublicShell extractUrl={EXTRACT_URL} />;
 }

@@ -1,4 +1,5 @@
-"""Fixture catalogues for Public context cards deferred from the live release."""
+"""Product test fixtures: every product test runs under the provider request log (S3-T16), and
+the fixture catalogues for Public context cards deferred from the live release (S3-T14)."""
 
 import json
 from pathlib import Path
@@ -7,6 +8,7 @@ import pytest
 
 from eii_product.assistant.catalogue.load import catalogue_directory
 from eii_product.assistant.catalogue.schema import FILE_NAMES
+from pytest_no_provider import provider_request_log
 
 
 @pytest.fixture
@@ -30,3 +32,6 @@ def public_context_catalogue(tmp_path: Path) -> Path:
             text = text.replace(marker, entries[name] + marker)
         (folder / name).write_text(text)
     return folder
+
+
+__all__ = ["provider_request_log", "public_context_catalogue"]

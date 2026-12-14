@@ -171,7 +171,9 @@ describe('accepted layers', () => {
               ? ('outline' as const)
               : entry.key === 'rail_plan'
                 ? ('line' as const)
-                : entry.key === 'land_prices' || entry.key === 'property_prices'
+                : entry.key === 'zone_electricity_growth' ||
+                    entry.key === 'land_prices' ||
+                    entry.key === 'property_prices'
                   ? ('fill' as const)
                   : ('point' as const),
         fact_id: CHAIN_ID,

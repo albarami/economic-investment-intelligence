@@ -95,15 +95,18 @@ def test_writer_file_mode_matches_base(tmp_path, mask):
     ).stat().st_mode & 0o777
 
 
-def test_writer_existing_mode_matches_base(tmp_path):
+@pytest.mark.parametrize("prior", [0o640, 0o604])
+@pytest.mark.parametrize("mask", [0o022, 0o077])
+def test_writer_existing_mode_matches_base(tmp_path, prior, mask):
+    """The original case (0o640 under 0o022) and the rv5b F1 matrix."""
     base = tmp_path / "base.json"
     candidate = tmp_path / "candidate.json"
     base.write_bytes(b"prior")
     candidate.write_bytes(b"prior")
-    base.chmod(0o640)
-    candidate.chmod(0o640)
+    base.chmod(prior)
+    candidate.chmod(prior)
     base_io = _base_io(tmp_path)
-    previous = os.umask(0o022)
+    previous = os.umask(mask)
     try:
         base_io.write_record(tmp_path, "base.json", {"tables": {"SYN": []}})
         write_record(tmp_path, "candidate.json", {"tables": {"SYN": []}})
@@ -111,8 +114,8 @@ def test_writer_existing_mode_matches_base(tmp_path):
         os.umask(previous)
     base_mode = (tmp_path / "base.json").stat().st_mode & 0o777
     candidate_mode = (tmp_path / "candidate.json").stat().st_mode & 0o777
-    assert base_mode == 0o640
-    assert candidate_mode == 0o640, f"{oct(candidate_mode)} against {oct(0o640)}"
+    assert base_mode == prior, f"{oct(base_mode)} against {oct(prior)}"
+    assert candidate_mode == prior, f"{oct(candidate_mode)} against {oct(prior)}"
     assert candidate_mode == base_mode
 
 
@@ -430,3 +433,152 @@ def test_mixed_frame_handoff(tmp_path, monkeypatch):
                 "custodian.tests.test_grids_build_mutation.build_grids", builder
             )
             test_grids_of_one_year_must_agree_by_name(folder)
+
+
+def test_writer_closes_descriptor_when_fdopen_fails(tmp_path, monkeypatch):
+    opened = []
+    closed = []
+    real_open = os.open
+    real_close = os.close
+
+    def recording_open(*args, **kwargs):
+        descriptor = real_open(*args, **kwargs)
+        path = args[0] if args else kwargs.get("path")
+        if str(path).endswith(".partial"):
+            opened.append(descriptor)
+        return descriptor
+
+    def recording_close(descriptor):
+        closed.append(descriptor)
+        return real_close(descriptor)
+
+    def failing_fdopen(*_args, **_kwargs):
+        raise OSError("SYN fdopen")
+
+    monkeypatch.setattr(os, "open", recording_open)
+    monkeypatch.setattr(os, "close", recording_close)
+    monkeypatch.setattr(os, "fdopen", failing_fdopen)
+    try:
+        with pytest.raises(OSError, match="SYN fdopen"):
+            write_record(tmp_path, "record.json", {"tables": {"SYN": []}})
+        assert len(opened) == 1
+        created = opened[0]
+        assert closed == [created]
+        partials = [
+            path.name for path in tmp_path.iterdir() if path.name.endswith(".partial")
+        ]
+        assert partials == []
+        assert not (tmp_path / "record.json").exists()
+    finally:
+        for descriptor in opened:
+            if descriptor not in closed:
+                real_close(descriptor)
+
+
+def test_writer_partial_collisions_refused(tmp_path, monkeypatch):
+    import eii_custodian.publicdata.assembly_io as module
+
+    counter = {"reads": 0}
+
+    def fixed_token(_nbytes):
+        counter["reads"] += 1
+        return "0" * 16
+
+    monkeypatch.setattr(module.secrets, "token_hex", fixed_token)
+    partial = tmp_path / ".record.json.0000000000000000.partial"
+    partial.write_bytes(b"SYN")
+    with pytest.raises(FileExistsError):
+        write_record(tmp_path, "record.json", {"tables": {"SYN": []}})
+    assert counter["reads"] == 8
+    assert partial.read_bytes() == b"SYN"
+    assert not (tmp_path / "record.json").exists()
+
+
+def assert_no_record_locals(error, marker):
+    """FRAMEMEM R5: no product frame of the propagated traceback keeps a text,
+    byte, path or marker-bearing local, also inside a filled container; the
+    test's own frames are skipped."""
+    tests = (
+        "/custodian/tests/test_grid_rows_memory.py",
+        "/custodian/tests/test_method_pin_writer.py",
+    )
+    trace = error.__traceback__
+    seen = 0
+    while trace is not None:
+        frame = trace.tb_frame
+        if not frame.f_code.co_filename.endswith(tests):
+            seen += 1
+            for name, local_value in frame.f_locals.items():
+                where = (frame.f_code.co_name, name)
+                assert not list(_texts(local_value)), where
+                assert marker not in repr(local_value), where
+        trace = trace.tb_next
+    assert seen >= 1
+
+
+def _texts(item):
+    """Every text, byte or path value, also inside a filled container."""
+    if isinstance(item, (str, bytes, bytearray, os.PathLike)):
+        yield item
+    elif isinstance(item, dict):
+        for key, inner in item.items():
+            yield from _texts(key)
+            yield from _texts(inner)
+    elif isinstance(item, (list, tuple, set, frozenset)):
+        for inner in item:
+            yield from _texts(inner)
+
+
+def test_writer_output_mismatch_keeps_no_buffer_in_the_traceback(tmp_path, monkeypatch):
+    """S3L2-PKASMIO.rv4 sweep: the reread refusal is raised after the writer's
+    buffers, record, name and folder are released."""
+    import eii_custodian.publicdata.assembly_io as module
+
+    monkeypatch.setattr(module, "file_hash", lambda _path: "0" * 64)
+    with pytest.raises(AssemblyError, match=r"^assembly_output_invalid$") as caught:
+        write_record(tmp_path, "record.json", {"tables": {"SYN": ["SYN-MARK"]}})
+    assert caught.value.__context__ is None
+    assert caught.value.__cause__ is None
+    assert_no_record_locals(caught.value, "SYN-MARK")
+    assert [path.name for path in tmp_path.iterdir()] == []
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        ["SYN\ud800"],
+        ["x" * 5, "SYN\ud800"],
+        ["x" * 16384, "SYN\ud800"],
+        ["x" * 40000, "SYN\ud800"],
+        ["x" * 16384, "\ud800SYN"],
+        ["x" * 16390, "\ud800" + "y" * 20000],
+    ],
+)
+def test_writer_encode_error_position_is_whole_body(tmp_path, items):
+    """FRAMEMEM R5: an unpaired surrogate is reported at its position in the
+    whole record, with fixed wording and no record text in the error."""
+    from eii_custodian.publicdata.assembly_io import RecordEncodeError
+
+    value = {"tables": {"SYN": items}}
+    with pytest.raises(UnicodeEncodeError) as whole:
+        (record_encoder().encode(value) + "\n").encode("utf-8")
+    with pytest.raises(RecordEncodeError) as chunked:
+        write_record(tmp_path, "record.json", value)
+    error = chunked.value
+    assert (error.start, error.end) == (whole.value.start, whole.value.end)
+    text = (
+        "record character not encodable as UTF-8 at characters "
+        f"{whole.value.start} to {whole.value.end}"
+    )
+    assert error.args == (text,)
+    assert str(error) == text
+    assert not hasattr(error, "object")
+    # No chained exception may carry the record buffer either.
+    assert error.__context__ is None
+    assert error.__cause__ is None
+    assert_no_record_locals(error, "SYN")
+    for shown in (str(error), repr(error)):
+        assert "SYN" not in shown and "xx" not in shown and "yy" not in shown
+    assert isinstance(error, UnicodeError) and not isinstance(error, UnicodeEncodeError)
+    assert not (tmp_path / "record.json").exists()
+    assert [path.name for path in tmp_path.iterdir()] == []

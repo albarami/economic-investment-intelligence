@@ -31,6 +31,10 @@ def fixture_root(tmp: Path) -> Path:
         scripts / "count-reporter.mjs",
     )
     shutil.copy2(ROOT / "web" / "vitest.config.ts", tmp / "web" / "vitest.config.ts")
+    # The config's setupFiles (tests/setup/) must sit beside it, or every run fails.
+    setup = ROOT / "web" / "tests" / "setup"
+    if setup.is_dir():
+        shutil.copytree(setup, tmp / "web" / "tests" / "setup")
     for rel in (
         "scripts",
         "scripts/tests",

@@ -47,6 +47,12 @@ const PROTOCOL_TOKENS = [
     body: '`' + TWO_BACKSLASHES + 'b${U(l.name)}`',
   },
   {
+    name: 'luma fragment input, other helper name',
+    slashes: TWO_BACKSLASHES,
+    host: 'b${H(l.name',
+    body: '`' + TWO_BACKSLASHES + 'b${H(l.name)}`',
+  },
+  {
     name: 'loaders extension',
     slashes: SLASH_BACKSLASH,
     host: '.([^.]+',

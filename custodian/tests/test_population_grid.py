@@ -607,3 +607,58 @@ def test_worldpop_selected_older_snapshot(tmp_path):
     snapshots[0].path.write_bytes(b"SYN-tampered")
     with pytest.raises(GridError, match="snapshot_hash_mismatch"):
         cached_bytes(tmp_path, row)
+
+
+def _direct_rows(**change):
+    import numpy as np
+
+    from eii_custodian.publicdata.grids.population import PopulationRows
+
+    return PopulationRows(
+        np.zeros(1, dtype="uint64"),
+        np.zeros((1, 3), dtype="uint64"),
+        np.zeros(1, dtype="uint8"),
+        1,
+        ({0: Decimal("0.5")}, {0: Decimal("0.5")}, False),
+        replace(spec(), **change),
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"sex_code": "t"},
+        {"sex_code": ""},
+        {"sex_code": "F"},
+        {"sex_code": "female"},
+        {"age_code": "T_F"},
+        {"age_code": ""},
+        {"age_code": "2a"},
+        {"age_code": "-5"},
+    ],
+)
+def test_population_rows_backstop_refuses_at_construction(change):
+    """FRAMEMEM R3: the row class applies the reader's whole category rule by
+    itself, when the rows are made, not later when a row is read."""
+    with pytest.raises(
+        GridError, match=r"^worldpop_qat_agesex: total or undeclared category$"
+    ):
+        _direct_rows(**change)
+
+
+@pytest.mark.parametrize(
+    "change", [{}, {"sex_code": "m"}, {"age_code": "0"}, {"age_code": "80"}]
+)
+def test_population_rows_backstop_admits_declared_categories(change):
+    rows = _direct_rows(**change)
+    assert rows[0]["sex"] == {"f": "female", "m": "male"}[rows._spec.sex_code]
+    assert rows[0]["age_band"] == rows._spec.age_code
+
+
+@pytest.mark.parametrize("age_code", ["T_F", "", "2a", "-5"])
+def test_reader_refuses_undeclared_age(tmp_path, age_code):
+    path = population_file(tmp_path / "qat_f_25_2025_SYN.tif")
+    with pytest.raises(
+        GridError, match=r"^worldpop_qat_agesex: total or undeclared category$"
+    ):
+        read_population(tmp_path, path, replace(spec(), age_code=age_code))

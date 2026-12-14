@@ -7,7 +7,7 @@ afterEach(() => {
   cleanup();
 });
 
-import { catalogue } from '../../src/brief/catalogue';
+import { catalogue, type AnswerDraft } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
 import { text as catalogueText } from '../../src/i18n';
 import type { MissingLink } from '../../src/facts/types';
@@ -32,7 +32,7 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
-import type { FactRegistry } from '../../src/facts/registry';
+import { numeralsOutsideChips } from '../fixtures/numerals';
 
 const DIGIT = /\p{Nd}/u;
 const CLASS_WORD =
@@ -40,21 +40,6 @@ const CLASS_WORD =
 
 function buttonOf(view: { container: HTMLElement }): HTMLElement {
   return within(view.container).getByRole('button');
-}
-
-function digitsOutsideChips(root: ParentNode): string[] {
-  const found: string[] = [];
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let node = walker.nextNode();
-  while (node) {
-    const value = node.textContent ?? '';
-    if (DIGIT.test(value)) {
-      const parent = node.parentElement;
-      if (!parent?.closest('[data-fact-chip]')) found.push(value);
-    }
-    node = walker.nextNode();
-  }
-  return found;
 }
 
 describe('incomplete lineage', () => {
@@ -325,6 +310,26 @@ describe('chip family', () => {
 });
 
 describe('source chain', () => {
+  it.each(['en', 'ar'] as const)(
+    'keeps numerals in returned source metadata inside reference chips (%s)',
+    (language) => {
+      const input = completeInput();
+      input.lineages[0]!.method = 'invented.method2026';
+      input.sources[0]!.publisher = 'INVENTED-publisher2026';
+      input.sources[0]!.datasetOrPage = 'INVENTED-dataset2026';
+      input.sources[0]!.licenceOrTerms = 'INVENTED-terms2026';
+      const view = render(
+        <SourceChainDrawer
+          factId={factId(0)}
+          registry={registryFrom(input)}
+          language={language}
+          onClose={() => undefined}
+        />,
+      );
+      expect(view.container.textContent).toContain('INVENTED-dataset2026');
+      expect(numeralsOutsideChips(view.container)).toEqual([]);
+    },
+  );
   it('titles the drawer Source chain in both languages', () => {
     for (const language of ['en', 'ar'] as const) {
       const view = render(
@@ -374,7 +379,7 @@ describe('source chain', () => {
     expect(within(open.container).getByRole('link').getAttribute('href')).toBe(
       '/privacy-receipt',
     );
-    expect(digitsOutsideChips(open.container)).toEqual([]);
+    expect(numeralsOutsideChips(open.container)).toEqual([]);
     open.unmount();
     const closed = render(
       <SourceChainDrawer
@@ -410,7 +415,7 @@ describe('source chain', () => {
 });
 
 describe('shell', () => {
-  function draft(registry: FactRegistry) {
+  function draft(): AnswerDraft {
     return {
       catalogueVersion: catalogue.version,
       accountingPassed: true,
@@ -425,13 +430,12 @@ describe('shell', () => {
           metric: 'people',
         },
       ],
-      registry,
     };
   }
 
   it('returns focus to the chip and keeps review marks off the page', () => {
     const registry = completeRegistry();
-    const row = draft(registry);
+    const row = draft();
     const view = render(
       <AnswerShell
         language="ar"
@@ -486,7 +490,7 @@ describe('shell', () => {
 
   it('withdraws an ungated or wrongly slotted answer', () => {
     const registry = completeRegistry();
-    const base = draft(registry);
+    const base = draft();
     const cases = [
       { ...base, accountingPassed: false },
       { ...base, catalogueVersion: 'abc' },
@@ -623,7 +627,7 @@ describe('F10 chip and chain plants', () => {
         <span data-fact-chip="value">4</span>
       </div>,
     );
-    expect(digitsOutsideChips(view.container)).toEqual(['4']);
+    expect(numeralsOutsideChips(view.container)).toEqual(['4']);
   });
 
   it('gives every evidence status a word and a shape', () => {

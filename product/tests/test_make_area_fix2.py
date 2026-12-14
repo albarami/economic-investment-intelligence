@@ -170,7 +170,7 @@ def test_payload_cells_and_snap_cells_are_not_one_list() -> None:
     assert result.payload is not None
     report = result.payload["snap_report"]
     assert isinstance(report, dict)
-    left = result.payload["cells"]
+    left = result.payload["units"]["cells"]
     right = report["cells"]
     assert isinstance(left, list)
     assert isinstance(right, list)

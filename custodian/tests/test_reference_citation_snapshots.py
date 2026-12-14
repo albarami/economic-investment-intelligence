@@ -733,6 +733,16 @@ def test_retired_transit_sibling_key_is_absent():
     assert RETIRED_TRANSIT_KEY not in {row.key for row in rows()}
     assert RETIRED_TRANSIT_KEY not in SIBLING_KEYS.values()
     assert SIBLING_KEYS["ref_transit_hours"] == TRANSIT_KEY
+    # OI-484: the assembly's component set is the resolved www sibling only.
+    assert TRANSIT_KEY == (
+        "ref_transit_hours/page-" + hashlib.sha256(TRANSIT_WWW.encode()).hexdigest()
+    )
+    assert assembly_sources.SOURCE_COMPONENTS["ref_transit_hours"] == frozenset(
+        {TRANSIT_KEY}
+    )
+    assert RETIRED_TRANSIT_KEY not in set().union(
+        *assembly_sources.SOURCE_COMPONENTS.values()
+    )
 
 
 def test_bare_to_www_redirect_is_followed_and_receipt_records_www(tmp_path):

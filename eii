@@ -24,6 +24,7 @@ usage() {
     'build-release' \
     'load-release' \
     'freeze' \
+    'question-lab run --n N --seed S' \
     "CDSE backup boundary: possession of both CDSE values, held only by the lead's wrapper." >&2
   exit 2
 }
@@ -34,7 +35,7 @@ fi
 
 word=$1
 case "$word" in
-  preflight|db-up|db-down|up|down|build-public|build-world|build-release|load-release|freeze|test)
+  preflight|db-up|db-down|up|down|build-public|build-world|build-release|load-release|freeze|test|question-lab)
     ;;
   *)
     usage

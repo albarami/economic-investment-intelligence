@@ -19,7 +19,7 @@ WORKFLOW_DIR = ROOT / ".github/workflows"
 WORKFLOW_NAMES = frozenset({"ci.yml", "docs.yml", "sandbox.yml"})
 # A workflow file change changes its pin in the same commit, so it is seen in review.
 PINNED_SHA256 = {
-    "ci.yml": "8896f8a2cfaabcdb67addcc172a0b1a7341f74efbc909f87e33b38ce9153b6de",
+    "ci.yml": "6fd0d8e6476fdff67bd24ea9e74c107b2378a25ddf7deeb1bdb978e34e241142",
     "docs.yml": "9c3ed0f74b8106e6797d5d010f9da20d4166d52a6f693d195a9920d0e95727a6",
     "sandbox.yml": "c6d1a19e5cebf69af6ea080d7c2a3130901027019e9e05e7ccc684a511a5bf55",
 }
@@ -253,6 +253,18 @@ def check_required_steps(
     return problems
 
 
+def _suite_checkout_history(with_block: object) -> list[str]:
+    """Only python-guards gets full history; credentials remain unpersisted."""
+    if (
+        not isinstance(with_block, dict)
+        or with_block.get("fetch-depth")
+        != "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
+        or with_block.get("persist-credentials") is not False
+    ):
+        return ["ci.yml: suite checkout lacks python-guards full history"]
+    return []
+
+
 def _checkout_pins(workflows: dict[str, Any]) -> list[str]:
     """Require full history on the secret-scan checkout and no persisted credentials."""
     problems: list[str] = []
@@ -295,6 +307,8 @@ def _checkout_pins(workflows: dict[str, Any]) -> list[str]:
                 uses = step.get("uses", "")
                 if "actions/checkout@" in str(uses):
                     with_block = step.get("with") or {}
+                    if filename == "ci.yml" and job_id == "suite":
+                        problems.extend(_suite_checkout_history(with_block))
                     if isinstance(with_block, dict):
                         if with_block.get("persist-credentials") is not False:
                             problems.append(

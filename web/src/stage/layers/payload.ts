@@ -2,6 +2,7 @@
  * Injected layer payload. The browser does not fetch it.
  * Display decisions arrive already made; this shape holds no score of a place.
  */
+import type { SourceGeometry } from './source-geometry';
 import type { ReferenceKind } from '../../facts/FactChip';
 import { CLASS_RAMP, DIRECTION_KEYS } from './ramp';
 
@@ -36,7 +37,7 @@ export interface AttributionSource {
   publisher: TextSegment[];
   datasetOrPage: string;
   licenceOrTerms: string;
-  /** Invented fixture release. The real date waits for S2-T06. */
+  /** The source release used by the release build, at its published precision. */
   sourceRelease?: {
     referenceKind: 'calendar_date' | 'calendar_month' | 'calendar_year';
     value: string;
@@ -63,6 +64,13 @@ export interface FdiFilterValue {
   stated_location?: string;
 }
 
+export type FdiFilterOption =
+  | string
+  | {
+      key: string;
+      label: readonly TextSegment[];
+    };
+
 export interface LayerFeature {
   feature_id: string;
   metric_key: string;
@@ -76,9 +84,14 @@ export interface LayerFeature {
   resolution?: 8 | 9;
   draw_native?: boolean;
   class_id?: string;
+  class_group?: string;
   place_key?: string | null;
   force_invented_mark?: boolean;
   words?: Record<string, string>;
+  /** Closed published FDI fields; digit-bearing text arrives as typed references. */
+  field_segments?: Partial<
+    Record<import('./fdi').FdiWordField, readonly TextSegment[]>
+  >;
   fact_id?: string;
   year?: string;
   caveat_keys?: string[];
@@ -105,6 +118,8 @@ export interface LayerFeature {
   name_segments?: readonly TextSegment[];
   filter?: FdiFilterValue;
   address?: { zone: string; street: string; building: string };
+  /** Closed source geometry, mutually exclusive with position/path/ring. */
+  geometry?: SourceGeometry;
   /** Supplied point. The browser does not place a feature that lacks one. */
   position?: readonly [number, number];
   /** Supplied line. */
@@ -113,12 +128,40 @@ export interface LayerFeature {
   ring?: readonly (readonly [number, number])[];
 }
 
+export const NOT_RANKED_REASONS = [
+  'below_ranking_floor',
+  'no_denominator',
+  'missing_input',
+] as const;
+export interface NotRankedZone {
+  feature_id: string;
+  geometry?: Extract<SourceGeometry, { type: 'Polygon' | 'MultiPolygon' }>;
+  ring?: readonly (readonly [number, number])[];
+  reason_key: (typeof NOT_RANKED_REASONS)[number];
+  name_segments: readonly TextSegment[];
+}
+export interface ClassBreak {
+  class_id: FcLegendClass;
+  fact_id: string;
+}
+export interface ClassBreakGroup {
+  group_key: string | null;
+  breaks: readonly ClassBreak[];
+}
+export const CLASSED_LAYER_KEYS = [
+  'night_lights',
+  'land_prices',
+  'zone_electricity_growth',
+] as const;
+
 export interface LayerRequest {
   key: string;
   visible: boolean;
   source_chain_fact_id: string;
   source_id: string;
   features: LayerFeature[];
+  not_ranked?: readonly NotRankedZone[];
+  class_breaks?: readonly ClassBreakGroup[];
   filled?: boolean;
   forced_type?: string;
 }
@@ -210,10 +253,10 @@ export interface LayerPayload {
   count_facts?: readonly { fact_id: string; year: string }[];
   count_without_fact?: boolean;
   filter_options?: {
-    sector: readonly string[];
-    source_country: readonly string[];
-    period: readonly string[];
-    stated_location: readonly string[];
+    sector: readonly FdiFilterOption[];
+    source_country: readonly FdiFilterOption[];
+    period: readonly FdiFilterOption[];
+    stated_location: readonly FdiFilterOption[];
   };
   split_chip?: SplitChipInput;
   night?: NightLegendInput;

@@ -64,6 +64,13 @@ CHECKOUT = uses(
     "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     **{"persist-credentials": False},
 )
+SUITE_CHECKOUT = {
+    **CHECKOUT,
+    "with": {
+        "persist-credentials": False,
+        "fetch-depth": "${{ matrix.suite != 'python-guards' && 1 || 0 }}",
+    },
+}
 SETUP_UV = uses(
     "Install uv",
     "astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2",
@@ -204,7 +211,7 @@ JOB_STEPS: dict[str, tuple[Step, ...]] = {
         run("Check web format", "npm run format:check", "web"),
         run("Check web types", "npm run typecheck", "web"),
     ),
-    "suite": (*SETUP, *SANDBOX, BROWSER, SUITE_STEP),
+    "suite": (SUITE_CHECKOUT, *SETUP[1:], *SANDBOX, BROWSER, SUITE_STEP),
     "web-spikes": (
         *SETUP,
         *SANDBOX,

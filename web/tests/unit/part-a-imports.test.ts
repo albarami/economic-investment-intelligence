@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
+import { assertQualifiedImport } from '../../scripts/photoreal-assets.mjs';
 
-it('keeps deferred tile layers, loaders and decoders out of Part A source', () => {
+it('restricts tile layers, loaders and decoders to the qualified boundary', () => {
   const files = readdirSync('src', {
     recursive: true,
     withFileTypes: true,
@@ -10,9 +11,7 @@ it('keeps deferred tile layers, loaders and decoders out of Part A source', () =
   for (const file of files) {
     const path = join(file.parentPath, file.name);
     const source = readFileSync(path, 'utf8');
-    expect(source, path).not.toMatch(
-      /Tile3DLayer|Tiles3DLoader|@loaders\.gl|draco|basis_transcoder/,
-    );
+    expect(() => assertQualifiedImport(source, resolve(path))).not.toThrow();
   }
 });
 
@@ -28,4 +27,13 @@ it('keeps the deferred renderer reason bilingual and Arabic pending native revie
   expect(ar.review['mapModes.renderer_unavailable']).toBe(
     'pending-native-review',
   );
+});
+
+it('rejects a planted unqualified import in the same build guard', () => {
+  expect(() =>
+    assertQualifiedImport(
+      "import { Tile3DLayer } from '@deck.gl/geo-layers';",
+      resolve('src/stage/plant.ts'),
+    ),
+  ).toThrow('unqualified-photoreal-import');
 });

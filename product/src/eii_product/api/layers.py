@@ -96,12 +96,36 @@ def seal_coverage(counts: Mapping[str, int]) -> dict[str, int]:
 def build_layer_router(
     setting: str | None,
     rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
+    *,
+    public_readers: Mapping[str, Callable[[str | None], dict[str, object]]]
+    | None = None,
 ) -> APIRouter:
     """Serve ``GET /api/layers/{layer}`` for the one key this task owns."""
     router = APIRouter()
 
     @router.get("/api/layers/{layer}")
     def get_layer(layer: str, request: Request) -> JSONResponse:
+        if public_readers is not None and layer in public_readers:
+            import re
+
+            from eii_product.api.results import error_response
+
+            pairs = list(request.query_params.multi_items())
+            month = None
+            if pairs:
+                if (
+                    layer != "night_lights"
+                    or len(pairs) != 1
+                    or pairs[0][0] != "month_key"
+                    or re.fullmatch(r"[1-9][0-9]{3}-(0[1-9]|1[0-2])", pairs[0][1])
+                    is None
+                ):
+                    return _invalid()
+                month = pairs[0][1]
+            try:
+                return JSONResponse(content=public_readers[layer](month))
+            except Exception as error:
+                return error_response(error)
         if request.query_params:
             return _invalid()
         if layer not in CLOSED_LAYER_KEYS:
