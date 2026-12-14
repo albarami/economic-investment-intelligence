@@ -624,107 +624,114 @@ it.each([
   },
 );
 
-it.each(['en', 'ar'] as const)(
-  'mounted map foundation has no origin labels in either language: %s',
-  async (language) => {
-    const available = {
-      open: { available: true, reason: null },
-      satellite: { available: true, reason: null },
-      photoreal: { available: true, reason: null, meter: null },
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => available,
-      }),
+async function captureMountedShellOrigins(
+  language: 'en' | 'ar',
+): Promise<void> {
+  const available = {
+    open: { available: true, reason: null },
+    satellite: { available: true, reason: null },
+    photoreal: { available: true, reason: null, meter: null },
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => available,
+    }),
+  );
+  const handle = {
+    ...drawingMembers(),
+    remove: vi.fn(),
+    mountOverlay: vi.fn(),
+    setMode: vi.fn(async (_mode, credit) => credit('Cedar map credit')),
+  };
+  const view = render(
+    <AnswerShell
+      language={language}
+      theme="dark"
+      extractUrl="/SYN-map.pmtiles"
+      mapStarter={() => handle}
+      registry={registry}
+      draft={{
+        catalogueVersion: catalogue.version,
+        accountingPassed: true,
+        subject: 'area',
+        componentKey: 'foundation_note',
+        props: [],
+        directive: null,
+        slots: [{ factId: factId(0), provenance: 'public', metric: 'people' }],
+      }}
+    />,
+  );
+  const allowed = sourceText(completeInput().sources, completeInput().lineages);
+  const inventory = new Set<string>();
+  const capture = (name: string) => {
+    inventory.add(name);
+    plantInto(view.container, environmentPlant(), language);
+    const copy = document.createElement('div');
+    copy.innerHTML = view.container.innerHTML;
+    for (const root of [view.container, copy]) {
+      expect(originLabels(root, allowed)).toEqual([]);
+      expect(originStyles(root)).toEqual([]);
+    }
+  };
+  await waitFor(() =>
+    expect(
+      view
+        .getByRole('radio', {
+          name: text(language, 'mapModes.satellite'),
+        })
+        .hasAttribute('disabled'),
+    ).toBe(false),
+  );
+  for (const mode of ['open', 'satellite', 'photoreal'] as const) {
+    fireEvent.click(
+      view.getByRole('radio', { name: text(language, `mapModes.${mode}`) }),
     );
-    const handle = {
-      ...drawingMembers(),
-      remove: vi.fn(),
-      mountOverlay: vi.fn(),
-      setMode: vi.fn(async (_mode, credit) => credit('Cedar map credit')),
-    };
-    const view = render(
-      <AnswerShell
-        language={language}
-        theme="dark"
-        extractUrl="/SYN-map.pmtiles"
-        mapStarter={() => handle}
-        registry={registry}
-        draft={{
-          catalogueVersion: catalogue.version,
-          accountingPassed: true,
-          subject: 'area',
-          componentKey: 'foundation_note',
-          props: [],
-          directive: null,
-          slots: [
-            { factId: factId(0), provenance: 'public', metric: 'people' },
-          ],
-        }}
-      />,
-    );
-    const allowed = sourceText(
-      completeInput().sources,
-      completeInput().lineages,
-    );
-    const inventory = new Set<string>();
-    const capture = (name: string) => {
-      inventory.add(name);
-      plantInto(view.container, environmentPlant(), language);
-      const copy = document.createElement('div');
-      copy.innerHTML = view.container.innerHTML;
-      for (const root of [view.container, copy]) {
-        expect(originLabels(root, allowed)).toEqual([]);
-        expect(originStyles(root)).toEqual([]);
-      }
-    };
     await waitFor(() =>
       expect(
         view
-          .getByRole('radio', {
-            name: text(language, 'mapModes.satellite'),
-          })
-          .hasAttribute('disabled'),
-      ).toBe(false),
+          .getByRole('radio', { name: text(language, `mapModes.${mode}`) })
+          .getAttribute('aria-checked'),
+      ).toBe('true'),
     );
-    for (const mode of ['open', 'satellite', 'photoreal'] as const) {
-      fireEvent.click(
-        view.getByRole('radio', { name: text(language, `mapModes.${mode}`) }),
-      );
-      await waitFor(() =>
-        expect(
-          view
-            .getByRole('radio', { name: text(language, `mapModes.${mode}`) })
-            .getAttribute('aria-checked'),
-        ).toBe('true'),
-      );
-      capture(mode);
-    }
-    fireEvent.click(view.container.querySelector('.brief [data-fact-chip]')!);
-    expect(view.getByRole('dialog')).toBeTruthy();
-    capture('drawer');
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(inventory).toEqual(
-      new Set(['open', 'satellite', 'photoreal', 'drawer']),
-    );
-    view.unmount();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: async () => modes }),
-    );
-    const refused = render(
-      <Stage language={language} theme="dark" extractUrl={null} />,
-    );
-    await waitFor(() =>
-      expect(
-        refused
-          .getByRole('radio', { name: text(language, 'mapModes.satellite') })
-          .hasAttribute('disabled'),
-      ).toBe(true),
-    );
-    expect(originLabels(refused.container)).toEqual([]);
-    expect(originStyles(refused.container)).toEqual([]);
+    capture(mode);
+  }
+  fireEvent.click(view.container.querySelector('.brief [data-fact-chip]')!);
+  expect(view.getByRole('dialog')).toBeTruthy();
+  capture('drawer');
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(inventory).toEqual(
+    new Set(['open', 'satellite', 'photoreal', 'drawer']),
+  );
+  view.unmount();
+}
+
+async function assertRefusedStageOmitsOriginLabels(
+  language: 'en' | 'ar',
+): Promise<void> {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({ ok: true, json: async () => modes }),
+  );
+  const refused = render(
+    <Stage language={language} theme="dark" extractUrl={null} />,
+  );
+  await waitFor(() =>
+    expect(
+      refused
+        .getByRole('radio', { name: text(language, 'mapModes.satellite') })
+        .hasAttribute('disabled'),
+    ).toBe(true),
+  );
+  expect(originLabels(refused.container)).toEqual([]);
+  expect(originStyles(refused.container)).toEqual([]);
+}
+
+it.each(['en', 'ar'] as const)(
+  'mounted map foundation has no origin labels in either language: %s',
+  async (language) => {
+    await captureMountedShellOrigins(language);
+    await assertRefusedStageOmitsOriginLabels(language);
   },
 );

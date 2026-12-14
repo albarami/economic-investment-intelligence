@@ -668,6 +668,12 @@ class TestMethodAndAttribution(unittest.TestCase):
                 for group in ("audience", "backend", "extraction"):
                     self.assertEqual(groups[group], [])
                 self.assertEqual(chain["inputs"], entry["chain"]["inputs"])
+        claim_detail = {
+            ("en", "Official counts"): "claim.en.official",
+            ("en", "Measured counts"): "claim.en.measured",
+            ("ar", "أرقام رسمية"): "claim.ar.official.f",
+            ("ar", "أرقام مقاسة"): "claim.ar.measured.f",
+        }
         for language, label in (
             ("en", "Official counts"),
             ("en", "Measured counts"),
@@ -691,6 +697,15 @@ class TestMethodAndAttribution(unittest.TestCase):
                 self.assertTrue(groups["method"])
                 self.assertTrue(
                     all(found["where"].endswith(":claim") for found in groups["method"])
+                )
+                output_class = "screen" if kind == "copy" else "accessible"
+                self.assertEqual(
+                    [found["detail"] for found in groups["method"]],
+                    [claim_detail[(language, label)]],
+                )
+                self.assertEqual(
+                    [found["where"] for found in groups["method"]],
+                    [f"fixture.surface:{output_class}:claim"],
                 )
                 for group in ("audience", "backend", "extraction"):
                     self.assertEqual(groups[group], [])
