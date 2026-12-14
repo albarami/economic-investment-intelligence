@@ -67049,3 +67049,134 @@ Git handoff correction: staging and commit each exited 128 because this clone's 
 - Required checks from `web/`: `npm run lint` 14:18:19–14:18:29 exit 0; `npm run typecheck` 14:18:19–14:18:23 exit 0; `npm run format:check` 14:18:19–14:18:25 exit 0. Root `python3 scripts/check_docs.py` 14:18:08–14:18:11 exit 0; `python3 scripts/check_tree.py` 14:18:20 exit 0. These checks preceded this append; final records checks are recorded separately below.
 - BLOCKED: required `npm run test:checks`, 14:18:19–14:21:41, exited 1: 1,013 passed, 7 failed, 1,020 total. Failures are answer/map/opening/photoreal browser wrappers, two glyph browser runner cases and the performance browser runner case. The suite invokes browser tests despite the task's browser prohibition, and the pinned browser executable is absent. No inherited-failure classification, baseline change, skipped check, browser installation or retry is claimed. Port remains uncommitted pending a consistent permitted validation sequence and independent review. Full evidence is retained in the task-local return and logs.
 - Final records checks after the evidence append: `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, 2026-12-14 UTC, each exit 0. No completion or commit follows the failed required suite.
+
+
+### S3-T19 criteria 5 and 8 bound at main f02ef6b3 (2026-12-14)
+
+Base and test commit: `f02ef6b36186d8418a4771c32efe155abd14a373` (main). Run by: local builder, Codex; records only, awaiting a different maker’s independent review. Persona: senior privacy and provenance engineer binding acceptance criteria to code and tests. Strict reviewer persona: refuses unsupported scope claims, tests that do not exercise their named guard, harness failures counted as results, checked task boxes or changes beyond this appended subsection. References: TASKS.md, **S3-T19 — Script the standing audience-origin check**, criteria 5 and 8; document 14, **11. slice S3 — Living map and Public-only answer**; decision 0035 items 2 to 6; document 15, **Standing audience-origin check — decision 0035**. No task box is changed.
+
+Input manifest: `sha256sum -c MANIFEST.sha256`, run inside `.overnight/IN` before reading an input file or running a test, 2026-12-14T14:35:18Z to 14:35:18Z, exit 0: `rulings.txt`, `t19-commits-filelists.txt`, `t19-main-code-stats.txt`, `t19-main-commits.txt`, `t19-paths.txt` and `t19-reconcile.md` each printed `OK`. Step 0 set the specified Node path; `uv run --locked python -m unittest scripts.tests.test_versions_real -v` ran 14:35:30.574645Z to 14:35:31.328752Z, exit 0, 2 tests OK in 0.590s (wall 0.754s). `uv cache dir` ran 14:35:31.328820Z to 14:35:31.371986Z, exit 0; an empty `eii-probe-t19b` was created in that returned directory and removed, 14:35:31.372051Z to 14:35:31.372117Z, exit 0. `git rev-parse HEAD` returned the base above, exit 0; initial `git status --porcelain` returned no output, exit 0. No private cache path is reproduced here.
+
+Criterion 8 — T19 scope on main. The scoped history below has exactly one commit, `c20d3e781836980ea3417c31a8f03eb735aa67bd`. Its seven T19 code/test paths are all additions; their diff removes no earlier code. The original unmerged build commits are not used as main evidence.
+
+| T19 path | Added lines | Removed lines | Role |
+|---|---:|---:|---|
+| `product/src/eii_product/backend_origin.py` | 172 | 0 | Marker and truthful-chain checks |
+| `product/tests/test_backend_origin.py` | 237 | 0 | Marker and attribution regression tests |
+| `scripts/audience_origin_rules.json` | 362 | 0 | Audience scanning rules, no disclosure thresholds |
+| `scripts/check_audience_origin.py` | 782 | 0 | Evidence reader and findings report |
+| `scripts/tests/test_audience_origin.py` | 612 | 0 | Checker regression tests |
+| `web/scripts/extract-audience.mjs` | 530 | 0 | Web evidence extraction |
+| `web/scripts/tests/extract-audience.node-test.mjs` | 279 | 0 | Extractor regression tests |
+
+Commands and actual outputs (each exit 0):
+
+```text
+$ git show --format= --stat c20d3e781 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+ product/src/eii_product/backend_origin.py        | 172 +++++
+ product/tests/test_backend_origin.py             | 237 +++++++
+ scripts/audience_origin_rules.json               | 362 +++++++++++
+ scripts/check_audience_origin.py                 | 782 +++++++++++++++++++++++
+ scripts/tests/test_audience_origin.py            | 612 ++++++++++++++++++
+ web/scripts/extract-audience.mjs                 | 530 +++++++++++++++
+ web/scripts/tests/extract-audience.node-test.mjs | 279 ++++++++
+ 7 files changed, 2974 insertions(+)
+```
+
+```text
+$ git diff --numstat 'c20d3e781^1' c20d3e781 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+172	0	product/src/eii_product/backend_origin.py
+237	0	product/tests/test_backend_origin.py
+362	0	scripts/audience_origin_rules.json
+782	0	scripts/check_audience_origin.py
+612	0	scripts/tests/test_audience_origin.py
+530	0	web/scripts/extract-audience.mjs
+279	0	web/scripts/tests/extract-audience.node-test.mjs
+```
+
+```text
+$ git log '--format=%h %s' f02ef6b3 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+c20d3e781 feat(s3): S3 train 2, S3-T11 series and assembly I/O, OI-499, OI-366, S3-T16 P1, S3-T27 and S3-T10 opening-ready, train guard fixes (slice S3) (#369)
+```
+
+CLAUDE.md rule 12 forbids weakening privacy invariants, security controls, attacks or tolerances and requires exactly one protected treatment per window. The rule’s bytes are identical at the train parent, the train and this base. Document 12, **3.2 Property tests for the privacy invariants**, **3.12 Attack suite** and **5. Slice gates and the evidence that proves them** identify the controls whose scope must remain separate from T19.
+
+| Control scope | Named files/specifications | Binding |
+|---|---|---|
+| Privacy configuration and its tests | `custodian/src/eii_custodian/privacy/rules.toml`, `rules_config.py`, `gate_record.json`; `custodian/tests/test_rules_config.py` and `custodian/tests/fixtures/rules_config/`; document 06 | Empty train diff below; none of the seven T19 paths is in this scope. |
+| Privacy attack requirements | Document 12, TST-120 to TST-126 and TST-188 to TST-193; document 06, PRV-111 to PRV-116 | T19 adds no attack implementation, size or tolerance change. The privacy README explicitly leaves the engine to a later task; no protected attack-suite execution is claimed here. Filename inventory below finds no tracked attack-named path in the stated trees. |
+| Release writer gates and tests | `custodian/src/eii_custodian/release/public_only.py`; `custodian/tests/test_release_public_only.py`, `test_release_source_chain.py`; `scripts/operations/build.py`; `scripts/tests/test_public_release_refusals.py` | Empty train diff below; none is a T19 path. |
+| Loader/serving gate and tests | `product/src/eii_product/store/release_check.py`, `release_shape.py`; `product/tests/test_release_check.py`, `test_release_loader.py` | Outside the seven T19 paths. The train changes the two implementation files for OI-499’s shared reader; a claim that the whole train changes no release gate would be false. |
+| Enforcement boundary | `scripts/sandbox_launch.py`, `sandbox_policy.py`, `scripts/tests/test_sandbox_policy.py`; `evals/` | Outside the T19 paths. The containing train also adds S3-T21’s question lab under `evals/`; those are not protected privacy-attack evidence. |
+
+The following reads distinguish T19 from its containing train and check the containing base commit. Empty output means no changed path, not an unrun command:
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md custodian/src/eii_custodian/privacy custodian/tests/test_rules_config.py custodian/tests/fixtures/rules_config
+(no output)
+exit 0
+```
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- custodian/src/eii_custodian/release/public_only.py custodian/tests/test_release_public_only.py custodian/tests/test_release_source_chain.py product/tests/test_release_check.py scripts/operations/build.py scripts/tests/test_public_release_refusals.py
+(no output)
+exit 0
+```
+
+```text
+$ git ls-files 'evals/*attack*' 'custodian/*attack*'
+(no output)
+exit 0
+```
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- product/src/eii_product/store/release_check.py product/src/eii_product/store/release_shape.py
+ product/src/eii_product/store/release_check.py | 84 ++++++++++++++++----------
+ product/src/eii_product/store/release_shape.py | 48 +++++++++------
+ 2 files changed, 81 insertions(+), 51 deletions(-)
+exit 0
+```
+
+```text
+$ git diff --stat 'f02ef6b3^1' f02ef6b3 -- AGENTS.md CLAUDE.md docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md docs/12_TESTING_AND_QUALITY.md custodian/src/eii_custodian/privacy custodian/tests/test_rules_config.py custodian/tests/fixtures/rules_config custodian/src/eii_custodian/release custodian/tests/test_release_public_only.py custodian/tests/test_release_source_chain.py product/src/eii_product/store/release_check.py product/src/eii_product/store/release_shape.py product/tests/test_release_check.py product/tests/test_release_loader.py scripts/operations/build.py scripts/tests/test_public_release_refusals.py scripts/sandbox_launch.py scripts/sandbox_policy.py scripts/tests/test_sandbox_policy.py evals
+(no output)
+exit 0
+```
+
+The train’s other AGENTS.md/CLAUDE.md edit is rule 44’s question-lab command, not rule 12. `git diff c20d3e781^1 c20d3e781 -- docs/12_TESTING_AND_QUALITY.md docs/15_REVIEWER_CHECKLIST.md` (exit 0) shows T19’s new Audience origin row and its script description, plus S3-T21’s separate lab paragraph; the privacy-invariant, attack and release-gate requirements are not rewritten. The seven T19 additions do not modify or replace any of the named privacy rules, gates, attack sizes, tolerances or security controls. This is a scoped binding, not a claim that every other task in the squash train left every gate file unchanged.
+
+Criterion 5 — read against code at the base, with file:line anchors:
+
+- `scripts/check_audience_origin.py:388` reads evidence and allocates findings; `:425` and `:460` call the marker and truthful-chain validators, and their refusals become separate findings at `:426` and `:461`; `:473` returns a report whose `ok` requires every group to be empty. `:653` uses the existing typed catalogue loader, preserves its refused outcome at `:664`, and `:740` reads input files and prints findings/exit status. It does not remove, rewrite or bypass method honesty, suppression or the application’s source validation; it only reports on collected evidence. Normalisation and reviewed term allowances change scanning text, not stored facts, templates, source chains or validation rules.
+- `scripts/audience_origin_rules.json:35` retains the `withheld`, `source`, `method` and `backend` field kinds; `:45` scans withheld/source/method text, `:46` limits the additional audience claim-word scan, and `:47` requires explicit marker fields. `:119`, `:210` and `:306` preserve withheld-state badge/word contexts; the English and Arabic method rules at `:317` onward refuse false official/measured/ministry claims while allowing stated non-measurement. These scanning contexts do not waive source-chain validation or fill a withheld value.
+- `product/src/eii_product/backend_origin.py:103` checks each marker, `:120`/`:130` walk every generated level without inheritance, and `:145` checks non-empty method/pipeline/version, matching generator, absence of an outside publisher, and false claim words at `:157` onward. These functions only check mappings; they do not mutate them. Existing `product/tests/test_backend_origin.py:64` and `:134` assert the release and chain are unchanged after checking, including the Public input attribution.
+- The existing Fact validation remains in `core/src/eii_core/facts.py:400` (`validate_chain`, exact missing lineage/source and citation reasons) and `:353` (a suppressed fact carrying a value raises `suppressed_value`). T19 imports neither a replacement for those validators nor a suppression override.
+
+Existing main tests selected for the binding:
+
+| Guard | Existing tests read and run |
+|---|---|
+| Complete application source chain | `core/tests/test_facts_model.py:180`, `:199`: complete chain passes; missing line, source, hash, licence, retrieval, transform or table refuses. `core/tests/test_facts_rows.py:70`, `:87`, `:93`, `:98`, `:168`: exact lineage/source refusal codes and mismatched required inputs. |
+| Suppressed values remain unavailable | `core/tests/test_facts_model.py:88` includes the suppressed-with-value plant at `:84`. `core/tests/test_calculation_facts.py:290` asserts a withheld input produces Suppressed difference, ratio and direction with its reason. |
+| Source/suppression constructors refuse invalid inputs | `core/tests/test_mutation_fact_refusals.py:74` asserts exact reasons for incomplete sources, invalid hash/date and suppression reason/status; `:132` refuses invalid withheld lineage. |
+| T19 retains honesty/withheld contexts | `scripts/tests/test_audience_origin.py:266` preserves the Arabic withheld word only in its withheld kind; `:473` to `:518` exercise truthful-chain pass and missing/mismatched pipeline, outside publisher and false official/measured claim refusals. Backend tests separately exercise unchanged inputs and refusal codes. |
+
+Test kind: existing regression and guard-coverage evidence only. No new behaviour test or coverage-only test was added, no guard was deleted, and no red-first result is claimed.
+
+Exact command, from the repository root:
+
+```sh
+uv run --locked python -m pytest scripts/tests/test_audience_origin.py product/tests/test_backend_origin.py core/tests/test_facts_model.py core/tests/test_facts_rows.py core/tests/test_calculation_facts.py core/tests/test_mutation_fact_refusals.py -vv -p no:cacheprovider
+```
+
+Environment: offline (`UV_OFFLINE=true`), `EII_DECISION_PROVIDER=none`, specified Node v22.22.3 path; Python 3.14.6, pytest 9.2.0, Hypothesis profile `eii` with no database. No network, database service, real records or release build/read was used.
+
+- Initial run at the base: 2026-12-14T14:37:03.277687+00:00 to 2026-12-14T14:37:05.966699+00:00, exit 1, wall 2.689s; pytest reported `4 failed, 325 passed, 114 subtests passed in 1.49s`, 327 collected items, seed `1797259024`. The real-tree test had two absent-surface subtest assertions at `scripts/tests/test_audience_origin.py:575` (`web.dist.document` and `web.dist.accessible`, status `absent` instead of `ok`), plus assertions at `:565` and `:606` for the same `surface-absent` findings. This was a missing built-web prerequisite, not a guard plant, an import failure or a green result; the source/suppression tests passed. Owner of prerequisite preparation: this local builder.
+- Cause and correction: the extractor declares absent built inputs as absent (`web/scripts/extract-audience.mjs`, file header); `npm run build` from `web/`, with npm offline and update notification disabled, ran 2026-12-14T14:37:41.823153+00:00 to 2026-12-14T14:37:47.201946+00:00, exit 0, wall 5.379s. It produced the missing web build from installed dependencies; no install, source/test edit or gate change. The build’s chunk-size warning remained a warning. This explains the deterministic initial failure; it is not closed by a green retry alone.
+- Same test command after that prerequisite: 2026-12-14T14:38:02.194450+00:00 to 2026-12-14T14:38:03.603482+00:00, exit 0, wall 1.409s; `327 passed, 116 subtests passed in 0.88s`, 0 failed, 0 skipped, seed `1797259082`. Test hashes before the run were recorded, and the test bytes remained unchanged. No import error occurred; no uv sync was needed.
+
+Still open, with no task box ticked: criterion 6’s Arabic accessible-field plant through the checker (the current Arabic class-loop plant uses copy kind; the Arabic aria-label plant exercises extraction only), and the voice dependency (speech is declared unproduced, with unit fixtures only; the first speech-producing task still needs to bind real voice surfaces). The independent different-maker review and any broader slice gate remain outside this local evidence.
+
+Skills applied: project-orientation and task-standards identified the existing checker and constrained this work to records with the named personas; sanad-provenance tied claims to main’s diff, code and test logs; spec-to-code-compliance rules bound only criteria 5 and 8 and preserved the criterion 6 gaps; test-driven-development equivalent rules treated existing tests as evidence and claimed no new red; systematic-debugging equivalent rules isolated absent built surfaces before repeating the command; security-review/differential-review equivalent rules separated privacy/gate paths from the train’s unrelated reader change; verification-before-completion equivalent rules require append-only byte comparison, the exact scoped diff and final repository checks; muhasabah-gate requires sourced claims and no task-completion or independent-review claim beyond this record. The named unavailable superpowers/security-review skills were applied through these brief-provided equivalent rules; no external workflow or review was represented as executed.
+
+Correction to the criterion 5 rules-file anchor above: `:119` identifies `en.generated`; the retained withheld badge exemption is at `scripts/audience_origin_rules.json:112`, with the withheld word exemptions at `:210` and `:306`. The suppression propagation exercised by the named comparison test is at `core/src/eii_core/calc/facts.py:605` to `:610`: a WithheldInput returns a Suppressed result for all three outputs. This corrects the reference only; no code or test changed.
