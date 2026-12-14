@@ -65879,3 +65879,16 @@ not ok 258 - S3-T10 built opening and audit browser proofs
 - Finding 2, the row count. The train record's row for finding 3 of rv5 says that commit `92aaf1753c85` appends "the round's two rows" to `PROGRESS.md`. That commit's change to the ledger holds three headings:
   - two substantive rows, "S3-T16 box 7 correction — the spike receipt and the chronology attribution" and "S3-T16 box 7 — a slow scene does not call the buildings page";
   - a separate third row, "S3-T16 box 7 — documentation checks after the rows above".
+
+## S3-T16 box 7 — parity of the two `test:checks` suites, base against candidate (2026-12-14)
+
+- Source: the train record's "Still needed" row asks for the parity run of the two `test:checks` suites in an appended row. This is that row. No earlier row is changed (project rule 38).
+- Sides: base `a99f07a317a4` (tree `55e21f98a69f`) and candidate `92aaf1753c85` (tree `ec010e675e24`), each in its own slot, both clean before the run (`git status --porcelain --untracked-files=no` empty).
+- Command: from `web/` of each slot, `npm run test:checks`, base first and then candidate, under one exclusive hold of the shared browser-test lock, each pinned to the same processor set (`taskset -c 8-23`), each after a check that port 41731 had no listener (0 before each side). Node v22.22.3 from the pinned path. No `npm ci` and no `npm install`.
+- Lock: waited from 09:13:02, held from 09:58:46, released 11:11:02.
+- Base: 09:58:46 to 10:34:54, exit 1. TAP totals: 1015 tests, 1014 pass, 1 fail, 0 skipped.
+- Candidate: 10:34:54 to 11:11:02, exit 1. TAP totals: 1015 tests, 1014 pass, 1 fail, 0 skipped.
+- The one failure, by test id, on both sides: `not ok 258 - S3-T10 built opening and audit browser proofs`, failure type `testCodeFailure`, code `ERR_ASSERTION`, expected 0, actual 1.
+- Comparison: the ordered lists of `ok` and `not ok` lines of the two TAP files are identical (`cmp` exit 0), and the two failure blocks of test 258 are byte-identical (`cmp` exit 0).
+- Reading: parity holds. The candidate adds no failure and drops no test. Test 258 fails on the base as well, so the candidate does not cause it. This run does not find its cause, and this row does not close it (project rule 39).
+- Documentation checks from the root, umask 0022, after the bullets above: `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, 13:06:37 to 13:06:41, both exit 0, `checked 2337 text files, 235 Markdown files: OK` and `checked 8 rules: OK`.
