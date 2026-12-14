@@ -67343,3 +67343,40 @@ Environment/order evidence: `.overnight/OUT/manifest.log` records `sha256sum -c 
 Counts (computed from the table): 7 BOUND, 4 GAP-TEST, 2 GAP-CODE, 2 LIVE-ONLY; 15 open boxes examined. A GAP-TEST may lack an assertion or the expressly required passing receipt; the row distinguishes those cases. No gap is silently waived.
 
 Skills applied: project-orientation located the existing readers, renderers and task amendments; task-standards fixed the auditor and strict-reader personas; sanad-provenance bound assertions to quoted base lines and distinguished historical runs; spec-to-code-compliance exposed the fixture-only C37 catalogue and missing credit fields (the task-specific one-record workflow takes precedence over the skill's separate report/delegation workflow); test-driven-development equivalent recorded that this records task adds no test and claims no red; systematic-debugging equivalent distinguished missing runtime evidence from missing implementation; verification-before-completion equivalent requires append-byte/scope checks and the post-commit docs/tree checks, whose actual exits belong in the return; muhasabah-gate retained every partial box and deferred independent approval. The three named superpowers skills are not installed; their brief-supplied equivalents were used. Existing positive arithmetic/render tests are behavior specifications read only; planted refusal tests are coverage-only checks of existing guards. Proposed source/year and full-control assertions are coverage-only; the C37 headline/catalogue and missing credit behavior need their own behavior-red jobs at their authorized delivery. PROTECTED PATHS TOUCHED: none.
+
+
+
+### S3-T19 box 6, the checker proved on Arabic accessible text and voice templates (2026-12-14)
+
+Scope: coverage-only tests of the existing standing checker under decision 0035 items 1 and 5 and document 15, Standing audience-origin check — decision 0035. The base is `1e48ddbb43f225d98b6412758a9505e900b6d817`. Only invented evidence uses the existing `real_rules`, `item`, `evidence` and `finding_groups` helpers. No task box is ticked; actual speech extraction remains with its first producer.
+
+Builder persona: senior bilingual Arabic and English accessibility and wording-guard test engineer. Strict reviewer persona: a reader who demands exact guard findings and captured command evidence, refuses harness errors as planted results, and enforces the two-file scope. Independent different-maker review remains pending.
+
+- `TestAudienceAbsence.test_arabic_accessible_plant_reaches_checker` is coverage-only: output class `accessible`, field kind `accessible`, language `ar`, field `aria-label`, planted text `طبقة بالمحاكاة`. It asserts a failed report and the exact audience finding (`ar.simulated.with`, violation, field and text), then checks the benign label `طبقة الخريطة` passes.
+- `TestAudienceAbsence.test_voice_template_origin_plants_both_languages` is coverage-only: output class `speech`, field kind `copy`, field `speech-template`. English `Simulated workers present` and Arabic `عمالة بالمحاكاة` assert exact `en.simulated` and `ar.simulated.with` findings respectively, including field and text. Benign `Workers present` and `عمالة حاضرة` pass in the same typed contexts.
+
+Red-first evidence: the new test file SHA-256 is `1547073315c5111352c427a6060eb269dbad3462298e43a1c57c1bdb38b6f336`. Both tests pass against unchanged base checker/rules. Each matching term row is then deleted alone, tested and restored from saved bytes with `cmp` exit 0. These temporary plants leave no production or rules-file change. The multiword inputs do not trigger the separate bare-badge guard; neither field kind invokes the style guard.
+
+| Command from repository root | UTC start–end on 2026-12-14 | Exit and result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_audience_origin.TestAudienceAbsence.test_arabic_accessible_plant_reaches_checker scripts.tests.test_audience_origin.TestAudienceAbsence.test_voice_template_origin_plants_both_languages -v` | 16:20:56–16:20:57 | 0; 2 tests pass with unchanged rules |
+| Same two-test command, only `ar.simulated.with` row removed | 16:21:18–16:21:18 | 1; both named tests fail at `assertFalse(report["ok"])`, including the Arabic speech subtest; 2 failures, no harness error |
+| Same two-test command, Arabic row restored (`cmp` 0) | 16:21:18–16:21:19 | 0; 2 tests pass |
+| `uv run --locked python -m unittest scripts.tests.test_audience_origin.TestAudienceAbsence.test_voice_template_origin_plants_both_languages -v`, only `en.simulated` row removed | 16:21:34–16:21:34 | 1; English speech subtest fails at `assertFalse(report["ok"])`; 1 failure, no harness error |
+| Two-test command above, English row restored (`cmp` 0) | 16:21:34–16:21:34 | 0; 2 tests pass |
+| `uv run --locked python -m unittest scripts.tests.test_audience_origin -v` | 16:21:43–16:21:43 | 1; 38 tests run, 4 failure events from missing built-web prerequisite |
+| `uv run --locked python -m unittest discover -s scripts/tests -p 'test_audience*.py' -v` | 16:21:43–16:21:43 | 1; 38 tests run, same 4 failure events |
+| `npm run build` from `web/`, installed dependencies, offline | 16:21:58–16:22:04 | 0; built missing assets; chunk-size warning retained |
+| `uv run --locked python -m unittest scripts.tests.test_audience_origin -v` after build | 16:22:19–16:22:19 | 0; 38 tests pass, none skipped |
+| `uv run --locked python -m unittest discover -s scripts/tests -p 'test_audience*.py' -v` after build | 16:22:19–16:22:19 | 0; 38 tests pass, none skipped |
+| `uv run --locked ruff check .` | 16:21:43–16:21:43 | 0; all checks passed |
+| `uv run --locked ruff format --check .` | 16:21:43–16:21:43 | 0; 1488 files already formatted |
+| `uv run --locked mypy` | 16:21:43–16:21:54 | 0; 729 source files, no issues |
+| `python3 scripts/check_docs.py` | 16:21:43–16:21:46 | 0; 2346 text files, 235 Markdown files |
+| `python3 scripts/check_tree.py` | 16:21:43–16:21:43 | 0; 8 rules checked |
+
+The initial full-suite failures are retained, not counted as successful plants: the real-tree extraction assertion reports `absent` instead of `ok` for `web.dist.document` and `web.dist.accessible`, while the tree and CLI checks report those same two `surface-absent` findings. The extractor explicitly marks a missing built document absent. Local prerequisite preparation belongs to this builder; the offline build supplies that document, explaining the correction without changing a guard or fixture. No random failure is claimed resolved by a rerun alone.
+
+Environment: Node v22.22.3 selected in PATH; Python and uv are the locked slot environment, with `UV_OFFLINE=true` and `EII_DECISION_PROVIDER=none` for plants and final checks; npm build uses offline mode. No seed applies to these deterministic invented fixtures. Full contemporaneous outputs, UTC times, hashes and exact assertion locations are retained in the task's local command evidence and return report. No network, database service, real records or release was used.
+
+Skills applied: project-orientation reused the existing checker and helpers; task-standards fixed the builder/reviewer personas and scope; test-driven-development equivalent rules proved coverage by base green, isolated deletion red and restored green; arabic-rtl kept Arabic strings intact and language-tagged with complete benign phrases; sanad-provenance tied every result to captured command evidence; verification-before-completion equivalent rules require scoped diff, exact restored rules bytes and append-only progress verification; muhasabah-gate checks the claim against this limited evidence. Strict-reviewer supplies the self-check lens only; no independent review verdict is claimed.
