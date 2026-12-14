@@ -8,7 +8,8 @@ from pathlib import Path
 from subprocess import CompletedProcess
 
 import pytest
-from scripts.check_tree import beyond_a_symbolic_link, git
+
+from check_tree import beyond_a_symbolic_link, git
 
 API = Path(__file__).parents[1] / "src/eii_product/api"
 OUTLINE = API.parent / "tools/area_outline.py"
