@@ -19,6 +19,7 @@ import {
   contextInput,
   contextPayloads,
   contextRegistry,
+  creditedContextInput,
 } from '../fixtures/public-context';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import type { FactRegistry } from '../../src/facts/registry';
@@ -334,7 +335,9 @@ createRoot(root).render(
               registry={
                 params.get('mark') === 'suppressed'
                   ? withheldContextRegistry()
-                  : contextRegistry()
+                  : payload.family === 'venue_busyness'
+                    ? contextRegistry()
+                    : registryFrom(creditedContextInput())
               }
               onOpen={silence}
             />
