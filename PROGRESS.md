@@ -68431,3 +68431,9 @@ Lead records entry. It ticks two boxes on evidence already approved by a reader 
 - **Fresh run on this head.** On the joined head 12a002d1 (code identical to c952da79), `uv run --locked python -m pytest product/tests/test_store_lint.py product/tests/test_store_registry.py product/tests/test_store_parity.py -p no:cacheprovider -q`, 22:49:43 to 22:49:47 UTC: exit 0, 263 passed. The lint test reads every packaged query on this head, the new ones included.
 - `git grep -E 'import (duckdb|psycopg)|from (duckdb|psycopg)|\.execute\('` over `product/src/eii_product/tools` finds no match: no tool module reaches a driver.
 - **Box 2** stays OPEN. The live two-store parity pair `scripts/tests/live_store_registry.py`, plain and with `--diverge` exiting 3, runs from the lead's shell after the live database is recovered, and never against the live site.
+
+### S3-T01 status line wording corrected on its reader's note (2026-12-15)
+
+- The reader of the S3-T01 box record (job S3L1-T01REC.rv1, APPROVED) made one NON-BLOCKING note: the S3-T01 status line in TASKS.md still said "every box stays unticked", which is no longer true once boxes 1 and 3 are ticked.
+- Correction: the line now reads "at that merge, every box remained unticked", stating the state at pull request 334 instead of a present-tense claim. No acceptance mark changed; box 2 stays open.
+- Records only; no code or test file changed.
