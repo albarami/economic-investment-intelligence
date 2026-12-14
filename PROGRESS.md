@@ -65932,3 +65932,1251 @@ not ok 258 - S3-T10 built opening and audit browser proofs
 ## S3-T10 design-audit floors (S3L2-DESAUD.b1)
 
 - S3-T10 design-audit floors by role, 2026-12-13 (job S3L2-DESAUD.b1, worker build on the S3 train head `452ad5c6d64c5dd51c9a2a9c48311f35f31d2a10`, branch `s3/design-audit`; awaiting a different maker's review). The design audit holds text to the DES-15 floors by role (7:1 for `--eii-text` and `--eii-text-2`, 4.5:1 for `--eii-text-3` and the map labels, 3:1 for required graphics) and Arabic copy to the 1.6 line height of DES-28 and DES-40, with the WCAG 2.2 ratio code moved unchanged in meaning into the new pure module `web/tests/audit/floors.ts`; an unknown role is refused as `contrast_role_unknown`, an off-token text colour is reported as `contrast-role-unknown` and still diagnosed against the primary floor, and unmeasurable Arabic leading is refused. Files changed: `web/tests/audit/opening-audit.ts` and the new `web/tests/audit/floors.ts`, `web/tests/unit/audit-floors.test.ts`, `web/tests/unit/audit-floors-page.ts`, `web/tests/unit/token-contrast.test.ts`; no product style, token, component or other test changed. Order checks: `sha256sum -c MANIFEST.sha256` in `.overnight/IN` exit 0 (8 files); `uv run --locked python -m unittest scripts.tests.test_versions_real -v` exit 0 (2 tests); the uv-cache write-and-remove probe exit 0; the `base_is`, `base_tree` and clean-status pins of `.overnight/IN/heads.txt` matched `git rev-parse HEAD`, `git rev-parse 'HEAD^{tree}'` and `git status --porcelain --untracked-files=all | sha256sum`. Failing test first, at the base with the production files unchanged: `npx vitest run tests/unit/audit-floors.test.ts` exit 1 with 7, then 10, assertion failures (receipts DESAUD-red-audit-floors.txt, DESAUD-red-boundaries.txt) and 10 again with the pure module present and the old audit (DESAUD-old-audit-audit-floors.txt); `npx vitest run tests/unit/token-contrast.test.ts` exit 1 with 2 theme failures (DESAUD-red-token-contrast.txt, DESAUD-old-audit-token-contrast.txt); the pre-module runs exit 1 on the missing import only, which is not behavioural evidence (DESAUD-pre-module-audit-floors.txt, DESAUD-pre-module-token-contrast.txt); the two non-value guards were red before their fix, 2 assertion failures (DESAUD-red-nonvalues.txt). Green after the change: 27 and 58 tests passed, exit 0. Screen evidence computed by the changed audit over the built entry points (168 inventories, 0 off-origin attempts, receipt DESAUD-pilot.txt): 96 inventories carry problems; all 48 unique failing colour pairs are bare draw-harness control boundaries below the 3:1 floor, and all 26 unique Arabic failures are the tablet/phone title token 22px/35px at leading 1.5909090909090908 below 1.6; the shipped opening screens pass every colour floor; every pair is listed in the job's `.overnight/OUT/DESAUD-failing-pairs.txt` with one OPEN_ITEMS row for the control-colour and Arabic typography owners. Checks before the commit: `npm run check` exit 0 (32 layout entries, 42 specifiers, 1306 references in 255 files, 105 host files); `npm run lint` exit 0; `npm run format:check` exit 0 after `npm run format` rewrote only the changed audit file; `npm run typecheck` exit 0; `npm run build` exit 0 (1838 modules). The job's post-commit plants and final-head checks are recorded in its receipts `.overnight/OUT/DESAUD-plants.txt`, `.overnight/OUT/DESAUD-web-unit.txt` and `.overnight/OUT/DESAUD-test-checks.txt`.
+
+
+## S3-T27 — same-origin offline basemap and glyph assets: criterion 1 replay (2026-12-14)
+
+Job `S3L1-T27A.b1`; authority: TASKS.md **S3-T27 — Same-origin offline basemap and glyph assets**, criterion 1; rulings L-2356 and L-5484 (including item 4). Base measured: `c20d3e781836980ea3417c31a8f03eb735aa67bd`. This is a retrospective one-tree replay, not a claim of historical pre-implementation runs. The first served patch names pre-T27 parent `6e682260c1d819d049a0c025599c509001b38796`; no historical checkout was made. The served patch hashes were checked before any IN read, edit or test.
+
+Builder persona: senior test engineer for map front ends and HTTP range serving. Strict self-review persona: a reader rejecting setup reds, an unrestored plant, omitted guards or scope expansion. Another-maker acceptance review remains with the lead; this section is evidence, not that review or a completed S3 gate.
+
+Environment: Linux; existing locked Python 3.14.6 and Node 22.22.3 assets; provider `none`; `UV_OFFLINE=1`, `npm_config_offline=true`; npm cache and test temporary files under `.overnight/OUT/`. No installation, fetch, external request, real cache, vault, real release, register, database service lifecycle operation or push. Browser foreign-origin plants use a second numeric loopback origin. PATH is prefixed by the brief's pinned Node bin. Each pytest run's emitted seed is in the command receipts below; the glyph URL property test retains its source-pinned seed.
+
+Admission receipts: from `.overnight/IN`, `sha256sum -c MANIFEST.sha256` at 11:08:13 UTC, exit 0, seven entries OK; no order slip. Step 0: `export PATH="$HOME/.nvm/versions/node/v22.22.3/bin:$PATH"` then `uv run --locked python -m unittest scripts.tests.test_versions_real -v`, exit 0, two tests (tool wall 0.407273 s; test runner reports 0.448 s), at 11:08:13 UTC. `uv cache dir` exited 0 between 11:08:13 and 11:08:26 UTC (no separate clock sample); its returned uv cache admitted creation and removal of the empty `eii-probe-t27a` at 11:08:26 UTC, exit 0. `git rev-parse HEAD` matched the base and `git status --porcelain` was empty, each exit 0. The uv-cache probe is the brief's explicit Step 0 exception.
+
+Form B removes the served implementation hunk, or the narrow import-preserving interior of a new module named in the table. Null/empty bypasses are stated explicitly rather than represented as historical file bytes. Form C starts with the unchanged head or control copy green, removes the coverage checker, and restores green. A repeated Form B deletion after its green is the planted regression. The copied-checker rows retain their existing planted inputs; their one deletion-red is their Form C plant proof. No original test file was edited. The copy harness changes only file locators: absolute imports for unit copies, WEB for the browser copy, and its runner/config test location. A control ran before each copied proof. Python copies keep the unchanged fixture-relative layout via a repository fixture symlink.
+
+The table uses command-receipt keys: every key resolves below to the exact invocation, UTC start, duration, exit and (for pytest) emitted seed. R/P/G stand for first red, planted red and green commands. Every recorded red location below was read in its raw log and is an assertion failure, not an import, collection, fixture, transport or timeout error. Code locations are evidence locations, not pack-document anchors. A parameterized test occupies one guard row with its case count where relevant.
+
+| Test file and guard | Form | Removed hunk / checker (served commit and implementation file) | Red command receipt; exit; assertion file:line | Green command receipt; exit | Plant and red command receipt; exit; assertion file:line | Restoration cmp; final green |
+|---|---|---|---|---|---|---|
+| product/tests/test_tiles_range.py — test_pmtiles_full_request_returns_exact_bytes | B | 713343c7a: tiles.py, restore tile-only TILE_NAME | pmtiles-enable-red; 1; product/tests/test_tiles_range.py:539 | pmtiles-enable-green; 0 | repeat stated removal after green; pmtiles-enable-plant; 1; product/tests/test_tiles_range.py:539 | pmtiles-enable-red-cmp = 0; pmtiles-enable-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_ranges_return_the_expected_bytes | B | 713343c7a: tiles.py, restore tile-only TILE_NAME | pmtiles-enable-red; 1; product/tests/test_tiles_range.py:573 | pmtiles-enable-green; 0 | repeat stated removal after green; pmtiles-enable-plant; 1; product/tests/test_tiles_range.py:573 | pmtiles-enable-red-cmp = 0; pmtiles-enable-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_invalid_ranges_fail_safely_and_the_server_survives | B | 713343c7a: tiles.py, restore tile-only TILE_NAME | pmtiles-enable-red; 1; product/tests/test_tiles_range.py:605 | pmtiles-enable-green; 0 | repeat stated removal after green; pmtiles-enable-plant; 1; product/tests/test_tiles_range.py:605 | pmtiles-enable-red-cmp = 0; pmtiles-enable-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_planted_corruption_fails_the_byte_check | B | 713343c7a: tiles.py, restore tile-only TILE_NAME | pmtiles-enable-red; 1; product/tests/test_tiles_range.py:662 | pmtiles-enable-green; 0 | repeat stated removal after green; pmtiles-enable-plant; 1; product/tests/test_tiles_range.py:662 | pmtiles-enable-red-cmp = 0; pmtiles-enable-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_name_and_escape_refusals | C | pre-existing tile_path name refusal alone | tile-names-red; 1; product/tests/test_tiles_range.py:646 | tile-names-green; 0 | repeat stated removal after green; tile-names-plant; 1; product/tests/test_tiles_range.py:646 | tile-names-red-cmp = 0; tile-names-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_requests_outside_the_tile_directory_are_refused | C | pre-existing tile_path relative_to guard alone (symlink) | tile-escape-red; 1; product/tests/test_tiles_range.py:380 | tile-escape-green; 0 | repeat stated removal after green; tile-escape-plant; 1; product/tests/test_tiles_range.py:380 | tile-escape-red-cmp = 0; tile-escape-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_name_and_escape_refusals / disclosed path | C | L-5484 item 4: refusal detail becomes str(tile_dir) | disclosed-path-red; 1; product/tests/test_tiles_range.py:648 | disclosed-path-green; 0 | repeat stated removal after green; disclosed-path-plant; 1; product/tests/test_tiles_range.py:648 | disclosed-path-red-cmp = 0; disclosed-path-restored-green = 0 |
+| product/tests/test_tiles_status.py — test_tile_status_accepts_closed_pmtiles_names | B | 713343c7a: tiles.py, restore tile-only TILE_NAME | pmtiles-status-red; 1; product/tests/test_tiles_status.py:33 | pmtiles-status-green; 0 | repeat stated removal after green; pmtiles-status-plant; 1; product/tests/test_tiles_status.py:33 | pmtiles-status-red-cmp = 0; pmtiles-status-restored-green = 0 |
+| product/tests/test_frontend_http.py — test_font_range_files_serve_exact_bytes_nosniff_no_cors | B | ec7c7b457: app.py font_dir router argument | font-enable-red; 1; product/tests/test_frontend_http.py:153 | font-enable-green; 0 | repeat stated removal after green; font-enable-plant; 1; product/tests/test_frontend_http.py:153 | font-enable-red-cmp = 0; font-enable-restored-green = 0 |
+| product/tests/test_frontend_http.py — test_invalid_font_paths_are_refused (held woff2, other stack, padded span) | B | ec7c7b457: frontend.py stack/span/numeric checks; held-file cases only | font-shape-red; 1; product/tests/test_frontend_http.py:185 | font-shape-green; 0 | repeat stated removal after green; font-shape-plant; 1; product/tests/test_frontend_http.py:185 | font-shape-red-cmp = 0; font-shape-restored-green = 0 |
+| product/tests/test_frontend_http.py — test_font_symlink_escape_and_missing_inventory_fail (escaped stack) | B | ec7c7b457: frontend.py base != expected refusal | font-symlink-red; 1; product/tests/test_frontend_http.py:36 | font-symlink-green; 0 | repeat stated removal after green; font-symlink-plant; 1; product/tests/test_frontend_http.py:36 | font-symlink-red-cmp = 0; font-symlink-restored-green = 0 |
+| product/tests/test_frontend_http.py — test_range_above_the_last_block_is_refused_even_when_present | B | ec7c7b457: frontend.py start > 0xFF00 refusal | font-upper-red; 1; product/tests/test_frontend_http.py:234 | font-upper-green; 0 | repeat stated removal after green; font-upper-plant; 1; product/tests/test_frontend_http.py:234 | font-upper-red-cmp = 0; font-upper-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — builds the same-origin URL for the closed stack and an aligned span | B | ec7c7b457: glyphs.ts glyphUrl URL return (import-preserving null bypass) | glyph-url-red; 1; web/tests/unit/glyph-readiness.test.ts:54 | glyph-url-green; 0 | repeat stated removal after green; glyph-url-plant; 1; web/tests/unit/glyph-readiness.test.ts:54 | glyph-url-red-cmp = 0; glyph-url-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a stack outside the closed set and every escaped span | B | ec7c7b457: glyphs.ts glyphUrl stack refusal | glyph-stack-red; 1; web/tests/unit/glyph-readiness.test.ts:60 | glyph-stack-green; 0 | repeat stated removal after green; glyph-stack-plant; 1; web/tests/unit/glyph-readiness.test.ts:60 | glyph-stack-red-cmp = 0; glyph-stack-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — accepts exactly the aligned 256-codepoint spans by property | B | ec7c7b457: glyphs.ts glyphUrl alignment and upper-bound refusal | glyph-span-bound-red; 1; web/tests/unit/glyph-readiness.test.ts:97 | glyph-span-bound-green; 0 | repeat stated removal after green; glyph-span-bound-plant; 1; web/tests/unit/glyph-readiness.test.ts:97 | glyph-span-bound-red-cmp = 0; glyph-span-bound-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses an aligned, correctly sized span above the upper boundary | B | ec7c7b457: glyphs.ts glyphUrl alignment and upper-bound refusal | glyph-span-bound-red; 1; web/tests/unit/glyph-readiness.test.ts:102 | glyph-span-bound-green; 0 | repeat stated removal after green; glyph-span-bound-plant; 1; web/tests/unit/glyph-readiness.test.ts:102 | glyph-span-bound-red-cmp = 0; glyph-span-bound-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — is ready when every range serves bytes with the glyph MIME type | B | ec7c7b457: glyphs.ts glyphUrl URL return (import-preserving null bypass) | glyph-url-red; 1; web/tests/unit/glyph-readiness.test.ts:109 | glyph-url-green; 0 | repeat stated removal after green; glyph-url-plant; 1; web/tests/unit/glyph-readiness.test.ts:109 | glyph-url-red-cmp = 0; glyph-url-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a missing font with glyph_status | B | ec7c7b457: glyphs.ts response.ok refusal | glyph-status-red; 1; web/tests/unit/glyph-readiness.test.ts:122 | glyph-status-green; 0 | repeat stated removal after green; glyph-status-plant; 1; web/tests/unit/glyph-readiness.test.ts:122 | glyph-status-red-cmp = 0; glyph-status-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a 404 with the glyph MIME type and a nonempty body with glyph_status | B | ec7c7b457: glyphs.ts response.ok refusal | glyph-status-red; 1; web/tests/unit/glyph-readiness.test.ts:131 | glyph-status-green; 0 | repeat stated removal after green; glyph-status-plant; 1; web/tests/unit/glyph-readiness.test.ts:131 | glyph-status-red-cmp = 0; glyph-status-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a body read failure after a good status and type with glyph_network | B | ec7c7b457: glyphs.ts body-read catch refusal (null bypass) | glyph-body-correct-red; 1; web/tests/unit/glyph-readiness.test.ts:142 | glyph-body-correct-green; 0 | repeat stated removal after green; glyph-body-correct-plant; 1; web/tests/unit/glyph-readiness.test.ts:142 | glyph-body-correct-red-cmp = 0; glyph-body-correct-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a .pbf served as text/plain with glyph_wrong_type | B | ec7c7b457: glyphs.ts MIME refusal | glyph-type-red; 1; web/tests/unit/glyph-readiness.test.ts:151 | glyph-type-green; 0 | repeat stated removal after green; glyph-type-plant; 1; web/tests/unit/glyph-readiness.test.ts:151 | glyph-type-red-cmp = 0; glyph-type-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a .woff2-typed body with glyph_wrong_type | B | ec7c7b457: glyphs.ts MIME refusal | glyph-type-red; 1; web/tests/unit/glyph-readiness.test.ts:160 | glyph-type-green; 0 | repeat stated removal after green; glyph-type-plant; 1; web/tests/unit/glyph-readiness.test.ts:160 | glyph-type-red-cmp = 0; glyph-type-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses an empty glyph body with glyph_empty | B | ec7c7b457: glyphs.ts empty-body refusal | glyph-empty-red; 1; web/tests/unit/glyph-readiness.test.ts:167 | glyph-empty-green; 0 | repeat stated removal after green; glyph-empty-plant; 1; web/tests/unit/glyph-readiness.test.ts:167 | glyph-empty-red-cmp = 0; glyph-empty-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a network failure with glyph_network | B | ec7c7b457: glyphs.ts fetch catch refusal (null bypass) | glyph-network-red; 1; web/tests/unit/glyph-readiness.test.ts:176 | glyph-network-green; 0 | repeat stated removal after green; glyph-network-plant; 1; web/tests/unit/glyph-readiness.test.ts:176 | glyph-network-red-cmp = 0; glyph-network-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a stack outside the closed set with glyph_stack_not_closed and fetches nothing | B | ec7c7b457: glyphs.ts readiness stack refusal | glyph-stack-ready-red; 1; web/tests/unit/glyph-readiness.test.ts:185 | glyph-stack-ready-green; 0 | repeat stated removal after green; glyph-stack-ready-plant; 1; web/tests/unit/glyph-readiness.test.ts:185 | glyph-stack-ready-red-cmp = 0; glyph-stack-ready-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses an escaped span with glyph_span_invalid and fetches nothing for it | B | ec7c7b457: glyphs.ts readiness null-URL refusal | glyph-ready-span-red; 1; web/tests/unit/glyph-readiness.test.ts:196 | glyph-ready-span-green; 0 | repeat stated removal after green; glyph-ready-span-plant; 1; web/tests/unit/glyph-readiness.test.ts:196 | glyph-ready-span-red-cmp = 0; glyph-ready-span-restored-green = 0 |
+| web/tests/unit/glyph-readiness.test.ts — refuses a span above the upper boundary with glyph_span_invalid and fetches nothing | B | ec7c7b457: glyphs.ts glyphUrl alignment and upper-bound refusal | glyph-span-bound-red; 1; web/tests/unit/glyph-readiness.test.ts:206 | glyph-span-bound-green; 0 | repeat stated removal after green; glyph-span-bound-plant; 1; web/tests/unit/glyph-readiness.test.ts:206 | glyph-span-bound-red-cmp = 0; glyph-span-bound-restored-green = 0 |
+| web/tests/unit/basemap-glyphs.test.ts — refuses a glyph template without a page origin | B | 6203b4785: basemap.ts missing-origin throw | glyph-origin-red; 1; web/tests/unit/basemap-glyphs.test.ts:15 | glyph-origin-green; 0 | repeat stated removal after green; glyph-origin-plant; 1; web/tests/unit/basemap-glyphs.test.ts:15 | glyph-origin-red-cmp = 0; glyph-origin-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — asks only for stacks the release serves, in both themes and languages | B | ec7c7b457: basemap.ts text-font override | labels-stack-red; 1; web/tests/unit/basemap-labels.test.ts:163 | labels-stack-green; 0 | repeat stated removal after green; labels-stack-plant; 1; web/tests/unit/basemap-labels.test.ts:163 | labels-stack-red-cmp = 0; labels-stack-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps only the closed label set, with no sea, country or numeric label | B | ec7c7b457: basemap.ts KEPT_LABEL_LAYERS refusal | labels-keep-red; 1; web/tests/unit/basemap-labels.test.ts:209 | labels-keep-green; 0 | repeat stated removal after green; labels-keep-plant; 1; web/tests/unit/basemap-labels.test.ts:209 | labels-keep-red-cmp = 0; labels-keep-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads the Arabic name only in Arabic and never the other script | B | ec7c7b457: basemap.ts Arabic nameField branch | labels-ar-field-red; 1; web/tests/unit/basemap-labels.test.ts:224 | labels-ar-field-green; 0 | repeat stated removal after green; labels-ar-field-plant; 1; web/tests/unit/basemap-labels.test.ts:224 | labels-ar-field-red-cmp = 0; labels-ar-field-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — labels major roads from zoom 13 at the caption size in the secondary label colour | B | ec7c7b457: basemap.ts road minzoom override | labels-roadzoom-red; 1; web/tests/unit/basemap-labels.test.ts:259 | labels-roadzoom-green; 0 | repeat stated removal after green; labels-roadzoom-plant; 1; web/tests/unit/basemap-labels.test.ts:259 | labels-roadzoom-red-cmp = 0; labels-roadzoom-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — gives every label a 2 px land halo with no blur | B | ec7c7b457: basemap.ts halo paint override | labels-halo-red; 1; web/tests/unit/basemap-labels.test.ts:281 | labels-halo-green; 0 | repeat stated removal after green; labels-halo-plant; 1; web/tests/unit/basemap-labels.test.ts:281 | labels-halo-red-cmp = 0; labels-halo-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — draws no icon and never tracks or upper-cases Arabic | B | ec7c7b457: basemap.ts icon and Arabic transform filter | labels-icons-red; 1; web/tests/unit/basemap-labels.test.ts:298 | labels-icons-green; 0 | repeat stated removal after green; labels-icons-plant; 1; web/tests/unit/basemap-labels.test.ts:298 | labels-icons-red-cmp = 0; labels-icons-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — takes every colour of the style from the map tokens of its theme | B | ec7c7b457: basemap.ts restore namedFlavor instead of themedFlavor | labels-palette-red; 1; web/tests/unit/basemap-labels.test.ts:346 | labels-palette-green; 0 | repeat stated removal after green; labels-palette-plant; 1; web/tests/unit/basemap-labels.test.ts:346 | labels-palette-red-cmp = 0; labels-palette-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — paints land, water, roads, buildings and labels with their own tokens | B | ec7c7b457: basemap.ts restore namedFlavor instead of themedFlavor | labels-palette-red; 1; web/tests/unit/basemap-labels.test.ts:359 | labels-palette-green; 0 | repeat stated removal after green; labels-palette-plant; 1; web/tests/unit/basemap-labels.test.ts:359 | labels-palette-red-cmp = 0; labels-palette-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — draws a 1 px coastline and 1 px boundaries in the boundary token, above water and below roads | B | ec7c7b457: basemap.ts restore namedFlavor instead of themedFlavor | labels-palette-red; 1; web/tests/unit/basemap-labels.test.ts:397 | labels-palette-green; 0 | repeat stated removal after green; labels-palette-plant; 1; web/tests/unit/basemap-labels.test.ts:397 | labels-palette-red-cmp = 0; labels-palette-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — removes rail, land cover and point-of-interest layers | B | ec7c7b457: basemap.ts UNDRAWN rail refusal | labels-rail-red; 1; web/tests/unit/basemap-labels.test.ts:415 | labels-rail-green; 0 | repeat stated removal after green; labels-rail-plant; 1; web/tests/unit/basemap-labels.test.ts:415 | labels-rail-red-cmp = 0; labels-rail-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps the flavour colours, never a mixture, when a map token is absent | B | ec7c7b457: basemap.ts restore namedFlavor instead of themedFlavor | labels-palette-red; 1; web/tests/unit/basemap-labels.test.ts:424 | labels-palette-green; 0 | repeat stated removal after green; labels-palette-plant; 1; web/tests/unit/basemap-labels.test.ts:424 | labels-palette-red-cmp = 0; labels-palette-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps the whole package palette when the dark theme lacks one token under a light root | B | ec7c7b457: basemap.ts probe token withholding | labels-probe-red; 1; web/tests/unit/basemap-labels.test.ts:455 | labels-probe-green; 0 | repeat stated removal after green; labels-probe-plant; 1; web/tests/unit/basemap-labels.test.ts:455 | labels-probe-red-cmp = 0; labels-probe-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps the whole package palette when the light theme lacks one token under a dark root | B | ec7c7b457: basemap.ts probe token withholding | labels-probe-red; 1; web/tests/unit/basemap-labels.test.ts:455 | labels-probe-green; 0 | repeat stated removal after green; labels-probe-plant; 1; web/tests/unit/basemap-labels.test.ts:455 | labels-probe-red-cmp = 0; labels-probe-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads the requested theme whole under the other theme's root | B | ec7c7b457: basemap.ts probe theme attribute | labels-theme-attr-red; 1; web/tests/unit/basemap-labels.test.ts:475 | labels-theme-attr-green; 0 | repeat stated removal after green; labels-theme-attr-plant; 1; web/tests/unit/basemap-labels.test.ts:475 | labels-theme-attr-red-cmp = 0; labels-theme-attr-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — never hands a language the other language's size | B | ec7c7b457: basemap.ts probe token withholding | labels-probe-red; 1; web/tests/unit/basemap-labels.test.ts:487 | labels-probe-green; 0 | repeat stated removal after green; labels-probe-plant; 1; web/tests/unit/basemap-labels.test.ts:487 | labels-probe-red-cmp = 0; labels-probe-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — removes the probe and its wrapper when the read throws | B | ec7c7b457: basemap.ts finally probe/wrapper removal | labels-cleanup-red; 1; web/tests/unit/basemap-labels.test.ts:497 | labels-cleanup-green; 0 | repeat stated removal after green; labels-cleanup-plant; 1; web/tests/unit/basemap-labels.test.ts:497 | labels-cleanup-red-cmp = 0; labels-cleanup-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads the label token for places and the caption token for roads | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:540 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:540 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps the package size of a role whose token gives no pixel size | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:555 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:555 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — keeps the major road class at 3:1 or more on land in both themes | B | ec7c7b457: basemap.ts restore namedFlavor instead of themedFlavor | labels-palette-red; 1; web/tests/unit/basemap-labels.test.ts:588 | labels-palette-green; 0 | repeat stated removal after green; labels-palette-plant; 1; web/tests/unit/basemap-labels.test.ts:588 | labels-palette-red-cmp = 0; labels-palette-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — sets places and roads at the wall sizes in both languages and themes | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — sets places and roads at the laptop sizes in both languages and themes | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — sets places and roads at the wide sizes in both languages and themes | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — sets places and roads at the tablet sizes in both languages and themes | B | ec7c7b457: basemap.ts text-size override | labels-size-red; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-green; 0 | repeat stated removal after green; labels-size-plant; 1; web/tests/unit/basemap-labels.test.ts:519 | labels-size-red-cmp = 0; labels-size-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — fits the archive bounds at boot with Stage-relative padding and shares its protocol instance | B | ec7c7b457: await frameCountry call | map-frame-red; 1; web/tests/unit/map-boot.test.ts:64 | map-frame-green; 0 | repeat stated removal after green; map-frame-plant; 1; web/tests/unit/map-boot.test.ts:64 | map-frame-red-cmp = 0; map-frame-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — recentres on the computed Country camera after moving away | B | ec7c7b457: await frameCountry call | map-frame-red; 1; web/tests/unit/map-boot.test.ts:87 | map-frame-green; 0 | repeat stated removal after green; map-frame-plant; 1; web/tests/unit/map-boot.test.ts:87 | map-frame-red-cmp = 0; map-frame-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — retains world camera and records one closed reason if the header read fails | B | ec7c7b457: closed warning in frameCountry catch | map-warning-red; 1; web/tests/unit/map-boot.test.ts:102 | map-warning-green; 0 | repeat stated removal after green; map-warning-plant; 1; web/tests/unit/map-boot.test.ts:102 | map-warning-red-cmp = 0; map-warning-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — withholds Country framing for %s=%s with its closed reason (all 12 cases) | B | ec7c7b457: finite and ordered extent refusal | map-invalid-red; 1; web/tests/unit/map-boot.test.ts:130 | map-invalid-green; 0 | repeat stated removal after green; map-invalid-plant; 1; web/tests/unit/map-boot.test.ts:130 | map-invalid-red-cmp = 0; map-invalid-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — keeps the existing camera when there is no vector archive source: %o (all 4 cases) | B | ec7c7b457: vector/pmtiles source early return | map-noarchive-red; 1; web/tests/unit/map-boot.test.ts:157 | map-noarchive-green; 0 | repeat stated removal after green; map-noarchive-plant; 1; web/tests/unit/map-boot.test.ts:157 | map-noarchive-red-cmp = 0; map-noarchive-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — uses each generated archive extent unchanged and makes its fitted camera home: %o (all 8 cases) | B | ec7c7b457: await frameCountry call | map-frame-red; 1; web/tests/unit/map-boot.test.ts:176 | map-frame-green; 0 | repeat stated removal after green; map-frame-plant; 1; web/tests/unit/map-boot.test.ts:176 | map-frame-red-cmp = 0; map-frame-restored-green = 0 |
+| web/tests/unit/map-renderer.test.ts — exposes the started map to the browser proofs as globalThis.eiiMap (S3-T27) | B | 6203b4785: globalThis.eiiMap assignment | map-hook-red; 1; web/tests/unit/map-renderer.test.ts:103 | map-hook-green; 0 | repeat stated removal after green; map-hook-plant; 1; web/tests/unit/map-renderer.test.ts:103 | map-hook-red-cmp = 0; map-hook-restored-green = 0 |
+| web/tests/unit/app.test.ts — mounts the same-origin extract, so the opening stage loads a map instead of staying asset-absent | B | 109231387: restore extractUrl={null} | app-extract-red; 1; web/tests/unit/app.test.ts:12 | app-extract-green; 0 | repeat stated removal after green; app-extract-plant; 1; web/tests/unit/app.test.ts:12 | app-extract-red-cmp = 0; app-extract-restored-green = 0 |
+| web/tests/unit/basemap.test.ts — uses an absolute same-origin glyph template | B | 6203b4785: glyphs style property | basemap-glyph-template-red; 1; web/tests/unit/basemap.test.ts:42 | basemap-glyph-template-green; 0 | repeat stated removal after green; basemap-glyph-template-plant; 1; web/tests/unit/basemap.test.ts:42 | basemap-glyph-template-red-cmp = 0; basemap-glyph-template-restored-green = 0 |
+| web/tests/unit/basemap.test.ts — keeps labels clean in both themes and languages | B | 6203b4785: glyphs style property | basemap-glyph-template-red; 1; web/tests/unit/basemap.test.ts:42 | basemap-glyph-template-green; 0 | repeat stated removal after green; basemap-glyph-template-plant; 1; web/tests/unit/basemap.test.ts:42 | basemap-glyph-template-red-cmp = 0; basemap-glyph-template-restored-green = 0 |
+| web/scripts/tests/map-browser.node-test.mjs — map boot keeps the pmtiles protocol and the retained rtl plugin / protocol | C | pre-existing addProtocol call | node-protocol-focused-red; 1; web/scripts/tests/map-browser.node-test.mjs:25 | node-protocol-focused-green; 0 | repeat stated removal after green; node-protocol-focused-plant; 1; web/scripts/tests/map-browser.node-test.mjs:25 | node-protocol-focused-red-cmp = 0; node-protocol-focused-restored-green = 0 |
+| web/scripts/tests/map-browser.node-test.mjs — map boot keeps the pmtiles protocol and the retained rtl plugin / RTL | C | pre-existing setRTLTextPlugin call | node-rtl-focused-red; 1; web/scripts/tests/map-browser.node-test.mjs:26 | node-rtl-focused-green; 0 | repeat stated removal after green; node-rtl-focused-plant; 1; web/scripts/tests/map-browser.node-test.mjs:26 | node-rtl-focused-red-cmp = 0; node-rtl-focused-restored-green = 0 |
+| web/scripts/tests/map-browser.node-test.mjs — basemap holds the same-origin glyph template and no external host | B | 6203b4785: glyph template string | node-glyph-focused-red; 1; web/scripts/tests/map-browser.node-test.mjs:32 | node-glyph-focused-green; 0 | repeat stated removal after green; node-glyph-focused-plant; 1; web/scripts/tests/map-browser.node-test.mjs:32 | node-glyph-focused-red-cmp = 0; node-glyph-focused-restored-green = 0 |
+| web/scripts/tests/map-browser.node-test.mjs — the application bootstrap wires the mounted extract | B | 109231387: restore extractUrl={null} | node-extract-focused-red; 1; web/scripts/tests/map-browser.node-test.mjs:40 | node-extract-focused-green; 0 | repeat stated removal after green; node-extract-focused-plant; 1; web/scripts/tests/map-browser.node-test.mjs:40 | node-extract-focused-red-cmp = 0; node-extract-focused-restored-green = 0 |
+| web/scripts/tests/map-browser.node-test.mjs — the bundled interface fonts stay imported | C | pre-existing Arabic font imports | node-fonts-focused-red; 1; web/scripts/tests/map-browser.node-test.mjs:46 | node-fonts-focused-green; 0 | repeat stated removal after green; node-fonts-focused-plant; 1; web/scripts/tests/map-browser.node-test.mjs:46 | node-fonts-focused-red-cmp = 0; node-fonts-focused-restored-green = 0 |
+| scripts/tests/test_reference_notes_real.py — RealNotes.test_tables_have_their_sizes | B | 713343c7a: two OFFICIAL documentation-domain rows | reference-official-red; 1; scripts/tests/test_reference_notes_real.py:214 | reference-official-green; 0 | repeat stated removal after green; reference-official-plant; 1; scripts/tests/test_reference_notes_real.py:214 | reference-official-red-cmp = 0; reference-official-restored-green = 0 |
+| product/tests/test_tiles_range.py — test_pmtiles_planted_corruption_fails_the_byte_check / byte-comparison assertion | C | delete only byte equality assertion inside pytest.raises in OUT/python copy | copy-byte-check-red; 1; .overnight/OUT/python/test_tiles_range.py:677 | copy-byte-check-green; 0 | existing planted input; copy-byte-check-red; 1; .overnight/OUT/python/test_tiles_range.py:677 | copy-byte-check-cmp = 0; copy-byte-check-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — fails a planted layer that asks for an unserved stack | C | delete fontViolations bad.push in OUT/copies copy | copy-stack-checker-red; 1; .overnight/OUT/copies/basemap-labels.test.ts:183 | copy-stack-checker-green; 0 | existing planted input; copy-stack-checker-red; 1; .overnight/OUT/copies/basemap-labels.test.ts:183 | copy-stack-checker-cmp = 0; copy-stack-checker-green = 0 |
+| web/tests/unit/basemap.test.ts — refuses a planted forbidden label and a missing extract | C | delete both assertCleanStyle checks in OUT/copies; either alone stays green | copy-forbidden-name-both-red; 1; .overnight/OUT/copies/basemap.test.ts:91 | copy-forbidden-name-both-green; 0 | existing planted input; copy-forbidden-name-both-red; 1; .overnight/OUT/copies/basemap.test.ts:91 | copy-forbidden-name-both-cmp = 0; copy-forbidden-name-both-green = 0 |
+| web/tests/map/answer.spec.ts — a foreign request fails the same-origin guard | C | OUT/browser: remove sameOriginViolations filter | browser-same-origin-red; 1; .overnight/OUT/browser/answer.spec.ts:467 | browser-same-origin-green; 0 | existing planted input; browser-same-origin-red; 1; .overnight/OUT/browser/answer.spec.ts:467 | browser-same-origin-cmp = 0; browser-same-origin-green = 0 |
+| web/tests/map/answer.spec.ts — a removed attribution fails the credit guard | C | OUT/browser: remove missing-osm-credit clause | browser-attribution-red; 1; .overnight/OUT/browser/answer.spec.ts:480 | browser-attribution-green; 0 | existing planted input; browser-attribution-red; 1; .overnight/OUT/browser/answer.spec.ts:480 | browser-attribution-cmp = 0; browser-attribution-green = 0 |
+| web/tests/map/answer.spec.ts — a fixture log without production routes fails coverage | C | OUT/browser: remove all overlapping routeCoverage clauses | browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:482 | browser-coverage-all-green; 0 | existing planted input; browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:482 | browser-coverage-all-cmp = 0; browser-coverage-all-green = 0 |
+| web/tests/map/answer.spec.ts — a planted wrong-type file and a symlink escape are refused | B | ec7c7b457: frontend.py remove FONT_SPAN suffix restriction only | browser-font-suffix-red; 1; web/tests/map/answer.spec.ts:418 | browser-font-suffix-green; 0 | repeat stated removal after green; browser-font-suffix-plant; 1; web/tests/map/answer.spec.ts:418 | browser-font-suffix-red-cmp = 0; browser-font-suffix-restored-green = 0 |
+| web/tests/map/answer.spec.ts — a planted missing glyph file fails the arabic proof / route refusal checker | C | OUT/browser: delete overlapping routeCoverage clauses; original missing-glyph plant retained | browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:396 | browser-coverage-all-green; 0 | existing planted input; browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:396 | browser-coverage-all-cmp = 0; browser-coverage-all-green = 0 |
+| web/tests/map/answer.spec.ts — a planted wrong-type file and a symlink escape are refused / route refusal checker | C | OUT/browser: delete overlapping routeCoverage clauses; original symlink plant retained | browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:432 | browser-coverage-all-green; 0 | existing planted input; browser-coverage-all-red; 1; .overnight/OUT/browser/answer.spec.ts:432 | browser-coverage-all-cmp = 0; browser-coverage-all-green = 0 |
+| web/tests/unit/app.test.ts — requests the mounted extract over the same origin | B | 109231387: import-preserving empty EXTRACT_URL value | app-extract-value-red; 1; web/tests/unit/app.test.ts:29 | app-extract-value-green; 0 | repeat stated removal after green; app-extract-value-plant; 1; web/tests/unit/app.test.ts:29 | app-extract-value-red-cmp = 0; app-extract-value-restored-green = 0 |
+| web/tests/unit/basemap.test.ts — wires the mounted same-origin extract path | B | 109231387: import-preserving empty EXTRACT_URL value | basemap-extract-value-red; 1; web/tests/unit/basemap.test.ts:105 | basemap-extract-value-green; 0 | repeat stated removal after green; basemap-extract-value-plant; 1; web/tests/unit/basemap.test.ts:105 | basemap-extract-value-red-cmp = 0; basemap-extract-value-restored-green = 0 |
+| web/tests/unit/map-boot.test.ts — fits archive bounds / shared protocol instance assertion | B | ec7c7b457: protocol.add(archive) call | map-protocol-instance-red; 1; web/tests/unit/map-boot.test.ts:66 | map-protocol-instance-green; 0 | repeat stated removal after green; map-protocol-instance-plant; 1; web/tests/unit/map-boot.test.ts:66 | map-protocol-instance-red-cmp = 0; map-protocol-instance-restored-green = 0 |
+
+Guards not given acceptance-red credit (criterion 1 remains open for these rows):
+
+- `product/tests/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile`: baseline green; it tests the invented `product/tests/map_assets.py` fixture. No fixture/test change was authorized outside an OUT copy; no qualifying copy replay was obtained. There are five `test_pmtiles_*` functions, plus this geometry test, rather than six functions named `test_pmtiles_*`.
+- `product/tests/test_frontend_http.py::test_missing_font_file_is_refused`: baseline green. `font-missing` obtained an assertion red by redirecting the path to another held file, but that changes the input selection instead of deleting the missing-file guard alone, so it is supplemental fault evidence, not Form B/C credit. `test_over_long_font_range_is_refused_not_raised`: `font-long` stayed green because the absent-file refusal remains; no standalone qualifying red. Both were restored with cmp 0. Nine invalid-font parameter instances stayed green when shape checks were removed because their files are absent or their routes cannot match; the table claims only the three held-file instances that actually failed.
+- `web/tests/unit/basemap-labels.test.ts`: `reads only allow-listed name fields`, `holds the document 11 values in the token file for both themes`, and `computes known ratios and refuses a colour that is not hex` were green at baseline but have no standalone deletion-red in this replay. The separate copied forbidden-name checker and palette tests do not close these three individual assertions.
+- `web/tests/map/answer.spec.ts`: the four `offline invented basemap (en/ar × dark/light)` cases and `planted absent archive and glyphs fail every proof` were green in the unchanged complete runner. Removing origin concatenation from `glyphTemplate` entered a render wait; the owned session was interrupted, exit 130, before an assertion receipt. It was restored from the pre-plant copy with cmp 0. This is not an acceptance red. Missing-glyph and wrong-type/symlink route-checker assertions do have their separate Form C rows above; they are not a before-red of every rendering assertion.
+- Further served-patch guards found: `web/tests/e2e/opening.spec.ts` adds held-Arabic-glyph first-frame gating, missing-glyph readiness, wrong-MIME readiness and EN/AR glyph-response status assertions; `web/tests/audit/answer.spec.ts` adjusts attribution/empty-page proofs; `product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http` adjusts the invented mounted assets. Their separate opening/audit/loaded-release harnesses were not run or replayed in this job. The map runner's green is not evidence for these harnesses. They remain expressly unclosed here. Other changed map-renderer lines only adapt its doubles/header fixture; the new exposed-map assertion was replayed above.
+
+Nonqualifying observations are retained, not converted into acceptance reds. `labels-coast` fails at the test helper's missing-layer error, not an assertion, so that deletion is excluded; `labels-language` has incidental missing-layer errors, so only assertion locations supported by narrower dedicated probes appear above. `glyph-body` initially selected the fetch catch, not the body catch; `glyph-body-correct` is the body-path evidence. The first node negative-lookahead selection also included browser execution and was interrupted, exit 130; its bytes were restored with cmp 0 before the positive-name selection shown above. The two interruptions and remedies are also in `.overnight/ALERT.md`. No unavailable browser is alleged: the browser control actually ran.
+
+For the guarded-value inventory, `tiles.py` refuses at the TILE_NAME match, resolve-inside check, and absent/nonfile route check; the path-disclosure assertion is a separate output guard. `frontend.py` refuses at closed stack, canonical span, numeric alignment/upper bound, escaped stack, `_inside` regular-file/resolve check, route exception handling and missing path. `glyphs.ts` has closed-stack checks in both glyphUrl and readiness, span syntax and numeric bounds, null-URL, fetch failure, status, MIME, body-read failure and empty body. The table distinguishes both network return sites. The copied forbidden-label checker has id and field refusals: `copy-forbidden-name-id` and `copy-forbidden-name-field` each stayed green (defence in depth), and both together red. The copied route checker has request presence, ranged status, glyph presence/status and bundled-asset checks: removing extract clauses alone stayed green; the complete checker deletion produced the recorded reds. These surviving defences are not counted as failed plants.
+
+Skills and equivalent brief rules: project-orientation found the existing guards and avoided new implementation; task-standards fixed the personas and records-only scope; test-driven-development equivalent applied L-2356 red/green/replant ordering (no installed named copy found); systematic-debugging equivalent separated wrong-branch, defence-in-depth, helper-error and interrupted observations (no installed named copy found); verification-before-completion equivalent requires byte restoration and post-commit repository checks (no installed named copy found); sanad-provenance binds claims to patch hashes, test hashes, timed command receipts and assertion locations; spec-to-code-compliance equivalent maps each criterion to actual guards and explicitly leaves unsupported rows open (its specialized dispatch command is unavailable here); muhasabah-gate rejects claiming criterion 1 closed. Self-audit passes for truthful scoped evidence with the open rows stated; it does not confer another-maker approval.
+
+Test hashes captured before the first replay edit (SHA-256):
+
+| Test file | SHA-256 |
+|---|---|
+| product/tests/test_tiles_range.py | `452855d8e894b5e37097603c823f0602d07b5b3a22f32444580df43028c81cfd` |
+| product/tests/test_tiles_status.py | `bb6e8c1d07eeea19e28c88a189b105e625366948c275f82844131897128f3674` |
+| product/tests/test_frontend_http.py | `4a422113d5344d6436edb6a68b97a04d04eddd3fc5fb4199d011f82374682200` |
+| web/tests/unit/glyph-readiness.test.ts | `21571ec969ac4b29970ee7e7d7a1795290d25cc032bb26782dd122b17ef027d9` |
+| web/tests/unit/basemap-labels.test.ts | `ed7199e3c456d2ef3b1ff1406491cdbd6894227bbd22bfa7d54246957bae5c90` |
+| web/tests/unit/basemap-glyphs.test.ts | `34805f70ced73ff7455f01fb82a272628e3432aae91dd76c59c86e1bcde941a6` |
+| web/tests/unit/map-boot.test.ts | `9504bcf6a84d8d80f3c47996338ee929d9e6b91022ff1dce846c35c6455dd3ba` |
+| web/tests/unit/basemap.test.ts | `5184e29ab4b04c9de97f24d636adac72bb4e67c756f6d5c29d0c16e599b420f2` |
+| web/tests/unit/app.test.ts | `7ee8f9e35b4770b980febdf721b9462f0e22f8c3cf89266c34847bb34ca61425` |
+| web/tests/unit/map-renderer.test.ts | `a16adf2d6232a94e2f6e370a3af5923d0550ea41f0d146f3e11cb5c5084b23ad` |
+| web/scripts/tests/map-browser.node-test.mjs | `f5aeef2da1a944f9e03ba3893e9d3df1d5ef20dd19aafbe8f574ccfeb75186ef` |
+| web/tests/map/answer.spec.ts | `564b630e871ed08cba23c9d274d0c846e094530616e424aa2375b0454ca726e2` |
+| product/tests/test_mounted_browser.py | `f953274881b686162d0af1bd3a880096977ddb0b6d85409b349ab0a261e8453f` |
+| scripts/tests/test_reference_notes_real.py | `3349819b3bc00f7bbb8d2c1906d2dd2e9ee7bd63f5142e7f2807ca253bcef1d5` |
+
+Served patch hashes (the manifest also verifies the reconciliation and rulings inputs):
+
+- `109231387.patch`: `0441c8d98b9c7e8cdf1aafd7a87aaf06ca0fe00dd42c6a752701d956f3432b05`.
+- `6203b4785.patch`: `3c190cf785c4584d04aae3f05e17a16e36631eb84f61a0853bb7817eaba30601`.
+- `713343c7a.patch`: `329036ddf4de12df872dd72fa61ee9d52db459cbf7e5882872469b5ab8c4c865`.
+- `7a4475c6e.patch`: `643296f1ff4ff0ff2d0c2e55138fc4b63a3c4b2b2c29e34284360997a3206aad`.
+- `ec7c7b457.patch`: `79ac5cd22abb38ee0bc5862359613a8ea0eda561a8b54021e3212baa8d71897f`.
+
+Command receipts (UTC; durations in seconds; `$REPO` is this workspace, never a different checkout). Commands with cwd `web` were run from `web/`; all others from the repository root. Restored files were compared to saved `git show HEAD:<path>` bytes; copy comparisons are against the control saved immediately before the plant. Every completed replay command, including inconclusive and excluded probes, is retained below so a nonzero exit cannot disappear. Raw logs and diffs remain under `.overnight/OUT/`; they are disposable evidence, not extra committed files.
+
+| Receipt | Cwd | Command | UTC start | Seconds | Exit | pytest seed |
+|---|---|---|---|---|---|---|
+| base-test_tiles_range | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py -vv -p no:cacheprovider` | 2026-12-14T11:09:29.030484+00:00 | 2.84 | 0 | 1797246569 |
+| base-test_tiles_status | root | `uv run --locked python -m pytest product/tests/test_tiles_status.py -vv -p no:cacheprovider` | 2026-12-14T11:09:31.871195+00:00 | 0.409 | 0 | 1797246572 |
+| base-test_frontend_http | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py -vv -p no:cacheprovider` | 2026-12-14T11:09:32.281012+00:00 | 1.175 | 0 | 1797246572 |
+| base-glyph-readiness | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:09:33.456286+00:00 | 0.699 | 0 | — |
+| base-basemap-labels | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:09:34.155907+00:00 | 1.511 | 0 | — |
+| base-basemap-glyphs | web | `npx vitest run tests/unit/basemap-glyphs.test.ts --reporter=verbose` | 2026-12-14T11:09:35.667567+00:00 | 1.013 | 0 | — |
+| base-map-boot | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:09:36.681334+00:00 | 1.403 | 0 | — |
+| base-basemap | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:09:38.084984+00:00 | 0.682 | 0 | — |
+| base-app | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:09:38.767347+00:00 | 0.749 | 0 | — |
+| base-map-renderer | web | `npx vitest run tests/unit/map-renderer.test.ts --reporter=verbose` | 2026-12-14T11:09:39.517126+00:00 | 1.587 | 0 | — |
+| base-map-browser | web | `node --test scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:09:41.104351+00:00 | 19.961 | 0 | — |
+| pmtiles-enable-red | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py -vv -p no:cacheprovider` | 2026-12-14T11:10:39.207878+00:00 | 2.817 | 1 | 1797246639 |
+| pmtiles-enable-red-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/pmtiles-enable-red.head'` | 2026-12-14T11:10:42.027847+00:00 | 0.001 | 0 | — |
+| pmtiles-enable-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py -vv -p no:cacheprovider` | 2026-12-14T11:10:42.028775+00:00 | 2.785 | 0 | 1797246642 |
+| pmtiles-enable-plant | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py -vv -p no:cacheprovider` | 2026-12-14T11:10:44.817036+00:00 | 2.822 | 1 | 1797246645 |
+| pmtiles-enable-plant-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/pmtiles-enable-plant.head'` | 2026-12-14T11:10:47.641224+00:00 | 0.001 | 0 | — |
+| pmtiles-enable-restored-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py -vv -p no:cacheprovider` | 2026-12-14T11:10:47.642071+00:00 | 2.832 | 0 | 1797246647 |
+| pmtiles-status-red | root | `uv run --locked python -m pytest product/tests/test_tiles_status.py::test_tile_status_accepts_closed_pmtiles_names -vv -p no:cacheprovider` | 2026-12-14T11:10:50.477101+00:00 | 0.445 | 1 | 1797246650 |
+| pmtiles-status-red-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/pmtiles-status-red.head'` | 2026-12-14T11:10:50.924970+00:00 | 0.001 | 0 | — |
+| pmtiles-status-green | root | `uv run --locked python -m pytest product/tests/test_tiles_status.py::test_tile_status_accepts_closed_pmtiles_names -vv -p no:cacheprovider` | 2026-12-14T11:10:50.926123+00:00 | 0.411 | 0 | 1797246651 |
+| pmtiles-status-plant | root | `uv run --locked python -m pytest product/tests/test_tiles_status.py::test_tile_status_accepts_closed_pmtiles_names -vv -p no:cacheprovider` | 2026-12-14T11:10:51.340605+00:00 | 0.417 | 1 | 1797246651 |
+| pmtiles-status-plant-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/pmtiles-status-plant.head'` | 2026-12-14T11:10:51.760251+00:00 | 0.001 | 0 | — |
+| pmtiles-status-restored-green | root | `uv run --locked python -m pytest product/tests/test_tiles_status.py::test_tile_status_accepts_closed_pmtiles_names -vv -p no:cacheprovider` | 2026-12-14T11:10:51.761209+00:00 | 0.404 | 0 | 1797246651 |
+| tile-names-red | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:10:52.168804+00:00 | 0.861 | 1 | 1797246652 |
+| tile-names-red-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/tile-names-red.head'` | 2026-12-14T11:10:53.031905+00:00 | 0.001 | 0 | — |
+| tile-names-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:10:53.032852+00:00 | 0.813 | 0 | 1797246653 |
+| tile-names-plant | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:10:53.849725+00:00 | 0.899 | 1 | 1797246654 |
+| tile-names-plant-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/tile-names-plant.head'` | 2026-12-14T11:10:54.751041+00:00 | 0.001 | 0 | — |
+| tile-names-restored-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:10:54.751967+00:00 | 0.834 | 0 | 1797246654 |
+| tile-escape-red | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:10:55.588672+00:00 | 1.002 | 1 | 1797246655 |
+| tile-escape-red-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/tile-escape-red.head'` | 2026-12-14T11:10:56.592893+00:00 | 0.001 | 0 | — |
+| tile-escape-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:10:56.593825+00:00 | 1.006 | 0 | 1797246656 |
+| tile-escape-plant | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:10:57.603422+00:00 | 0.998 | 1 | 1797246657 |
+| tile-escape-plant-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/tile-escape-plant.head'` | 2026-12-14T11:10:58.604460+00:00 | 0.001 | 0 | — |
+| tile-escape-restored-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:10:58.605546+00:00 | 1.102 | 0 | 1797246658 |
+| disclosed-path-red | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:10:59.710877+00:00 | 0.837 | 1 | 1797246659 |
+| disclosed-path-red-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/disclosed-path-red.head'` | 2026-12-14T11:11:00.550081+00:00 | 0.001 | 0 | — |
+| disclosed-path-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:11:00.550979+00:00 | 0.856 | 0 | 1797246660 |
+| disclosed-path-plant | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:11:01.410596+00:00 | 0.918 | 1 | 1797246661 |
+| disclosed-path-plant-cmp | root | `cmp product/src/eii_product/api/tiles.py '$REPO/.overnight/OUT/disclosed-path-plant.head'` | 2026-12-14T11:11:02.331493+00:00 | 0.001 | 0 | — |
+| disclosed-path-restored-green | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals -vv -p no:cacheprovider` | 2026-12-14T11:11:02.332404+00:00 | 0.868 | 0 | 1797246662 |
+| font-enable-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_range_files_serve_exact_bytes_nosniff_no_cors -vv -p no:cacheprovider` | 2026-12-14T11:11:03.204352+00:00 | 0.707 | 1 | 1797246663 |
+| font-enable-red-cmp | root | `cmp product/src/eii_product/api/app.py '$REPO/.overnight/OUT/font-enable-red.head'` | 2026-12-14T11:11:03.914744+00:00 | 0.001 | 0 | — |
+| font-enable-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_range_files_serve_exact_bytes_nosniff_no_cors -vv -p no:cacheprovider` | 2026-12-14T11:11:03.915815+00:00 | 0.725 | 0 | 1797246664 |
+| font-enable-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_range_files_serve_exact_bytes_nosniff_no_cors -vv -p no:cacheprovider` | 2026-12-14T11:11:04.644061+00:00 | 0.707 | 1 | 1797246664 |
+| font-enable-plant-cmp | root | `cmp product/src/eii_product/api/app.py '$REPO/.overnight/OUT/font-enable-plant.head'` | 2026-12-14T11:11:05.353615+00:00 | 0.001 | 0 | — |
+| font-enable-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_range_files_serve_exact_bytes_nosniff_no_cors -vv -p no:cacheprovider` | 2026-12-14T11:11:05.354734+00:00 | 0.781 | 0 | 1797246665 |
+| font-shape-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_invalid_font_paths_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:06.148455+00:00 | 1.046 | 1 | 1797246666 |
+| font-shape-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-shape-red.head'` | 2026-12-14T11:11:07.197512+00:00 | 0.001 | 0 | — |
+| font-shape-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_invalid_font_paths_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:07.198685+00:00 | 0.941 | 0 | 1797246667 |
+| font-shape-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_invalid_font_paths_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:08.142482+00:00 | 0.978 | 1 | 1797246668 |
+| font-shape-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-shape-plant.head'` | 2026-12-14T11:11:09.123426+00:00 | 0.001 | 0 | — |
+| font-shape-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_invalid_font_paths_are_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:09.124335+00:00 | 0.961 | 0 | 1797246669 |
+| font-symlink-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_symlink_escape_and_missing_inventory_fail -vv -p no:cacheprovider` | 2026-12-14T11:11:10.089176+00:00 | 0.722 | 1 | 1797246670 |
+| font-symlink-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-symlink-red.head'` | 2026-12-14T11:11:10.813578+00:00 | 0.001 | 0 | — |
+| font-symlink-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_symlink_escape_and_missing_inventory_fail -vv -p no:cacheprovider` | 2026-12-14T11:11:10.814573+00:00 | 0.773 | 0 | 1797246671 |
+| font-symlink-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_symlink_escape_and_missing_inventory_fail -vv -p no:cacheprovider` | 2026-12-14T11:11:11.591182+00:00 | 0.684 | 1 | 1797246671 |
+| font-symlink-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-symlink-plant.head'` | 2026-12-14T11:11:12.277768+00:00 | 0.001 | 0 | — |
+| font-symlink-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_font_symlink_escape_and_missing_inventory_fail -vv -p no:cacheprovider` | 2026-12-14T11:11:12.278743+00:00 | 0.753 | 0 | 1797246672 |
+| font-missing-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:13.035811+00:00 | 0.955 | 1 | 1797246673 |
+| font-missing-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-missing-red.head'` | 2026-12-14T11:11:13.994198+00:00 | 0.001 | 0 | — |
+| font-missing-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:13.995217+00:00 | 0.749 | 0 | 1797246674 |
+| font-missing-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:14.747498+00:00 | 0.677 | 1 | 1797246674 |
+| font-missing-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-missing-plant.head'` | 2026-12-14T11:11:15.427385+00:00 | 0.001 | 0 | — |
+| font-missing-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider` | 2026-12-14T11:11:15.428404+00:00 | 0.651 | 0 | 1797246675 |
+| font-upper-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_range_above_the_last_block_is_refused_even_when_present -vv -p no:cacheprovider` | 2026-12-14T11:11:16.083351+00:00 | 0.783 | 1 | 1797246676 |
+| font-upper-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-upper-red.head'` | 2026-12-14T11:11:16.869165+00:00 | 0.001 | 0 | — |
+| font-upper-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_range_above_the_last_block_is_refused_even_when_present -vv -p no:cacheprovider` | 2026-12-14T11:11:16.870238+00:00 | 0.84 | 0 | 1797246677 |
+| font-upper-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_range_above_the_last_block_is_refused_even_when_present -vv -p no:cacheprovider` | 2026-12-14T11:11:17.714562+00:00 | 0.766 | 1 | 1797246677 |
+| font-upper-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-upper-plant.head'` | 2026-12-14T11:11:18.483662+00:00 | 0.001 | 0 | — |
+| font-upper-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_range_above_the_last_block_is_refused_even_when_present -vv -p no:cacheprovider` | 2026-12-14T11:11:18.484698+00:00 | 0.701 | 0 | 1797246678 |
+| font-long-red | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider` | 2026-12-14T11:11:19.189330+00:00 | 0.693 | 0 | 1797246679 |
+| font-long-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-long-red.head'` | 2026-12-14T11:11:19.884879+00:00 | 0.001 | 0 | — |
+| font-long-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider` | 2026-12-14T11:11:19.886107+00:00 | 1.023 | 0 | 1797246680 |
+| font-long-plant | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider` | 2026-12-14T11:11:20.912547+00:00 | 0.844 | 0 | 1797246681 |
+| font-long-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/font-long-plant.head'` | 2026-12-14T11:11:21.759336+00:00 | 0.001 | 0 | — |
+| font-long-restored-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider` | 2026-12-14T11:11:21.760648+00:00 | 0.948 | 0 | 1797246682 |
+| glyph-url-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:41.150303+00:00 | 0.52 | 1 | — |
+| glyph-url-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-url-red.head'` | 2026-12-14T11:11:41.673280+00:00 | 0.001 | 0 | — |
+| glyph-url-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:41.674408+00:00 | 0.394 | 0 | — |
+| glyph-url-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:42.071554+00:00 | 0.767 | 1 | — |
+| glyph-url-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-url-plant.head'` | 2026-12-14T11:11:42.841394+00:00 | 0.001 | 0 | — |
+| glyph-url-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:42.842515+00:00 | 0.499 | 0 | — |
+| glyph-stack-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:43.344622+00:00 | 0.447 | 1 | — |
+| glyph-stack-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-stack-red.head'` | 2026-12-14T11:11:43.794661+00:00 | 0.001 | 0 | — |
+| glyph-stack-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:43.795716+00:00 | 0.664 | 0 | — |
+| glyph-stack-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:44.463516+00:00 | 0.514 | 1 | — |
+| glyph-stack-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-stack-plant.head'` | 2026-12-14T11:11:44.979824+00:00 | 0.001 | 0 | — |
+| glyph-stack-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:44.980850+00:00 | 0.382 | 0 | — |
+| glyph-span-bound-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:45.367168+00:00 | 0.576 | 1 | — |
+| glyph-span-bound-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-span-bound-red.head'` | 2026-12-14T11:11:45.945723+00:00 | 0.001 | 0 | — |
+| glyph-span-bound-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:45.946683+00:00 | 0.471 | 0 | — |
+| glyph-span-bound-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:46.420721+00:00 | 0.422 | 1 | — |
+| glyph-span-bound-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-span-bound-plant.head'` | 2026-12-14T11:11:46.845874+00:00 | 0.001 | 0 | — |
+| glyph-span-bound-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:46.846914+00:00 | 0.665 | 0 | — |
+| glyph-status-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:47.517744+00:00 | 0.962 | 1 | — |
+| glyph-status-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-status-red.head'` | 2026-12-14T11:11:48.484011+00:00 | 0.001 | 0 | — |
+| glyph-status-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:48.485411+00:00 | 0.605 | 0 | — |
+| glyph-status-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:49.094278+00:00 | 1.192 | 1 | — |
+| glyph-status-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-status-plant.head'` | 2026-12-14T11:11:50.289093+00:00 | 0.001 | 0 | — |
+| glyph-status-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:50.290309+00:00 | 0.887 | 0 | — |
+| glyph-type-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:51.180781+00:00 | 0.68 | 1 | — |
+| glyph-type-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-type-red.head'` | 2026-12-14T11:11:51.863638+00:00 | 0.001 | 0 | — |
+| glyph-type-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:51.864731+00:00 | 0.37 | 0 | — |
+| glyph-type-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:52.237094+00:00 | 0.542 | 1 | — |
+| glyph-type-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-type-plant.head'` | 2026-12-14T11:11:52.781658+00:00 | 0.001 | 0 | — |
+| glyph-type-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:52.782695+00:00 | 0.397 | 0 | — |
+| glyph-empty-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:53.182740+00:00 | 0.6 | 1 | — |
+| glyph-empty-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-empty-red.head'` | 2026-12-14T11:11:53.784646+00:00 | 0.001 | 0 | — |
+| glyph-empty-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:53.785614+00:00 | 0.395 | 0 | — |
+| glyph-empty-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:54.183876+00:00 | 0.412 | 1 | — |
+| glyph-empty-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-empty-plant.head'` | 2026-12-14T11:11:54.598902+00:00 | 0.001 | 0 | — |
+| glyph-empty-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:54.600247+00:00 | 0.638 | 0 | — |
+| glyph-network-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:55.241534+00:00 | 0.446 | 1 | — |
+| glyph-network-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-network-red.head'` | 2026-12-14T11:11:55.689765+00:00 | 0.001 | 0 | — |
+| glyph-network-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:55.690785+00:00 | 0.386 | 0 | — |
+| glyph-network-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:56.080229+00:00 | 0.418 | 1 | — |
+| glyph-network-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-network-plant.head'` | 2026-12-14T11:11:56.500747+00:00 | 0.001 | 0 | — |
+| glyph-network-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:56.501919+00:00 | 0.418 | 0 | — |
+| glyph-body-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:56.923090+00:00 | 0.436 | 1 | — |
+| glyph-body-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-body-red.head'` | 2026-12-14T11:11:57.361524+00:00 | 0.001 | 0 | — |
+| glyph-body-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:57.362599+00:00 | 0.518 | 0 | — |
+| glyph-body-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:57.884315+00:00 | 0.479 | 1 | — |
+| glyph-body-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-body-plant.head'` | 2026-12-14T11:11:58.365735+00:00 | 0.001 | 0 | — |
+| glyph-body-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:58.366918+00:00 | 0.5 | 0 | — |
+| glyph-stack-ready-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:58.869927+00:00 | 0.403 | 1 | — |
+| glyph-stack-ready-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-stack-ready-red.head'` | 2026-12-14T11:11:59.275390+00:00 | 0.001 | 0 | — |
+| glyph-stack-ready-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:59.276454+00:00 | 0.432 | 0 | — |
+| glyph-stack-ready-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:11:59.711650+00:00 | 0.507 | 1 | — |
+| glyph-stack-ready-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-stack-ready-plant.head'` | 2026-12-14T11:12:00.221137+00:00 | 0.001 | 0 | — |
+| glyph-stack-ready-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:12:00.222265+00:00 | 0.403 | 0 | — |
+| glyph-origin-red | web | `npx vitest run tests/unit/basemap-glyphs.test.ts --reporter=verbose` | 2026-12-14T11:12:00.629210+00:00 | 0.772 | 1 | — |
+| glyph-origin-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/glyph-origin-red.head'` | 2026-12-14T11:12:01.404314+00:00 | 0.001 | 0 | — |
+| glyph-origin-green | web | `npx vitest run tests/unit/basemap-glyphs.test.ts --reporter=verbose` | 2026-12-14T11:12:01.405399+00:00 | 1.165 | 0 | — |
+| glyph-origin-plant | web | `npx vitest run tests/unit/basemap-glyphs.test.ts --reporter=verbose` | 2026-12-14T11:12:02.574311+00:00 | 0.775 | 1 | — |
+| glyph-origin-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/glyph-origin-plant.head'` | 2026-12-14T11:12:03.351336+00:00 | 0.001 | 0 | — |
+| glyph-origin-restored-green | web | `npx vitest run tests/unit/basemap-glyphs.test.ts --reporter=verbose` | 2026-12-14T11:12:03.352342+00:00 | 0.741 | 0 | — |
+| labels-stack-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:04.097232+00:00 | 0.978 | 1 | — |
+| labels-stack-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-stack-red.head'` | 2026-12-14T11:12:05.078115+00:00 | 0.001 | 0 | — |
+| labels-stack-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:05.079083+00:00 | 0.828 | 0 | — |
+| labels-stack-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:05.910381+00:00 | 0.896 | 1 | — |
+| labels-stack-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-stack-plant.head'` | 2026-12-14T11:12:06.809264+00:00 | 0.001 | 0 | — |
+| labels-stack-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:06.810257+00:00 | 0.937 | 0 | — |
+| labels-keep-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:07.751030+00:00 | 1.469 | 1 | — |
+| labels-keep-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-keep-red.head'` | 2026-12-14T11:12:09.222182+00:00 | 0.001 | 0 | — |
+| labels-keep-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:09.223227+00:00 | 0.994 | 0 | — |
+| labels-keep-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:10.220445+00:00 | 1.232 | 1 | — |
+| labels-keep-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-keep-plant.head'` | 2026-12-14T11:12:11.454978+00:00 | 0.001 | 0 | — |
+| labels-keep-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:11.456350+00:00 | 0.953 | 0 | — |
+| labels-language-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:12.412755+00:00 | 1.092 | 1 | — |
+| labels-language-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-language-red.head'` | 2026-12-14T11:12:13.507496+00:00 | 0.001 | 0 | — |
+| labels-language-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:13.508458+00:00 | 0.824 | 0 | — |
+| labels-language-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:14.335505+00:00 | 0.882 | 1 | — |
+| labels-language-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-language-plant.head'` | 2026-12-14T11:12:15.219744+00:00 | 0.001 | 0 | — |
+| labels-language-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:15.220792+00:00 | 0.933 | 0 | — |
+| labels-roadzoom-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:16.157101+00:00 | 1.179 | 1 | — |
+| labels-roadzoom-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-roadzoom-red.head'` | 2026-12-14T11:12:17.338799+00:00 | 0.001 | 0 | — |
+| labels-roadzoom-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:17.339866+00:00 | 1.063 | 0 | — |
+| labels-roadzoom-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:18.406347+00:00 | 0.869 | 1 | — |
+| labels-roadzoom-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-roadzoom-plant.head'` | 2026-12-14T11:12:19.278782+00:00 | 0.001 | 0 | — |
+| labels-roadzoom-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:19.280351+00:00 | 0.996 | 0 | — |
+| labels-halo-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:20.280556+00:00 | 1.041 | 1 | — |
+| labels-halo-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-halo-red.head'` | 2026-12-14T11:12:21.323952+00:00 | 0.001 | 0 | — |
+| labels-halo-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:21.325207+00:00 | 0.927 | 0 | — |
+| labels-halo-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:22.256006+00:00 | 0.824 | 1 | — |
+| labels-halo-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-halo-plant.head'` | 2026-12-14T11:12:23.082850+00:00 | 0.001 | 0 | — |
+| labels-halo-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:23.083808+00:00 | 0.942 | 0 | — |
+| labels-icons-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:24.029095+00:00 | 0.993 | 1 | — |
+| labels-icons-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-icons-red.head'` | 2026-12-14T11:12:25.024899+00:00 | 0.001 | 0 | — |
+| labels-icons-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:25.026014+00:00 | 0.907 | 0 | — |
+| labels-icons-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:25.936638+00:00 | 0.858 | 1 | — |
+| labels-icons-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-icons-plant.head'` | 2026-12-14T11:12:26.796895+00:00 | 0.001 | 0 | — |
+| labels-icons-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:26.798025+00:00 | 1.192 | 0 | — |
+| labels-palette-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:27.993781+00:00 | 0.973 | 1 | — |
+| labels-palette-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-palette-red.head'` | 2026-12-14T11:12:28.969066+00:00 | 0.001 | 0 | — |
+| labels-palette-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:28.970119+00:00 | 0.811 | 0 | — |
+| labels-palette-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:29.784749+00:00 | 0.946 | 1 | — |
+| labels-palette-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-palette-plant.head'` | 2026-12-14T11:12:30.733208+00:00 | 0.001 | 0 | — |
+| labels-palette-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:30.734319+00:00 | 0.986 | 0 | — |
+| labels-coast-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:31.724073+00:00 | 0.875 | 1 | — |
+| labels-coast-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-coast-red.head'` | 2026-12-14T11:12:32.601675+00:00 | 0.001 | 0 | — |
+| labels-coast-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:32.602623+00:00 | 1.059 | 0 | — |
+| labels-coast-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:33.665487+00:00 | 0.833 | 1 | — |
+| labels-coast-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-coast-plant.head'` | 2026-12-14T11:12:34.500583+00:00 | 0.001 | 0 | — |
+| labels-coast-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:34.501612+00:00 | 1.055 | 0 | — |
+| labels-rail-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:35.559585+00:00 | 0.895 | 1 | — |
+| labels-rail-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-rail-red.head'` | 2026-12-14T11:12:36.456909+00:00 | 0.001 | 0 | — |
+| labels-rail-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:36.458143+00:00 | 0.825 | 0 | — |
+| labels-rail-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:37.286096+00:00 | 0.946 | 1 | — |
+| labels-rail-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-rail-plant.head'` | 2026-12-14T11:12:38.235118+00:00 | 0.001 | 0 | — |
+| labels-rail-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:38.236123+00:00 | 0.871 | 0 | — |
+| labels-probe-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:39.110935+00:00 | 0.844 | 1 | — |
+| labels-probe-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-probe-red.head'` | 2026-12-14T11:12:39.958041+00:00 | 0.001 | 0 | — |
+| labels-probe-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:39.959027+00:00 | 0.977 | 0 | — |
+| labels-probe-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:40.939101+00:00 | 0.905 | 1 | — |
+| labels-probe-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-probe-plant.head'` | 2026-12-14T11:12:41.846486+00:00 | 0.001 | 0 | — |
+| labels-probe-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:41.847681+00:00 | 1.062 | 0 | — |
+| labels-cleanup-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:42.913479+00:00 | 0.897 | 1 | — |
+| labels-cleanup-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-cleanup-red.head'` | 2026-12-14T11:12:43.812739+00:00 | 0.001 | 0 | — |
+| labels-cleanup-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:43.813791+00:00 | 0.911 | 0 | — |
+| labels-cleanup-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:44.728407+00:00 | 0.936 | 1 | — |
+| labels-cleanup-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-cleanup-plant.head'` | 2026-12-14T11:12:45.667539+00:00 | 0.001 | 0 | — |
+| labels-cleanup-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:45.668612+00:00 | 0.854 | 0 | — |
+| labels-size-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:46.525912+00:00 | 0.95 | 1 | — |
+| labels-size-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-size-red.head'` | 2026-12-14T11:12:47.478013+00:00 | 0.001 | 0 | — |
+| labels-size-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:47.479002+00:00 | 1.284 | 0 | — |
+| labels-size-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:48.766990+00:00 | 0.886 | 1 | — |
+| labels-size-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-size-plant.head'` | 2026-12-14T11:12:49.655359+00:00 | 0.001 | 0 | — |
+| labels-size-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:12:49.656480+00:00 | 0.831 | 0 | — |
+| map-frame-red | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:50.492087+00:00 | 1.362 | 1 | — |
+| map-frame-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-frame-red.head'` | 2026-12-14T11:12:51.857587+00:00 | 0.001 | 0 | — |
+| map-frame-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:51.858578+00:00 | 1.14 | 0 | — |
+| map-frame-plant | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:53.002445+00:00 | 1.186 | 1 | — |
+| map-frame-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-frame-plant.head'` | 2026-12-14T11:12:54.191695+00:00 | 0.001 | 0 | — |
+| map-frame-restored-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:54.192818+00:00 | 1.023 | 0 | — |
+| map-invalid-red | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:55.218894+00:00 | 1.248 | 1 | — |
+| map-invalid-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-invalid-red.head'` | 2026-12-14T11:12:56.469525+00:00 | 0.001 | 0 | — |
+| map-invalid-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:56.470468+00:00 | 1.104 | 0 | — |
+| map-invalid-plant | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:57.578081+00:00 | 1.103 | 1 | — |
+| map-invalid-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-invalid-plant.head'` | 2026-12-14T11:12:58.683648+00:00 | 0.001 | 0 | — |
+| map-invalid-restored-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:58.684830+00:00 | 1.026 | 0 | — |
+| map-warning-red | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:12:59.714810+00:00 | 1.094 | 1 | — |
+| map-warning-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-warning-red.head'` | 2026-12-14T11:13:00.811175+00:00 | 0.001 | 0 | — |
+| map-warning-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:13:00.812159+00:00 | 1.125 | 0 | — |
+| map-warning-plant | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:13:01.941189+00:00 | 1.201 | 1 | — |
+| map-warning-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-warning-plant.head'` | 2026-12-14T11:13:03.145074+00:00 | 0.001 | 0 | — |
+| map-warning-restored-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:13:03.146198+00:00 | 1.135 | 0 | — |
+| map-hook-red | web | `npx vitest run tests/unit/map-renderer.test.ts --reporter=verbose` | 2026-12-14T11:13:04.284590+00:00 | 2.075 | 1 | — |
+| map-hook-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-hook-red.head'` | 2026-12-14T11:13:06.362035+00:00 | 0.001 | 0 | — |
+| map-hook-green | web | `npx vitest run tests/unit/map-renderer.test.ts --reporter=verbose` | 2026-12-14T11:13:06.363058+00:00 | 1.644 | 0 | — |
+| map-hook-plant | web | `npx vitest run tests/unit/map-renderer.test.ts --reporter=verbose` | 2026-12-14T11:13:08.010412+00:00 | 1.629 | 1 | — |
+| map-hook-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-hook-plant.head'` | 2026-12-14T11:13:09.642454+00:00 | 0.001 | 0 | — |
+| map-hook-restored-green | web | `npx vitest run tests/unit/map-renderer.test.ts --reporter=verbose` | 2026-12-14T11:13:09.643544+00:00 | 2.05 | 0 | — |
+| app-extract-red | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:13:11.696873+00:00 | 0.786 | 1 | — |
+| app-extract-red-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/app-extract-red.head'` | 2026-12-14T11:13:12.485259+00:00 | 0.001 | 0 | — |
+| app-extract-green | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:13:12.486231+00:00 | 0.751 | 0 | — |
+| app-extract-plant | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:13:13.242289+00:00 | 0.706 | 1 | — |
+| app-extract-plant-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/app-extract-plant.head'` | 2026-12-14T11:13:13.950533+00:00 | 0.001 | 0 | — |
+| app-extract-restored-green | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:13:13.951648+00:00 | 0.758 | 0 | — |
+| basemap-glyph-template-red | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:13:14.714908+00:00 | 0.786 | 1 | — |
+| basemap-glyph-template-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/basemap-glyph-template-red.head'` | 2026-12-14T11:13:15.503866+00:00 | 0.001 | 0 | — |
+| basemap-glyph-template-green | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:13:15.504835+00:00 | 0.896 | 0 | — |
+| basemap-glyph-template-plant | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:13:16.404538+00:00 | 0.734 | 1 | — |
+| basemap-glyph-template-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/basemap-glyph-template-plant.head'` | 2026-12-14T11:13:17.141412+00:00 | 0.001 | 0 | — |
+| basemap-glyph-template-restored-green | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:13:17.142515+00:00 | 0.693 | 0 | — |
+| glyph-body-correct-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:53.854415+00:00 | 0.413 | 1 | — |
+| glyph-body-correct-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-body-correct-red.head'` | 2026-12-14T11:13:54.269977+00:00 | 0.001 | 0 | — |
+| glyph-body-correct-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:54.270951+00:00 | 0.373 | 0 | — |
+| glyph-body-correct-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:54.647388+00:00 | 0.867 | 1 | — |
+| glyph-body-correct-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-body-correct-plant.head'` | 2026-12-14T11:13:55.516797+00:00 | 0.001 | 0 | — |
+| glyph-body-correct-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:55.517929+00:00 | 0.366 | 0 | — |
+| glyph-ready-span-red | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:55.886589+00:00 | 0.52 | 1 | — |
+| glyph-ready-span-red-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-ready-span-red.head'` | 2026-12-14T11:13:56.409375+00:00 | 0.001 | 0 | — |
+| glyph-ready-span-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:56.410503+00:00 | 0.467 | 0 | — |
+| glyph-ready-span-plant | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:56.880770+00:00 | 0.39 | 1 | — |
+| glyph-ready-span-plant-cmp | root | `cmp web/src/api/glyphs.ts '$REPO/.overnight/OUT/glyph-ready-span-plant.head'` | 2026-12-14T11:13:57.273019+00:00 | 0.001 | 0 | — |
+| glyph-ready-span-restored-green | web | `npx vitest run tests/unit/glyph-readiness.test.ts --reporter=verbose` | 2026-12-14T11:13:57.274060+00:00 | 0.559 | 0 | — |
+| labels-ar-field-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:13:57.836267+00:00 | 0.996 | 1 | — |
+| labels-ar-field-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-ar-field-red.head'` | 2026-12-14T11:13:58.834457+00:00 | 0.001 | 0 | — |
+| labels-ar-field-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:13:58.835412+00:00 | 1.06 | 0 | — |
+| labels-ar-field-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:13:59.898383+00:00 | 1.093 | 1 | — |
+| labels-ar-field-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-ar-field-plant.head'` | 2026-12-14T11:14:00.994006+00:00 | 0.001 | 0 | — |
+| labels-ar-field-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:00.995487+00:00 | 0.936 | 0 | — |
+| labels-theme-attr-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:01.935163+00:00 | 0.933 | 1 | — |
+| labels-theme-attr-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-theme-attr-red.head'` | 2026-12-14T11:14:02.870877+00:00 | 0.001 | 0 | — |
+| labels-theme-attr-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:02.871949+00:00 | 0.856 | 0 | — |
+| labels-theme-attr-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:03.732224+00:00 | 1.05 | 1 | — |
+| labels-theme-attr-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-theme-attr-plant.head'` | 2026-12-14T11:14:04.784444+00:00 | 0.001 | 0 | — |
+| labels-theme-attr-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:04.785831+00:00 | 0.906 | 0 | — |
+| labels-language-attr-red | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:05.695336+00:00 | 1.02 | 1 | — |
+| labels-language-attr-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-language-attr-red.head'` | 2026-12-14T11:14:06.718750+00:00 | 0.001 | 0 | — |
+| labels-language-attr-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:06.719851+00:00 | 0.876 | 0 | — |
+| labels-language-attr-plant | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:07.598997+00:00 | 1.111 | 1 | — |
+| labels-language-attr-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/labels-language-attr-plant.head'` | 2026-12-14T11:14:08.713219+00:00 | 0.001 | 0 | — |
+| labels-language-attr-restored-green | web | `npx vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` | 2026-12-14T11:14:08.714452+00:00 | 0.885 | 0 | — |
+| map-noarchive-red | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:09.602323+00:00 | 1.171 | 1 | — |
+| map-noarchive-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-noarchive-red.head'` | 2026-12-14T11:14:10.776316+00:00 | 0.001 | 0 | — |
+| map-noarchive-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:10.777625+00:00 | 1.103 | 0 | — |
+| map-noarchive-plant | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:11.884131+00:00 | 1.327 | 1 | — |
+| map-noarchive-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-noarchive-plant.head'` | 2026-12-14T11:14:13.214299+00:00 | 0.001 | 0 | — |
+| map-noarchive-restored-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:13.215500+00:00 | 1.478 | 0 | — |
+| map-protocol-instance-red | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:14.697812+00:00 | 1.639 | 1 | — |
+| map-protocol-instance-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-protocol-instance-red.head'` | 2026-12-14T11:14:16.340149+00:00 | 0.001 | 0 | — |
+| map-protocol-instance-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:16.341463+00:00 | 1.413 | 0 | — |
+| map-protocol-instance-plant | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:17.758600+00:00 | 1.344 | 1 | — |
+| map-protocol-instance-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/map-protocol-instance-plant.head'` | 2026-12-14T11:14:19.105820+00:00 | 0.001 | 0 | — |
+| map-protocol-instance-restored-green | web | `npx vitest run tests/unit/map-boot.test.ts --reporter=verbose` | 2026-12-14T11:14:19.106998+00:00 | 1.228 | 0 | — |
+| reference-official-red | root | `uv run --locked python -m pytest scripts/tests/test_reference_notes_real.py::RealNotes::test_tables_have_their_sizes -vv -p no:cacheprovider` | 2026-12-14T11:14:20.339930+00:00 | 0.638 | 1 | 1797246860 |
+| reference-official-red-cmp | root | `cmp scripts/reference_notes_tables.py '$REPO/.overnight/OUT/reference-official-red.head'` | 2026-12-14T11:14:20.980958+00:00 | 0.001 | 0 | — |
+| reference-official-green | root | `uv run --locked python -m pytest scripts/tests/test_reference_notes_real.py::RealNotes::test_tables_have_their_sizes -vv -p no:cacheprovider` | 2026-12-14T11:14:20.982134+00:00 | 0.582 | 0 | 1797246861 |
+| reference-official-plant | root | `uv run --locked python -m pytest scripts/tests/test_reference_notes_real.py::RealNotes::test_tables_have_their_sizes -vv -p no:cacheprovider` | 2026-12-14T11:14:21.567691+00:00 | 0.508 | 1 | 1797246861 |
+| reference-official-plant-cmp | root | `cmp scripts/reference_notes_tables.py '$REPO/.overnight/OUT/reference-official-plant.head'` | 2026-12-14T11:14:22.078083+00:00 | 0.001 | 0 | — |
+| reference-official-restored-green | root | `uv run --locked python -m pytest scripts/tests/test_reference_notes_real.py::RealNotes::test_tables_have_their_sizes -vv -p no:cacheprovider` | 2026-12-14T11:14:22.079111+00:00 | 0.539 | 0 | 1797246862 |
+| node-protocol-focused-red | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.680081+00:00 | 0.068 | 1 | — |
+| node-protocol-focused-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/node-protocol-focused-red.head'` | 2026-12-14T11:14:34.750614+00:00 | 0.001 | 0 | — |
+| node-protocol-focused-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.751763+00:00 | 0.055 | 0 | — |
+| node-protocol-focused-plant | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.811002+00:00 | 0.053 | 1 | — |
+| node-protocol-focused-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/node-protocol-focused-plant.head'` | 2026-12-14T11:14:34.866170+00:00 | 0.001 | 0 | — |
+| node-protocol-focused-restored-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.867266+00:00 | 0.05 | 0 | — |
+| node-rtl-focused-red | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.920906+00:00 | 0.055 | 1 | — |
+| node-rtl-focused-red-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/node-rtl-focused-red.head'` | 2026-12-14T11:14:34.978547+00:00 | 0.001 | 0 | — |
+| node-rtl-focused-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:34.979662+00:00 | 0.056 | 0 | — |
+| node-rtl-focused-plant | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.039377+00:00 | 0.057 | 1 | — |
+| node-rtl-focused-plant-cmp | root | `cmp web/src/stage/map-boot.ts '$REPO/.overnight/OUT/node-rtl-focused-plant.head'` | 2026-12-14T11:14:35.098593+00:00 | 0.001 | 0 | — |
+| node-rtl-focused-restored-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.099673+00:00 | 0.054 | 0 | — |
+| node-glyph-focused-red | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.157246+00:00 | 0.056 | 1 | — |
+| node-glyph-focused-red-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/node-glyph-focused-red.head'` | 2026-12-14T11:14:35.215369+00:00 | 0.001 | 0 | — |
+| node-glyph-focused-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.216550+00:00 | 0.059 | 0 | — |
+| node-glyph-focused-plant | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.278446+00:00 | 0.058 | 1 | — |
+| node-glyph-focused-plant-cmp | root | `cmp web/src/stage/basemap.ts '$REPO/.overnight/OUT/node-glyph-focused-plant.head'` | 2026-12-14T11:14:35.338709+00:00 | 0.001 | 0 | — |
+| node-glyph-focused-restored-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.339870+00:00 | 0.06 | 0 | — |
+| node-extract-focused-red | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.403097+00:00 | 0.056 | 1 | — |
+| node-extract-focused-red-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/node-extract-focused-red.head'` | 2026-12-14T11:14:35.461842+00:00 | 0.001 | 0 | — |
+| node-extract-focused-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.463026+00:00 | 0.064 | 0 | — |
+| node-extract-focused-plant | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.530144+00:00 | 0.06 | 1 | — |
+| node-extract-focused-plant-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/node-extract-focused-plant.head'` | 2026-12-14T11:14:35.592347+00:00 | 0.001 | 0 | — |
+| node-extract-focused-restored-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.593624+00:00 | 0.058 | 0 | — |
+| node-fonts-focused-red | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.654447+00:00 | 0.056 | 1 | — |
+| node-fonts-focused-red-cmp | root | `cmp web/src/main.tsx '$REPO/.overnight/OUT/node-fonts-focused-red.head'` | 2026-12-14T11:14:35.712872+00:00 | 0.001 | 0 | — |
+| node-fonts-focused-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.713990+00:00 | 0.056 | 0 | — |
+| node-fonts-focused-plant | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.773631+00:00 | 0.056 | 1 | — |
+| node-fonts-focused-plant-cmp | root | `cmp web/src/main.tsx '$REPO/.overnight/OUT/node-fonts-focused-plant.head'` | 2026-12-14T11:14:35.832440+00:00 | 0.001 | 0 | — |
+| node-fonts-focused-restored-green | web | `node --test --test-name-pattern 'map boot keeps\|basemap holds\|application bootstrap\|bundled interface fonts' scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:14:35.833538+00:00 | 0.059 | 0 | — |
+| browser-copy-control | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:14:52.684810+00:00 | 20.538 | 0 | — |
+| browser-same-origin-red | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:15:13.222907+00:00 | 33.309 | 1 | — |
+| browser-same-origin-cmp | root | `cmp '$REPO/.overnight/OUT/browser/answer.spec.ts' '$REPO/.overnight/OUT/browser/control.ts'` | 2026-12-14T11:15:46.532148+00:00 | 0.001 | 0 | — |
+| copy-stack-checker-base | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap-labels.test.ts' --reporter=verbose` | 2026-12-14T11:15:48.513829+00:00 | 0.966 | 0 | — |
+| copy-stack-checker-red | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap-labels.test.ts' --reporter=verbose` | 2026-12-14T11:15:49.480648+00:00 | 0.964 | 1 | — |
+| copy-stack-checker-cmp | root | `cmp '$REPO/.overnight/OUT/copies/basemap-labels.test.ts' '$REPO/.overnight/OUT/copy-stack-checker.before'` | 2026-12-14T11:15:50.445343+00:00 | 0.001 | 0 | — |
+| copy-stack-checker-green | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap-labels.test.ts' --reporter=verbose` | 2026-12-14T11:15:50.446612+00:00 | 1.005 | 0 | — |
+| copy-forbidden-name-id-base | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:51.452665+00:00 | 1.348 | 0 | — |
+| copy-forbidden-name-id-red | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:52.801079+00:00 | 0.779 | 0 | — |
+| copy-forbidden-name-id-cmp | root | `cmp '$REPO/.overnight/OUT/copies/basemap.test.ts' '$REPO/.overnight/OUT/copy-forbidden-name-id.before'` | 2026-12-14T11:15:53.580353+00:00 | 0.001 | 0 | — |
+| copy-forbidden-name-id-green | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:53.581575+00:00 | 0.815 | 0 | — |
+| copy-forbidden-name-field-base | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:54.396762+00:00 | 0.747 | 0 | — |
+| copy-forbidden-name-field-red | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:55.143717+00:00 | 0.752 | 0 | — |
+| copy-forbidden-name-field-cmp | root | `cmp '$REPO/.overnight/OUT/copies/basemap.test.ts' '$REPO/.overnight/OUT/copy-forbidden-name-field.before'` | 2026-12-14T11:15:55.895793+00:00 | 0.001 | 0 | — |
+| copy-forbidden-name-field-green | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:55.897407+00:00 | 0.798 | 0 | — |
+| copy-forbidden-name-both-red | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:56.696479+00:00 | 0.783 | 1 | — |
+| copy-forbidden-name-both-cmp | root | `cmp '$REPO/.overnight/OUT/copies/basemap.test.ts' '$REPO/.overnight/OUT/copy-forbidden-name-both.before'` | 2026-12-14T11:15:57.479365+00:00 | 0.001 | 0 | — |
+| copy-forbidden-name-both-green | web | `npx vitest run --config '$REPO/.overnight/OUT/copyvitest.config.mts' '$REPO/.overnight/OUT/copies/basemap.test.ts' --reporter=verbose` | 2026-12-14T11:15:57.480448+00:00 | 0.761 | 0 | — |
+| copy-byte-check-base | root | `uv run --locked python -m pytest '$REPO/.overnight/OUT/python/test_tiles_range.py::test_pmtiles_planted_corruption_fails_the_byte_check' -vv -p no:cacheprovider` | 2026-12-14T11:15:58.242404+00:00 | 0.928 | 0 | 1797246958 |
+| copy-byte-check-red | root | `uv run --locked python -m pytest '$REPO/.overnight/OUT/python/test_tiles_range.py::test_pmtiles_planted_corruption_fails_the_byte_check' -vv -p no:cacheprovider` | 2026-12-14T11:15:59.171060+00:00 | 1.004 | 1 | 1797246959 |
+| copy-byte-check-cmp | root | `cmp '$REPO/.overnight/OUT/python/test_tiles_range.py' '$REPO/.overnight/OUT/copy-byte-check.before'` | 2026-12-14T11:16:00.175676+00:00 | 0.001 | 0 | — |
+| copy-byte-check-green | root | `uv run --locked python -m pytest '$REPO/.overnight/OUT/python/test_tiles_range.py::test_pmtiles_planted_corruption_fails_the_byte_check' -vv -p no:cacheprovider` | 2026-12-14T11:16:00.176959+00:00 | 0.985 | 0 | 1797246960 |
+| browser-same-origin-green | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:15:46.533362+00:00 | 20.403 | 0 | — |
+| browser-route-coverage-red | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:16:06.936455+00:00 | 21.1 | 0 | — |
+| browser-route-coverage-cmp | root | `cmp '$REPO/.overnight/OUT/browser/answer.spec.ts' '$REPO/.overnight/OUT/browser/control.ts'` | 2026-12-14T11:16:28.037086+00:00 | 0.001 | 0 | — |
+| browser-route-coverage-green | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:16:28.038289+00:00 | 20.923 | 0 | — |
+| browser-attribution-red | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:16:48.961921+00:00 | 33.708 | 1 | — |
+| browser-attribution-cmp | root | `cmp '$REPO/.overnight/OUT/browser/answer.spec.ts' '$REPO/.overnight/OUT/browser/control.ts'` | 2026-12-14T11:17:22.670060+00:00 | 0.001 | 0 | — |
+| browser-attribution-green | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:17:22.671209+00:00 | 20.077 | 0 | — |
+| browser-coverage-all-red | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:17:57.062438+00:00 | 48.797 | 1 | — |
+| browser-coverage-all-cmp | root | `cmp '$REPO/.overnight/OUT/browser/answer.spec.ts' '$REPO/.overnight/OUT/browser/control.ts'` | 2026-12-14T11:18:45.860302+00:00 | 0.001 | 0 | — |
+| browser-coverage-all-green | web | `node --test '$REPO/.overnight/OUT/browser/runner.node-test.mjs'` | 2026-12-14T11:18:45.861494+00:00 | 20.983 | 0 | — |
+| app-extract-value-red | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:20:31.865849+00:00 | 1.861 | 1 | — |
+| app-extract-value-red-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/app-extract-value-red.head'` | 2026-12-14T11:20:33.730634+00:00 | 0.001 | 0 | — |
+| app-extract-value-green | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:20:33.731707+00:00 | 0.837 | 0 | — |
+| app-extract-value-plant | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:20:34.573023+00:00 | 0.779 | 1 | — |
+| app-extract-value-plant-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/app-extract-value-plant.head'` | 2026-12-14T11:20:35.355515+00:00 | 0.001 | 0 | — |
+| app-extract-value-restored-green | web | `npx vitest run tests/unit/app.test.ts --reporter=verbose` | 2026-12-14T11:20:35.356881+00:00 | 0.782 | 0 | — |
+| basemap-extract-value-red | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:20:36.143698+00:00 | 0.82 | 1 | — |
+| basemap-extract-value-red-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/basemap-extract-value-red.head'` | 2026-12-14T11:20:36.966987+00:00 | 0.001 | 0 | — |
+| basemap-extract-value-green | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:20:36.968255+00:00 | 0.807 | 0 | — |
+| basemap-extract-value-plant | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:20:37.778882+00:00 | 0.853 | 1 | — |
+| basemap-extract-value-plant-cmp | root | `cmp web/src/app/App.tsx '$REPO/.overnight/OUT/basemap-extract-value-plant.head'` | 2026-12-14T11:20:38.635343+00:00 | 0.001 | 0 | — |
+| basemap-extract-value-restored-green | web | `npx vitest run tests/unit/basemap.test.ts --reporter=verbose` | 2026-12-14T11:20:38.636588+00:00 | 1.023 | 0 | — |
+| browser-font-suffix-red | web | `node --test scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:20:50.594403+00:00 | 42.805 | 1 | — |
+| browser-font-suffix-red-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/browser-font-suffix-red.head'` | 2026-12-14T11:21:33.403161+00:00 | 0.001 | 0 | — |
+| browser-font-suffix-green | web | `node --test scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:21:33.404366+00:00 | 21.339 | 0 | — |
+| browser-font-suffix-plant | web | `node --test scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:21:54.747018+00:00 | 37.021 | 1 | — |
+| browser-font-suffix-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py '$REPO/.overnight/OUT/browser-font-suffix-plant.head'` | 2026-12-14T11:22:31.771442+00:00 | 0.001 | 0 | — |
+| browser-font-suffix-restored-green | web | `node --test scripts/tests/map-browser.node-test.mjs` | 2026-12-14T11:22:31.772449+00:00 | 20.046 | 0 | — |
+
+Interrupted command receipts: the initial `node --test --test-name-pattern '^(?!map browser specs$).*' scripts/tests/map-browser.node-test.mjs` began after 11:13:17 UTC and was stopped before 11:13:53 UTC, tool exit 130; the origin-concatenation browser probe began after the restored coverage control ended at 11:19:06 UTC and was stopped before 11:20:31 UTC, tool exit 130. Child output was not returned by those interrupted harnesses, so neither has an assertion, count or acceptance-red claim. Both restored comparisons exited 0. Diagnostic attempts to read unfinished log files returned file-not-found exits and provided no guard evidence. Denied tool calls: none.
+
+### S3-T27 criterion 1, the remaining non-browser rows (2026-12-14)
+
+Job `S3L1-T27B.b1`; measured base `4b086d6265a04523aca5aab3aa67aec5b583d9e5`. Scope: TASKS.md **S3-T27 — Same-origin offline basemap and glyph assets**, criterion 1, the remaining non-browser rows only. This is a retrospective one-tree replay, not historical pre-implementation evidence. Earlier evidence is unchanged. The table distinguishes qualifying assertion reds from observations that leave a row open; no whole criterion or slice gate is claimed.
+
+Builder persona: senior test engineer for map serving and HTTP range handling. Strict self-review persona: a reader rejecting setup errors, changed-input substitutes for guard deletions, unrestored bytes and changes beyond this appended subsection. Independent acceptance review remains with another maker through the lead.
+
+Admission: `sha256sum -c MANIFEST.sha256` from `.overnight/IN` passed before any IN read, edit or test (eight entries; initial check immediately before Step 0, no separate UTC sample). A timestamped repeat at 2026-12-14T12:46:06Z passed, exit 0. No input-order slip. Step 0 at 2026-12-14T12:45:56Z: the pinned Node bin was prefixed to PATH; `uv run --locked python -m unittest scripts.tests.test_versions_real -v` exited 0, two tests, runner time 0.442 s; `uv cache dir` exited 0 and the returned directory admitted creation and removal of the empty `eii-probe-t27b`, each exit 0. Both Step 0 clock samples were in that same UTC second. `git rev-parse HEAD` matched the measured base; `git status --porcelain` was empty, each exit 0.
+
+Environment: Linux, Python 3.14.6, Node 22.22.3, existing locked local dependencies, provider `none`; replay subprocesses used `UV_OFFLINE=1` and `npm_config_offline=true`. Temporary files, copy harnesses, bytecode and raw logs are under `.overnight/OUT/`; no install, fetch, external request, real data/cache/release/register read, database lifecycle operation or browser replay. The uv-cache probe is the explicit admission exception. The existing version test's invented temporary copy follows its documented temporary-path contract.
+
+Before any production deletion, the baseline commands `python-base` and `web-base` passed the three named Python and three selected web tests respectively. The receipt table below records their times and exits. Test/fixture SHA-256 values were read before those deletions:
+
+- `product/tests/test_tiles_range.py`: `452855d8e894b5e37097603c823f0602d07b5b3a22f32444580df43028c81cfd`.
+- `product/tests/map_assets.py`: `5d534ed599c0ead4a27443563a40ea65bbf07bcb0e8d60cc0079fe792321b133`.
+- `product/tests/test_frontend_http.py`: `4a422113d5344d6436edb6a68b97a04d04eddd3fc5fb4199d011f82374682200`.
+- `web/tests/unit/basemap-labels.test.ts`: `ed7199e3c456d2ef3b1ff1406491cdbd6894227bbd22bfa7d54246957bae5c90`.
+
+Form B removes a narrow implementation hunk from served commit `ec7c7b45771c45204b64934b3627b53b9a08cb59`, keeping imports and the test intact; the second identical deletion after green is its regression plant. Form C checks a pre-existing guard or invented fixture by a controlled coverage plant. Copies keep all assertions. The centre copy changes only its fixture import to `t27b_copy.map_assets` and points its fixture directory at tracked invented fixtures; its plant offsets only the emitted place longitude by one degree, leaving the declared centre and projection helper intact. The authorised held-file copy retains the long-range test's status assertion but replaces its 4301-digit span instance with `65536-65791.pbf` and writes that one invented file. This proves the numeric bound only, not the original integer-conversion case. The original test remains unchanged and green.
+
+| Test file and guard | Form | Removed hunk / checker (served commit and implementation file) | Red command receipt; exit; assertion file:line | Green command receipt; exit | Plant and red command receipt; exit; assertion file:line | Restoration cmp; final green |
+|---|---|---|---|---|---|---|
+| product/tests/test_tiles_range.py — test_place_point_sits_at_the_declared_centre_in_every_tile | C, coverage-only | OUT copy of map_assets.py: emitted place point uses CENTER_LON + 1.0, declared centre unchanged | centre-copy-red; 1; .overnight/OUT/t27b_copy/test_tiles_range.py:526 | centre-copy-base; 0 | same Form C off-centre plant; centre-copy-red; 1; copied test:526 | centre-copy-cmp, centre-tracked-test_tiles_range.py-cmp and centre-tracked-map_assets.py-cmp = 0; centre-copy-green = 0 |
+| product/tests/test_frontend_http.py — test_missing_font_file_is_refused | C, coverage-only attempt; OPEN | frontend.py: _inside's is_file refusal alone; separately glyph's path-is-None refusal alone | no qualifying assertion red; font-missing-deleted = 1, framework RuntimeError; font-missing-route-deleted = 1, framework TypeError | python-base; 0 | no qualifying plant red; see open-row explanation | font-missing-cmp and font-missing-route-cmp = 0; font-missing-green and font-missing-route-green = 0 |
+| product/tests/test_frontend_http.py — test_over_long_font_range_is_refused_not_raised, authorised held-file instance | B, behaviour | ec7c7b457: frontend.py, remove only `or start > 0xFF00`; keep shape, alignment, length and containment checks | font-bound-red; 1; .overnight/OUT/t27b_copy/test_frontend_http.py:224 (200 instead of 404) | font-bound-copy-base and font-bound-red-green; 0 | repeat bound deletion; font-bound-plant; 1; copied test:224 | font-bound-red-cmp and font-bound-plant-cmp = 0; font-bound-plant-green = 0; frontend-test-cmp = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads only allow-listed name fields | C, coverage-only attempt; OPEN | basemap.ts: remove only readsForbiddenField refusal in keep | no qualifying red; name-filter-red = 0 | web-base and name-filter-red-green; 0 | same deletion, name-filter-plant = 0; no red credit | name-filter-red-cmp and name-filter-plant-cmp = 0; name-filter-plant-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — holds the document 11 values in the token file for both themes | B, behaviour | ec7c7b457: tokens.css, remove only dark --eii-map-road-minor declaration | token-new-red; 1; web/tests/unit/basemap-labels.test.ts:313 | token-new-red-green; 0 | repeat same declaration deletion; token-new-plant; 1; same assertion:313 | token-new-red-cmp and token-new-plant-cmp = 0; token-new-plant-green = 0 |
+| web/tests/unit/basemap-labels.test.ts — computes known ratios and refuses a colour that is not hex | B, behaviour | ec7c7b457: tests/support/contrast.ts, remove only explicit non-hex throw, keep parser and arithmetic | hex-red; 1; web/tests/unit/basemap-labels.test.ts:569 | hex-red-green; 0 | repeat same throw deletion; hex-plant; 1; same assertion:569 | hex-red-cmp and hex-plant-cmp = 0; hex-plant-green = 0; basemap-labels-test-cmp = 0 |
+
+The hex red is the named `toThrow` assertion rejecting the wrong exception message: expected `contrast_colour_not_hex: rgb(0,0,0)`, received the null `slice` TypeError. The exception is caught by that assertion; it is not an uncaught collection or transport error. The numeric, geometry and token reds are likewise assertions at the locations in the table. Every claimed red's full raw failure log was read.
+
+Guard-site search before deletion: frontend.py has the stack and span-shape refusals, integer conversion with a route catch, alignment/block-length/upper-bound refusal, resolved stack containment, `_inside` relative containment and file-presence check, plus the route's null-path refusal. Only the stated guard was removed in each attempt. In basemap.ts, `readsForbiddenField` checks get-field type and allow-list membership recursively, and `keep` refuses its result; `nameField` separately constructs closed language expressions before that filter. In contrast.ts, the explicit non-hex throw is the only refusal; token declarations are checked against literal theme maps by the named test. No input substitution was used for the missing-file or name-field row.
+
+Rows still open and why:
+
+- Missing font: deleting the file-presence check alone sends the same missing file to FileResponse, which raises RuntimeError at `starlette/responses.py:358` before `error()` can assert the status (`product/tests/test_frontend_http.py:215` is the call site). Deleting only the glyph null-path refusal separately reaches `anyio/_backends/_asyncio.py:1124`, TypeError from stat(None). Both are nonqualifying framework errors, not the product's own refusal or the named test's assertion. A separately authorised OUT response-capture harness could expose the emitted error response for a status assertion; no such harness or changed test input is claimed here.
+- Allow-listed fields: deleting only `keep`'s allow-list refusal twice leaves the named assertion green. Closed `nameField` expressions still overwrite the package fields. This job supplies no forbidden expression to that path and does not claim deletion-red credit. An independently authorised injected-expression copy would be needed to isolate the filter.
+- `web/tests/map/answer.spec.ts` offline basemap cases, including the absent archive/glyph plant, and the opening, audit and mounted-browser harnesses: a later browser job; not replayed here.
+
+Supplemental observations, not substituted for the table's proofs: `tokens-red` and `tokens-plant` delete the pre-existing dark land declaration and fail at the same token assertion, exit 1; their restorations and greens exit 0. The table instead uses deletion of the T27-added road-minor declaration. Name-filter command keys ending in red/plant denote attempted phases, not successful reds. The web selector reports unselected cases as skipped (24 for the three-test controls, 26 for single-test probes); no selected case is skipped. Final unchanged-source controls `final-python` and `final-web` each pass their three selected tests, exit 0. Every product/test plant was restored with a cmp against saved `git show HEAD:<path>` bytes; the copied fixture was restored against its pre-plant bytes. No product or test file remains changed.
+
+Skills applied: project-orientation identified the existing serving and label paths; task-standards fixed the builder and strict self-review personas; test-driven-development and systematic-debugging equivalents from the task brief separated assertion reds from masking guards and framework failures; verification-before-completion equivalent checked exact restorations and final controls; sanad-provenance ties each result to its command, time, seed and raw log; records-to-code compliance equivalent checked the claims against the actual refusal sites and served patches; muhasabah-gate self-audit retained both open rows instead of overstating closure. The three named development skills have no installed copy in the available skill catalog; their task-brief rules were applied. No independent reviewer verdict is claimed.
+
+Command receipts (UTC start, elapsed seconds, real exit, emitted pytest seed; root unless `web`). Each key also has its complete `.overnight/OUT/<key>.log` and SHA-256 in the local receipts JSONL. No retry masks a failure. Assertion locations above are code evidence locations, not pack-document citations.
+
+| Receipt | Directory | Exact command | UTC start | Seconds | Exit | Pytest seed |
+|---|---|---|---|---|---|---|
+| python-base | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised` | 2026-12-14T12:47:43.333308+00:00 | 2.542 | 0 | 1797252464 |
+| web-base | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields\|holds the document 11 values in the token file for both themes\|computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:47:45.875733+00:00 | 1.427 | 0 | — |
+| centre-copy-base | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:17.752761+00:00 | 2.083 | 0 | 1797252498 |
+| centre-copy-red | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:19.836152+00:00 | 2.144 | 1 | 1797252500 |
+| centre-copy-cmp | root | `cmp .overnight/OUT/t27b_copy/map_assets.py .overnight/OUT/map_assets.copy.saved` | 2026-12-14T12:48:21.980592+00:00 | 0.001 | 0 | — |
+| centre-copy-green | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:21.981755+00:00 | 2.065 | 0 | 1797252502 |
+| centre-tracked-test_tiles_range.py-cmp | root | `cmp product/tests/test_tiles_range.py .overnight/OUT/test_tiles_range.py.head` | 2026-12-14T12:48:24.049470+00:00 | 0.001 | 0 | — |
+| centre-tracked-map_assets.py-cmp | root | `cmp product/tests/map_assets.py .overnight/OUT/map_assets.py.head` | 2026-12-14T12:48:24.052553+00:00 | 0.001 | 0 | — |
+| font-missing-deleted | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:24.056324+00:00 | 2.168 | 1 | 1797252505 |
+| font-missing-cmp | root | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T12:48:26.224478+00:00 | 0.001 | 0 | — |
+| font-missing-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:26.225849+00:00 | 2.11 | 0 | 1797252507 |
+| font-bound-copy-base | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:28.335939+00:00 | 2.056 | 0 | 1797252509 |
+| font-bound-red | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:30.392175+00:00 | 2.016 | 1 | 1797252511 |
+| font-bound-red-cmp | root | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T12:48:32.408640+00:00 | 0.001 | 0 | — |
+| font-bound-red-green | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:32.409991+00:00 | 1.994 | 0 | 1797252513 |
+| font-bound-plant | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:34.404132+00:00 | 2.021 | 1 | 1797252515 |
+| font-bound-plant-cmp | root | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T12:48:36.425040+00:00 | 0.001 | 0 | — |
+| name-filter-red | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T12:48:36.398202+00:00 | 0.634 | 0 | — |
+| name-filter-red-cmp | root | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T12:48:37.032590+00:00 | 0.001 | 0 | — |
+| name-filter-red-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T12:48:37.033949+00:00 | 0.595 | 0 | — |
+| name-filter-plant | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T12:48:37.629057+00:00 | 0.572 | 0 | — |
+| name-filter-plant-cmp | root | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T12:48:38.201763+00:00 | 0.001 | 0 | — |
+| font-bound-plant-green | root | `uv run --locked python -m pytest .overnight/OUT/t27b_copy/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:48:36.426245+00:00 | 2.086 | 0 | 1797252517 |
+| frontend-test-cmp | root | `cmp product/tests/test_frontend_http.py .overnight/OUT/test_frontend_http.py.head` | 2026-12-14T12:48:38.514961+00:00 | 0.001 | 0 | — |
+| name-filter-plant-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T12:48:38.203151+00:00 | 0.588 | 0 | — |
+| tokens-red | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:48:38.794282+00:00 | 0.534 | 1 | — |
+| tokens-red-cmp | root | `cmp web/src/styles/tokens.css .overnight/OUT/tokens.css.head` | 2026-12-14T12:48:39.328576+00:00 | 0.001 | 0 | — |
+| tokens-red-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:48:39.329826+00:00 | 0.523 | 0 | — |
+| tokens-plant | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:48:39.852662+00:00 | 0.519 | 1 | — |
+| tokens-plant-cmp | root | `cmp web/src/styles/tokens.css .overnight/OUT/tokens.css.head` | 2026-12-14T12:48:40.371793+00:00 | 0.001 | 0 | — |
+| tokens-plant-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:48:40.372943+00:00 | 0.512 | 0 | — |
+| hex-red | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:48:40.888496+00:00 | 0.541 | 1 | — |
+| hex-red-cmp | root | `cmp web/tests/support/contrast.ts .overnight/OUT/contrast.ts.head` | 2026-12-14T12:48:41.430015+00:00 | 0.001 | 0 | — |
+| hex-red-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:48:41.431347+00:00 | 0.525 | 0 | — |
+| hex-plant | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:48:41.956644+00:00 | 0.54 | 1 | — |
+| hex-plant-cmp | root | `cmp web/tests/support/contrast.ts .overnight/OUT/contrast.ts.head` | 2026-12-14T12:48:42.496746+00:00 | 0.001 | 0 | — |
+| hex-plant-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:48:42.498229+00:00 | 0.535 | 0 | — |
+| basemap-labels-test-cmp | root | `cmp web/tests/unit/basemap-labels.test.ts .overnight/OUT/basemap-labels.test.ts.head` | 2026-12-14T12:48:43.035275+00:00 | 0.001 | 0 | — |
+| token-new-red | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:49:35.352226+00:00 | 0.518 | 1 | — |
+| token-new-red-cmp | root | `cmp web/src/styles/tokens.css .overnight/OUT/tokens.css.head` | 2026-12-14T12:49:35.870149+00:00 | 0.001 | 0 | — |
+| token-new-red-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:49:35.871194+00:00 | 0.513 | 0 | — |
+| token-new-plant | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:49:36.384786+00:00 | 0.511 | 1 | — |
+| token-new-plant-cmp | root | `cmp web/src/styles/tokens.css .overnight/OUT/tokens.css.head` | 2026-12-14T12:49:36.896084+00:00 | 0.001 | 0 | — |
+| token-new-plant-green | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'holds the document 11 values in the token file for both themes'` | 2026-12-14T12:49:36.897396+00:00 | 0.515 | 0 | — |
+| font-missing-route-deleted | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:49:37.415925+00:00 | 2.059 | 1 | 1797252578 |
+| font-missing-route-cmp | root | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T12:49:39.474965+00:00 | 0.001 | 0 | — |
+| font-missing-route-green | root | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T12:49:39.476274+00:00 | 1.905 | 0 | 1797252580 |
+| final-python | root | `uv run --locked python -m pytest product/tests/test_tiles_range.py::test_place_point_sits_at_the_declared_centre_in_every_tile -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused product/tests/test_frontend_http.py::test_over_long_font_range_is_refused_not_raised` | 2026-12-14T12:49:41.381500+00:00 | 2.061 | 0 | 1797252582 |
+| final-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields\|holds the document 11 values in the token file for both themes\|computes known ratios and refuses a colour that is not hex'` | 2026-12-14T12:49:43.442452+00:00 | 0.569 | 0 | — |
+
+### S3-T27 criterion 1, the two strengthened guard tests (2026-12-14)
+
+Job `S3L1-T27C.b1`; measured base `987e122f66bf50ef769dee695f5a21f0f6973466`. Scope: TASKS.md **S3-T27 — Same-origin offline basemap and glyph assets**, criterion 1, the missing-font and name-field rows only. Both are coverage-only: their base already has the guards. This record supplies base-green, deletion and restored-green evidence, not a historical behaviour red or a completed criterion/slice gate. Only the Python test changes; the unreachable name-field row remains open.
+
+Builder persona: senior test engineer for map serving and HTTP range handling. Strict self-review persona: a reader rejecting setup failures as reds, weakened assertions, product changes, tests reaching into internals and unrelated changes. Independent acceptance review remains with another maker through the coordinator; no independent verdict is claimed here.
+
+Admission: from `.overnight/IN`, `sha256sum -c MANIFEST.sha256` started and ended at 2026-12-14T13:28:25Z, exit 0, every entry OK, before any IN read, edit or test. No input-order slip. Step 0 prefixed the pinned Node bin to PATH. `uv run --locked python -m unittest scripts.tests.test_versions_real -v` ran from 13:28:25Z to 13:28:26Z, exit 0, two tests (runner time 0.445 s). `uv cache dir` and creation/removal of the empty `eii-probe-t27c` each exited 0 at 13:28:26Z. HEAD matched the measured base and status was empty, each exit 0.
+
+Environment: Linux, Python 3.14.6, Node 22.22.3, locked existing local dependencies, provider `none`. Replay subprocesses set `UV_OFFLINE=1`, `npm_config_offline=true`, `PYTHONDONTWRITEBYTECODE=1` and TMPDIR under `.overnight/OUT/tmp/`; pytest uses the same repository-local temporary root. No install, fetch, network command, real-data/cache/release/register read, database operation or browser replay. The uv-cache probe is the explicit admission exception. Raw logs and command receipts with log hashes are under `.overnight/OUT/`.
+
+Before any product deletion, both focused base controls passed. The before-plants receipt was written at 2026-12-14T13:30:24.758204Z, with these SHA-256 values:
+
+- Base `product/tests/test_frontend_http.py`: `4a422113d5344d6436edb6a68b97a04d04eddd3fc5fb4199d011f82374682200`.
+- Strengthened Python test file: `8aacd6a8c460966a2ccc5ac3ada4a5ae6b59d03e91bf481fd02f3ac551782423`.
+- Unchanged `web/tests/unit/basemap-labels.test.ts`: `ed7199e3c456d2ef3b1ff1406491cdbd6894227bbd22bfa7d54246957bae5c90`.
+
+The missing-font test reuses `font_client` and `Client`. A local ASGI wrapper forwards the real application messages unchanged, suppressing a re-raised server exception only after the terminal response body was forwarded. An exception before response completion still propagates. It constructs no response and preserves the existing missing-file input and every `error()` assertion, including the exact 404/NOT_FOUND envelope. Thus a completed framework 500 reaches the existing status assertion instead of escaping the client. No assertion or planted input was dropped.
+
+| Test file and guard | Form | Removed hunk / checker (served commit and implementation file) | Red command receipt; exit; assertion file:line | Green command receipt; exit | Plant and red command receipt; exit; assertion file:line | Restoration cmp; final green |
+|---|---|---|---|---|---|---|
+| product/tests/test_frontend_http.py — test_missing_font_file_is_refused; _inside file-presence refusal | C, coverage-only | measured base: product/src/eii_product/api/frontend.py, replace only `return resolved if resolved.is_file() else None` with `return resolved` | font-is-file-deleted; 1; product/tests/test_frontend_http.py:36, via the named test:236; `assert 500 == 404` | font-base; 0 | same single-deletion coverage plant; font-is-file-deleted; 1; same assertion:36 | font-is-file-cmp = 0 against saved git show HEAD bytes; font-is-file-restored = 0 |
+| product/tests/test_frontend_http.py — test_missing_font_file_is_refused; glyph null-path refusal | C, coverage-only | measured base: product/src/eii_product/api/frontend.py, delete only glyph's `if path is None: return refusal(404, "NOT_FOUND")`; retain its exception catch | font-null-path-deleted; 1; product/tests/test_frontend_http.py:36, via the named test:236; `assert 500 == 404` | font-base and font-is-file-restored; 0 | same single-deletion coverage plant; font-null-path-deleted; 1; same assertion:36 | font-null-path-cmp = 0 against saved git show HEAD bytes; font-null-path-restored = 0 |
+| web/tests/unit/basemap-labels.test.ts — reads only allow-listed name fields; keep's readsForbiddenField refusal | C, coverage-only; OPEN | measured base: web/src/stage/basemap.ts, delete only `if (readsForbiddenField(layer.layout?.['text-field'])) return null;` | no qualifying red; name-filter-deleted = 0 | name-base; 0 | name-filter-deleted = 0; no deletion-red credit | name-filter-cmp = 0 against saved git show HEAD bytes; name-filter-restored = 0 |
+
+All refusal sites were searched before deleting a guard. In frontend.py: `_inside` resolves inside its base, refuses a non-file and catches resolution errors; `_font_path` refuses an unserved stack, unmatched span, invalid alignment/block length/upper bound and a resolved stack escape; `glyph` catches path/conversion errors and refuses a null path. Index/asset routes separately refuse unavailable roots, invalid asset names and null paths. Each font plant removes only its stated guard; every other refusal remains. In basemap.ts, `readsForbiddenField` rejects a non-string get field or membership outside ALLOWED_NAME_FIELDS and traverses nested arrays; `keep` separately drops numeric/undrawn IDs, processes non-symbol layers and refuses non-kept label IDs before the field check.
+
+The name-field row is unreachable for a forbidden field through the public functions, by these exact statements in `web/src/stage/basemap.ts`:
+
+- `extractStyle` normalises language with `const lang = request.language === 'ar' ? 'ar' : 'en';` and passes each generated layer to `keep`; a null extract returns `plainStyle`, which has only background layers.
+- `keep` executes `const layer = label(source, language, sizes);` immediately before `if (readsForbiddenField(layer.layout?.['text-field'])) return null;`.
+- In `label`, the layout spreads `...Object.fromEntries(kept)` first and then assigns `'text-field': nameField(language)`, overwriting any source expression.
+- `nameField` returns `['get', 'name:ar']` for Arabic; English returns `['case', ['has', 'name:en'], ['get', 'name:en'], ['has', 'script'], '', ['coalesce', ['get', 'name'], '']]`. All get fields are literal allow-list members. `has('script')` is not a get and the checker does not examine it.
+
+Consequently no supplied style field survives to that refusal; its single-deletion observation stays green. The web test and product remain unchanged. No mutated export, internal function access, package mock or forced expression is used to claim a red. This row stays open for a separately scoped product-design decision.
+
+`web/tests/map/answer.spec.ts` offline basemap cases (including absent archive/glyph), and opening, audit and mounted-browser harnesses: **a later browser job**. They are not replayed or closed here.
+
+Pre-commit full controls: precommit-python = 0 (31 passed), precommit-web = 0 (27 passed), precommit-ruff = 0, precommit-format = 0. Selected web probes report 26 unselected tests as skipped; their one selected test runs. Both font deletion logs contain the preserved test's AssertionError, not an import, fixture, transport or uncaught framework failure. Every full failure log was read. Product restoration comparisons and the unchanged web-test comparison are required before handoff; no product file remains changed.
+
+Skills applied: project-orientation located the existing serving/client and label pipeline; task-standards fixed the senior builder and strict self-review personas; served test-driven-development used the coverage-only base-green/deletion-red/restored-green sequence; served systematic-debugging traced framework exceptions and the overwritten name expression before changing a test; served verification-before-completion requires actual exits and byte-restoration proof; served sanad-provenance binds claims to hashes, UTC receipts and raw logs; records-to-code compliance equivalent from the brief checks the guard claims against the actual statements without claiming a separate compliance workflow; github-flow keeps a single scoped Conventional Commit or the authorised patch fallback, with no push; served muhasabah-gate retains the unreachable row and browser limits. No pins, fixtures, privacy controls or product guards are weakened.
+
+Command receipts (UTC start, elapsed seconds, real exit and printed pytest seed; root unless `web`). Receipt keys resolve to `.overnight/OUT/<key>.log`; their SHA-256 values are in `receipts.jsonl`. This is append-only evidence, with no earlier PROGRESS byte changed.
+
+| Receipt | Directory | Exact command | UTC start | Seconds | Exit | Pytest seed |
+|---|---|---|---|---|---|---|
+| font-base | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:00.342661+00:00 | 1.045 | 0 | 1797255000 |
+| name-base | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:01.439288+00:00 | 1.814 | 0 | — |
+| font-is-file-deleted | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:24.793790+00:00 | 0.719 | 1 | 1797255025 |
+| font-is-file-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:30:25.532937+00:00 | 0.001 | 0 | — |
+| font-is-file-restored | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:25.552752+00:00 | 0.675 | 0 | 1797255025 |
+| font-null-path-deleted | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:29.365531+00:00 | 0.776 | 1 | 1797255029 |
+| font-null-path-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:30:30.164184+00:00 | 0.001 | 0 | — |
+| font-null-path-restored | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py::test_missing_font_file_is_refused -vv -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:30.185080+00:00 | 0.68 | 0 | 1797255030 |
+| name-filter-deleted | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:30.937957+00:00 | 0.682 | 0 | — |
+| name-filter-cmp | . | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T13:30:31.641840+00:00 | 0.001 | 0 | — |
+| name-filter-restored | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts --reporter=verbose -t 'reads only allow-listed name fields'` | 2026-12-14T13:30:31.661454+00:00 | 0.631 | 0 | — |
+| precommit-ruff | . | `uv run --locked ruff check product/tests/test_frontend_http.py` | 2026-12-14T13:30:49.266090+00:00 | 0.064 | 0 | — |
+| precommit-format | . | `uv run --locked ruff format --check product/tests/test_frontend_http.py` | 2026-12-14T13:30:49.352303+00:00 | 0.058 | 0 | — |
+| precommit-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts` | 2026-12-14T13:30:49.305514+00:00 | 0.725 | 0 | — |
+| precommit-python | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py -q -p no:cacheprovider --basetemp=.overnight/OUT/tmp/pytest` | 2026-12-14T13:30:49.264818+00:00 | 1.362 | 0 | — |
+
+Handoff correction and final verification: `git add product/tests/test_frontend_http.py PROGRESS.md` at 2026-12-14T13:32:08.024307Z exited 128 because the worktree metadata is read-only. No commit was attempted and HEAD stays at the measured base. The authorised fallback is the complete `git diff --binary HEAD` patch and its SHA-256 under `.overnight/OUT/`; the coordinator commits it. A clean committed status cannot be claimed in this fallback: the two scoped files remain modified. No staged/new tracked file or product change is required.
+
+All required executable checks on the candidate passed: check-docs (2333 text files, 235 Markdown files), check-tree (8 rules), final-python (31 tests), final-web (27 tests), final-ruff, final-format, web-lint and web-typecheck, each exit 0. Checks run after the staging refusal against candidate bytes, since no candidate commit can exist here. Restored product files, the unchanged web test and AGENTS/CLAUDE each compare equal (exit 0); diff whitespace check exits 0. The following receipts extend this same subsection; prior evidence is unchanged.
+
+| Receipt | Directory | Exact command | UTC start | Seconds | Exit |
+|---|---|---|---|---|---|
+| final-web-test-cmp | . | `cmp web/tests/unit/basemap-labels.test.ts .overnight/OUT/basemap-labels.test.ts.head` | 2026-12-14T13:32:07.814773+00:00 | 0.004 | 0 |
+| final-frontend-cmp | . | `cmp product/src/eii_product/api/frontend.py .overnight/OUT/frontend.py.head` | 2026-12-14T13:32:07.845732+00:00 | 0.001 | 0 |
+| final-basemap-cmp | . | `cmp web/src/stage/basemap.ts .overnight/OUT/basemap.ts.head` | 2026-12-14T13:32:07.875583+00:00 | 0.001 | 0 |
+| final-diff-check | . | `git diff --check` | 2026-12-14T13:32:07.896572+00:00 | 0.052 | 0 |
+| final-agent-rules-cmp | . | `cmp AGENTS.md CLAUDE.md` | 2026-12-14T13:32:07.969920+00:00 | 0.002 | 0 |
+| git-add | . | `git add product/tests/test_frontend_http.py PROGRESS.md` | 2026-12-14T13:32:08.024307+00:00 | 0.002 | 128 |
+| final-format | . | `uv run --locked ruff format --check product/tests/test_frontend_http.py` | 2026-12-14T13:32:21.640745+00:00 | 0.061 | 0 |
+| final-ruff | . | `uv run --locked ruff check product/tests/test_frontend_http.py` | 2026-12-14T13:32:21.636152+00:00 | 0.076 | 0 |
+| check-tree | . | `python3 scripts/check_tree.py` | 2026-12-14T13:32:21.644973+00:00 | 0.099 | 0 |
+| final-web | web | `node node_modules/vitest/vitest.mjs run tests/unit/basemap-labels.test.ts` | 2026-12-14T13:32:21.642884+00:00 | 0.97 | 0 |
+| final-python | . | `uv run --locked python -m pytest product/tests/test_frontend_http.py -q -p no:cacheprovider` | 2026-12-14T13:32:21.638615+00:00 | 1.806 | 0 |
+| web-typecheck | web | `npm run typecheck` | 2026-12-14T13:32:21.644513+00:00 | 4.007 | 0 |
+| check-docs | . | `python3 scripts/check_docs.py` | 2026-12-14T13:32:21.643170+00:00 | 4.167 | 0 |
+| web-lint | web | `npm run lint` | 2026-12-14T13:32:21.644178+00:00 | 10.268 | 0 |
+
+### S3-T28 criteria AC1 to AC8 at main f02ef6b3 and the green local checklist case (2026-12-14)
+
+- Base/merge head tested: `f02ef6b36186d8418a4771c32efe155abd14a373`. This is existing-test evidence for [TASKS.md](TASKS.md), **S3-T28 — Live and staging setup with continuous promotion**, criteria AC1 to AC8 in their listed order, and [document 13](docs/13_DEPLOYMENT_AND_OPERATIONS.md), **S3-T28 isolated Public setup and operator sequence**. No product or test changed; no acceptance box is ticked and no slice gate, real-release start or promotion is approved by this record.
+- Command from the repository root: `uv run --locked python -m pytest scripts/tests/test_s3_t28_*.py -vv -p no:cacheprovider`. Start `2026-12-14T14:07:35Z`; end `2026-12-14T14:08:26Z`; exit **0**; pytest: **228 passed, 981 subtests passed in 49.71s**. No collection/import error, sync, retry or skipped-test result occurred. Full output: `.overnight/OUT/t28-run.log`, SHA-256 `f720c7571a69bd450beec23aebe5bd53701141c61cba60c4ebe6e96495068778`; timing/exit receipt: `.overnight/OUT/t28-run.meta`; source hashes: `.overnight/OUT/test-source.sha256`. These are local evidence artefacts, not committed release inputs.
+- Environment: Linux WSL2 x86_64; Python 3.14.6; uv 0.11.31; Node v22.22.3; npm 10.9.8; `UV_OFFLINE=1`, `EII_DECISION_PROVIDER=none`, with the pinned Node directory prepended to PATH. No seed argument: the suite uses its existing invented fixtures and seeds; no world or release was built. Input-manifest verification and both environment checks passed before this run. The version unittest passed **2 tests**, exit **0** (`2026-12-14T14:06:55Z` to `2026-12-14T14:06:56Z`); the uv-cache empty-file create/remove probe passed, exit **0** (`2026-12-14T14:07:05Z`).
+- Persona: senior platform engineer for release and promotion tooling. Strict reviewer persona: acceptance-evidence reader rejecting unsupported test mappings, harness errors counted as results, ticked boxes and changes outside this appended subsection. Skills/rules applied: project-orientation and task-standards for scope; sanad-provenance for run and assertion lineage; the brief's test-driven-development, systematic-debugging and verification-before-completion equivalents for unchanged-test evidence and real exits; spec-to-code-compliance equivalent for assertion-by-criterion mapping; muhasabah-gate for claim limits. No new behaviour or test, deletion plant or red-first proof is claimed.
+
+The following node ids have PASSED lines in that run. The table records the assertions actually read, including limitations; it does not treat a test name as proof of a real deployment. Shared rows cover only the stated parts of their criteria.
+
+| Criterion | Passing test (verbose-output node id) | Assertion read in the test |
+|---|---|---|
+| AC1 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac1_each_closed_operation_property` | Accepts the valid closed operation and refuses extra, missing, malformed and out-of-range properties. |
+| AC1 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac1_each_gate_binding_and_verdict` | Refuses wrong gate, verdict, commit, release or archive bindings; valid approval still requires the public-entry callback. |
+| AC1, AC6 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac1_missing_gate_and_ac6_missing_report_share_proved_input_controls` | Refuses missing references/files and wrong digests for gate and checklist evidence. |
+| AC1, AC8 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac8_loopback_gate_does_not_require_public_approval` | Accepts pre-gate loopback setup and detects a planted unconditional public-approval requirement. |
+| AC2 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac2_each_pairwise_port_allocation_and_path_boundary` | Refuses backend/entry port collisions and staging writes into live release, application and state paths. |
+| AC2 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac2_release_leaf_and_ancestor_aliases` | Refuses release-leaf and release-ancestor symlink aliases. |
+| AC2 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac2_database_alias_and_each_numeric_port_range` | Canonicalises the localhost database alias and refuses shared databases and invalid numeric ports. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_each_store_inventory_identity_and_interruption` | Accepts matching store snapshots and separately refuses extra inventory, wrong full identity and interruption in either store. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_each_actual_partial_marker_with_complete_receipt` | Refuses either loader partial marker despite an otherwise complete receipt and matching snapshots. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_complete_receipt_parity_metadata_each_field` | Refuses incomplete engines, tables, digests or row-count metadata in a complete receipt. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_direct_api_policy_every_mode_and_identity` | Calls shared verification and refuses live traffic, presenter mode, wrong identity and embedded serving in live/staging. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_immutable_application_each_executable_asset_dependency` | Refuses changed executable, web or dependency bytes, mutable application placement and an incorrect archive checksum. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_no_fallback_and_explicit_embedded_each_serving_environment` | Refuses explicit embedded mode and absent PostgreSQL in live and staging without fallback. |
+| AC3 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac3_missing_assembly_and_unresolved_source_or_lineage_each` | Refuses absent assembly, incomplete/unknown source chains and missing lineage. |
+| AC4 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac4_valid_public_table_with_each_wrong_valid_class` | Refuses each non-Public provenance class on an otherwise valid Public catalogue table. |
+| AC4 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac4_every_known_protected_simulated_and_privacy_written_table` | Refuses each known Protected/Simulated table and every privacy-written table tested. |
+| AC4 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac4_every_forbidden_field_at_the_existing_writer_boundary` | Accepts Public scalars and refuses each forbidden Public-only manifest field independently. |
+| AC4 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac4_explicit_generated_producer_cannot_disguise_a_public_chain` | Refuses explicit Synthetic/Simulated registry producer metadata and lineage input classes. |
+| AC5 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac5_every_step_omission_and_each_wrong_result` | Accepts the complete invented transcript and refuses each omitted step, nonzero exit and changed release checksum. |
+| AC6 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac6_report_digest_binds_the_same_bytes_that_are_parsed` | Accepts the referenced report and refuses replacement bytes that do not match its recorded digest. |
+| AC6 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac6_each_report_mode_with_only_its_deciding_guard_off` | Refuses failed, stale-identity and boolean-only reports for each checklist evidence item. |
+| AC6 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac6_every_hosted_result_missing_failed_stale` | Refuses each missing, failed or wrong-commit hosted check independently. |
+| AC6 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac6_unmerged_same_maker_whole_test_and_unfinished` | Refuses unmerged ancestry, same-maker review, invalid whole-test results/seed and unfinished features. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_route_binding_each_identity_field_and_missing_log` | Refuses each mismatched route identity/authorisation field and missing promotion log. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_retained_predecessor_is_bound_to_its_own_authorisation` | Refuses a predecessor with a changed release, archive, backend or authorisation binding. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_log_hash_sequence_and_previous_reference_each` | Refuses each changed log hash, sequence or previous-entry reference. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_owned_process_each_field` | Refuses wrong process environment, start ticks, command hash, nonce or port. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_append_error_and_fsync_are_independent` | Translates an append-open error into promotion_log_unwritable independently of the sync control. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_readiness_timeout_without_any_other_failure` | Refuses an unready child at the fixed readiness timeout with a bounded injected clock. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_each_activation_target_and_reused_bootstrap` | Refuses reused bootstrap and wrong predecessor, entry/backend port, release or restart identity/archive. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_rollback_each_target_field` | Refuses rollback to a changed release, archive, backend or code version. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_lock_serialization_and_initial_rollback_guard` | Refuses concurrent operations and rollback without a previous release. |
+| AC7 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac7_route_sequence_and_predecessor_shape_order_and_environment` | Refuses a boolean route sequence and invalid predecessor shape, order or environment. |
+| AC8 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac8_rule24_catalogue_shape_does_not_certify_semantics` | Demonstrates that structurally valid prohibited prose passes catalogue shape checks; it certifies no rule-24 semantics. |
+| AC8 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac8_every_static_database_executable_in_each_permitted_process_module` | Refuses each banned database-control executable in every permitted process module. |
+| AC8 | `scripts/tests/test_s3_t28_matrix.py::Matrix::test_ac8_unlisted_release_output` | Refuses an unlisted release artefact. |
+| AC1, AC3, AC5, AC7 | `scripts/tests/test_s3_t28_runbook.py::Runbook::test_dispatch_build_stage_promote_rollback_handover_and_down` | Runs production dispatch with invented IO through build, stage/live install/start, promotion, rollback, handover and down; verifies transcript, identities, backend ports and one fixed entry. |
+| AC1 | `scripts/tests/test_s3_t28_startup.py::Startup::test_each_public_gate_failure_and_lead_handover` | Refuses absent, rejected or wrong-identity public approval, a non-lead actor and an unavailable public callback. |
+| AC2 | `scripts/tests/test_s3_t28_isolation.py::Isolation::test_each_unwanted_setting` | Refuses restricted, unknown and ambient database/key settings in the child runtime. |
+| AC2 | `scripts/tests/test_s3_t28_isolation.py::Isolation::test_modes_have_separate_branches` | Refuses non-none decision mode, presenter mode and live traffic under their specific reasons. |
+| AC2 | `scripts/tests/test_s3_t28_isolation.py::Isolation::test_ports_and_host` | Refuses invalid port strings and a non-loopback listen host. |
+| AC3 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac3_matching_complete_receipt_each_semantic_refusal` | Accepts a complete matching receipt and separately refuses pending state and wrong release identity. |
+| AC3 | `scripts/tests/test_s3_t28_install.py::Install::test_identical_archive_reused_and_each_input_tamper` | Installs identical archive inventories into staging and live, reuses the same archive and detects changed installed bytes. |
+| AC4 | `scripts/tests/test_s3_t28_kinds.py::PublicKinds::test_each_parameter_selection` | Refuses either privacy parameter set at Public installation admission. |
+| AC4 | `scripts/tests/test_s3_t28_kinds.py::PublicKinds::test_descriptor_only` | Refuses a freeze descriptor attached to a Public-only release. |
+| AC4 | `scripts/tests/test_s3_t28_kinds.py::PublicKinds::test_register_association_only` | Refuses a Public-only release association with an export-register line. |
+| AC4 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac4_freeze_and_supported_protected_kind_have_dedicated_controls` | Proves the Public freeze refusal and independently refuses protected operational requests in live/staging. |
+| AC4 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac4_each_public_build_parameter_request_is_independently_refused` | Refuses A and B parameter requests at the Public build boundary with each deciding guard isolated. |
+| AC6 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac6_each_actual_staging_http_and_health_response` | Refuses each failing smoke endpoint, wrong served identity and absent, degraded or wrong-identity health response using invented responses. |
+| AC6, AC7 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac6_retained_self_folder_and_archive_independently` | Accepts retained installation, independently refuses a missing release folder or corrupted archive, and accepts restored bytes. |
+| AC6, AC7 | `scripts/tests/test_s3_t28_promotion.py::Promotion::test_initial_promote_and_rollback_restore_identity_and_port` | Executes the green invented checklist through initial activation, promotion and rollback; asserts identities/ports, three log entries and two retirements. |
+| AC7 | `scripts/tests/test_s3_t28_promotion.py::Promotion::test_each_logged_result_semantics_after_rehash` | Refuses each missing or failed logged checklist result even after the log is rehashed. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_preflight_probes_only_each_release_state_and_store_write` | Checks preflight leaves invented release, route and store bytes unchanged and detects a write to each. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_mismatched_existing_schema_never_reloads_or_starts` | Returns exit 4 for an existing mismatched schema, preserving bytes without loader or service startup. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_each_static_and_dynamic_import_form_has_individual_guard_proof` | Refuses each static and dynamic custodian import form with an independent guard control. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_complete_product_dispatch_has_no_custodian_import_or_private_open` | Runs invented product dispatch with custodian import/private-open tripwires and records no attempts; tests the tripwires separately. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_public_install_and_start_do_not_require_frozen_only_evidence` | Accepts unfrozen Public install/start admission and detects an incorrectly imposed frozen-only refusal at each boundary. |
+| AC8 | `scripts/tests/test_s3_t28_boundary_controls.py::BoundaryControls::test_ac8_missing_bubblewrap_guard_with_valid_remaining_interfaces` | Refuses a missing sandbox executable with valid later interfaces; disabling that deciding guard admits the planted call. |
+
+
+Criterion AC6 green local checklist case: `scripts/tests/test_s3_t28_promotion.py::Promotion::test_initial_promote_and_rollback_restore_identity_and_port`. Its exact verbose-output result is:
+
+```text
+scripts/tests/test_s3_t28_promotion.py::Promotion::test_initial_promote_and_rollback_restore_identity_and_port PASSED [ 79%]
+```
+
+The case supplies invented merged-main/six-check, different-maker APPROVED, whole-test, staging-installation, retention, completed-feature and existing-gate reports bound to its fixture commit/release/archive. Its process, staging probe, retention and readiness callbacks are invented interfaces. It exercises initial activation, promotion to the fixture candidate and rollback, asserting the release/backend pairs, predecessor, three log entries and two retirements. It does not run hosted checks, obtain a new independent approval, measure a real staging smoke/health response or grant promotion.
+
+Still open, with no box ticked: **AC3**, start on a real release with its matching complete load receipt and two-store parity; **AC6**, staging smoke and health on a real release; **AC7**, real promotion. Those operational rows depend on a staged release and a granted promotion and remain with the lead's authorised operational sequence. This local evidence does not close them. Protected freeze/register/start obligations remain assigned to S11-T09 under [decision 0071](docs/decisions/0071-after-go-live-operations-and-continuous-promotion.md), items 5 and 6. The fixed-entry reconciliation is [decision 0082](docs/decisions/0082-one-fixed-public-entry-promotion-switches-the-served-release.md), items 1 to 4; this row grants no public handover.
+
+### S3-T12, S3-T14, S3-T17 and S3-T18, the proof at the base (2026-12-14)
+
+- Job S3L2-T1218PRF.b1; measured base `f02ef6b36186d8418a4771c32efe155abd14a373`, tree `21d955074599a7888394bc603b5556a02067c201`, branch `s3/t1218-prf-b1`. Builder: OpenAI Codex, senior front-end test engineer for accessible map interfaces and audience-origin guards. Strict self-review persona: principal accessibility, provenance-honesty and evidence reviewer. A different-family reader remains with the lead; previous-tree approval is not inherited.
+- Scope: evidence replay, one recovered component test and this appended subsection. No product changes, no task box ticked and no status line changed. Environment: Linux, pinned Node v22.22.3/npm 10.9.8 first on PATH, decision provider `none`, local dependencies and this clone's headless browser shell; offline except the browser config's loopback fixture. Temporary paths use this clone's `.overnight/tmp`; umask 0022 for the checks. No database or whole test was run here.
+- Input manifest: `sha256sum -c MANIFEST.sha256` from `.overnight/IN`, UTC 14:24:33, exit 0; brief and installed orientation/standards skill files were read before it. Step 0: pinned `command -v npm` resolved the v22.22.3 installation; `npm --version` printed 10.9.8. The version unittest ran UTC 14:24:44 to 14:24:45, exit 0, 2 tests OK. `uv cache dir` and the empty-file create/remove probe ran UTC 14:24:45, each exit 0. The base, tree and clean-status SHA-256 pins all matched. These are observed shell receipts, before any edit or candidate test.
+- Initial `npm run build` from `web/` ran UTC 14:24:57 to 14:25:01, 4 seconds, exit 0, before every other test except the version unittest. The subsequent `git status --porcelain --untracked-files=all` printed no line. Receipt `build.log` retains the full build output, including its ordinary chunk-size warning.
+
+**Whole-test tree and the changed browser surfaces.** The supplied whole-test receipt records `exit 0 seed 2200692253` on `bc0dac51e39dfd5014488fe3b21224cb5cd00c44`. Its tree `8d5210db5929d0d7bb77630fe353bb0c88ca0e04` equals the tree of squash `8f286edd2c390007f6257cdf210b7e3af91f3ca0` (diff of zero lines). That receipt prints `suite web-checks: 953 passed, 0 failed, 0 skipped in 744.7 s (38.3% of 1942 s limit)`, `suite web-unit: 615 passed, 0 failed, 0 skipped in 14.3 s (2.4% of 600 s limit)`, and `total passed: 32198 wall_s: 3183`; both web return-code files print 0. Only this supplied whole-test run is cited; it is not a whole test on this base or candidate.
+
+`git diff --stat 8f286edd HEAD -- web/tests/audit web/tests/visual web/tests/component/origin-absence.test.tsx web/tests/fixtures/audience-origin.ts` exited 0 (receipt `tree-delta`):
+
+```text
+ web/tests/audit/answer.spec.ts              |  51 +++-
+ web/tests/audit/draw.spec.ts                |   4 +-
+ web/tests/audit/floors.ts                   |  54 +++++
+ web/tests/audit/mounted-release.mjs         |  96 ++++++++
+ web/tests/audit/opening-audit.ts            | 156 ++++++++-----
+ web/tests/audit/opening.spec.ts             | 296 ++++++++++++++++++++++++
+ web/tests/fixtures/audience-origin.ts       | 346 ++++++++++++++++++++++++++++
+ web/tests/visual/answer.spec.ts             |  65 ++++++
+ web/tests/visual/draw-harness.tsx           |   6 +-
+ web/tests/visual/draw.html                  |   2 +-
+ web/tests/visual/harness.tsx                |  20 +-
+ web/tests/visual/source-geometry-harness.ts |  59 +++++
+ web/tests/visual/source-geometry.html       |  11 +
+ web/tests/visual/source-geometry.spec.ts    |  23 ++
+ 14 files changed, 1124 insertions(+), 65 deletions(-)
+```
+
+Those browser surfaces have changed since that tested tree. The following replay on the measured base supplies their current browser evidence; older S3-T13 visual-round counts in this ledger are not substituted. Part A excludes the two named attribution/empty-page tests and all map/answer tests owned by the separate job. The selected list reporter prints every test passed, with no failed or skipped test.
+
+| Part A test (reporter path and name) | S3-T13 or S3-T18 box wording supported, or none | Result | Receipt |
+|---|---|---|---|
+| `tests/audit/answer.spec.ts:10:1` S3-T10 negative context keeps its withheld reason in both languages and themes | S3-T18: a withheld fixture shows neither zero nor a hidden count (visible withholding portion only) | passed (1.7s) | A-browser |
+| `tests/audit/answer.spec.ts:55:1` Enter opens the chain and Escape returns focus | none | passed (251ms) | A-browser |
+| `tests/audit/answer.spec.ts:65:1` a tap opens the chain | none | passed (302ms) | A-browser |
+| `tests/audit/answer.spec.ts:71:1` Arabic keeps the stage unmirrored | none | passed (277ms) | A-browser |
+| `tests/audit/answer.spec.ts:82:1` status words keep shapes without class marks in greyscale | S3-T18: all method honesty marks, suppression and source validation remain (status-shape portion) | passed (294ms) | A-browser |
+| `tests/audit/answer.spec.ts:106:1` the ten digits share one width | none | passed (224ms) | A-browser |
+| `tests/audit/answer.spec.ts:118:1` a numeric run stays isolated inside the chip | none | passed (224ms) | A-browser |
+| `tests/audit/answer.spec.ts:129:1` five mixed-direction cases keep their isolates | none | passed (260ms) | A-browser |
+| `tests/audit/answer.spec.ts:186:1` the closed face has no class word or mark | S3-T18: no audience origin label remains | passed (503ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 3840 | none | passed (306ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1920 | none | passed (293ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1440 | none | passed (277ms) | A-browser |
+| `tests/audit/answer.spec.ts:236:3` drawer placement at 1024 | none | passed (278ms) | A-browser |
+| `tests/audit/answer.spec.ts:250:1` list items carry no browser marker | none | passed (276ms) | A-browser |
+| `tests/audit/answer.spec.ts:262:1` tab stays inside the dialog in both directions | none | passed (440ms) | A-browser |
+| `tests/audit/answer.spec.ts:292:1` the drawer is at the inline end and within the tablet | none | passed (527ms) | A-browser |
+| `tests/audit/answer.spec.ts:311:1` an Arabic drawer isolates a bracketed version | none | passed (276ms) | A-browser |
+| `tests/audit/answer.spec.ts:327:1` focus order is close then receipt then close in both languages | none | passed (386ms) | A-browser |
+| `tests/audit/answer.spec.ts:348:1` a planted wrong-side style fails the inline-end check | none | passed (453ms) | A-browser |
+| `tests/audit/answer.spec.ts:369:1` opened scenes omit origin marks and keep status and withholding | S3-T18: all method honesty marks, suppression and source validation remain (status/withholding portion); no audience origin label remains | passed (1.5s) | A-browser |
+| `tests/audit/answer.spec.ts:442:1` a carried percent is one platform percentage in both locales | none | passed (229ms) | A-browser |
+| `tests/audit/answer.spec.ts:466:1` an Arabic date is not forced left to right | none | passed (286ms) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-en-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-en-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-ar-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 390x844-ar-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-en-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-en-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-ar-dark | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.3s) | A-browser |
+| `tests/audit/draw.spec.ts:164:7` draw audit 1280x800-ar-light | S3-T13: both languages pass visual tests; the shape, the mode and the cut-off are shown with the answer | passed (1.4s) | A-browser |
+| `tests/audit/draw.spec.ts:234:1` planted draw violations fail their own guards, then restore green | S3-T18: no origin label or texture appears, with a planted origin label that fails; accessible text included | passed (598ms) | A-browser |
+| `tests/audit/draw.spec.ts:366:1` an unknown preset id is refused | none | passed (1ms) | A-browser |
+| `tests/audit/draw.spec.ts:372:1` a preset value that does not format is refused | none | passed (0ms) | A-browser |
+| `tests/audit/draw.spec.ts:379:1` a preset unit with no word is refused | none | passed (1ms) | A-browser |
+| `tests/audit/draw.spec.ts:386:1` answer headline contrast is its own plant | none | passed (417ms) | A-browser |
+| `tests/audit/draw.spec.ts:401:1` arabic chip letter-spacing is its own plant | none | passed (417ms) | A-browser |
+| `tests/audit/draw.spec.ts:416:1` a removed mode word is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (448ms) | A-browser |
+| `tests/audit/draw.spec.ts:432:1` a removed cutoff chip is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (469ms) | A-browser |
+| `tests/audit/draw.spec.ts:450:1` a 500 cut-off shown as 1500 is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (427ms) | A-browser |
+| `tests/audit/draw.spec.ts:471:1` a changed cutoff unit is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (416ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part [data-part="mode-word"] hidden by visibility is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (413ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part [data-part="mode-word"] hidden by opacity is mode-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (443ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part .chip-num hidden by visibility is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (411ms) | A-browser |
+| `tests/audit/draw.spec.ts:506:3` a readout part .chip-unit hidden by opacity is cutoff-missing | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (392ms) | A-browser |
+| `tests/audit/draw.spec.ts:544:1` a dot-sized circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (403ms) | A-browser |
+| `tests/audit/draw.spec.ts:561:1` an off-viewport circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (394ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with visibility hidden are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (431ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with opacity 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (413ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke-opacity 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (408ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke-width 0 are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (431ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with stroke transparent are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (443ms) | A-browser |
+| `tests/audit/draw.spec.ts:586:3` circle outline strokes with display none are outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (411ms) | A-browser |
+| `tests/audit/draw.spec.ts:612:1` a hidden circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (395ms) | A-browser |
+| `tests/audit/draw.spec.ts:627:1` a transparent circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (412ms) | A-browser |
+| `tests/audit/draw.spec.ts:642:1` an unstroked circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (412ms) | A-browser |
+| `tests/audit/draw.spec.ts:659:1` a missing circle outline is outline-extent | S3-T13: the shape, the mode and the cut-off are shown with the answer | passed (434ms) | A-browser |
+| `tests/audit/draw.spec.ts:672:1` accessible class words are their own plant | S3-T18: no origin label or texture appears, with a planted origin label that fails; accessible text included | passed (521ms) | A-browser |
+| `tests/audit/draw.spec.ts:714:1` a focus spec restores the control that was active | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (208ms) | A-browser |
+| `tests/visual/draw.spec.ts:12:3` en: keyboard draws a polygon and the summary sits beside the answer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (277ms) | A-browser |
+| `tests/visual/draw.spec.ts:44:3` en: touch places vertices and a knob drag moves one vertex | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (554ms) | A-browser |
+| `tests/visual/draw.spec.ts:96:3` en: keyboard edits a polygon vertex and the request stays a shape | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (310ms) | A-browser |
+| `tests/visual/draw.spec.ts:135:3` en: keyboard completes a radius and a drive without a pointer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (423ms) | A-browser |
+| `tests/visual/draw.spec.ts:191:3` en: touch completes a radius and a walk without a mouse | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (702ms) | A-browser |
+| `tests/visual/draw.spec.ts:234:3` en: tap moves a vertex and Cancel clears the drawing | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (525ms) | A-browser |
+| `tests/visual/draw.spec.ts:12:3` ar: keyboard draws a polygon and the summary sits beside the answer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (280ms) | A-browser |
+| `tests/visual/draw.spec.ts:44:3` ar: touch places vertices and a knob drag moves one vertex | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (527ms) | A-browser |
+| `tests/visual/draw.spec.ts:96:3` ar: keyboard edits a polygon vertex and the request stays a shape | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (305ms) | A-browser |
+| `tests/visual/draw.spec.ts:135:3` ar: keyboard completes a radius and a drive without a pointer | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (480ms) | A-browser |
+| `tests/visual/draw.spec.ts:191:3` ar: touch completes a radius and a walk without a mouse | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (736ms) | A-browser |
+| `tests/visual/draw.spec.ts:234:3` ar: tap moves a vertex and Cancel clears the drawing | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (507ms) | A-browser |
+| `tests/visual/draw.spec.ts:274:1` the drawer covers the drawing controls on a tablet in both languages | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (472ms) | A-browser |
+| `tests/visual/draw.spec.ts:311:1` knobs meet the target size and show a focus ring | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (259ms) | A-browser |
+| `tests/visual/draw.spec.ts:331:1` Arabic tools touch the stage edge that English leaves on the other side | S3-T13: a shape can be drawn and edited by keyboard and by touch | passed (369ms) | A-browser |
+| `tests/visual/draw.spec.ts:345:1` drawing does not overflow the four viewports | S3-T13: both languages pass visual tests (supporting layout/control test) | passed (745ms) | A-browser |
+
+**Part B, recovered sections and their destinations.** Comparison preceded the new file. The base search `git grep -n -E "plantInto|environmentPlant|originLabels|originStyles" HEAD -- web/` returned only the fixture definitions; no test called them (`B-base-calls`). The existing context-level test calls `exposedCounts` but has no accessible-count plant. The one new file is `web/tests/component/audience-origin-s3.test.tsx`; full comparison, searches and adaptations are in the local port map. All retained assertions were preserved structurally (`B-assertion-parity`); no component, fixture, role, label or export required a port adaptation.
+
+| Recovered ref and section | Disposition and reason | Destination in new test, or base coverage |
+|---|---|---|
+| e196e4655, helpers and mounts, 1–172 | port; existing fixture guards and current entry, disclosure and Swipe surfaces reused | 1–174; `input` 43, `mount` 69, `findings` 168 |
+| e196e4655, bilingual describe and one-field withheld refusal, 174–194 | port; base has the state refusal, but not this bilingual render-empty assertion | 176–196; base `swipe-history.test.tsx` 242 |
+| e196e4655, clean case, 197–201 | port; base shell absence uses another checker and lacks these three guards together | 199–203 |
+| e196e4655, withheld case, 203–207 | port; injected hidden value on current entry, disclosure and refused comparison | 205–209 |
+| e196e4655, four exact-reason plants, 209–225 | port; no base caller of the fixture plant/label/style guards | 211–227, exact assertion 221 |
+| e196e4655, accessible zero/hidden-value edge describe and it, 232–258 | port; no equivalent base accessible-count edge matrix | 234–260, exact assertion 250 |
+| 72cbc8019 / daca0266f, input and opened-disclosure setup, 81–118 and 387–433 | port via C34 hidden input and disclosure mount; avoids a second mount/suite | 35–174 and 199–227 |
+| 72cbc8019 / daca0266f, withheld chip and drawer describe/it, 466–491 | port via C34 disclosure: the shell retains its withheld chip and opens the withheld drawer, checked by the combined findings | 69–174 and 205–209 |
+| 72cbc8019 / daca0266f, planted-guard describe/it, 717–762 | port via C34 exact full findings, rather than duplicate before/after counts | 211–227 |
+| 72cbc8019 / daca0266f, genuine credit, source-allowance and wording/diacritic controls, 764–794 | port unchanged; only their CREDIT/LINEAGE allowance and textElement setup extracted, unrelated scenes omitted | 262–311 |
+| 72cbc8019 / daca0266f, grouped Arabic hidden count and visible zero, 796–802 | port unchanged; includes the isolated visible-zero control absent from C34's accessible matrix | 313–319 |
+| 72cbc8019 / daca0266f, ordinary origin absence, 245–355 and 391–403 | already covered at base for drawer/FDI/layers/chip/shell by origin-absence; other ordinary absence-only surfaces are outside this hidden-count/plant port | `origin-absence.test.tsx` 219–232 |
+| 72cbc8019 / daca0266f, withheld positive controls, 494–519 | already covered at base | `origin-absence.test.tsx` 234–250; `public-context-levels.test.tsx` 191–212 |
+| 72cbc8019 / daca0266f, 1–80, 120–244, 356–386, 435–465, 520–716 | out of scope: unrelated scene setup, catalogue text and method/range/non-drag/plugin/backend/source positive controls; no wholesale pick | not applicable to this port; existing tests unchanged |
+
+Base component result: `B-base`, exit 0, 67 passed. The raw logs show every red at the test file's own `expect`, with expected/received values. Neither a setup fault nor a wait/timeout is counted. Before deletions, the guarded-field search (`B-guard-sites`) enumerated visible and accessible findings separately: `originLabels` fixture sites 185/196 and `exposedCounts` 270/281. An attribute-only plant has no visible text; no second guard refuses the same value. Only the inner accessible-attribute loop of the named function was removed; the style guard was never changed.
+
+| Guard | Form and deletion or plant | Red receipt, exit, assertion and result | Green receipt and exit | Restoration cmp (no output) |
+|---|---|---|---|---|
+| hidden-count | B, failing first: delete only exposedCounts ACCESSIBLE_ATTRIBUTES loop | B-count-first-red, 1; new test :221:34, :250:32, :316:44; 31 failed, 36 passed | B-count-first-green, 0; 67 passed | B-count-first-cmp, 0 |
+| hidden-count | B, planted violation: same loop deletion again | B-count-plant-red, 1; same assertion sites and names; 31 failed, 36 passed | B-count-plant-green, 0; 67 passed | B-count-plant-cmp, 0 |
+| accessible origin label | B, failing first: delete only originLabels ACCESSIBLE_ATTRIBUTES loop | B-label-first-red, 1; new test :221:34; six accessible-plant assertions, both languages; 6 failed, 61 passed | B-label-first-green, 0; 67 passed | B-label-first-cmp, 0 |
+| accessible origin label | B, planted violation: same loop deletion again | B-label-plant-red, 1; same assertion site and names; 6 failed, 61 passed | B-label-plant-green, 0; 67 passed | B-label-plant-cmp, 0 |
+| hidden-count | C, fixture switch EII_ORIGIN_PLANT=hidden-count | B-env-hidden-red, 1; new test :202:32 and :208:32, clean and withheld cases in both languages; 12 failed, 55 passed | B-env-hidden-green, 0; 67 passed | no fixture edit; B-final-cmp, 0 |
+
+The fixture was saved with `git show HEAD:web/tests/fixtures/audience-origin.ts > .overnight/tmp/audience-origin.head.ts`; each restoration used that exact copy and a separate `cmp`. The final fixture comparison exits 0. `B-three` runs the new file with `origin-absence.test.tsx` and `public-context-levels.test.tsx`: exit 0, 3 files, 188 passed. `B-final-diff` (`git diff --stat`) prints no tracked difference because the only candidate test is new and untracked at that point. It does not hide a changed fixture. All raw commands, red names, diagnostics, greens and comparisons are retained unedited in the local plants receipt.
+
+**Prepared criterion rows for the lead; no acceptance box is changed.** The approved criterion read supplied with the brief is the source of the pre-existing code/test assessment. The supplied whole-test receipt above is used only for its exact tree; the current browser/ported tests are the new evidence, all using invented fixtures.
+
+| Task | Boxes with scoped evidence | Boxes still open and reason |
+|---|---|---|
+| S3-T12 | Approved read: Public places thresholds/incompleteness; complete FDI fields/credits/estimate caveats; official geography and published splits; radiance and dated places; subject exclusions; source-chain access; one hero; GIS, accident, company-point and contributing-credit refusal logic, through layer components and their fake-payload tests. Supplied whole-test tree is documented above. | Real released layers and S3-T24 projection were unserved in that read. GIS planned/operating and parcel claims, accident geography, register labour-detail and contributing-credit amendments still need their real-run evidence. Part A/B does not supply those inputs or tick the boxes. |
+| S3-T13 | Approved unit/component tests support typed polygon/radius/walk/drive inputs and displayed shape/mode/cut-off. A-browser supplies the previously missing keyboard/touch drawing/editing, typed fixture requests, summary/readout guards and bilingual visual audits, with each selected result above. | The selected fixture replay closes the missing-browser-evidence item for these specs. Exact Public layers over a real release and complete integration remain unproved here; task-wide or slice-gate closure is not asserted. |
+| S3-T14 | Approved read: calc/read and card tests cover radiance wording/mean/NO_DATA; population whole-cell display-only sum; Fact-chip/catalogue boundaries and three disclosure levels, method/source/withheld/control behavior on fakes. Existing public-context-levels is green with the new file (B-three). A-browser includes the visible negative context fixture. | C37 keyed acquisition and scheduled refresh stay after go-live under decision 0169, with no unverified card. Contributing-source credit depends on the unserved S3-T24 projection. This job does not audit real seasonal series for the named STL/MSTL sub-step or qualify all context-card visual cases; no actual source acquisition or real input is read. |
+| S3-T17 | Approved read: setting-only invented register shape, tested tower counts/lineage, district-count-only refusal, tower list/company-card restrictions, labour-detail exclusion and no attached jobs while Q19 is open, via API/calc/layer tests. Supplied whole-test receipt is tree-bound above. | Real released firms-by-tower layers and mounted source-chain integration remain unserved in the approved read and untested by this job. |
+| S3-T18 | Approved read: drawer/FDI/layers/chip/shell absence and isolated visible/accessibility origin plants; backend provenance and method-honesty controls. A-browser adds the current face/drawer/status/drawing evidence. Part B supplies entry, disclosure, baseline/reset component, hidden-count, accessible-label and texture exact-reason plants and restored-guard proofs in both languages. Product/privacy/security controls are byte-unchanged. | Broader aggregation and the full baseline/reset story still belong to their later producers; the current Swipe component refuses withheld comparisons. Real release layers and generated records/tables/files/releases with generator metadata are not produced or qualified here. The eight-size amendment is not fully qualified by this selected browser run. Different-family review and final-head whole test remain with the lead. |
+
+**Skills and self-review.** project-orientation located current surfaces and reused existing guards; task-standards fixed the two personas and narrow scope; sanad-provenance bound counts and claims to captured commands and exact trees; test-driven-development (brief equivalent, no installed copy) supplied the required guard-removal reds before restored greens; systematic-debugging (brief equivalent) distinguished assertion reds from setup/timeouts and checked every refusal site; verification-before-completion (brief equivalent) retained real exits and byte comparisons; spec-to-code-compliance equivalent rules mapped criterion wording to scoped fixture evidence and left integration open (the installed skill's separate workflow/output paths are outside this brief); strict-reviewer self-review checked preserved assertions and exact reasons, without claiming independent approval; github-flow preserved the supplied branch and one-commit/no-push handoff; muhasabah-gate checked provenance, scope and the remaining open criteria. No skill broadens writable paths or requires an extra suite here.
+
+**Receipt table.** All times below are UTC and seconds are measured by the receipt driver. Full raw output is `.overnight/OUT/<receipt>.log`; multiline command bodies are reproduced immediately below, not replaced by descriptions. The initial shell observations precede that driver and are recorded above. Pre-commit lint/typecheck/format checks each exited 0; final-head checks and the commit are recorded in the return.
+
+| Receipt | Directory | Exact command (multiline bodies below) | UTC start | Seconds | Exit |
+|---|---|---|---|---|---|
+| B-base-calls | . | `git grep -n -E "plantInto&#124;environmentPlant&#124;originLabels&#124;originStyles" HEAD -- web/` | 2026-12-14T14:26:26.102370+00:00 | 0.029487 | 0 |
+| B-base-coverage | . | `git grep -n -E "scenario_state_untested&#124;withheld&#124;hidden-count&#124;origin-label&#124;origin-style" HEAD -- web/tests/component/origin-absence.test.tsx web/tests/component/public-context-levels.test.tsx web/tests/component/comparison.test.tsx web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:26.152710+00:00 | 0.005634 | 0 |
+| tree-delta | . | `git diff --stat 8f286edd HEAD -- web/tests/audit web/tests/visual web/tests/component/origin-absence.test.tsx web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:26.183596+00:00 | 0.00317 | 0 |
+| B-surfaces | . | `git grep -n -E "export function (AnswerShell&#124;Swipe&#124;swipeStates&#124;SourceChainDrawer&#124;FactChip)&#124;comparison.showChanged&#124;comparison.reset&#124;scenario_state_untested&#124;exposedCounts" HEAD -- web/src/shell/AnswerShell.tsx web/src/stage/Swipe.tsx web/src/facts/SourceChainDrawer.tsx web/src/facts/FactChip.tsx web/src/i18n/en.json web/src/i18n/ar.json web/tests/` | 2026-12-14T14:26:34.996707+00:00 | 0.01597 | 0 |
+| A-browser | web | `timeout --kill-after=30 1200 unshare -rn sh -c 'ip link set lo up && u=$0 g=$1 && shift && exec unshare --user --map-user="$u" --map-group="$g" -- "$@"' "$(id -u)" "$(id -g)" node node_modules/playwright/cli.js test --config playwright.answer.config.ts tests/audit/answer.spec.ts tests/audit/draw.spec.ts tests/visual/draw.spec.ts --grep-invert "map attribution is visible&#124;the empty page requests no tile"` | 2026-12-14T14:26:15.766269+00:00 | 40.806394 | 0 |
+| B-guard-sites | . | `git grep -n -E "ACCESSIBLE_ATTRIBUTES&#124;originWordIn&#124;guard:&#124;shown\(value\)&#124;count === hidden&#124;count === 0&#124;PLANT_WORD&#124;data-provenance" HEAD -- web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:26:56.857904+00:00 | 0.00675 | 0 |
+| B-existing-controls | . | `git grep -n -E "scenario_state_untested&#124;suppressed&#124;reset&#124;origin&#124;withheld&#124;RTLTextPlugin" HEAD -- web/tests/component/swipe-history.test.tsx web/tests/component/map-controls-p1a.test.tsx web/tests/component/origin-absence.test.tsx web/tests/component/public-context-levels.test.tsx web/tests/unit/basemap-labels.test.ts` | 2026-12-14T14:26:56.885042+00:00 | 0.006355 | 0 |
+| B-port | . | `python3 - <<'PY' [full body below: B-port]` | 2026-12-14T14:28:24.779241+00:00 | 0.01422 | 0 |
+| B-format | web | `node node_modules/prettier/bin/prettier.cjs --write tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:28:33.211008+00:00 | 0.165451 | 0 |
+| B-base | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:28:33.394986+00:00 | 2.458981 | 0 |
+| B-save-head | . | `git show HEAD:web/tests/fixtures/audience-origin.ts > .overnight/tmp/audience-origin.head.ts` | 2026-12-14T14:29:11.874892+00:00 | 0.00338 | 0 |
+| B-initial-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:11.878615+00:00 | 0.001739 | 0 |
+| B-count-first-delete | . | `python3 - <<'PY' [full body below: B-count-first-delete]` | 2026-12-14T14:29:11.880617+00:00 | 0.021488 | 0 |
+| B-count-first-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:11.902448+00:00 | 1.975707 | 1 |
+| B-count-first-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:13.878521+00:00 | 0.001918 | 0 |
+| B-count-first-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:13.880615+00:00 | 0.001448 | 0 |
+| B-count-first-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:13.882231+00:00 | 1.645471 | 0 |
+| B-count-plant-delete | . | `python3 - <<'PY' [full body below: B-count-plant-delete]` | 2026-12-14T14:29:15.528078+00:00 | 0.014829 | 0 |
+| B-count-plant-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:15.543146+00:00 | 1.866085 | 1 |
+| B-count-plant-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:17.410014+00:00 | 0.002068 | 0 |
+| B-count-plant-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:17.412344+00:00 | 0.001325 | 0 |
+| B-count-plant-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:17.413909+00:00 | 1.800758 | 0 |
+| B-label-first-delete | . | `python3 - <<'PY' [full body below: B-label-first-delete]` | 2026-12-14T14:29:19.214951+00:00 | 0.014917 | 0 |
+| B-label-first-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:19.230126+00:00 | 1.734457 | 1 |
+| B-label-first-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:20.964906+00:00 | 0.001984 | 0 |
+| B-label-first-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:20.967245+00:00 | 0.001454 | 0 |
+| B-label-first-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:20.968939+00:00 | 1.767224 | 0 |
+| B-label-plant-delete | . | `python3 - <<'PY' [full body below: B-label-plant-delete]` | 2026-12-14T14:29:22.736476+00:00 | 0.01419 | 0 |
+| B-label-plant-red | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:22.750940+00:00 | 1.879743 | 1 |
+| B-label-plant-restore | . | `cp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:24.631019+00:00 | 0.0024 | 0 |
+| B-label-plant-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:24.633811+00:00 | 0.001832 | 0 |
+| B-label-plant-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:24.635832+00:00 | 1.619843 | 0 |
+| B-env-hidden-red | web | `EII_ORIGIN_PLANT=hidden-count npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:26.255961+00:00 | 1.962522 | 1 |
+| B-env-hidden-green | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx` | 2026-12-14T14:29:28.218930+00:00 | 1.929832 | 0 |
+| B-three | web | `npx --no-install vitest run tests/component/audience-origin-s3.test.tsx tests/component/origin-absence.test.tsx tests/component/public-context-levels.test.tsx` | 2026-12-14T14:29:30.149220+00:00 | 4.063268 | 0 |
+| B-final-cmp | . | `cmp .overnight/tmp/audience-origin.head.ts web/tests/fixtures/audience-origin.ts` | 2026-12-14T14:29:34.212784+00:00 | 0.001621 | 0 |
+| B-final-diff | . | `git diff --stat` | 2026-12-14T14:29:34.214586+00:00 | 0.003581 | 0 |
+| B-assertion-parity | . | `node --input-type=commonjs <<'JS' [full body below: B-assertion-parity]` | 2026-12-14T14:30:00.449444+00:00 | 0.194366 | 0 |
+| pre-lint | web | `npm run lint` | 2026-12-14T14:30:00.709284+00:00 | 9.74287 | 0 |
+| pre-typecheck | web | `npm run typecheck` | 2026-12-14T14:30:10.472423+00:00 | 2.866729 | 0 |
+| pre-format | web | `npm run format:check` | 2026-12-14T14:30:13.358971+00:00 | 4.152686 | 0 |
+
+B-port, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+source = Path('.overnight/IN/R-e196e4655-audience-origin-s3.test.tsx').read_text()
+source = source.replace('/** S3-C34: landed surfaces only; the full story moments remain later work. */', '/** Recovered from e196e4655 (S3-C34); S3-T18 originals: 72cbc8019, daca0266f. */')
+source = source.replace('  makeFact,\n', '  makeFact,\n  makeLineage,\n  makeSource,\n')
+original = Path('.overnight/IN/R-72cbc8019-audience-origin.test.tsx').read_text().splitlines()
+credit = '\n'.join(original[82:91])
+helper = '\n'.join(original[459:464])
+checks = '\n'.join(original[763:802])
+source += '\n' + credit + '\nconst ALLOWED = sourceText(CREDIT, LINEAGE);\n\n' + helper + '\n\n'
+source += "describe('recovered isolated origin and hidden-count controls', () => {\n" + checks + '\n});\n'
+Path('web/tests/component/audience-origin-s3.test.tsx').write_text(source)
+print(source)
+PY
+```
+
+B-count-first-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function exposedCounts(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-count-plant-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function exposedCounts(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-label-first-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function originLabels(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-label-plant-delete, exact command:
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+path = Path('web/tests/fixtures/audience-origin.ts')
+source = path.read_text()
+function = source.index('export function originLabels(')
+start = source.index('    for (const name of ACCESSIBLE_ATTRIBUTES) {', function)
+end = source.index('\n    }\n', start) + len('\n    }\n')
+removed = source[start:end]
+assert removed.count('for (const name of ACCESSIBLE_ATTRIBUTES)') == 1
+path.write_text(source[:start] + source[end:])
+print(removed, end='')
+PY
+```
+
+B-assertion-parity, exact command:
+
+```sh
+node --input-type=commonjs <<'JS'
+const fs = require('node:fs');
+const ts = require('./web/node_modules/typescript');
+const target = 'web/tests/component/audience-origin-s3.test.tsx';
+const oldC = '.overnight/IN/R-e196e4655-audience-origin-s3.test.tsx';
+const oldT = '.overnight/IN/R-72cbc8019-audience-origin.test.tsx';
+const parse = p => ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const printer = ts.createPrinter({removeComments:true});
+const current = parse(target);
+if (current.parseDiagnostics.length) throw Error('parse diagnostics');
+function assertions(source, lower=1, upper=Infinity) {
+  const result = [];
+  function walk(node) {
+    const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+    if (ts.isExpressionStatement(node) && node.getText(source).startsWith('expect(') && line >= lower && line <= upper)
+      result.push(printer.printNode(ts.EmitHint.Unspecified, node, source));
+    ts.forEachChild(node, walk);
+  }
+  walk(source);
+  return result;
+}
+const actual = assertions(current);
+const retained = [...assertions(parse(oldC)), ...assertions(parse(oldT), 764, 802)];
+for (const assertion of retained) if (!actual.includes(assertion)) throw Error('assertion changed: '+assertion);
+const functions = [];
+function walk(node) {
+  if (ts.isFunctionDeclaration(node)) {
+    const first = current.getLineAndCharacterOfPosition(node.getStart(current)).line + 1;
+    const last = current.getLineAndCharacterOfPosition(node.end).line + 1;
+    functions.push({name:node.name.text, first, last, lines:last-first+1});
+  }
+  ts.forEachChild(node,walk);
+}
+walk(current);
+console.log(JSON.stringify({assertionsPreserved:retained.length, dropped:0, functions, lines:fs.readFileSync(target,'utf8').split('\n').length-1},null,2));
+JS
+```
+
+Git handoff correction: staging and commit each exited 128 because this clone's Git metadata is read-only. An escalation request was rejected before command execution (`approval request failed`). The brief's patch fallback applies: the completed candidate remains uncommitted, the supplied HEAD stays at the measured base, and the return records final checks on these candidate bytes plus the complete patch and its hash. No earlier evidence row changes. Pre-commit checks after the subsection was appended: check_docs exit 0 (2345 text files, 235 Markdown files), check_tree exit 0 (8 rules), AGENTS/CLAUDE cmp exit 0.
+
+
+### S3-T16 free choice of released imagery dates, ported (2026-12-14)
+
+- Builder: OpenAI Codex (GPT-6 family); persona: senior bilingual front-end engineer for map interfaces. Strict reviewer persona: a reader who rejects superseded hunks, lost main tests, harness-error reds, newly written Arabic and out-of-scope paths. Independent different-maker review remains pending; no approval or slice-gate completion is claimed.
+- Base: `f02ef6b36186d8418a4771c32efe155abd14a373`. Sources: `014ae1e8c` and `25eba6cdf`. Compared all 26 patch hunks against main before edits: all change hunks absent, shared context present, no superseded change hunk replayed. Main's scenario refusals, calendar validation, local-image refusals, same-picture refusal and WSF landing-page assertions remain. The added fixture is invented input only; no acquisition or real imagery coverage is claimed. Scope follows TASKS.md **S3-T16**, decision 0064 item 30 and decision 0079 item 4.
+- Skills: project-orientation located the existing Swipe seam and later main tests; task-standards fixed the builder/reviewer personas and narrow port scope; arabic-rtl preserved supplied Arabic and tested RTL keyboard/date chips; sanad-provenance retained verified release identities and per-picture source credits; test-driven-development equivalent captured base assertion-level reds before production edits; systematic-debugging equivalent isolated each guard plant and the failed browser wrappers; verification-before-completion equivalent recorded real exits and refused completion on a failed required check; muhasabah-gate retained the unresolved failure and pending review explicitly. The three equivalent skills have no installed copy in this environment.
+- Environment, 2026-12-14 UTC: input manifest check 14:13:11 exit 0; pinned versions unittest 14:13:11–14:13:12 exit 0 (2 passed); uv cache probe 14:13:12–14:13:20 exit 0; clean required base verified. Node path selected v22.22.3; offline, no dependency installation and no real input. Fixture dates are deterministic; no random seed is used by the focused tests.
+- Red first from `web/`: `npx vitest run tests/component/swipe-history.test.tsx`, 14:15:21–14:15:22, exit 1 (15 new behaviour cases failed, all 26 base cases passed); final adapted test bytes ran 14:15:48–14:15:50, exit 1 (16 failed, 25 passed, including the intentionally updated side-label assertion). No import/collection/transport failure counted as red. Component test SHA-256 `8a73a7a71976feba3fd3e466dc1c3019fbc20f208ea7008a40b21253982940e5`; invented fixture SHA-256 `868769f50aa8a74dd6d21770f05d253e5ddf5bc9dd304eab021a0efe7263a689`. Final new cases are all behaviour tests, none coverage-only.
+- Green: same focused command, 14:16:33–14:16:35 exit 0 (41 passed). Removing offered-entry release identity equality, 14:17:18–14:17:20, exited 1 at `swipe-history.test.tsx:489`, expecting `history_view_unverified`; restored saved bytes with `cmp` exit 0 and reran 14:17:30–14:17:32, exit 0 (41 passed). Nine further isolated plants (coverage, hash syntax, credit presence, credit validation, calendar, local image, distinct date, keyboard target and visible credit), 14:17:55–14:18:08, each exited 1 at its intended assertion; each restoration `cmp` exited 0. Final restored focused run 14:18:19–14:18:21 exit 0 (41 passed).
+- Required checks from `web/`: `npm run lint` 14:18:19–14:18:29 exit 0; `npm run typecheck` 14:18:19–14:18:23 exit 0; `npm run format:check` 14:18:19–14:18:25 exit 0. Root `python3 scripts/check_docs.py` 14:18:08–14:18:11 exit 0; `python3 scripts/check_tree.py` 14:18:20 exit 0. These checks preceded this append; final records checks are recorded separately below.
+- BLOCKED: required `npm run test:checks`, 14:18:19–14:21:41, exited 1: 1,013 passed, 7 failed, 1,020 total. Failures are answer/map/opening/photoreal browser wrappers, two glyph browser runner cases and the performance browser runner case. The suite invokes browser tests despite the task's browser prohibition, and the pinned browser executable is absent. No inherited-failure classification, baseline change, skipped check, browser installation or retry is claimed. Port remains uncommitted pending a consistent permitted validation sequence and independent review. Full evidence is retained in the task-local return and logs.
+- Final records checks after the evidence append: `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, 2026-12-14 UTC, each exit 0. No completion or commit follows the failed required suite.
+
+
+### S3-T19 criteria 5 and 8 bound at main f02ef6b3 (2026-12-14)
+
+Base and test commit: `f02ef6b36186d8418a4771c32efe155abd14a373` (main). Run by: local builder, Codex; records only, awaiting a different maker’s independent review. Persona: senior privacy and provenance engineer binding acceptance criteria to code and tests. Strict reviewer persona: refuses unsupported scope claims, tests that do not exercise their named guard, harness failures counted as results, checked task boxes or changes beyond this appended subsection. References: TASKS.md, **S3-T19 — Script the standing audience-origin check**, criteria 5 and 8; document 14, **11. slice S3 — Living map and Public-only answer**; decision 0035 items 2 to 6; document 15, **Standing audience-origin check — decision 0035**. No task box is changed.
+
+Input manifest: `sha256sum -c MANIFEST.sha256`, run inside `.overnight/IN` before reading an input file or running a test, 2026-12-14T14:35:18Z to 14:35:18Z, exit 0: `rulings.txt`, `t19-commits-filelists.txt`, `t19-main-code-stats.txt`, `t19-main-commits.txt`, `t19-paths.txt` and `t19-reconcile.md` each printed `OK`. Step 0 set the specified Node path; `uv run --locked python -m unittest scripts.tests.test_versions_real -v` ran 14:35:30.574645Z to 14:35:31.328752Z, exit 0, 2 tests OK in 0.590s (wall 0.754s). `uv cache dir` ran 14:35:31.328820Z to 14:35:31.371986Z, exit 0; an empty `eii-probe-t19b` was created in that returned directory and removed, 14:35:31.372051Z to 14:35:31.372117Z, exit 0. `git rev-parse HEAD` returned the base above, exit 0; initial `git status --porcelain` returned no output, exit 0. No private cache path is reproduced here.
+
+Criterion 8 — T19 scope on main. The scoped history below has exactly one commit, `c20d3e781836980ea3417c31a8f03eb735aa67bd`. Its seven T19 code/test paths are all additions; their diff removes no earlier code. The original unmerged build commits are not used as main evidence.
+
+| T19 path | Added lines | Removed lines | Role |
+|---|---:|---:|---|
+| `product/src/eii_product/backend_origin.py` | 172 | 0 | Marker and truthful-chain checks |
+| `product/tests/test_backend_origin.py` | 237 | 0 | Marker and attribution regression tests |
+| `scripts/audience_origin_rules.json` | 362 | 0 | Audience scanning rules, no disclosure thresholds |
+| `scripts/check_audience_origin.py` | 782 | 0 | Evidence reader and findings report |
+| `scripts/tests/test_audience_origin.py` | 612 | 0 | Checker regression tests |
+| `web/scripts/extract-audience.mjs` | 530 | 0 | Web evidence extraction |
+| `web/scripts/tests/extract-audience.node-test.mjs` | 279 | 0 | Extractor regression tests |
+
+Commands and actual outputs (each exit 0):
+
+```text
+$ git show --format= --stat c20d3e781 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+ product/src/eii_product/backend_origin.py        | 172 +++++
+ product/tests/test_backend_origin.py             | 237 +++++++
+ scripts/audience_origin_rules.json               | 362 +++++++++++
+ scripts/check_audience_origin.py                 | 782 +++++++++++++++++++++++
+ scripts/tests/test_audience_origin.py            | 612 ++++++++++++++++++
+ web/scripts/extract-audience.mjs                 | 530 +++++++++++++++
+ web/scripts/tests/extract-audience.node-test.mjs | 279 ++++++++
+ 7 files changed, 2974 insertions(+)
+```
+
+```text
+$ git diff --numstat 'c20d3e781^1' c20d3e781 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+172	0	product/src/eii_product/backend_origin.py
+237	0	product/tests/test_backend_origin.py
+362	0	scripts/audience_origin_rules.json
+782	0	scripts/check_audience_origin.py
+612	0	scripts/tests/test_audience_origin.py
+530	0	web/scripts/extract-audience.mjs
+279	0	web/scripts/tests/extract-audience.node-test.mjs
+```
+
+```text
+$ git log '--format=%h %s' f02ef6b3 -- product/src/eii_product/backend_origin.py product/tests/test_backend_origin.py scripts/audience_origin_rules.json scripts/check_audience_origin.py scripts/tests/test_audience_origin.py web/scripts/extract-audience.mjs web/scripts/tests/extract-audience.node-test.mjs
+c20d3e781 feat(s3): S3 train 2, S3-T11 series and assembly I/O, OI-499, OI-366, S3-T16 P1, S3-T27 and S3-T10 opening-ready, train guard fixes (slice S3) (#369)
+```
+
+CLAUDE.md rule 12 forbids weakening privacy invariants, security controls, attacks or tolerances and requires exactly one protected treatment per window. The rule’s bytes are identical at the train parent, the train and this base. Document 12, **3.2 Property tests for the privacy invariants**, **3.12 Attack suite** and **5. Slice gates and the evidence that proves them** identify the controls whose scope must remain separate from T19.
+
+| Control scope | Named files/specifications | Binding |
+|---|---|---|
+| Privacy configuration and its tests | `custodian/src/eii_custodian/privacy/rules.toml`, `rules_config.py`, `gate_record.json`; `custodian/tests/test_rules_config.py` and `custodian/tests/fixtures/rules_config/`; document 06 | Empty train diff below; none of the seven T19 paths is in this scope. |
+| Privacy attack requirements | Document 12, TST-120 to TST-126 and TST-188 to TST-193; document 06, PRV-111 to PRV-116 | T19 adds no attack implementation, size or tolerance change. The privacy README explicitly leaves the engine to a later task; no protected attack-suite execution is claimed here. Filename inventory below finds no tracked attack-named path in the stated trees. |
+| Release writer gates and tests | `custodian/src/eii_custodian/release/public_only.py`; `custodian/tests/test_release_public_only.py`, `test_release_source_chain.py`; `scripts/operations/build.py`; `scripts/tests/test_public_release_refusals.py` | Empty train diff below; none is a T19 path. |
+| Loader/serving gate and tests | `product/src/eii_product/store/release_check.py`, `release_shape.py`; `product/tests/test_release_check.py`, `test_release_loader.py` | Outside the seven T19 paths. The train changes the two implementation files for OI-499’s shared reader; a claim that the whole train changes no release gate would be false. |
+| Enforcement boundary | `scripts/sandbox_launch.py`, `sandbox_policy.py`, `scripts/tests/test_sandbox_policy.py`; `evals/` | Outside the T19 paths. The containing train also adds S3-T21’s question lab under `evals/`; those are not protected privacy-attack evidence. |
+
+The following reads distinguish T19 from its containing train and check the containing base commit. Empty output means no changed path, not an unrun command:
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md custodian/src/eii_custodian/privacy custodian/tests/test_rules_config.py custodian/tests/fixtures/rules_config
+(no output)
+exit 0
+```
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- custodian/src/eii_custodian/release/public_only.py custodian/tests/test_release_public_only.py custodian/tests/test_release_source_chain.py product/tests/test_release_check.py scripts/operations/build.py scripts/tests/test_public_release_refusals.py
+(no output)
+exit 0
+```
+
+```text
+$ git ls-files 'evals/*attack*' 'custodian/*attack*'
+(no output)
+exit 0
+```
+
+```text
+$ git diff --stat 'c20d3e781^1' c20d3e781 -- product/src/eii_product/store/release_check.py product/src/eii_product/store/release_shape.py
+ product/src/eii_product/store/release_check.py | 84 ++++++++++++++++----------
+ product/src/eii_product/store/release_shape.py | 48 +++++++++------
+ 2 files changed, 81 insertions(+), 51 deletions(-)
+exit 0
+```
+
+```text
+$ git diff --stat 'f02ef6b3^1' f02ef6b3 -- AGENTS.md CLAUDE.md docs/06_PRIVACY_AND_DISCLOSURE_CONTROL.md docs/12_TESTING_AND_QUALITY.md custodian/src/eii_custodian/privacy custodian/tests/test_rules_config.py custodian/tests/fixtures/rules_config custodian/src/eii_custodian/release custodian/tests/test_release_public_only.py custodian/tests/test_release_source_chain.py product/src/eii_product/store/release_check.py product/src/eii_product/store/release_shape.py product/tests/test_release_check.py product/tests/test_release_loader.py scripts/operations/build.py scripts/tests/test_public_release_refusals.py scripts/sandbox_launch.py scripts/sandbox_policy.py scripts/tests/test_sandbox_policy.py evals
+(no output)
+exit 0
+```
+
+The train’s other AGENTS.md/CLAUDE.md edit is rule 44’s question-lab command, not rule 12. `git diff c20d3e781^1 c20d3e781 -- docs/12_TESTING_AND_QUALITY.md docs/15_REVIEWER_CHECKLIST.md` (exit 0) shows T19’s new Audience origin row and its script description, plus S3-T21’s separate lab paragraph; the privacy-invariant, attack and release-gate requirements are not rewritten. The seven T19 additions do not modify or replace any of the named privacy rules, gates, attack sizes, tolerances or security controls. This is a scoped binding, not a claim that every other task in the squash train left every gate file unchanged.
+
+Criterion 5 — read against code at the base, with file:line anchors:
+
+- `scripts/check_audience_origin.py:388` reads evidence and allocates findings; `:425` and `:460` call the marker and truthful-chain validators, and their refusals become separate findings at `:426` and `:461`; `:473` returns a report whose `ok` requires every group to be empty. `:653` uses the existing typed catalogue loader, preserves its refused outcome at `:664`, and `:740` reads input files and prints findings/exit status. It does not remove, rewrite or bypass method honesty, suppression or the application’s source validation; it only reports on collected evidence. Normalisation and reviewed term allowances change scanning text, not stored facts, templates, source chains or validation rules.
+- `scripts/audience_origin_rules.json:35` retains the `withheld`, `source`, `method` and `backend` field kinds; `:45` scans withheld/source/method text, `:46` limits the additional audience claim-word scan, and `:47` requires explicit marker fields. `:119`, `:210` and `:306` preserve withheld-state badge/word contexts; the English and Arabic method rules at `:317` onward refuse false official/measured/ministry claims while allowing stated non-measurement. These scanning contexts do not waive source-chain validation or fill a withheld value.
+- `product/src/eii_product/backend_origin.py:103` checks each marker, `:120`/`:130` walk every generated level without inheritance, and `:145` checks non-empty method/pipeline/version, matching generator, absence of an outside publisher, and false claim words at `:157` onward. These functions only check mappings; they do not mutate them. Existing `product/tests/test_backend_origin.py:64` and `:134` assert the release and chain are unchanged after checking, including the Public input attribution.
+- The existing Fact validation remains in `core/src/eii_core/facts.py:400` (`validate_chain`, exact missing lineage/source and citation reasons) and `:353` (a suppressed fact carrying a value raises `suppressed_value`). T19 imports neither a replacement for those validators nor a suppression override.
+
+Existing main tests selected for the binding:
+
+| Guard | Existing tests read and run |
+|---|---|
+| Complete application source chain | `core/tests/test_facts_model.py:180`, `:199`: complete chain passes; missing line, source, hash, licence, retrieval, transform or table refuses. `core/tests/test_facts_rows.py:70`, `:87`, `:93`, `:98`, `:168`: exact lineage/source refusal codes and mismatched required inputs. |
+| Suppressed values remain unavailable | `core/tests/test_facts_model.py:88` includes the suppressed-with-value plant at `:84`. `core/tests/test_calculation_facts.py:290` asserts a withheld input produces Suppressed difference, ratio and direction with its reason. |
+| Source/suppression constructors refuse invalid inputs | `core/tests/test_mutation_fact_refusals.py:74` asserts exact reasons for incomplete sources, invalid hash/date and suppression reason/status; `:132` refuses invalid withheld lineage. |
+| T19 retains honesty/withheld contexts | `scripts/tests/test_audience_origin.py:266` preserves the Arabic withheld word only in its withheld kind; `:473` to `:518` exercise truthful-chain pass and missing/mismatched pipeline, outside publisher and false official/measured claim refusals. Backend tests separately exercise unchanged inputs and refusal codes. |
+
+Test kind: existing regression and guard-coverage evidence only. No new behaviour test or coverage-only test was added, no guard was deleted, and no red-first result is claimed.
+
+Exact command, from the repository root:
+
+```sh
+uv run --locked python -m pytest scripts/tests/test_audience_origin.py product/tests/test_backend_origin.py core/tests/test_facts_model.py core/tests/test_facts_rows.py core/tests/test_calculation_facts.py core/tests/test_mutation_fact_refusals.py -vv -p no:cacheprovider
+```
+
+Environment: offline (`UV_OFFLINE=true`), `EII_DECISION_PROVIDER=none`, specified Node v22.22.3 path; Python 3.14.6, pytest 9.2.0, Hypothesis profile `eii` with no database. No network, database service, real records or release build/read was used.
+
+- Initial run at the base: 2026-12-14T14:37:03.277687+00:00 to 2026-12-14T14:37:05.966699+00:00, exit 1, wall 2.689s; pytest reported `4 failed, 325 passed, 114 subtests passed in 1.49s`, 327 collected items, seed `1797259024`. The real-tree test had two absent-surface subtest assertions at `scripts/tests/test_audience_origin.py:575` (`web.dist.document` and `web.dist.accessible`, status `absent` instead of `ok`), plus assertions at `:565` and `:606` for the same `surface-absent` findings. This was a missing built-web prerequisite, not a guard plant, an import failure or a green result; the source/suppression tests passed. Owner of prerequisite preparation: this local builder.
+- Cause and correction: the extractor declares absent built inputs as absent (`web/scripts/extract-audience.mjs`, file header); `npm run build` from `web/`, with npm offline and update notification disabled, ran 2026-12-14T14:37:41.823153+00:00 to 2026-12-14T14:37:47.201946+00:00, exit 0, wall 5.379s. It produced the missing web build from installed dependencies; no install, source/test edit or gate change. The build’s chunk-size warning remained a warning. This explains the deterministic initial failure; it is not closed by a green retry alone.
+- Same test command after that prerequisite: 2026-12-14T14:38:02.194450+00:00 to 2026-12-14T14:38:03.603482+00:00, exit 0, wall 1.409s; `327 passed, 116 subtests passed in 0.88s`, 0 failed, 0 skipped, seed `1797259082`. Test hashes before the run were recorded, and the test bytes remained unchanged. No import error occurred; no uv sync was needed.
+
+Still open, with no task box ticked: criterion 6’s Arabic accessible-field plant through the checker (the current Arabic class-loop plant uses copy kind; the Arabic aria-label plant exercises extraction only), and the voice dependency (speech is declared unproduced, with unit fixtures only; the first speech-producing task still needs to bind real voice surfaces). The independent different-maker review and any broader slice gate remain outside this local evidence.
+
+Skills applied: project-orientation and task-standards identified the existing checker and constrained this work to records with the named personas; sanad-provenance tied claims to main’s diff, code and test logs; spec-to-code-compliance rules bound only criteria 5 and 8 and preserved the criterion 6 gaps; test-driven-development equivalent rules treated existing tests as evidence and claimed no new red; systematic-debugging equivalent rules isolated absent built surfaces before repeating the command; security-review/differential-review equivalent rules separated privacy/gate paths from the train’s unrelated reader change; verification-before-completion equivalent rules require append-only byte comparison, the exact scoped diff and final repository checks; muhasabah-gate requires sourced claims and no task-completion or independent-review claim beyond this record. The named unavailable superpowers/security-review skills were applied through these brief-provided equivalent rules; no external workflow or review was represented as executed.
+
+Correction to the criterion 5 rules-file anchor above: `:119` identifies `en.generated`; the retained withheld badge exemption is at `scripts/audience_origin_rules.json:112`, with the withheld word exemptions at `:210` and `:306`. The suppression propagation exercised by the named comparison test is at `core/src/eii_core/calc/facts.py:605` to `:610`: a WithheldInput returns a Suppressed result for all three outputs. This corrects the reference only; no code or test changed.

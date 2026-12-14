@@ -5,8 +5,8 @@
  * centre's source line while a history view is on. The history views are an
  * invented fixture: S2-T19's views are not on this base.
  */
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HeightCredits } from '../../src/stage/HeightCredits';
 import {
@@ -25,6 +25,11 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
+
+import {
+  releasedHistory,
+  singleDateHistory,
+} from '../fixtures/released-history';
 
 afterEach(cleanup);
 
@@ -57,28 +62,7 @@ const plain = (value: string): TextSegment[] => [
 ];
 
 function history(): HistoryComparison {
-  return {
-    kind: 'imagery-history',
-    beforeViewId: 'SYN-view-a',
-    afterViewId: 'SYN-view-b',
-    views: [
-      {
-        viewId: 'SYN-view-a',
-        capturedOn: '2019-03-01',
-        image: '/imagery-history/SYN-view-a.webp',
-      },
-      {
-        viewId: 'SYN-view-b',
-        capturedOn: '2025-03-01',
-        image: '/imagery-history/SYN-view-b.webp',
-      },
-    ],
-    source: {
-      attribution: plain('Source: SYN publisher, SYN imagery service.'),
-      retrievalDate: '2026-11-15',
-      recordId: 'SYN-rec-gis',
-    },
-  };
+  return releasedHistory();
 }
 
 /** Planted-violation detector: a numeral in a text node outside a chip. */
@@ -106,8 +90,8 @@ describe('imagery-history swipe', () => {
         onOpen={() => undefined}
       />,
     );
-    expect(view.getByRole('group', { name: 'Earlier view' })).toBeTruthy();
-    expect(view.getByRole('group', { name: 'Later view' })).toBeTruthy();
+    expect(view.getByRole('group', { name: 'Left image' })).toBeTruthy();
+    expect(view.getByRole('group', { name: 'Right image' })).toBeTruthy();
     expect(gisLineAbsent(view.container)).toBe(false);
     expect(numeralOutsideChip(view.container)).toBe(false);
     const images = [...view.container.querySelectorAll('img')].map((img) => [
@@ -116,24 +100,24 @@ describe('imagery-history swipe', () => {
       img.getAttribute('alt'),
     ]);
     expect(images).toEqual([
-      ['SYN-view-a', '/imagery-history/SYN-view-a.webp', 'Earlier view'],
-      ['SYN-view-b', '/imagery-history/SYN-view-b.webp', 'Later view'],
+      ['SYN-view-a', '/imagery-history/SYN-view-a.webp', 'Left image'],
+      ['SYN-view-b', '/imagery-history/SYN-view-b.webp', 'Right image'],
     ]);
-    for (const name of ['Earlier view', 'Later view']) {
+    for (const name of ['Left image', 'Right image']) {
       const group = view.getByRole('group', { name });
       expect(group.querySelector('img')).toBeTruthy();
       expect(group.querySelector('[data-fact-chip]')).toBeTruthy();
     }
-    fireEvent.click(view.getByRole('button', { name: 'Show later view' }));
+    fireEvent.click(view.getByRole('button', { name: 'Show right image' }));
     expect(
       view
-        .getByRole('button', { name: 'Show later view' })
+        .getByRole('button', { name: 'Show right image' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
     fireEvent.click(view.getByRole('button', { name: 'Reset comparison' }));
     expect(
       view
-        .getByRole('button', { name: 'Show earlier view' })
+        .getByRole('button', { name: 'Show left image' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
   });
@@ -296,7 +280,7 @@ describe('swipe states come only from tested code', () => {
     const changed = history();
     changed.views = [
       changed.views[0],
-      { viewId: 'SYN-view-b', capturedOn: 'spring' },
+      { ...changed.views[1], capturedOn: 'spring' },
     ];
     expect(swipeStates(changed, scenarioRegistry())).toEqual({
       kind: 'refused',
@@ -428,5 +412,203 @@ describe('height credits on the map', () => {
         .querySelector('[data-height-credit-refused]')
         ?.getAttribute('data-height-credit-refused'),
     ).toBe('wsf3d_credit_absent');
+  });
+});
+
+describe('released imagery date choices', () => {
+  const mount = (comparison = history(), language: 'en' | 'ar' = 'en') =>
+    render(
+      <Swipe
+        language={language}
+        comparison={comparison}
+        registry={scenarioRegistry()}
+        onOpen={() => undefined}
+      />,
+    );
+
+  it('offers any distinct pair of four dates independently on either side', () => {
+    const input = history();
+    const view = mount(input);
+    const left = within(view.getByRole('group', { name: 'Left image date' }));
+    const right = within(view.getByRole('group', { name: 'Right image date' }));
+    const choices = (group: typeof left) =>
+      group.getAllByRole('radio') as HTMLInputElement[];
+    expect(choices(left)).toHaveLength(4);
+    expect(choices(right)).toHaveLength(4);
+    for (const [i, first] of input.views.entries()) {
+      for (const [j, second] of input.views.entries()) {
+        if (i === j) continue;
+        // Move the right away first if it currently holds the desired left.
+        if (choices(right)[i].checked) fireEvent.click(choices(right)[j]);
+        fireEvent.click(choices(left)[i]);
+        expect(choices(left)[i].checked).toBe(true);
+        fireEvent.click(choices(right)[j]);
+        expect(choices(left)[i].checked).toBe(true);
+        expect(choices(right)[j].checked).toBe(true);
+        expect(
+          [...view.container.querySelectorAll('img')].map((el) =>
+            el.getAttribute('data-history-image'),
+          ),
+        ).toEqual([first.viewId, second.viewId]);
+      }
+    }
+  });
+
+  it('refuses the same date even with distinct view identities', () => {
+    const input = history();
+    input.views = [
+      input.views[0],
+      { ...input.views[1], capturedOn: input.views[0].capturedOn },
+    ];
+    expect(swipeStates(input, scenarioRegistry())).toEqual({
+      kind: 'refused',
+      reason: 'swipe_states_same',
+    });
+  });
+
+  it('disables the other side date and preserves both choices on a refused change', () => {
+    const view = mount();
+    const left = within(
+      view.getByRole('group', { name: 'Left image date' }),
+    ).getAllByRole('radio') as HTMLInputElement[];
+    const right = within(
+      view.getByRole('group', { name: 'Right image date' }),
+    ).getAllByRole('radio') as HTMLInputElement[];
+    expect(left[1].disabled).toBe(true);
+    expect(right[0].disabled).toBe(true);
+    fireEvent.click(left[1]);
+    expect(left[0].checked).toBe(true);
+    expect(right[1].checked).toBe(true);
+  });
+
+  it('refuses an unverified entry in the offered list before showing a picture', () => {
+    const input = history();
+    input.views = input.views.map((v, i) =>
+      i === 3 ? { ...v, sha256: 'e'.repeat(64) } : v,
+    );
+    expect(swipeStates(input, scenarioRegistry())).toEqual({
+      kind: 'refused',
+      reason: 'history_view_unverified',
+    });
+    const view = mount(input);
+    expect(view.container.querySelector('img')).toBeNull();
+    expect(view.queryAllByRole('radio')).toHaveLength(0);
+  });
+
+  it.each([singleDateHistory(), { ...history(), views: [] }])(
+    'shows missing coverage without a picture',
+    (input) => {
+      const view = mount(input);
+      expect(view.getByRole('status').textContent).toBe(
+        'Imagery comparison unavailable: this release does not contain distinct verified imagery dates for this place.',
+      );
+      expect(view.container.querySelector('img')).toBeNull();
+    },
+  );
+
+  it.each(['publisher', 'service', 'terms', 'basis'] as const)(
+    'refuses a missing %s credit field',
+    (field) => {
+      const input = history();
+      input.views = input.views.map((v, i) =>
+        i === 0 ? { ...v, credit: { ...v.credit, [field]: [] } } : v,
+      );
+      expect(swipeStates(input, scenarioRegistry())).toEqual({
+        kind: 'refused',
+        reason: 'history_credit_absent',
+      });
+    },
+  );
+
+  it('refuses a blank credit field through the existing source-line validator', () => {
+    const input = history();
+    input.views = input.views.map((v, i) =>
+      i === 0 ? { ...v, credit: { ...v.credit, terms: plain(' ') } } : v,
+    );
+    expect(swipeStates(input, scenarioRegistry())).toEqual({
+      kind: 'refused',
+      reason: 'gis_source_line_absent',
+    });
+  });
+
+  it('refuses malformed verified identities even if the release map repeats them', () => {
+    const input = history();
+    input.views = input.views.map((v, i) =>
+      i === 0 ? { ...v, sha256: 'not-a-hash' } : v,
+    );
+    input.releasedIdentities = {
+      ...input.releasedIdentities,
+      [input.views[0].viewId]: 'not-a-hash',
+    };
+    expect(swipeStates(input, scenarioRegistry())).toEqual({
+      kind: 'refused',
+      reason: 'history_view_unverified',
+    });
+  });
+
+  it('keeps each displayed picture credit visible, including after changing a date', () => {
+    const view = mount();
+    const credit = (name: string, suffix: string) => {
+      const group = within(view.getByRole('group', { name }));
+      for (const field of ['publisher', 'service', 'terms', 'basis']) {
+        const element = group.getByText(`SYN ${field} ${suffix}`);
+        expect(element).toBeTruthy();
+        for (
+          let ancestor: HTMLElement | null = element;
+          ancestor;
+          ancestor = ancestor.parentElement
+        ) {
+          expect(ancestor.hidden).toBe(false);
+          expect(ancestor.getAttribute('aria-hidden')).not.toBe('true');
+          expect(getComputedStyle(ancestor).display).not.toBe('none');
+          if (ancestor === view.container.querySelector('section')) break;
+        }
+      }
+    };
+    credit('Left image', 'a');
+    credit('Right image', 'b');
+    const right = within(
+      view.getByRole('group', { name: 'Right image date' }),
+    ).getAllByRole('radio');
+    fireEvent.click(right[3]);
+    credit('Right image', 'd');
+    expect(numeralOutsideChip(view.container)).toBe(false);
+  });
+
+  it('leaves the date unchanged when the keyboard has no available target', () => {
+    const view = mount();
+    const group = view.getByRole('group', { name: 'Right image date' });
+    const radio = within(group).getAllByRole('radio')[2];
+    const errors: string[] = [];
+    const capture = (event: ErrorEvent) => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    const inputs = vi.spyOn(group, 'querySelectorAll').mockReturnValue([]);
+    window.addEventListener('error', capture);
+    try {
+      fireEvent.keyDown(radio, { key: 'ArrowDown' });
+      expect(errors).toEqual([]);
+    } finally {
+      window.removeEventListener('error', capture);
+      inputs.mockRestore();
+    }
+    expect(
+      (within(group).getAllByRole('radio')[1] as HTMLInputElement).checked,
+    ).toBe(true);
+  });
+
+  it('provides labelled keyboard controls and RTL Arabic date chips', () => {
+    const view = mount(history(), 'ar');
+    expect(view.container.querySelector('section')?.dir).toBe('rtl');
+    const group = view.getByRole('group', { name: 'تاريخ الصورة اليمنى' });
+    const radio = within(group).getAllByRole('radio')[2];
+    radio.focus();
+    expect(document.activeElement).toBe(radio);
+    fireEvent.keyDown(radio, { key: 'ArrowDown' });
+    expect(
+      (within(group).getAllByRole('radio')[3] as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(numeralOutsideChip(view.container)).toBe(false);
   });
 });

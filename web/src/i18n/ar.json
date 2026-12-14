@@ -280,15 +280,18 @@
     "operational.retrieved": "تاريخ الاطلاع",
     "operational.unavailable": "عداد الإنفاق التشغيلي غير متاح: {reason}",
     "comparison.history.label": "مقارنة الصور عبر الزمن",
-    "comparison.history.before": "العرض الأقدم",
-    "comparison.history.after": "العرض الأحدث",
-    "comparison.history.showBefore": "إظهار العرض الأقدم",
-    "comparison.history.showAfter": "إظهار العرض الأحدث",
+    "comparison.history.before": "الصورة اليسرى",
+    "comparison.history.after": "الصورة اليمنى",
+    "comparison.history.showBefore": "عرض الصورة اليسرى",
+    "comparison.history.showAfter": "عرض الصورة اليمنى",
     "unit.usd_million": "مليون دولار أمريكي",
     "unit.announced_jobs": "وظائف معلنة",
     "unit.decimal_degree": "درجات",
     "credits.footprints.lead": "بصمات المباني: ",
-    "credits.footprints.refused": "لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة."
+    "credits.footprints.refused": "لا تُرسم المباني: بيانات الإسناد إلى مصدر بصماتها غير متوفرة.",
+    "comparison.history.leftDate": "تاريخ الصورة اليسرى",
+    "comparison.history.rightDate": "تاريخ الصورة اليمنى",
+    "comparison.history.unavailable": "مقارنة الصور غير متاحة: لا يتضمن هذا الإصدار صورًا موثقة بتواريخ مختلفة لهذا المكان."
   },
   "review": {
     "drawer.title": "pending-native-review",
@@ -579,6 +582,9 @@
     "unit.announced_jobs": "pending-native-review",
     "unit.decimal_degree": "pending-native-review",
     "credits.footprints.lead": "pending-native-review",
-    "credits.footprints.refused": "pending-native-review"
+    "credits.footprints.refused": "pending-native-review",
+    "comparison.history.leftDate": "pending-native-review",
+    "comparison.history.rightDate": "pending-native-review",
+    "comparison.history.unavailable": "pending-native-review"
   }
 }
