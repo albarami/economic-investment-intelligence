@@ -167,6 +167,69 @@ class TestAudienceAbsence(unittest.TestCase):
         )
         self.assertFalse(report["ok"])
 
+    def test_arabic_accessible_plant_reaches_checker(self) -> None:
+        rules = real_rules()
+        report = checker.check_evidence(
+            evidence(
+                item(
+                    "طبقة بالمحاكاة",
+                    "accessible",
+                    "ar",
+                    field="aria-label",
+                    field_kind="accessible",
+                )
+            ),
+            rules,
+        )
+        self.assertFalse(report["ok"])
+        self.assertEqual(
+            finding_groups(report)["audience"],
+            [
+                {
+                    "where": "fixture.surface:accessible:aria-label",
+                    "verdict": "violation",
+                    "detail": "ar.simulated.with",
+                    "text": "طبقة بالمحاكاة",
+                }
+            ],
+        )
+        benign = item(
+            "طبقة الخريطة",
+            "accessible",
+            "ar",
+            field="aria-label",
+            field_kind="accessible",
+        )
+        self.assertTrue(checker.check_evidence(evidence(benign), rules)["ok"])
+
+    def test_voice_template_origin_plants_both_languages(self) -> None:
+        rules = real_rules()
+        for language, plant, benign, detail in (
+            ("en", "Simulated workers present", "Workers present", "en.simulated"),
+            ("ar", "عمالة بالمحاكاة", "عمالة حاضرة", "ar.simulated.with"),
+        ):
+            with self.subTest(language=language):
+                report = checker.check_evidence(
+                    evidence(
+                        item(plant, "speech", language, "speech-template", "copy")
+                    ),
+                    rules,
+                )
+                self.assertFalse(report["ok"])
+                self.assertEqual(
+                    finding_groups(report)["audience"],
+                    [
+                        {
+                            "where": "fixture.surface:speech:speech-template",
+                            "verdict": "violation",
+                            "detail": detail,
+                            "text": plant,
+                        }
+                    ],
+                )
+                control = item(benign, "speech", language, "speech-template", "copy")
+                self.assertTrue(checker.check_evidence(evidence(control), rules)["ok"])
+
     def test_a_plant_in_an_encoded_audience_url_fails(self) -> None:
         rules = real_rules()
         encoded = "https://example.invalid/brief?source=%73imulated-data"

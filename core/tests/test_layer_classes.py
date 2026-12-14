@@ -42,8 +42,9 @@ def test_ruled_fixtures(pairs, expected):
     ],
 )
 def test_guard_plants(pairs, reason):
-    with pytest.raises(ClassInputError, match=reason):
+    with pytest.raises(ClassInputError, match=reason) as error:
         equal_count_classes(pairs)
+    assert str(error.value) == reason
 
 
 @given(st.lists(st.integers(-100, 100), min_size=1, max_size=80))
