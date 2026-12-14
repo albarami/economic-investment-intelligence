@@ -383,6 +383,7 @@ test('a buildings slow scene with an accepted renderer refuses capped-frame-rate
     frameStepMs: SLOW_INJECTED_FRAME_MS,
   });
   assert.equal(page.window.__spike.webglRenderer, 'Synthetic hardware adapter');
+  assert.equal(page.buildingsPageCalls.length, 0);
   assert.equal(page.window.__spike.failure, 'capped-frame-rate');
   assert.equal(
     page.nodes.get('#map-failure').textContent,

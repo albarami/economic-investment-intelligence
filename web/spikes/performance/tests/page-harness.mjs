@@ -120,6 +120,7 @@ export async function pageHarness(
   };
   const callbacks = [];
   const requests = [];
+  const buildingsPageCalls = [];
   let mountInput;
   let orbit;
   let clock = 0;
@@ -202,7 +203,11 @@ export async function pageHarness(
       webglFailure: (error) => error.message,
     },
     './buildings': buildings,
-    './buildings-page': {},
+    './buildings-page': {
+      async runBuildingsPage(input) {
+        buildingsPageCalls.push(input);
+      },
+    },
     './recorder': {
       recordOrbit: (input) => {
         orbit = input;
@@ -269,6 +274,9 @@ export async function pageHarness(
     requests,
     get orbit() {
       return orbit;
+    },
+    get buildingsPageCalls() {
+      return buildingsPageCalls;
     },
     get input() {
       return mountInput;
