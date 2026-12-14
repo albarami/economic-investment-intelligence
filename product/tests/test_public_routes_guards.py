@@ -1,6 +1,7 @@
 """Structural guards for pass-1 API and exact-outline boundaries."""
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -88,9 +89,54 @@ def test_api_and_outline_sources():
         assert violations(path.read_text(), path.name) == set(), path.name
 
 
+def check_product_sources_do_not_name_vault(root):
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as error:
+            raise AssertionError(f"{path}: undecodable UTF-8") from error
+        assert "data/vault" not in text, str(path)
+        if path.suffix == ".py":
+            assert "vault" not in violations(text, path.name), str(path)
+
+
 def test_product_sources_do_not_name_vault():
-    for path in API.parent.parent.rglob("*.py"):
-        assert "vault" not in violations(path.read_text(), path.name), str(path)
+    check_product_sources_do_not_name_vault(API.parent.parent)
+
+
+@pytest.mark.parametrize("suffix", [".sql", ".toml", ".md"])
+def test_vault_guard_discovers_non_python_sources(tmp_path, monkeypatch, suffix):
+    path = tmp_path / "nested" / f"invented{suffix}"
+    path.parent.mkdir()
+    path.write_text("data/vault", encoding="utf-8")
+    monkeypatch.setattr(f"{__name__}.API", tmp_path / "eii_product/api")
+    with pytest.raises(AssertionError, match=re.escape(str(path))):
+        test_product_sources_do_not_name_vault()
+
+
+def test_vault_guard_accepts_benign_tree(tmp_path, monkeypatch):
+    for name, text in {
+        "invented.sql": "SELECT invented FROM placeholder;",
+        "invented.toml": 'name = "invented"',
+        "invented.md": "# Invented source",
+        "invented.py": 'name = "invented"',
+    }.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    (tmp_path / "empty_directory").mkdir()
+    monkeypatch.setattr(f"{__name__}.API", tmp_path / "eii_product/api")
+    test_product_sources_do_not_name_vault()
+
+
+def test_vault_guard_reports_undecodable_source(tmp_path, monkeypatch):
+    path = tmp_path / "invented.md"
+    path.write_bytes(b"\xff")
+    monkeypatch.setattr(f"{__name__}.API", tmp_path / "eii_product/api")
+    with pytest.raises(
+        AssertionError, match=rf"{re.escape(str(path))}: undecodable UTF-8"
+    ):
+        test_product_sources_do_not_name_vault()
 
 
 @pytest.mark.parametrize(
