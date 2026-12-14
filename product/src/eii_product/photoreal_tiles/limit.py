@@ -16,7 +16,7 @@ from pathlib import Path
 from threading import RLock
 from typing import TextIO, TypedDict, TypeVar
 
-from eii_core.reasons import closed_code
+from eii_core.reasons import closed_code, reason
 
 T = TypeVar("T")
 LOCK = RLock()
@@ -164,9 +164,11 @@ class Budget:
                     self._append(stream, f"pending:{count}\n")
                     try:
                         result = send()
-                    except BillableFailure:
+                    except BillableFailure as error:
                         self._append(stream, f"ready:{count + 1}\n")
-                        raise BudgetFailure("response_unavailable") from None
+                        raise BudgetFailure(
+                            reason(error, "response_unavailable")
+                        ) from None
                     appended = count + int(billable(result))
                     self._append(stream, f"ready:{appended}\n")
                     if step is not None:
@@ -174,6 +176,6 @@ class Budget:
                     return result
             except BudgetFailure:
                 raise
-            except Exception:
+            except Exception as error:
                 self._broken = True
-                raise BudgetFailure("count_unavailable") from None
+                raise BudgetFailure(reason(error, "count_unavailable")) from None
