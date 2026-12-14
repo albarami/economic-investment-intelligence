@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import * as buildings from '../buildings.ts';
 import * as config from '../config.mjs';
 import * as roads from '../roads.mjs';
 import { createPlayback } from '../road-playback.ts';
@@ -119,9 +120,12 @@ export async function pageHarness(
   };
   const callbacks = [];
   const requests = [];
+  const buildingsPageCalls = [];
   let mountInput;
   let orbit;
   let clock = 0;
+  const defaultFrameStepMs = 16;
+  const frameStepMs = options.frameStepMs ?? defaultFrameStepMs;
   let bearing = 0;
   const particles = options.particles ?? [{ position: [1, 2] }];
   const scene = {
@@ -198,6 +202,12 @@ export async function pageHarness(
       },
       webglFailure: (error) => error.message,
     },
+    './buildings': buildings,
+    './buildings-page': {
+      async runBuildingsPage(input) {
+        buildingsPageCalls.push(input);
+      },
+    },
     './recorder': {
       recordOrbit: (input) => {
         orbit = input;
@@ -244,7 +254,7 @@ export async function pageHarness(
   // S1-T13 displays the renderer for one frame before registering the orbit.
   if (!options.deferFrames) {
     for (let index = 0; index < 200 && callbacks.length && !orbit; index++) {
-      clock = index * 16;
+      clock = index * frameStepMs;
       callbacks.shift()(clock);
       await new Promise((resolve) => setImmediate(resolve));
     }
@@ -264,6 +274,9 @@ export async function pageHarness(
     requests,
     get orbit() {
       return orbit;
+    },
+    get buildingsPageCalls() {
+      return buildingsPageCalls;
     },
     get input() {
       return mountInput;

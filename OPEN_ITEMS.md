@@ -8967,6 +8967,31 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - F9: both Arabic footprint strings take the reader's wording, "building footprints" and "source attribution", in the register of the neighbouring height refusal. The `pending-native-review` markers of both strings are kept: the wording is a reviewer's, not a native review.
 - Carried, unchanged: the OpenStreetMap copyright link stays owed (the read records no address for it), and the three full-suite load timeouts of fix1's F6 stay with Lead 1, closed only by a loaded rerun that passes.
 
+## PO-S3-T16-BOX7-01 — OPEN, the owner's native building-cap trace and the stage wiring
+
+- ID: PO-S3-T16-BOX7-01
+- Status: OPEN
+- Source: S3-T16 acceptance criterion that the slice S1 frame-rate configuration is repeated with shadows on and the building cap fixed from it; decision 0048 item 2; decision 0064 item 47.
+- Current behaviour: `PROVISIONAL_BUILDING_CAP` stays in place. `capFromTrace` is not called from the stage. The buildings-shadows set measures only when an inventory count is supplied at run time. `scaledCap` is not wired into `use-buildings.ts`.
+- Needed: the owner runs `npm --prefix web run spike:performance:serve` and opens the printed loopback address whose query is `layers=buildings-shadows&inventory=COUNT`, replacing `COUNT` with the building inventory count at run time. The page runs the slice S1 gate profile for each ladder step with shadows on and posts the trace. That native trace is what fixes the cap through `capFromTrace`.
+- Needed: after the concurrent fix of `use-buildings.ts` merges, pass the effective cap from `scaledCap` into the `cap` parameter of `use-buildings.ts`.
+- Needed by: S3-T16.
+
+## PO-S3-T16-BOX7-02 — OPEN, the first web unit run of box 7
+
+- ID: PO-S3-T16-BOX7-02
+- Status: OPEN
+- Raised by: S3-T16 box 7, second pass, 2026-12-14. Owner: the lead for S3-T16.
+- Concerns: the first `npm_config_offline=true npx vitest run` from `web/` on 2026-12-13, 21:58:50 to 22:08:00, exit 1.
+- Evidence: `tests/unit/map-credits.test.ts:276` (`accepts exactly the real dates over years x months 0-13 x days 0-32`) failed with `Test timed out in 5000ms`. Vitest reported 50 unhandled errors, each a forks worker that failed to start because it timed out waiting for the worker. Test files 1 failed and 50 passed (51). Tests 1 failed and 587 passed (588). Errors 50. Duration 549.75s.
+- Investigation: the calendar test hit the default 5000ms limit, and the pool then failed to start workers. That fits machine saturation on an unbounded worker run. It is not a failure of `frame-budget.ts` or the buildings spike. The completed rerun the same night (101 files, 1646 passed, exit 0) and this pass's `npx vitest run --maxWorkers=4` (02:44:22 to 02:44:57, 101 files, 1679 passed, exit 0) are disposition evidence only.
+- Disposition: left open. A later green run does not close it.
+- Needed by: S3-T16.
+
+## PO-S3-T16-BOX7-02 correction — the cause is unconfirmed (2026-12-14)
+
+- The investigation line above is unchanged. It offers machine saturation as a fit for the timeout and the worker failures. That cause is unconfirmed pending investigation. PO-S3-T16-BOX7-02 stays open. A later green run does not close it.
+
 ### S3-T10 design tokens, 2026-12-13
 
 - **OPEN, spacing (DES-42).** The drawing tools and inspectors in `web/src/styles/answer.css` retain `6rem` in their height limits. `--eii-space-9` is not defined on this base. Check the effective spacing at the supported text scales before substituting the token when it lands.

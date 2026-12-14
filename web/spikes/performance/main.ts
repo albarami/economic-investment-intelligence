@@ -20,6 +20,8 @@ import {
   WALL_CSS_WIDTH,
   profileDuration,
 } from './config.mjs';
+import { runBuildingsPage } from './buildings-page';
+import { BUILDINGS_LAYER_SET, readInventoryCount } from './buildings';
 import { generateHexagons, generateParticles } from './geometry.mjs';
 import { mountScene, webglFailure } from './layers';
 import notices from './notices.json' with { type: 'json' };
@@ -187,16 +189,23 @@ function environmentGate(profile: string, plant: string): boolean {
   );
 }
 
-function plantedRenderer(real: string, plant: string): string {
+const PASSING_PLANTED_ENVIRONMENT = new Set([
+  'capped-frame-rate',
+  'slow-scene',
+  COARSE_CLOCK,
+]);
+
+function keepsRealEnvironment(layerSet: string, plant: string): boolean {
+  return (
+    layerSet === BUILDINGS_LAYER_SET && PASSING_PLANTED_ENVIRONMENT.has(plant)
+  );
+}
+
+function plantedRenderer(real: string, plant: string, layerSet = ''): string {
+  if (keepsRealEnvironment(layerSet, plant)) return real;
   if (plant === 'software-renderer') return PLANTED_SOFTWARE_RENDERER;
   if (plant === 'remote-renderer') return PLANTED_REMOTE_RENDERER;
-  if (
-    plant === 'capped-frame-rate' ||
-    plant === 'slow-scene' ||
-    plant === COARSE_CLOCK
-  ) {
-    return PASSING_PLANTED_RENDERER;
-  }
+  if (PASSING_PLANTED_ENVIRONMENT.has(plant)) return PASSING_PLANTED_RENDERER;
   return real;
 }
 
@@ -274,7 +283,13 @@ function liveTimestamps(durationMs: number): Promise<number[]> {
   });
 }
 
-async function emptyCanvasTimestamps(plant: string): Promise<number[]> {
+async function emptyCanvasTimestamps(
+  plant: string,
+  layerSet = '',
+): Promise<number[]> {
+  if (keepsRealEnvironment(layerSet, plant)) {
+    return liveTimestamps(EMPTY_CANVAS_PROBE_MS);
+  }
   if (plant === 'capped-frame-rate') {
     return plantedTimestamps(CAPPED_INTERVAL_MS, EMPTY_CANVAS_PROBE_MS);
   }
@@ -293,6 +308,15 @@ async function start(): Promise<void> {
   show('#notice', arabic ? notices.arabic.text : notices.english);
   spike.profile = readProfile(params, plant);
   spike.layerSet = params.get('layers') ?? LAYER_SET_HEXAGONS_PARTICLES;
+  let buildingsCount: number | null = null;
+  if (spike.layerSet === BUILDINGS_LAYER_SET) {
+    const read = readInventoryCount(params);
+    if (!read.ok) {
+      refuse(read.reason);
+      return;
+    }
+    buildingsCount = read.count;
+  }
   const roadsEnabled = isRoadSet(spike.layerSet);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   if (roadsEnabled) {
@@ -343,7 +367,7 @@ async function start(): Promise<void> {
   let environmentShown = false;
   if (environmentGate(spike.profile, plant)) {
     const probe = probeContext(container);
-    const held = plantedRenderer(probe.renderer, plant);
+    const held = plantedRenderer(probe.renderer, plant, spike.layerSet);
     probe.close();
     await showRenderer(held);
     environmentShown = true;
@@ -359,11 +383,49 @@ async function start(): Promise<void> {
     return;
   }
   if (environmentGate(spike.profile, plant)) {
-    const verdict = judgeEmptyCanvas(await emptyCanvasTimestamps(plant));
+    const verdict = judgeEmptyCanvas(
+      await emptyCanvasTimestamps(plant, spike.layerSet),
+    );
     if (!verdict.ok) {
-      refuse(verdict.failure, verdict.framesPerSecond);
+      const showRate = spike.layerSet !== BUILDINGS_LAYER_SET;
+      refuse(verdict.failure, showRate ? verdict.framesPerSecond : undefined);
       return;
     }
+  }
+  if (buildingsCount !== null) {
+    const buildingMap = document.querySelector('#map');
+    if (!(buildingMap instanceof HTMLElement)) {
+      refuse('map container is absent');
+      return;
+    }
+    try {
+      await runBuildingsPage({
+        inventoryCount: buildingsCount,
+        profile: spike.profile,
+        userAgent: navigator.userAgent,
+        webglRenderer: spike.webglRenderer,
+        container: buildingMap,
+        cap,
+        codeCommit: 'page',
+        lockSha256: LOCK_PLACEHOLDER,
+        post: async (payload) => {
+          const posted = await postTrace(payload);
+          spike.submitFailure = posted.failure;
+          spike.qualification = posted.qualification;
+          spike.savedPath = posted.path;
+          return posted;
+        },
+        showResult(text) {
+          show('#result', text);
+          spike.phase = 'done';
+        },
+      });
+    } catch (error) {
+      spike.failure = webglFailure(error);
+      spike.phase = 'failed';
+      show('#map-failure', spike.failure);
+    }
+    return;
   }
   const cells = generateHexagons().slice();
   const particles = generateParticles(cells).slice();

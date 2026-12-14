@@ -69,7 +69,7 @@ function configureWorker(): void {
   workerConfigured = true;
 }
 
-function extentRing(): [number, number][] {
+export function extentRing(): [number, number][] {
   const [lng, lat] = SCENE_CENTER;
   const west = lng - EXTENT_SPAN;
   const east = lng + EXTENT_SPAN;
@@ -84,7 +84,7 @@ function extentRing(): [number, number][] {
   ];
 }
 
-function whenIdle(map: MapLibreMap, mount: () => void): Promise<void> {
+export function whenIdle(map: MapLibreMap, mount: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const fail = (event: { error?: unknown }) => {
       map.off('error', fail);
@@ -156,20 +156,13 @@ function pixelKind(red: number, green: number, blue: number): string {
   return 'other';
 }
 
-export async function mountScene(input: {
-  container: HTMLElement;
-  cap: number;
-  cells: string[];
-  particles: Particle[];
-  showHexagons: boolean;
-  showParticles: boolean;
-  roads?: Road[];
-  playback?: Playback;
-  plant?: string;
-}): Promise<Scene> {
+export function mountExtentMap(
+  container: HTMLElement,
+  pixelRatio: number,
+): MapLibreMap {
   configureWorker();
-  const map = new Map({
-    container: input.container,
+  return new Map({
+    container,
     style: {
       version: 8,
       name: 'Synthetic extent',
@@ -200,12 +193,26 @@ export async function mountScene(input: {
     attributionControl: false,
     maplibreLogo: false,
     fadeDuration: 0,
-    pixelRatio: input.cap,
+    pixelRatio,
     canvasContextAttributes: {
       preserveDrawingBuffer: true,
       contextType: 'webgl2',
     },
   });
+}
+
+export async function mountScene(input: {
+  container: HTMLElement;
+  cap: number;
+  cells: string[];
+  particles: Particle[];
+  showHexagons: boolean;
+  showParticles: boolean;
+  roads?: Road[];
+  playback?: Playback;
+  plant?: string;
+}): Promise<Scene> {
+  const map = mountExtentMap(input.container, input.cap);
   const cells = input.cells;
   const particles = input.particles;
   let roadLayers: ReturnType<typeof roadLayer>[] = [];
