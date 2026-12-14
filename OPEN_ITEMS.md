@@ -9018,3 +9018,12 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: The sole current implementation is `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts:14-40`. No `filterCircle` function exists on this head. `circleBoundary` at `web/src/stage/layers/area-filter.ts:43-66` draws a screen ring and does not filter layers. The tests at `web/tests/unit/area-filter-classed.test.ts:24-35` and `web/tests/component/area-classed-filter.test.tsx:31-149` pass both outline forms through `filterPublicToOutline` only.
 - DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
 - NEEDED BY: S3-T22 box A20.
+
+## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
+
+- ID: PO-S3-T14-B7
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether the box-7 requirement that the claims, components, fragments and caveat keys of all three families, including `venue_busyness`, exist in the closed catalogues is qualified by [decision 0169](docs/decisions/0169-besttime-card-after-go-live.md) item 2, which keeps C37 out of the first live state, and by the approved S3-5c absence assertions; or whether dormant, non-rendering C37 catalogue entries must be restored before the box can be ticked. The box was not reworded, and it stays unticked.
+- WHY: On this head `product/assistant/catalogue/claims.yaml` and `components.yaml` ship only C36 and C38, and `fragments.yaml` has no `venue_busyness` family headline. `web/tests/component/public-context-gaps.test.tsx` requires that headline to be null and the C37 card and tab to be absent. The box's presence requirement and that later approved absence cannot both be ticked on this head.
+- DONE SO FAR: C36 and C38 have their shipped claims, components, family headlines and caveat keys; `relative_busyness_not_people` remains a shipped caveat. The unchanged C37 contract has fixture-injected tests only. No catalogue, test or acceptance wording was changed by this record.
+- NEEDED BY: S3-T14 box 7.
