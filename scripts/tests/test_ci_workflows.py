@@ -418,7 +418,9 @@ def public_load_problems(text: str) -> list[str]:
     ):
         if name not in block:
             problems.append(f"missing {name}")
-    if re.search(r"(?m)^\s*if:\s*", block):
+    if re.search(r"(?m)^\s*if:\s*", block) or (
+        "ci.yml: step or job condition" in rules.check_no_weakeners({"ci.yml": text})
+    ):
         problems.append("step or job condition")
     if re.search(r"(?m)^\s*services:\s*", text):
         problems.append("service block")

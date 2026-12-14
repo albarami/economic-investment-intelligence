@@ -96,7 +96,8 @@ def test_failed_lock_stays_broken(provider, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(limit.fcntl, "flock", fail_lock)
         assert_failure(
-            lambda: budget.request(2, lambda: calls.append("SYN-send"), bool)
+            lambda: budget.request(2, lambda: calls.append("SYN-send"), bool),
+            "operation_os_error",
         )
     # The journal is still valid; the same Budget must nevertheless stay closed.
     assert count.read_text() == "ready:0\n"

@@ -1,0 +1,132 @@
+{
+ "source": {
+  "publisher": "National Planning Council",
+  "dataset": "portal males-population-by-municipality-and-age-groups-december-2020 (www.data.gov.qa)",
+  "licence": "CC-BY-4.0",
+  "note": "Seven rows of the same seven cells, copied unchanged from two receipted exports; values are not altered."
+ },
+ "cached": {
+  "retrieved": "2026-11-23",
+  "sha256": "57edeb8a3c356677fb96e8a88f4e3db6e1c377c50ad4e0e6cae28b8188630029",
+  "rows": [
+   {
+    "years": "2019",
+    "fy_t_l_mr_blsnwt": "0",
+    "age_groups_in_years": "0",
+    "lbldy": "الريان",
+    "municipality": "Al Rayyan",
+    "value": 4504.0
+   },
+   {
+    "years": "2016",
+    "fy_t_l_mr_blsnwt": "25 - 29",
+    "age_groups_in_years": "25 - 29",
+    "lbldy": "الوكرة",
+    "municipality": "Al Wakra",
+    "value": 50131.0
+   },
+   {
+    "years": "2023",
+    "fy_t_l_mr_blsnwt": "0",
+    "age_groups_in_years": "0",
+    "lbldy": "الخور",
+    "municipality": "AL Khor",
+    "value": 516.0
+   },
+   {
+    "years": "2014",
+    "fy_t_l_mr_blsnwt": "80 +",
+    "age_groups_in_years": "80 +",
+    "lbldy": "الدوحة",
+    "municipality": "Doha",
+    "value": 0.0
+   },
+   {
+    "years": "2023",
+    "fy_t_l_mr_blsnwt": "40 - 44",
+    "age_groups_in_years": "40 - 44",
+    "lbldy": "الخور",
+    "municipality": "AL Khor",
+    "value": 13952.0
+   },
+   {
+    "years": "2020",
+    "fy_t_l_mr_blsnwt": "80 +",
+    "age_groups_in_years": "80 +",
+    "lbldy": "الشمال",
+    "municipality": "Al Shamal",
+    "value": 11.0
+   },
+   {
+    "years": "2023",
+    "fy_t_l_mr_blsnwt": "80 +",
+    "age_groups_in_years": "80 +",
+    "lbldy": "الخور",
+    "municipality": "AL Khor",
+    "value": 51.0
+   }
+  ]
+ },
+ "portal": {
+  "retrieved": "2026-11-25",
+  "sha256": "e0e8dd6983b4e20da461788df715262a455f94a6b9ffb4e47f57a02ba9246810",
+  "rows": [
+   {
+    "year": "2014",
+    "age_groups_in_years": "80 and Over",
+    "fy_t_l_mr_blsnwt": "80 فأكثر",
+    "municipality": "Doha",
+    "lbldy": "الدوحة",
+    "value": 0
+   },
+   {
+    "year": "2019",
+    "age_groups_in_years": "0",
+    "fy_t_l_mr_blsnwt": "0",
+    "municipality": "Al Rayyan",
+    "lbldy": "الريان",
+    "value": 4504
+   },
+   {
+    "year": "2020",
+    "age_groups_in_years": "80 and Over",
+    "fy_t_l_mr_blsnwt": "80 فأكثر",
+    "municipality": "Al Shamal",
+    "lbldy": "الشمال",
+    "value": 11
+   },
+   {
+    "year": "2023",
+    "age_groups_in_years": "40 - 44",
+    "fy_t_l_mr_blsnwt": "40 - 44",
+    "municipality": "Al Khor",
+    "lbldy": "الخور",
+    "value": 13952
+   },
+   {
+    "year": "2023",
+    "age_groups_in_years": "80 and Over",
+    "fy_t_l_mr_blsnwt": "80 فأكثر",
+    "municipality": "Al Khor",
+    "lbldy": "الخور",
+    "value": 51
+   },
+   {
+    "year": "2016",
+    "age_groups_in_years": "25 - 29",
+    "fy_t_l_mr_blsnwt": "25 - 29",
+    "municipality": "Al Wakra",
+    "lbldy": "الوكرة",
+    "value": 50131
+   },
+   {
+    "year": "2023",
+    "age_groups_in_years": "0",
+    "fy_t_l_mr_blsnwt": "0",
+    "municipality": "Al Khor",
+    "lbldy": "الخور",
+    "value": 516
+   }
+  ]
+ }
+}

@@ -687,12 +687,18 @@ def test_counter_io_failure_refuses_without_forgetting(
         monkeypatch.setattr(
             budget, "_append", lambda *args: (_ for _ in ()).throw(OSError())
         )
-    with pytest.raises(BudgetFailure, match="count_unavailable"):
+    with pytest.raises(
+        BudgetFailure,
+        match="count_unavailable" if failure == "crash" else "operation_os_error",
+    ):
         budget.request(3, send, bool)
     monkeypatch.undo()
     if failure == "crash":
         assert calls == [True]
-        with pytest.raises(BudgetFailure, match="count_unavailable"):
+        with pytest.raises(
+            BudgetFailure,
+            match="count_unavailable" if failure == "crash" else "operation_os_error",
+        ):
             Budget(count).available(3)
     else:
         assert calls == []

@@ -14,12 +14,15 @@ from pathlib import Path
 
 from eii_custodian.publicdata.fetch.bounded import file_hash
 
+from .assembly_error import AssemblyError as AssemblyError
+
 # Approved plan r3, section 4 item 2. Each adapter is invoked exactly once.
 PHASES = (
     "intake_evidence",
     "fetch_archive",
     "investment_capture",
     "reviewed_selections",
+    "routing",
     "frame",
     "register_tables",
     "spine_graph",
@@ -35,10 +38,6 @@ PHASES = (
     "draw",
     "reports",
 )
-
-
-class AssemblyError(ValueError):
-    """A fixed assembly refusal, without a path, value or upstream diagnostic."""
 
 
 @dataclass(frozen=True)

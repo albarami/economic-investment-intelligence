@@ -23,6 +23,11 @@ from eii_custodian.publicdata.fetch.registry import (
     RegistryError,
     citation_sibling,
 )
+from eii_custodian.publicdata.fetch.relabels import (
+    ReceiptRelabelError,
+    reader_relabel_reason,
+    relabel_receipt,
+)
 
 from .assembly_sources import CITATIONS
 
@@ -218,6 +223,21 @@ def receipt_disagreement(
         and receipt.get("key") == row.key + "/listing"
     ):
         stored_row = replace(row, key=row.key + "/listing", extension="json")
+    if stored_row.source_id not in {"places_ovt", "bldg_ovt"}:
+        try:
+            receipt = relabel_receipt(stored_row, receipt)
+        except ReceiptRelabelError as exc:
+            reason = reader_relabel_reason(stored_row, receipt, str(exc))
+            for field in (
+                "source_id",
+                "key",
+                "licence_id",
+                "licence_basis",
+                "registry_licence_id",
+            ):
+                if reason == f"{stored_row.source_id}: receipt {field} mismatch":
+                    return field
+            return reason
     expected = sidecar_for(
         stored_row,
         digest=str(digest),
@@ -346,12 +366,16 @@ def check(
     family_counts: Mapping[str, int] | None = None,
     component_keys: Mapping[str, frozenset[str]] | None = None,
     observed_periods: Mapping[str, tuple[str | None, str | None]] | None = None,
+    omitted: Mapping[str, str] | None = None,
 ) -> Record:
     """Check independent inventories, then registry, receipt and output evidence.
 
     `inventory` comes from independent_inventory plus the joined tasks' slug
     contracts, never by projecting the current registry. `outputs` lists tables
     actually verified by assembly, not merely each row's declared tables.
+    `omitted` maps a registry key to the unit the run's release profile omits
+    (proposed decision 0126); such a row is NO_DATA with that unit's closed
+    reason only while it has no receipt and no output.
     """
     record: Record = []
 
@@ -452,7 +476,14 @@ def check(
         if forbidden_row:
             continue
         absence = absences.get(row.key)
-        if row.kind == "register_file":
+        if omitted and row.key in omitted:
+            from .release_profile import absence as profile_absence
+
+            if row.key in receipts or outputs.get(row.key):
+                fail(row.key, "source_completeness: evidence for omitted source")
+            else:
+                record.append({"id": row.key, **profile_absence(omitted[row.key])})
+        elif row.kind == "register_file":
             if not register_in_use(row, receipts):
                 fail(row.key, "source_receipt_missing: missing or invalid receipt")
             elif set(outputs.get(row.key, ())) != set(row.release_tables):

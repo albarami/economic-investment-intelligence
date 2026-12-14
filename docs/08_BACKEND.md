@@ -376,7 +376,7 @@ Statuses are exactly `OK`, `SUPPRESSED`, `NO_DATA`, `OUT_OF_SCOPE`. A status is 
 
 | Field | Contract |
 |---|---|
-| Inputs | Either `shape_id` (a polygon the user drew, registered by `POST /api/areas/shapes` for this session and seat, BE-117; the model passes only the identifier), or `pin` (latitude and longitude from the user's click, or a gazetteer key) with `mode` (`distance`, `walk`, `drive`) and `cutoff` (250, 500, 1,000 metres for distance; 5, 10, 15 minutes for walk or drive; drive 20 and 30 only for `staffing_and_pay`; no drive cut-off above 30 minutes anywhere, decision 0023 item 17; TST-256). For drive only: optional `situation` and `summer`, or an `hour_key` and a `day_key` from the release's closed lists ([decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md)). |
+| Inputs | Either `shape_id` (a polygon the user drew, registered by `POST /api/areas/shapes` for this session and seat, BE-117; the model passes only the identifier), or exactly `area_id` alone (an identifier that `make_area` returned on this release, decoded by BE-86 to an answer whose payload is byte-identical, the envelope carrying a new call identifier; a malformed identifier, another release's or another session's identifier is `INVALID_ARGUMENT`; [decision 0087](decisions/0087-make-area-by-a-returned-area-id.md)), or `pin` (latitude and longitude from the user's click, or a gazetteer key) with `mode` (`distance`, `walk`, `drive`) and `cutoff` (250, 500, 1,000 metres for distance; 5, 10, 15 minutes for walk or drive; drive 20 and 30 only for `staffing_and_pay`; no drive cut-off above 30 minutes anywhere, decision 0023 item 17; TST-256). For drive only: optional `situation` and `summer`, or an `hour_key` and a `day_key` from the release's closed lists ([decision 0016](decisions/0016-version-1-covers-the-whole-initiative.md)). |
 | Outputs | `payload.area_id` (section 11.1); `payload.outline` (GeoJSON of the exact shape, used for Public points and Simulated layers); `payload.point_feature_ids`, the server-computed exact-shape membership as feature identifiers grouped by Public layer key, from the same server-owned layer snapshot and release as the displayed payload, never from browser-supplied coordinates. The application supplies this snapshot beside the store through `MakeAreaContext.public_points`, as identifier, latitude and longitude rows; it is not a request field, a new tool or a release-table field. Membership uses `eii_core.shapes.point_in_ring` for polygons (edges and vertices included) and `within_radius` for circles, against the returned outline, never the snapped cells. A missing snapshot yields null membership; an available empty layer yields an empty identifier list. The browser selects only these identifiers, omits Public point features when their membership is unavailable, and computes no intersection or distance test. Non-point Public features retain their source geography (DAT-147); `payload.units` by partition key, where the list of each protected partition holds only the whole-cell units of its snapped set, of `unit_kind` `cell` or `merged`: a remainder is never added to an area sum, and a unit of kind `municipality` or `national` is never snapped ([06_PRIVACY_AND_DISCLOSURE_CONTROL.md](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-18); `payload.snap_report` with the requested outline, cells inside, units used, cells added and cells dropped by snapping, and the key of the snap sentence. No snap report is returned for a point-origin request governed by PRV-135. The snap-report counts are facts with provenance `synthetic`, because the unit partition is derived from protected tables (ASSUMPTION). The site answer assigns its headline area independently of the playbook's near and wider defaults (section 7): the area the user picked, a drawn shape, a radius, a walk time or a drive time, and walk 5 when nothing is picked. With an explicit drive selection both `worker_pay` and `resident_pay` use that drive area's identifier, each snapped on its own partition. |
 | Statuses | `OK`; `OUT_OF_SCOPE` for a pin outside the mapped land area or a drawn shape not wholly contained in it. A pin inside the mapped land area whose point has no base cell ([03](03_DATA_CONTRACTS.md) section 1.1) is not `OUT_OF_SCOPE`. For `distance`, `walk` and free-flow `drive` it gives `OK` with the exact outline, a null `anchor_cell`, no `protected` entry and no unit list for any partition. Its Public context comes from the pin itself and its Public layers from the outline (PUB-29). Every protected and Simulated block read through it returns `NO_DATA` with reason `point_without_base_cell`. A `drive` with a `situation`, an `hour_key` or a `day_key` returns `NO_DATA` with that reason, makes no area and reads no `traffic_hourly` row. No nearest cell is substituted ([06](06_PRIVACY_AND_DISCLOSURE_CONTROL.md) PRV-135; [decision 0030](decisions/0030-frame-grid-by-index-ownership-and-two-nullable-keys.md) item 10). When no release unit survives snapping, the area is still made for its exact outline with an empty unit list, and every protected block read through it returns `NO_DATA` with reason `SNAPPED_TO_WHOLE_UNITS` (ASSUMPTION: in the first pack `make_area` itself returned `NO_DATA` here; Public and Simulated blocks now use the exact outline). |
 | Errors | `INVALID_ARGUMENT` for a cutoff not in the list, a drive cut-off above 30 minutes (TST-256), drive 20 or 30 outside `staffing_and_pay`, `summer` with `ramadan_iftar`, an hour or day key outside the release's lists, both a `shape_id` and a `pin`, an unknown `shape_id`, or a `shape_id` of another session or seat. |
@@ -783,7 +783,11 @@ For a shape-only request there is no clicked origin for a separate drive area:
 the wider step is `NO_DATA` with `context_pin_absent`, rather than inventing an
 origin or treating the selected polygon as a distinct wider context. Fly targets
 the headline's `area_id`; rings names the one or two returned areas. The exact
-outlines remain in the corresponding `make_area` step payloads.
+outlines remain in the corresponding `make_area` step payloads. The browser draws
+the wider area as a dashed, labelled ring only when its role differs from the
+headline (a walk, radius or default near headline), requesting its outline by
+`area_id` through `make_area` ([decision 0087](decisions/0087-make-area-by-a-returned-area-id.md));
+a drive headline is itself the wider area and a shape has none.
 
 The closed definition also dispatches the existing `night_lights` and
 `population_age_sex` readers on the headline identifier through `run_card`, using
@@ -880,8 +884,15 @@ and completed load receipt. Both GETs refuse a body or query, use the existing
 sanitized error envelope, and return JSON with `nosniff` and no permissive CORS.
 Unknown facts refuse rather than being reconstructed from identifier text.
 The emitted-fact index is process-local and populated only by the existing fixed
-layer/card readers before releasing their responses, with card index admission
-only after the required ledger commit; the HTTP registry boundary
+layer/card readers before releasing their responses and by playbook answers
+before their event stream exists, with card and answer index admission only
+after the required ledger commit. On a mounted release, a playbook answer
+admits its caller's `eii_session` under the existing BE-109 policy (same
+cookie, cap and `RATE_LIMITED` refusal, after chain validation and inside the
+answer's transaction, so a refusal rolls the answer back; a failed commit also
+releases a session that this request newly admitted, never an existing one, so
+its cap slot is free again), and its facts resolve only for that session; the
+HTTP registry boundary
 adds no fields to Fact or the tool envelope. It makes no provider or model call.
 
 ### 8.2 The event stream
@@ -985,7 +996,44 @@ No notification follows an insert. The `eii_ledger` notification fed only the li
 
 ## 10. Routing
 
-pyvalhalla runs in-process on the OpenStreetMap Qatar extract; the routing tiles are a release artefact listed in the manifest. The methods research reported a graph built in 5 s and a three-ring area in 0.12 s (cited by the feasibility judge, 2026-11-11). Valhalla's isochrone service takes minutes per contour and returns GeoJSON polygons (Valhalla documentation).
+pyvalhalla runs in-process on the OpenStreetMap Qatar extract; the routing tiles are a release artefact listed in the manifest.
+
+Under accepted [decision 0096](decisions/0096-release-artefacts-are-single-files-under-artefacts.md)
+item 2, S3-P05 supplies exactly `artefacts/routing/tiles.tar`. Ordinary
+`build-public` invokes the `routing` assembly phase after reviewed selections;
+it reuses the pinned engine's tile builder and the wheel's
+`valhalla_build_extract`, without region or download options. `place_artefact`
+records the file and its hash, while `assembly/routing.json` binds the
+`roads_osm` receipt, publisher, licence, retrieval time, input hash and engine
+version. The writer checks the installed engine against `ENGINE_PIN` before
+building; a mismatched or missing version refuses as `assembly_routing_failed`. The release producer requires this receipt chain for that routing
+path and binds the routing phase record into its reviewed input inventory.
+
+The API process takes routing only from that one entry of the checked release
+(ARC-119), or an in-process callable in tests; never from a request or over a
+network. `RoutingSource.from_tiles` validates the ordinary file and indexed,
+uncompressed tar, rejects symlink components inside the supplied release
+folder, and writes a process-local
+`config.json` naming the extract. The generated configuration has no tile URL,
+folder fallback or ancillary data path. The config stays outside the release.
+Both installed serving and embedded development pass this source to
+`create_app`. Installed serving refuses mismatched or missing dependency versions
+as `offline_dependency_missing` during runtime verification.
+Zero, repeated or additional routing entries, the old folder entry, unreadable
+or malformed extracts and config-write failures refuse as `routing_tiles`;
+start-up retains `startup_artefact_mismatch` for a hash mismatch. The closed
+cut-offs, the drive limit and staffing-only options below are unchanged.
+
+Rule-42 verification: Valhalla's current [build instructions](https://valhalla.github.io/valhalla/start/building/)
+section **Running Valhalla server on Unix**, its official
+[`valhalla_build_config`](https://github.com/valhalla/valhalla/blob/master/scripts/valhalla_build_config)
+settings `mjolnir.tile_extract` and `tile_url`, and the installed wheel's
+`config.py`, `_scripts.py`, `valhalla_build_extract.py` and
+`baldr/utils/tar_index.py`, read 2026-11-23. The pinned wheel alone built and
+served an invented extract locally; this evidence does not establish real-road
+coverage or real-store parity.
+
+The methods research reported a graph built in 5 s and a three-ring area in 0.12 s (cited by the feasibility judge, 2026-11-11). Valhalla's isochrone service takes minutes per contour and returns GeoJSON polygons (Valhalla documentation).
 
 | ID | Requirement |
 |---|---|
@@ -1060,6 +1108,33 @@ Model unavailability is not an error: it is reported as a `status` event with `w
 | BE-93 | Each seat is limited to 10 asks per minute (ASSUMPTION: generous for one company user's questions, bounds model spend). |
 | BE-94 | Logs are JSON lines on standard output with `ts`, `level`, `event`, `answer_id`, `seat_key`, `tool`, `engine`, `release_id`, `status`, `duration_ms`, `error_code`, `error_id`. |
 | BE-95 | Logs never contain the API key, the traffic provider key, the imagery provider key or `MAPTILE_API_KEY`, request headers, a provider request URL, anything of a provider response, model payloads (only `egress_id`), question text, the text or any result of an address search (BE-136; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 7), scenario-input values, a drawn shape's coordinates, or a case sample file or any value computed from it. |
+
+### Closed API reasons (S3-T11 early round, Part B)
+
+The BE-91 `code` selects the HTTP error class above. `message_key` preserves the
+inner closed diagnostic, without lowercasing or rewording it; the matching BE-94
+log uses that diagnostic as `error_code`. Calls with no inner diagnostic retain
+their existing default message key and log code. In `error_response`, an inner
+reason equal to the `INVALID_ARGUMENT` or `STORE_UNAVAILABLE` class placeholder
+also keeps that class's lowercase default message key and uppercase log code;
+a specific inner diagnostic still passes through unchanged. The sole vocabulary is
+`eii_core.reason_codes.CODES`, projected by `eii_core.reasons.reason` and
+`closed_code`. No exception excerpt, YAML text, path, SQL, coordinate or provider
+response is admitted. Unstructured faults use the Part-A key/type/attribute,
+timeout and operating-system classes, otherwise `operation_failed`.
+
+| HTTP class | Closed inner diagnostic families |
+|---|---|
+| `INTERNAL` | layer/card binding, source-chain and citation failures (`metric_unbound`, `chain_refused`, `row_citation_missing`, `source_*`, `lineage_*`); register `register_*` shape faults and `path_refused`; mounted-release checks; make-area release geometry, grid and routing configuration faults |
+| `STORE_UNAVAILABLE`, `QUERY_TIMEOUT` | playbook execution retains the same store/timeout classification as direct tool requests, with its closed diagnostic |
+| `NOT_FOUND` | playbook-definition diagnostics; asset/font path, stack, span, range or missing-file diagnostics; optional provider availability (`no_key`, `offline`, `no_address`, `count_unavailable`, `response_unavailable`) and closed transport diagnostics |
+| `PROVIDER_CAP_REACHED` | `cap_reached`, with the existing refusal and request-count behaviour |
+| `INVALID_ARGUMENT` | the closed reason of an actual argument refusal; data/configuration failures in make-area instead use `INTERNAL` |
+
+This early round covers D18–D31, D37–D47 and D53 only. A withheld value remains
+withheld: layer payloads carry `withheld` entries with `reason_key`; card entries
+and sector blocks retain their `reason_key`. A broken point snapshot refuses
+instead of supplying an incomplete snapshot to an area answer. The browser's Part-C refusal state is described below; Part B adds no display prose.
 
 ## 13. Performance budgets
 
@@ -1224,7 +1299,7 @@ retains the S3-T22 guard against inline SQL in API modules.
 
 ## Building heights read (S3-T16)
 
-`GET /api/building-heights` is the fixed read of the S2-T20 heights asset (C47, MTH-125) for the 3D buildings of S3-T16. It takes no argument: a query argument or a request body is refused with `422` `INVALID_ARGUMENT`. Every retrieval date of its sources must be a real calendar date, not only `YYYY-MM-DD` in shape (else `heights_lineage`). The read also returns `footprint_datasets`, the sorted record-level footprint datasets that the building inventory's `footprint_contributors` counts with at least one kept footprint (decision 0077); the producer counts each dataset once per kept footprint, so a missing or malformed count, a count below one, or no counted dataset, refuses with `heights_footprint_credit`, and the browser refuses an empty, non-text, blank or repeated dataset list with `footprint_datasets_shape`. The browser credits Overture, ODbL and each listed contributor's notice of document 04's ODbL row while footprints draw (PUB-110); a dataset without a recorded notice refuses that credit and no building draws, and a fallback height whose own credit is refused does not draw. The layers and the credits read one list of drawn rows (a holding footprint credit, the row's own height and a holding fallback-height credit), so no credit names a source that no drawn row takes; a refused credit keeps its explanation in place while it withholds a row that would otherwise draw. The asset is no release table: `eii_product.api.building_heights.ReleasedBuildingHeights` reads one released folder pinned by the SHA-256 of `manifest.heights.json` (stored as `<sha256>.json`) and accepts `heights.json` and `buildings.geojson` only when their bytes match the `heights` (written) and `building_table` (read) hashes the manifest records, and the building inventory's `manifest.buildings.json` only when it matches the hash of the `building_table` record's `source_chain` and records that table's hash as its `output_sha256`. It returns each building's key, outer ring of each footprint polygon: one ring for a Polygon, and one per part, in source order, for a MultiPolygon (decision 0077), height text and height source; one closed entry per fallback (`floor_count`, `3dglobfp`, `wsf3d`): the four fact ids of its pair count and mean signed, mean absolute and median absolute errors, or exactly `{source, reason: "no_pairs"}`; the Facts, each bound to its metric key (`building_height_pairs`, `building_height_mean_signed_error`, `building_height_mean_abs_error`, `building_height_median_abs_error`) and qualifier `height_source`; and their one lineage (`asset_heights`, method `MTH-125`, version `C47`) whose Public sources are every fetched height file the manifest read (its `publisher`, `url`, `licence_id`, `retrieved_utc` and `sha256`, which the producer's `_file_record` writes), every input of the building inventory's `source_chain` (`publisher`, `fetch_url`, `licence_id`, `retrieved_utc`, `sha256`) and every landmark citation of `landmark_heights` (`landmark_heights/<landmark_id>`: `publisher`, `page_url`, `licence_basis`, `retrieved_on`, `page_sha256`). Each error block must be exactly the producer's five fields: the no-pairs variant has reason `no_pairs`, the integer count `0` and three null statistics; the statistics variant has reason `""`, an integer count from 1 to 2^53 and three decimal texts that a browser number holds exactly. A footprint coordinate must be a finite JSON number (never a boolean or text), longitude within ±180 and latitude within ±90, in a two-number point. A missing link of any chain, a height that is not positive and finite, a row without a footprint, a footprint that is neither a Polygon nor a MultiPolygon, or a MultiPolygon with no part, a malformed error block or coordinate, or any hash mismatch refuses the whole read by a closed reason. **Startup wiring.** Every startup path (the installed `scripts/operations/serve.py` and the embedded `scripts/operations/development.py`) mounts its checked release in `create_app` (`MountedRelease`), which takes the heights from that release's manifest: no `artefacts/heights/` entry means no heights, and the route answers `404` `{status: NO_DATA, reason: heights_absent}`; otherwise the entries must be exactly `heights.json`, `buildings.geojson`, `manifest.buildings.json` and one `<sha256>.json` whose recorded hash is its own name (else `heights_release_artefacts`), and that hash, covered by the release id, is the read's pin; a refused read stops the start with its closed reason. **Release assembly.** On this base the four files enter a release only as entries of the reviewed assembly's `artefacts` list, each with its SHA-256, which the producer binds like any artefact; the cache staging writer of the earlier S3 train (`heights_artefacts.stage_heights` through decision 0096's `place_artefact`) is not on this base and is owed with that decision. The browser reader `readBuildingHeights` accepts the body only whole and binds every slot to its own metric, unit, fallback, table and method before a Fact chip renders it; a building chip opens the source-chain drawer with the read's own registry. A viewing exercise on the real heights remains owed with the lead's live run.
+`GET /api/building-heights` is the fixed read of the S2-T20 heights asset (C47, MTH-125) for the 3D buildings of S3-T16. It takes no argument: a query argument or a request body is refused with `422` `INVALID_ARGUMENT`. Every retrieval date of its sources must be a real calendar date, not only `YYYY-MM-DD` in shape (else `heights_lineage`). The read also returns `footprint_datasets`, the sorted record-level footprint datasets that the building inventory's `footprint_contributors` counts with at least one kept footprint (decision 0077); the producer counts each dataset once per kept footprint, so a missing or malformed count, a count below one, or no counted dataset, refuses with `heights_footprint_credit`, and the browser refuses an empty, non-text, blank or repeated dataset list with `footprint_datasets_shape`. The browser credits Overture, ODbL and each listed contributor's notice of document 04's ODbL row while footprints draw (PUB-110); a dataset without a recorded notice refuses that credit and no building draws, and a fallback height whose own credit is refused does not draw. The layers and the credits read one list of drawn rows (a holding footprint credit, the row's own height and a holding fallback-height credit), so no credit names a source that no drawn row takes; a refused credit keeps its explanation in place while it withholds a row that would otherwise draw. The asset is no release table: `eii_product.api.building_heights.ReleasedBuildingHeights` reads one released folder pinned by the SHA-256 of `manifest.heights.json` (stored as `<sha256>.json`) and accepts `heights.json` and `buildings.geojson` only when their bytes match the `heights` (written) and `building_table` (read) hashes the manifest records, and the building inventory's `manifest.buildings.json` only when it matches the hash of the `building_table` record's `source_chain` and records that table's hash as its `output_sha256`. It returns each building's key, outer ring of each footprint polygon: one ring for a Polygon, and one per part, in source order, for a MultiPolygon (decision 0077), height text and height source; one closed entry per fallback (`floor_count`, `3dglobfp`, `wsf3d`): the four fact ids of its pair count and mean signed, mean absolute and median absolute errors, or exactly `{source, reason: "no_pairs"}`; the Facts, each bound to its metric key (`building_height_pairs`, `building_height_mean_signed_error`, `building_height_mean_abs_error`, `building_height_median_abs_error`) and qualifier `height_source`; and their one lineage (`asset_heights`, method `MTH-125`, version `C47`) whose Public sources are every fetched height file the manifest read (its `publisher`, `url`, `licence_id`, `retrieved_utc` and `sha256`, which the producer's `_file_record` writes), every input of the building inventory's `source_chain` (`publisher`, `fetch_url`, `licence_id`, `retrieved_utc`, `sha256`) and every landmark citation of `landmark_heights` (`landmark_heights/<landmark_id>`: `publisher`, `page_url`, `licence_basis`, `retrieved_on`, `page_sha256`). Each error block must be exactly the producer's five fields: the no-pairs variant has reason `no_pairs`, the integer count `0` and three null statistics; the statistics variant has reason `""`, an integer count from 1 to 2^53 and three decimal texts that a browser number holds exactly. A footprint coordinate must be a finite JSON number (never a boolean or text), longitude within ±180 and latitude within ±90, in a two-number point. A missing link of any chain, a height that is not positive and finite, a row without a footprint, a footprint that is neither a Polygon nor a MultiPolygon, or a MultiPolygon with no part, a malformed error block or coordinate, or any hash mismatch refuses the whole read by a closed reason. **Startup wiring.** Every startup path (the installed `scripts/operations/serve.py` and the embedded `scripts/operations/development.py`) mounts its checked release in `create_app` (`MountedRelease`), which takes the heights from that release's manifest: no `artefacts/heights/` entry means no heights, and the route answers `404` `{status: NO_DATA, reason: heights_absent}`; otherwise the entries must be exactly `heights.json`, `buildings.geojson`, `manifest.buildings.json` and one `<sha256>.json` whose recorded hash is its own name (else `heights_release_artefacts`), and that hash, covered by the release id, is the read's pin; a refused read stops the start with its closed reason. **Release assembly.** `./eii build-release --spec-draft` places a `built` assembly `heights` phase record's four files, each only while its bytes match the record, under the cache's `artefacts/heights/` through decision 0096's single writer `place_artefact`, which records them in `assembly/artefacts.json`, the record the draft's artefacts list copies (`eii_custodian.release.heights_artefacts.stage_heights`); the producer binds and the assembly copies them like any artefact. The browser reader `readBuildingHeights` accepts the body only whole and binds every slot to its own metric, unit, fallback, table and method before a Fact chip renders it; a building chip opens the source-chain drawer with the read's own registry. A viewing exercise on the real heights remains owed with the lead's live run.
 
 ## S3-T16 Part A implementation boundary
 

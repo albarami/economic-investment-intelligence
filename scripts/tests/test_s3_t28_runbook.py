@@ -391,3 +391,16 @@ class Runbook(WorkspaceCase):
             events.count(("start", "live", 8088)), 1, "second exposed entry admitted"
         )
         self.assertEqual(events.count(("handover", "live", 8088)), 1)
+        entry_events = [
+            kind
+            for kind, environment, port in events
+            if (environment, port) == ("live", 8088) and kind in {"start", "stop"}
+        ]
+        unstopped = [
+            entry_events[: index + 1].count("start")
+            - entry_events[: index + 1].count("stop")
+            for index in range(len(entry_events))
+        ]
+        self.assertLessEqual(
+            max(unstopped, default=0), 1, "second exposed entry admitted"
+        )

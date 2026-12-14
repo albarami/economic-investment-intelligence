@@ -188,9 +188,17 @@ function transport() {
     release_kind: 'public_only',
     rules_version_id: 'INVENTED-rules',
     tables: input.tables,
+    artefacts: [
+      {
+        releaseId: fact.release_id,
+        path: 'INVENTED/artefact.bin',
+        sha256: 'ab'.repeat(32),
+      },
+    ],
     hour_keys: [],
     day_keys: [],
     month_keys: [],
+    basemap_url: null,
   };
   const fetch = vi.fn(async (path: string) => {
     if (path === '/api/playbooks/site_check')

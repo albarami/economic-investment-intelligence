@@ -15,10 +15,17 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
+from eii_core.reasons import closed_code, reason
+
 if TYPE_CHECKING:
     from eii_product.api.area_context import AreaContextFactory
+    from eii_product.api.release import MountedRelease
+    from eii_product.assistant.playbooks.models import Bundle
+    from eii_product.assistant.playbooks.registry import Definition
+    from eii_product.assistant.templates.writer import Draft
 
 from eii_product.api.answers import Answer, Gate, default_gate
+from eii_product.api.session_store import CapReached, SessionKey, SessionStore
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute
 from eii_product.assistant.playbooks.inputs import Inputs
@@ -33,9 +40,15 @@ def refusal(
     status: int,
     code: str,
     *,
+    message_key: str | None = None,
     answer_id: str | None = None,
     release_id: str | None = None,
 ) -> JSONResponse:
+    diagnostic = (
+        closed_code(message_key, code.lower())
+        if message_key is not None
+        else code.lower()
+    )
     error_id = str(uuid4())
     print(
         json.dumps(
@@ -50,7 +63,7 @@ def refusal(
                 release_id=release_id,
                 status=status,
                 duration_ms=None,
-                error_code=code,
+                error_code=code if message_key is None else diagnostic,
                 error_id=error_id,
             ),
             sort_keys=True,
@@ -62,11 +75,15 @@ def refusal(
         content={
             "error": {
                 "code": code,
-                "message_key": code.lower(),
+                "message_key": diagnostic,
                 "error_id": error_id,
             }
         },
     )
+
+
+class SessionsFull(Exception):
+    """No new session fits; the answer rolls back before admission."""
 
 
 class PlaybookRoute(APIRoute):
@@ -91,12 +108,22 @@ def build_router(
     *,
     gate: Gate = default_gate,
     area_contexts: AreaContextFactory | None = None,
+    mount: MountedRelease | None = None,
+    writer: Callable[[Bundle, Definition, Catalogue], Draft | None] | None = None,
 ) -> APIRouter:
     """A store cannot serve playbooks without the BE-69 writer."""
     if ledger is None:
         raise ValueError("ledger_required")
     answers: dict[str, Answer] = {}
     router = APIRouter(route_class=PlaybookRoute)
+
+    def admitted(request: Request) -> SessionKey:
+        # An answer's lineage is held for the session that receives it.
+        sessions: SessionStore = request.app.state.sessions
+        found = sessions.admit(request.cookies.get("eii_session"))
+        if isinstance(found, CapReached):
+            raise SessionsFull("RATE_LIMITED")
+        return found
 
     async def context_dependency(request: Request) -> MakeAreaContext | None:
         return None if area_contexts is None else area_contexts.dependency(request)
@@ -109,35 +136,61 @@ def build_router(
     async def start(
         playbook: str,
         raw: dict[str, object],
+        request: Request,
+        response: Response,
         context: MakeAreaContext | None = dependency,
     ) -> dict[str, str] | Response:
         try:
             definition = load_playbook(playbook, catalogue)
-        except ValueError:
-            return refusal(404, "NOT_FOUND")
+        except ValueError as error:
+            return refusal(404, "NOT_FOUND", message_key=reason(error))
+        except OSError as error:
+            from eii_product.api.results import error_response
+
+            return error_response(error)
         try:
             inputs = Inputs.model_validate(raw)
         except ValueError:
             return refusal(422, "INVALID_ARGUMENT")
         answer_id = str(uuid4())
+        session: SessionKey | None = None
         try:
-            with ledger.transaction():
-                bundle = execute(
-                    store,
-                    definition,
-                    inputs.model_dump(exclude_none=True),
-                    catalogue,
-                    ledger,
-                    answer_id,
-                    area_context=context,
-                )
-        except ArgumentError:
-            return refusal(422, "INVALID_ARGUMENT")
-        except Exception:
-            return refusal(
-                500, "PLAYBOOK_FAILED", answer_id=answer_id, release_id=store.release_id
+            try:
+                with ledger.transaction():
+                    bundle = execute(
+                        store,
+                        definition,
+                        inputs.model_dump(exclude_none=True),
+                        catalogue,
+                        ledger,
+                        answer_id,
+                        area_context=context,
+                    )
+                    # Chains validate before the commit; admission waits for it.
+                    admit = None if mount is None else mount.prepare_answer(bundle)
+                    session = None if admit is None else admitted(request)
+            except BaseException:
+                # A failed commit frees this request's own new session slot.
+                if session is not None:
+                    request.app.state.sessions.release(session)
+                raise
+        except ArgumentError as error:
+            return refusal(422, "INVALID_ARGUMENT", message_key=reason(error))
+        except SessionsFull:
+            return refusal(429, "RATE_LIMITED")
+        except Exception as error:
+            from eii_product.api.results import error_response
+
+            return error_response(
+                error, answer_id=answer_id, release_id=store.release_id
             )
-        answers[answer_id] = Answer(answer_id, bundle, definition, catalogue, gate=gate)
+        if admit is not None and session is not None:
+            admit(session.key)
+            session.keep(response)
+        draft = None if writer is None else writer(bundle, definition, catalogue)
+        answers[answer_id] = Answer(
+            answer_id, bundle, definition, catalogue, gate=gate, candidate=draft
+        )
         return {
             "answer_id": answer_id,
             "events_url": f"/api/answers/{answer_id}/events",

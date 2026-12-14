@@ -9,8 +9,6 @@ import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-import duckdb
-
 from eii_custodian.publicdata.additions.common import AdditionError
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -22,6 +20,9 @@ def write_parquet(
     rows: Sequence[Sequence[object]],
 ) -> str:
     """Write one Parquet file and return its SHA-256. An empty row set is valid."""
+    # Registry validation imports this module without using a store driver.
+    import duckdb
+
     path.parent.mkdir(parents=True, exist_ok=True)
     definitions = ", ".join(_definition(name, kind) for name, kind in columns)
     connection = duckdb.connect()

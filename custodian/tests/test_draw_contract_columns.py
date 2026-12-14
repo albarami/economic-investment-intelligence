@@ -338,7 +338,9 @@ def test_phase_tables_cover_producer_declarations():
 
 
 # draw_tables skips grid_cell by name. It is not a registry release_tables
-# value, so the completeness set has no excluded member.
+# value. The committed accident row lists no release table, so this set is
+# empty. The pending accident shape is an invented row in the accident-zone
+# tests, not a committed release table.
 RELEASE_TABLES_EXCLUSIONS: frozenset[str] = frozenset()
 
 
@@ -354,6 +356,9 @@ def test_phase_tables_list_every_registry_release_table() -> None:
         }
     )
     assert not missing, "missing " + ", ".join(missing)
+    # Each exclusion is a registry release table that no phase lists.
+    registry = {table for entry in load_registry() for table in entry.release_tables}
+    assert RELEASE_TABLES_EXCLUSIONS <= registry - listed
     assert "pub_pop_agesex_grid" in PHASE_TABLES["frame"]
     assert "pub_night_lights" in PHASE_TABLES["frame"]
     assert "pub_hotel_monthly" in PHASE_TABLES["series_stage"]

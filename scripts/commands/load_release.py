@@ -11,6 +11,7 @@ import commands.exits as exits
 import commands.placeholder as placeholder
 import commands.table as table
 import preflight_database as database
+from eii_core.reasons import reason
 from eii_product.store.loader import OwnerConnectFailed, PostgresNotAnswering, run_load
 from eii_product.store.receipt import refuse_public_only_freeze
 
@@ -35,8 +36,8 @@ def run(
             return load(Path.cwd() if root is None else root, environ, connect=connect)
         except Refusal as error:
             return exits.finish(error.code, "load-release", error.reason)
-        except Exception:
-            return exits.finish(4, "load-release", "installation_refused")
+        except Exception as error:
+            return exits.finish(4, "load-release", reason(error))
     folder = environ.get("EII_RELEASE_DIR", "")
     if folder == "":
         return exits.finish(4, "load-release", "release_missing")

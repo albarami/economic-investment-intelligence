@@ -110,7 +110,7 @@ def test_review_and_bound_audit_each_refuse_without_native_engine(tmp_path):
     review = json.loads(review_path.read_bytes())
     review["input_sha256"] = "ab" * 32
     review_path.write_text(json.dumps(review))
-    with pytest.raises(ValueError, match="assembly_input_refused"):
+    with pytest.raises(ValueError, match="approval_hash_mismatch"):
         read_assembly(cache)
 
 
@@ -123,7 +123,7 @@ def test_review_maker_must_be_a_nonempty_name(tmp_path, field, value):
     review = json.loads(review_path.read_bytes())
     review[field] = value
     review_path.write_text(json.dumps(review))
-    with pytest.raises(ValueError, match="assembly_input_refused"):
+    with pytest.raises(ValueError, match="approval_" + field + "_invalid"):
         read_assembly(cache)
 
 
@@ -134,7 +134,7 @@ def test_same_maker_spelling_does_not_create_independence(tmp_path):
     review = json.loads(review_path.read_bytes())
     review["reviewer"] = " INVENTED-BUILDER "
     review_path.write_text(json.dumps(review))
-    with pytest.raises(ValueError, match="assembly_input_refused"):
+    with pytest.raises(ValueError, match="approval_same_maker"):
         read_assembly(cache)
 
 

@@ -1,11 +1,11 @@
-"""Exit codes 0 to 7 and the failure lines."""
+"""Exit codes and the failure lines, including the unapproved candidate outcome."""
 
 from __future__ import annotations
 
 import sys
 
 _MIN_CODE = 0
-_MAX_CODE = 7
+_MAX_CODE = 8
 
 MEANINGS: dict[int, str] = {
     0: "Success",
@@ -47,13 +47,17 @@ MEANINGS: dict[int, str] = {
         "the installed application's register lacks the line or `freeze.json` "
         "is not complete (OPS-62, OPS-63)"
     ),
+    8: (
+        "Candidate written for independent review; approval missing "
+        "(candidate_written_approval_missing)"
+    ),
 }
 
 
 def finish(code: int, command: str, detail: str) -> int:
-    """Print the failure lines and return a code from 0 to 7."""
+    """Print the failure lines and return a recognised exit code."""
     if code < _MIN_CODE or code > _MAX_CODE:
-        fault = f"internal fault: exit {code} is outside 0 to 7"
+        fault = f"internal fault: exit {code} is outside 0 to 8"
         _write(1, command, fault)
         return 1
     if code != 0:

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .bounded import file_hash
 from .registry import Entry
+from .relabels import relabel_receipt
 from .snapshots import read_snapshot, reviewed_selections
 
 OWN_RUN_KEYS = frozenset({"tenders_pub"})
@@ -98,7 +99,7 @@ def handoff_completed_archive(
                 / "custodian/publicdata/review/s2_t13_confirmation.yaml"
             ),
             entry,
-            archive.sidecar,
+            relabel_receipt(entry, archive.sidecar),
         )
         raw_terms = terms_body_hash(main_cache, entry, terms)
         if archive.sidecar.get("terms_sha256") != terms[0].get("terms_sha256"):

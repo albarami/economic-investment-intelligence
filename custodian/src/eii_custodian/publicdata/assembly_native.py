@@ -14,6 +14,7 @@ from .assembly_io import local
 from .fetch.allowlist import host_of
 from .fetch.bounded import file_hash
 from .fetch.registry import Entry
+from .fetch.relabels import ReceiptRelabelError, relabel_receipt
 from .fetch.snapshots import read_snapshot
 from .investment_contracts import PARAMETER_UNITS, parse_decimal, period_is_future
 
@@ -112,6 +113,10 @@ def read_native(build: Production, entry: Entry, identity: str) -> None:
         raise AssemblyError("assembly_lineage_missing")
     if receipt.get("source_id") != entry.source_id or receipt.get("key") != entry.key:
         raise AssemblyError("assembly_lineage_missing")
+    try:
+        receipt = relabel_receipt(entry, receipt)
+    except ReceiptRelabelError as exc:
+        raise AssemblyError("assembly_lineage_missing") from exc
     build.receipts[entry.key] = receipt
     for name, rows in tables.items():
         build.table(name, [asdict(row) for row in rows], (entry.key,))

@@ -18,7 +18,7 @@ import commands.up_cmd as up_cmd
 
 
 def main(argv: Sequence[str], environ: Mapping[str, str], root: Path) -> int:
-    """Dispatch one command and return an exit code from 0 to 7."""
+    """Dispatch one command and return a documented exit code."""
     if len(argv) == 0 or argv[0] not in table.WORDS or argv[0] == "test":
         table.write_usage()
         return 2

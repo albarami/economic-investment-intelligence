@@ -1,0 +1,1037 @@
+"""The release-spec draft over invented phase records passes the producer."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import struct
+import tempfile
+from pathlib import Path
+
+import public_release_fixture as fixture
+import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
+from public_assembly_fixture import dump, inputs
+
+from eii_core.manifest import CATALOGUE, schema_document
+from eii_custodian.release import producer
+from eii_custodian.release.assembly import decode
+from eii_custodian.release.public_only import TableWrite, _refuse_table
+from eii_custodian.release.spec_draft import DRAFT, _columns, draft
+
+PHASE = "assembly/gis_property_singles.json"
+
+
+def stored_geometry(kind=1, order=1, flags=0, srid=4326):
+    """Hand-built invented WKB: origin point, triangle, or empty collection."""
+    endian, byteorder = ("<", "little") if order else (">", "big")
+    header = bytes([order]) + (kind | flags).to_bytes(4, byteorder)
+    if flags & 0x20000000:
+        header += srid.to_bytes(4, byteorder)
+    if kind == 1:
+        dimensions = 2 + bool(flags & 0x80000000) + bool(flags & 0x40000000)
+        body = struct.pack(endian + "d" * dimensions, *([0.0] * dimensions))
+    elif kind == 3:
+        body = struct.pack(endian + "II8d", 1, 4, 0, 0, 1, 0, 0, 1, 0, 0)
+    else:
+        body = struct.pack(endian + "I", 0)
+    return dict(wkb_hex=(header + body).hex())
+
+
+@pytest.mark.parametrize("kind, expected", [(1, "Point"), (3, "Polygon")])
+@pytest.mark.parametrize("tail", [[], [dict(geometry=None)], [{}]])
+def test_geometry_draft_passes_the_producer(tmp_path, kind, expected, tail):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rows = [dict(geometry=stored_geometry(kind)), *tail]
+    rewrite(cache, lambda phase: phase["tables"].update(pub_bank_credit=rows))
+    document = draft(cache, listing)
+    columns = document["tables"][0]["columns"]
+    assert columns == [
+        dict(
+            name="geometry",
+            logical_type="geometry",
+            nullable=bool(tail),
+            srid=4326,
+            geometry_type=expected,
+        )
+    ]
+    assert schema_document(producer._columns(columns)) == columns
+
+
+@pytest.mark.parametrize(
+    "kind, expected",
+    list(
+        enumerate(
+            [
+                "Point",
+                "LineString",
+                "Polygon",
+                "MultiPoint",
+                "MultiLineString",
+                "MultiPolygon",
+            ],
+            start=1,
+        )
+    ),
+)
+@pytest.mark.parametrize("order", [0, 1])
+def test_geometry_header_types_match_writer_columns(kind, expected, order):
+    rows = [dict(geometry=stored_geometry(kind, order))]
+    columns = producer._columns(_columns(rows))
+    assert columns[0].geometry_type == expected
+    _refuse_table(
+        TableWrite(
+            "municipality",
+            columns,
+            ({"geometry": decode(rows[0]["geometry"], columns[0])},),
+        )
+    )
+
+
+@pytest.mark.parametrize("flags", [0x20000000, 0x80000000, 0x40000000, 0xE0000000])
+@pytest.mark.parametrize("order", [0, 1])
+def test_geometry_flags_already_accepted_by_decode_and_writer(flags, order):
+    value = stored_geometry(order=order, flags=flags)
+    columns = producer._columns(_columns([dict(geometry=value)]))
+    assert columns[0].srid == 4326
+    assert columns[0].geometry_type == "Point"
+    _refuse_table(
+        TableWrite("municipality", columns, ({"geometry": decode(value, columns[0])},))
+    )
+
+
+@pytest.mark.parametrize("single, multi", [(1, 4), (2, 5), (3, 6)])
+def test_geometry_family_uses_the_multi_type(single, multi):
+    values = [stored_geometry(single), stored_geometry(multi)]
+    columns = producer._columns(_columns([dict(geometry=v) for v in values]))
+    assert (
+        columns[0].geometry_type
+        == {4: "MultiPoint", 5: "MultiLineString", 6: "MultiPolygon"}[multi]
+    )
+    _refuse_table(
+        TableWrite(
+            "municipality",
+            columns,
+            tuple({"geometry": decode(v, columns[0])} for v in values),
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {},
+        dict(other=stored_geometry()["wkb_hex"]),
+        dict(stored_geometry(), extra="INVENTED"),
+        dict(wkb_hex="INVENTED-invalid-hex"),
+        dict(wkb_hex="0"),
+        dict(wkb_hex=""),
+        dict(wkb_hex=bytes([1, 1, 0, 0]).hex()),
+        dict(wkb_hex="0201000000"),
+        dict(wkb_hex="010700000000000000"),
+        dict(wkb_hex="0101000010"),
+        dict(wkb_hex="0101000020"),
+        stored_geometry(flags=0x20000000, srid=3857),
+        dict(wkb_hex="01e9030000" + "00" * 24),
+        *[dict(wkb_hex=v) for v in [{"toString": None}, 7, None, []]],
+    ],
+    ids=[
+        "empty-object",
+        "wrong-key",
+        "extra-key",
+        "invalid-hex",
+        "odd-hex",
+        "empty-hex",
+        "short-header",
+        "byte-order",
+        "unknown-type",
+        "reserved-flag",
+        "short-srid",
+        "wrong-srid",
+        "iso-z-code",
+        "object-leaf",
+        "integer-leaf",
+        "null-leaf",
+        "array-leaf",
+    ],
+)
+def test_geometry_value_refusal_writes_no_partial_draft(tmp_path, value):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(
+        cache,
+        lambda phase: phase["tables"].update(pub_bank_credit=[dict(geometry=value)]),
+    )
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+@pytest.mark.parametrize("kind", [1, 2, 3, 4, 5, 6])
+@pytest.mark.parametrize("hostile", [{"toString": None}, 7, None, []])
+def test_every_geometry_kind_refuses_a_hostile_hex_leaf(kind, hostile):
+    value = stored_geometry(kind)
+    value["wkb_hex"] = hostile
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(geometry=value)])
+
+
+@pytest.mark.parametrize("other", ["INVENTED", 1, True, []])
+def test_mixed_geometry_column_is_refused(other):
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(geometry=stored_geometry()), dict(geometry=other)])
+
+
+@pytest.mark.parametrize(
+    "kinds", [(1, 3), (1, 2, 5, 3), (2, 3), (4, 6), (1, 5)], ids=str
+)
+def test_mixed_geometry_families_draft_the_generic_type(kinds):
+    """R1 (L-1985): a layer of points, lines and polygons drafts ``Geometry``."""
+    values = [stored_geometry(kind) for kind in kinds]
+    columns = producer._columns(_columns([dict(geometry=v) for v in values]))
+    assert columns[0].geometry_type == "Geometry"
+    assert columns[0].srid == 4326
+    _refuse_table(
+        TableWrite(
+            "municipality",
+            columns,
+            tuple({"geometry": decode(v, columns[0])} for v in values),
+        )
+    )
+
+
+def test_mixed_geometry_with_a_hostile_leaf_is_still_refused():
+    hostile = dict(stored_geometry(3))
+    hostile["wkb_hex"] = "zz"
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(geometry=stored_geometry(1)), dict(geometry=hostile)])
+
+
+@pytest.mark.parametrize("order", [0, 1])
+def test_whole_numbers_and_decimal_text_draft_as_string(order):
+    """R1 (L-1985): int and str in one column draft as text for the lead's typing."""
+    rows = [dict(value=1), dict(value="2.50"), dict(value=None)]
+    rows = rows if order else list(reversed(rows))
+    assert _columns(rows) == [dict(name="value", logical_type="string", nullable=True)]
+
+
+@pytest.mark.parametrize(
+    "value", [None, {"INVENTED_source": "INVENTED-map"}], ids=["null", "map"]
+)
+def test_stored_mapping_coverage_is_left_out_of_the_draft(value):
+    rows = [dict(period="2026", mapping_coverage=value), dict(period="2027")]
+    assert [column["name"] for column in _columns(rows)] == ["period"]
+
+
+def test_a_map_under_another_name_is_still_refused():
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(INVENTED_map={"INVENTED_source": "INVENTED-map"})])
+
+
+@given(
+    st.sampled_from([0, 1]),
+    st.sampled_from([1, 2, 3, 4, 5, 6]),
+    st.lists(st.sampled_from(["value", "null", "absent"]), max_size=12),
+)
+def test_geometry_typing_is_invariant_to_row_order_and_nulls(order, kind, choices):
+    value = dict(geometry=stored_geometry(kind, order))
+    rows = [
+        value,
+        *[
+            value if c == "value" else dict(geometry=None) if c == "null" else {}
+            for c in choices
+        ],
+    ]
+    columns = _columns(rows)
+    assert columns == _columns(list(reversed(rows)))
+    assert columns[0]["nullable"] == any(c != "value" for c in choices)
+    assert columns[0]["logical_type"] == "geometry"
+    assert columns[0]["srid"] == 4326
+    assert schema_document(producer._columns(columns)) == columns
+
+
+def setup(cache: Path) -> tuple[dict, dict]:
+    """Invented inputs without a spec: the paths listing carries no hash."""
+    spec = inputs(cache)
+    (cache / producer.SPEC).unlink()
+    listing = {
+        key: dict(
+            format=ref["format"],
+            receipt=ref["receipt"]["path"],
+            body=ref["body"]["path"],
+        )
+        for key, ref in spec["sources"].items()
+    }
+    return spec, listing
+
+
+def promote(cache: Path) -> dict:
+    """The lead's two steps: fill the scalars and rename the reviewed draft."""
+    document = json.loads((cache / DRAFT).read_bytes())
+    document["scalars"] = dict(fixture._scalars(), code_version="cd" * 20)
+    assert document.pop("unresolved_columns") == []
+    assert document.pop("omitted_empty_tables") == []
+    dump(cache / producer.SPEC, document)
+    (cache / DRAFT).unlink()
+    return producer.prepare(cache)
+
+
+def test_draft_passes_the_producer_spec_checks_unchanged(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    spec, listing = setup(cache)
+    document = draft(cache, listing)
+    assert document["scalars"] == dict(release_contract_version="release.v1")
+    assert document["sources"] == spec["sources"]
+    assert document["tables"] == [
+        dict(
+            name="pub_bank_credit",
+            phase="gis_property_singles",
+            columns=[
+                dict(name="period", logical_type="string", nullable=False),
+                dict(name="value", logical_type="string", nullable=False),
+            ],
+            source_keys=["INVENTED-source"],
+        )
+    ]
+    assert document["artefacts"] == []
+    assert not (cache / producer.APPROVAL).exists()
+    candidate = promote(cache)
+    assert {table["name"] for table in candidate["tables"]} == {
+        "pub_bank_credit",
+        "source_registry",
+        "fact_lineage",
+    }
+    assert not (cache / producer.APPROVAL).exists()
+
+
+def test_draft_fills_artefacts_from_the_phase_record(tmp_path):
+    from eii_custodian.release.artefacts import place_artefact
+
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    body = tmp_path / "INVENTED-tiles"
+    body.write_bytes(b"INVENTED-tile-extract")
+    placed = place_artefact(cache, "artefacts/routing/INVENTED-contract.tar", body)
+    document = draft(cache, listing)
+    assert document["artefacts"] == [placed]
+    candidate = promote(cache)
+    assert candidate["artefacts"] == [placed]
+
+
+def test_draft_refuses_a_malformed_artefacts_record(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    dump(
+        cache / "assembly/artefacts.json",
+        dict(
+            method="public-assembly.artefacts",
+            method_version="1",
+            tables={},
+            artefacts={},
+        ),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_missing_receipt_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    (cache / listing["INVENTED-source"]["receipt"]).unlink()
+    with pytest.raises(ValueError, match=r"\Aproducer_receipt_missing\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_body_hash_mismatch_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    (cache / listing["INVENTED-source"]["body"]).write_bytes(b"INVENTED-changed")
+    with pytest.raises(ValueError, match=r"\Aproducer_hash_mismatch\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_unknown_table_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    phase = json.loads((cache / PHASE).read_bytes())
+    phase["tables"]["INVENTED_table"] = [dict(period="2026")]
+    dump(cache / PHASE, phase)
+    with pytest.raises(ValueError, match=r"\Aunknown_table\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_existing_draft_is_never_overwritten(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    dump(cache / DRAFT, dict(INVENTED="earlier"))
+    before = (cache / DRAFT).read_bytes()
+    with pytest.raises(ValueError, match=r"\Aspec_draft_exists\Z"):
+        draft(cache, listing)
+    assert (cache / DRAFT).read_bytes() == before
+
+
+def test_listing_key_absent_from_phase_records_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    listing["INVENTED-other"] = listing["INVENTED-source"]
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+
+
+def test_table_source_absent_from_listing_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, _listing = setup(cache)
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, {})
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [dict(value=1.5)],
+        [dict(value=1.5), dict(value="1")],
+        [dict(value=True), dict(value="1")],
+    ],
+    ids=["decimal", "mixed", "bool_text"],
+)
+def test_untypable_column_is_refused(tmp_path, rows):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    phase = json.loads((cache / PHASE).read_bytes())
+    phase["tables"]["pub_bank_credit"] = rows
+    (cache / PHASE).write_text(json.dumps(phase))  # a float, as a JSON number
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        draft(cache, listing)
+
+
+def rewrite(cache, mutate):
+    phase = json.loads((cache / PHASE).read_bytes())
+    mutate(phase)
+    dump(cache / PHASE, phase)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda phase: phase["tables"].update(pub_bank_credit=["INVENTED-row"]),
+        lambda phase: phase.update(tables=["INVENTED-table"]),
+        lambda phase: phase["source_chain"].update({"INVENTED-source": "INVENTED"}),
+    ],
+    ids=["row-not-object", "tables-not-object", "chain-link-not-object"],
+)
+def test_malformed_phase_record_is_refused(tmp_path, mutate):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, mutate)
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        draft(cache, listing)
+
+
+def test_listing_entry_with_a_hash_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    listing["INVENTED-source"]["sha256"] = "ab" * 32
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        draft(cache, listing)
+
+
+def test_phase_records_without_tables_are_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase.update(tables={}))
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+
+
+def test_command_mode_never_writes_the_approval(tmp_path, capsys):
+    from commands.main import main
+
+    cache = tmp_path / "data/public_cache"
+    _, listing = setup(cache)
+    paths = tmp_path / "INVENTED-listing.json"
+    paths.write_text(json.dumps(listing))
+    assert main(["build-release", "--spec-draft", str(paths)], {}, tmp_path) == 0
+    assert (cache / DRAFT).is_file()
+    assert not (cache / producer.APPROVAL).exists()
+    capsys.readouterr()
+    assert main(["build-release", "--spec-draft", str(paths)], {}, tmp_path) == 4
+    shown = capsys.readouterr()
+    assert "spec_draft_exists" in shown.out + shown.err
+
+
+_PUBLIC = sorted(
+    row.name
+    for row in CATALOGUE
+    if row.manifest_class == "public"
+    and row.writer == "publicdata"
+    # A table with a fixed primary source binds its untagged rows to a real key
+    # that these invented records never carry; its own tests cover it (the
+    # random failure of 2026-11-25 drew pub_property_quarter).
+    and row.name not in producer._PRIMARY_SOURCE
+)
+_KINDS = (
+    st.booleans(),
+    st.integers(-(2**31), 2**31),
+    st.text(alphabet="INVETDab-", min_size=1, max_size=6).map("INVENTED-".__add__),
+)
+
+
+@st.composite
+def phase_sets(draw):
+    """Distinct catalogue tables spread over phases, each with typed columns."""
+    names = draw(
+        st.lists(st.sampled_from(_PUBLIC), min_size=1, max_size=3, unique=True)
+    )
+    phases = {}
+    for name in names:
+        phase = draw(st.sampled_from(["frame", "gis_property_singles", "fsq"]))
+        width = draw(st.integers(1, 3))
+        kinds = [draw(st.sampled_from(_KINDS)) for _ in range(width)]
+        rows = []
+        for _ in range(draw(st.integers(1, 3))):
+            row = {}
+            for index, kind in enumerate(kinds):
+                row["c" + str(index)] = draw(kind)
+            rows.append(row)
+        phases.setdefault(phase, {})[name] = rows
+    return phases
+
+
+@settings(max_examples=25, deadline=None)
+@given(phase_sets())
+def test_any_phase_record_set_drafts_a_spec_the_producer_accepts(phases):
+    with tempfile.TemporaryDirectory(prefix="INVENTED-draft-") as folder:
+        cache = Path(folder) / "INVENTED-cache"
+        _, listing = setup(cache)
+        chain = json.loads((cache / PHASE).read_bytes())["source_chain"]
+        (cache / PHASE).unlink()
+        for phase, tables in phases.items():
+            dump(
+                cache / "assembly" / (phase + ".json"),
+                dict(
+                    method="public-assembly." + phase,
+                    method_version="1",
+                    source_chain=chain,
+                    table_sources={name: ["INVENTED-source"] for name in tables},
+                    tables=tables,
+                ),
+            )
+        document = draft(cache, listing)
+        owners = {item["name"]: item["phase"] for item in document["tables"]}
+        assert owners == {
+            name: phase for phase, tables in phases.items() for name in tables
+        }
+        candidate = promote(cache)
+        # D29 retains spec entries for chain checks but omits their output rows.
+        assert {table["name"] for table in candidate["tables"]} == {
+            *(
+                name
+                for name, phase in owners.items()
+                if name not in producer._DEFERRED.get(phase, frozenset())
+            ),
+            "source_registry",
+            "fact_lineage",
+        }
+        assert not (cache / producer.APPROVAL).exists()
+
+
+@pytest.mark.parametrize(
+    "phase, name, deferred",
+    [
+        ("frame", "pub_pop_agesex_grid", True),
+        ("gis_property_singles", "pub_trade_ext", True),
+        ("fsq", "pub_pop_agesex_grid", False),
+        ("fsq", "pub_trade_ext", False),
+    ],
+)
+def test_deferred_tables_remain_in_the_spec_but_not_the_candidate(
+    tmp_path, phase, name, deferred
+):
+    """The reported frame/pub_pop_agesex_grid/c0=False case and its phase boundary."""
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(
+        cache,
+        lambda record: record.update(
+            table_sources={name: ["INVENTED-source"]},
+            method="public-assembly." + phase,
+            tables={name: [dict(c0=False)]},
+        ),
+    )
+    (cache / PHASE).rename(cache / "assembly" / (phase + ".json"))
+    document = draft(cache, listing)
+    assert {table["name"]: table["phase"] for table in document["tables"]} == {
+        name: phase
+    }
+    candidate = promote(cache)
+    assert {table["name"] for table in candidate["tables"]} == {
+        "source_registry",
+        "fact_lineage",
+    } | (set() if deferred else {name})
+    assert not (cache / producer.APPROVAL).exists()
+
+
+def test_a_missing_phase_folder_means_no_phase_records(tmp_path):
+    """Round 3c: a folder that does not exist is absent, as a file is, not missing."""
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    shutil.rmtree(cache / "assembly")
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / "assembly").exists()
+
+
+@pytest.mark.parametrize("moment", ["after_the_check", "before_the_rename"])
+def test_a_draft_that_appears_before_publication_is_never_replaced(
+    tmp_path, monkeypatch, moment
+):
+    """Round 3d: the publication itself never replaces a draft, whatever the
+    earlier absence check said; the draft that appeared is left untouched."""
+    from eii_custodian.release import pinned, spec_draft
+
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    planted: list[bytes] = []
+
+    def plant() -> None:
+        if not planted:
+            dump(cache / DRAFT, dict(INVENTED="appeared"))
+            planted.append((cache / DRAFT).read_bytes())
+
+    if moment == "after_the_check":
+        document = spec_draft._document
+
+        def late(*args):
+            result = document(*args)
+            plant()
+            return result
+
+        monkeypatch.setattr(spec_draft, "_document", late)
+    else:
+        rename = pinned._renameat2
+
+        def late_rename(*args):
+            plant()
+            return rename(*args)
+
+        monkeypatch.setattr(pinned, "_renameat2", late_rename)
+    with pytest.raises(ValueError, match=r"\Aspec_draft_exists\Z"):
+        draft(cache, listing)
+    assert len(planted) == 1
+    assert (cache / DRAFT).read_bytes() == planted[0]
+    assert [p.name for p in (cache / DRAFT).parent.iterdir()] == [Path(DRAFT).name]
+
+
+def test_an_existing_leaf_without_an_exists_reason_keeps_the_path_refusal(
+    tmp_path, monkeypatch
+):
+    """Round 3d: only a caller that names an ``exists`` reason gets it; any other
+    publication meeting an existing leaf keeps ``producer_path_refused``."""
+    from eii_custodian.release import pinned
+
+    cache = tmp_path / "INVENTED-cache"
+    cache.mkdir()
+
+    def exists(*args):
+        raise FileExistsError(17, "INVENTED")
+
+    monkeypatch.setattr(pinned, "_renameat2", exists)
+    with pytest.raises(ValueError, match=r"\Aproducer_path_refused\Z"):
+        producer._write(cache, "review/INVENTED.json", dict(INVENTED=1))
+    with pytest.raises(ValueError, match=r"\Aspec_draft_exists\Z"):
+        producer._write(cache, "review/INVENTED.json", {}, exists="spec_draft_exists")
+    assert not (cache / "review" / "INVENTED.json").exists()
+
+
+def test_a_symlinked_draft_is_a_path_refusal(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    target = tmp_path / "INVENTED-existing"
+    target.write_bytes(b"INVENTED-unchanged")
+    (cache / DRAFT).symlink_to(target)
+    with pytest.raises(ValueError, match=r"\Aassembly_output_invalid\Z"):
+        draft(cache, listing)
+    assert (cache / DRAFT).is_symlink()
+    assert target.read_bytes() == b"INVENTED-unchanged"
+
+
+def test_a_folder_at_the_draft_path_is_a_path_refusal(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    (cache / DRAFT).mkdir()
+    with pytest.raises(ValueError, match=r"\Aproducer_path_refused\Z"):
+        draft(cache, listing)
+    assert (cache / DRAFT).is_dir()
+    assert list((cache / DRAFT).iterdir()) == []
+
+
+def test_an_incomplete_listing_precedes_the_existing_draft_refusal(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    draft(cache, listing)
+    before = (cache / DRAFT).read_bytes()
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, {})
+    assert (cache / DRAFT).read_bytes() == before
+
+
+def heights_inputs(cache: Path) -> dict[str, str]:
+    """Invented heights files beside ``cache`` and their built phase record."""
+    import hashlib
+
+    bodies = {
+        "assets/heights/heights.json": b"[]\n",
+        "assets/heights/manifest.heights.json": b'{"card": "C47"}\n',
+        "assets/buildings/buildings.geojson": b'{"features": []}\n',
+        "assets/buildings/manifest.buildings.json": b'{"source_chain": {}}\n',
+    }
+    digests = {}
+    for name, body in bodies.items():
+        (cache.parent / name).parent.mkdir(parents=True, exist_ok=True)
+        (cache.parent / name).write_bytes(body)
+        digests[name] = hashlib.sha256(body).hexdigest()
+    dump(
+        cache / "assembly/heights.json",
+        dict(
+            state="built",
+            files={
+                name.rsplit("/", 1)[1]: digests[name]
+                for name in bodies
+                if name.startswith("assets/heights/")
+            },
+            building_files={
+                name: digests[name]
+                for name in bodies
+                if name.startswith("assets/buildings/")
+            },
+        ),
+    )
+    return digests
+
+
+def test_a_built_heights_record_is_staged_as_the_drafts_artefacts(tmp_path):
+    """S3-T16: the recorded heights files become bound release artefacts."""
+    cache = tmp_path / "INVENTED-cache"
+    _spec, listing = setup(cache)
+    digests = heights_inputs(cache)
+    pin = digests["assets/heights/manifest.heights.json"]
+    document = draft(cache, listing)
+    expected = sorted(
+        [
+            dict(path="artefacts/heights/" + pin + ".json", sha256=pin),
+            *(
+                dict(path="artefacts/heights/" + name.rsplit("/", 1)[1], sha256=digest)
+                for name, digest in digests.items()
+                if not name.endswith("manifest.heights.json")
+            ),
+        ],
+        key=lambda ref: ref["path"],
+    )
+    assert document["artefacts"] == expected
+    assert promote(cache)["artefacts"] == expected
+    # Decision 0096: the heights files entered through the single writer's
+    # phase record, which the draft copies.
+    record = json.loads((cache / "assembly/artefacts.json").read_bytes())
+    assert record["artefacts"] == expected
+
+
+def test_a_refused_heights_record_writes_no_draft(tmp_path):
+    """S3-T16: a heights refusal is the draft's refusal, and no draft is written."""
+    cache = tmp_path / "INVENTED-cache"
+    _spec, listing = setup(cache)
+    heights_inputs(cache)
+    (tmp_path / "assets/heights/heights.json").write_bytes(b"[1]\n")
+    with pytest.raises(ValueError, match=r"\Aassembly_heights_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+@pytest.mark.parametrize("tail", [[], [dict(caveat_keys=None)], [{}]])
+@pytest.mark.parametrize(
+    "caveats", [[], ["INVENTED-caveat"], ["INVENTED-a", "INVENTED-a"]]
+)
+def test_stored_caveat_lists_are_not_drafted(tail, caveats):
+    rows = [dict(value="INVENTED", caveat_keys=caveats), *tail]
+    assert _columns(rows) == [
+        dict(name="value", logical_type="string", nullable=bool(tail))
+    ]
+
+
+@pytest.mark.parametrize("name", ["caveat_keys", "INVENTED-other"])
+@pytest.mark.parametrize("hostile", [{"toString": None}, 7, None, []])
+def test_list_with_a_non_string_leaf_is_refused(name, hostile):
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([{name: [hostile]}])
+
+
+@pytest.mark.parametrize("value", [[], ["INVENTED-caveat"]])
+def test_other_stored_list_columns_are_refused(value):
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(INVENTED_other=value)])
+
+
+@pytest.mark.parametrize(
+    "values", [[None], [None, None], [None, "INVENTED"], [None, True], [None, 7]]
+)
+def test_null_columns_are_unresolved_only_without_a_non_null_value(values):
+    expected = {str: "string", bool: "bool", int: "int"}.get(
+        type(values[-1]), "unresolved"
+    )
+    rows = [dict(value=value) for value in values] + [{}]
+    assert _columns(rows) == [dict(name="value", logical_type=expected, nullable=True)]
+
+
+def test_unresolved_columns_are_reported_in_sorted_order(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(
+        cache,
+        lambda phase: phase["tables"].update(
+            pub_health_centre=[dict(period=None)],
+            pub_bank_credit=[dict(unit=None, value="INVENTED", period=None), {}],
+        ),
+    )
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(
+            pub_health_centre=["INVENTED-source"]
+        ),
+    )
+    document = draft(cache, listing)
+    assert document["unresolved_columns"] == [
+        "pub_bank_credit.period",
+        "pub_bank_credit.unit",
+        "pub_health_centre.period",
+    ]
+    assert document["omitted_empty_tables"] == []
+    for table in document["tables"]:
+        for column in table["columns"]:
+            if table["name"] + "." + column["name"] in document["unresolved_columns"]:
+                assert column == dict(
+                    name=column["name"], logical_type="unresolved", nullable=True
+                )
+
+
+def test_empty_tables_are_omitted_and_reported_in_sorted_order(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(
+        cache,
+        lambda phase: phase["tables"].update(pub_trade_wr=[], pub_health_centre=[]),
+    )
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(
+            pub_trade_wr=["INVENTED-source"], pub_health_centre=["INVENTED-source"]
+        ),
+    )
+    document = draft(cache, listing)
+    assert [table["name"] for table in document["tables"]] == ["pub_bank_credit"]
+    assert document["omitted_empty_tables"] == [
+        dict(name=name, phase="gis_property_singles", source_keys=["INVENTED-source"])
+        for name in ("pub_health_centre", "pub_trade_wr")
+    ]
+    assert document["unresolved_columns"] == []
+
+
+@given(
+    st.lists(
+        st.one_of(st.none(), st.lists(st.text(), max_size=5)), min_size=1, max_size=10
+    )
+)
+@example([[]])
+@example([None])
+@example([["INVENTED-a", "INVENTED-a"], None, []])
+def test_caveat_drafting_preserves_the_projection_and_row_order_invariant(values):
+    rows = [dict(value="INVENTED", caveat_keys=value) for value in values] + [{}]
+    columns = _columns(rows)
+    assert columns == _columns(list(reversed(rows)))
+    assert columns[0] == dict(name="value", logical_type="string", nullable=True)
+    if all(value is None for value in values):
+        assert columns[1:] == [
+            dict(name="caveat_keys", logical_type="unresolved", nullable=True)
+        ]
+    else:
+        assert columns[1:] == []
+
+
+@pytest.mark.parametrize(
+    "value, logical", [("INVENTED", "string"), (True, "bool"), (7, "int")]
+)
+def test_scalar_caveat_columns_are_drafted_without_projection(value, logical):
+    assert _columns([dict(caveat_keys=value)]) == [
+        dict(name="caveat_keys", logical_type=logical, nullable=False)
+    ]
+
+
+@pytest.mark.parametrize("value", ["INVENTED", 7, True, {"toString": None}])
+def test_a_caveat_list_mixed_with_a_non_list_is_refused(value):
+    with pytest.raises(ValueError, match=r"\Acolumn_type_unknown\Z"):
+        _columns([dict(caveat_keys=["INVENTED"]), dict(caveat_keys=value)])
+
+
+def test_a_draft_with_only_empty_tables_still_reports_the_omission(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase.update(tables=dict(pub_trade_wr=[])))
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(pub_trade_wr=["INVENTED-source"]),
+    )
+    document = draft(cache, listing)
+    assert document["tables"] == []
+    assert document["omitted_empty_tables"] == [
+        dict(
+            name="pub_trade_wr",
+            phase="gis_property_singles",
+            source_keys=["INVENTED-source"],
+        )
+    ]
+    assert document["unresolved_columns"] == []
+
+
+@pytest.mark.parametrize(
+    "earlier, later", [([dict(value=None)], []), ([], [dict(value="INVENTED")])]
+)
+def test_only_the_owning_phase_contributes_review_metadata(tmp_path, earlier, later):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    phase = json.loads((cache / PHASE).read_bytes())
+    dump(
+        cache / "assembly/frame.json",
+        dict(
+            phase,
+            method="public-assembly.frame",
+            tables=dict(gazetteer=earlier),
+            table_sources=dict(gazetteer=["INVENTED-source"]),
+        ),
+    )
+    rewrite(cache, lambda phase: phase.update(tables=dict(gazetteer=later)))
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(gazetteer=["INVENTED-source"]),
+    )
+    document = draft(cache, listing)
+    assert document["unresolved_columns"] == []
+    assert document["omitted_empty_tables"] == (
+        []
+        if later
+        else [
+            dict(
+                name="gazetteer",
+                phase="gis_property_singles",
+                source_keys=["INVENTED-source"],
+            )
+        ]
+    )
+    assert [table["name"] for table in document["tables"]] == (
+        ["gazetteer"] if later else []
+    )
+
+
+@pytest.mark.parametrize("binding", ["table_sources", "source_tables", "source_chain"])
+def test_empty_table_retains_exact_keys_helper_binding(tmp_path, binding):
+    from unittest.mock import patch
+
+    from eii_custodian.release import spec_draft
+
+    data = dict(
+        method="public-assembly.additions",
+        method_version="1",
+        tables=dict(pub_trade_wr=[]),
+    )
+    data[binding] = (
+        dict(pub_trade_wr=["INVENTED-b", "INVENTED-a"])
+        if binding == "table_sources"
+        else {"INVENTED-b": ["pub_trade_wr"], "INVENTED-a": ["pub_trade_wr"]}
+    )
+    if binding == "source_chain":
+        data["table_sources"] = dict(pub_trade_wr=["INVENTED-b", "INVENTED-a"])
+    with (
+        patch.object(
+            spec_draft,
+            "_phase",
+            side_effect=lambda cache, phase, files: (
+                data if phase == "additions" else None
+            ),
+        ),
+        patch.object(
+            spec_draft, "_sources", return_value={"INVENTED-a": {}, "INVENTED-b": {}}
+        ),
+        patch.object(spec_draft, "stage_heights"),
+    ):
+        first = spec_draft._document(tmp_path, {})
+        assert first["omitted_empty_tables"] == [
+            dict(
+                name="pub_trade_wr",
+                phase="additions",
+                source_keys=spec_draft._keys("pub_trade_wr", data),
+            )
+        ]
+        if binding == "table_sources":
+            data[binding]["pub_trade_wr"] = ["INVENTED-a"]
+            assert spec_draft._document(tmp_path, {}) != first
+
+
+def test_empty_table_unknown_owning_phase_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase["tables"].update(pub_trade_wr=[]))
+    rewrite(cache, lambda phase: phase.update(method="public-assembly.INVENTED"))
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_empty_table_without_keys_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase["tables"].update(pub_trade_wr=[]))
+    rewrite(cache, lambda phase: phase["table_sources"].update(pub_trade_wr=[]))
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_empty_table_key_absent_from_listing_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase["tables"].update(pub_trade_wr=[]))
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(pub_trade_wr=["INVENTED-missing"]),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_empty_table_duplicate_keys_are_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase["tables"].update(pub_trade_wr=[]))
+    rewrite(
+        cache,
+        lambda phase: phase["table_sources"].update(
+            pub_trade_wr=["INVENTED-source"] * 2
+        ),
+    )
+    with pytest.raises(ValueError, match=r"\Aproducer_chain_incomplete\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()
+
+
+def test_empty_table_unknown_method_version_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    _, listing = setup(cache)
+    rewrite(cache, lambda phase: phase["tables"].update(pub_trade_wr=[]))
+    rewrite(cache, lambda phase: phase.update(method_version="INVENTED"))
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        draft(cache, listing)
+    assert not (cache / DRAFT).exists()

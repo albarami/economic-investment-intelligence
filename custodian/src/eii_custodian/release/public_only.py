@@ -8,6 +8,7 @@ import shutil
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from eii_core.manifest import (
     FORBIDDEN_PUBLIC_ONLY,
@@ -15,6 +16,7 @@ from eii_core.manifest import (
     by_name,
     canonical_json,
     engine_versions_reason,
+    listed_inputs_reason,
     release_hash,
     schema_document,
     schema_hash,
@@ -25,6 +27,7 @@ from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public
 _REASONS = frozenset(
     {
         "column_mismatch",
+        "duplicate_key",
         "empty_table_list",
         "forbidden_manifest_field",
         "forbidden_table_class",
@@ -46,6 +49,9 @@ _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 _SRID = 4326
 _EWKB_FLAG = 0x20000000
 _SCHEMA_KEY = "eii_logical_schema"
+_WRITER_THREADS = 1
+_WRITER_MEMORY_LIMIT = "2GB"
+_READ_CHUNK = 65536
 
 
 class WriterRefusal(Exception):
@@ -69,6 +75,14 @@ class TableWrite:
     rows: tuple[Mapping[str, object], ...]
 
 
+@dataclass(frozen=True)
+class RowSpool:
+    """Rows of one table as NDJSON on the staging disk, with their count."""
+
+    path: Path
+    row_count: int
+
+
 def write_public_only(
     destination: Path,
     scalars: Mapping[str, object],
@@ -76,9 +90,18 @@ def write_public_only(
     tables: Sequence[TableWrite],
     *,
     artefacts: Sequence[Mapping[str, object]] = (),
+    listed_inputs: Sequence[Mapping[str, object]] = (),
 ) -> str:
-    """Write Parquet tables and a canonical manifest. Return the release id."""
+    """Write Parquet tables and a canonical manifest. Return the release id.
+
+    ``listed_inputs`` names a file read outside the release with its hash; the
+    field is written only when an entry is listed (L-1509).
+    """
     _refuse_scalars(scalars)
+    if listed_inputs:
+        listed = listed_inputs_reason(list(listed_inputs))
+        if listed is not None:
+            raise WriterRefusal(listed)
     if len(tables) == 0:
         raise WriterRefusal("empty_table_list")
     for table in tables:
@@ -121,6 +144,8 @@ def write_public_only(
             "sources": list(sources),
             "tables": entries,
         }
+        if listed_inputs:
+            document["listed_inputs"] = list(listed_inputs)
         document["release_id"] = release_hash(document)
         manifest_path = destination / "manifest.json"
         manifest_path.write_bytes(canonical_json(document).encode("utf-8"))
@@ -221,16 +246,36 @@ def _embedded_srid(value: bytes) -> int | None:
     return None
 
 
+def write_parquet_from_spool(
+    path: Path,
+    name: str,
+    columns: tuple[ColumnSpec, ...],
+    spool: Path,
+    schema_text: str,
+) -> None:
+    """Write one Parquet file from an NDJSON spool.
+
+    The connection is pinned to one thread, insertion order, a 2GB memory
+    limit, a temp directory on the spool's folder and UTC. Geometry values
+    are the hex text of WKB (``wkb_hex``); ``read_ndjson`` rejects that text
+    as GEOMETRY, so those columns are read as VARCHAR and projected with
+    ``ST_GeomFromWKB(from_hex(...))``. Every other column uses ``_duck_type``.
+    A geometry table is loaded as its first row, then the rest. Geometry
+    tables written per row have a first Parquet row group of 122,881 rows
+    when they hold more rows than that (observed at 250,000); a smaller
+    table is one group. The ``COPY`` options are the per-row writer's.
+    """
+    _write_spooled_parquet(path, name, columns, spool, schema_text)
+
+
 def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
     import duckdb
 
     connection = duckdb.connect()
     try:
-        quoted = _quote(table.name)
-        definitions = ", ".join(
-            f"{_quote(column.name)} {_duck_type(column)}" for column in table.columns
-        )
-        connection.execute(f"CREATE TABLE {quoted} ({definitions})")
+        connection.execute(_utc_statement())
+        quoted, create_table = _create_table_sql(table.name, table.columns)
+        connection.execute(create_table)
         if table.rows:
             holders = ", ".join(
                 "CAST(? AS GEOMETRY)" if column.logical_type == "geometry" else "?"
@@ -242,13 +287,138 @@ def _write_parquet(path: Path, table: TableWrite, schema_text: str) -> None:
                     insert,
                     [row[column.name] for column in table.columns],
                 )
-        statement = (
-            f"COPY {quoted} TO {_sql_literal(str(path))} "
-            f"(FORMAT PARQUET, KV_METADATA {{{_SCHEMA_KEY}: {_sql_literal(schema_text)}}})"
-        )
-        connection.execute(statement)
+        connection.execute(_copy_sql(quoted, path, schema_text))
     finally:
         connection.close()
+
+
+def _write_spooled_parquet(
+    path: Path,
+    name: str,
+    columns: tuple[ColumnSpec, ...],
+    spool: Path,
+    schema_text: str,
+    *,
+    threads: int = _WRITER_THREADS,
+    preserve_insertion_order: bool = True,
+    memory_limit: str = _WRITER_MEMORY_LIMIT,
+    copy_extra: str = "",
+) -> None:
+    """Load ``spool`` and copy it. Keyword arguments are the tests' plants."""
+    import duckdb
+
+    connection = duckdb.connect()
+    try:
+        for statement in _spool_settings(
+            spool.parent,
+            threads=threads,
+            preserve_insertion_order=preserve_insertion_order,
+            memory_limit=memory_limit,
+        ):
+            connection.execute(statement)
+        quoted, create_table = _create_table_sql(name, columns)
+        connection.execute(create_table)
+        if _spool_has_row(spool):
+            _load_spool(connection, quoted, columns, spool)
+        connection.execute(_copy_sql(quoted, path, schema_text, extra=copy_extra))
+    finally:
+        connection.close()
+
+
+def _utc_statement() -> str:
+    return "SET TimeZone='UTC'"
+
+
+def _create_table_sql(name: str, columns: tuple[ColumnSpec, ...]) -> tuple[str, str]:
+    """Quoted table name and the one CREATE TABLE both writers execute."""
+    quoted = _quote(name)
+    definitions = ", ".join(
+        f"{_quote(column.name)} {_duck_type(column)}" for column in columns
+    )
+    return quoted, f"CREATE TABLE {quoted} ({definitions})"
+
+
+def _spool_settings(
+    temp_directory: Path,
+    *,
+    threads: int,
+    preserve_insertion_order: bool,
+    memory_limit: str = _WRITER_MEMORY_LIMIT,
+) -> tuple[str, ...]:
+    """Session pins for the spool writer. ``2GB`` is the engine's decimal unit."""
+    preserve = "true" if preserve_insertion_order else "false"
+    return (
+        f"SET threads={threads}",
+        f"SET preserve_insertion_order={preserve}",
+        f"SET memory_limit={_sql_literal(memory_limit)}",
+        f"SET temp_directory={_sql_literal(str(temp_directory))}",
+        _utc_statement(),
+    )
+
+
+def _spool_has_row(spool: Path) -> bool:
+    """True when the spool has a non-blank byte. The file is not loaded."""
+    with spool.open("rb") as handle:
+        chunk = handle.read(_READ_CHUNK)
+        while chunk:
+            if chunk.strip() != b"":
+                return True
+            chunk = handle.read(_READ_CHUNK)
+    return False
+
+
+def _load_spool(
+    connection: Any,
+    quoted: str,
+    columns: tuple[ColumnSpec, ...],
+    spool: Path,
+) -> None:
+    """Load the spool. Geometry uses two inserts so row groups match the per-row writer."""
+    statement = _insert_spool_sql(quoted, columns, spool)
+    if any(column.logical_type == "geometry" for column in columns):
+        connection.execute(f"{statement} LIMIT 1")
+        connection.execute(f"{statement} OFFSET 1")
+        return
+    connection.execute(statement)
+
+
+def _insert_spool_sql(
+    quoted: str,
+    columns: tuple[ColumnSpec, ...],
+    spool: Path,
+) -> str:
+    mapping = ", ".join(
+        f"{_quote(column.name)}: {_sql_literal(_ndjson_type(column))}"
+        for column in columns
+    )
+    projected = ", ".join(_projection(column) for column in columns)
+    return (
+        f"INSERT INTO {quoted} SELECT {projected} FROM read_ndjson("
+        f"{_sql_literal(str(spool))}, columns={{{mapping}}})"
+    )
+
+
+def _ndjson_type(column: ColumnSpec) -> str:
+    if column.logical_type == "geometry":
+        return "VARCHAR"
+    return _duck_type(column)
+
+
+def _projection(column: ColumnSpec) -> str:
+    quoted = _quote(column.name)
+    if column.logical_type == "geometry":
+        return f"ST_GeomFromWKB(from_hex({quoted}))"
+    return quoted
+
+
+def _copy_sql(quoted: str, path: Path, schema_text: str, *, extra: str = "") -> str:
+    """Today's Parquet ``COPY``, plus ``extra`` only for the option plant."""
+    options = (
+        f"FORMAT PARQUET, KV_METADATA {{{_SCHEMA_KEY}: {_sql_literal(schema_text)}}}"
+    )
+    if extra != "":
+        options = f"{options}, {extra}"
+    return f"COPY {quoted} TO {_sql_literal(str(path))} ({options})"
 
 
 def _duck_type(column: ColumnSpec) -> str:

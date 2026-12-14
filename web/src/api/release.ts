@@ -5,6 +5,7 @@ import type {
   FactBinding,
   LineageRow,
   RegistryInput,
+  ReleaseArtefact,
   ReleaseTable,
   SourceRow,
 } from '../facts/types';
@@ -103,17 +104,28 @@ async function get(path: string): Promise<unknown> {
   return response.json();
 }
 
-export async function loadRegistryInput(
-  facts: readonly Fact[],
-): Promise<RegistryInput> {
+function acceptedBasemapUrl(value: unknown): string | null {
+  if (value === null) return null;
+  if (value === '/tiles/basemap.pmtiles') return value;
+  throw new Error('chain_refused');
+}
+
+async function readRelease(): Promise<{
+  releaseId: string;
+  tables: ReleaseTable[];
+  artefacts: ReleaseArtefact[];
+  basemapUrl: string | null;
+}> {
   const release = closed(await get('/api/release'), [
     'release_id',
     'release_kind',
     'rules_version_id',
     'tables',
+    'artefacts',
     'hour_keys',
     'day_keys',
     'month_keys',
+    'basemap_url',
   ]);
   const releaseId = text(release.release_id);
   if (release.release_kind !== 'public_only') throw new Error('chain_refused');
@@ -125,6 +137,24 @@ export async function loadRegistryInput(
     if (row.releaseId !== releaseId) throw new Error('chain_refused');
     return { releaseId, tableName: text(row.tableName) };
   });
+  const artefacts: ReleaseArtefact[] = list(release.artefacts).map((value) => {
+    const row = closed(value, ['releaseId', 'path', 'sha256']);
+    if (row.releaseId !== releaseId || !/^[0-9a-f]{64}$/.test(text(row.sha256)))
+      throw new Error('chain_refused');
+    return { releaseId, path: text(row.path), sha256: text(row.sha256) };
+  });
+  return {
+    releaseId,
+    tables,
+    artefacts,
+    basemapUrl: acceptedBasemapUrl(release.basemap_url),
+  };
+}
+
+export async function loadRegistryInput(
+  facts: readonly Fact[],
+): Promise<RegistryInput> {
+  const { releaseId, tables } = await readRelease();
   const bindings: FactBinding[] = [];
   const lineages: LineageRow[] = [];
   const sources: SourceRow[] = [];
