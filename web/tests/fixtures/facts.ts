@@ -166,11 +166,20 @@ function dropSource(which: 'first' | 'second'): RegistryInput {
 
 export function twoSourceInput(): RegistryInput {
   const input = completeInput();
+  const first = makeSource({
+    licenceBasis: 'dataset',
+    termsWords: 'Keep the publisher credit under clause 7.',
+    termsReadOn: '2024-01-12',
+  });
   const second = makeSource({
     sourceId: 'src_beta',
     kind: 'public_document',
     publisher: 'Second Publisher',
     datasetOrPage: 'Second sample page',
+    licenceBasis: 'provider_terms',
+    termsWords: 'يُذكر اسم الناشر وفق البند 3.',
+    termsReadOn: '2024-02-06',
+    retrievalDate: '2024-04-23',
     sha256: hashId(1),
   });
   return {
@@ -181,7 +190,7 @@ export function twoSourceInput(): RegistryInput {
         inputClasses: ['public'],
       }),
     ],
-    sources: [makeSource(), second],
+    sources: [first, second],
   };
 }
 

@@ -13,6 +13,9 @@ components:
     props:
       - name: value
         kind: fact_id
+  - component_key: source_credit
+    max_count: 1
+    props: []
 stage_directives:
   fly:
     fields:
