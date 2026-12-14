@@ -377,10 +377,8 @@ async function originCapture(page: Page, withheld: boolean) {
   const plant = process.env.EII_ORIGIN_PLANT ?? '';
   const findings = await page.locator('.shell').evaluate(
     async (root, options) => {
-      const modulePath = '/tests/fixtures/audience-origin.ts';
-      const guards = await import(/* @vite-ignore */ modulePath);
-      const factsPath = '/tests/fixtures/facts.ts';
-      const facts = await import(/* @vite-ignore */ factsPath);
+      const guards = await import('../fixtures/audience-origin.ts');
+      const facts = await import('../fixtures/facts.ts');
       const fixture = facts.completeInput();
       const allowed = guards.sourceText(fixture.sources, fixture.lineages);
       guards.plantInto(root, options.plant, options.language, 7391);

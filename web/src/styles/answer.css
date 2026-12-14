@@ -618,7 +618,8 @@ body {
     padding-block: var(--eii-space-2);
   }
 
-  .answer-sheet .brief[data-state='shown'] :is(h1, p) {
+  .answer-sheet .brief[data-state='shown'] h1,
+  .answer-sheet .brief[data-state='shown'] p {
     margin-block-end: 0;
   }
 
