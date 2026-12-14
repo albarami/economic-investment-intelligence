@@ -65871,3 +65871,11 @@ not ok 258 - S3-T10 built opening and audit browser proofs
     
            at e2e/opening-fixture.ts:13
 ```
+
+## S3-T16 box 7 — the train confirmation's two records findings (2026-12-14)
+
+- Source: the train confirmation S3L2-T16TRAIN.cf1, APPROVED, returned two NON-BLOCKING records findings. Both are corrected here by appending; no earlier row is changed (project rule 38).
+- Finding 1, the base id. The row "S3-T16 box 7 — a planted scene cannot qualify a buildings trace" writes its base commit's full id in one run. Inside the hex, that run holds eight consecutive digits. The row "S3-T16 box 7 correction — hash-first tests against the parent sources" said the lead splits that run when assembling the ledger addition. The earlier row stays as written. Its id in split hexadecimal groups is `daaa20ec c6637541 1a10becc da72d36b a5736ca5`, the same commit.
+- Finding 2, the row count. The train record's row for finding 3 of rv5 says that commit `92aaf1753c85` appends "the round's two rows" to `PROGRESS.md`. That commit's change to the ledger holds three headings:
+  - two substantive rows, "S3-T16 box 7 correction — the spike receipt and the chronology attribution" and "S3-T16 box 7 — a slow scene does not call the buildings page";
+  - a separate third row, "S3-T16 box 7 — documentation checks after the rows above".
