@@ -609,7 +609,11 @@ export function MapCredits({
       data-part="attribution"
       dir={direction(language)}
     >
-      <p>{text(language, 'stage.attribution')}</p>
+      <p>
+        <bdi dir="ltr" lang="en">
+          {text(language, 'stage.attribution')}
+        </bdi>
+      </p>
       {heights && draw?.footprints ? (
         <FootprintCredits
           language={language}

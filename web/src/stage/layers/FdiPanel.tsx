@@ -86,7 +86,7 @@ export function FdiBlock({
                   }
                 >
                   {typeof option === 'string' ? (
-                    <bdi>{choice}</bdi>
+                    <bdi dir="auto">{choice}</bdi>
                   ) : (
                     <SegmentText segments={option.label} language={language} />
                   )}
@@ -370,7 +370,7 @@ function FdiWord({
   }
   return (
     <span data-field={field}>
-      <bdi>{value}</bdi>
+      <bdi dir="auto">{value}</bdi>
     </span>
   );
 }

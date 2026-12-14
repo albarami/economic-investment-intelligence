@@ -17,6 +17,7 @@ import type {
   HeightSource,
   ShadowSelection,
 } from './buildings3d';
+import { PlainRun } from './layers/Segments';
 
 const ERROR_ROWS: readonly (readonly [FallbackSlot, StringKey])[] = [
   ['pairs_fact_id', 'buildings.error.pairs'],
@@ -25,8 +26,13 @@ const ERROR_ROWS: readonly (readonly [FallbackSlot, StringKey])[] = [
   ['median_abs_fact_id', 'buildings.error.medianAbs'],
 ];
 
-function sourceKey(source: HeightSource): StringKey {
-  return `buildings.source.${source}` as StringKey;
+function sourceLabel(language: Language, source: HeightSource) {
+  return (
+    <PlainRun
+      language={language}
+      value={text(language, `buildings.source.${source}`)}
+    />
+  );
 }
 
 function FallbackRow({
@@ -42,7 +48,7 @@ function FallbackRow({
 }): ReactElement {
   return (
     <section data-fallback={error.source}>
-      <h4>{text(language, sourceKey(error.source))}</h4>
+      <h4>{sourceLabel(language, error.source)}</h4>
       {'reason' in error ? (
         <p data-reason="no_pairs">
           {text(language, 'buildings.error.noPairs')}
@@ -115,7 +121,7 @@ function BuildingEvidence({
   return (
     <section data-part="building-evidence">
       <p data-height-source={building.height_source}>
-        {text(language, sourceKey(building.height_source))}
+        {sourceLabel(language, building.height_source)}
       </p>
       {error ? (
         <FallbackRow

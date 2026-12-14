@@ -20,6 +20,7 @@ import {
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { reviewMarks } from '../../src/i18n';
+import en from '../../src/i18n/en.json';
 import {
   calendarFact,
   chainCuts,
@@ -448,9 +449,16 @@ describe('shell', () => {
     expect(view.container.textContent ?? '').not.toContain(
       'pending-native-review',
     );
+    expect(view.container.textContent ?? '').not.toContain('model-review');
+    expect(reviewMarks()).toHaveLength(Object.keys(en.strings).length);
     expect(
-      reviewMarks().every((mark) => mark === 'pending-native-review'),
+      reviewMarks().every(
+        (mark) => mark === 'pending-native-review' || mark === 'model-review',
+      ),
     ).toBe(true);
+    expect(
+      reviewMarks().filter((mark) => mark === 'model-review'),
+    ).toHaveLength(233);
     const chip = view.container.querySelector('.brief [data-fact-chip]');
     if (!(chip instanceof HTMLElement)) throw new Error('missing chip');
     chip.focus();

@@ -14,6 +14,7 @@ import {
   makeSource,
   makeLineage,
 } from '../fixtures/facts';
+import { CARD_STYLES } from '../question_lab/styles';
 
 afterEach(cleanup);
 const modes = {
@@ -200,11 +201,11 @@ it('refuses published facts presented as a user scenario', () => {
   expect(view.queryByRole('group', { name: 'Baseline' })).toBeNull();
 });
 
-it('controls use wrapping logical layout and pointer targets in both directions', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync('src/styles/answer.css', 'utf8');
-  expect(css).toContain('min-block-size: 44px');
-  expect(css).toContain('min-inline-size: 44px');
+it('controls use wrapping logical layout and pointer targets in both directions', () => {
+  const [tokens = '', css = ''] = CARD_STYLES;
+  expect(css).toContain('min-block-size: var(--eii-target-min)');
+  expect(css).toContain('min-inline-size: var(--eii-target-min)');
+  expect(tokens).toContain('--eii-target-min: 44px');
   expect(css).toContain('.map-controls');
   expect(css.match(/\.map-controls\s*\{([^}]+)\}/)?.[1]).toContain(
     'overflow-wrap: anywhere',

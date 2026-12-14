@@ -509,9 +509,7 @@ describe('public layer screen', () => {
     for (const key of Object.keys(en.strings)) {
       if (!key.startsWith('layers.') && key !== 'unit.radiance_nw_cm2_sr')
         continue;
-      expect(ar.review[key as keyof typeof ar.review]).toBe(
-        'pending-native-review',
-      );
+      expect(ar.review[key as keyof typeof ar.review]).toBe('model-review');
     }
   });
 });
