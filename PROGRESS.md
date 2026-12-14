@@ -67830,3 +67830,30 @@ A20's two files were not in the TICK command. A8 has no proving file.
 | A20 | NEEDS-DECISION | Unticked. The box names `filterCircle`. This head has `filterPublicToOutline` at `web/src/stage/layers/area-filter.ts:14-40` and no `filterCircle`. Open item `PO-S3-T22-A20`. The box was not reworded. Its two test files were not part of the TICK command |
 | A21 | TICK | VT: `web/tests/unit/land-use.test.ts` 4, `web/tests/component/land-use.test.tsx` 1 |
 | A22 | TICK | PY: `core/tests/test_source_geometry.py` 152, `product/tests/test_source_layer_geometry.py` 15. VT: `web/tests/unit/source-geometry.test.ts` 158. The lead's log `.overnight/IN/lead-a22-browser-run.log` records Point, LineString, Polygon and MultiPolygon passed, 4 passed, rc=0. Correction: round 1 said the browser folder was absent, but the slot's later probe found it present; the browser cases were not launched in the slot. The probe is `.overnight/IN/b1-out/playwright-browser-dir.log` (`PRESENT`, exit 0) |
+
+### The terms-columns chain test passes its own reader (2026-12-14)
+
+Job S3L1-T6FIX2.b1 on base `7262cd333f934d0a3d4f7dbf50725799eb411342`. Persona: a senior Python test engineer who opens and closes a test's reader explicitly. Strict reviewer persona: a reader who refuses a default added to production code, a weakened or changed assertion, an unclosed connection, and any change outside the named lines.
+
+Hosted failure: train S3-6's python-custodian-1 job failed `custodian/tests/test_release_terms_columns.py::test_chain_rows_include_both_terms_columns`. On this head, before any edit, `uv run --locked python -P -m pytest custodian/tests/test_release_terms_columns.py -v -p no:cacheprovider` failed that test at `custodian/tests/test_release_terms_columns.py:163` with `TypeError: _chain_rows() missing 1 required positional argument: 'reader'` (1 failed, 20 passed, exit 1, 2026-12-14T19:59:01Z to 2026-12-14T19:59:03Z, `.overnight/OUT/06-red-terms-columns.log`). The test file hash before the edit was `f38adf14176e0e9f3ed8845e5e556d43e06cb525921589c44bf43a201abf8fc0`.
+
+Change, in that one test function only: import `duckdb` with the other third-party imports; open `reader = duckdb.connect()`; call `_chain_rows(path, "source_registry", checked.schemas["source_registry"], reader)` inside `try`; keep both assertions (`terms_words` equals `INVENTED terms of this receipt`, `terms_read_on` equals `2026-04-05`); close the reader in `finally`. No production function gained a default reader. Fixed file hash `fb48a6bff395ea5b16f3584cb5c0d875a9c10ac223484c0897da1f93048f60aa`.
+
+Runs, each log written by the command:
+
+| Log | Command | UTC start / end | Exit | Result |
+|---|---|---|---|---|
+| `08-green-terms-columns.log` | `uv run --locked python -P -m pytest custodian/tests/test_release_terms_columns.py -v -p no:cacheprovider` | 2026-12-14T20:00:20Z / 2026-12-14T20:00:21Z | 0 | 21 passed |
+| `09-green-release-shape-files.log` | the same pytest, explicit files `custodian/tests/test_release_terms_columns.py`, `custodian/tests/test_s2_t19_family_tables.py`, `scripts/tests/test_release_read_connections.py`, `scripts/tests/test_s3_t28_matrix.py` | 2026-12-14T20:00:40Z / 2026-12-14T20:00:53Z | 0 | 83 passed, 312 subtests passed |
+| `10-ruff-check.log` | `uv run --locked ruff check custodian/tests/test_release_terms_columns.py` | 2026-12-14T20:00:42Z / 2026-12-14T20:00:42Z | 0 | All checks passed |
+| `11-ruff-format.log` | `uv run --locked ruff format --check custodian/tests/test_release_terms_columns.py` | 2026-12-14T20:00:44Z / 2026-12-14T20:00:44Z | 0 | 1 file already formatted |
+| `12-mypy.log` | `uv run --locked mypy` | 2026-12-14T20:00:46Z / 2026-12-14T20:00:54Z | 0 | no issues in 729 source files |
+
+`git grep -ln "release_shape" -- '*.py'` listed those four test files and `product/src/eii_product/store/release_check.py` (2026-12-14T20:00:18Z, exit 0, `.overnight/OUT/07-grep-release-shape.log`). The production module was not executed as a test.
+
+Plants, each restored from `.overnight/OUT/terms-columns.fixed.py` with `cmp` exit 0 and the fixed hash above:
+
+- (a) the expected terms date became `2026-04-06`. `test_chain_rows_include_both_terms_columns` failed at `custodian/tests/test_release_terms_columns.py:170` with `AssertionError: assert '2026-04-05' == '2026-04-06'` (exit 1, 2026-12-14T20:01:23Z to 2026-12-14T20:01:24Z, `.overnight/OUT/13-plant-a-red.log`). Restore 2026-12-14T20:01:30Z, `cmp` exit 0 (`.overnight/OUT/14-plant-a-restore.log`).
+- (b) the fourth argument was dropped. The same test failed at `custodian/tests/test_release_terms_columns.py:166` with `TypeError: _chain_rows() missing 1 required positional argument: 'reader'` (exit 1, 2026-12-14T20:01:41Z to 2026-12-14T20:01:42Z, `.overnight/OUT/15-plant-b-red.log`). Restore 2026-12-14T20:01:48Z, `cmp` exit 0 (`.overnight/OUT/16-plant-b-restore.log`).
+
+Closure: a temporary assertion after `finally` treated `duckdb.ConnectionException` from `reader.execute("SELECT 1")` as closed. That test passed (1 passed, exit 0, 2026-12-14T20:01:56Z to 2026-12-14T20:01:57Z, `.overnight/OUT/17-closure-assertion.log`). The assertion was removed. Restore 2026-12-14T20:02:19Z, `cmp` exit 0, and `assert closed` is absent (`.overnight/OUT/18-closure-restore.log`). The committed file does not hold that assertion.

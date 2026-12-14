@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import duckdb
 import pytest
 from custodian.tests.test_release_producer import change_phase, two_source_inputs
 from public_assembly_fixture import dump, inputs
@@ -160,9 +161,15 @@ def test_chain_rows_include_both_terms_columns(tmp_path: Path) -> None:
     _release(tmp_path)
     checked = check_release(tmp_path)
     path = tmp_path / "tables" / "source_registry.parquet"
-    rows = _chain_rows(path, "source_registry", checked.schemas["source_registry"])
-    assert rows[0].get("terms_words") == "INVENTED terms of this receipt"
-    assert rows[0].get("terms_read_on") == "2026-04-05"
+    reader = duckdb.connect()
+    try:
+        rows = _chain_rows(
+            path, "source_registry", checked.schemas["source_registry"], reader
+        )
+        assert rows[0].get("terms_words") == "INVENTED terms of this receipt"
+        assert rows[0].get("terms_read_on") == "2026-04-05"
+    finally:
+        reader.close()
 
 
 def release_missing_terms_column(folder: Path, column: str) -> None:
