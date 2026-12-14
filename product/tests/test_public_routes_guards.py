@@ -68,6 +68,8 @@ def violations(text, name):
             ):
                 found.add("route_floor")
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if "data/vault" in node.value:
+                found.add("vault")
             if (
                 node.value.lstrip()
                 .upper()
@@ -86,10 +88,18 @@ def test_api_and_outline_sources():
         assert violations(path.read_text(), path.name) == set(), path.name
 
 
+def test_product_sources_do_not_name_vault():
+    for path in API.parent.parent.rglob("*.py"):
+        assert "vault" not in violations(path.read_text(), path.name), str(path)
+
+
 @pytest.mark.parametrize(
     "name,text,code",
     [
         ("tools.py", "import eii_custodian", "custodian"),
+        ("tools.py", 'path = "data/vault"', "vault"),
+        ("reader.py", 'path = "/INVENTED/data/vault/blocked"', "vault"),
+        ("reader.py", 'path = "data/" "vault"', "vault"),
         ("public_layers.py", "floor = 1_000_000", "route_floor"),
         ("public_layers.py", "baseline > 500", "route_floor"),
         ("tools.py", 'sql = "SELECT secret FROM hidden"', "inline_sql"),
