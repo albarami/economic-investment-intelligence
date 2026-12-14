@@ -68,6 +68,44 @@ class WorkflowRules(unittest.TestCase):
     def test_real_files_pass(self) -> None:
         self.assertEqual(rules.validate(support.WORKFLOW_DIR), [])
 
+    def test_suite_checkout_full_history(self) -> None:
+        workflows = rules._reference_workflows()
+        self.assertEqual(rules.check_required_steps(workflows, workflows), [])
+        checkout = workflows["ci.yml"]["jobs"]["suite"]["steps"][0]["with"]
+        self.assertEqual(
+            checkout.get("fetch-depth"),
+            "${{ matrix.suite != 'python-guards' && 1 || 0 }}",
+        )
+        self.assertIs(checkout.get("persist-credentials"), False)
+
+    def test_suite_checkout_history_plants(self) -> None:
+        expression = "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
+        for value in (None, "${{ matrix.suite == 'python-guards' && 0 || 1 }}", 1):
+            with self.subTest(value=value):
+                workflows = rules._reference_workflows()
+                checkout = workflows["ci.yml"]["jobs"]["suite"]["steps"][0]["with"]
+                if value is None:
+                    checkout.pop("fetch-depth", None)
+                else:
+                    checkout["fetch-depth"] = value
+                self.assertEqual(
+                    rules.check_required_steps(workflows, workflows),
+                    ["ci.yml: suite checkout lacks python-guards full history"],
+                )
+        for credentials in (None, True):
+            with self.subTest(credentials=credentials):
+                workflows = rules._reference_workflows()
+                checkout = workflows["ci.yml"]["jobs"]["suite"]["steps"][0]["with"]
+                checkout["fetch-depth"] = expression
+                if credentials is None:
+                    checkout.pop("persist-credentials")
+                else:
+                    checkout["persist-credentials"] = credentials
+                self.assertIn(
+                    "ci.yml: suite checkout lacks python-guards full history",
+                    rules.check_required_steps(workflows, workflows),
+                )
+
     def test_bubblewrap_timeout_committed_control(self) -> None:
         self.assertEqual(
             rules.rule_problems("bubblewrap-timeout", support.WORKFLOW_DIR), []
