@@ -427,3 +427,36 @@ def test_lookup_resolves_exactly_the_asking_sessions_answers(served, data):
             assert (found is not None) == (key in held.get(asked or "", set()))
             if found is not None:
                 assert found[0] == bundle.facts[key].fact
+
+
+def test_mounted_walk_outline_reuses_the_shape_session(fresh):
+    client, _, _ = fresh
+    walk = client.post(
+        "/api/tools/make_area",
+        json={"place_key": "INVENTED-landmark-a", "mode": "walk", "cutoff": 5},
+    )
+    assert walk.status_code == 200 and walk.json()["status"] == "OK"
+    outline = walk.json()["payload"]["outline"]
+    assert outline["type"] == "Polygon"
+    registered = client.post("/api/areas/shapes", json={"geometry": outline})
+    assert registered.status_code == 201
+    assert "set-cookie" in registered.headers
+    key = client.cookies["eii_session"]
+
+    story = client.post(
+        "/api/playbooks/site_check",
+        json={
+            "activity": "INVENTED-code",
+            "lang": "en",
+            "shape_id": registered.json()["shape_id"],
+        },
+    )
+    assert story.status_code == 202
+    assert "set-cookie" not in story.headers
+    assert client.cookies == {"eii_session": key}
+
+    newcomer = Client(client.app)
+    started = newcomer.post("/api/playbooks/site_check", json={**START, **AREA})
+    assert started.status_code == 202
+    assert "set-cookie" in started.headers
+    assert newcomer.cookies["eii_session"] != key
