@@ -9082,3 +9082,12 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 1. Have tested calculation code supply the plural category with the fact.
 2. Put a caption the number does not govern, such as «عدد الأشخاص», beside the bare numeral chip.
 3. Use `Intl.PluralRules('ar')` in the web layer only if the owner interprets rules 16 and 17 as permitting it.
+
+## PO-S3-T12-B10 — S3-T12 box 10 cannot be ticked as written
+
+- ID: PO-S3-T12-B10
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether the settled absence of an official district and zone boundary layer supersedes the acceptance words "and the official district and zone boundaries" in TASKS.md, S3-T12, the amendment of decision 0023 items A3 and 12. The box was not reworded, and it stays unticked.
+- WHY: That amendment says those boundaries are Public layers of the map, each on its own published geography with the centre's source line while it is on. Document 08, under the heading that lists open items raised by decision 0023, the bullet that begins "Settled (task S3-T12)", says no key is added for official district and zone boundaries because that source is absent, and the map shows a catalogue sentence with no outline. On this head `web/tests/unit/layers.test.ts` expects the closed layer keys not to contain `official_boundaries`, `web/src/stage/layers/PublicLayers.tsx` shows the boundaries-absent catalogue sentence, and `web/src/stage/layers/refuse.ts` refuses a request to draw boundaries.
+- DONE SO FAR: No boundary layer was added. The box text is unchanged.
+- NEEDED BY: S3-T12 box 10.
