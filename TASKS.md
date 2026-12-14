@@ -1175,7 +1175,7 @@ box is changed by this verification round.
 - Delivery: hard; personas Backend; status in progress: the re-cut of the four S3-T02 source commits onto main is recorded in PROGRESS.md, **S3-T02 — public release load re-cut: merge record (2026-12-11)**; hosted checks on the exact head and the merge-result whole test remain; box 9, the source registry's terms columns, is recorded in PROGRESS.md, **S3-T02 box 9 — train record (2026-12-14)**; its join in train S3-6, the join confirmation, hosted checks on the joined head and the merge-result whole test remain; every box stays unticked, and this status line grants no slice-gate approval.
 ### S3-T03 — `resolve`
 - Goal: Resolve Public places and activities with typed candidates and statuses.
-- Acceptance criteria: [x] bilingual fixtures resolve deterministically; [x] unmapped codes stay visible; [ ] every returned numeral is a fact value.
+- Acceptance criteria: [x] bilingual fixtures resolve deterministically; [x] unmapped codes stay visible; [x] every returned numeral is a fact value.
 - Scope: `product/eii_product/tools/resolve.py` and tests.
 - Depends: S3-T01, S2-T04, S2-T06.
 - Amendment ([decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item A7): [ ] the live address search of the ask bar and the place picker goes through the local server with `ESRI_API_KEY` (OPS-73), shows a result and flies to it; a result is never written to a file, the database, the ledger or a log, and a planted write of one fails; with no key, or offline, only the gazetteer resolves places, and tests never call the provider (AI-130, FE-142, BE-136, BE-137, TST-249).
