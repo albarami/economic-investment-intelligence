@@ -9,6 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from eii_core.reasons import reason
 from eii_product.imagery_provider.address import AddressFailure, exchange_metadata
 from eii_product.photoreal_tiles.limit import BillableFailure
 from eii_product.photoreal_tiles.native import Target
@@ -94,7 +95,7 @@ def fetch_tile(
         return error.code, b"", {}
     except Exception as error:
         if satellite:
-            return 503, b"", {}
+            return 503, b"", {"x-eii-error-code": reason(error)}
         if status is not None and 200 <= status < 300:
             raise BillableFailure from None
         if isinstance(error, RedirectRefused):
