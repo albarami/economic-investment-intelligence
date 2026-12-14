@@ -68263,3 +68263,28 @@ Each saved-file restoration passed `cmp` (exit 0), then all 51 focused cases pas
 - `python3 scripts/check_docs.py` checked 2352 text files and 235 Markdown files. `python3 scripts/check_tree.py` checked eight rules. `git diff --numstat` covered the three Python files before the records.
 
 Only S3-T03 box 3 is ticked by this change. The live address search and the slice gate remain open.
+
+## S3L1-T14GAPFIX.b1 — Population source-year browser test on train S3-7 (2026-12-15)
+
+Under L-5714 item 1, the senior front-end test engineer for Arabic and English data interfaces corrected the S3-T14 test on detached base `473ac772ef8e65a3a3a7dc14762d518f594fb4ec`. The strict reviewer rejects a looser count, raised timeout, removed credit, production change or harness failure presented as a red. Different-maker review is pending. Skills applied were project-orientation, task-standards, test-driven-development, arabic-rtl, sanad-provenance, spec-to-code-compliance, github-flow, verification-before-completion and muhasabah-gate.
+
+In `web/tests/component/public-context-gaps.test.tsx`, the English and Arabic cases require one wrapper for the population source, one credit, its publisher and four separately labelled metadata pairs. Each visible reference chip must have the expected record, kind and text. An invented terms date of 2026-01-01 distinguishes that credit from the retrieval date of 2026-01-02. The year and period remain 2025. The controls test still checks the first visible source without assuming a count. No production or timeout change remains.
+
+Offline on Linux x64 with Node v22.22.3, npm 10.9.8 and Vitest 5.1.0. From `.overnight/IN`, `sha256sum -c MANIFEST.sha256` verified both files. The version probes, `uv run --locked python -m unittest scripts.tests.test_versions_real -v` (two passed), `uv cache dir`, the named empty-file probe and clean HEAD checks each exited 0. Command outputs, UTC start and finish times, hashes and red evidence are in `.overnight/OUT/` including `commands.tsv` and `red-first.txt`.
+
+Each row below ran `npx vitest run tests/component/public-context-gaps.test.tsx tests/component/public-context-levels.test.tsx --reporter=verbose` from `web/`, without a seed override. Failure locations are in `public-context-gaps.test.tsx`. Both behaviour cases are named `test_population_source_year_reaches_card_unchanged`.
+
+| UTC on 2026-12-14 | State | Exit | Passed / failed | Observation |
+|---|---|---|---|---|
+| 21:57:05–21:57:27 | Unchanged head | 1 | 63 / 2 | Both languages timed out at 5000 ms. Vitest reported line 166. The count at line 177 waited for five wrappers and found one. |
+| 21:59:25–21:59:36 | Corrected test | 0 | 65 / 0 | Both languages passed. |
+| 22:00:03–22:00:15 | Publisher pair moved outside its wrapper alone | 1 | 63 / 2 | Line 210 found zero publisher chips in the credit instead of one. |
+| 22:00:17–22:00:29 | Copy restored, `cmp` exit 0 | 0 | 65 / 0 | Card and test hashes verified. |
+| 22:00:29–22:00:43 | Duplicate wrapper alone | 1 | 63 / 2 | Line 178 counted two wrappers instead of one. |
+| 22:00:43–22:00:55 | Copy restored, `cmp` exit 0 | 0 | 65 / 0 | Card and test hashes verified. |
+
+On the clean base, `DEBUG=pw:api npx vitest run tests/component/public-context-gaps.test.tsx --reporter=verbose -t test_population_source_year_reaches_card_unchanged` from `web/` confirmed the count in both cases (exit 1, two failures, eight filtered out). Each plant used its own saved copy of `web/src/cards/PublicContextCard.tsx`. Both `cp` restorations and both `sha256sum -c .overnight/OUT/green-sha.log` checks exited 0.
+
+The first local `./eii test --seed 2026111201 --suite web-unit` before building exited 1 (2020 passed, two failed, zero skipped). Both source-year cases passed. The bundle prerequisite at `web/tests/unit/fixture-port-bundle.test.ts:31` found zero built JavaScript files. The unchanged Arabic headline case timed out at `public-context-gaps.test.tsx:226` after 5000 ms. It passed in all six focused runs and never opens the evidence level. Lint overlapped the first suite. The cause of the timeout remains open for the lead under rule 39, recorded in `.overnight/ALERT.md`.
+
+Following `.github/workflows/ci.yml`, `npm run build` from `web/` exited 0 with a chunk-size warning. The local `./eii test --seed 2026111201 --suite web-unit` after that build (22:01:46–22:02:03 UTC) exited 0 with 2022 passed, zero failed and zero skipped. From `web/`, `npm run lint`, `npm run typecheck` and `npm run format:check` all exited 0. Before this entry, `python3 scripts/check_docs.py` checked 2352 text files and 235 Markdown files, `python3 scripts/check_tree.py` checked eight rules and `git diff --numstat` reported +35/−9 for the test. All three exited 0. No hosted result or gate closure is claimed.
