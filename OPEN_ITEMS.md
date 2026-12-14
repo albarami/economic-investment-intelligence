@@ -9000,3 +9000,40 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 ### S3-T10 design-audit floors — the failures the DES-15 and DES-40 floors find
 
 - **BUILT — audit floors by role, and the failures they find, 2026-12-13 (S3-T10, design audit; closes on a different maker's approval of the audit-floors commit).** The design audit now reads its floors from `web/tests/audit/floors.ts` (DES-15: 7:1 for `text` and `text-2`, 4.5:1 for `text-3` and the map labels, 3:1 for required graphics; an unknown role is refused as `contrast_role_unknown`, never defaulted to the lower floor) and matches each measured text colour to the theme's `--eii-text`, `--eii-text-2` or `--eii-text-3` value read from the page, so an off-token colour is reported as `contrast-role-unknown` and still diagnosed against the primary floor, never skipped; Arabic copy is held to the 1.6 line height of DES-28 and DES-40, and leading that cannot be measured is refused. Two real failures are recorded for their owners, and no floor, element or assertion is weakened. For the control-colour owner: in the bare `web/tests/visual/draw.html` harness, which mounts `AnswerShell` without the `.opening-app` overrides, every `.draw-tool`, `.draw-preset`, `.draw-knob` and `.draw-crosshair` boundary is drawn in decorative `--eii-line` and measures 2.065541975527587:1 (dark) and 1.7052910725086394:1 (light) against surface-1, and 2.1892701647823727:1 (dark) and 1.4168614434893323:1 (light) against map-water for the knob and the crosshair, below the 3:1 floor (48 unique pairs over both languages, both themes, 390x844 and 1280x800); the shipped opening and area screens inside `.opening-app` pass every colour floor, so this is the harness and the shared control rule, not the shipped product. For the Arabic typography owner: the tablet Arabic title token `--eii-type-title: 600 22px/35px` of `web/src/styles/tokens.css` measures a line height of 1.5909090909090908 at 360x640, 640x360, 390x844, 844x390, 768x1024 and 1024x768, in both themes and both scenes and in the draw harness at 390x844, below the 1.6 floor (26 unique failures). `web/tests/audit/opening.spec.ts` and `web/tests/audit/draw.spec.ts` therefore fail at these states, and a planted off-token headline colour now reports both `contrast` and `contrast-role-unknown`; those suites and their assertions are outside this job's scope and stay unchanged. Every ratio above is quoted from `.overnight/OUT/DESAUD-failing-pairs.txt` of job S3L2-DESAUD.b1, computed by the changed audit code over 168 screen inventories with 0 off-origin attempts.
+
+## PO-S3-T22-A8 — S3-T22 box A8 cannot be ticked as written
+
+- ID: PO-S3-T22-A8
+- TYPE: OPEN
+- NEEDED: A decision on the acceptance words "Exactly the four tools" in TASKS.md, S3-T22 box A8. The box was not reworded, and it stays unticked.
+- WHY: `product/src/eii_product/api/tools.py:69` also admits `resolve`, and `:82-83` and `:103-107` parse and dispatch it. Decision 0068 item 2 mounts that contract through `POST /api/tools/{tool}` as S3-T25's own dispatch, and says this is not a fifth tool of S3-T22's accepted scope. The box as written and that later route cannot both be ticked.
+- DONE SO FAR: The original four tool contracts remain tested. No route was removed. No other open item names this conflict.
+- NEEDED BY: S3-T22 box A8.
+
+## PO-S3-T22-A20 — S3-T22 box A20 cannot be ticked as written
+
+- ID: PO-S3-T22-A20
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether the unified function supersedes the acceptance words "In both `filterPublicToOutline` and `filterCircle`, retain each such layer as the same object, including all its geometry and metadata; classed layers retain `class_breaks` and the hero retains `not_ranked`." in TASKS.md, S3-T22 box A20. The box was not reworded, and it stays unticked.
+- WHY: The sole current implementation is `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts:14-40`. No `filterCircle` function exists on this head. `circleBoundary` at `web/src/stage/layers/area-filter.ts:43-66` draws a screen ring and does not filter layers. The tests at `web/tests/unit/area-filter-classed.test.ts:24-35` and `web/tests/component/area-classed-filter.test.tsx:31-149` pass both outline forms through `filterPublicToOutline` only.
+- DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
+- NEEDED BY: S3-T22 box A20.
+
+## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
+
+- ID: PO-S3-T14-B7
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether box 7's requirement, quoted from the S3-T14 acceptance criteria, "the claims, components, fragments and caveat keys of the families `night_lights`, `venue_busyness` and `population_age_sex` exist in the closed catalogues", is qualified by [decision 0169](docs/decisions/0169-besttime-card-after-go-live.md) item 2, which keeps C37 out of the first live state, and by the approved S3-5c absence assertions; or whether dormant, non-rendering C37 catalogue entries must be restored before the box can be ticked. The box was not reworded, and it stays unticked.
+- WHY: On this head `product/assistant/catalogue/claims.yaml` and `components.yaml` ship only C36 and C38, and `fragments.yaml` has no `venue_busyness` family headline. `web/tests/component/public-context-gaps.test.tsx` requires that headline to be null and the C37 card and tab to be absent. The box's presence requirement and that later approved absence cannot both be ticked on this head.
+- DONE SO FAR: C36 and C38 have their shipped claims, components, family headlines and caveat keys; `relative_busyness_not_people` remains a shipped caveat. The unchanged C37 contract has fixture-injected tests only. No catalogue, test or acceptance wording was changed by this record.
+- NEEDED BY: S3-T14 box 7.
+
+## OI-508 — S3-T16 boxes 12 and 13 still state the withdrawn view budget
+
+- ID: OI-508
+- TYPE: OPEN
+- RAISED BY: S3-T16 Acceptance criteria, boxes 12 and 13
+- CONCERNS: TASKS.md S3-T16 Acceptance criteria
+- WHY: The box texts still say "one view loads at most 600 tiles, and a planted view that requests more fails" and "the refusal at the limit and the view budget are tested without the provider". Decision 0064 item 7 withdraws the per-view budget. Decision 0063, section "Passages amended", the TASKS.md S3-T16 bullet, already gives the replacement wording. OI-306 names the ceiling only. Neither box is reworded here.
+- NEEDED: the lead's records change applying that wording, or a ruling.
+- NEEDED BY: before boxes 12 and 13 can be decided as written.

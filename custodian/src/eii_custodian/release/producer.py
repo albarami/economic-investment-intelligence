@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,10 @@ from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public
 from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import require_complete
 from eii_custodian.publicdata.fetch.allowlist import approve as approve_url
-from eii_custodian.publicdata.fetch.registry import PUBLIC_RECEIPT_KINDS
+from eii_custodian.publicdata.fetch.registry import (
+    PUBLIC_RECEIPT_KINDS,
+    TERMS_READ_ON_PENDING,
+)
 from eii_custodian.publicdata.fetch.snapshots import utc
 from eii_custodian.release.assembly import decode, read_assembly
 from eii_custodian.release.public_only import (
@@ -44,6 +48,7 @@ PHASES = (
 )
 _HASH = re.compile(r"[a-f0-9]{64}\Z")
 _COMMIT = re.compile(r"[a-f0-9]{40}\Z")
+_TERMS_DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
 _SOURCE_FIELDS = (
     "source_id",
     "publisher",
@@ -61,6 +66,8 @@ _REGISTRY_COLUMNS = (
     ColumnSpec("url", "string", False),
     ColumnSpec("licence", "string", False),
     ColumnSpec("licence_basis", "string", False),
+    ColumnSpec("terms_words", "string", True),
+    ColumnSpec("terms_read_on", "string", True),
     ColumnSpec("retrieved_on", "date", False),
     ColumnSpec("sha256", "string", False),
     ColumnSpec("commit_allowed", "bool", False),
@@ -189,6 +196,7 @@ def _source(
         retrieved = utc(receipt["retrieved_utc"]).date().isoformat()
     except ValueError:
         raise ValueError("producer_chain_incomplete") from None
+    words, read_on = _terms_pair(receipt)
     row = dict(
         source_id=key,
         kind="reviewed_config"
@@ -201,6 +209,8 @@ def _source(
         url=receipt["fetch_url"],
         licence=receipt["licence_id"],
         licence_basis=receipt["licence_basis"],
+        terms_words=words,
+        terms_read_on=read_on,
         retrieved_on=retrieved,
         sha256=receipt["sha256"],
         commit_allowed=receipt.get("commit_allowed", False),
@@ -208,6 +218,34 @@ def _source(
         public_splits=";".join(receipt.get("public_splits", [])) or None,
     )
     return row, receipt
+
+
+def _terms_pair(receipt: dict[str, Any]) -> tuple[str, str]:
+    """Copy one receipt's terms. A public receipt may not invent or derive them."""
+    if "terms_words" not in receipt or "terms_read_on" not in receipt:
+        raise ValueError("producer_chain_incomplete")
+    words = receipt["terms_words"]
+    read_on = receipt["terms_read_on"]
+    if type(words) is not str or words.strip() == "":
+        raise ValueError("producer_chain_incomplete")
+    if (
+        type(read_on) is not str
+        or read_on.strip() == ""
+        or (read_on != TERMS_READ_ON_PENDING and not _terms_calendar(read_on))
+    ):
+        raise ValueError("producer_chain_incomplete")
+    return words, read_on
+
+
+def _terms_calendar(value: str) -> bool:
+    """True only for a real YYYY-MM-DD date, written as that text."""
+    if _TERMS_DATE.fullmatch(value) is None:
+        return False
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return False
+    return parsed.isoformat() == value
 
 
 def _table(

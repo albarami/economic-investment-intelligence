@@ -76,9 +76,48 @@
   font: var(--eii-type-label);
 }
 
+.context-chain [data-context-source] {
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+  padding-block-start: var(--eii-space-3);
+}
+
+.context-chain [data-context-source] dt {
+  margin-block-end: var(--eii-space-2);
+}
+
+.context-chain dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--eii-space-2);
+}
+
+.context-chain .chain-pair:not([data-component]) {
+  gap: 0;
+}
+
+@media (min-width: 28rem) {
+  .context-chain > div:not([data-context-source]),
+  .context-chain .chain-pair:not([data-component]) {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: var(--eii-space-4);
+    align-items: baseline;
+    justify-items: start;
+  }
+}
+
 .context-chain .chip {
-  white-space: normal;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  white-space: break-spaces;
   overflow-wrap: anywhere;
+}
+
+.context-chain:lang(en) .chip-num {
+  line-height: 1.6;
 }
 
 .context-withheld {

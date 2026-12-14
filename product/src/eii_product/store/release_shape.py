@@ -156,10 +156,46 @@ def require_source_chain(
                 ),
             )
         )
+    _refuse_source_terms(schemas, built)
     try:
         require_public_chain(sources, tuple(built))
     except SourceChainRefusal as fault:
         raise ReleaseRefusal(fault.reason) from None
+
+
+_TERMS_FIELDS = ("terms_words", "terms_read_on")
+_GENERATED_KINDS = frozenset({"synthetic_feed", "simulation_output"})
+_GENERATED_ORIGINS = frozenset({"synthetic", "simulated"})
+
+
+def _refuse_source_terms(
+    schemas: Mapping[str, tuple[ColumnSpec, ...]],
+    tables: list[ChainTable],
+) -> None:
+    """A public registry row keeps both terms fields, non-empty, by name."""
+    columns = schemas.get("source_registry")
+    if columns is None:
+        return
+    names = {column.name for column in columns}
+    for field in _TERMS_FIELDS:
+        if field not in names:
+            raise ReleaseRefusal("source_terms_column", field)
+    registry = next(
+        (table for table in tables if table.name == "source_registry"),
+        None,
+    )
+    if registry is None:
+        return
+    for row in registry.rows:
+        if (
+            row.get("kind") in _GENERATED_KINDS
+            or row.get("origin") in _GENERATED_ORIGINS
+        ):
+            continue
+        for field in _TERMS_FIELDS:
+            value = row.get(field)
+            if type(value) is not str or value.strip() == "":
+                raise ReleaseRefusal("source_terms_empty", field)
 
 
 def _refuse_manifest_keys(document: Mapping[str, object]) -> None:
@@ -263,7 +299,7 @@ def _chain_rows(
 ) -> tuple[dict[str, object], ...]:
     catalogue = by_name(name)
     if name == "source_registry":
-        wanted = {*SOURCE_KEYS, "kind", "origin"}
+        wanted = {*SOURCE_KEYS, "kind", "origin", "terms_words", "terms_read_on"}
         return _select(
             path, tuple(column for column in columns if column.name in wanted), reader
         )

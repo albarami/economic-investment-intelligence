@@ -192,7 +192,15 @@ def _parquet_release(folder: Path) -> tuple[dict, dict]:
         sha256="bc" * 32,
     )
     rows = {
-        "source_registry": [dict(source, kind="public_dataset", origin="public")],
+        "source_registry": [
+            dict(
+                source,
+                kind="public_dataset",
+                origin="public",
+                terms_words="INVENTED terms of this receipt",
+                terms_read_on="2026-04-05",
+            )
+        ],
         "fact_lineage": [
             dict(
                 lineage_id="INVENTED-lineage",

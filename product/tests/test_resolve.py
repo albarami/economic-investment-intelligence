@@ -283,6 +283,61 @@ def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
     del forward
 
 
+DIGIT_LABELS = [("en", "7"), ("ar", "\u0667"), ("ar", "\u06f7"), ("en", "\u00b2")]
+
+
+def assert_plain_candidates(candidates, expected_key):
+    for candidate in candidates:
+        for field in ("label_en", "label_ar"):
+            assert not any(ch.isdigit() for ch in candidate[field])
+    assert [item["key"] for item in candidates] == [expected_key]
+
+
+@pytest.mark.parametrize("kind", ["place", "activity"])
+@pytest.mark.parametrize("lang,digit", DIGIT_LABELS)
+@pytest.mark.parametrize("search_lang", ["en", "ar"])
+def test_resolve_filters_digit_labels_before_cap(kind, lang, digit, search_lang):
+    clean = {"en": "SYN-Craft", "ar": "حرفة مخترعة"}
+    bad = {**clean, lang: clean[lang] + digit}
+    # The five earlier keys would fill the cap on a match in the other language.
+    labels = [bad] * 5 + [clean]
+    rows = _empty()
+    if kind == "place":
+        rows["resolve_gazetteer"] = tuple(
+            _place(f"SYN-{i}", pair["en"], pair["ar"]) for i, pair in enumerate(labels)
+        )
+        expected_key = "SYN-5"
+    else:
+        rows["resolve_graph_node"] = tuple(
+            (f"activity:SYN-{i}", "activity", f"SYN-{i}", pair["en"], pair["ar"])
+            for i, pair in enumerate(labels)
+        )
+        expected_key = "activity:SYN-5"
+
+    _, result = _run(rows, _request(bad[search_lang], search_lang, kind))
+    if search_lang == lang:
+        assert result.status == "NO_DATA"
+        assert result.payload is None
+    else:
+        assert result.status == "OK"
+        assert_plain_candidates(result.payload["candidates"], expected_key)
+
+
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        _place_candidate("SYN-1"),
+        {**_activity_candidate(), "isic_class": "SYN-2", "place_category": "SYN-3"},
+    ],
+)
+@pytest.mark.parametrize("field", ["label_en", "label_ar"])
+@pytest.mark.parametrize("digit", [digit for _, digit in DIGIT_LABELS])
+def test_candidate_refuses_digit_in_either_label(candidate, field, digit):
+    require_candidate(candidate)
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**candidate, field: f"{candidate[field]} {digit} x"})
+
+
 def test_place_ranks_before_activity_at_the_same_match() -> None:
     rows = _empty()
     nodes, edges = _spine()

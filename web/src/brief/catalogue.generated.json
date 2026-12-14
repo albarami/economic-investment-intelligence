@@ -80,6 +80,11 @@
           "values": []
         }
       ]
+    },
+    {
+      "key": "source_credit",
+      "max_count": 1,
+      "props": []
     }
   ],
   "directives": [
@@ -669,5 +674,5 @@
       "slots": []
     }
   ],
-  "version": "c625bae674c9a9ee02d1ceebe92457ff7e650dab4311a1835042ccef54da4b4a"
+  "version": "b27e232fc1212803a3c2d82702e8d5757d0d2b50663059f7e469b372674c3c00"
 }

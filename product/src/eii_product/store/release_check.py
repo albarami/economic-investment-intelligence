@@ -56,6 +56,8 @@ EXIT_CODES: dict[str, int] = {
     "source_link_mismatch": 4,
     "source_link_missing": 4,
     "source_link_unknown": 4,
+    "source_terms_column": 4,
+    "source_terms_empty": 4,
     "symbolic_link": 4,
     "table_class_invalid": 4,
     "unknown_manifest_key": 4,

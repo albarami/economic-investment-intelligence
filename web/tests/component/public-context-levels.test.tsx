@@ -1,19 +1,31 @@
 // @vitest-environment jsdom
 /** S3-T14 levels. EII_WITHHELD_PLANT=zero or empty corrupts the rendered fixture. */
 import { readFileSync } from 'node:fs';
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  isInaccessible,
+  render,
+  within,
+} from '@testing-library/react';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 
-import { fragmentField } from '../../src/brief/catalogue';
-import { PublicContextCard } from '../../src/cards/PublicContextCard';
+import { catalogue, fragmentField } from '../../src/brief/catalogue';
+import {
+  PublicContextCard,
+  type ContextPayload,
+} from '../../src/cards/PublicContextCard';
 import { createRegistry } from '../../src/facts/registry';
 import { formatFactValue } from '../../src/facts/formatters';
+import type { Language } from '../../src/i18n';
 import { exposedCounts } from '../fixtures/audience-origin';
 import {
   contextInput,
   contextPayloads,
   contextRegistry,
+  creditedContextInput,
 } from '../fixtures/public-context';
+import { DEFERRED_ENTRIES_FILE } from '../question_lab/deferred';
 
 afterEach(cleanup);
 
@@ -55,9 +67,115 @@ function noLooseNumerals(root: HTMLElement) {
   expect(clone.textContent).not.toMatch(/\p{N}/u);
 }
 
+function enableVenueHeadline() {
+  const entries = JSON.parse(
+    readFileSync(`../${DEFERRED_ENTRIES_FILE}`, 'utf8'),
+  ) as Record<string, string>;
+  const fragment = entries['fragments.yaml']!;
+  const fields = Array.from(
+    fragment.matchAll(/^ {4}(template_en|template_ar): (".*")$/gm),
+    ([, field, value]): [string, string] => [field!, JSON.parse(value!)],
+  );
+  const shipped = catalogue.fragments;
+  catalogue.fragments = [
+    ...shipped,
+    { key: 'venue_busyness', kind: 'headline', fields },
+  ];
+  onTestFinished(() => {
+    catalogue.fragments = shipped;
+  });
+}
+
+function creditEvidence(
+  payload: ContextPayload,
+  language: Language,
+  input: ReturnType<typeof creditedContextInput>,
+) {
+  if (payload.family === 'venue_busyness') enableVenueHeadline();
+  const { container } = render(
+    <PublicContextCard
+      payload={payload}
+      registry={createRegistry(input)}
+      language={language}
+      onOpen={() => undefined}
+    />,
+  );
+  if (payload.family === 'venue_busyness')
+    expect(container.querySelector('h2')?.textContent).toBe(
+      language === 'ar'
+        ? 'مؤشر الانشغال النسبي من BestTime'
+        : 'BestTime relative busyness',
+    );
+  return toggle(container, labels[language][2]);
+}
+
 for (const language of ['en', 'ar'] as const) {
-  for (const payload of contextPayloads) {
+  for (const [index, payload] of contextPayloads.entries()) {
     if (payload.state !== 'ready') throw new Error('ready fixture required');
+
+    it(`P1 ${payload.family} credits every contributing source in ${language}`, () => {
+      const input = creditedContextInput();
+      const region = creditEvidence(payload, language, input);
+      const credits = [
+        ...region.querySelectorAll('[data-component="source_credit"]'),
+      ];
+      expect(
+        credits.map((credit) =>
+          credit
+            .closest('[data-context-source]')
+            ?.getAttribute('data-context-source'),
+        ),
+      ).toEqual(input.lineages[index]!.sourceIds);
+      for (const credit of credits) {
+        const names = [...credit.querySelectorAll('.chain-label')];
+        expect(names.map((label) => label.textContent)).toEqual(
+          language === 'ar'
+            ? ['الناشر', 'أساس الترخيص', 'نص الشروط', 'تاريخ قراءة الشروط']
+            : [
+                'Publisher',
+                'Licence basis',
+                'Terms as published',
+                'Terms read on',
+              ],
+        );
+      }
+      noLooseNumerals(region);
+    });
+
+    it.each(creditedContextInput().lineages[index]!.sourceIds)(
+      `P6 ${payload.family} keeps the full credit for %s visible regardless of terms in ${language}`,
+      (id) => {
+        const input = creditedContextInput();
+        const region = creditEvidence(payload, language, input);
+        const source = input.sources.find((row) => row.sourceId === id)!;
+        const kind =
+          source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date';
+        const read = formatFactValue(
+          source.termsReadOn!,
+          kind,
+          language,
+          'reference',
+        );
+        if (!read.ok) throw new Error('valid terms fixture required');
+        const chips = region.querySelectorAll(
+          `[data-context-source="${id}"] [data-component="source_credit"] [data-fact-chip="reference"][data-record="${id}"]`,
+        );
+        expect(
+          [...chips]
+            .filter((chip) => !isInaccessible(chip))
+            .map((chip) => [chip.getAttribute('data-kind'), chip.textContent]),
+          id,
+        ).toEqual([
+          ['published_text', source.publisher],
+          [
+            'published_text',
+            id === 'busy_besttime' ? 'provider_terms' : source.licenceBasis,
+          ],
+          ['published_text', source.termsWords],
+          [kind, read.text],
+        ]);
+      },
+    );
 
     it(`L1 L6 ${payload.family} has ordered named level controls in ${language}`, () => {
       const view = render(
@@ -217,6 +335,20 @@ for (const language of ['en', 'ar'] as const) {
       noLooseNumerals(view.container);
     });
   }
+
+  it(`P1 names a missing credit link on the affected contributor in ${language}`, () => {
+    const input = creditedContextInput();
+    const id = input.lineages[0]!.sourceIds[1]!;
+    delete input.sources.find((row) => row.sourceId === id)!.termsWords;
+    const region = creditEvidence(contextPayloads[0]!, language, input);
+    const missing = region.querySelector(
+      `[data-context-source="${id}"] [data-missing="terms_words"]`,
+    );
+    expect(missing?.textContent).toBe(
+      language === 'ar' ? 'نص الشروط غير متاح' : 'The terms are missing',
+    );
+    expect(region.querySelectorAll('[data-missing]')).toHaveLength(1);
+  });
 
   for (const family of [
     'night_lights',

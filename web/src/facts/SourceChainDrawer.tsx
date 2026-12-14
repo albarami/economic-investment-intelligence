@@ -8,6 +8,7 @@ import { text, type Language, type StringKey } from '../i18n';
 import { FactChip } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
+import { Pair, SourceCredit, splitSource } from './SourceCredit';
 import type { MissingLink, Reliability, Resolution } from './types';
 
 const MISSING_KEY: Record<MissingLink, StringKey> = {
@@ -117,33 +118,6 @@ export function SourceChainDrawer({
   );
 }
 
-function Pair({
-  label,
-  value,
-  recordId,
-  language,
-}: {
-  label: string;
-  value: string;
-  recordId: string;
-  language: Language;
-}) {
-  return (
-    <span className="chain-pair">
-      <span className="chain-label">{label}</span>
-      <bdi className="chain-value">
-        <FactChip
-          variant="reference"
-          kind="published_text"
-          value={value}
-          recordId={recordId}
-          language={language}
-        />
-      </bdi>
-    </span>
-  );
-}
-
 function ReadyChain({
   factId,
   resolution,
@@ -212,11 +186,10 @@ function ReadyChain({
             recordId={resolution.lineage.methodVersion}
           />
         </li>
-        {resolution.sources.map((source) => (
+        {resolution.sources.map(splitSource).map((source) => (
           <li key={source.sourceId} data-part="source">
-            <Pair
-              label={text(language, 'drawer.publisher')}
-              value={source.publisher}
+            <SourceCredit
+              credit={source.credit}
               recordId={source.sourceId}
               language={language}
             />
@@ -232,21 +205,16 @@ function ReadyChain({
               recordId={source.sourceId}
               language={language}
             />
-            <span className="chain-label">
-              {text(language, 'drawer.retrieved')}
-            </span>
-            <FactChip
-              variant="reference"
+            <Pair
+              label={text(language, 'drawer.retrieved')}
               language={language}
               kind="calendar_date"
               value={source.retrievalDate}
               recordId={source.sourceId}
             />
-            <span className="chain-label">{text(language, 'drawer.hash')}</span>
-            <FactChip
-              variant="reference"
+            <Pair
+              label={text(language, 'drawer.hash')}
               language={language}
-              kind="published_text"
               value={source.sha256}
               recordId={source.sourceId}
             />

@@ -608,6 +608,28 @@ body {
   }
 }
 
+/* Keep the answer alongside its prompt when the phone sheet is shallow. */
+@media (max-width: 767px) and (orientation: landscape) {
+  .answer-sheet .brief[data-state='shown'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    align-content: safe center;
+    gap: var(--eii-space-2) var(--eii-space-4);
+    padding-block: var(--eii-space-2);
+  }
+
+  .answer-sheet .brief[data-state='shown'] h1,
+  .answer-sheet .brief[data-state='shown'] p {
+    margin-block-end: 0;
+  }
+
+  .answer-sheet [data-part='slots'] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+
 .map-mode-switch,
 .comparison-controls {
   display: flex;
@@ -702,6 +724,105 @@ body {
 .map-controls > * {
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+
+/* Keep attribution in flow below comparisons and the plain Stage controls. */
+.stage-plain:has(> .map-controls) > .stage-credits,
+.stage:has(.scenario-comparison) > .stage-credits {
+  position: relative;
+  inset: auto;
+  justify-self: center;
+}
+
+@media (max-width: 1199px) {
+  /* Only the uncovered part of the map can host controls above the sheet. */
+  .stage-column:has(> .stage-plain > .map-controls) {
+    display: flex;
+    flex-direction: column;
+    block-size: calc(100% - var(--eii-sheet-size, 0px));
+  }
+
+  .stage-column .stage-plain > .map-controls {
+    overflow: auto;
+    justify-content: center;
+    padding-inline: var(--eii-space-2);
+    gap: 0;
+  }
+
+  .stage-column .stage-plain > .map-controls .map-mode-switch {
+    flex-wrap: nowrap;
+    text-align: center;
+    padding-block-start: var(--eii-space-1);
+  }
+
+  .stage-plain > .map-controls .map-mode-switch button {
+    overflow-wrap: normal;
+    padding: var(--eii-space-2);
+  }
+
+  .stage-plain > .map-controls p,
+  .draw-tools [data-part='draw-unavailable'] {
+    margin-block: 0;
+  }
+
+  .stage-plain + .draw-tools:has(> [data-part='draw-unavailable']) {
+    position: static;
+    align-self: center;
+    padding: 0;
+    font: var(--eii-type-caption);
+  }
+
+  .stage-plain > .map-controls .operational-meter[data-state='withheld'] .chip {
+    flex-wrap: nowrap;
+  }
+
+  .scenario-comparison:not(:has(fieldset)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--eii-space-2);
+    gap: var(--eii-space-2);
+  }
+
+  .comparison-controls {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A shallow Stage shares a row for drawing status and attribution, and
+   keeps the baseline and changed values beside the map controls. */
+@media (max-width: 1199px) and (orientation: landscape) {
+  .stage-column .stage-plain:has(> .map-controls) > .stage-credits {
+    justify-self: self-end;
+    margin-inline: var(--eii-space-4);
+    max-inline-size: calc(50% - var(--eii-space-4));
+  }
+
+  .stage-plain + .draw-tools:has(> [data-part='draw-unavailable']) {
+    position: absolute;
+    inset-block: auto 0;
+    box-sizing: border-box;
+    max-inline-size: 50%;
+    padding: var(--eii-space-2) var(--eii-space-4);
+  }
+
+  .stage-column .stage-plain > .map-controls .operational-meter .chip {
+    padding-block: 0;
+  }
+
+  .map-controls:has(> .scenario-comparison) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--eii-space-1);
+    align-items: center;
+  }
+
+  .map-controls > .scenario-comparison {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .comparison-controls button {
+    padding: var(--eii-space-2);
+  }
 }
 
 /* Opening/story controls use the existing type, surface and focus tokens. */

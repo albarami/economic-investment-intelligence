@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from product.tests.public_http_support import Client
+from product.tests.test_resolve import DIGIT_LABELS, assert_plain_candidates
 from product.tests.test_shapes_http import refused
 from product.tests.test_tools_http import KEYS, CardStore
 from public_release_fixture import _resolve_tables
@@ -231,7 +232,41 @@ def test_activity_candidate_and_both_kinds(service, lang, label):
         ]
 
 
-def test_malformed_candidate_from_resolver_never_crosses_projection(service):
+@pytest.mark.parametrize(
+    "kind,table,key,prefix",
+    [
+        ("place", "gazetteer", "place_key", "name"),
+        ("activity", "graph_node", "node_id", "label"),
+    ],
+)
+@pytest.mark.parametrize("lang,digit", DIGIT_LABELS)
+@pytest.mark.parametrize("search_lang", ["en", "ar"])
+def test_route_filters_digit_labels(
+    service, kind, table, key, prefix, lang, digit, search_lang
+):
+    client, store, _, _ = service
+    clean = store.tables[table][0]
+    field = f"{prefix}_{lang}"
+    bad = {**clean, key: clean[key] + "-1", field: clean[field] + digit}
+    store.tables[table] = (*store.tables[table], bad)
+    text = bad[f"{prefix}_{search_lang}"]
+    response = client.post("/api/tools/resolve", json=request(text, search_lang, kind))
+    assert response.status_code == 200
+    body = response.json()
+    assert set(body) == KEYS and body["facts"] == []
+    if search_lang == lang:
+        assert body["status"] == "NO_DATA"
+        assert body["payload"] is None
+    else:
+        assert body["status"] == "OK"
+        assert_plain_candidates(body["payload"]["candidates"], clean[key])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"extra": "INVENTED"}, {"label_en": "INVENTED-7"}, {"label_ar": "حديقة \u0667"}],
+)
+def test_malformed_candidate_from_resolver_never_crosses_projection(service, change):
     from eii_product.tools.resolve import ResolveContext, resolve
 
     client, store, ledger, _ = service
@@ -239,9 +274,7 @@ def test_malformed_candidate_from_resolver_never_crosses_projection(service):
     assert valid.status == "OK"
     poisoned = replace(
         valid,
-        payload={
-            "candidates": [{**valid.payload["candidates"][0], "extra": "INVENTED"}]
-        },
+        payload={"candidates": [{**valid.payload["candidates"][0], **change}]},
     )
     with patch("eii_product.api.tools.resolve", return_value=poisoned):
         refused(client.post("/api/tools/resolve", json=request()), 500, "INTERNAL")

@@ -9,6 +9,7 @@ import { AnswerShell } from '../../src/shell/AnswerShell';
 import { clearArea } from '../../src/state/store';
 import { Swipe, swipeStates } from '../../src/stage/Swipe';
 import {
+  originInput,
   environmentPlant,
   exposedCounts,
   originLabels,
@@ -19,10 +20,7 @@ import {
   type Plant,
 } from '../fixtures/audience-origin';
 import {
-  completeInput,
   factId,
-  makeBinding,
-  makeFact,
   makeLineage,
   makeSource,
   registryFrom,
@@ -40,30 +38,6 @@ const comparison = {
   changedFactId: factId(1),
 } as const;
 
-function input(withheld: boolean, scenario: boolean) {
-  const fixture = completeInput();
-  fixture.facts = [0, 1].map((index) =>
-    makeBinding({
-      fact: makeFact({
-        fact_id: factId(index),
-        value: withheld ? HIDDEN : index === 0 ? 48 : 52,
-        provenance: withheld ? 'suppressed' : 'public',
-        ...(scenario
-          ? {
-              geography: { kind: 'user_scenario', area_id: 'SYN-area' },
-              input_classes: ['public', 'user_input'],
-            }
-          : {}),
-      }),
-    }),
-  );
-  if (scenario) {
-    fixture.lineages[0]!.inputClasses = ['public', 'user_input'];
-    fixture.sources[0]!.kind = 'reviewed_config';
-  }
-  return fixture;
-}
-
 const SURFACES = ['entry', 'disclosure', 'baseline/reset component'] as const;
 
 function mount(
@@ -72,7 +46,7 @@ function mount(
   withheld = false,
 ) {
   const scenario = surface === 'baseline/reset component';
-  const fixture = input(withheld, scenario);
+  const fixture = originInput(withheld, scenario);
   const registry = registryFrom(fixture);
   const draft: AnswerDraft = {
     catalogueVersion: catalogue.version,
@@ -177,7 +151,7 @@ describe.each(['en', 'ar'] as const)(
   'S3 produced surfaces (%s)',
   (language) => {
     it('one-field withheld comparison refuses for scenario_state_untested', () => {
-      const fixture = input(false, true);
+      const fixture = originInput(false, true);
       fixture.facts[1]!.fact.provenance = 'suppressed';
       const registry = registryFrom(fixture);
       expect(swipeStates(comparison, registry)).toEqual({
