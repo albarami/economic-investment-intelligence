@@ -9009,3 +9009,12 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: `product/src/eii_product/api/tools.py:69` also admits `resolve`, and `:82-83` and `:103-107` parse and dispatch it. Decision 0068 item 2 mounts that contract through `POST /api/tools/{tool}` as S3-T25's own dispatch, and says this is not a fifth tool of S3-T22's accepted scope. The box as written and that later route cannot both be ticked.
 - DONE SO FAR: The original four tool contracts remain tested. No route was removed. No other open item names this conflict.
 - NEEDED BY: S3-T22 box A8.
+
+## PO-S3-T22-A20 — S3-T22 box A20 cannot be ticked as written
+
+- ID: PO-S3-T22-A20
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether the unified function supersedes the acceptance words "In both `filterPublicToOutline` and `filterCircle`, retain each such layer as the same object, including all its geometry and metadata; classed layers retain `class_breaks` and the hero retains `not_ranked`." in TASKS.md, S3-T22 box A20. The box was not reworded, and it stays unticked.
+- WHY: The sole current implementation is `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts:14-40`. No `filterCircle` function exists on this head. `circleBoundary` at `web/src/stage/layers/area-filter.ts:43-66` draws a screen ring and does not filter layers. The tests at `web/tests/unit/area-filter-classed.test.ts:24-35` and `web/tests/component/area-classed-filter.test.tsx:31-149` pass both outline forms through `filterPublicToOutline` only.
+- DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
+- NEEDED BY: S3-T22 box A20.

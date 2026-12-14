@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { readEnvelope } from '../../src/api/areas';
+import { presentAnswer } from '../../src/controls/present';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { getArea, replaceArea, clearArea } from '../../src/state/store';
 import {
@@ -77,3 +79,29 @@ it.each(['polygon', 'pin', 'shape422', 'shape429', 'make422'])(
     if (kind === 'polygon' || kind === 'pin') expect(calls).toEqual([]);
   },
 );
+
+const NON_EMPTY_CAVEAT_KEYS = ['point_without_base_cell'];
+
+it('maps non-empty caveat_keys through presentAnswer', () => {
+  const parsed = readEnvelope({
+    tool: 'make_area',
+    call_id: 'INVENTED-call',
+    release_id: 'INVENTED-release',
+    engine: 'embedded',
+    status: 'NO_DATA',
+    blocks: [],
+    facts: [],
+    payload: null,
+    caveat_keys: NON_EMPTY_CAVEAT_KEYS,
+  });
+  expect(parsed.kind).toBe('envelope');
+  if (parsed.kind !== 'envelope') return;
+  const presented = presentAnswer(parsed, {
+    kind: 'pin',
+    mode: 'distance',
+    cutoff: 250,
+    ownRing: [],
+    pin: { latitude: 0.2, longitude: 0.2 },
+  });
+  expect(presented.caveatKeys).toEqual(NON_EMPTY_CAVEAT_KEYS);
+});
