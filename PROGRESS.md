@@ -69620,3 +69620,25 @@ Docs rerun after this append: `.overnight/OUT/check-docs-after-records.log`, 202
 - The `fact is None` return of `_fc_digit_name` in the same file: plant `f4-reader-fact-none` (`.overnight/OUT/plant-f4-reader-fact-none.diff`; defence in depth, exit 0). With both reader guards removed together (`f4-reader-both`), `test_fc_company_name.py:372` fails with kind `fact`.
 
 No code, test or other record changes with this correction.
+
+### S3-T16 box 13 ticked on the train S3-13 head (2026-12-15)
+
+Lead records commit on the train S3-13 join, parent `7c5605089b2de1b9f4bd4f51879d26beefc184e5` (main `a1bc929b6d5511cc39aa2611c20224291ed0c618` plus the sixteen approved commits of the train). Persona: senior acceptance auditor. Strict reviewer persona: a reader who refuses a tick without the exact-tree runs that prove every clause and any byte of TASKS.md beyond the one mark.
+
+- **The box:** "tests and continuous integration never call the provider of the photorealistic 3D mode", with its clauses C1 to C7: a hand-made fixture serves the route in tests; the refusal at the limit and the continued service of a view past the former per-view allowance (decision 0063) are tested without the provider; the open map stays the default; the guided story, every test and every gate pass with the open map alone and with neither key.
+- **Clause proofs on main `2baa57accfc63f8dc0cb967a020f176eec76a99c`** (tree `46503a7bc8992fd10de2322bdaf372ab81c46c71`):
+  - C1: `web/tests/unit/no-provider.test.ts` and `product/tests/test_map_modes.py`;
+  - C2: `product/tests/test_photoreal_stored_tile.py`;
+  - C3 and C4: `product/tests/test_map_modes.py`;
+  - C5: `web/tests/component/stage-modes.test.tsx`.
+  - Each clause has a plant in the code under test or the guard (`web/src/stage/Stage.tsx`, `product/src/eii_product/photoreal_tiles/limit.py`, `product/src/eii_product/photoreal_tiles/native.py`, `web/tests/setup/no-provider.ts`). Each failed at the named assertion for the planted reason, and was restored byte-equal by `cmp` and SHA-256.
+  - No workflow job, `./eii test` or script it calls passes either key or a provider base URL to a test. The runner guard `scripts/tests/test_runner_no_provider_key.py` covers every suite kind. The keys are `ESRI_API_KEY` and `MAPTILE_API_KEY` (`.env.example`, `scripts/check_tree.py`).
+- **C6 and C7, exact-tree runs.**
+  - The train S3-11 whole test ran on head `d1219e9776fc2b1b178e99f205949c55abdae3e3`, the same tree, with seed 1687484788.
+  - Every suite but python-guards exited 0. The web checks ran the guided-story tests `web/tests/component/guided-story.test.tsx` and the mounted `web/tests/e2e/opening.spec.ts`, with nothing skipped.
+  - The python-guards failure is `test_s3_t28_boundaries`, `process_identity_mismatch`. That suite passed alone on the same commit and seed. The failure is unrelated to either key or the provider. It is neither counted as a pass nor closed: OI-386 keeps the class open.
+  - Pull request 383 merged that head as `2baa57acc` with all 20 hosted checks passing.
+- **Independent reads (Google, droid gemini-3.1-pro-preview):**
+  - S3L1-T16B13EV.rv1g found criteria 2 to 8 held. It rejected on criterion 1 only, because the brief had asked the run's status file to name the head, and that file records only the exit code and seed.
+  - The narrow follow-up read S3L1-T16B13EV.rv2g APPROVED with no findings. It binds the run to `d1219e9776` and its seed through the one launch line the runner writes, the runner's unchanged binding lines, and the launcher and status digests. That closes criterion 1, so criteria 1 to 8 hold.
+- **Outcome:** box 13 TICK. TASKS.md changes by that one mark only.
