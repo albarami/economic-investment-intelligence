@@ -415,6 +415,7 @@ def _comtrade_dispatch(
     opener: Opener | None,
     slots: SlotReader | None,
     lines: list[str],
+    manifests: dict[str, str] | None = None,
 ) -> FetchFailure | None:
     """Dispatch one Comtrade row. A missing opener never opens a socket."""
     from eii_custodian.publicdata.comtrade.fetch import fetch_source
@@ -457,6 +458,8 @@ def _comtrade_dispatch(
             traded.failure.check,
             traded.failure.endpoint_id,
         )
+    if manifests is not None:
+        manifests[entry.source_id] = traded.digest
     lines.append(pass_line(entry.key, traded.digest, traded.host))
     return None
 
@@ -1535,7 +1538,7 @@ def run_build(
             continue
         if entry.kind == "comtrade_api":
             traded_failure = _comtrade_dispatch(
-                entry, cache, clock, sleep, opener, slots, lines
+                entry, cache, clock, sleep, opener, slots, lines, manifests
             )
             if traded_failure is not None:
                 failure = traded_failure
@@ -1920,6 +1923,10 @@ def run_build(
                     ),
                     None,
                 )
+                if "un_comtrade" in manifests:
+                    selected_comparison.require_comtrade_manifest(
+                        manifests["un_comtrade"]
+                    )
                 manifests["trade_reconciliation"] = build_reconciliation(
                     cache, selected_comparison, comtrade_policy=native_policy
                 )
@@ -1931,12 +1938,18 @@ def run_build(
             SafeRefusal,
             BaciError,
             DecimalRefusal,
-        ):
+        ) as exc:
+            comparison_check = (
+                "selected_manifest_mismatch"
+                if type(exc) is ValueError
+                and exc.args == ("selected_manifest_mismatch",)
+                else "comparison_invalid"
+            )
             failure = FetchFailure(
                 1,
                 "trade_reconciliation",
                 "",
-                "comparison_invalid",
+                comparison_check,
                 "verified inputs",
                 "NO_DATA",
             )
@@ -1944,7 +1957,7 @@ def run_build(
                 fail_line(
                     "trade_reconciliation",
                     "",
-                    "comparison_invalid",
+                    failure.check,
                     "verified inputs",
                     "NO_DATA",
                 )

@@ -109,7 +109,9 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
     """.split()
         ),
         IntakeError: frozenset({"bound_unconfirmed", "length_undeclared"}),
-        RegistryError: frozenset({"stream_max_bytes"}),
+        RegistryError: frozenset(
+            {"blocked_host", "selected_endpoint", "selected_url", "stream_max_bytes"}
+        ),
         AdditionError: frozenset(
             """
         activity_code_form arabic_twin_mismatch bilingual_municipality
@@ -162,7 +164,7 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         assembly_tender_pages_incomplete assembly_tender_terms_incomplete
         assembly_tenders_shape_invalid assembly_terms_review_invalid
         assembly_value_invalid figure_seed_invalid figure_table_unreachable
-        page_refusals_mismatch snapshot_selection_invalid
+        page_refusals_mismatch selected_manifest_mismatch snapshot_selection_invalid
     """.split()
         ),
         AwardError: frozenset(
@@ -308,11 +310,11 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         ),
         SafeRefusal: frozenset(
             """
-        child_hash child_missing commit_forbidden coverage_gap dimension_missing
+        body_bytes child_hash child_missing commit_forbidden coverage_gap dimension_missing
         duplicate_child duplicate_key duplicate_member lineage_missing manifest_hash
         manifest_incomplete manifest_missing manifest_unreadable measure_missing
         metadata_unreadable parser_identity policy_changed product_membership
-        provider_error receipt_count receipt_hash receipt_missing schema_retyped
+        provider_error receipt_bytes receipt_count receipt_hash receipt_missing schema_retyped
         selection_changed selection_membership short_total truncation_flag truncation_basis_missing
         truncation_basis_invalid classification_revisions unit_mapping
         value_overflow value_type
@@ -347,7 +349,7 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         ValueError: frozenset(
             """
         access benchmark_metadata_unconfirmed binding binding_classification
-        binding_country_dictionary binding_currency binding_direction binding_period
+        binding_country_dictionary binding_currency binding_direction binding_measure binding_period
         binding_product binding_revision blocked_host bounds c5_parent_review_missing
         c5_parent_treatment c5_parent_visible_label_missing c5_parent_withheld_value
         c5_window_latest_2025_2026_required c5_window_latest_twelve_required
@@ -355,9 +357,10 @@ NAMED_REASONS: Mapping[type[Exception], frozenset[str]] = MappingProxyType(
         card_sync_block_outside_sections card_sync_encoding card_sync_malformed_block
         card_sync_missing_block card_sync_section_missing card_sync_sections_unrecorded
         card_sync_unchecked_or_duplicate card_sync_value_invalid
-        card_sync_value_mismatch card_sync_wrong_anchor cause_evidence cause_schema
+        card_sync_value_mismatch card_sync_wrong_anchor cause_evidence cause_schema cause_scope
         comtrade_policy_required confirmation_task_duplicate confirmation_task_unknown
         data_bytes deferred_input_schema duplicate_binding duplicate_key
+        expansion_changed expansion_roles selected_manifest_mismatch
         figure_identity_duplicate figure_invalid figure_log_invalid
         figure_review_insufficient figure_seed_invalid format gap input_receipt
         last_period licence_metadata manifest_contract manifest_hash manifest_policy

@@ -1240,6 +1240,10 @@ class Production:
             ),
             None,
         )
+        if policy is not None:
+            selection.require_comtrade_manifest(
+                self.receipts.get("un_comtrade", {}).get("sha256")
+            )
         digest = build_reconciliation(self.cache, selection, comtrade_policy=policy)
         manifest_name = "trade_reconciliation/" + digest + ".manifest.json"
         manifest = read_object(self.cache, manifest_name)

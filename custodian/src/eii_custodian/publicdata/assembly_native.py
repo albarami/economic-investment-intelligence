@@ -87,6 +87,12 @@ def read_native(build: Production, entry: Entry, identity: str) -> None:
         if not isinstance(entry.comtrade_policy, Policy):
             raise AssemblyError("assembly_native_policy_missing")
         snapshot = read_snapshot(local(build.cache, entry.key + "/manifests"), identity)
+        fetched = getattr(build, "fetched", None)
+        if (
+            fetched is not None
+            and fetched.manifests.get(entry.source_id) != snapshot.sha256
+        ):
+            raise AssemblyError("selected_manifest_mismatch")
         trade = assemble(
             build.cache,
             entry.key,

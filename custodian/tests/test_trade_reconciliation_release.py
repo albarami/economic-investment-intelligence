@@ -326,6 +326,11 @@ def test_native_comtrade_retains_unit_not_api_price(tmp_path, monkeypatch):
     assert calls
     assert release.inputs[0].figure.currency == "invented-currency"
     assert release.inputs[0].figure.unit == "invented-unit"
+    original = item
+    item = replace(item, measure="net_weight")
+    with pytest.raises(ValueError, match=r"^binding_measure$"):
+        tr.build_reconciliation(tmp_path, p, comtrade_policy=object())
+    item = original
     data["bindings"][0]["partner_code"] = "invented-wrong"
     with pytest.raises(ValueError, match="direction"):
         tr.build_reconciliation(
@@ -492,6 +497,148 @@ def cause():
     }
 
 
+def _both_roles(digest):
+    selected = native_selection("un_comtrade", "reporter")
+    reporter = replace(selected.inputs[0], selected_hash=digest)
+    return replace(
+        selected, inputs=(reporter, replace(reporter, role="mirror")), bindings=()
+    )
+
+
+@pytest.mark.parametrize("role", ["reporter", "mirror", "ordinary"])
+def test_comparison_requires_assembled_manifest(tmp_path, monkeypatch, role):
+    from types import SimpleNamespace
+
+    from custodian.tests.test_selection_identity import comtrade_state
+
+    state, entry, digest = comtrade_state(tmp_path)
+    state.reviewed_selections()
+    monkeypatch.setattr(tr, "assemble", lambda *a, **kw: SimpleNamespace(rows=()))
+    selected = _both_roles(digest)
+    if role == "ordinary":
+        state.receipts[entry.key]["sha256"] = "e" * 64
+    else:
+        selected = replace(
+            selected,
+            inputs=tuple(
+                replace(i, selected_hash="e" * 64) if i.role == role else i
+                for i in selected.inputs
+            ),
+        )
+    state.reconciliation_selection = selected
+    with pytest.raises(ValueError, match=r"^selected_manifest_mismatch$"):
+        state.trade_reconciliation()
+    assert not (tmp_path / "trade_reconciliation").exists()
+    state.receipts[entry.key]["sha256"] = digest
+    state.reconciliation_selection = _both_roles(digest)
+    state.trade_reconciliation()
+    record = json.loads((tmp_path / "assembly/trade_reconciliation.json").read_text())
+    assert record["state"] == "built"
+
+
+def test_dispatch_requires_comparison_manifest(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from custodian.tests.fixtures.comtrade.invented import invented_entry
+    from custodian.tests.support.fetch_build import run_build
+    from custodian.tests.test_comtrade import _clock, _ok, _sleep
+
+    from eii_custodian.publicdata.fetch.transport import SlotSecrets
+
+    fixture_cache = tmp_path / "data" / "public_cache"
+    fixture_cache.mkdir(parents=True)
+    monkeypatch.setattr(tr, "assemble", lambda *a, **kw: SimpleNamespace(rows=()))
+    result = run_build(
+        (invented_entry(),),
+        lambda _: pytest.fail("unexpected transport"),
+        fixture_cache,
+        _clock,
+        _sleep,
+        opener=_ok,
+        slots=SlotSecrets("invented-header", ""),
+        reconciliation_selection=_both_roles("a" * 64),
+    )
+    assert result.failure is not None
+    assert result.failure.check == "selected_manifest_mismatch"
+    assert not (fixture_cache / "trade_reconciliation").exists()
+
+
+def test_comtrade_classification_needs_scope():
+    data = asdict(native_selection("un_comtrade", "reporter"))
+    data["causes"] = [dict(cause(), left_source="un_comtrade")]
+    tr.Selection.from_mapping(data)
+    data["causes"][0]["code"] = "classification"
+    with pytest.raises(ValueError, match=r"^cause_scope$"):
+        tr.Selection.from_mapping(data)
+
+
+def _chapter_cause():
+    data = asdict(selection())
+    data["inputs"] = [*asdict(_both_roles("a" * 64))["inputs"], *data["inputs"]]
+    data["scopes"] = [*data["scopes"], "01", "02", "TOTAL"]
+    data["flows"] = ["import", "export"]
+    data["causes"] = [
+        dict(
+            cause(),
+            code="classification",
+            left_source="un_comtrade",
+            left_role="reporter",
+            right_role="portal",
+            flow="import",
+            scope="01",
+        )
+    ]
+    return data
+
+
+@pytest.mark.parametrize(
+    "field,other",
+    [
+        ("left_role", "portal"),
+        ("right_role", "mirror"),
+        ("scope", "03"),
+        ("scope", "TOTAL"),
+        ("scope", "invented-product"),
+        ("flow", "unknown"),
+        ("scope", None),
+    ],
+)
+def test_classification_cause_requires_selected_chapter_and_roles(field, other):
+    data = _chapter_cause()
+    if other is None:
+        del data["causes"][0][field]
+    else:
+        data["causes"][0][field] = other
+    with pytest.raises(ValueError, match=r"^cause_scope$"):
+        tr.Selection.from_mapping(data)
+
+
+def test_classification_cause_stays_on_evidenced_pair(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(tr, "read_portal", portal)
+    monkeypatch.setattr(tr, "assemble", lambda *a, **kw: SimpleNamespace(rows=()))
+    data = _chapter_cause()
+    try:
+        selected = tr.Selection.from_mapping(data)
+    except ValueError as error:
+        pytest.fail(f"evidenced chapter refused with {error}")
+    policy = object()
+    digest = tr.build_reconciliation(tmp_path, selected, comtrade_policy=policy)
+    pairs = tr.read_reconciliation(tmp_path, digest, comtrade_policy=policy).comparisons
+    cited = [p for p in pairs if p.known_cause_codes or p.cause_evidence_refs]
+    assert len(cited) == 1
+    pair = cited[0]
+    assert (pair.left_role, pair.right_role, pair.flow, pair.scope) == (
+        "reporter",
+        "portal",
+        "import",
+        "01",
+    )
+    assert pair.known_cause_codes == ("classification",)
+    assert pair.cause_evidence_refs == ("d" * 64,)
+
+
 def obstacle():
     return {
         "source_id": "cus_imp_2019",
@@ -512,6 +659,7 @@ SELECTION_PLANTS = [
     ("cause_partner", ("causes", 0, "partner"), "invented-other", "cause_evidence"),
     ("cause_year", ("causes", 0, "year"), 2022, "cause_evidence"),
     ("cause_code", ("causes", 0, "code"), "invented", "cause_evidence"),
+    ("cause_empty", ("causes", 0, "evidence_sha256"), "", "cause_evidence"),
     ("cause_hash", ("causes", 0, "evidence_sha256"), "z" * 64, "cause_evidence"),
     ("obstacle_schema", ("obstacles", 0), {}, "obstacle_schema"),
     ("price_decimal", ("obstacles", 0, "price_amount"), "invented", "price_evidence"),

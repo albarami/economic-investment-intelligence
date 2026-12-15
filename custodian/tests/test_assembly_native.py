@@ -207,6 +207,73 @@ def test_comtrade_adapter_uses_reviewed_parent_manifest_and_real_assembler(
     assert state.tables["pub_comtrade_trade"]
 
 
+def test_comtrade_dispatch_records_manifest(tmp_path: Path) -> None:
+    from custodian.tests.fixtures.comtrade.invented import invented_entry
+    from custodian.tests.test_comtrade import _clock, _ok, _sleep
+
+    from eii_custodian.publicdata.fetch.receipts import sha256_hex
+    from eii_custodian.publicdata.fetch.transport import SlotSecrets
+
+    row = invented_entry()
+    result = run_build(
+        (row,),
+        lambda _: pytest.fail("unexpected transport"),
+        tmp_path,
+        _clock,
+        _sleep,
+        opener=_ok,
+        slots=SlotSecrets("invented-header", ""),
+        _fetch_only=True,
+    )
+    assert result.failure is None
+    digest = sha256_hex((tmp_path / row.key / "manifest.json").read_bytes())
+    assert result.manifests == {row.source_id: digest}
+
+
+def test_comtrade_missing_reviewed_pin(tmp_path: Path) -> None:
+    from custodian.tests.test_selection_identity import comtrade_state
+
+    from eii_custodian.publicdata.assembly import AssemblyError
+
+    state, _, _ = comtrade_state(tmp_path)
+    (tmp_path / "snapshot_pins.json").unlink()
+    with pytest.raises((AssemblyError, KeyError)) as caught:
+        state.reviewed_selections()
+    assert type(caught.value) is AssemblyError
+    assert str(caught.value) == "snapshot_selection_invalid"
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_comtrade_pin_must_match_fetched_body(tmp_path: Path, missing: bool) -> None:
+    from custodian.tests.test_selection_identity import comtrade_state
+
+    from eii_custodian.publicdata.assembly import AssemblyError
+    from eii_custodian.publicdata.fetch.build import BuildOutcome
+    from eii_custodian.publicdata.fetch.receipts import sha256_hex
+    from eii_custodian.publicdata.fetch.snapshots import publish_snapshot, read_snapshot
+
+    state, row, digest = comtrade_state(tmp_path)
+    state.fetched = BuildOutcome((), None, {row.source_id: digest})
+    state.reviewed_selections()
+    if not missing:
+        directory = tmp_path / row.key / "manifests"
+        held = read_snapshot(directory, digest)
+        body = held.body + b" "
+        side = dict(held.sidecar, sha256=sha256_hex(body), bytes=len(body))
+        other = publish_snapshot(directory, "json", body, side, compatibility=True)
+        (tmp_path / "snapshot_pins.json").write_text(
+            json.dumps({row.key: other.sha256})
+        )
+        control = context(tmp_path, (row,))
+        control.reviewed_selections()
+        assert control.tables == state.tables
+    check = context(tmp_path, (row,))
+    check.fetched = BuildOutcome((), None) if missing else state.fetched
+    with pytest.raises(AssemblyError, match=r"^selected_manifest_mismatch$"):
+        check.reviewed_selections()
+    assert not check.tables
+
+
 def test_draw_over_investment_tables(tmp_path: Path, monkeypatch) -> None:
     from custodian.tests import test_investment_build as fixture
 

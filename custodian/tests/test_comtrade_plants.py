@@ -17,6 +17,7 @@ from custodian.tests.fixtures.comtrade.invented import (
     body_for,
     invented_entry,
     invented_policy,
+    policy_document,
     trusted_source,
 )
 from custodian.tests.support.fetch_build import run_build
@@ -73,7 +74,7 @@ def _descriptor():
 
 
 def _payload(
-    records: list[dict[str, object]],
+    records: list[dict[str, object] | None],
     *,
     count: object | None = None,
     truncated: object = False,
@@ -197,6 +198,54 @@ def test_opener_refuses_host_http_network_and_redirect(
     with pytest.raises(OpenerFault) as redirected:
         open_attempt(PreparedRequest("https://www.data.gov.qa/planted", "", "", "id"))
     assert str(redirected.value) == "redirect"
+
+
+@pytest.mark.parametrize("limit", [12, 65537])
+@pytest.mark.parametrize("scoped", [False, True])
+def test_trade_response_byte_ceiling(tmp_path, monkeypatch, limit, scoped):
+    from contextlib import nullcontext
+
+    from custodian.tests.test_intake_chunks import Body, serve
+
+    from eii_custodian.publicdata.fetch import transport
+
+    policy = _narrow(
+        endpoint_templates=[
+            dict(
+                api_class="keyed",
+                family="data",
+                host="www.data.gov.qa",
+                path="/invented",
+            )
+        ]
+    )
+    descriptor = initial_partitions(policy)[0].descriptor(policy, "keyed")
+    if not scoped:
+        monkeypatch.setattr(transport, "INTAKE_CEILING_BYTES", limit)
+    with transport.metadata_limit(limit) if scoped else nullcontext():
+        serve(monkeypatch, Body(limit))
+        assert len(perform(policy, descriptor, MARKER, open_attempt).body) == limit
+        answer = Body(limit + 1)
+        serve(monkeypatch, answer)
+        result = fetch_source(
+            invented_entry(policy),
+            tmp_path,
+            _clock,
+            _sleep,
+            open_attempt,
+            SlotSecrets(MARKER, ""),
+        )
+
+    assert result.failure is not None
+    assert result.failure.check == "body_bytes"
+    assert MARKER not in _stored(tmp_path)
+    assert answer.left == 0
+    assert len(answer.reads) == (1 if limit == 12 else 2)
+    folder = tmp_path / "un_comtrade"
+    state = json.loads((folder / "state.json").read_bytes())
+    assert state["primary_calls"] == 1
+    assert state["completed"] == []
+    assert not (folder / "manifest.json").exists()
 
 
 def test_policy_shape_plants() -> None:
@@ -338,6 +387,16 @@ def test_parser_shape_plants() -> None:
     with pytest.raises(ParseError) as repeated:
         parse(_payload([_row(), _row()]))
     assert repeated.value.check == "duplicate_key"
+    with pytest.raises((ParseError, AttributeError, TypeError)) as record_type:
+        parse(_payload([None]))
+    assert type(record_type.value) is ParseError
+    assert record_type.value.check == "schema_retyped"
+    missing_valuation = _row()
+    del missing_valuation["valuationBasis"]
+    with pytest.raises((ParseError, KeyError)) as valuation:
+        parse(_payload([missing_valuation]))
+    assert type(valuation.value) is ParseError
+    assert valuation.value.check == "dimension_missing"
     revised = _row()
     revised["classificationRevision"] = "OTHER"
     with pytest.raises(ParseError) as membership:
@@ -428,6 +487,23 @@ def test_assembly_identity_plants(tmp_path: Path) -> None:
         )
     assert gap.value.check == "coverage_gap"
 
+    for field, value, reason in (
+        ("selection_sha256", "c" * 64, "selection_changed"),
+        ("gap_cells", 1, "coverage_gap"),
+    ):
+        changed = json.loads(original)
+        changed[field] = value
+        digest = publish_manifest(folder, json.dumps(changed).encode())
+        with pytest.raises(SafeRefusal) as refused:
+            assemble(
+                tmp_path,
+                folder.name,
+                _narrow(),
+                manifest_sha256=digest,
+                **trusted_source(),
+            )
+        assert refused.value.check == reason
+
 
 def test_registry_policy_placement(tmp_path: Path) -> None:
     """The policy object belongs only on the Comtrade row, and that row requires it."""
@@ -440,6 +516,44 @@ def test_registry_policy_placement(tmp_path: Path) -> None:
     bare = _registry_row("comtrade_api")
     path.write_text(yaml.safe_dump({"sources": [bare]}), encoding="utf-8")
     with pytest.raises(RegistryError, match="comtrade_policy"):
+        load_registry(path)
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("url", "", "selected_url"),
+        ("url", "https://invented.example/other", "selected_endpoint"),
+        ("fetch_host", "other.example", "blocked_host"),
+        ("keyed_template", None, "selected_endpoint"),
+        ("stream_max_bytes", True, "stream_max_bytes"),
+    ],
+)
+def test_selected_registry_contract(tmp_path, field, value, reason):
+    entry = invented_entry()
+    row = _registry_row(entry.kind)
+    row.update(
+        key=entry.key,
+        source_id=entry.source_id,
+        url=entry.url,
+        fetch_host=entry.fetch_host,
+        skip_reason="",
+        row_count_min=entry.row_count_min,
+        row_count_max=entry.row_count_max,
+        period_first=entry.period_first,
+        period_last=entry.period_last,
+        period_field=entry.period_field,
+        comtrade_policy=policy_document(),
+    )
+    path = tmp_path / "sources.yaml"
+    path.write_text(yaml.safe_dump({"sources": [row]}))
+    assert load_registry(path)[0].comtrade_policy == entry.comtrade_policy
+    if field == "keyed_template":
+        row["comtrade_policy"]["endpoint_templates"].pop(0)
+    else:
+        row[field] = value
+    path.write_text(yaml.safe_dump({"sources": [row]}))
+    with pytest.raises(RegistryError, match=rf"\A{reason}\Z"):
         load_registry(path)
 
 
