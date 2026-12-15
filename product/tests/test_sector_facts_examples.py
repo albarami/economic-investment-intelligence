@@ -18,7 +18,13 @@ def test_licences_reproduces_card_c1():
             },
         )
     by_label = {fact.label_en: fact for fact in result["facts"]}
-    assert by_label["Licence density"].value == Decimal(32)
+    densities = [fact for fact in result["facts"] if fact.label_en == "Licence density"]
+    local = [fact for fact in densities if fact.geography.get("kind") == "public"]
+    national = [fact for fact in densities if fact.geography == {"kind": "national"}]
+    # Document 07 C1 worked example, shown as 32 and 15. The same national
+    # figure is test_c1_printed_densities_and_lq in core/tests/test_public_methods.py.
+    assert [fact.value for fact in local] == [Decimal(32)]
+    assert [fact.value for fact in national] == [Decimal(15)]
     assert by_label["Location quotient"].value == Decimal("1.39")
     assert "Quotient lower bound" in by_label
     assert "Quotient upper bound" in by_label

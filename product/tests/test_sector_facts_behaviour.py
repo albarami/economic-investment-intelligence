@@ -81,7 +81,8 @@ def test_quotient_needs_no_residents():
             ),
         )
     blocks = {b["block"]: b for b in result["blocks"]}
-    assert blocks["national_density"]["status"] == "NO_DATA"
+    assert blocks["national_density"]["status"] == "OK"
+    assert len(blocks["national_density"]["fact_ids"]) == 1
     assert blocks["quotient"]["status"] == "OK"
     assert len(blocks["quotient"]["fact_ids"]) == 3
 

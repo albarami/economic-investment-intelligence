@@ -2019,6 +2019,12 @@ hashes or transforms refuse. Incomplete, unknown, foreign and non-Public chains
 refuse the value and any layer geometry dependent on it. No empty-source or zero
 fallback is supplied.
 
+The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,
+`sector_facts_market_context`, `sector_facts_hotels` and
+`sector_facts_visitors` return stored published values unchanged under MTH-01.
+`sector_facts_residents_all` returns the stored municipality rows unchanged, and the national total is summed only in calc.
+`sector_facts_licence_municipality_all` returns the stored licence municipality rows unchanged, and the national frame is compared with the residents rows only in calc.
+
 `binding` has exactly `metricKey`, `presentation` and `qualifiers`. These are
 companions, never properties added to Fact. Layer feature metrics and closed FDI
 field slots supply their metric bindings. The card reader supplies the three

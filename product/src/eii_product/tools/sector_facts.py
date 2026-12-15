@@ -32,7 +32,7 @@ from eii_core.calc.facts import (
     NoData,
     SourceChain,
 )
-from eii_core.calc.public_methods import AnnualEnergy
+from eii_core.calc.public_methods import AnnualEnergy, national_frame_counts
 from eii_core.calc.public_series import C2_CALENDAR, bulk_months, complete_years
 from eii_core.calc.sector_economics import Component
 from eii_core.facts import SIZE_BAND, UNITS, Fact, validate_chain
@@ -264,6 +264,102 @@ class Context:
         )
 
 
+def _density_fact(
+    ctx: Context,
+    licences: Measure,
+    residents: list[dict[str, Any]],
+    geography: str,
+    count: int,
+    caveats: tuple[str, ...],
+) -> Fact | None:
+    """Licences per 10,000 residents for one geography. Both inputs are counts; calc divides."""
+    if len(residents) != 1:
+        return None
+    # PUB-72 fixes the May 2025 snapshot to the 2025 residents year.
+    if licences.period != "2025-05" or residents[0]["period"] != "2025":
+        return None
+    population = ctx.measure(
+        residents[0],
+        "pub_population_municipality",
+        "value",
+        "count",
+        geography,
+    )
+    computed = calc.licence_density(replace(licences, period="2025"), population)
+    return ctx.calculated(
+        computed,
+        suffix="_density",
+        count=count,
+        caveats=caveats,
+    )
+
+
+def _national_density_fact(
+    ctx: Context,
+    licences: Measure,
+    frame_total: Measure,
+    stored: list[dict[str, Any]],
+    licence_frame: list[dict[str, Any]],
+    count: int,
+    caveats: tuple[str, ...],
+) -> Fact | None:
+    """National density from the municipality resident rows of the snapshot year.
+
+    Person counts are summed only by ``national_frame_counts``. The licence
+    numerator is the stored national activity count, aligned to the residents year.
+    The licence frame is every stored licence row, read independently of residents.
+    """
+    if licences.period != "2025-05":
+        return None
+    in_period = [row for row in stored if row["period"] == "2025"]
+    if not in_period:
+        return None
+    sources: list[SourceChain] = []
+    residents: list[tuple[str, int | Decimal]] = []
+    for row in in_period:
+        measured = ctx.measure(
+            row,
+            "pub_population_municipality",
+            "value",
+            "count",
+            "municipality:" + str(row["municipality_code"]),
+        )
+        for source in measured.sources:
+            if source not in sources:
+                sources.append(source)
+        residents.append((str(row["municipality_code"]), row["value"]))
+    # {licence} rows of the May snapshot. Keys are municipality identifiers.
+    # Counts stay licence counts; national_frame_counts compares the key sets.
+    licence_rows: list[tuple[str, str, int | Decimal]] = []
+    for row in licence_frame:
+        if row["period"] != "2025-05":
+            continue
+        licence_rows.append(
+            (
+                str(row["municipality_code"]),
+                str(row["activity_code"]),
+                row["active_count"],
+            )
+        )
+    population, _activity = national_frame_counts(
+        licence_rows,
+        residents,
+        target=ctx.inputs.geography.removeprefix("municipality:"),
+        activity=ctx.inputs.activity,
+        period="2025",
+        licence_source=licences.sources[0],
+        resident_sources=tuple(sources),
+        frame_total=frame_total,
+    )
+    computed = calc.licence_density(replace(licences, period="2025"), population)
+    return ctx.calculated(
+        computed,
+        suffix="_density",
+        count=count,
+        caveats=caveats,
+    )
+
+
 def _licences(ctx: Context) -> None:
     args, store = ctx.inputs, ctx.store
     code = args.geography.removeprefix("municipality:")
@@ -272,11 +368,14 @@ def _licences(ctx: Context) -> None:
     national = _read(store, "licence_activity", activity=args.activity)
     all_national = _read(store, "licence_national")
     residents = _read(store, "residents", geography=code)
-    ctx.block("national_density", [])
+    all_residents = _read(store, "residents_all")
+    licence_frame = _read(store, "licence_municipality_all")
     if not local or not totals or not national or not all_national:
+        ctx.block("national_density", [])
         ctx.block("licences", [])
         return
     if any(len(rows) != 1 for rows in (local, totals, national, all_national)):
+        ctx.block("national_density", [])
         ctx.block("licences", [])
         return
     table = "pub_licence_active"
@@ -287,8 +386,24 @@ def _licences(ctx: Context) -> None:
         d = ctx.measure(all_national[0], table, "active_count", "count", "national")
         quotient = cast(dict[str, Any], calc.location_quotient(a, b, c, d))
     except (ValueError, MeasureMismatch):
+        ctx.block("national_density", [])
         ctx.block("quotient", [])
         return
+    national_density: Fact | None = None
+    national_density_reason = None
+    try:
+        national_density = _national_density_fact(
+            ctx,
+            c,
+            d,
+            all_residents,
+            licence_frame,
+            national[0]["active_count"],
+            ("licence_activity_not_firm", "snapshot_may_2025"),
+        )
+    except ValueError as error:
+        national_density_reason = closed_reason(error)
+    ctx.block("national_density", [national_density], reason=national_density_reason)
     status = quotient.get("status")
     if isinstance(status, NoData):
         ctx.block("quotient", [], reason=status.reason)
@@ -307,28 +422,17 @@ def _licences(ctx: Context) -> None:
     density: Fact | None = None
     density_reason = None
     # PUB-72 explicitly fixes this snapshot to the residents year; no inferred year selection.
-    if (
-        len(residents) == 1
-        and a.period == "2025-05"
-        and residents[0]["period"] == "2025"
-    ):
-        try:
-            population = ctx.measure(
-                residents[0],
-                "pub_population_municipality",
-                "value",
-                "count",
-                args.geography,
-            )
-            computed = calc.licence_density(replace(a, period="2025"), population)
-            density = ctx.calculated(
-                computed,
-                suffix="_density",
-                count=local[0]["active_count"],
-                caveats=("licence_activity_not_firm", "snapshot_may_2025"),
-            )
-        except ValueError as error:
-            density_reason = closed_reason(error)
+    try:
+        density = _density_fact(
+            ctx,
+            a,
+            residents,
+            args.geography,
+            local[0]["active_count"],
+            ("licence_activity_not_firm", "snapshot_may_2025"),
+        )
+    except ValueError as error:
+        density_reason = closed_reason(error)
     ctx.block("density", [density], reason=density_reason)
 
 

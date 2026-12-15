@@ -454,6 +454,75 @@ def private_employer_share(
     return values
 
 
+def _count_value(value: int | Decimal) -> int:
+    """A whole person-count or licence-count. A fraction is not a count."""
+    if type(value) is int:
+        return value
+    if type(value) is not Decimal:
+        raise ValueError("non-negative integer count required")
+    finite(value)
+    if value != value.to_integral_value():
+        raise ValueError("fractional count")
+    return int(value)
+
+
+def national_frame_counts(
+    licences: Sequence[tuple[str, str, int | Decimal]],
+    residents: Sequence[tuple[str, int | Decimal]],
+    *,
+    target: str,
+    activity: str,
+    period: str,
+    licence_source: SourceLink,
+    resident_sources: tuple[SourceLink, ...],
+    frame_total: Measure | None = None,
+) -> tuple[Measure, Measure]:
+    """Checked national person-count and activity licence-count for one period.
+
+    Residents are {person} counts and licences are {licence} counts. Each sum
+    stays in its own count; the two are never added. ``frame_total``, when
+    given, is the all-activity {licence} count of the same municipalities.
+    Density per 10,000 persons stays in ``licence_density`` (unit ratio).
+    """
+    # Duplicate, missing and municipality-missing checks, then _counts.
+    keys = [key for key, _ in residents]
+    if len(set(keys)) != len(keys):
+        raise ValueError("population_duplicate")
+    licence_keys = {key for key, _, _ in licences}
+    if target not in licence_keys:
+        raise ValueError("municipality_missing")
+    if set(keys) != licence_keys:
+        raise ValueError("population_missing")
+    if not resident_sources:
+        raise ValueError("invalid source chain")
+
+    def measure_of(sources: tuple[SourceLink, ...]) -> Callable[[int], Measure]:
+        return lambda value: Measure(
+            Decimal(value), "count", period, "national", "national", "public", sources
+        )
+
+    population = _counts(
+        measure_of(resident_sources),
+        [_count_value(n) for _, n in residents],
+    )
+    activity_count = _counts(
+        measure_of((licence_source,)),
+        [_count_value(n) for _key, code, n in licences if code == activity],
+    )
+    if frame_total is not None:
+        # {licence} compared with {licence}: the passed municipalities' licences
+        # against the stored all-activity total. A short sum is a missing key.
+        counted = _counts(
+            measure_of((licence_source,)),
+            [_count_value(n) for _key, _code, n in licences],
+        )
+        if int(counted.value) != _whole(frame_total, "count"):
+            raise ValueError("population_missing")
+    if population.value == 0:
+        raise ValueError("non-positive denominator")
+    return population, activity_count
+
+
 def licence_density_pair(
     licences: Sequence[tuple[str, str, int]],
     residents: Sequence[tuple[str, int]],
@@ -470,48 +539,50 @@ def licence_density_pair(
     (municipality key, count) for one period. Both sides must name the same
     municipalities. Each density is rounded once, half up, to no decimal.
     """
-    keys = [key for key, _ in residents]
-    if len(set(keys)) != len(keys):
-        raise ValueError("population_duplicate")
-    licence_keys = {key for key, _, _ in licences}
-    if target not in licence_keys:
-        raise ValueError("municipality_missing")
-    if set(keys) != licence_keys:
-        raise ValueError("population_missing")
+    population, activity_count = national_frame_counts(
+        licences,
+        residents,
+        target=target,
+        activity=activity,
+        period=period,
+        licence_source=licence_source,
+        resident_sources=(resident_source,),
+    )
 
-    def density(local: bool) -> tuple[int, str]:
-        geography = f"municipality:{target}" if local else "national"
+    def local_density() -> tuple[int, str]:
+        geography = f"municipality:{target}"
 
         def measure_of(source: SourceLink) -> Callable[[int], Measure]:
-            kind = "public" if local else "national"
             return lambda value: Measure(
-                Decimal(value), "count", period, geography, kind, "public", (source,)
+                Decimal(value),
+                "count",
+                period,
+                geography,
+                "public",
+                "public",
+                (source,),
             )
 
-        population = _counts(
+        local_population = _counts(
             measure_of(resident_source),
-            [n for key, n in residents if not local or key == target],
+            [n for key, n in residents if key == target],
         )
         fact = licence_density(
             _counts(
                 measure_of(licence_source),
-                [
-                    n
-                    for key, code, n in licences
-                    if code == activity and (not local or key == target)
-                ],
+                [n for key, code, n in licences if code == activity and key == target],
             ),
-            population,
+            local_population,
         )
-        return int(population.value), rounded(_unrounded(fact, geography), 0)
+        return int(local_population.value), rounded(_unrounded(fact, geography), 0)
 
-    local_residents, local_density = density(True)
-    national_residents, national_density = density(False)
+    local_residents, local_rounded = local_density()
+    national_fact = licence_density(activity_count, population)
     return {
         "local_residents": str(local_residents),
-        "national_residents": str(national_residents),
-        "local_0dp": local_density,
-        "national_0dp": national_density,
+        "national_residents": str(int(population.value)),
+        "local_0dp": local_rounded,
+        "national_0dp": rounded(_unrounded(national_fact, "national"), 0),
     }
 
 
