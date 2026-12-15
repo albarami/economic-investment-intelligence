@@ -178,7 +178,8 @@ export type ChainDisplay = 'value' | 'withheld';
 export type Resolution =
   | { status: 'loading' }
   | { status: 'no_data' }
-  | { status: 'refused'; missing: MissingLink }
+  | { status: 'refused'; missing: MissingLink; sourceId?: never }
+  | { status: 'refused'; missing: 'terms_words'; sourceId: string }
   | {
       status: 'ready';
       binding: FactBinding;

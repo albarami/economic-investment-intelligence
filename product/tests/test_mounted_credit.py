@@ -264,3 +264,27 @@ def test_layer_with_layers_but_without_sources_refuses_chain(mounted):
     del body["payload"]["sources"]
     with pytest.raises(ValueError, match=r"^chain_refused$"):
         client.app.state.release_mount.layer(body)
+
+
+def test_invalid_credit_withholds_parcel_layer(mounted, monkeypatch):
+    """A present but invalid basis must refuse before any geometry is emitted."""
+    _, store, _ = mounted
+    fetch = store.fetch
+
+    def invalid_basis(query, params):
+        result = fetch(query, params)
+        if query.name != "sector_facts_sources":
+            return result
+        rows = list(result.rows)
+        source = list(rows[0])
+        source[result.columns.index("licence_basis")] = "dataset_extra"
+        rows[0] = tuple(source)
+        return QueryResult(result.columns, tuple(rows))
+
+    assert read_layer(store, "parcels")["status"] == "ok"
+    monkeypatch.setattr(store, "fetch", invalid_basis)
+    body = read_layer(store, "parcels")
+    assert body["status"] == "NO_DATA"
+    assert body["payload"]["withheld"] == [{"reason_key": "chain_refused"}]
+    assert body["facts"] == body["payload"]["layers"][0]["features"] == []
+    assert body["payload"]["sources"] == []

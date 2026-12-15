@@ -154,6 +154,9 @@ def registry_input(body, store):
                 publisher=source["publisher"],
                 datasetOrPage=source["title"],
                 licenceOrTerms=source["licence"],
+                licenceBasis=str(source["licence_basis"]),
+                termsWords=str(source["terms_words"]),
+                termsReadOn=str(source["terms_read_on"]),
                 retrievalDate=str(source["retrieved_on"]),
                 sha256=source["sha256"],
             )

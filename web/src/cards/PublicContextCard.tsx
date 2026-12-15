@@ -54,10 +54,7 @@ function dateAccepted(value: unknown): value is string {
   );
 }
 
-export function contextAccepted(
-  payload: unknown,
-  registry: FactRegistry,
-): payload is ContextPayload {
+function hasContextShape(payload: unknown): payload is ContextPayload {
   if (!payload || typeof payload !== 'object') return false;
   const item = payload as Record<string, unknown>;
   if (
@@ -115,8 +112,37 @@ export function contextAccepted(
     Object.keys(item).some((key) => !keys.includes(key))
   )
     return false;
-  const resolved = registry.resolve(item.factId);
-  if (resolved.status !== 'ready') return false;
+  return true;
+}
+
+function resolveContext(payload: unknown, registry: FactRegistry) {
+  if (!hasContextShape(payload)) return null;
+  if (payload.state === 'no_data') return { status: 'no_data' } as const;
+  const resolved = registry.resolve(payload.factId);
+  if (
+    resolved.status === 'refused' &&
+    resolved.missing === 'terms_words' &&
+    resolved.sourceId
+  )
+    return resolved;
+  return resolved.status === 'ready' && matchesContext(payload, resolved)
+    ? resolved
+    : null;
+}
+
+export function contextAccepted(
+  payload: unknown,
+  registry: FactRegistry,
+): payload is ContextPayload {
+  const resolved = resolveContext(payload, registry);
+  return resolved !== null && resolved.status !== 'refused';
+}
+
+function matchesContext(
+  item: Extract<ContextPayload, Ready>,
+  resolved: Extract<Resolution, { status: 'ready' }>,
+): boolean {
+  const { family } = item;
   const { binding, table } = resolved;
   const fact = binding.fact;
   const spec = contextFamilies[family];
@@ -176,7 +202,7 @@ function ContextLevel({
   level: Level;
   language: Language;
   factId?: string;
-  children: ReactElement;
+  children: ReactElement | null;
 }) {
   const id = useId();
   const [open, setOpen] = useState(level === 'answer');
@@ -286,10 +312,9 @@ export function PublicContextCard({
   language: Language;
   onOpen: (factId: string) => void;
 }) {
-  if (!contextAccepted(payload, registry)) return null;
+  const resolved = resolveContext(payload, registry);
+  if (!resolved) return null;
   const spec = contextFamilies[payload.family];
-  const resolved =
-    payload.state === 'ready' ? registry.resolve(payload.factId) : null;
   const reason =
     payload.state === 'no_data'
       ? payload.reason === 'no_forecast'
@@ -315,7 +340,7 @@ export function PublicContextCard({
       >
         {payload.state === 'no_data' ? (
           <p data-state="NO_DATA">{words(reason!, language)}</p>
-        ) : (
+        ) : resolved.status === 'refused' ? null : (
           <>
             {resolved?.status === 'ready' && resolved.display === 'withheld' ? (
               <div
@@ -425,7 +450,13 @@ export function PublicContextCard({
       >
         <>
           {reason ? <p>{words(reason, language)}</p> : null}
-          {resolved?.status === 'ready' ? (
+          {resolved.status === 'refused' ? (
+            <div data-context-source={resolved.sourceId}>
+              <span data-missing="terms_words">
+                {text(language, 'drawer.link.terms_words')}
+              </span>
+            </div>
+          ) : resolved.status === 'ready' ? (
             <ContextEvidence resolved={resolved} language={language} />
           ) : null}
         </>

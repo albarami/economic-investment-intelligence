@@ -2031,7 +2031,11 @@ alongside their existing fields. The mount compares the outgoing credit by
 The fixed source and lineage reads must match the verified release files.
 Fabricated hashes, transforms and substituted credits refuse. Incomplete,
 unknown, foreign and non-Public chains refuse the value and any layer
-geometry dependent on it. No empty-source or zero fallback is supplied.
+geometry dependent on it. When the only missing link is the terms wording of
+a verified Public contributor, the refusal keeps that contributor's source id
+and the context card names the missing link on that contributor in the
+application's fixed words without showing a value, a source label or any
+dependent geometry. No empty-source or zero fallback is supplied.
 The separate building-heights asset retains its eight citation fields.
 
 The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,

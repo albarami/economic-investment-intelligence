@@ -46,7 +46,9 @@ function blank(value: unknown): boolean {
   return typeof value !== 'string' || value.trim() === '';
 }
 
-function refused(missing: MissingLink): Resolution {
+function refused(missing: MissingLink, row?: SourceMetadata): Resolution {
+  if (missing === 'terms_words' && row?.inputClass === 'public')
+    return { status: 'refused', missing, sourceId: row.sourceId };
   return { status: 'refused', missing };
 }
 
@@ -123,7 +125,7 @@ function chainOf(
     const row = input.sources.find((item) => item.sourceId === sourceId);
     if (!row) return refused('source');
     const problem = sourceProblem(row, input.requireCredit);
-    if (problem) return refused(problem);
+    if (problem) return refused(problem, row);
     sources.push(row);
   }
   for (const inputClass of lineage.inputClasses) {

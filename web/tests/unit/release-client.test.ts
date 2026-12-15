@@ -357,6 +357,38 @@ describe('mounted Public credit', () => {
     );
   });
 
+  it('P1 refuses an unknown contributor without its key', () => {
+    const input = twoSourceInput();
+    input.lineages[0]!.sourceIds[1] = 'INVENTED-absent';
+    expect(
+      createRegistry(input).resolve(input.facts[0]!.fact.fact_id),
+    ).toStrictEqual({ status: 'refused', missing: 'source' });
+  });
+
+  it('P1 refuses a blank publisher without a contributor key', () => {
+    const input = twoSourceInput();
+    input.sources[1]!.publisher = '  ';
+    expect(
+      createRegistry(input).resolve(input.facts[0]!.fact.fact_id),
+    ).toStrictEqual({ status: 'refused', missing: 'publisher' });
+  });
+
+  it('P1 refuses missing terms on a non-Public source without its key', () => {
+    const input = twoSourceInput();
+    const source = input.sources[1]!;
+    source.kind = 'synthetic_feed';
+    source.inputClass = 'synthetic';
+    const fact = input.facts[0]!.fact;
+    fact.input_classes.push('synthetic');
+    input.lineages[0]!.inputClasses.push('synthetic');
+    expect(createRegistry(input).resolve(fact.fact_id).status).toBe('ready');
+    Reflect.deleteProperty(source, 'termsWords');
+    expect(createRegistry(input).resolve(fact.fact_id)).toStrictEqual({
+      status: 'refused',
+      missing: 'terms_words',
+    });
+  });
+
   for (const [field, missing] of creditLinks) {
     it.each(['absent', null, '  ', 17])(
       'P1 refuses ' + field + ' %s',
@@ -368,7 +400,11 @@ describe('mounted Public credit', () => {
         const resolution = createRegistry(input).resolve(
           input.facts[0]!.fact.fact_id,
         );
-        expect(resolution).toEqual({ status: 'refused', missing });
+        expect(resolution).toStrictEqual(
+          missing === 'terms_words'
+            ? { status: 'refused', missing, sourceId: source.sourceId }
+            : { status: 'refused', missing },
+        );
         expect(() => sourceRow(source)).toThrow(/^chain_refused$/);
       },
     );
