@@ -1861,13 +1861,17 @@ function python(code: string, ...args: string[]): string {
   return run.stdout;
 }
 
+function labTmp(): string {
+  mkdirSync(LAB_TMP, { recursive: true });
+  return LAB_TMP;
+}
+
 let labWork: string | null = null;
 /** One fixture `work` folder per file run, laid out as the opening
  * fixture's: `work/release` written by `build_fixture(resolver=True)`. */
 function fixtureWork(): string {
   if (labWork === null) {
-    mkdirSync(LAB_TMP, { recursive: true });
-    labWork = mkdtempSync(path.join(LAB_TMP, 'references-'));
+    labWork = mkdtempSync(path.join(labTmp(), 'references-'));
     python(
       'import sys\nfrom pathlib import Path\nfrom public_release_fixture import build_fixture\nbuild_fixture(Path(sys.argv[1]), resolver=True)',
       path.join(labWork, 'release'),
@@ -1917,7 +1921,7 @@ it(
   { timeout: 240_000 },
   () => {
     const copy = path.join(
-      mkdtempSync(path.join(LAB_TMP, 'references-plant-')),
+      mkdtempSync(path.join(labTmp(), 'references-plant-')),
       'work',
     );
     try {
@@ -1942,7 +1946,7 @@ it(
   'S3-B12 r7 plant: a work folder with no release makes the reader throw',
   { timeout: 240_000 },
   () => {
-    const empty = mkdtempSync(path.join(LAB_TMP, 'references-empty-'));
+    const empty = mkdtempSync(path.join(labTmp(), 'references-empty-'));
     try {
       expect(() => readReleaseDump(empty, NIGHT_TABLE)).toThrow(
         'reference_source:release:release_missing',

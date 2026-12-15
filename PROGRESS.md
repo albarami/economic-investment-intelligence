@@ -69663,3 +69663,30 @@ Lead records commit on the train S3-13 join, parent `7c5605089b2de1b9f4bd4f51879
 Project-orientation and task-standards set the scope and roles. Sanad-provenance and spec-to-code-compliance traced the visitor's selection to the published column under DAT-141 and SYN-13. Test-driven development and systematic debugging reproduced the violation before the edit. Security and differential review checked the unchanged qualifier, refusals and scanner. GitHub flow, verification-before-completion and muhasabah-gate cover the four-path handoff and its evidence.
 
 S3-T09 box 2 stays unticked.
+
+### PR 385 web-unit correction: the question-lab contract test makes its temp parent before each temp folder
+
+- **Roles and base.** Senior TypeScript test engineer and strict test-isolation reviewer. Independent review is pending. Base `1fb2861252b85b99475eebcb71b08e5cd904846f`, 2026-12-16 Qatar, Linux x86_64, Node 22.22.3, npm 10.9.8, Vitest 5.1.0 and uv 0.11.31 offline. No seed was supplied.
+- **Hosted failure.** The relayed PR 385 web-unit result was 2,283 passed and 1 failed. The removed-record test tried to create `references-plant-` before `fixtureWork()` had made `.overnight/tmp`. The empty-folder test could hit the same `ENOENT`. In `web/tests/question_lab/contract.test.tsx`, `labTmp()` now makes the parent recursively and returns it to all three `mkdtempSync` calls.
+- **Clean-copy proof.** Each run below started without the copy’s `.overnight` directory (`test ! -e` exited 0). From each archive’s `web/`, `npx vitest run tests/question_lab/contract.test.tsx -t "<name>"` selected one of 181 tests. Vitest reported the other 180 skipped by the filter.
+
+| Name | Base | Fixed copy |
+|---|---|---|
+| a work folder with no release makes the reader throw | Exit 1, 1 failed at `references-empty-` with `ENOENT` | Exit 0, 1 passed |
+| a release record removed from the fixture copy makes the reader throw | Exit 1, 1 failed at `references-plant-` with `ENOENT` | Exit 0, 1 passed |
+
+The first fixed-copy empty-folder run reached the Python bridge but failed with `reference_source:bridge_failed` (exit 1, 1 failed, 180 filtered). A direct locked import failed with `ModuleNotFoundError: No module named 'eii_product'` (exit 1). Offline `uv run --locked --all-packages` and its `--group engine` form loaded the workspace and engine dependencies in the copy (both exit 0) before the two passing runs.
+
+Removing only the helper’s `mkdirSync` in the fixed copy (`.overnight/OUT/plant-no-parent.diff`) reproduced `ENOENT` at `references-empty-` (exit 1, 1 failed, 180 filtered). Restoring the saved file gave `cmp` exit 0 and the same test passed (exit 0, 1 passed, 180 filtered).
+
+| Check | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed before the edit |
+| `npx vitest run tests/question_lab/contract.test.tsx` from `web/` | 0 | 181 passed, 0 skipped |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` from `web/` | 0 each | 0 type errors, 0 lint findings, 0 formatting differences |
+| `python3 scripts/check_docs.py` | 0 | 2,463 text files, 245 Markdown files |
+| `python3 scripts/check_tree.py` | 0 | 8 rules |
+
+Project-orientation and task-standards scoped the repair. Systematic debugging and test-driven development isolated both first-run failures. Sanad-provenance and spec-to-code-compliance tied the reported results to their logs and the three callers. GitHub flow, verification-before-completion and muhasabah-gate checked the two-file handoff.
+
+No production code, check or expected value changed.
