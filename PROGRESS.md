@@ -69314,4 +69314,6 @@ Appended correction to "S3-T09 box 2: reference chips classified, fact chips ope
 
 The closing contract for the OPEN caller therefore has one more required step. In `FcFirmsTowerPanel`, when the trade-name field carries `segments`, the selector renders those segments through `SegmentText` without the `facts` option, so they stay a control-label reference with their record association; the raw `.text` stays only for a trade name with no digit. The change that closes the caller adds a `web/tests/component/fc-firms-tower-panel.test.tsx` case with a digit-bearing segmented trade name, asserting that the selector shows the name as a reference and that the card shows the bound value chip.
 
+That future test case also proves two more things from the read's exact fix. The selector's reference-chip label for the digit-bearing segmented trade name contains no nested value button. The opened `CompanyCard` shows the trade name's value chip, and that chip opens its complete source chain by both click and Enter.
+
 No code changed. The component work is not done here. S3-T09 box 2 stays unticked in TASKS.md.
