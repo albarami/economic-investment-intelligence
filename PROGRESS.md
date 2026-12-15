@@ -68980,3 +68980,35 @@ The refusal in `keep` is unreachable for public input. B:264 calls `label` first
 - B:91–100 (`72d2acf7`) and the new L:244–252 test cover the type, allow-list and recursive checks directly. The override at B:181–191,213,264–265 and L:221–242,254–264 (`c20d3e78`) cover both language paths. B:24,27–31,87–89,172–175,260–263,310–315 and L:207–219,421–428 exclude POI and numeric label layers. `unit/basemap.test.ts:29–39,63–100` checks both themes and languages and catches a planted `pois` layer with `housenumber`. Its ID check can fail before the field check. `name-allow-list` isolates the field refusal.
 - `map-boot.ts:15,176–183`, `unit/map-renderer.test.ts:64–67,107–115` and `unit/rtl-condition.test.ts:15–24` (`8f286edd`) prove lazy plugin registration before map construction. The latter file's lines 66–87 (`c20d3e78`) exercise invented absent-plugin cases. `unit/map-boot.test.ts:58–80` covers the archive and camera with doubles. The lead still needs the actual plugin removal to fail `web/scripts/tests/map-browser.node-test.mjs:23–27` and the Arabic `offline invented basemap` run at `map/answer.spec.ts:276–280,363–368` to show the retained request.
 - `Stage.tsx:574–645` (`8f286edd`, `f02ef6b3`) keeps the open-map attribution and collapses the satellite-only detail. `component/pass3.test.tsx:82–107` (`72d2acf7`) checks both languages with a null extract. `component/map-controls.test.tsx:83–97` and `component/map-controls-p1a.test.tsx:61–106` (`8f286edd`, `c20d3e78`) check mode, closed placement and a planted extra credit. The lead needs `map/answer.spec.ts:216–226,295,363–368,473–481` (`c20d3e78`) to show OpenStreetMap and Protomaps on a ready map and `a removed attribution fails the credit guard` to detect `missing osm credit` after removal.
+
+### S3-T27 box 2 fix round: the encoded-traversal plant red at its own assertion (2026-12-15)
+
+**Box 2 stays OPEN.** The local fixture now proves the traversal assertion. The verified mounted release still needs its advertised PMTiles URL checked on the same API for full bytes, ranges and invalid-range recovery (OI-321).
+
+Base `254c558949709d9f0f10b08f79e8c8f1dfd9499f` on `s3/t27-plants`. Linux x86_64, Python 3.14.6, pytest 9.2.0, provider `none`, umask 0022. The senior application-security test engineer traced the local file route. The strict reviewer requires a failure inside the encoded loop, unchanged tests and byte-identical restoration. Project orientation and task standards set scope. Security review and spec-to-code comparison separated traversal from symlink escape. Test-driven replay, provenance and completion checks tied each observation to its assertion, seed and file comparison. Independent review and the whole test remain with the lead.
+
+**Request map on the base.** T is `product/src/eii_product/api/tiles.py` and R is `product/tests/test_tiles_range.py`. R:26,127–138 starts the loopback server with `FIXTURE_DIR` at `product/tests/fixtures/tiles`. `product/src/eii_product/api/app.py:135–142,158` installs the router without a release mount. R:111–124,342–349 sends each path and checks 404 and absence of the temporary file's bytes. The route control recorded the raw and decoded server paths, the captured name and metadata only. All three targets returned false for both `exists()` and `is_file()`.
+
+| Request | Decoded server path | Target from FIXTURE_DIR if admitted | Intact result |
+|---|---|---|---|
+| R:343 `/tiles/..%2Foutside.txt` | `/tiles/../outside.txt` | `../outside.txt` → `product/tests/fixtures/outside.txt`, absent | T:51 route miss, 404 |
+| R:344 `/tiles/..%2F..%2Fetc%2Fpasswd` | `/tiles/../../etc/passwd` | `../../etc/passwd` → `product/tests/etc/passwd`, absent | T:51 route miss, 404 |
+| R:345 `/tiles/%2Ftmp%2Fevil.tile` | `/tiles//tmp/evil.tile` | `/tmp/evil.tile` is absolute and replaces the base, absent at the server's metadata check | T:51 route miss, 404 |
+
+In each row the decoded slash prevents the single-segment match before T:52–53 runs. With a path match, T:17,24–25 rejects each name. Past that check, T:26–31 resolves the candidate and rejects escape from the tile directory. Either refusal returns `None` to T:54–55 for 404. A candidate admitted past both would fail `is_file()` there for 404 before T:56 could serve it. T:35–44 checks the status probe separately.
+
+**Coverage-only replay.** Each run used `uv run --locked python -P -m pytest "product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused" -v -p no:cacheprovider` from the root. Each base and restored run exited 0 with one pass and zero failures. Each plant started with a fresh copy of T. Every copy-back gave `cmp` exit 0. Before and after each replay, `git hash-object` matched `git rev-parse HEAD:<path>` for T at `43bbc3fc1b3830be1a993581d8032195306c8b20`. R stayed at `3f62a5bc498491f6ee947487ba9c4f09c4dbedba`.
+
+| Plant | Base lines and change | Planted exit / passed / failed | Seeds in base / planted / restored order |
+|---|---|---|---|
+| `route` | T:51 accept a path | 0 / 1 / 0 | 1797313628 / 1797313630 / 1797313631 |
+| `name` | T:17,24–25 remove the name check | 0 / 1 / 0 | 1797313636 / 1797313637 / 1797313638 |
+| `containment` | T:28–31 bypass containment for slash names | 0 / 1 / 0 | 1797313639 / 1797313640 / 1797313641 |
+| `file` | T:54–55 remove the regular-file check | 0 / 1 / 0 | 1797313642 / 1797313643 / 1797313644 |
+| `traversal-all-layers` | T:51,24–25,28–31,54 combine the four changes | 1 / 0 / 1 | 1797313649 / 1797313650 / 1797313651 |
+
+The containment control skipped the check for every name containing a slash. It kept the check for single names so the separate `link.tile` case at R:351–381 still exercised symlink containment. The file control kept the `None` check that carries earlier refusals.
+
+**Traversal failure.** At 08:47:29–08:47:31 Qatar, `traversal-all-layers` admitted the first request at T:51, removed the name refusal at T:24–25, bypassed tile containment for slash names at T:28–31 and removed the regular-file test at T:54. A temporary outer limit at T:32 kept resolved paths inside the clone. R:343 reached T:56 with the missing `product/tests/fixtures/outside.txt`. The file response failed its stat and the client received HTTP 500. **R:348 failed `assert status == 404` with `500 == 404`** before R:349 or the symlink case. R:337–340 creates its file in a separate temporary directory. No outside bytes were served. No attempt was discarded. After `cmp` exit 0 the same test passed once, exit 0.
+
+**Checks on the restored code.** All exited 0 before this append. `uv run --locked python -P -m pytest product/tests/test_tiles_range.py -v -p no:cacheprovider` passed 14 tests with seed `1797313659`. `uv run --locked ruff check .` passed, `uv run --locked ruff format --check .` found 1538 formatted files and `uv run --locked mypy` found no issues in 752 source files. `python3 scripts/check_docs.py` checked 2415 text files and 242 Markdown files. `python3 scripts/check_tree.py` passed 8 rules.
