@@ -69012,3 +69012,17 @@ The containment control skipped the check for every name containing a slash. It 
 **Traversal failure.** At 08:47:29–08:47:31 Qatar, `traversal-all-layers` admitted the first request at T:51, removed the name refusal at T:24–25, bypassed tile containment for slash names at T:28–31 and removed the regular-file test at T:54. A temporary outer limit at T:32 kept resolved paths inside the clone. R:343 reached T:56 with the missing `product/tests/fixtures/outside.txt`. The file response failed its stat and the client received HTTP 500. **R:348 failed `assert status == 404` with `500 == 404`** before R:349 or the symlink case. R:337–340 creates its file in a separate temporary directory. No outside bytes were served. No attempt was discarded. After `cmp` exit 0 the same test passed once, exit 0.
 
 **Checks on the restored code.** All exited 0 before this append. `uv run --locked python -P -m pytest product/tests/test_tiles_range.py -v -p no:cacheprovider` passed 14 tests with seed `1797313659`. `uv run --locked ruff check .` passed, `uv run --locked ruff format --check .` found 1538 formatted files and `uv run --locked mypy` found no issues in 752 source files. `python3 scripts/check_docs.py` checked 2415 text files and 242 Markdown files. `python3 scripts/check_tree.py` passed 8 rules.
+
+### S3-T21 box 6 ticked on the train S3-10 head (2026-12-15)
+
+Lead records commit on the train S3-10 join, parent `383749296` (main `9607a92dbc14e14f96286c93aca2664bf5bb422f` plus the two S3-T27 commits). Persona: senior acceptance auditor. Strict reviewer persona: a reader who refuses a tick without a run of its proving tests on this head and any byte of TASKS.md beyond the one mark.
+
+- **The box:** "every guard has a planted violation", with its five named plants. The five named plants are recorded with their test locations in **S3-T21 acceptance boxes decided on the train S3-7 head**, row 6. Train S3-8 (`ed30ada76`) reopened the box because a reader found three further question-lab guards with no executed plant.
+- **The three plants that close it** are on main through pull request 381 (`9607a92db`), recorded in **S3-T21 box 6: the three question-lab guards with no executed plant each fail by their named reason**. Its independent high reader approved it with no findings.
+  - the family check: `test_selection_missing_a_family_is_a_named_refusal` in `scripts/tests/test_question_lab.py`;
+  - the runner's input hash: the "missing input hash" assertion of `test_runner_control_binds_inputs_and_keeps_qualification_incomplete` in `scripts/tests/test_question_lab_runner.py`;
+  - the Arabic isolates: `test_arabic_malformed_questions_fail_their_named_assertion` in `scripts/tests/test_question_lab.py`.
+- **Runs on the parent head, which has the same code as this commit**, in the lead's shell, Linux, provider `none`:
+  - `uv run --locked python -m pytest scripts/tests -q -p no:cacheprovider -k question_lab`: exit 0, 260 passed, 2679 deselected;
+  - the two named tests by node id: exit 0, 2 passed.
+- **Outcome:** box 6 TICK. TASKS.md changes by that one mark only. Boxes 2, 4 and 5 stay open.
