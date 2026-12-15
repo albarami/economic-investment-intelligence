@@ -25,9 +25,11 @@ import { plainPort } from '../fixtures/plain-port';
 import { clearArea, getArea } from '../../src/state/store';
 import { Stage } from '../../src/stage/Stage';
 import type { MapHandle } from '../../src/stage/map-boot';
+import { areaScene } from '../fixtures/area-source-layers';
 import { basePayload } from '../fixtures/layers';
 import { completeRegistry, factId } from '../fixtures/facts';
 import { sceneRegistry } from '../fixtures/layer-registry';
+import { routeRegistry } from '../fixtures/public-route-registry';
 
 const CENTRE = { longitude: 51.53, latitude: 25.28 };
 
@@ -193,6 +195,7 @@ describe('round 2 area drawing', () => {
   });
 
   it('draws a returned circle boundary and no browser circle', async () => {
+    const centre = [0.5, 0.5] as const;
     const calls: string[] = [];
     registerFetch(async (path, init) => {
       calls.push(init.body);
@@ -209,10 +212,10 @@ describe('round 2 area drawing', () => {
           release_id: 'rel-draw',
           payload: {
             area_id: 'area-draw',
-            point_feature_ids: { public_places: ['feat_place_in'] },
+            point_feature_ids: { public_places: ['inside'] },
             outline: {
               type: 'Circle',
-              coordinates: [0.5, 0.5],
+              coordinates: centre,
               radius_m: 250,
             },
             units: { cells: ['unit-a'] },
@@ -226,8 +229,20 @@ describe('round 2 area drawing', () => {
         }),
       };
     });
+    const scene = areaScene('zoning');
+    const inside = scene.payload.layers[0]!.features.find(
+      (feature) => feature.feature_id === 'inside',
+    )!;
+    inside.position = centre;
+    const zoning = scene.payload.layers.find((layer) => layer.key === 'zoning');
     const view = render(
-      <AnswerShell language="en" theme="dark" extractUrl={null} />,
+      <AnswerShell
+        language="en"
+        theme="dark"
+        extractUrl={null}
+        registry={routeRegistry(scene)}
+        sourceLayers={scene.payload}
+      />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Radius' }));
     fireEvent.keyDown(screen.getByRole('button', { name: 'Crosshair' }), {
@@ -253,6 +268,16 @@ describe('round 2 area drawing', () => {
       'longitude',
       'mode',
     ]);
+    await waitFor(() => expect(getArea().filtered).not.toBeNull());
+    const filteredZoning = getArea().filtered?.layers.find(
+      (layer) => layer.key === 'zoning',
+    );
+    expect(filteredZoning).toBe(zoning);
+    expect(
+      getArea()
+        .filtered?.layers.find((layer) => layer.key === 'public_places')
+        ?.features.map((feature) => feature.feature_id),
+    ).toEqual(['inside']);
   });
 
   it('posts through the shell button without a registered client', async () => {

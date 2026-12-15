@@ -39,6 +39,14 @@ describe('layer refusals', () => {
       if (!result.ok) expect(result.code, code).toBe(code);
     }
   });
+
+  it('refuses a substitute frame alone (frame_under_source) as boundaries_absent', () => {
+    const payload = basePayload({ frame_under_source: true });
+    expect(payload.draw_boundaries).not.toBe(true);
+    const result = acceptPayload(payload);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe('boundaries_absent');
+  });
 });
 
 describe('registry', () => {

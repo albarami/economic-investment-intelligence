@@ -1861,13 +1861,17 @@ function python(code: string, ...args: string[]): string {
   return run.stdout;
 }
 
+function labTmp(): string {
+  mkdirSync(LAB_TMP, { recursive: true });
+  return LAB_TMP;
+}
+
 let labWork: string | null = null;
 /** One fixture `work` folder per file run, laid out as the opening
  * fixture's: `work/release` written by `build_fixture(resolver=True)`. */
 function fixtureWork(): string {
   if (labWork === null) {
-    mkdirSync(LAB_TMP, { recursive: true });
-    labWork = mkdtempSync(path.join(LAB_TMP, 'references-'));
+    labWork = mkdtempSync(path.join(labTmp(), 'references-'));
     python(
       'import sys\nfrom pathlib import Path\nfrom public_release_fixture import build_fixture\nbuild_fixture(Path(sys.argv[1]), resolver=True)',
       path.join(labWork, 'release'),
@@ -1881,7 +1885,10 @@ afterAll(() => {
 
 const FIXTURE_SOURCE = {
   sourceId: 'ntl_blackmarble',
-  publisher: 'INVENTED-publisher',
+  publisher: 'INVENTED-ntl_blackmarble',
+  licenceBasis: 'portal_terms',
+  termsWords: 'terms to be read',
+  termsReadOn: 'pending',
   datasetOrPage: 'INVENTED-ntl_blackmarble',
   licenceOrTerms: 'INVENTED-licence',
   retrievalDate: '2026-01-02',
@@ -1914,7 +1921,7 @@ it(
   { timeout: 240_000 },
   () => {
     const copy = path.join(
-      mkdtempSync(path.join(LAB_TMP, 'references-plant-')),
+      mkdtempSync(path.join(labTmp(), 'references-plant-')),
       'work',
     );
     try {
@@ -1939,7 +1946,7 @@ it(
   'S3-B12 r7 plant: a work folder with no release makes the reader throw',
   { timeout: 240_000 },
   () => {
-    const empty = mkdtempSync(path.join(LAB_TMP, 'references-empty-'));
+    const empty = mkdtempSync(path.join(labTmp(), 'references-empty-'));
     try {
       expect(() => readReleaseDump(empty, NIGHT_TABLE)).toThrow(
         'reference_source:release:release_missing',
@@ -2054,6 +2061,9 @@ function validDump(): ReleaseDump {
       publisher: `P-${id}`,
       title: `T-${id}`,
       licence: `L-${id}`,
+      licence_basis: id === 'src_a' ? 'dataset' : 'portal_terms',
+      terms_words: `Terms-${id}`,
+      terms_read_on: id === 'src_a' ? '2025-12-03' : 'pending',
       retrieved_on: '2026-01-02',
       sha256: 'ef'.repeat(32),
     })),
@@ -2072,6 +2082,9 @@ it('S3-B12 r7: a valid dump yields the latest period and the sorted chain', () =
     publisher: 'P-src_a',
     datasetOrPage: 'T-src_a',
     licenceOrTerms: 'L-src_a',
+    licenceBasis: 'dataset',
+    termsWords: 'Terms-src_a',
+    termsReadOn: '2025-12-03',
     retrievalDate: '2026-01-02',
     sha256: 'ef'.repeat(32),
   });
@@ -2128,6 +2141,14 @@ for (const [reason, plant] of DUMP_PLANTS)
       new ReferenceSourceError(reason),
     );
   });
+
+it('S3-B12 r7 plant: a malformed terms date is refused', () => {
+  const dump = validDump();
+  registry(dump)[0]!.terms_read_on = '2026-13-01';
+  expect(() => releaseReferences(dump, NIGHT_TABLE)).toThrow(
+    new ReferenceSourceError('source_field'),
+  );
+});
 
 it('S3-B12 r7 property: row order and unrelated rows never change the references', () => {
   const expected = releaseReferences(validDump(), NIGHT_TABLE);

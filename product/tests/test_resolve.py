@@ -255,7 +255,9 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         if query.name.startswith("scan_places_")
     } | public_reads | set(public_transport_queries()) | {
         # S3-P10 (L-1509): the served register file's release-listed hash.
-        "release_fc_register_sha256"
+        "release_fc_register_sha256",
+        # S3-T09 box 2 step 1 lists this read and does not mount it.
+        "layer_fc_company_fields",
     }
 
 

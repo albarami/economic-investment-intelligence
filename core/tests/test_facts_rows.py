@@ -5,6 +5,8 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from method_rows import chain
 from test_facts_model import chain_rows, identity_inputs
 
@@ -176,3 +178,62 @@ def test_required_source_mismatch(changes):
         )
         == "lineage_inputs_incomplete"
     )
+
+
+def credit_reason(changes, missing=None):
+    lines, sources = chain_rows()
+    source = sources[0]
+    source.update(
+        licence_basis="dataset",
+        terms_words="INVENTED publisher terms",
+        terms_read_on="2024-02-29",
+    )
+    source.update(changes)
+    if missing:
+        del source[missing]
+    return validate_chain("lin_pub_licence_active", lines, sources, require_credit=True)
+
+
+@pytest.mark.parametrize("field", ["licence_basis", "terms_words", "terms_read_on"])
+@pytest.mark.parametrize("bad", [None, "", "  ", 17, [], "missing-key"])
+def test_public_credit_required(field, bad):
+    changes = {field: bad}
+    absent = field if bad == "missing-key" else None
+    assert credit_reason(changes, absent) == f"source_{field}_invalid"
+
+
+@pytest.mark.parametrize(
+    "basis", ["portal", " dataset", "provider_terms_extra", "OWNER_DECISION"]
+)
+def test_public_credit_basis_closed(basis):
+    assert credit_reason({"licence_basis": basis}) == "source_licence_basis_invalid"
+
+
+@pytest.mark.parametrize(
+    "value", ["2023-02-29", "2024-11-31", "2024-W04-2", "pending ", "Pending"]
+)
+def test_public_credit_terms_date(value):
+    assert credit_reason({"terms_read_on": value}) == "source_terms_read_on_invalid"
+
+
+@pytest.mark.parametrize(
+    "basis", ["dataset", "portal_terms", "provider_terms", "owner_decision"]
+)
+def test_public_credit_unread_literals(basis):
+    assert (
+        credit_reason(
+            dict(
+                licence_basis=basis,
+                terms_words="terms to be read",
+                terms_read_on="pending",
+            )
+        )
+        is None
+    )
+
+
+@given(st.dates())
+def test_public_credit_calendar_form(day):
+    assert credit_reason({"terms_read_on": day.isoformat()}) is None
+    compact = day.isoformat().replace("-", "")
+    assert credit_reason({"terms_read_on": compact}) == "source_terms_read_on_invalid"

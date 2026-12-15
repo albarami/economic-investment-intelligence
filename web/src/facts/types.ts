@@ -46,7 +46,7 @@ export interface Fact {
   release_id: string;
 }
 
-/** The mounted projection may still omit the terms. Never infer them. */
+/** Renderer input. Missing terms stay missing. */
 export interface SourceCreditFields {
   publisher: string;
   licenceBasis?:
@@ -55,7 +55,9 @@ export interface SourceCreditFields {
   termsReadOn?: string | null;
 }
 
-export interface SourceRow extends SourceCreditFields {
+/** The eight citation fields also carried by the heights asset. */
+export interface SourceMetadata {
+  publisher: string;
   sourceId: string;
   kind: SourceKind;
   inputClass: InputClass;
@@ -63,6 +65,13 @@ export interface SourceRow extends SourceCreditFields {
   licenceOrTerms: string;
   retrievalDate: string;
   sha256: string;
+}
+
+/** Every mounted lineage source carries all three released credit fields. */
+export interface SourceRow extends SourceCreditFields, SourceMetadata {
+  licenceBasis: NonNullable<SourceCreditFields['licenceBasis']>;
+  termsWords: string;
+  termsReadOn: string;
 }
 
 export interface LineageRow {
@@ -152,6 +161,9 @@ export type MissingLink =
   | 'method_version'
   | 'source'
   | 'publisher'
+  | 'licence_basis'
+  | 'terms_words'
+  | 'terms_read_on'
   | 'dataset_or_page'
   | 'licence_or_terms'
   | 'retrieval_date'
@@ -166,12 +178,13 @@ export type ChainDisplay = 'value' | 'withheld';
 export type Resolution =
   | { status: 'loading' }
   | { status: 'no_data' }
-  | { status: 'refused'; missing: MissingLink }
+  | { status: 'refused'; missing: MissingLink; sourceId?: never }
+  | { status: 'refused'; missing: 'terms_words'; sourceId: string }
   | {
       status: 'ready';
       binding: FactBinding;
       lineage: LineageRow;
-      sources: SourceRow[];
+      sources: (SourceRow | SourceMetadata)[];
       table: ReleaseTable;
       display: ChainDisplay;
     };

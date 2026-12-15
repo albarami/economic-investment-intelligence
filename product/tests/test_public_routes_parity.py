@@ -3,12 +3,15 @@
 from dataclasses import replace
 
 import pytest
+from product.tests.test_mounted_release_http import loaded as loaded
+from product.tests.test_mounted_release_http import mounted as mounted
 from public_release_fixture import build_fixture
 
 from eii_core.facts import UNITS
 from eii_core.shapes import canonical_ring
 from eii_product.api.area_context import AreaContextFactory
 from eii_product.store.embedded import EmbeddedStore
+from eii_product.store.normalise import compare_queries
 from eii_product.store.parity import ParityCase, cover, run_parity
 from eii_product.store.protocol import StoreRefusal
 from eii_product.store.registry import PACKAGED, Inventory
@@ -122,6 +125,27 @@ def executed(tmp_path_factory):
         store.close()
 
 
+def test_fixed_source_credit_parity(mounted):
+    _, store, rows = mounted
+    sources = sorted(rows["source_registry"], key=lambda row: row["source_id"])
+    query = PACKAGED.lookup("sector_facts_sources")
+    params = {"sources": [row["source_id"] for row in sources]}
+    second = SecondEngineStandIn(store)
+    result = store.fetch(query, params)
+    compare_queries(
+        store.release_id, result, second.release_id, second.fetch(query, params)
+    )
+    credit = {"licence_basis", "terms_words", "terms_read_on"}
+    assert credit <= set(result.columns)
+    assert {
+        c.name for c in PACKAGED.get(query.name).returns if c.type_name == "text"
+    } >= credit
+    for original, values in zip(sources, result.rows, strict=True):
+        actual = dict(zip(result.columns, values, strict=True))
+        assert actual == {key: original[key] for key in result.columns}
+        assert all(type(actual[key]) is str for key in credit)
+
+
 def test_all_named_reads_are_executed(executed):
     union = set()
     for name, (tools, _cases, inventory, result) in executed.items():
@@ -142,10 +166,13 @@ def test_all_named_reads_are_executed(executed):
             ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
         )
     }
-    assert len(new) == 24
+    assert len(new) == 25
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
-    assert new <= union
+    # S3-T09 box 2 step 1 lists this read and does not mount it on a route.
+    unmounted = {"layer_fc_company_fields"}
+    assert unmounted <= new
+    assert new - unmounted <= union
 
 
 NEW_NAMES = tuple(

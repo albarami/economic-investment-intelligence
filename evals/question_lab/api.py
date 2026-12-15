@@ -50,7 +50,7 @@ def expected_fact(release_id: str, area_id: str, case: Case) -> dict[str, object
             "table": "pub_night_lights",
             "method": "invented.module.hold",
             "version": "v1",
-            "publisher": "INVENTED-publisher",
+            "publisher": "INVENTED-ntl_blackmarble",
             "dataset": "INVENTED-ntl_blackmarble",
             "licence": "INVENTED-licence",
             "retrieved": "2026-01-02",

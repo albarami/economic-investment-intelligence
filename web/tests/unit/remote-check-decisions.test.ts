@@ -298,6 +298,31 @@ describe('remote-check card decision with the page reader', () => {
   });
 
   it('follows each lineage leaf by its field and reader', async () => {
+    expect(leafPaths(wire().lineage).map((path) => path.join('.'))).toEqual([
+      'fact_id',
+      'release_id',
+      'lineage.lineageId',
+      'lineage.releaseId',
+      'lineage.tableName',
+      'lineage.method',
+      'lineage.methodVersion',
+      'lineage.sourceIds.0',
+      'lineage.inputClasses.0',
+      'sources.0.sourceId',
+      'sources.0.kind',
+      'sources.0.inputClass',
+      'sources.0.publisher',
+      'sources.0.datasetOrPage',
+      'sources.0.licenceOrTerms',
+      'sources.0.licenceBasis',
+      'sources.0.termsWords',
+      'sources.0.termsReadOn',
+      'sources.0.retrievalDate',
+      'sources.0.sha256',
+      'binding.metricKey',
+      'binding.presentation',
+      'binding.qualifiers',
+    ]);
     const read = ['fact_id', 'lineage.method', 'lineage.methodVersion'];
     const named = ['sha256', 'publisher', 'licenceOrTerms'];
     const cases = await matrix('lineage', [], (path) =>
@@ -306,7 +331,7 @@ describe('remote-check card decision with the page reader', () => {
         ? 'card_lineage_mismatch'
         : 'card_missing',
     );
-    expect(cases).toBe(80);
+    expect(cases).toBe(92);
   });
 });
 

@@ -355,6 +355,9 @@ function source(sourceId: string, retrievalDate: string): SourceRow {
     publisher: 'Invented heights publisher',
     datasetOrPage: 'https://heights.invalid/part.zip',
     licenceOrTerms: 'CC-BY-4.0',
+    licenceBasis: 'dataset',
+    termsWords: 'INVENTED height terms',
+    termsReadOn: '2024-01-12',
     retrievalDate,
     sha256: '1'.repeat(64),
   };

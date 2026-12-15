@@ -13,6 +13,7 @@ import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { catalogue, fragmentField } from '../../src/brief/catalogue';
 import {
   PublicContextCard,
+  contextAccepted,
   type ContextPayload,
 } from '../../src/cards/PublicContextCard';
 import { createRegistry } from '../../src/facts/registry';
@@ -279,9 +280,30 @@ for (const language of ['en', 'ar'] as const) {
         );
         expect(date.ok).toBe(true);
         if (!date.ok) throw new Error('valid fixture date required');
+        const row = region.querySelector(
+          `[data-context-source="${source.sourceId}"]`,
+        )!;
+        const credit = row.querySelector('[data-component="source_credit"]')!;
+        const dates = [...row.querySelectorAll('[data-kind="calendar_date"]')];
         expect(
-          region.querySelector('[data-kind="calendar_date"]')?.textContent,
-        ).toBe(date.text);
+          dates
+            .filter((chip) => !credit.contains(chip))
+            .map((chip) => chip.textContent),
+        ).toEqual([date.text]);
+        if (!('termsReadOn' in source)) throw new Error('terms date required');
+        const read = formatFactValue(
+          source.termsReadOn,
+          'calendar_date',
+          language,
+          'reference',
+        );
+        expect(read.ok).toBe(true);
+        if (!read.ok) throw new Error('valid terms date required');
+        expect(
+          dates
+            .filter((chip) => credit.contains(chip))
+            .map((chip) => chip.textContent),
+        ).toEqual([read.text]);
       }
       fireEvent.click(
         view.container.querySelector('[data-fact-chip="value"]')!,
@@ -348,7 +370,100 @@ for (const language of ['en', 'ar'] as const) {
       language === 'ar' ? 'نص الشروط غير متاح' : 'The terms are missing',
     );
     expect(region.querySelectorAll('[data-missing]')).toHaveLength(1);
+    const rows = region.querySelectorAll('[data-context-source]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.textContent).toBe(missing!.textContent);
+    expect(missing!.tagName).toBe('SPAN');
+    const card = region.closest('article')!;
+    expect(card.querySelector('[data-kind]')).toBeNull();
+    expect(card.querySelector('[data-fact-chip]')).toBeNull();
+    noLooseNumerals(card);
+    expect(contextAccepted(contextPayloads[0], createRegistry(input))).toBe(
+      false,
+    );
   });
+
+  function expectEmptyCard(
+    registry: ReturnType<typeof contextRegistry>,
+    payload = contextPayloads[0]!,
+  ) {
+    const { container } = render(
+      <PublicContextCard
+        payload={payload}
+        registry={registry}
+        language={language}
+        onOpen={() => undefined}
+      />,
+    );
+    expect(container.childNodes).toHaveLength(0);
+  }
+
+  it.each([
+    ['licenceBasis', 'licence_basis'],
+    ['termsReadOn', 'terms_read_on'],
+    ['unknown', 'source'],
+    ['publisher', 'publisher'],
+  ] as const)(`P1 hides the card for %s in ${language}`, (field, missing) => {
+    const input = creditedContextInput();
+    const lineage = input.lineages[0]!;
+    const source = input.sources.find(
+      (row) => row.sourceId === lineage.sourceIds[1],
+    )!;
+    if (field === 'unknown') lineage.sourceIds[1] = 'INVENTED-absent';
+    else if (field === 'publisher') source.publisher = ' ';
+    else Reflect.deleteProperty(source, field);
+    const registry = createRegistry(input);
+    const payload = contextPayloads[0]!;
+    if (payload.state !== 'ready') throw new Error('ready fixture required');
+    expect(registry.resolve(payload.factId)).toStrictEqual({
+      status: 'refused',
+      missing,
+    });
+    expectEmptyCard(registry, payload);
+  });
+
+  it(`P1 hides the card for missing terms without a Public key in ${language}`, () => {
+    const registry = contextRegistry();
+    vi.spyOn(registry, 'resolve').mockReturnValue({
+      status: 'refused',
+      missing: 'terms_words',
+    });
+    expectEmptyCard(registry);
+  });
+
+  it(`P1 refuses an extra payload field before resolving missing terms in ${language}`, () => {
+    const input = creditedContextInput();
+    input.sources[0]!.termsWords = '';
+    const registry = createRegistry(input);
+    const resolve = vi.spyOn(registry, 'resolve');
+    const payload = { ...contextPayloads[0]!, extra: 'INVENTED' };
+    expectEmptyCard(registry, payload);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  for (const payload of contextPayloads.slice(1)) {
+    it(`P1 withholds ${payload.family} qualifiers on missing terms in ${language}`, () => {
+      const input = creditedContextInput();
+      input.sources[0]!.termsWords = '';
+      const evidence = creditEvidence(payload, language, input);
+      const card = evidence.closest('article')!;
+      expect(
+        card.querySelector('[data-context-level="answer"] [role="region"]')
+          ?.textContent,
+      ).toBe('');
+      expect(card.querySelector('[data-fact-chip]')).toBeNull();
+      expect(
+        evidence
+          .querySelector('[data-context-source]')
+          ?.getAttribute('data-context-source'),
+      ).toBe(input.sources[0]!.sourceId);
+      expect(toggle(card, labels[language][1]).textContent).toBe(
+        comparison[payload.family][language],
+      );
+      expect(card.querySelector('[data-caveat]')?.textContent).toBeTruthy();
+      noLooseNumerals(card);
+    });
+  }
 
   for (const family of [
     'night_lights',

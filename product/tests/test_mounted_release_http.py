@@ -25,6 +25,10 @@ from eii_product.store.release_check import check_release, manifest_rows
 def loaded(tmp_path_factory):
     folder = tmp_path_factory.mktemp("mounted-public")
     identity = build_fixture(folder, cards=True)
+    yield load_cards(folder, identity)
+
+
+def load_cards(folder, identity):
     checked = check_release(folder)
     rows = {
         entry["name"]: _parquet_rows(
@@ -44,7 +48,7 @@ def loaded(tmp_path_factory):
         )
         == 0
     )
-    yield folder, identity, rows
+    return folder, identity, rows
 
 
 @pytest.fixture(scope="module")
@@ -128,6 +132,9 @@ def test_emitted_fact_chain_comes_from_loaded_rows(mounted, key):
                 publisher=original["publisher"],
                 datasetOrPage=original["title"],
                 licenceOrTerms=original["licence"],
+                licenceBasis=original["licence_basis"],
+                termsWords=original["terms_words"],
+                termsReadOn=original["terms_read_on"],
                 retrievalDate=str(original["retrieved_on"]),
                 sha256=original["sha256"],
             )
@@ -169,6 +176,9 @@ def test_gets_refuse_query_and_body(mounted, path):
         ("input_class", "synthetic"),
         ("publisher", ""),
         ("licence", ""),
+        ("licence_basis", None),
+        ("terms_words", None),
+        ("terms_read_on", None),
         ("title", ""),
         ("retrieved_on", None),
         ("kind", "synthetic_feed"),
@@ -351,6 +361,15 @@ def test_card_facts_keep_envelope_and_transport_binding(mounted, tool, args):
     for fact in body["facts"]:
         chain = client.get("/api/facts/" + fact["fact_id"] + "/lineage").json()
         assert chain["fact_id"] == fact["fact_id"]
+        for source in chain["sources"]:
+            original = next(
+                row
+                for row in mounted[2]["source_registry"]
+                if row["source_id"] == source["sourceId"]
+            )
+            assert source.get("licenceBasis") == original["licence_basis"]
+            assert source.get("termsWords") == original["terms_words"]
+            assert source.get("termsReadOn") == original["terms_read_on"]
         binding = chain["binding"]
         assert binding["metricKey"] in {
             "night_lights_radiance",
@@ -548,3 +567,15 @@ def test_basemap_configuration_refuses_unknown_names(name, tmp_path, mounted, lo
         create_app(tmp_path, basemap_name=name, fc_setting_reader=lambda: None)
     with pytest.raises(ValueError, match="mount_unverified"):
         MountedRelease(mounted[1], loaded[0], basemap_name=name)
+
+
+def test_structured_address_without_its_registry_source(mounted):
+    client, _, rows = mounted
+    assert all(r["source_id"] != "gis_address" for r in rows["source_registry"])
+    response = client.post(
+        "/api/address-search/structured",
+        json={"zone": "71", "street": "802", "building": "9"},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "missing-source"
+    assert response.json()["candidates"] == []

@@ -849,7 +849,7 @@ window binding, not authentication. `EventSource` therefore needs no custom seat
 | `POST /api/cases/{case_key}/sample-file` | `{sample_key}` exactly, with no other property: the closed key of one committed synthetic sample file of the case; `case_key` is `c3` or `c4`. No file body is accepted (BE-118) | `201 {case_key, sample_key, sample_sha256}`: the server loaded the committed file that the key names, after checking that its SHA-256 equals the committed value, and holds it in the session store for this session and seat (BE-118); `422 INVALID_ARGUMENT` for another case key, an unknown sample key, an extra property, or a body that carries a file, a path or a URL, with nothing kept; `500 INTERNAL` when the committed file's SHA-256 differs from its committed value or the file fails the case's column schema, with nothing loaded. Not model-callable |
 | `GET /api/cases/{case_key}/sample-file/facts` | none | the facts that `own_records` computes from the loaded file (BE-118); `404 NOT_FOUND` when this session and seat loaded none |
 | `DELETE /api/cases/{case_key}/sample-file` | none | `204`; drops the file, its facts and any brief that used them from the session store |
-| `GET /api/facts/{fact_id}/lineage` | none | the fact's source chain — table, source, licence, retrieval date, release, rules — shown by the evidence drawer under the label "Source chain"; the API emits no fact whose `lineage_ref` does not resolve to a complete chain (BE-104) |
+| `GET /api/facts/{fact_id}/lineage` | none | The evidence drawer shows the fact’s table, method and version, release and sources under "Source chain". Each source has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`, `licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate` and `sha256`. Each credit matches its own verified registry row, preserving `terms to be read` and `pending` as text. A fact requires a complete chain for its `lineage_ref` (BE-104). |
 | `POST /api/briefs` | `{answer_id}` | `201 {brief_id}` |
 | `GET /api/briefs` | none | own briefs through the company read function |
 | `GET /api/briefs/{brief_id}` | none | brief, or 404 (BE-39) |
@@ -1287,7 +1287,23 @@ Every timing and size in this document that is attributed to the design research
 
 ## Offline structured address and national imagery readers
 
-Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-search.md) items 4 and 5 (S2-T51), `POST /api/address-search/structured` accepts exactly string fields `zone`, `street`, `building`, with no text, language, limit, URL, utility account, PIN or person field. It reads only `pub_address_point` and returns bounded, feature-key-ordered candidates with published subtype/point and release/source lineage, and found, ambiguous, not-found or missing-source status. Duplicate triples remain ambiguous; nothing guesses a point. The request and result never enter a log, ledger, model payload or persisted query/result store. The fixed read `structured-address-v1` and composite index apply in both stores. The model has no callable tool for this route. Every displayed address numeral uses the Fact chip family.
+Under [decision 0079](decisions/0079-dated-gis-snapshot-and-structured-address-search.md) items 4 and 5 (S2-T51), `POST /api/address-search/structured` accepts exactly string fields `zone`, `street`, `building`, with no text, language, limit, URL, utility account, PIN or person field. It returns bounded, feature-key-ordered candidates from `pub_address_point` with published subtype, point and release/source lineage. Status is `found`, `ambiguous`, `not-found` or `missing-source`. Duplicate triples remain ambiguous. The reader never guesses a point. The request and result never enter a log, ledger, model payload or persisted query/result store. The method is `structured-address-v1`. The model has no callable tool for this route. Every displayed address numeral uses the Fact chip family.
+
+With a verified Public mount, the factory builds the address index once from
+the fixed `layer_address_points` read. It uses the mounted release's own
+`gis_address` row in `source_registry` for the publisher, source hash, URL,
+licence, retrieval date, `licence_basis`, `terms_words` and `terms_read_on`.
+The address contract retains decision `0026`. A missing source gives
+`missing-source` and no candidates. The mounted index takes precedence over
+an injected reader.
+
+The fixed query and composite index for `StoredAddressSearch` apply in both
+stores. A supplied lineage must have exactly `source_id`, `source_sha256`,
+`retrieved_on`, `licence_basis`, `decision_record`, `publisher`, `terms_words`
+and `terms_read_on`. A missing or invalid terms date gives
+`release_lineage_refused` before the query, even for an empty result.
+Candidates preserve the recorded calendar date (`YYYY-MM-DD`) or literal
+`pending` as supplied. Neither the retrieval date nor a default supplies it.
 
 `GET /api/gis-imagery/{date}/{level}/{row}/{column}` serves only explicitly selected verified released pictures, with credits from `/api/gis-imagery/credit`; the page shows the selected date's publisher, service, retrieval date and terms/basis while imagery is visible (PUB-110). A missing snapshot remains missing coverage. No product reader imports custodian code, contacts the centre, reads the external root or infers a number from a tile. Level 11 and free text are refused by name before any send, with keys present/absent and offline control set/unset. This supplement leaves BE-135, BE-136, AI-130, FE-142, TST-248, TST-249, OPS-73 and the keyed provider unchanged.
 

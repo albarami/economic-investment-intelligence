@@ -7,6 +7,7 @@ import type {
   RegistryInput,
   ReleaseArtefact,
   ReleaseTable,
+  SourceMetadata,
   SourceRow,
 } from '../facts/types';
 
@@ -63,18 +64,21 @@ export const FACT_KEYS = [
   'release_id',
 ] as const;
 
-/** A Public lineage source row, closed; any other kind or class is refused. */
-export function sourceRow(value: unknown): SourceRow {
-  const source = closed(value, [
-    'sourceId',
-    'kind',
-    'inputClass',
-    'publisher',
-    'datasetOrPage',
-    'licenceOrTerms',
-    'retrievalDate',
-    'sha256',
-  ]);
+export const SOURCE_METADATA_KEYS = [
+  'sourceId',
+  'kind',
+  'inputClass',
+  'publisher',
+  'datasetOrPage',
+  'licenceOrTerms',
+  'retrievalDate',
+  'sha256',
+] as const;
+
+/** Common Public fields, after the caller checks its own closed key set. */
+export function sourceMetadata(
+  source: Record<string, unknown>,
+): SourceMetadata {
   if (
     !['public_dataset', 'public_document', 'reviewed_config'].includes(
       text(source.kind),
@@ -84,13 +88,37 @@ export function sourceRow(value: unknown): SourceRow {
     throw new Error('chain_refused');
   return {
     sourceId: text(source.sourceId),
-    kind: source.kind as SourceRow['kind'],
+    kind: source.kind as SourceMetadata['kind'],
     inputClass: 'public',
     publisher: text(source.publisher),
     datasetOrPage: text(source.datasetOrPage),
     licenceOrTerms: text(source.licenceOrTerms),
     retrievalDate: text(source.retrievalDate),
     sha256: text(source.sha256),
+  };
+}
+
+/** Mounted source credits are recorded text, including an unread date. */
+export function sourceRow(value: unknown): SourceRow {
+  const source = closed(value, [
+    ...SOURCE_METADATA_KEYS,
+    'licenceBasis',
+    'termsWords',
+    'termsReadOn',
+  ]);
+  const basis = source.licenceBasis;
+  if (
+    basis !== 'dataset' &&
+    basis !== 'portal_terms' &&
+    basis !== 'provider_terms' &&
+    basis !== 'owner_decision'
+  )
+    throw new Error('chain_refused');
+  return {
+    ...sourceMetadata(source),
+    licenceBasis: basis,
+    termsWords: text(source.termsWords),
+    termsReadOn: text(source.termsReadOn),
   };
 }
 

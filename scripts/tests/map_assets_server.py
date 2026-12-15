@@ -28,8 +28,8 @@ def main() -> int:
     sys.path.insert(0, str(root / "scripts" / "tests"))
     from public_release_fixture import (
         SOURCE_ID,
+        _cards_sources,
         _cards_tables,
-        _manifest_sources,
         _scalars,
     )
     from test_live_public_release_load import load_recorded_release
@@ -72,7 +72,12 @@ def main() -> int:
                     ),
                 )
             tables.append(table)
-        write_public_only(folder, _scalars(), _manifest_sources(), tables)
+        write_public_only(
+            folder,
+            _scalars(),
+            tuple(row for row in _cards_sources() if row["source_id"] == SOURCE_ID),
+            tables,
+        )
         load_recorded_release(folder)
     checked = check_release(folder)
     identity = cast(str, checked.document["release_id"])

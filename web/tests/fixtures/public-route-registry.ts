@@ -10,6 +10,9 @@ export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
     publisher: 'INVENTED-publisher',
     datasetOrPage: s.datasetOrPage,
     licenceOrTerms: s.licenceOrTerms,
+    licenceBasis: 'dataset' as const,
+    termsWords: 'INVENTED terms of this receipt',
+    termsReadOn: '2026-04-05',
     retrievalDate: s.retrievalDate,
     sha256: 'ab'.repeat(32),
   }));

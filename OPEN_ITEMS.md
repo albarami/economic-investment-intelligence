@@ -8734,6 +8734,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - TYPE: OPEN, 2026-12-10, decision 0169. S2-T16 boxes 13 and 14 remain unticked; their placement moves to S3-T14 C37 after go-live. No named-venue relative-busyness card, figure or placeholder number appears in the first live state.
 - EVIDENCE: the existing reader and tests are on main. The single owner-authorized live test of 2026-12-05 returned HTTP 404 and billed zero credits; it is not a successful keyed acquisition or scheduled refresh. No new spend is authorized by the timing decision.
 - OWNER: lead delivery role for S3-T14, with a different-maker reader. Dated close check: at C37 delivery after go-live, record the capped keyed acquisition and later scheduled-refresh receipts, source checks, absent-source behavior, card display, credit, caveat, tests and independent review. Keep this item open until those receipts exist.
+- 2026-12-15 — [decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) adds the C37 catalogue clause of S3-T14 box 7 and bilingual display clause of S3-T10 box 5 to this delivery, both unticked. OI-495 stays OPEN until the S3-T14 lead supplies the proof in decision 0169 item 4 and decision 0183 item 4.
 
 ## Property service-building classification
 
@@ -9018,6 +9019,8 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: The sole current implementation is `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts:14-40`. No `filterCircle` function exists on this head. `circleBoundary` at `web/src/stage/layers/area-filter.ts:43-66` draws a screen ring and does not filter layers. The tests at `web/tests/unit/area-filter-classed.test.ts:24-35` and `web/tests/component/area-classed-filter.test.tsx:31-149` pass both outline forms through `filterPublicToOutline` only.
 - DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
 - NEEDED BY: S3-T22 box A20.
+- 2026-12-15: Decision 0185 is proposed for this item. The proof run of job S3L2-T22A20.b1 and its gaps are in PROGRESS.md under the heading "S3L2-T22A20.b1". This item stays open.
+- 2026-12-15: Decision 0185 is accepted as a lead decision (lead ruling L-6036). Its item 1 reading is added to S3-T22 as an amendment line under box A20. This item stays open until box A20 is ticked under decision 0185 item 3; the gaps (a), (b) and (f) to (j) are recorded in PROGRESS.md.
 
 ## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
 
@@ -9027,6 +9030,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: On this head `product/assistant/catalogue/claims.yaml` and `components.yaml` ship only C36 and C38, and `fragments.yaml` has no `venue_busyness` family headline. `web/tests/component/public-context-gaps.test.tsx` requires that headline to be null and the C37 card and tab to be absent. The box's presence requirement and that later approved absence cannot both be ticked on this head.
 - DONE SO FAR: C36 and C38 have their shipped claims, components, family headlines and caveat keys; `relative_busyness_not_people` remains a shipped caveat. The unchanged C37 contract has fixture-injected tests only. No catalogue, test or acceptance wording was changed by this record.
 - NEEDED BY: S3-T14 box 7.
+- 2026-12-15 — [decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) decides the timing. Only the C37 clause moves under OI-495. Box 7 stays OPEN for proof of the two remaining catalogue families and C37 absence.
 
 ## OI-508 — S3-T16 boxes 12 and 13 still state the withdrawn view budget
 
@@ -9091,6 +9095,7 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 - WHY: That amendment says those boundaries are Public layers of the map, each on its own published geography with the centre's source line while it is on. Document 08, under the heading that lists open items raised by decision 0023, the bullet that begins "Settled (task S3-T12)", says no key is added for official district and zone boundaries because that source is absent, and the map shows a catalogue sentence with no outline. On this head `web/tests/unit/layers.test.ts` expects the closed layer keys not to contain `official_boundaries`, `web/src/stage/layers/PublicLayers.tsx` shows the boundaries-absent catalogue sentence, and `web/src/stage/layers/refuse.ts` refuses a request to draw boundaries.
 - DONE SO FAR: No boundary layer was added. The box text is unchanged.
 - NEEDED BY: S3-T12 box 10.
+- 2026-12-15 — [decision 0182](docs/decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) decides the absence criterion for slice S3. Official district and zone boundary delivery stays OPEN here after go-live. The S3-T12 delivery lead records a dated follow-up at the first post-launch review and the delivery date once item 4 is verified. The owner set no fixed calendar deadline.
 
 
 ## OI-511 — S3-T12 box 6 cannot be ticked as written
@@ -9187,3 +9192,13 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - PO-S3-T20-13 — **PROPOSED OPEN ITEM** (2026-11-24), the fixed selection of `./eii remote-check`: `web/tests/remote-check/selection.json` is tracked with both labels null, because release data is outside the build workspace (plan round 3, section 6, item 9). Until the lead records one activity query and one place query from the live release's own pickers, a real run reports the card item as `card_selection_unresolved` and the streamed answer as `stream_answer_unavailable`. Two behaviours of the runner differ from the plan's wording and are for the lead to confirm: with the guided-story control removed, the map and tile items still run and pass, so only the card item changes; and a missing map handle fails the tile item too, as `tile_not_rendered`, because rendered features are read through the same handle.
 
 - PO-S3-T20-14 — **PROPOSED OPEN ITEM** (2026-11-24), random failure in a test this task did not touch, seen in the round-1 review (rule 39): the review's `npm run test:checks` on head `ce5a361739` reported ERR_TEST_FAILURE, timed-out, for `web/spikes/performance/tests/isolation.node-test.mjs`, "the development server isolates the document, an asset and the trace routes" (request timeout callback at line 56). No task change touches that file and causation is unestablished; the lead owes investigation of the timeout without increasing its limit or weakening its assertions, and qualifying evidence. A future green run alone does not close this item.
+
+## OI-513 — S3-T09 box 2: mount the FC response and reconcile its count lineage (`firms_per_tower@v1` against the assembled table chain) before the card binds the name
+
+- ID: OI-513
+- TYPE: OPEN
+- NEEDED: S3-T09 box 2: mount the FC response and reconcile its count lineage (`firms_per_tower@v1` against the assembled table chain) before the card binds the name.
+- WHY: Step 1 publishes the name as the fixed read `layer_fc_company_fields` and the metric `register_company_name`, and nothing serves that result. The card still cannot bind the name until the count lineage and the assembled table chain are reconciled.
+- DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
+- NEEDED BY: Before the card binds the name.
+- PENDING LEAD CHECK: the lead check of `4bd59a2a23c639d63ab531c1299812171c629a6d` and of correction S3L2-FCNAMEFIX.b1 is still pending.

@@ -1742,6 +1742,7 @@ fixture proves each refusal. The caveat keys are the fixed sentences of
 | `firms_per_tower` | `count` | integer, 1 or more | DAT-168: the companies of the financial centre's register at one tower or building, or in one district where the card gives none |
 | `accident_count` | `count` | integer, 0 or more | S3-T12: the sum of the published `total` of one source zone and year of `pub_accident_zone`, `inferred` (the measure and the zone crosswalk are reviewed, not published), with the caveat `accidents_recorded_not_risk` |
 | `accident_source_zone` | `published_text` | the source's own `zone` number as text | S3-T12: the `source_zone` of the same `pub_accident_zone` row as its `accident_count`, `observed`, with that count's period, geography and lineage; the browser shows the source zone only from this fact |
+| `register_company_name` | `published_text` | the exact released text of one financial-centre company's selected-language name when that text holds a digit and `Fact.contract` admits it (DAT-155) | S3-T09 box 2: qualifiers `field` (`name_en` or `name_ar`) and `language` (`en` or `ar`); a name with no digit is a label; a digit-bearing name the contract refuses is not a label; an absent or blank selected-language name is unavailable; activity is not this metric |
 
 | Caveat key | Carried by |
 |---|---|
@@ -2010,14 +2011,33 @@ which reads stored table bindings rather than constructing a lineage identifier.
 The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
 `method`, `methodVersion`, `sourceIds` and `inputClasses`; the C37 citation
 also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
-copied from its fixed reader's selected stored row. A source projection
+copied from its fixed reader's selected stored row. Each entry in `sources`
 has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
-`licenceOrTerms`, `retrievalDate` and `sha256`. The existing
-`sector_facts_sources` read now includes stored `kind`. Its metadata and the
-lineage metadata must match the verified release files; fabricated-but-well-formed
-hashes or transforms refuse. Incomplete, unknown, foreign and non-Public chains
-refuse the value and any layer geometry dependent on it. No empty-source or zero
-fallback is supplied.
+`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`
+and `sha256`.
+
+For each released source key, `sector_facts_sources` reads `kind` and the
+source's own `source_registry` credit. The three credit fields map from
+`licence_basis`, `terms_words` and `terms_read_on` to `licenceBasis`,
+`termsWords` and `termsReadOn` without changing their text. All three are
+required on Public sources. The basis is `dataset`, `portal_terms`,
+`provider_terms` or `owner_decision`. The publisher's wording must be nonblank
+and may be the literal `terms to be read`. The terms date is a calendar date
+in `YYYY-MM-DD` form or the literal `pending`. Only `retrievalDate` comes from
+`retrieved_on`.
+
+The layer payload's attribution records carry the same three credit fields
+alongside their existing fields. The mount compares the outgoing credit by
+`sourceId` with the verified registry even when the lineage is read again.
+The fixed source and lineage reads must match the verified release files.
+Fabricated hashes, transforms and substituted credits refuse. Incomplete,
+unknown, foreign and non-Public chains refuse the value and any layer
+geometry dependent on it. When the only missing link is the terms wording of
+a verified Public contributor, the refusal keeps that contributor's source id
+and the context card names the missing link on that contributor in the
+application's fixed words without showing a value, a source label or any
+dependent geometry. No empty-source or zero fallback is supplied.
+The separate building-heights asset retains its eight citation fields.
 
 The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,
 `sector_facts_market_context`, `sector_facts_hotels` and
@@ -3242,6 +3262,18 @@ invalid bundle or a pin mismatch still refuse. Completeness records
 accepts the omission; the S2 gate check `require_complete` refuses it
 (`assembly_gate_pending`). Under `full`, the default, the phase is unchanged.
 
+### FC register company name (S3-T09 box 2)
+
+The card shows the register-published name of the visitor's selected language only: `name_en` when the language is English, `name_ar` when the language is Arabic. The text is the exact released value of that column. It is never translated, never invented, and never relabelled as the other language's name. Where the selected language's name is absent or blank, including whitespace only, the result is the closed unavailability `selected_name_absent`. The other column is not a fallback.
+
+A bound name carries the company identity (its `registration_number` and its source), the exact column and language, and the source's licence, retrieval date and hash, through the lineage of `pub_register_company`. The stored source identity of a financial-centre row is `fc_register/file`, the assembled registry key. The fixed read `layer_fc_company_fields` returns `registration_number`, `name_en`, `name_ar` and `source_id` for those rows and nothing else. It does not use `layer_company_points`, which drops a company whose registered cell is null. The reader is `eii_product.api.public_layers.read_fc_company_field`. It is not mounted, and no served response calls it.
+
+The result field `lang`, the product's existing name for the visitor's selected language (as in `product/src/eii_product/tools/resolve.py`), records the visitor's choice and never an attribute of the company, and no field of this company read has the name part `language` (DAT-141, SYN-13).
+
+The metric key is `register_company_name`. Its qualifiers are `field` and `language`. A name with no digit, meaning no character for which `str.isdigit()` is true, stays a label: no fact and no value chip. A name with any such digit is routed through `LayerRead.fact` and the unchanged `Fact.contract`. Where that contract admits the text, the fact is the exact `published_text` value, with period `published`, Public observed provenance and `not_applicable` reliability. Where the contract refuses, including `published_text_form` for a name whose only digits are not Western digits and `published_text_character` for a name that mixes a Western digit with another digit, the reader returns that refusal and does not fall back to a label. A selected name that fails those limits, including text with surrounding space, is refused by `Fact.contract` and is not rewritten. The fact's public code is `feature:` followed by the source identity and the registration number. The same identity read twice has one fact id; two companies have distinct ids. DAT-155, `Fact.contract` and `publishedTextOk` are unchanged.
+
+Under decision 0033 item 5 the financial-centre register publishes no activity. That sentence explains the absence; it is not a reason key. The activity slot always returns the closed no-data form with the admitted reason `missing_input`, validated by `NoData`, and with no value. No other source is substituted and nothing is inferred. An unknown slot is `field_refused`. A name requested in a language other than `en` or `ar` is `language_refused`. A registration that the fixed read does not return is `company_absent`. Two rows for one registration are `company_ambiguous`. A name whose chain does not hold is refused with that chain's reason (`missing_input`, `source_missing`, `source_licence_missing`, `source_retrieval_missing`, `source_hash_missing` and the other closed chain reasons), not shown as a fact. The count lineage `eii_core.calc.firms_per_tower@v1` is not this fact's identity or method.
+
 ## Structured Public address reader — decision 0079
 
 `structured-address-v1` is a fixed application-schema read of `pub_address_point` under DAT-168: exact equality on the three published address strings, order by `feature_key`, at most six fetched rows to signal truncation, at most five returned candidates. Both stores hold the composite index `(zone_number, street_number, building_number, feature_key)`. It returns no utility account, parcel number, person join, score or guessed match. Its selected source-registry/receipt lineage supplies publisher, dataset, terms/basis, retrieval date and hash. The table is persisted Public data; a query or its response is not persisted. Decision 0079 item 5 adds this separate offline route without changing the keyed-provider route.
@@ -3285,7 +3317,9 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
 `layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
-`layer_zone_geometry`. Their adjacent contracts bind the section **7.3 Columns**
+`layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
+**FC register company name (S3-T09 box 2)** and is not one of these mounted
+layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
 projections. The property-price read uses `pub_property_sale`, matching the
 existing browser registry; land prices use `pub_land_price`, and their geometry
 comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.

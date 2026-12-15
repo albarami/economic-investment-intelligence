@@ -53,6 +53,7 @@ def row(key="fea-invented-a", subtype=None):
         "0026",
         "national GIS centre",
         "terms to be read",
+        terms_read_on="pending",
     )
 
 
@@ -203,6 +204,7 @@ def test_store_adapters_share_results_and_embedded_index_is_real():
             "decision_record",
             "publisher",
             "terms_words",
+            "terms_read_on",
         }
     }
     with duckdb.connect(":memory:") as connection:
@@ -252,6 +254,7 @@ def test_store_reader_refuses_seven_rows_before_result_selection():
         "decision_record",
         "publisher",
         "terms_words",
+        "terms_read_on",
     }
     lineage = {key: value for key, value in asdict(row()).items() if key in fields}
 
@@ -288,6 +291,7 @@ def stored_search(lineage_changes, *, hits=True, missing=None):
         "decision_record",
         "publisher",
         "terms_words",
+        "terms_read_on",
     }
     lineage = {key: value for key, value in asdict(row()).items() if key in fields}
     lineage.update(lineage_changes)
@@ -314,6 +318,7 @@ def _closed_lineage():
         "decision_record",
         "publisher",
         "terms_words",
+        "terms_read_on",
     }
     return {key: value for key, value in asdict(row()).items() if key in fields}
 
@@ -350,6 +355,20 @@ def test_stored_refused_lineage_shape_reads_the_store_never(shape):
     else:
         del lineage["publisher"]
     calls, reader = _spy_reader([_one_store_row()])
+    with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
+        StoredAddressSearch("embedded", reader, lineage).search(
+            AddressQuery("71", "802", "9")
+        )
+    assert calls == []
+
+
+@pytest.mark.parametrize("hits", [True, False])
+def test_stored_requires_recorded_terms_date_before_read(hits):
+    from eii_product.api.address_search import StoredAddressSearch
+
+    lineage = _closed_lineage()
+    del lineage["terms_read_on"]
+    calls, reader = _spy_reader([_one_store_row()] if hits else [])
     with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
         StoredAddressSearch("embedded", reader, lineage).search(
             AddressQuery("71", "802", "9")
@@ -443,7 +462,7 @@ def test_stored_terms_date_refused_at_lineage_level(read_on, hits):
 @pytest.mark.parametrize("extended", [False, True])
 @pytest.mark.parametrize("hits", [True, False])
 def test_stored_lineage_closed_on_both_shapes(extended, hits):
-    changes = {"terms_read_on": "2026-10-03"} if extended else {}
+    changes = {"terms_read_on": "2026-10-03" if extended else "pending"}
     result = stored_search(changes, hits=hits)
     assert result.status == ("found" if hits else "not-found")
     if hits:
@@ -460,6 +479,7 @@ def test_stored_lineage_closed_on_both_shapes(extended, hits):
         "decision_record",
         "publisher",
         "terms_words",
+        "terms_read_on",
     ):
         with pytest.raises(AddressRefusal, match=r"^release_lineage_refused$"):
             stored_search(changes, hits=hits, missing=field)

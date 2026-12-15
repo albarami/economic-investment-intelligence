@@ -7,10 +7,21 @@
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 
-import { closed, FACT_KEYS, sourceRow, text } from '../api/release';
+import {
+  closed,
+  FACT_KEYS,
+  SOURCE_METADATA_KEYS,
+  sourceMetadata,
+  text,
+} from '../api/release';
 import { isRecord } from '../guards';
-import { createRegistry, type FactRegistry } from '../facts/registry';
-import type { Fact, FactBinding, LineageRow, SourceRow } from '../facts/types';
+import { createHeightRegistry, type FactRegistry } from '../facts/registry';
+import type {
+  Fact,
+  FactBinding,
+  LineageRow,
+  SourceMetadata,
+} from '../facts/types';
 import { boundaryColor } from './layers/ramp';
 
 export const HEIGHT_SOURCES = [
@@ -55,7 +66,7 @@ export interface BuildingHeightsRead {
   fallback_errors: FallbackError[];
   registry: FactRegistry;
   /** The read's own Public source rows; the map credits read their dates. */
-  sources: SourceRow[];
+  sources: SourceMetadata[];
   /** Record-level footprint datasets with a kept footprint (PUB-110). */
   footprint_datasets: string[];
 }
@@ -209,6 +220,10 @@ function lineageRow(value: unknown, releaseId: string): LineageRow {
   };
 }
 
+function heightSourceRow(value: unknown): SourceMetadata {
+  return sourceMetadata(closed(value, SOURCE_METADATA_KEYS));
+}
+
 /** The read's own chain as a registry; a malformed part refuses it. */
 function chainRegistry(value: Record<string, unknown>) {
   try {
@@ -217,8 +232,8 @@ function chainRegistry(value: Record<string, unknown>) {
       throw new Error('chain_refused');
     const facts = value.facts.map(factBinding);
     const lineage = lineageRow(value.lineage, releaseId);
-    const sources = value.sources.map(sourceRow);
-    const registry = createRegistry({
+    const sources = value.sources.map(heightSourceRow);
+    const registry = createHeightRegistry({
       facts,
       releases: [{ releaseId }],
       tables: [{ releaseId, tableName: lineage.tableName }],

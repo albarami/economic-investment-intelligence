@@ -9,8 +9,9 @@ import type {
   MissingLink,
   RegistryInput,
   Resolution,
+  SourceCreditFields,
+  SourceMetadata,
   SourceKind,
-  SourceRow,
 } from './types';
 
 export type {
@@ -41,18 +42,34 @@ export interface FactRegistry {
   directionReferencers(directionId: string): readonly string[];
 }
 
-function blank(value: string | undefined): boolean {
-  return value === undefined || value.trim() === '';
+function blank(value: unknown): boolean {
+  return typeof value !== 'string' || value.trim() === '';
 }
 
-function refused(missing: MissingLink): Resolution {
+function refused(missing: MissingLink, row?: SourceMetadata): Resolution {
+  if (missing === 'terms_words' && row?.inputClass === 'public')
+    return { status: 'refused', missing, sourceId: row.sourceId };
   return { status: 'refused', missing };
 }
 
-function sourceProblem(row: SourceRow): MissingLink | null {
+type AssetInput = Omit<RegistryInput, 'sources'> & {
+  sources: readonly SourceMetadata[];
+};
+
+type ChainInput = AssetInput & { requireCredit: boolean };
+
+function sourceProblem(
+  row: SourceMetadata & SourceCreditFields,
+  requireCredit: boolean,
+): MissingLink | null {
   const mapped = SOURCE_KIND_CLASS[row.kind];
   if (mapped === undefined || mapped !== row.inputClass) return 'source_kind';
   if (blank(row.publisher)) return 'publisher';
+  if (requireCredit) {
+    if (blank(row.licenceBasis)) return 'licence_basis';
+    if (blank(row.termsWords)) return 'terms_words';
+    if (blank(row.termsReadOn)) return 'terms_read_on';
+  }
   if (blank(row.datasetOrPage)) return 'dataset_or_page';
   if (blank(row.licenceOrTerms)) return 'licence_or_terms';
   if (blank(row.retrievalDate)) return 'retrieval_date';
@@ -62,7 +79,7 @@ function sourceProblem(row: SourceRow): MissingLink | null {
 
 function chainOf(
   binding: FactBinding,
-  input: RegistryInput,
+  input: ChainInput,
   stack: ReadonlySet<string>,
 ): Resolution {
   if (binding.loading) return { status: 'loading' };
@@ -103,12 +120,12 @@ function chainOf(
   if (lineage.inputClasses.length === 0) return refused('input_class_source');
   if (!classSetsAgree(fact.input_classes, lineage.inputClasses))
     return refused('input_class_source');
-  const sources: SourceRow[] = [];
+  const sources: SourceMetadata[] = [];
   for (const sourceId of lineage.sourceIds) {
     const row = input.sources.find((item) => item.sourceId === sourceId);
     if (!row) return refused('source');
-    const problem = sourceProblem(row);
-    if (problem) return refused(problem);
+    const problem = sourceProblem(row, input.requireCredit);
+    if (problem) return refused(problem, row);
     sources.push(row);
   }
   for (const inputClass of lineage.inputClasses) {
@@ -136,7 +153,7 @@ function classSetsAgree(
 
 function companionGap(
   binding: FactBinding,
-  input: RegistryInput,
+  input: ChainInput,
   stack: ReadonlySet<string>,
 ): boolean {
   const ids = companionIds(binding);
@@ -185,8 +202,18 @@ function companionIds(binding: FactBinding): string[] | null {
 }
 
 export function createRegistry(input: RegistryInput): FactRegistry {
+  return registry(input, true);
+}
+
+/** Only the independently parsed building-heights asset uses eight fields. */
+export function createHeightRegistry(input: AssetInput): FactRegistry {
+  return registry(input, false);
+}
+
+function registry(input: AssetInput, requireCredit: boolean): FactRegistry {
   const facts = [...input.facts];
-  const frozen: RegistryInput = {
+  const frozen: ChainInput = {
+    requireCredit,
     facts,
     releases: [...input.releases],
     tables: [...input.tables],

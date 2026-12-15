@@ -69411,3 +69411,282 @@ Lead records change on `950420639967e80662fe8d8f92dcccb3e09fd759` (the approved 
 - `uv run --locked python -m pytest core/tests product/tests -q -p no:cacheprovider -k 'sector_facts or section10 or public_methods or calc'`: exit 0, 399 passed, 5,663 deselected.
 
 These boxes stay ticked only if the same files pass in the whole test with a fresh seed on the train head and on the exact merge result.
+
+### S3L2-DECREC.d1 — Decisions 0182 and 0183 for slice S3 (2026-12-15)
+
+Base `2baa57accfc63f8dc0cb967a020f176eec76a99c` on `s3/decrec-t12b10-c37`. Offline, pinned Node path, npm 10.9.8, no seed. The builder is a senior product-governance and data-contract writer. The strict reviewer checks the exact clauses, preserved requirements, unticked boxes, open items, single C37 delivery and stable citations. Independent review by another maker remains due.
+
+[Decision 0182](docs/decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) records the owner's S3-T12 box 10 absence criterion and carries official boundaries under PO-S3-T12-B10. [Decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) moves only the C37 clauses of S3-T14 box 7 and S3-T10 box 5 with decision 0169 and OI-495. `TASKS.md` and `docs/14_IMPLEMENTATION_PLAN.md` each add a sentence after the original gate wording. The change also updates the three entries in `OPEN_ITEMS.md`, indexes the records in `docs/README.md` and appends this subsection to `PROGRESS.md`. All six proof gaps remain open. No behaviour, test, catalogue, checkbox or task status changed.
+
+| Check before this append | UTC start–end, 2026-12-15 | Exit | Result |
+|---|---|---|---|
+| `sha256sum -c MANIFEST.sha256` in `.overnight/IN` | 14:56:52–14:56:52 | 0 | All four inputs matched |
+| `command -v npm` and `npm --version` | 14:56:59–14:56:59 | 0 each | Pinned path, 10.9.8 |
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 14:57:00–14:57:00 | 0 | Two environment tests passed |
+| `uv cache dir` and create and remove the empty `eii-probe-decrec` | 14:57:00–14:57:00 | 0 each | Probe removed |
+| `python3 scripts/check_docs.py` | 15:02:01–15:02:04 | 0 | 2452 text files, 244 Markdown files |
+| `python3 scripts/check_tree.py` | 15:02:04–15:02:04 | 0 | Eight rules |
+| `cmp AGENTS.md CLAUDE.md` | 15:02:04–15:02:04 | 0 | Byte-identical |
+| `git diff --check` | 15:02:04–15:02:04 | 0 | No whitespace errors |
+| `git diff --numstat` | 15:02:04–15:02:04 | 0 | Four existing files, 20 insertions, no deletions. New records still untracked at this check. |
+
+No feature test applies to these documents. Project-orientation found the existing carry. Task-standards set the writer and reviewer roles. Domain-modeling separated verified absence from delivery. Sanad-provenance tied each change to the owner's decision and its box. Spec-to-code-compliance located the missing frame case and the contrary opening assertion. Strict-reviewer and muhasabah-gate kept proof and approval outstanding. Verification-before-completion requires a final scope and byte comparison, and github-flow reserves the commit for the lead.
+
+
+### S3L2-T22A20.b1 — S3-T22 box A20 evidence and wording closeout (2026-12-15)
+
+Job S3L2-T22A20.b1. Base `2baa57accfc63f8dc0cb967a020f176eec76a99c`, branch `s3/t22-a20-closeout`, tree `46503a7bc8992fd10de2322bdaf372ab81c46c71`, clean at the start. Senior map-interface and acceptance-evidence engineer. Strict reviewer persona: a reader who rejects a pass without a run on this head, a plant that was not restored byte for byte, a gap counted as a pass, a reworded box, a ticked box, and a citation by line number in a tracked file. No code, test, fixture or catalogue file is in the staged change. Box A20 stays unticked. Decision 0185 is proposed. This clone has one commit, so the earlier removal of a private `filterCircle` is the lead's statement and was not seen here.
+
+#### Settled facts, as read on this base
+
+- The one position filter is the function `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts`. It does not branch on outline type. Both Polygon and Circle are passed to it by the tests named in the clause table.
+- TASKS.md, task S3-T22, box A20, is unticked. Its sentence names `filterPublicToOutline` and `filterCircle`.
+- OPEN_ITEMS.md, heading PO-S3-T22-A20, TYPE NEEDS-DECISION, asks whether the unified function supersedes those words.
+- `git grep -n filterCircle -- web` printed no line and exited 1 (`.overnight/OUT/01-confirm-filtercircle-and-0185.log`). The function `circleBoundary` in the same file returns a screen ring and takes no layer payload.
+- `web/src/state/area-actions.ts`, function `publish`, calls `filterPublicToOutline` whenever the presented answer has an outline. Function `submitArea` sends a polygon tool to `submitPolygon` and every other tool to `submitPin`. Both call `publish`.
+- `git rev-list --count HEAD` is 1. The only `docs/decisions/018*.md` file on the base was decision 0180. No 0185 file existed before this section's record.
+
+#### The earlier F15 record
+
+PROGRESS.md, heading "S3-T22 pass 3 — build, plants and checks", records:
+
+> S3-T22 pass 3 plant `F15-blanket`, `web/src/stage/layers/area-filter.ts`; tests `tests/unit/area-filter-classed.test.ts, tests/component/area-classed-filter.test.tsx` via focused repository runner, seed `1794000022`: red exit 1 (suite pass2-web: 0 passed, 10 failed, 0 skipped; total: 0 passed, 10 failed, 0 skipped in 1 suites, 1 with problems; RESULT: FAILED); restored green exit 0 (suite pass2-web: 10 passed, 0 failed, 0 skipped; total: 10 passed, 0 failed, 0 skipped in 1 suites, 0 with problems; RESULT: PASSED).
+
+That record does not quote a source diff. Ten tests failed under it then. The plant run below uses the form this job states: every Public layer is filtered by position, so the point-layer guard and the point-only guard are gone.
+
+#### Runs on this head
+
+Commands from `web/`, `npm_config_offline=true`, output teed as it ran.
+
+| Run | Command | Start (UTC) | End (UTC) | Exit | Counts |
+|---|---|---|---|---|---|
+| Five files, base | `npx vitest run` of the five files below | 2026-12-15T17:07:26Z | 2026-12-15T17:07:28Z | 0 | 5 files, 20 tests passed. Log `01-five-files-green.log` |
+| Whole suite, before a bundle existed | `npx vitest run` | 2026-12-15T17:07:44Z | 2026-12-15T17:08:01Z | 1 | 120 files; 2231 passed, 1 failed. The failure is `keeps the fixture port marker out of the production bundle` in `tests/unit/fixture-port-bundle.test.ts`: `web/dist` had no js files. Log `01-vitest-all-green.log` |
+| Offline production build | `npm run build` | 2026-12-15T17:08:54Z | 2026-12-15T17:08:58Z | 0 | Writes gitignored `web/dist` only. Log `01-npm-build-dist.log` |
+| Whole suite, after that build | `npx vitest run` | 2026-12-15T17:09:17Z | 2026-12-15T17:09:32Z | 0 | 120 files, 2232 tests passed. Log `01-vitest-all-green-after-build.log` |
+| F15 plant, five files | same five-file command, on the planted file | 2026-12-15T17:09:58Z | 2026-12-15T17:09:59Z | 1 | 5 files; 11 failed, 9 passed. Log `02-f15-plant-red.log` |
+| Five files, restored | same five-file command | 2026-12-15T17:11:28Z | 2026-12-15T17:11:30Z | 0 | 5 files, 20 tests passed. Log `02-five-files-restored-green.log` |
+
+The five files are `tests/unit/area-filter-classed.test.ts`, `tests/component/area-classed-filter.test.tsx`, `tests/unit/area-filter.test.ts`, `tests/unit/geometry-membership.test.ts` and `tests/unit/area-membership-http.test.ts`.
+
+#### F15 red, then restored
+
+The plant removed the `POINT_LAYERS` early return and the `geometry_kind !== 'point'` exception, so every Public layer's features are kept only when their id is in that layer's membership list. The diff is in `.overnight/OUT/02-f15-restore-proof.log`, taken before the restore. Failing tests, each name once:
+
+- `preserves land_prices source geography under Polygon`
+- `preserves land_prices source geography under Circle`
+- `preserves zone_electricity_growth source geography under Polygon`
+- `preserves zone_electricity_growth source geography under Circle`
+- `preserves zoning source geography under Polygon`
+- `preserves zoning source geography under Circle`
+- `keeps land_prices whole through mounted polygon submission`
+- `keeps land_prices whole through mounted empty circle submission`
+- `keeps zone_electricity_growth whole through mounted polygon submission`
+- `keeps zoning whole through mounted polygon submission`
+- `P4: keeps Public rings and paths unchanged on their own geography`
+
+The six `preserves` tests threw at `expect(result.layers[1]).toBe(body.payload.layers[1])`. The zoning mounted test threw at deep equality of `layers[1]`. The other three mounted tests threw at `expect(view.container.querySelector('[data-part="layer-refusal"]')).toBeNull()`, which received `class_break_invalid`. The `data-feature`, `data-fact-id` and `data-not-ranked` expects were not reached. That is a gap of clause (j), not a pass of the selectable-row assertion.
+
+Restore: the saved bytes were copied back. `cmp` exited 0. `git diff --exit-code -- web/src/stage/layers/area-filter.ts` exited 0. `git hash-object` and `git rev-parse HEAD:web/src/stage/layers/area-filter.ts` were both `8a06133f9f7db5d8b714bd4a8c3fc96d47cc9ee6`. Log `02-f15-restore-proof.log`. The restored five-file run then exited 0.
+
+#### Clause table
+
+A gap is not counted as a pass. The green runs that show a proved row are the five-file run at 2026-12-15T17:07:26Z and the restored five-file run at 2026-12-15T17:11:28Z, both exit 0, and the whole suite at 2026-12-15T17:09:17Z, exit 0.
+
+| Clause | Result | Proving assertion, where there is one |
+|---|---|---|
+| (a) Position filtering applies only to Public point and listing layers | Proved for `public_places`; gap for the other listing keys | `web/tests/unit/area-filter.test.ts`, `keeps a public feature inside the outline and drops one outside`, `expect(places?.features.map((feature) => feature.feature_id)).toEqual(['inside'])` and the `presence` ids stay `['kept-outside']`. The circle twin keeps `['inside']`. `P5: renders server edge and vertex membership without a browser intersection` expects `['edge', 'vertex']` and drops the inside point `not-selected`. Gap: `commercial_points`, `address_points`, `landmarks` and `fdi_projects` have no assertion in the five files |
+| (b) Classed and unclassed source-geography layers pass through whole, including the named layers | Proved for the layers the tests carry; gap for the named layers they do not | Carried: `land_prices`, `zone_electricity_growth` and `zoning` by `expect(result.layers[1]).toBe(body.payload.layers[1])` under Polygon and under Circle; `rail_plan` as one line by `P4` `expect(filtered.layers[1]?.features).toEqual(payload.layers[1]?.features)`. Not carried: parcels, protection zones, health-centre catchments, and `property_prices`. `land_prices` is the guide-price fill the tests carry; it is not the `property_prices` layer |
+| (c) The same object, with all its geometry and metadata, for Polygon and, separately, Circle | Proved | Same `toBe` assertion, test names `preserves land_prices source geography under Polygon`, `preserves land_prices source geography under Circle`, and the same pair for `zone_electricity_growth` and for `zoning` |
+| (d) Classed layers keep `class_breaks` | Proved for the classed layers the tests carry | The same `toBe` keeps the object that holds `class_breaks` for `land_prices` and `zone_electricity_growth`, under both outline forms. The mounted tests also run `expect(view.container.querySelector(`[data-fact-id="${band.fact_id}"]`)).not.toBeNull()` for each carried band whose group key is null or `invented_commercial`. `zoning` has no `class_breaks` in the fixture those tests load |
+| (e) The hero keeps `not_ranked` | Proved | The same `toBe` for `zone_electricity_growth` under Polygon and under Circle keeps the object that holds `not_ranked`. The mounted polygon test `keeps zone_electricity_growth whole through mounted polygon submission` expects each `[data-not-ranked]` button not null and its panel `data-reason` equal to `zone.reason_key`. The mounted circle case does not use the hero |
+| (f) Non-Public layers stay untouched | Gap (corrected after the first facts read) | `keeps a public feature inside the outline and drops one outside`, `expect(presence?.features.map((feature) => feature.feature_id)).toEqual(['kept-outside'])`. `presence` is the Simulated layer in the layer registry. That assertion checks the feature ids only, not that the layer object is untouched. No identity assertion such as `expect(presence).toBe(inputPresence)` exists, and no other non-Public layer is covered. The circle test in that file does not repeat the `presence` expect |
+| (g) No browser class, boundary fact, apportionment or clipped source geography is created | Clipped geography and server-id membership are proved; boundary fact and apportionment are gaps | Clipped geography: the `toBe` rows of (c), and `P4` expects the zoning ring features and the `rail_plan` path features equal to the input. Server ids rather than a browser intersection: `P5` as in (a), and `does not infer membership from point positions when the server omits it` expects `filtered.layers[2]?.features` to equal `[]`. Gap: no assertion says a boundary fact is absent. Gap: no assertion says an apportionment is absent |
+| (h) Area cards still calculate over the exact chosen outline under A11 | Gap | No assertion in the five files reads `population_age_sex` or `night_lights`, or any area-card result, against the chosen outline |
+| (i) A mounted area-submit test, in both outline forms, includes zoning and inside and outside Public points | Polygon is proved; the circle form is a gap | `keeps zoning whole through mounted polygon submission` expects `[data-feature="inside"]` present, `[data-feature="outside"]` null, and each zoning feature's `[data-feature]` present. Gap: `keeps land_prices whole through mounted empty circle submission` does not include zoning, and it expects the inside point to be absent |
+| (j) Restoring the blanket filter fails the retained-geometry and selectable-row assertions | Retained-geometry assertions failed; the selectable-row expects were not the thrown lines | See the F15 list above. Gap: the selectable-row expects were not reached |
+
+#### Record
+
+Decision 0185, `docs/decisions/0185-s3-t22-a20-reads-the-one-outline-filter.md`, is proposed. Its items are the reading, the facts F1 to F9, the gaps named above, and no new filter, harness, permission, source or spend. OPEN_ITEMS.md gains one dated line under PO-S3-T22-A20 and closes nothing. docs/README.md gains one proposed row after decision 0180. Numbers 0181 to 0184 are not given rows. TASKS.md is unchanged.
+
+#### Checks
+
+The six commands below were run after the decision, the open-item line, the index row and this narrative were in the tree. Their logs are under `.overnight/OUT/`. A confirmation run of the same six commands, after this checks table was added, is recorded in the return of this job and in the `03-*-final.log` files. That confirmation is the run of the final tracked text.
+
+| Command | Start (UTC) | End (UTC) | Exit | Result |
+|---|---|---|---|---|
+| `python3 scripts/check_docs.py` | 2026-12-15T17:16:27Z | 2026-12-15T17:16:30Z | 0 | checked 2451 text files, 243 Markdown files: OK. Log `03-check-docs.log` |
+| `python3 scripts/check_tree.py` | 2026-12-15T17:16:28Z | 2026-12-15T17:16:28Z | 0 | checked 8 rules: OK. Log `03-check-tree.log` |
+| `cmp AGENTS.md CLAUDE.md` | 2026-12-15T17:16:29Z | 2026-12-15T17:16:29Z | 0 | no output. Log `03-cmp-agents.log` |
+| `git diff --check` | 2026-12-15T17:16:31Z | 2026-12-15T17:16:31Z | 0 | no whitespace error. Log `03-diff-check.log` |
+| `git diff --numstat` | 2026-12-15T17:16:32Z | 2026-12-15T17:16:32Z | 0 | `OPEN_ITEMS.md` 1 added; `PROGRESS.md` 84 added; `docs/README.md` 1 added. The new decision file was still untracked, so this diff does not list it. Log `03-diff-numstat.log` |
+| `npm run format:check` from `web/` | 2026-12-15T17:16:33Z | 2026-12-15T17:16:37Z | 0 | all matched files use Prettier code style. Log `03-format-check.log` |
+
+### S3L2-T22A20.b1 records correction after the first facts read (2026-12-15)
+
+The first facts read, S3L2-T22A20.rv1u (native Kimi K3.1 Pro, high), confirmed F1 to F5 and F7 to F9 of decision 0185, recorded F6 as not shown, and returned two records findings. Clause (f) is reclassified from proved to a gap in the clause table above and in decision 0185 item 3: its assertion checks the `presence` feature ids, not an untouched layer object. The commit subject of `525ab6937a40589c6c3f9a2061a59d670715daac`, from `git show -s --format=%s`, was compared byte for byte with the subject the build brief requires and is equal. Proved clauses are now (c), (d) and (e); gaps are (a), (b) and (f) to (j). The box stays unticked.
+
+### S3-T24 serving credit continuation: two R1 compatibility fixes and the closed absent-source refusal (2026-12-15)
+
+Job S3L2-T24B1.b6 continued the serving-side credit change from the fifth pass's tree on base `31faf06d685f397f79951393b924461f367d3176`. The inherited records read were `.overnight/IN/T24B5-resolutions.md`, `T24B5-pytest-cause.md`, `T24B5-pytest-failures.txt`, `T24B5-outcomes.txt` and `R1-credit-map.txt`. The one three-way apply exited 0. Its status had 30 modified tracked files and the untracked `product/tests/test_mounted_credit.py`; the stopped-tree diff hash was `935e48eb2d3427b9b68aef28b8fde8eea126e73eafa30ea5f8ca5386e5a27c65`, and the new file hash was `9031b0fd99f537019f8a383921dda0cfdfffe46014e68279fcb1e461e4c1d78f`. Intent-to-add was then used only so `git diff --stat b5-work` included the untracked file; that comparison printed no difference.
+
+The `loaded` fixture again yields exactly the `load_cards` tuple. `uv run --locked python -m pytest product/tests/test_release_artefact_projection.py -p no:cacheprovider` failed before that edit with `TypeError: 'tuple' object is not an iterator`, one failure and six setup errors, then exited 0 with 36 passed. The layer credit loop now runs only when the payload has layers, without a missing-key default. `uv run --locked python -m pytest "product/tests/test_release_summary_once.py::test_empty_batch_reads_no_summary[layer]" -p no:cacheprovider` failed before with `KeyError: 'sources'`, then exited 0 with one passed. Document 03 **Mounted Public transport (S3-T24)** requires incomplete chains to refuse and forbids an empty-source fallback. The new behaviour test `test_layer_with_layers_but_without_sources_refuses_chain` failed before the added refusal with `KeyError` at the credit loop and passed after it; the existing unlike-row coverage remains `test_p3_layer_credit_checked_even_if_second_read_is_clean`.
+
+Required checks on the candidate, each captured under `.overnight/OUT/T24B6-*.log`: the focused pytest command exited 0 with 352 passed; `uv run --locked python -m unittest discover -s scripts/tests -p 'test_live_address_parity.py' -v` exited 0 with 19 passed; `npm run build` exited 0; the built-browser pytest case exited 0 with one passed; the previously timed-out `test_all_new_tests_run_with_both_store_drivers_denied` ran alone from 10:22:07 to 10:22:37 and exited 0 with one passed in 29.715 seconds. From `web/`, typecheck, lint, format:check and check each exited 0. `npm run test:checks` exited 1: 1,018 passed and two wrappers failed when the offline-basemap `beforeAll` server start exceeded its 30-second timeout. The direct-import Vitest command exited 1: 30 files and 825 tests passed; two files and 18 tests failed. `public-context-levels` selected the new terms-date chip where it expected the retrieval date, and `layers.fix5` refused its incomplete source-chain fixtures. Those tests and fixtures are outside this job's writable lines and were not changed.
+
+`uv run --locked ruff check .` exited 0; `uv run --locked ruff format --check .` exited 0 with 1,539 files formatted; `uv run --locked mypy` exited 0 with 752 source files clean; `python3 scripts/check_docs.py` exited 0 with 2,416 text files and 242 Markdown files checked; `python3 scripts/check_tree.py` exited 0 with eight rules checked; `cmp AGENTS.md CLAUDE.md` exited 0. No whole Python, scripts or web suite is claimed. The guard plants and restored-tree focused run are recorded separately in `.overnight/OUT/T24B6-plants.txt` and the return.
+
+### S3-T24 Public contributor missing terms and fixture alignment (2026-12-15)
+
+Base `1e3d4c7854a45c15bc558d82fed28ccec5a50332` on `s3/t24-credit-b8`. The builder is a senior bilingual Public-product frontend engineer. The strict review role is a provenance auditor who rejects any value or label without a verified chain. Independent review remains pending. Project-orientation, task-standards and github-flow bounded the change. Sanad-provenance and spec-to-code-compliance checked document 03 **Mounted Public transport (S3-T24)** and decision 0154 items 3 to 5. Systematic debugging and test-driven development isolated the refusals before the edit. Frontend design and Arabic RTL checks retained the existing words and controls. Strict review, verification before completion and the muhasabah gate separate focused results from outstanding failures.
+
+The first `npm_config_offline=true npx vitest run` on the card levels, layer fixture and chain tests exited 1 with 18 failures. The P1 selection on release-client, public-context-levels and credit-gap-layer exited 1 with 12 failures on the original web code. The registry lost the contributor and both languages lost the evidence control. After carrying only the verified Public source id for missing terms, the same selection exited 0 with 41 passed. The opening check still refuses. The retrieval and terms-read checks now select their own chips. The layer fixture projects each row's own credit. The isolated map server changed from `source_link_mismatch` (exit 1) to HTTP 200 on `/tiles` (probe exit 0) with the matching cards manifest row. The six focused Vitest files passed 223 tests, exit 0. The present-but-invalid parcel basis case passed on the existing guard, pytest seed 1797339142.
+
+Checks ran offline under umask 0022 with workspace temporary storage, npm 10.9.8 and Python 3.14.6. The nine-file product pytest command passed 346 tests with seed 1797339397. The built-browser pytest passed one with seed 1797339763. Both exited 0. The per-file scripts unittest commands passed except for three pytest modules with no unittest cases (exit 5 each) and the standalone identity binding import (exit 1). Supplemental pytest on live_public_release_load, question_lab_runner and release_read_connections passed 33, 16 and 4 tests with seeds 1797339520, 1797339726 and 1797339727. Identity binding with `PYTHONPATH=scripts` passed five tests. These supplemental commands exited 0. Build, typecheck, lint, format:check, Ruff check and format check, mypy, check_docs, check_tree and instruction-file comparison exited 0.
+
+The full Vitest gate remains open. It exited 1 with 48 failures before build. A clean base run reproduced 46 question-lab reference mismatches and the pre-build bundle assertion. The English population-year browser test exceeded its deadline once. Its passing isolated run does not explain the timeout. No expected record or deadline changed. The first isolated `npm run test:checks` exited 1 (1019 passed, one failed) when the answer wrapper dropped the cache setting. A temporary offline home pointing to the same admitted tool caches let both wrappers run unchanged from 16:15:17 to 16:26:21, exit 0 with 1020 passed and zero failed. Full commands, issue traces, final identity, post-commit guard proofs and final checks belong in the task return and its `T24B8-*` captures. No live store, whole-slice test or gate closure is claimed.
+
+### S3-T09 box 2 step 1: the FC register company's published name (2026-12-15)
+
+Job S3L1-FCNAME.b2. Base `351e6d5c01e2ef9f30a5940e14835157f187fdca`. Linux, Python 3.14.6, pytest 9.2.0, provider `none`. S3-T09 box 2 stays unticked. This step does not mount the reader and does not change the served card.
+
+Persona: senior data-contract and provenance engineer. Strict reviewer: a name shown without its chain, a translated or relabelled name, an inferred activity, borrowed count lineage, or an undocumented vocabulary change is a rejection. Project orientation and task standards kept the change on the named paths. The behaviour tests were red on the base before the metric and the reader existed. Provenance binds a digit-bearing name through `LayerRead.fact` to the lineage of `pub_register_company`. The document 03 subsection was compared with the reader, the fixed read, the metric and the refusal reasons. Each check below is that command's own exit.
+
+**Search and reuse.** `LayerRead.fact`, `LayerRead.checked` and `LayerRead.rows` bind the fact and the chain. Qualifiers `field` and `language` were already closed keys. The stored financial-centre source identity is `fc_register/file`. The new read follows the existing SQL-and-toml inventory form and does not use `layer_company_points`, which drops a null registered cell. `PUBLIC_REGISTER_CARD_METRICS` is not in this tree, and this step adds no catalogue claim, so the catalogue schema is unchanged.
+
+**Contract.** Document 03 gains the metric row `register_company_name` and the subsection **FC register company name (S3-T09 box 2)**. The selected language is `name_en` or `name_ar`, exact released text, with `selected_name_absent` and no fallback. A digit-bearing name is `published_text` under the existing DAT-155 limits. A digit-free name is a label. Activity is `register_publishes_no_activity` with no value. The fixed read `layer_fc_company_fields` returns `registration_number`, `name_en`, `name_ar` and `source_id` for `fc_register/file` only. The count method `eii_core.calc.firms_per_tower@v1` is not this fact's identity or method.
+
+**Code.** `register_company_name` is in `METRIC_KEYS`. `read_fc_company_field` in `product/src/eii_product/api/public_layers.py` returns one of fact, label, unavailable, no-data or refused. Nothing in the served response calls it.
+
+**Red first.** Command `uv run --locked python -m pytest product/tests/test_fc_company_name.py core/tests/test_facts_model.py::test_register_company_name_is_a_metric_key -vv -p no:cacheprovider`, 2026-12-15T09:00:40Z to 09:00:43Z, exit 1. Kind: behaviour. The reader was absent and the metric was not a key. Product assertion lines at that file hash `63167d0145a25e39e19bd93621d6016b83b3d490bf7275e5f43416efe32efc25`: 183, 211, 224, 237, 251, 264, 273, 283, 300, 311, 318, 325, 332, 339, 351, 358, 365, 372. Metric assertion `core/tests/test_facts_model.py:265`, hash `9858244408d1a828cbf0c8e0cabdd6f38ae6c3ff566030389700d173f7e1fa71`. Log `.overnight/OUT/red-first-pytest.log`. Formatter then wrapped the product test signatures; the assertion text is unchanged. Hash after format `4d856d7d0e9fe26662900bf57899e8a5927e7f2c581b01d6d04465afbc304793`.
+
+**Plants.** Each plant is one edit of `public_layers.py`, red at the named assertion, restored with `cmp` exit 0, then the same test green. Final reader hash `f6414e652b9232b0f07b2d4eca129abdf8d80e8986d8969ab62aed23f9a6a0d5`. Logs `.overnight/OUT/plant-P1.log` through `plant-P7.log`, 2026-12-15T09:16:42Z to 09:16:53Z.
+
+| Plant | Edit | Red assertion | Shown value |
+|---|---|---|---|
+| P1 | `row = rows[0]` | `test_fc_company_name.py:187` | `Invented Alpha 1` |
+| P2 | column forced to `name_ar` | `test_fc_company_name.py:187` | `بيت 4` |
+| P3 | text forced to `External card 7` | `test_fc_company_name.py:187` | `External card 7` |
+| P4 | metric `firms_per_tower` | `test_fc_company_name.py:288` | count-chain fact id |
+| P5 | source `biz_register` | `test_fc_company_name.py:315` | `source_missing` |
+| P6 | chain forced to `missing_input` | `test_fc_company_name.py:304` | kind `refused` |
+| P7 | activity text `Inferred activity 1` | `test_fc_company_name.py:257` | inferred text |
+
+**Guard deletions, each alone, then restored with `cmp` exit 0.** `field_refused` red at `test_fc_company_name.py:329`. `language_refused` red as `KeyError: 'english'` at the column lookup. `company_absent` on the final reader red as `IndexError` at `public_layers.py:1344` (`guard-G-absent-final.log`). `company_ambiguous` red at `test_fc_company_name.py:355` (`guard-G-ambiguous-final.log`). Blank selected name red as `TypeError` at the digit scan. Digit branch disabled red at `test_fc_company_name.py:185` (kind `label`). Activity early return red at `test_fc_company_name.py:255`. The chain's outer check alone, and the `fact is None` check alone, each left `test_missing_lineage_is_refused` green; deleting both was red at `test_fc_company_name.py:362`.
+
+**Checks.** Focused `-vv` of the new tests plus the two listing tests and the metric test: `.overnight/OUT/check-fixed-tests.log`, 2026-12-15T09:16:11Z to 09:16:20Z, exit 0, 22 passed. `core/tests`: `.overnight/OUT/check-core.log`, 09:06:38Z to 09:06:46Z, exit 0, 2206 passed. `product/tests` before a bundle existed: `.overnight/OUT/check-product-final.log`, 09:17:07Z to 09:24:30Z, exit 1, 3749 passed, 1 failed. The failure is `test_mounted_browser.py:69`: `web/dist` was absent, the server logged `asset_missing`, and the browser timed out on `[data-action="guided-story"]`. `npm run build` in `web/` (`.overnight/OUT/web-build.log`, 09:25:30Z to 09:25:34Z, exit 0) wrote the ignored bundle. The same browser test then passed (`.overnight/OUT/check-browser.log`, exit 0). `product/tests` after that build: `.overnight/OUT/check-product-green.log`, 09:26:00Z to 09:32:58Z, exit 0, 3750 passed. `ruff check`, `ruff format --check` (1539 files) and `mypy` (752 files): `.overnight/OUT/check-lint-final.log`, exit 0. `export_web_catalogue.py --check`: `.overnight/OUT/check-catalogue.log`, exit 0. `check_docs.py` (2418 text files, 242 Markdown) and `check_tree.py` (8 rules): `.overnight/OUT/check-docs-final.log`, exit 0. `cmp AGENTS.md CLAUDE.md`: exit 0.
+
+
+### S3-T09 box 2 step 1 correction: every digit through the fact contract (2026-12-15)
+
+Job S3L2-FCNAMEFIX.b1. Base `4bd59a2a23c639d63ab531c1299812171c629a6d`. Linux, Python 3.14.6, pytest 9.2.0, provider `none`. S3-T09 box 2 stays unticked. The reader stays unmounted. This subsection is appended; the b2 row above is unchanged.
+
+**b2's earlier product run, which that row omitted.** `.overnight/IN/R5-build-logs.txt` log key `check-product` ends `3 failed, 3747 passed` and `EXIT 1` (2026-12-15T09:14:16Z). The three failures and the change that resolved each:
+
+- `product/tests/test_mounted_browser.py:69`, server log `asset_missing`, browser timeout waiting for `[data-action="guided-story"]`. `web/dist` was absent. Resolved in b2 by `npm run build` in `web/` (that job's `.overnight/OUT/web-build.log`), after which `check-product-green` was 3750 passed, exit 0.
+- `product/tests/test_public_routes_guards.py:94`, `route_floor` on `public_layers.py`. The candidate-to-final diff in the same R5 log replaces `if len(matched) != 1:` with `if matched[1:]:`. That form is on `4bd59a2a`.
+- `product/tests/test_resolve.py:250`, extra packaged query `layer_fc_company_fields`. Resolved on `4bd59a2a` by naming that read in the packaged-query equality. This correction does not change that test, and neither product run below fails it.
+
+b2's plant diffs were not in this job's IN packet. R3 reports `git commit` exit 128 (no author identity) and a patch SHA-256; R5 has no raw capture of that commit command.
+
+**This correction.** `_fc_text_has_digit` uses `str.isdigit()`. A digit-bearing name goes through `LayerRead.fact` and unchanged `Fact.contract`; a contract refusal is returned (`published_text_form`, `published_text_character`) and is not a label. Activity constructs `NoData("missing_input")`. The count binding is compared with a real `_count_fact`. Absent licence, retrieval date and hash assert `source_licence_missing`, `source_retrieval_missing` and `source_hash_missing`. The fixture helpers live in `product/tests/fc_company_name_fixture.py`. `_fc_rows` is gone; the reader calls `ctx.rows`. Document 03's FC name subsection and the `register_company_name` row match that. A later edit, `_one_contract_reason`, walks the contract arguments without a numeric compare, because `len(nested.args) == 1` was `route_floor`.
+
+**Red first.** The first focused run (`.overnight/OUT/red-first-pytest.log`, 2026-12-15T12:44:12Z to 12:44:17Z, exit 1, 7 failed, 20 passed) included a harness `KeyError: 'lineage_id'` in the count bundle. That is not a behaviour red. The rerun (`.overnight/OUT/red-first-pytest-2.log`, 12:44:43Z to 12:44:48Z, exit 1, 6 failed, 21 passed) is the behaviour red, HEAD `4bd59a2a`, production files unchanged. Test hash `f77783176ffab67fc8d86cb99a5364405c1970824d797e359262c23993125730`. Fixture hash `b4888e5f4d5b98fe6cddfb008f29d247733c76652d48b3ed4554a494e2b74e2b`. F1 Arabic-Indic and Eastern: `test_fc_company_name.py:308` kind `label`. F1 mixed and the hypothesis case: `ValidationError` `published_text_character` at `public_layers.py:314`, called from `read_fc_company_field` line 1372. F1 exhaustive: `test_fc_company_name.py:323` kind `label` for `N` plus superscript 2. F2: `test_fc_company_name.py:161` reason `register_publishes_no_activity`. F4's three cases and the count test passed on the base (coverage-only).
+
+**Plants, each restored with `cmp` exit 0, then the same test green.** Summary `.overnight/OUT/plant-summary.log`, 2026-12-15T12:50:49Z to 12:51:04Z, script exit 0. One-file diffs are `.overnight/OUT/plant-<key>.diff`.
+
+| Plant | Kind | Red | Shown |
+|---|---|---|---|
+| f1-ascii | behaviour | `test_fc_company_name.py:305` kind `label` | Arabic-Indic and Eastern |
+| f2-unadmitted | behaviour | `core/src/eii_core/calc/facts.py:190` `unknown NO_DATA reason` | unadmitted activity reason |
+| f3-count | behaviour | `test_fc_company_name.py:203` equal fact id `f_3ccf9477dd4ece813a96bde70eb51e1d` | count identity planted into the name binding |
+| f4-reader-early | defence in depth | exit 0 | early chain guard deleted alone |
+| f4-reader-fact-none | defence in depth | exit 0 | `fact is None` deleted alone |
+| f4-reader-both | behaviour | `test_fc_company_name.py:372` kind `fact` | both reader chain guards deleted |
+| f4-licence | behaviour | `test_fc_company_name.py:373` `operation_failed` | `_source_problem` licence check deleted |
+| f4-hash | behaviour | `test_fc_company_name.py:373` `operation_failed` | hash check deleted |
+| f4-retrieval | behaviour | `test_fc_company_name.py:373` `operation_failed` | retrieval check deleted |
+| f4-sourcechain-licence | defence in depth | exit 0 | `SourceChain` licence membership deleted alone |
+
+**Checks of this correction.** Focused `-vv` after the fix: `.overnight/OUT/green-focused-pytest.log`, 12:46:00Z to 12:46:12Z, exit 0, 27 passed. Focused `-q` after the plants: `.overnight/OUT/check-focused.log`, 12:51:38Z to 12:51:51Z, exit 0, 27 passed. After the route-floor edit, focused tests plus `test_api_and_outline_sources`: `.overnight/OUT/check-focused-after-floor.log`, 12:59:53Z to 13:00:05Z, exit 0, 28 passed. `core/tests`: `.overnight/OUT/check-core.log`, 12:51:39Z to 12:51:45Z, exit 0, 2206 passed. `product/tests` first run: `.overnight/OUT/check-product.log`, 12:51:42Z to 12:58:49Z, exit 1, 2 failed, 3757 passed. Failures: `test_mounted_browser.py:69` (`asset_missing`, guided-story timeout; `web/dist` absent) and `test_public_routes_guards.py:94` (`route_floor` from `len(nested.args) == 1`). `product/tests` after `_one_contract_reason`: `.overnight/OUT/check-product-2.log`, 13:00:16Z to 13:08:06Z, exit 1, 1 failed, 3758 passed. The remaining failure is the same browser point and reason; `route_floor` is gone. The suite is not called green. `ruff check`, `ruff format --check` (1540 files) and `mypy` (752 files): `.overnight/OUT/check-lint.log` (12:51:41Z to 12:51:50Z, each exit 0) and `.overnight/OUT/check-lint-final.log` (13:00:16Z to 13:00:17Z, each exit 0) after the route-floor edit. Catalogue, `check_docs.py` (2419 text files, 242 Markdown), `check_tree.py` (8 rules) and `cmp AGENTS.md CLAUDE.md`: `.overnight/OUT/check-docs.log`, 13:00:18Z to 13:00:22Z, each exit 0, before this subsection. The docs check is rerun after this append.
+
+Docs rerun after this append: `.overnight/OUT/check-docs-after-records.log`, 2026-12-15T13:10:56Z to 13:10:59Z. `check_docs.py` exit 0 (2419 text files, 242 Markdown). `check_tree.py` exit 0 (8 rules). `cmp AGENTS.md CLAUDE.md` exit 0.
+
+**Correction, appended after the independent read of this correction (S3L2-FCNAMEFIX.rv1, APPROVED, one records finding).** That job's return named `.overnight/OUT/f4-refusal-sites.log` as the source of the whole refusal-site inventory. That capture is partial: it holds only the `_source_problem` matches in `core/src/eii_core/facts.py` (licence, hash, retrieval), from 2026-12-15T12:48:35Z. The other three sites rest on the source and on their own plant diffs, not on that log:
+
+- `SourceChain.__post_init__` in `core/src/eii_core/calc/facts.py`: plant `f4-sourcechain-licence` (`.overnight/OUT/plant-f4-sourcechain-licence.diff` removes `self.licence` from its membership check; defence in depth, exit 0).
+- The early `isinstance(checked, str)` return of `read_fc_company_field` in `product/src/eii_product/api/public_layers.py`: plant `f4-reader-early` (`.overnight/OUT/plant-f4-reader-early.diff`; defence in depth, exit 0).
+- The `fact is None` return of `_fc_digit_name` in the same file: plant `f4-reader-fact-none` (`.overnight/OUT/plant-f4-reader-fact-none.diff`; defence in depth, exit 0). With both reader guards removed together (`f4-reader-both`), `test_fc_company_name.py:372` fails with kind `fact`.
+
+No code, test or other record changes with this correction.
+
+### S3-T16 box 13 ticked on the train S3-13 head (2026-12-15)
+
+Lead records commit on the train S3-13 join, parent `7c5605089b2de1b9f4bd4f51879d26beefc184e5` (main `a1bc929b6d5511cc39aa2611c20224291ed0c618` plus the sixteen approved commits of the train). Persona: senior acceptance auditor. Strict reviewer persona: a reader who refuses a tick without the exact-tree runs that prove every clause and any byte of TASKS.md beyond the one mark.
+
+- **The box:** "tests and continuous integration never call the provider of the photorealistic 3D mode", with its clauses C1 to C7: a hand-made fixture serves the route in tests; the refusal at the limit and the continued service of a view past the former per-view allowance (decision 0063) are tested without the provider; the open map stays the default; the guided story, every test and every gate pass with the open map alone and with neither key.
+- **Clause proofs on main `2baa57accfc63f8dc0cb967a020f176eec76a99c`** (tree `46503a7bc8992fd10de2322bdaf372ab81c46c71`):
+  - C1: `web/tests/unit/no-provider.test.ts` and `product/tests/test_map_modes.py`;
+  - C2: `product/tests/test_photoreal_stored_tile.py`;
+  - C3 and C4: `product/tests/test_map_modes.py`;
+  - C5: `web/tests/component/stage-modes.test.tsx`.
+  - Each clause has a plant in the code under test or the guard (`web/src/stage/Stage.tsx`, `product/src/eii_product/photoreal_tiles/limit.py`, `product/src/eii_product/photoreal_tiles/native.py`, `web/tests/setup/no-provider.ts`). Each failed at the named assertion for the planted reason, and was restored byte-equal by `cmp` and SHA-256.
+  - No workflow job, `./eii test` or script it calls passes either key or a provider base URL to a test. The runner guard `scripts/tests/test_runner_no_provider_key.py` covers every suite kind. The keys are `ESRI_API_KEY` and `MAPTILE_API_KEY` (`.env.example`, `scripts/check_tree.py`).
+- **C6 and C7, exact-tree runs.**
+  - The train S3-11 whole test ran on head `d1219e9776fc2b1b178e99f205949c55abdae3e3`, the same tree, with seed 1687484788.
+  - Every suite but python-guards exited 0. The web checks ran the guided-story tests `web/tests/component/guided-story.test.tsx` and the mounted `web/tests/e2e/opening.spec.ts`, with nothing skipped.
+  - The python-guards failure is `test_s3_t28_boundaries`, `process_identity_mismatch`. That suite passed alone on the same commit and seed. The failure is unrelated to either key or the provider. It is neither counted as a pass nor closed: OI-386 keeps the class open.
+  - Pull request 383 merged that head as `2baa57acc` with all 20 hosted checks passing.
+- **Independent reads (Google, droid gemini-3.1-pro-preview):**
+  - S3L1-T16B13EV.rv1g found criteria 2 to 8 held. It rejected on criterion 1 only, because the brief had asked the run's status file to name the head, and that file records only the exit code and seed.
+  - The narrow follow-up read S3L1-T16B13EV.rv2g APPROVED with no findings. It binds the run to `d1219e9776` and its seed through the one launch line the runner writes, the runner's unchanged binding lines, and the launcher and status digests. That closes criterion 1, so criteria 1 to 8 hold.
+- **Outcome:** box 13 TICK. TASKS.md changes by that one mark only.
+
+### S3-T09 box 2 correction: the FC company read's selected-language field is `lang` (DAT-141)
+
+- **Build and review roles.** Senior Python data-contract engineer and strict privacy-schema reviewer. Independent review is pending. The base was `4a02135c50e8201c3cd9d73f7a05d6ff41c60de5` on 2026-12-15, Linux x86_64, CPython 3.14.6, offline. The focused commands took no seed. The reported train failure used seed `3555660617`.
+- **Readers.** Of 24 `.language` hits across product, core, web sources and tests, scripts and contracts, only the English and Arabic digit-name assertions in `product/tests/test_fc_company_name.py` read this field. Both now read `result.lang` with the same expected values, `en` and `ar`. The resolver test walks `ResolveResult` only. The sole constructor in `_fc_field` still passes the visitor's selection in position six. The parameters, selected columns, `register_company_name` qualifier `language` and scanner are unchanged.
+- **Red, green and plant.** `uv run --locked python -m pytest custodian/tests/test_dat141_schema_scan.py -q -p no:cacheprovider` exited 1 on the base (2 failed, 46 passed). Both `test_repository_schemas_carry_no_denied_field` and `test_worldpop_public_declarations_are_discovered` failed `assert scan.violations == ()` on the one `FcCompanyField.language` violation in `product/src/eii_product/api/public_layers.py`, category `language`. The rename gave exit 0 (48 passed). Restoring only the old declaration (`.overnight/OUT/plant-field-name.diff`) gave exit 1 (the same two assertions and violation, 46 passed). After restoring the saved candidate, `cmp .overnight/OUT/public_layers.py.plant-saved product/src/eii_product/api/public_layers.py` exited 0 and the scan exited 0 (48 passed).
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed before the edit |
+| `uv run --locked python -m pytest product/tests/test_fc_company_name.py core/tests/test_facts_model.py product/tests/test_public_routes_parity.py product/tests/test_resolve.py -q -p no:cacheprovider` | 0 | 200 passed |
+| `uv run --locked python -m pytest custodian/tests/test_dat141_schema_scan.py -q -p no:cacheprovider` | 0 | 48 passed on the final check |
+| `uv run --locked ruff check .` | 0 | 0 findings |
+| `uv run --locked ruff format --check .` | 0 | 1558 files already formatted |
+| `uv run --locked mypy` | 0 | 765 source files, 0 issues |
+| `python3 scripts/check_docs.py` | 0 | 2463 text files, 245 Markdown files |
+| `python3 scripts/check_tree.py` | 0 | 8 rules |
+
+Project-orientation and task-standards set the scope and roles. Sanad-provenance and spec-to-code-compliance traced the visitor's selection to the published column under DAT-141 and SYN-13. Test-driven development and systematic debugging reproduced the violation before the edit. Security and differential review checked the unchanged qualifier, refusals and scanner. GitHub flow, verification-before-completion and muhasabah-gate cover the four-path handoff and its evidence.
+
+S3-T09 box 2 stays unticked.
+
+### PR 385 web-unit correction: the question-lab contract test makes its temp parent before each temp folder
+
+- **Roles and base.** Senior TypeScript test engineer and strict test-isolation reviewer. Independent review is pending. Base `1fb2861252b85b99475eebcb71b08e5cd904846f`, 2026-12-16 Qatar, Linux x86_64, Node 22.22.3, npm 10.9.8, Vitest 5.1.0 and uv 0.11.31 offline. No seed was supplied.
+- **Hosted failure.** The relayed PR 385 web-unit result was 2,283 passed and 1 failed. The removed-record test tried to create `references-plant-` before `fixtureWork()` had made `.overnight/tmp`. The empty-folder test could hit the same `ENOENT`. In `web/tests/question_lab/contract.test.tsx`, `labTmp()` now makes the parent recursively and returns it to all three `mkdtempSync` calls.
+- **Clean-copy proof.** Each run below started without the copy’s `.overnight` directory (`test ! -e` exited 0). From each archive’s `web/`, `npx vitest run tests/question_lab/contract.test.tsx -t "<name>"` selected one of 181 tests. Vitest reported the other 180 skipped by the filter.
+
+| Name | Base | Fixed copy |
+|---|---|---|
+| a work folder with no release makes the reader throw | Exit 1, 1 failed at `references-empty-` with `ENOENT` | Exit 0, 1 passed |
+| a release record removed from the fixture copy makes the reader throw | Exit 1, 1 failed at `references-plant-` with `ENOENT` | Exit 0, 1 passed |
+
+The first fixed-copy empty-folder run reached the Python bridge but failed with `reference_source:bridge_failed` (exit 1, 1 failed, 180 filtered). A direct locked import failed with `ModuleNotFoundError: No module named 'eii_product'` (exit 1). Offline `uv run --locked --all-packages` and its `--group engine` form loaded the workspace and engine dependencies in the copy (both exit 0) before the two passing runs.
+
+Removing only the helper’s `mkdirSync` in the fixed copy (`.overnight/OUT/plant-no-parent.diff`) reproduced `ENOENT` at `references-empty-` (exit 1, 1 failed, 180 filtered). Restoring the saved file gave `cmp` exit 0 and the same test passed (exit 0, 1 passed, 180 filtered).
+
+| Check | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed before the edit |
+| `npx vitest run tests/question_lab/contract.test.tsx` from `web/` | 0 | 181 passed, 0 skipped |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` from `web/` | 0 each | 0 type errors, 0 lint findings, 0 formatting differences |
+| `python3 scripts/check_docs.py` | 0 | 2,463 text files, 245 Markdown files |
+| `python3 scripts/check_tree.py` | 0 | 8 rules |
+
+Project-orientation and task-standards scoped the repair. Systematic debugging and test-driven development isolated both first-run failures. Sanad-provenance and spec-to-code-compliance tied the reported results to their logs and the three callers. GitHub flow, verification-before-completion and muhasabah-gate checked the two-file handoff.
+
+No production code, check or expected value changed.

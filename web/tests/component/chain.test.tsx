@@ -10,7 +10,8 @@ afterEach(() => {
 import { catalogue, type AnswerDraft } from '../../src/brief/catalogue';
 import { FactChip } from '../../src/facts/FactChip';
 import { text as catalogueText } from '../../src/i18n';
-import type { MissingLink } from '../../src/facts/types';
+import type { MissingLink, SourceCreditFields } from '../../src/facts/types';
+import { Pair, SourceCredit, splitSource } from '../../src/facts/SourceCredit';
 import {
   EvidenceMark,
   STATUS_SHAPE,
@@ -19,6 +20,8 @@ import {
 } from '../../src/facts/ProvenanceMark';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { AnswerShell } from '../../src/shell/AnswerShell';
+import { readBuildingHeights } from '../../src/stage/buildings3d';
+import { heightsBody } from '../fixtures/building-heights';
 import { reviewMarks } from '../../src/i18n';
 import en from '../../src/i18n/en.json';
 import {
@@ -429,6 +432,37 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
     ).container;
   }
 
+  it('names each missing credit field on the eight-key height asset', () => {
+    const body = heightsBody();
+    const heights = readBuildingHeights(body);
+    if (!heights.ok) throw new Error(heights.reason);
+    const view = render(
+      <SourceChainDrawer
+        factId={body.facts[0]!.fact.fact_id}
+        registry={heights.read.registry}
+        language={language}
+        onClose={() => undefined}
+      />,
+    );
+    const rows = view.container.querySelectorAll('[data-part="source"]');
+    expect(rows).toHaveLength(body.sources.length);
+    for (const [index, source] of body.sources.entries()) {
+      expect(Object.keys(source)).toHaveLength(8);
+      const row = rows[index]!;
+      expect(row.textContent).toContain(source.publisher);
+      const credit = row.querySelector('[data-component="source_credit"]');
+      expect(
+        credit?.querySelector('[data-missing="licence_basis"]')?.textContent,
+      ).toBe(catalogueText(language, 'drawer.link.licence_basis'));
+      expect(
+        credit?.querySelector('[data-missing="terms_words"]')?.textContent,
+      ).toBe(catalogueText(language, 'drawer.link.terms_words'));
+      expect(
+        credit?.querySelector('[data-missing="terms_read_on"]')?.textContent,
+      ).toBe(catalogueText(language, 'drawer.link.terms_read_on'));
+    }
+  });
+
   it('binds each publisher, basis and full terms to its own source', () => {
     const input = twoSourceInput();
     const root = drawer(input);
@@ -500,9 +534,25 @@ describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
   ] as const)(
     'P2 names an absent %s without substitution',
     (field, link, ar, en) => {
-      const input = twoSourceInput();
-      delete input.sources[1]![field];
-      const row = drawer(input).querySelectorAll('[data-part="source"]')[1]!;
+      const source = splitSource(twoSourceInput().sources[1]!);
+      const credit: SourceCreditFields = source.credit;
+      delete credit[field];
+      const row = render(
+        <>
+          <SourceCredit
+            credit={credit}
+            language={language}
+            recordId={source.sourceId}
+          />
+          <Pair
+            label={catalogueText(language, 'drawer.retrieved')}
+            language={language}
+            kind="calendar_date"
+            value={source.retrievalDate}
+            recordId={source.sourceId}
+          />
+        </>,
+      ).container;
       const missing = row.querySelector(`[data-missing="${link}"]`);
       expect(missing?.textContent).toBe(arabic ? ar : en);
       const retrieval = arabic ? '23 أبريل 2024' : 'April 23, 2024';
@@ -882,6 +932,12 @@ describe('F10 chip and chain plants', () => {
   });
 });
 
+function missingCredit(field: keyof SourceCreditFields) {
+  const input = twoSourceInput();
+  Reflect.deleteProperty(input.sources[1]!, field);
+  return input;
+}
+
 const LINK_INPUT: Record<MissingLink, () => ReturnType<typeof completeInput>> =
   {
     fact: () => ({
@@ -904,6 +960,9 @@ const LINK_INPUT: Record<MissingLink, () => ReturnType<typeof completeInput>> =
       ...completeInput(),
       sources: [makeSource({ publisher: '' })],
     }),
+    licence_basis: () => missingCredit('licenceBasis'),
+    terms_words: () => missingCredit('termsWords'),
+    terms_read_on: () => missingCredit('termsReadOn'),
     dataset_or_page: () => ({
       ...completeInput(),
       sources: [makeSource({ datasetOrPage: '' })],
@@ -944,6 +1003,29 @@ const LINK_INPUT: Record<MissingLink, () => ReturnType<typeof completeInput>> =
   };
 
 describe('N6 missing links, colour and range bounds', () => {
+  it('takes the missing branch for every refused mounted credit field', () => {
+    for (const link of [
+      'licence_basis',
+      'terms_words',
+      'terms_read_on',
+    ] as const) {
+      const view = render(
+        <SourceChainDrawer
+          factId={factId(0)}
+          registry={registryFrom(LINK_INPUT[link]())}
+          language="en"
+          onClose={() => undefined}
+        />,
+      );
+      const missing = view.container.querySelector('[data-part="missing"]');
+      expect(
+        missing?.querySelector('[data-missing]')?.getAttribute('data-missing'),
+      ).toBe(link);
+      expect(view.container.querySelector('[data-part="source"]')).toBeNull();
+      view.unmount();
+    }
+  });
+
   it('renders every missing-link sentence in both languages with no digit', () => {
     const links = Object.keys(LINK_INPUT) as MissingLink[];
     for (const link of links) {

@@ -521,6 +521,7 @@ and live receipt remain required; tests use invented shapes only.
 - The map shows real business points, FDI projects and Public statistics on their official geography, each with its source and retrieval date, and attaches no Synthetic or Simulated figure to a real named place, business, building or project.
 - A drawn area, a radius and a walk or drive area return the Public layers for that exact shape.
 - Night-time radiance, the relative busyness of named venues and population by age and sex over an area are shown as Public facts with their source and retrieval date, each worded as its card states it; the busyness of a venue is never a count of people and never shares a component with an estimated-people figure; and no sum of grid cells is a criterion of a ranking or is combined with a protected or Simulated figure.
+  Under [decision 0183](decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) item 5, the relative busyness of named venues is shown with C37 after go-live, and every other word of the gate statement stays required.
 - All of Qatar shows in 3D with heights marked as estimates and the clock moves no figure; the open map works with no network, the satellite mode shows its credits only inside the collapsed map credits while it is on, and no test calls the imagery provider; the key of the photorealistic 3D mode never reaches the browser, its billable requests are refused once the project-wide count reaches the cap, it is never mixed with another basemap in one view, and no test or continuous integration calls it; an address search result is never stored; and the financial centre's firms are counted per tower, with district-level firms never drawn as building points (decision 0023).
 
 **Cut first.** No public-only capability is cut. Non-essential opening animation is removed first.
@@ -1248,6 +1249,16 @@ and owed, with their reviewed receipts, original cap, source checks, tests
 and independent review. The first live state shows no C37 card, BestTime
 figure or placeholder number. C36 and C38 keep their existing criteria and
 timing. Close OI-495 only after the dated C37 delivery check in decision 0169.
+
+Under [decision 0183](decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) item 1, the C37 clause of S3-T14 box 7 (`venue_busyness`) and the C37 clause of S3-T10 box 5 (“relative busyness”) join this delivery word for word, unticked. Both close with OI-495 only on the proof required by decision 0169 item 4 and decision 0183 item 4.
+
+### Work moved by decision 0182
+
+Under PLN-32 and [decision 0182](decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) items 3 and 4, the S3-T12 delivery lead carries the following obligation from 2026-12-15. Record a dated follow-up at the first post-launch review and the delivery date when verified. No box or gate is ticked.
+
+| Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
+|---|---|---|---|---|
+| S3-T12 box 10, “and the official district and zone boundaries” | Verify the official district and zone data, source and licence, geography, retrieval date and hash. Prove the path from release through API to map, display and attribution in both languages, passing tests and independent review. | PO-S3-T12-B10, OPEN | The S3-T12 delivery lead, with an independent reviewer of another maker | release: after go-live |
 
 ### Work carried by decision 0146
 
