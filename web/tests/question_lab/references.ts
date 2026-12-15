@@ -25,6 +25,9 @@ export interface ReferenceChain {
   sources: readonly {
     sourceId: string;
     publisher: string;
+    licenceBasis: string;
+    termsWords: string;
+    termsReadOn: string;
     datasetOrPage: string;
     licenceOrTerms: string;
     retrievalDate: string;
@@ -33,7 +36,7 @@ export interface ReferenceChain {
 }
 
 /** The evidence-level reference records of one chain, in chip order: the
- * release table, the method and its version, then each source's five. */
+ * release table, the method and its version, then each source's eight. */
 export function chainReferences(chain: ReferenceChain): ReferenceRecord[] {
   const refs: ReferenceRecord[] = [];
   const add = (record: string, kind: ReferenceKind, value: string) =>
@@ -43,6 +46,13 @@ export function chainReferences(chain: ReferenceChain): ReferenceRecord[] {
   add(chain.lineageId, 'published_text', chain.methodVersion);
   for (const source of chain.sources) {
     add(source.sourceId, 'published_text', source.publisher);
+    add(source.sourceId, 'published_text', source.licenceBasis);
+    add(source.sourceId, 'published_text', source.termsWords);
+    add(
+      source.sourceId,
+      source.termsReadOn === 'pending' ? 'published_text' : 'calendar_date',
+      source.termsReadOn,
+    );
     add(source.sourceId, 'published_text', source.datasetOrPage);
     add(source.sourceId, 'published_text', source.licenceOrTerms);
     add(source.sourceId, 'calendar_date', source.retrievalDate);
@@ -205,9 +215,15 @@ export function releaseReferences(
     const retrievalDate = text(row, 'retrieved_on');
     if (!DAY.test(retrievalDate))
       throw new ReferenceSourceError('source_field');
+    const termsReadOn = text(row, 'terms_read_on');
+    if (termsReadOn !== 'pending' && !DAY.test(termsReadOn))
+      throw new ReferenceSourceError('source_field');
     return {
       sourceId: text(row, 'source_id'),
       publisher: text(row, 'publisher'),
+      licenceBasis: text(row, 'licence_basis'),
+      termsWords: text(row, 'terms_words'),
+      termsReadOn,
       datasetOrPage: text(row, 'title'),
       licenceOrTerms: text(row, 'licence'),
       retrievalDate,
