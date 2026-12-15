@@ -5,151 +5,42 @@ Invented rows only. The reader is not mounted on a served response.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
-from datetime import date
 from pathlib import Path
 
 import pytest
+from hypothesis import HealthCheck, example, given, settings
+from hypothesis import strategies as st
+from product.tests.fc_company_name_fixture import (
+    ARABIC,
+    COUNT_CODE,
+    COUNT_VALUE,
+    COUNT_YEAR,
+    ENGLISH,
+    EXTERNAL,
+    LABEL,
+    METHOD,
+    OTHER,
+    OTHER_LANGUAGE,
+    RELEASE,
+    SHA,
+    SOURCE,
+    Company,
+    default_companies,
+    open_store,
+)
 
+from eii_core.calc.facts import NoData
 from eii_core.facts import fact_id
 from eii_product.api import public_layers
+from eii_product.api.layers import _count_fact
+from eii_product.register_file import RegisterBundle
 from eii_product.store.embedded import EmbeddedStore
-from eii_product.store.registry import PACKAGED
 from eii_product.tools.public_context_tools import chain
 
-RELEASE = "ab" * 32
-SHA = "cd" * 32
-SOURCE = "fc_register/file"
-LICENCE = "Invented terms"
-RETRIEVED = date(2026, 1, 15)
-METHOD = "Production.register_tables@1"
-ENGLISH = "Invented Beta 2"
-ARABIC = "بيت 4"
-OTHER = "Invented Alpha 1"
-LABEL = "Invented Gamma"
-OTHER_LANGUAGE = "عربي موجود"
-EXTERNAL = "External card 7"
-
-Company = tuple[str, str | None, str | None, str, int | None]
-
-
-def _companies() -> tuple[Company, ...]:
-    return (
-        ("INV-FC-ALPHA", OTHER, "الفا 2", SOURCE, 15),
-        ("INV-FC-BETA", ENGLISH, ARABIC, SOURCE, 15),
-        ("INV-FC-BLANK", None, OTHER_LANGUAGE, SOURCE, 15),
-        ("INV-FC-GAMMA", LABEL, "جاما", SOURCE, None),
-        ("INV-FC-PAD", " Invented Pad 3", "حشوة 6", SOURCE, 15),
-        ("INV-FC-SPACE", "   ", "مسافة 5", SOURCE, 15),
-        ("INV-BIZ-ONE", "Commerce 9", "تجارة 8", "biz_register", 15),
-    )
-
-
-@contextmanager
-def _store(
-    tmp_path: Path,
-    *,
-    companies: Sequence[Company] | None = None,
-    lineage_source: str = SOURCE,
-    lineage: bool = True,
-) -> Iterator[EmbeddedStore]:
-    path = tmp_path / "fc-name.duckdb"
-    import duckdb
-
-    connection = duckdb.connect(str(path))
-    connection.execute(
-        """
-        CREATE TABLE pub_register_company (
-            registration_number VARCHAR NOT NULL,
-            name_en VARCHAR,
-            name_ar VARCHAR,
-            source_id VARCHAR NOT NULL,
-            registered_cell BIGINT
-        )
-        """
-    )
-    connection.executemany(
-        "INSERT INTO pub_register_company VALUES (?, ?, ?, ?, ?)",
-        list(companies if companies is not None else _companies()),
-    )
-    connection.execute(
-        """
-        CREATE TABLE release_manifest (
-            release_id VARCHAR, table_name VARCHAR, provenance_class VARCHAR,
-            file VARCHAR, sha256 VARCHAR, row_count BIGINT, schema_sha256 VARCHAR,
-            release_kind VARCHAR, release_contract_version VARCHAR, build_id VARCHAR,
-            built_at VARCHAR, code_version VARCHAR, rules_version_id VARCHAR,
-            engine_versions VARCHAR, fc_register_sha256 VARCHAR
-        )
-        """
-    )
-    connection.execute(
-        "INSERT INTO release_manifest VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            RELEASE,
-            "pub_register_company",
-            "public",
-            "invented.parquet",
-            SHA,
-            1,
-            SHA,
-            "public_only",
-            "v1",
-            "invented-build",
-            "2026-01-15T00:00:00Z",
-            "invented",
-            "invented-rules",
-            "invented-engine",
-            SHA,
-        ],
-    )
-    connection.execute(
-        """
-        CREATE TABLE fact_lineage (
-            lineage_id VARCHAR, table_name VARCHAR, source_id VARCHAR,
-            input_class VARCHAR, transform VARCHAR
-        )
-        """
-    )
-    if lineage:
-        connection.execute(
-            "INSERT INTO fact_lineage VALUES (?, ?, ?, ?, ?)",
-            [
-                "lin_pub_register_company",
-                "pub_register_company",
-                lineage_source,
-                "public",
-                METHOD,
-            ],
-        )
-    connection.execute(
-        """
-        CREATE TABLE source_registry (
-            source_id VARCHAR, kind VARCHAR, publisher VARCHAR, title VARCHAR,
-            url VARCHAR, licence VARCHAR, retrieved_on DATE, sha256 VARCHAR
-        )
-        """
-    )
-    connection.execute(
-        "INSERT INTO source_registry VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        [
-            lineage_source,
-            "public_dataset",
-            "Invented Publisher",
-            "Invented FC register",
-            "https://invented.invalid/fc",
-            LICENCE,
-            RETRIEVED,
-            SHA,
-        ],
-    )
-    connection.close()
-    store = EmbeddedStore(path, RELEASE, PACKAGED)
-    try:
-        yield store
-    finally:
-        store.close()
+_DIGIT_CHARACTERS = tuple(chr(code) for code in range(0x110000) if chr(code).isdigit())
+_NON_ASCII_DIGITS = tuple(
+    character for character in _DIGIT_CHARACTERS if character not in "0123456789"
+)
 
 
 def _read(store: EmbeddedStore, registration: str, language: str, slot: str):
@@ -177,10 +68,24 @@ def _name_id(registration: str, column: str, language: str) -> str:
     )
 
 
+def _invented_count_fact():
+    """The count fact ``layers._count_fact`` builds for one invented bundle."""
+    bundle = RegisterBundle(
+        rows=(),
+        gazetteer={},
+        districts={},
+        source={},
+        lineage={"lineage_id": "lin_pub_register_company"},
+        release_id=RELEASE,
+        year=COUNT_YEAR,
+    )
+    return _count_fact(bundle, count=COUNT_VALUE, code=COUNT_CODE)
+
+
 def test_english_digit_name_is_the_released_column_with_its_chain(
     tmp_path: Path,
 ) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert result is not None and result.kind == "fact"
         assert result.fact is not None
@@ -203,14 +108,14 @@ def test_english_digit_name_is_the_released_column_with_its_chain(
         )
         assert f"{source.method}@{source.version}" == METHOD
         assert f"{source.method}@{source.version}" != "eii_core.calc.firms_per_tower@v1"
-        assert source.licence == LICENCE
+        assert source.licence == "Invented terms"
         assert source.retrieved == "2026-01-15"
         assert source.sha256 == SHA
         assert sources[0]["source_id"] == SOURCE
 
 
 def test_arabic_digit_name_is_the_arabic_column(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "ar", "name")
         assert result is not None and result.kind == "fact"
         assert result.fact is not None
@@ -223,7 +128,7 @@ def test_arabic_digit_name_is_the_arabic_column(tmp_path: Path) -> None:
 
 
 def test_digit_free_name_is_a_label_including_a_null_cell(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-GAMMA", "en", "name")
         assert result is not None and result.kind == "label"
         assert result.fact is None
@@ -235,7 +140,7 @@ def test_digit_free_name_is_a_label_including_a_null_cell(tmp_path: Path) -> Non
 def test_blank_selected_language_is_unavailable_without_the_other_column(
     tmp_path: Path,
 ) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         blank = _read(store, "INV-FC-BLANK", "en", "name")
         space = _read(store, "INV-FC-SPACE", "en", "name")
         assert blank is not None and blank.kind == "unavailable"
@@ -250,19 +155,28 @@ def test_blank_selected_language_is_unavailable_without_the_other_column(
 
 
 def test_activity_is_no_data(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "activity")
         assert result is not None and result.kind == "no_data"
-        assert result.reason_key == "register_publishes_no_activity"
+        assert result.reason_key == "missing_input"
         assert result.text is None
         assert result.fact is None
+        admitted = NoData(result.reason_key)
+        assert admitted.reason == "missing_input"
+        assert admitted.status == "NO_DATA"
         ignored = _read(store, "INV-FC-MISSING", "zz", "activity")
         assert ignored is not None and ignored.kind == "no_data"
-        assert ignored.reason_key == "register_publishes_no_activity"
+        assert ignored.reason_key == "missing_input"
+        assert NoData(ignored.reason_key).reason == "missing_input"
+
+
+def test_unadmitted_activity_reason_is_refused_by_no_data() -> None:
+    with pytest.raises(ValueError, match="unknown NO_DATA reason"):
+        NoData("register_publishes_no_activity")
 
 
 def test_the_same_identity_read_twice_has_one_fact_id(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         first = _read(store, "INV-FC-BETA", "en", "name")
         second = _read(store, "INV-FC-BETA", "en", "name")
         assert first is not None and second is not None
@@ -271,7 +185,7 @@ def test_the_same_identity_read_twice_has_one_fact_id(tmp_path: Path) -> None:
 
 
 def test_two_companies_have_distinct_fact_ids(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         beta = _read(store, "INV-FC-BETA", "en", "name")
         alpha = _read(store, "INV-FC-ALPHA", "en", "name")
         assert beta is not None and alpha is not None
@@ -282,24 +196,18 @@ def test_two_companies_have_distinct_fact_ids(tmp_path: Path) -> None:
 
 
 def test_name_fact_is_not_the_count_chain(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert result is not None and result.kind == "fact" and result.fact is not None
+        count = _invented_count_fact()
+        assert result.fact.fact_id != count.fact_id
         assert result.fact.fact_id == _name_id("INV-FC-BETA", "name_en", "en")
-        count_id = fact_id(
-            release_id=RELEASE,
-            metric_key="firms_per_tower",
-            geography=result.fact.geography,
-            period=result.fact.period,
-            qualifiers={"field": "name_en", "language": "en"},
-        )
-        assert result.fact.fact_id != count_id
         source, _lines, _sources = chain(store, "pub_register_company")
         assert f"{source.method}@{source.version}" != "eii_core.calc.firms_per_tower@v1"
 
 
 def test_lineage_ref_is_the_table_chain(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert (
             result is not None
@@ -310,35 +218,35 @@ def test_lineage_ref_is_the_table_chain(tmp_path: Path) -> None:
 
 
 def test_source_is_the_released_fc_source(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert result is not None and result.source_id == SOURCE
         assert result.kind == "fact"
 
 
 def test_unknown_language_is_refused(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "english", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "language_refused"
 
 
 def test_unknown_slot_is_refused(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-BETA", "en", "activity_code")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "field_refused"
 
 
 def test_absent_company_is_refused(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-FC-MISSING", "en", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "company_absent"
 
 
 def test_commerce_row_is_not_an_fc_company(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
+    with open_store(tmp_path) as store:
         result = _read(store, "INV-BIZ-ONE", "en", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "company_absent"
@@ -346,38 +254,121 @@ def test_commerce_row_is_not_an_fc_company(tmp_path: Path) -> None:
 
 def test_duplicate_registration_is_refused(tmp_path: Path) -> None:
     rows = (
-        *_companies(),
+        *default_companies(),
         ("INV-FC-DUP", "Invented Dup 1", "مكرر 2", SOURCE, 15),
         ("INV-FC-DUP", "Invented Dup Other 3", "آخر 4", SOURCE, 15),
     )
-    with _store(tmp_path, companies=rows) as store:
+    with open_store(tmp_path, companies=rows) as store:
         result = _read(store, "INV-FC-DUP", "en", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "company_ambiguous"
 
 
 def test_missing_lineage_is_refused(tmp_path: Path) -> None:
-    with _store(tmp_path, lineage=False) as store:
+    with open_store(tmp_path, lineage=False) as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "missing_input"
 
 
 def test_source_not_on_the_chain_is_refused(tmp_path: Path) -> None:
-    with _store(tmp_path, lineage_source="biz_register") as store:
+    with open_store(tmp_path, lineage_source="biz_register") as store:
         result = _read(store, "INV-FC-BETA", "en", "name")
         assert result is not None and result.kind == "refused"
         assert result.reason_key == "source_missing"
 
 
 def test_padded_digit_name_keeps_the_published_text_refusal(tmp_path: Path) -> None:
-    with _store(tmp_path) as store:
-        fn = getattr(public_layers, "read_fc_company_field", None)
-        assert fn is not None
-        with pytest.raises(ValueError, match="published_text_form"):
-            fn(
-                public_layers.LayerRead(store, "fc_company_name"),
-                "INV-FC-PAD",
-                "en",
-                "name",
-            )
+    with open_store(tmp_path) as store:
+        result = _read(store, "INV-FC-PAD", "en", "name")
+        assert result is not None
+        assert result.kind == "refused"
+        assert result.reason_key == "published_text_form"
+        assert result.fact is None
+        assert result.text is None
+
+
+@pytest.mark.parametrize(
+    ("registration", "reason_key"),
+    [
+        ("INV-FC-ARABIC-INDIC", "published_text_form"),
+        ("INV-FC-EASTERN", "published_text_form"),
+        ("INV-FC-MIXED", "published_text_character"),
+    ],
+)
+def test_non_western_digits_are_refused_by_the_fact_contract(
+    tmp_path: Path, registration: str, reason_key: str
+) -> None:
+    with open_store(tmp_path) as store:
+        result = _read(store, registration, "en", "name")
+        assert result is not None
+        assert result.kind == "refused"
+        assert result.reason_key == reason_key
+        assert result.fact is None
+        assert result.text is None
+
+
+def test_every_isdigit_character_stays_out_of_the_label(tmp_path: Path) -> None:
+    rows: tuple[Company, ...] = tuple(
+        (f"INV-DIGIT-{index}", "N" + character, "اسم", SOURCE, 15)
+        for index, character in enumerate(_DIGIT_CHARACTERS)
+    )
+    with open_store(tmp_path, companies=rows) as store:
+        for index, character in enumerate(_DIGIT_CHARACTERS):
+            result = _read(store, f"INV-DIGIT-{index}", "en", "name")
+            assert result is not None
+            assert result.kind != "label"
+            if character in "0123456789":
+                assert result.kind == "fact"
+                assert result.fact is not None
+                assert result.fact.value == "N" + character
+            else:
+                assert result.kind == "refused"
+                assert result.reason_key == "published_text_form"
+                assert result.fact is None
+                assert result.text is None
+
+
+@settings(
+    max_examples=8,
+    deadline=None,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(st.sampled_from(_NON_ASCII_DIGITS))
+@example("\u0660")
+@example("\u06f0")
+def test_one_ascii_digit_beside_another_digit_is_refused(
+    tmp_path: Path, digit: str
+) -> None:
+    name = "N4" + digit
+    rows: tuple[Company, ...] = (("INV-FC-MIXED-GEN", name, "اسم", SOURCE, 15),)
+    with open_store(
+        tmp_path,
+        companies=rows,
+        database_name=f"fc-mixed-{ord(digit):x}.duckdb",
+    ) as store:
+        result = _read(store, "INV-FC-MIXED-GEN", "en", "name")
+        assert result is not None
+        assert result.kind == "refused"
+        assert result.reason_key == "published_text_character"
+        assert result.fact is None
+        assert result.text is None
+
+
+@pytest.mark.parametrize(
+    ("field", "reason_key"),
+    [
+        ("licence", "source_licence_missing"),
+        ("retrieved", "source_retrieval_missing"),
+        ("digest", "source_hash_missing"),
+    ],
+)
+def test_one_absent_source_field_is_refused(
+    tmp_path: Path, field: str, reason_key: str
+) -> None:
+    with open_store(tmp_path, **{field: None}) as store:
+        result = _read(store, "INV-FC-BETA", "en", "name")
+        assert result is not None
+        assert result.kind == "refused"
+        assert result.reason_key == reason_key
+        assert result.fact is None

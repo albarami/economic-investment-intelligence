@@ -9201,3 +9201,4 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - WHY: Step 1 publishes the name as the fixed read `layer_fc_company_fields` and the metric `register_company_name`, and nothing serves that result. The card still cannot bind the name until the count lineage and the assembled table chain are reconciled.
 - DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
 - NEEDED BY: Before the card binds the name.
+- PENDING LEAD CHECK: the lead check of `4bd59a2a23c639d63ab531c1299812171c629a6d` and of correction S3L2-FCNAMEFIX.b1 is still pending.

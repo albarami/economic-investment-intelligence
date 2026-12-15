@@ -7,7 +7,7 @@ from decimal import Decimal
 from functools import cached_property
 from typing import Any, Literal, cast
 
-from eii_core.calc.facts import CalculationFact, SourceChain
+from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 from eii_core.calc.layer_classes import equal_count_classes
 from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
@@ -1256,8 +1256,6 @@ FC_NAME_PERIOD = "published"
 FC_NAME_COLUMNS = {"en": "name_en", "ar": "name_ar"}
 FC_NAME_LABELS = ("Register company name", "اسم الشركة في السجل")
 FC_SELECTED_NAME_ABSENT = "selected_name_absent"
-FC_ACTIVITY_ABSENT = "register_publishes_no_activity"
-FC_ASCII_DIGITS = "0123456789"
 
 
 @dataclass(frozen=True)
@@ -1298,23 +1296,103 @@ def _fc_field(
 
 
 def _fc_activity(registration_number: str, language: str) -> FcCompanyField:
-    """Decision 0033 item 5: the FC register publishes no activity."""
+    """Decision 0033 item 5: the FC register publishes no activity.
+
+    That sentence explains the absence. The reason is the admitted
+    ``missing_input``, so an unknown reason raises from ``NoData``.
+    """
+    absence = NoData("missing_input")
     return _fc_field(
         "no_data",
         registration_number,
         language,
-        reason_key=FC_ACTIVITY_ABSENT,
+        reason_key=absence.reason,
     )
 
 
-def _fc_rows(ctx: LayerRead) -> list[dict[str, Any]]:
-    if FC_COMPANY_TABLE not in ctx.declared:
-        return []
-    return ctx.rows(FC_COMPANY_TABLE, FC_COMPANY_QUERY)
+def _fc_text_has_digit(text: str) -> bool:
+    """True for the digit domain ``Fact.contract`` checks with ``str.isdigit``."""
+    return any(character.isdigit() for character in text)
+
+
+def _one_contract_reason(args: tuple[object, ...]) -> str | None:
+    """The contract message when it is the only argument, with no numeric compare."""
+    message: str | None = None
+    for arg in args:
+        if message is not None or type(arg) is not str:
+            return None
+        message = arg
+    return message
+
+
+def _fc_contract_reason(error: ValueError) -> str:
+    """``Fact.contract``'s own reason, including a code the closed set omits."""
+    errors = getattr(error, "errors", None)
+    if not callable(errors):
+        return reason(error)
+    for detail in errors():
+        ctx = detail.get("ctx") if isinstance(detail, dict) else None
+        nested = ctx.get("error") if isinstance(ctx, dict) else None
+        if isinstance(nested, ValueError):
+            message = _one_contract_reason(nested.args)
+            if message is not None:
+                return message
+    return reason(error)
 
 
 def _fc_code(source_id: str, registration_number: str) -> str:
     return "feature:" + source_id + ":" + registration_number
+
+
+def _fc_digit_name(
+    ctx: LayerRead,
+    registration_number: str,
+    language: str,
+    source_id: str,
+    column: str,
+    text: str,
+) -> FcCompanyField:
+    """One digit-bearing name through ``LayerRead.fact`` and ``Fact.contract``."""
+    try:
+        fact = ctx.fact(
+            FC_COMPANY_TABLE,
+            FC_NAME_METRIC,
+            text,
+            "published_text",
+            FC_NAME_PERIOD,
+            _fc_code(source_id, registration_number),
+            {"field": column, "language": language},
+            source_id=source_id,
+            labels=FC_NAME_LABELS,
+        )
+    except ValueError as error:
+        return _fc_field(
+            "refused",
+            registration_number,
+            language,
+            reason_key=_fc_contract_reason(error),
+            source_id=source_id,
+            column=column,
+        )
+    if fact is None:
+        reason_key = ctx.withheld[-1]["reason_key"] if ctx.withheld else "missing_input"
+        return _fc_field(
+            "refused",
+            registration_number,
+            language,
+            reason_key=reason_key,
+            source_id=source_id,
+            column=column,
+        )
+    return _fc_field(
+        "fact",
+        registration_number,
+        language,
+        source_id=source_id,
+        column=column,
+        text=text,
+        fact=fact,
+    )
 
 
 def read_fc_company_field(
@@ -1325,8 +1403,10 @@ def read_fc_company_field(
 ) -> FcCompanyField:
     """One FC company and one language: a name fact, a label, or a closed absence.
 
-    Activity is always the no-data form. A blank selected-language name does
-    not fall back to the other column. The caller does not mount this result.
+    Activity is the admitted no-data reason ``missing_input``. A blank
+    selected-language name does not fall back to the other column. A
+    digit-bearing name that ``Fact.contract`` refuses is that refusal, never a
+    label. The caller does not mount this result.
     """
     if slot == "activity":
         return _fc_activity(registration_number, language)
@@ -1338,7 +1418,7 @@ def read_fc_company_field(
         return _fc_field(
             "refused", registration_number, language, reason_key="language_refused"
         )
-    rows = _fc_rows(ctx)
+    rows = ctx.rows(FC_COMPANY_TABLE, FC_COMPANY_QUERY)
     matched = [row for row in rows if row["registration_number"] == registration_number]
     if not matched:
         return _fc_field(
@@ -1371,38 +1451,9 @@ def read_fc_company_field(
             source_id=source_id,
             column=column,
         )
-    if any(character in FC_ASCII_DIGITS for character in text):
-        fact = ctx.fact(
-            FC_COMPANY_TABLE,
-            FC_NAME_METRIC,
-            text,
-            "published_text",
-            FC_NAME_PERIOD,
-            _fc_code(source_id, registration_number),
-            {"field": column, "language": language},
-            source_id=source_id,
-            labels=FC_NAME_LABELS,
-        )
-        if fact is None:
-            reason_key = (
-                ctx.withheld[-1]["reason_key"] if ctx.withheld else "missing_input"
-            )
-            return _fc_field(
-                "refused",
-                registration_number,
-                language,
-                reason_key=reason_key,
-                source_id=source_id,
-                column=column,
-            )
-        return _fc_field(
-            "fact",
-            registration_number,
-            language,
-            source_id=source_id,
-            column=column,
-            text=text,
-            fact=fact,
+    if _fc_text_has_digit(text):
+        return _fc_digit_name(
+            ctx, registration_number, language, source_id, column, text
         )
     return _fc_field(
         "label",
