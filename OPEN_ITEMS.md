@@ -9047,3 +9047,57 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: in the first local `./eii test --seed 2026111201 --suite web-unit`, run before that job's build, the Arabic case timed out after 5000 ms at its line 226 while lint overlapped the suite. Its body and controls are byte-identical on the later head. It passed in all six focused runs and in the built suite (2022 passed), and the hosted web-unit job and the lead's whole test later passed. The cause is not known. Under rule 39, a green re-run does not close it.
 - NEEDED: a cause: either a reproduction under the same load with a timing record of the case's waits, or proof that the overlap of lint with the suite alone explains it.
 - NEEDED BY: before the next change to that test file, or at the S3 gate, whichever comes first.
+
+## OI-512 — the donor branch's stronger audience-origin checks, and six choices where its tests contradict main's, wait for S3-T18
+
+- ID: OI-512
+- TYPE: DEFERRED WORK INSIDE S3, NOT A CUT
+- RAISED BY: the R1 live repair, ruling L-5734 and the joint advisor and observer decision D (L-5736); the second pass of job S3L1-R1PINS found the contradictions.
+- CONCERNS: S3-T18 (audience origin marks removed from the map foundation) and its acceptance boxes; `web/src/facts/SourceChainDrawer.tsx`, `web/src/i18n/ar.json`, `web/src/i18n/en.json`, `web/src/stage/layers/registry.ts`, `web/src/stage/layers/` legend code, and their tests `web/tests/component/chain.test.tsx`, `web/tests/component/layers.test.tsx`, `web/tests/unit/layers.test.ts`, `web/tests/audit/answer.spec.ts`.
+- WHY: an earlier S3-T18 build on a donor branch (commit 9fce2d0c, held by the lead on a local keep ref, never pushed) carries a stronger audience-origin control than main has: a closed lexicon, Arabic clitic and refusal-catalogue checks, company key sets and a legend that shows only the withheld sample. It came into the R1 repair line only through two scratch join commits, so decision D took it out of R1, keeping main's own guard (`scripts/check_audience_origin.py` with its tests), which passes. Its tests and main's demand opposite results in six places:
+  1. the source-chain drawer's title in Arabic, and its direction;
+  2. the review-mark vocabulary: main keeps 233 reviewed keys marked `model-review`, the donor marks every key `pending-native-review`;
+  3. the refusal for a layer with no map: main says "not drawn from a published source", the donor "has no map in this version" with no origin named;
+  4. the Arabic review markers of the layer strings;
+  5. whether `company_points` is implemented in the layer registry;
+  6. the layer legend's line samples: main four provenance patterns, the donor one withheld sample.
+  Two more differences sit beside them: the lexicon fixtures, and the Arabic `still_to_test` wording in `web/tests/audit/answer.spec.ts` ("لم يُختبر بعد" on main, "يحتاج إلى اختبار" on the donor).
+- NEEDED: inside S3-T18, a ruling on each of the six choices and the two differences by the Arabic expert persona and a design reader, against DES-95, decision 0035, decision 0140 and S3-T12's chain for company points, never by picking a side for convenience; then the donor's stronger checks ported onto main under that ruling, with their own pin, plants and an independent review.
+- NEEDED BY: before S3 passes its gate. S3 cannot pass with this item open.
+
+## OI-509 — Arabic count agreement in Fact chips on the S3-T14 context card
+
+- ID: OI-509
+- TYPE: OPEN
+- RAISED BY: S3-T14 design check F1 under L-5679 item 2.
+- CONCERNS: `unit.count`, `unit.firms` and `unit.buildings` in `web/src/i18n/ar.json` and `unitLabel` in `web/src/i18n/index.ts`.
+- WHY: S3-T14 design check F1 (L-5679 item 2) found «23 أشخاص» where the count requires «23 شخصًا». F1 cites four images from the earlier `S3L1-DESCHK14.r1` packet, `C38-ar-390x844.png`, `C38-ar-390x844-full.png`, `C38-ar-1440x900.png` and `C38-ar-1440x900-full.png`. The visible chip and its accessible name share the same fixed word. In `web/src/i18n/ar.json` the three keys are `unit.count` for people (called `unit.people` in the brief), `unit.firms` and `unit.buildings`. The shared `unitLabel` in `web/src/i18n/index.ts` receives the unit and metric without the count.
+- NEEDED: The owner chooses one of the remedies below. Then fix the count agreement in both the visible chip and its accessible name.
+- NEEDED BY: Before the Arabic card is presented.
+
+**Do not present the Arabic card until the owner decides the remedy and the wording is fixed.** Native review remains with OI-09 under S3-T10 and document 11, DES-41.
+
+Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules 16, 17 and 46, the owner must decide which approach to use for both the visible and accessible wording.
+
+1. Have tested calculation code supply the plural category with the fact.
+2. Put a caption the number does not govern, such as «عدد الأشخاص», beside the bare numeral chip.
+3. Use `Intl.PluralRules('ar')` in the web layer only if the owner interprets rules 16 and 17 as permitting it.
+
+## PO-S3-T12-B10 — S3-T12 box 10 cannot be ticked as written
+
+- ID: PO-S3-T12-B10
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether the settled absence of an official district and zone boundary layer supersedes the acceptance words "and the official district and zone boundaries" in TASKS.md, S3-T12, the amendment of decision 0023 items A3 and 12. The box was not reworded, and it stays unticked.
+- WHY: That amendment says those boundaries are Public layers of the map, each on its own published geography with the centre's source line while it is on. Document 08, under the heading that lists open items raised by decision 0023, the bullet that begins "Settled (task S3-T12)", says no key is added for official district and zone boundaries because that source is absent, and the map shows a catalogue sentence with no outline. On this head `web/tests/unit/layers.test.ts` expects the closed layer keys not to contain `official_boundaries`, `web/src/stage/layers/PublicLayers.tsx` shows the boundaries-absent catalogue sentence, and `web/src/stage/layers/refuse.ts` refuses a request to draw boundaries.
+- DONE SO FAR: No boundary layer was added. The box text is unchanged.
+- NEEDED BY: S3-T12 box 10.
+
+
+## OI-511 — S3-T12 box 6 cannot be ticked as written
+
+- ID: OI-511
+- TYPE: NEEDS-DECISION
+- NEEDED: A decision on whether [decision 0026](docs/decisions/0026-public-sources-used-in-full-locally.md) item 7's required display of FDI capital and jobs as announced estimates qualifies the blanket prohibition in TASKS.md, S3-T12 Acceptance criteria, box 6: "no Synthetic or Simulated value, and no estimate, share or score, is attached to a real named place, business, building or FDI project". The box was not reworded, and it stays unticked.
+- WHY: Decision 0026 item 7 shows an investment project in full, including its capital and jobs figures, always labelled as announced estimates, never added to measured figures or shown beside them without that label. Box 6 forbids any estimate attached to an FDI project. Those requirements conflict, so the box cannot be ticked as written.
+- DONE SO FAR: The conflict is recorded by the PROGRESS.md subsection **S3-T12 correction of the public-layer geography and refusal box decision (2026-12-15)** as NEEDS-DECISION. No FDI display, code, test or acceptance wording was changed; box 6 remains unticked.
+- NEEDED BY: S3-T12 box 6.

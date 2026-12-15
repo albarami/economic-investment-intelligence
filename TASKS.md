@@ -1160,11 +1160,11 @@ box is changed by this verification round.
 
 ### S3-T01 — Store interface and portable query registry
 - Goal: Implement named portable SQL and normalized results for the first Public tools.
-- Acceptance criteria: [ ] tools cannot supply SQL; [ ] each registered tool has parity; [ ] the portability lint rejects forbidden SQL.
+- Acceptance criteria: [x] tools cannot supply SQL; [ ] each registered tool has parity; [x] the portability lint rejects forbidden SQL.
 - Scope: `product/eii_product/store/`, named SQL and store tests.
 - Depends: S2-T08.
 - Requirements: BE-07, BE-26, TST-40.
-- Delivery: hard; personas Backend; status merged by pull request 334 (2026-12-11): the re-cut of the eleven S3-T01 source commits onto main is recorded in PROGRESS.md, **S3-T01 — Store interface and portable query registry: task log**; every box stays unticked, and this status line grants no slice-gate approval.
+- Delivery: hard; personas Backend; status merged by pull request 334 (2026-12-11): the re-cut of the eleven S3-T01 source commits onto main is recorded in PROGRESS.md, **S3-T01 — Store interface and portable query registry: task log**; at that merge, every box remained unticked, and this status line grants no slice-gate approval.
 ### S3-T02 — Public release load in two stores
 - Goal: Build, load and verify a `release_kind: public_only` release in PostgreSQL and the embedded reader.
 - Acceptance criteria: [x] the manifest contains no Protected or Simulated table and omits `window_key`, `protected_sha256`, `parameter_set`, `world_seed`, `scenario_sha256` and `contracts`; [ ] manifest-only loading succeeds in both stores; [ ] the Public tables of decisions 0017 and 0019, `fdi_projects` and the agency's records among them (`pub_venue_busyness`, `pub_night_lights`, `pub_pop_agesex_grid` and `pub_place_fsq` included), load in both stores with parity; [x] the loader-written `load_receipt.json` is not a manifest artefact and has `state: complete` and the matching manifest `release_id`; [x] an extra table loads nowhere; [ ] both stores expose the same release identity; [ ] configured preflight passes; [x] freeze and export-register entry are refused for this release kind.

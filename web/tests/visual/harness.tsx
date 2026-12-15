@@ -1,7 +1,7 @@
 /**
  * Browser harness for the answer specs. Production never imports this file.
  */
-import { StrictMode } from 'react';
+import { StrictMode, type PropsWithChildren } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import '@fontsource/ibm-plex-sans/400.css';
@@ -231,6 +231,39 @@ function States() {
   );
 }
 
+function ContextScene({ children }: PropsWithChildren) {
+  const brief = params.get('width') === 'brief';
+  return (
+    <section
+      data-context-scene
+      lang={language}
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      data-theme={theme}
+      className={brief ? 'opening-app' : undefined}
+      style={{
+        position: 'relative',
+        zIndex: 1,
+        marginInline: 'auto',
+        inlineSize: brief ? '100%' : 'min(90vw, 48rem)',
+        display: 'grid',
+        gap: '1rem',
+      }}
+    >
+      {brief ? (
+        // Keep the product grid and padding. Let tall cards fit in one capture.
+        <div className="shell" style={{ blockSize: 'auto' }}>
+          <div />
+          <div className="brief-column" style={{ maxBlockSize: 'none' }}>
+            {children}
+          </div>
+        </div>
+      ) : (
+        children
+      )}
+    </section>
+  );
+}
+
 function OpenedDrawer() {
   const mark = params.get('mark');
   const statusName = params.get('status');
@@ -313,20 +346,7 @@ createRoot(root).render(
         </style>
       ) : null}
       {scene === 'context' ? (
-        <section
-          data-context-scene
-          lang={language}
-          dir={language === 'ar' ? 'rtl' : 'ltr'}
-          data-theme={theme}
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            marginInline: 'auto',
-            inlineSize: 'min(90vw, 48rem)',
-            display: 'grid',
-            gap: '1rem',
-          }}
-        >
+        <ContextScene>
           {contextPayloads.map((payload) => (
             <PublicContextCard
               key={payload.family}
@@ -342,7 +362,7 @@ createRoot(root).render(
               onOpen={silence}
             />
           ))}
-        </section>
+        </ContextScene>
       ) : null}
       {scene === 'open' ? <OpenedDrawer /> : null}
       <div
