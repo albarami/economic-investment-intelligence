@@ -69431,3 +69431,94 @@ Base `2baa57accfc63f8dc0cb967a020f176eec76a99c` on `s3/decrec-t12b10-c37`. Offli
 | `git diff --numstat` | 15:02:04–15:02:04 | 0 | Four existing files, 20 insertions, no deletions. New records still untracked at this check. |
 
 No feature test applies to these documents. Project-orientation found the existing carry. Task-standards set the writer and reviewer roles. Domain-modeling separated verified absence from delivery. Sanad-provenance tied each change to the owner's decision and its box. Spec-to-code-compliance located the missing frame case and the contrary opening assertion. Strict-reviewer and muhasabah-gate kept proof and approval outstanding. Verification-before-completion requires a final scope and byte comparison, and github-flow reserves the commit for the lead.
+
+
+### S3L2-T22A20.b1 — S3-T22 box A20 evidence and wording closeout (2026-12-15)
+
+Job S3L2-T22A20.b1. Base `2baa57accfc63f8dc0cb967a020f176eec76a99c`, branch `s3/t22-a20-closeout`, tree `46503a7bc8992fd10de2322bdaf372ab81c46c71`, clean at the start. Senior map-interface and acceptance-evidence engineer. Strict reviewer persona: a reader who rejects a pass without a run on this head, a plant that was not restored byte for byte, a gap counted as a pass, a reworded box, a ticked box, and a citation by line number in a tracked file. No code, test, fixture or catalogue file is in the staged change. Box A20 stays unticked. Decision 0185 is proposed. This clone has one commit, so the earlier removal of a private `filterCircle` is the lead's statement and was not seen here.
+
+#### Settled facts, as read on this base
+
+- The one position filter is the function `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts`. It does not branch on outline type. Both Polygon and Circle are passed to it by the tests named in the clause table.
+- TASKS.md, task S3-T22, box A20, is unticked. Its sentence names `filterPublicToOutline` and `filterCircle`.
+- OPEN_ITEMS.md, heading PO-S3-T22-A20, TYPE NEEDS-DECISION, asks whether the unified function supersedes those words.
+- `git grep -n filterCircle -- web` printed no line and exited 1 (`.overnight/OUT/01-confirm-filtercircle-and-0185.log`). The function `circleBoundary` in the same file returns a screen ring and takes no layer payload.
+- `web/src/state/area-actions.ts`, function `publish`, calls `filterPublicToOutline` whenever the presented answer has an outline. Function `submitArea` sends a polygon tool to `submitPolygon` and every other tool to `submitPin`. Both call `publish`.
+- `git rev-list --count HEAD` is 1. The only `docs/decisions/018*.md` file on the base was decision 0180. No 0185 file existed before this section's record.
+
+#### The earlier F15 record
+
+PROGRESS.md, heading "S3-T22 pass 3 — build, plants and checks", records:
+
+> S3-T22 pass 3 plant `F15-blanket`, `web/src/stage/layers/area-filter.ts`; tests `tests/unit/area-filter-classed.test.ts, tests/component/area-classed-filter.test.tsx` via focused repository runner, seed `1794000022`: red exit 1 (suite pass2-web: 0 passed, 10 failed, 0 skipped; total: 0 passed, 10 failed, 0 skipped in 1 suites, 1 with problems; RESULT: FAILED); restored green exit 0 (suite pass2-web: 10 passed, 0 failed, 0 skipped; total: 10 passed, 0 failed, 0 skipped in 1 suites, 0 with problems; RESULT: PASSED).
+
+That record does not quote a source diff. Ten tests failed under it then. The plant run below uses the form this job states: every Public layer is filtered by position, so the point-layer guard and the point-only guard are gone.
+
+#### Runs on this head
+
+Commands from `web/`, `npm_config_offline=true`, output teed as it ran.
+
+| Run | Command | Start (UTC) | End (UTC) | Exit | Counts |
+|---|---|---|---|---|---|
+| Five files, base | `npx vitest run` of the five files below | 2026-12-15T17:07:26Z | 2026-12-15T17:07:28Z | 0 | 5 files, 20 tests passed. Log `01-five-files-green.log` |
+| Whole suite, before a bundle existed | `npx vitest run` | 2026-12-15T17:07:44Z | 2026-12-15T17:08:01Z | 1 | 120 files; 2231 passed, 1 failed. The failure is `keeps the fixture port marker out of the production bundle` in `tests/unit/fixture-port-bundle.test.ts`: `web/dist` had no js files. Log `01-vitest-all-green.log` |
+| Offline production build | `npm run build` | 2026-12-15T17:08:54Z | 2026-12-15T17:08:58Z | 0 | Writes gitignored `web/dist` only. Log `01-npm-build-dist.log` |
+| Whole suite, after that build | `npx vitest run` | 2026-12-15T17:09:17Z | 2026-12-15T17:09:32Z | 0 | 120 files, 2232 tests passed. Log `01-vitest-all-green-after-build.log` |
+| F15 plant, five files | same five-file command, on the planted file | 2026-12-15T17:09:58Z | 2026-12-15T17:09:59Z | 1 | 5 files; 11 failed, 9 passed. Log `02-f15-plant-red.log` |
+| Five files, restored | same five-file command | 2026-12-15T17:11:28Z | 2026-12-15T17:11:30Z | 0 | 5 files, 20 tests passed. Log `02-five-files-restored-green.log` |
+
+The five files are `tests/unit/area-filter-classed.test.ts`, `tests/component/area-classed-filter.test.tsx`, `tests/unit/area-filter.test.ts`, `tests/unit/geometry-membership.test.ts` and `tests/unit/area-membership-http.test.ts`.
+
+#### F15 red, then restored
+
+The plant removed the `POINT_LAYERS` early return and the `geometry_kind !== 'point'` exception, so every Public layer's features are kept only when their id is in that layer's membership list. The diff is in `.overnight/OUT/02-f15-restore-proof.log`, taken before the restore. Failing tests, each name once:
+
+- `preserves land_prices source geography under Polygon`
+- `preserves land_prices source geography under Circle`
+- `preserves zone_electricity_growth source geography under Polygon`
+- `preserves zone_electricity_growth source geography under Circle`
+- `preserves zoning source geography under Polygon`
+- `preserves zoning source geography under Circle`
+- `keeps land_prices whole through mounted polygon submission`
+- `keeps land_prices whole through mounted empty circle submission`
+- `keeps zone_electricity_growth whole through mounted polygon submission`
+- `keeps zoning whole through mounted polygon submission`
+- `P4: keeps Public rings and paths unchanged on their own geography`
+
+The six `preserves` tests threw at `expect(result.layers[1]).toBe(body.payload.layers[1])`. The zoning mounted test threw at deep equality of `layers[1]`. The other three mounted tests threw at `expect(view.container.querySelector('[data-part="layer-refusal"]')).toBeNull()`, which received `class_break_invalid`. The `data-feature`, `data-fact-id` and `data-not-ranked` expects were not reached. That is a gap of clause (j), not a pass of the selectable-row assertion.
+
+Restore: the saved bytes were copied back. `cmp` exited 0. `git diff --exit-code -- web/src/stage/layers/area-filter.ts` exited 0. `git hash-object` and `git rev-parse HEAD:web/src/stage/layers/area-filter.ts` were both `8a06133f9f7db5d8b714bd4a8c3fc96d47cc9ee6`. Log `02-f15-restore-proof.log`. The restored five-file run then exited 0.
+
+#### Clause table
+
+A gap is not counted as a pass. The green runs that show a proved row are the five-file run at 2026-12-15T17:07:26Z and the restored five-file run at 2026-12-15T17:11:28Z, both exit 0, and the whole suite at 2026-12-15T17:09:17Z, exit 0.
+
+| Clause | Result | Proving assertion, where there is one |
+|---|---|---|
+| (a) Position filtering applies only to Public point and listing layers | Proved for `public_places`; gap for the other listing keys | `web/tests/unit/area-filter.test.ts`, `keeps a public feature inside the outline and drops one outside`, `expect(places?.features.map((feature) => feature.feature_id)).toEqual(['inside'])` and the `presence` ids stay `['kept-outside']`. The circle twin keeps `['inside']`. `P5: renders server edge and vertex membership without a browser intersection` expects `['edge', 'vertex']` and drops the inside point `not-selected`. Gap: `commercial_points`, `address_points`, `landmarks` and `fdi_projects` have no assertion in the five files |
+| (b) Classed and unclassed source-geography layers pass through whole, including the named layers | Proved for the layers the tests carry; gap for the named layers they do not | Carried: `land_prices`, `zone_electricity_growth` and `zoning` by `expect(result.layers[1]).toBe(body.payload.layers[1])` under Polygon and under Circle; `rail_plan` as one line by `P4` `expect(filtered.layers[1]?.features).toEqual(payload.layers[1]?.features)`. Not carried: parcels, protection zones, health-centre catchments, and `property_prices`. `land_prices` is the guide-price fill the tests carry; it is not the `property_prices` layer |
+| (c) The same object, with all its geometry and metadata, for Polygon and, separately, Circle | Proved | Same `toBe` assertion, test names `preserves land_prices source geography under Polygon`, `preserves land_prices source geography under Circle`, and the same pair for `zone_electricity_growth` and for `zoning` |
+| (d) Classed layers keep `class_breaks` | Proved for the classed layers the tests carry | The same `toBe` keeps the object that holds `class_breaks` for `land_prices` and `zone_electricity_growth`, under both outline forms. The mounted tests also run `expect(view.container.querySelector(`[data-fact-id="${band.fact_id}"]`)).not.toBeNull()` for each carried band whose group key is null or `invented_commercial`. `zoning` has no `class_breaks` in the fixture those tests load |
+| (e) The hero keeps `not_ranked` | Proved | The same `toBe` for `zone_electricity_growth` under Polygon and under Circle keeps the object that holds `not_ranked`. The mounted polygon test `keeps zone_electricity_growth whole through mounted polygon submission` expects each `[data-not-ranked]` button not null and its panel `data-reason` equal to `zone.reason_key`. The mounted circle case does not use the hero |
+| (f) Non-Public layers stay untouched | Proved for `presence` | `keeps a public feature inside the outline and drops one outside`, `expect(presence?.features.map((feature) => feature.feature_id)).toEqual(['kept-outside'])`. `presence` is the Simulated layer in the layer registry. The circle test in that file does not repeat the `presence` expect |
+| (g) No browser class, boundary fact, apportionment or clipped source geography is created | Clipped geography and server-id membership are proved; boundary fact and apportionment are gaps | Clipped geography: the `toBe` rows of (c), and `P4` expects the zoning ring features and the `rail_plan` path features equal to the input. Server ids rather than a browser intersection: `P5` as in (a), and `does not infer membership from point positions when the server omits it` expects `filtered.layers[2]?.features` to equal `[]`. Gap: no assertion says a boundary fact is absent. Gap: no assertion says an apportionment is absent |
+| (h) Area cards still calculate over the exact chosen outline under A11 | Gap | No assertion in the five files reads `population_age_sex` or `night_lights`, or any area-card result, against the chosen outline |
+| (i) A mounted area-submit test, in both outline forms, includes zoning and inside and outside Public points | Polygon is proved; the circle form is a gap | `keeps zoning whole through mounted polygon submission` expects `[data-feature="inside"]` present, `[data-feature="outside"]` null, and each zoning feature's `[data-feature]` present. Gap: `keeps land_prices whole through mounted empty circle submission` does not include zoning, and it expects the inside point to be absent |
+| (j) Restoring the blanket filter fails the retained-geometry and selectable-row assertions | Retained-geometry assertions failed; the selectable-row expects were not the thrown lines | See the F15 list above. Gap: the selectable-row expects were not reached |
+
+#### Record
+
+Decision 0185, `docs/decisions/0185-s3-t22-a20-reads-the-one-outline-filter.md`, is proposed. Its items are the reading, the facts F1 to F9, the gaps named above, and no new filter, harness, permission, source or spend. OPEN_ITEMS.md gains one dated line under PO-S3-T22-A20 and closes nothing. docs/README.md gains one proposed row after decision 0180. Numbers 0181 to 0184 are not given rows. TASKS.md is unchanged.
+
+#### Checks
+
+The six commands below were run after the decision, the open-item line, the index row and this narrative were in the tree. Their logs are under `.overnight/OUT/`. A confirmation run of the same six commands, after this checks table was added, is recorded in the return of this job and in the `03-*-final.log` files. That confirmation is the run of the final tracked text.
+
+| Command | Start (UTC) | End (UTC) | Exit | Result |
+|---|---|---|---|---|
+| `python3 scripts/check_docs.py` | 2026-12-15T17:16:27Z | 2026-12-15T17:16:30Z | 0 | checked 2451 text files, 243 Markdown files: OK. Log `03-check-docs.log` |
+| `python3 scripts/check_tree.py` | 2026-12-15T17:16:28Z | 2026-12-15T17:16:28Z | 0 | checked 8 rules: OK. Log `03-check-tree.log` |
+| `cmp AGENTS.md CLAUDE.md` | 2026-12-15T17:16:29Z | 2026-12-15T17:16:29Z | 0 | no output. Log `03-cmp-agents.log` |
+| `git diff --check` | 2026-12-15T17:16:31Z | 2026-12-15T17:16:31Z | 0 | no whitespace error. Log `03-diff-check.log` |
+| `git diff --numstat` | 2026-12-15T17:16:32Z | 2026-12-15T17:16:32Z | 0 | `OPEN_ITEMS.md` 1 added; `PROGRESS.md` 84 added; `docs/README.md` 1 added. The new decision file was still untracked, so this diff does not list it. Log `03-diff-numstat.log` |
+| `npm run format:check` from `web/` | 2026-12-15T17:16:33Z | 2026-12-15T17:16:37Z | 0 | all matched files use Prettier code style. Log `03-format-check.log` |

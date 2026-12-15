@@ -221,6 +221,7 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0180](decisions/0180-c31-issued-calendar.md) | Card C31's issues take decision 0078's bulk rule on the calendar January 2015 through May 2025, both included; a missing month refuses by name and is never zero; a calendar under seven months refuses; earlier months stay for D6 and audit | Delegated method choice of the advisor and the observer, 2026-12-13 |
 | [0182](decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) | S3-T12 box 10 requires verified absence of official district and zone boundaries for slice S3. Delivery remains open after go-live under PO-S3-T12-B10 | Owner decision, 2026-12-15, scoped to the official-boundary clause |
 | [0183](decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) | The C37 clauses of S3-T14 box 7 and S3-T10 box 5 move after go-live with decision 0169 and OI-495 | Owner decision, 2026-12-15, scoped to the two C37 clauses |
+| [0185](decisions/0185-s3-t22-a20-reads-the-one-outline-filter.md) | S3-T22 box A20 reads the one outline filter for both forms: the words that name a second function are read as filterPublicToOutline for Polygon and Circle; the proof run and its gaps are recorded, and the box stays unticked | Proposed, 2026-12-15 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 

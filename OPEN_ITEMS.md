@@ -9019,6 +9019,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: The sole current implementation is `filterPublicToOutline` in `web/src/stage/layers/area-filter.ts:14-40`. No `filterCircle` function exists on this head. `circleBoundary` at `web/src/stage/layers/area-filter.ts:43-66` draws a screen ring and does not filter layers. The tests at `web/tests/unit/area-filter-classed.test.ts:24-35` and `web/tests/component/area-classed-filter.test.tsx:31-149` pass both outline forms through `filterPublicToOutline` only.
 - DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
 - NEEDED BY: S3-T22 box A20.
+- 2026-12-15: Decision 0185 is proposed for this item. The proof run of job S3L2-T22A20.b1 and its gaps are in PROGRESS.md under the heading "S3L2-T22A20.b1". This item stays open.
 
 ## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
 
