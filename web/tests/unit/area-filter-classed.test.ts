@@ -29,10 +29,14 @@ for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
     it(`preserves ${key} source geography under ${outline.type}`, () => {
       const body = areaScene(key);
       expect(acceptPayload(body.payload, routeRegistry(body)).ok).toBe(true);
+      const original = captureLayer(body.payload.layers[1]!);
       const result = filterPublicToOutline(body.payload, outline, {
         public_places: ['inside'],
       });
       expect(result.layers[1]).toBe(body.payload.layers[1]);
+      expect(result.layers[1]).toBe(original.layer);
+      expect(result.layers[1]?.features).toBe(original.features);
+      expect(result.layers[1]).toStrictEqual(original.snapshot);
       expect(result.layers[1]!.features.length).toBeGreaterThan(0);
       expect(result.layers[0]!.features.map((f) => f.feature_id)).toEqual([
         'inside',
@@ -117,31 +121,44 @@ function carriedSourceLayers(): LayerRequest[] {
   ];
 }
 
+function captureLayer(layer: LayerRequest) {
+  return {
+    layer,
+    features: layer.features,
+    classBreaks: layer.class_breaks,
+    notRanked: layer.not_ranked,
+    snapshot: structuredClone(layer),
+  };
+}
+
 function assertCarriedSameObject(outline: AreaOutline): void {
   const layers = carriedSourceLayers();
+  const before = layers.map(captureLayer);
   const payload: LayerPayload = {
     layers,
     sources: [],
     gazetteer_points: [],
   };
   const result = filterPublicToOutline(payload, outline, {});
-  layers.forEach((layer, index) => {
+  before.forEach((original, index) => {
     const kept = result.layers[index];
-    expect(kept).toBe(layer);
-    expect(kept?.features).toBe(layer.features);
-    expect(kept?.visible).toBe(layer.visible);
-    expect(kept?.source_chain_fact_id).toBe(layer.source_chain_fact_id);
-    expect(kept?.source_id).toBe(layer.source_id);
-    expect(kept?.class_breaks).toBe(layer.class_breaks);
-    expect(kept?.not_ranked).toBe(layer.not_ranked);
-    expect(kept?.filled).toBe(layer.filled);
-    expect(kept?.forced_type).toBe(layer.forced_type);
+    const { snapshot } = original;
+    expect(kept).toBe(original.layer);
+    expect(kept?.features).toBe(original.features);
+    expect(kept).toStrictEqual(snapshot);
+    expect(kept?.visible).toBe(snapshot.visible);
+    expect(kept?.source_chain_fact_id).toBe(snapshot.source_chain_fact_id);
+    expect(kept?.source_id).toBe(snapshot.source_id);
+    expect(kept?.class_breaks).toBe(original.classBreaks);
+    expect(kept?.not_ranked).toBe(original.notRanked);
+    expect(kept?.filled).toBe(snapshot.filled);
+    expect(kept?.forced_type).toBe(snapshot.forced_type);
   });
-  const classed = layers.find((layer) => layer.key === 'land_prices');
-  expect(classed?.class_breaks).toBeDefined();
-  expect(result.layers.find((layer) => layer === classed)?.class_breaks).toBe(
-    classed?.class_breaks,
-  );
+  const classed = before.find(({ snapshot }) => snapshot.key === 'land_prices');
+  expect(classed?.classBreaks).toBeDefined();
+  expect(
+    result.layers.find((layer) => layer === classed?.layer)?.class_breaks,
+  ).toBe(classed?.classBreaks);
 }
 
 it('A20 (b): Polygon returns each carried source-geography layer as the same object', () => {

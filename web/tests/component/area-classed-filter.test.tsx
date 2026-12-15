@@ -19,6 +19,7 @@ import {
 import { clearArea, getArea } from '../../src/state/store';
 import { plainPort } from '../fixtures/plain-port';
 import { resetUseChoice } from '../../src/stage/layers/land-use';
+import type { LayerRequest } from '../../src/stage/layers/payload';
 let token = 0;
 afterEach(() => {
   cleanup();
@@ -172,6 +173,7 @@ async function submitMounted(
   clearArea();
   token = registerPort(plainPort(320, 320));
   const body = areaScene(key);
+  const beforeLayers = structuredClone(body.payload.layers);
   const outline = empty
     ? {
         type: 'Circle' as const,
@@ -248,11 +250,34 @@ async function submitMounted(
   }
   fireEvent.click(screen.getByRole('button', { name: 'Use this area' }));
   await waitFor(() => expect(getArea().filtered).not.toBeNull());
-  return { view, body, beforeFactIds };
+  return { view, body, beforeFactIds, beforeLayers };
+}
+
+function expectWholeFeatures(
+  container: ParentNode,
+  kept: LayerRequest,
+  input: LayerRequest,
+) {
+  for (const [index, feature] of kept.features.entries()) {
+    expect.soft(feature).toStrictEqual(input.features[index]);
+    expect.soft(feature).not.toHaveProperty('apportioned_from');
+  }
+
+  const selected = input.features[0]!;
+  const button = container.querySelector(
+    `[data-feature="${selected.feature_id}"]`,
+  );
+  expect(button).not.toBeNull();
+  fireEvent.click(button!);
+  const panel = container.querySelector(
+    `[data-part="feature-panel"][data-layer="${input.key}"]`,
+  );
+  expect(panel).not.toBeNull();
+  expect(panel!.querySelector('[data-part="apportion"]')).toBeNull();
 }
 
 it('A20 (g): mounted polygon submission keeps fact ids and source-geography features', async () => {
-  const { view, body, beforeFactIds } = await submitMounted(
+  const { view, beforeLayers, beforeFactIds } = await submitMounted(
     'land_prices',
     false,
     ['inside', 'outside', 'unplaced'],
@@ -261,32 +286,34 @@ it('A20 (g): mounted polygon submission keeps fact ids and source-geography feat
   expect(renderedFactIds(view.container)).toEqual(beforeFactIds);
   expect(view.container.querySelector('[data-part="apportion"]')).toBeNull();
   const filtered = getArea().filtered;
-  for (const [index, input] of body.payload.layers.entries()) {
+  for (const [index, input] of beforeLayers.entries()) {
     if (!SOURCE_GEOGRAPHY_KEYS.has(input.key)) continue;
     const kept = filtered?.layers[index];
     expect(kept?.features.length).toBe(input.features.length);
     expect(kept?.features.map((feature) => feature.feature_id)).toEqual(
       input.features.map((feature) => feature.feature_id),
     );
+    expectWholeFeatures(view.container, kept!, input);
   }
 });
 
 it('A20 (g): mounted circle submission keeps fact ids and source-geography features', async () => {
-  const { view, body, beforeFactIds } = await submitMounted('zoning', true, [
-    'inside',
-    'outside',
-    'unplaced',
-  ]);
+  const { view, beforeLayers, beforeFactIds } = await submitMounted(
+    'zoning',
+    true,
+    ['inside', 'outside', 'unplaced'],
+  );
   expect(renderedFactIds(view.container)).toEqual(beforeFactIds);
   expect(view.container.querySelector('[data-part="apportion"]')).toBeNull();
   const filtered = getArea().filtered;
-  for (const [index, input] of body.payload.layers.entries()) {
+  for (const [index, input] of beforeLayers.entries()) {
     if (!SOURCE_GEOGRAPHY_KEYS.has(input.key)) continue;
     const kept = filtered?.layers[index];
     expect(kept?.features.length).toBe(input.features.length);
     expect(kept?.features.map((feature) => feature.feature_id)).toEqual(
       input.features.map((feature) => feature.feature_id),
     );
+    expectWholeFeatures(view.container, kept!, input);
   }
 });
 

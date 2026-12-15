@@ -195,6 +195,7 @@ describe('round 2 area drawing', () => {
   });
 
   it('draws a returned circle boundary and no browser circle', async () => {
+    const centre = [0.5, 0.5] as const;
     const calls: string[] = [];
     registerFetch(async (path, init) => {
       calls.push(init.body);
@@ -214,7 +215,7 @@ describe('round 2 area drawing', () => {
             point_feature_ids: { public_places: ['inside'] },
             outline: {
               type: 'Circle',
-              coordinates: [0.5, 0.5],
+              coordinates: centre,
               radius_m: 250,
             },
             units: { cells: ['unit-a'] },
@@ -229,6 +230,10 @@ describe('round 2 area drawing', () => {
       };
     });
     const scene = areaScene('zoning');
+    const inside = scene.payload.layers[0]!.features.find(
+      (feature) => feature.feature_id === 'inside',
+    )!;
+    inside.position = centre;
     const zoning = scene.payload.layers.find((layer) => layer.key === 'zoning');
     const view = render(
       <AnswerShell

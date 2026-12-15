@@ -135,7 +135,10 @@ function listedAndUnlisted(layer: LayerRequest): {
   const listed = layer.features[0];
   if (!listed) throw new Error(`no feature on ${layer.key}`);
   const unlistedId = `${listed.feature_id}-out`;
-  layer.features = [listed, { ...listed, feature_id: unlistedId }];
+  layer.features = [
+    { ...listed, position: [0.2, 0.2] },
+    { ...listed, feature_id: unlistedId, position: [2, 2] },
+  ];
   return { layer, listedId: listed.feature_id };
 }
 
@@ -170,6 +173,8 @@ function assertPointMembership(outline: AreaOutline): void {
     listedAndUnlisted(fixtureLayer(key)),
   );
   const healthCentres = fixtureLayer('health_centres');
+  const healthFeatures = healthCentres.features;
+  const healthSnapshot = structuredClone(healthCentres);
   const payload: LayerPayload = {
     layers: [...listed.map((entry) => entry.layer), healthCentres],
     sources: [],
@@ -184,12 +189,18 @@ function assertPointMembership(outline: AreaOutline): void {
     ).toEqual([entry.listedId]);
   });
   expect(result.layers[listed.length]).toBe(healthCentres);
-  expect(result.layers[listed.length]?.features).toBe(healthCentres.features);
+  expect(result.layers[listed.length]?.features).toBe(healthFeatures);
+  expect(result.layers[listed.length]).toStrictEqual(healthSnapshot);
 }
 
 function assertNonPublicIdentity(outline: AreaOutline): void {
   const keys = nonPublicKeys();
   const layers = keys.map((key) => carriedNonPublic(key));
+  const before = layers.map((layer) => ({
+    layer,
+    features: layer.features,
+    snapshot: structuredClone(layer),
+  }));
   const payload: LayerPayload = {
     layers,
     sources: [],
@@ -198,14 +209,15 @@ function assertNonPublicIdentity(outline: AreaOutline): void {
   const result = filterPublicToOutline(payload, outline, {
     public_places: ['inside'],
   });
-  layers.forEach((layer, index) => {
+  before.forEach(({ layer, features, snapshot }, index) => {
     expect(result.layers[index]).toBe(layer);
-    expect(result.layers[index]?.features).toBe(layer.features);
-    expect(result.layers[index]?.visible).toBe(layer.visible);
+    expect(result.layers[index]?.features).toBe(features);
+    expect(result.layers[index]).toStrictEqual(snapshot);
+    expect(result.layers[index]?.visible).toBe(snapshot.visible);
     expect(result.layers[index]?.source_chain_fact_id).toBe(
-      layer.source_chain_fact_id,
+      snapshot.source_chain_fact_id,
     );
-    expect(result.layers[index]?.source_id).toBe(layer.source_id);
+    expect(result.layers[index]?.source_id).toBe(snapshot.source_id);
   });
 }
 
