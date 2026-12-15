@@ -137,7 +137,7 @@ def service(request, tmp_path, plant):
             environment,
             store.release_id,
             lambda: None,
-            **({"writer": plant} if planted else {}),
+            writer=plant if planted else None,
         )
     )
     app = create_app(
