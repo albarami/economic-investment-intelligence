@@ -4,6 +4,8 @@ import secrets
 import threading
 from dataclasses import dataclass
 
+from starlette.responses import Response
+
 from eii_core.shapes import Ring, ring_sha256
 from eii_product.config import ConfigError
 from eii_product.tools.make_area import RegisteredShape, ShapeMiss
@@ -53,6 +55,13 @@ class SessionKey:
     shapes: SessionShapes
     created: bool
 
+    def keep(self, response: Response) -> None:
+        """Hand a newly admitted session's key to its client."""
+        if self.created:
+            response.set_cookie(
+                "eii_session", self.key, httponly=True, samesite="strict", path="/"
+            )
+
 
 class SessionStore:
     def __init__(self, cap: int = SESSION_CAP) -> None:
@@ -87,3 +96,9 @@ class SessionStore:
             shapes = SessionShapes(key)
             self._sessions[key] = shapes
             return SessionKey(key, shapes, True)
+
+    def release(self, found: SessionKey) -> None:
+        """Undo one request's own new allocation; an existing session stays."""
+        with self._lock:
+            if found.created and self._sessions.get(found.key) is found.shapes:
+                del self._sessions[found.key]

@@ -19,6 +19,7 @@ from fastapi import FastAPI
 from public_release_fixture import build_fixture
 from starlette.types import Message, Scope
 
+from eii_core.reasons import reason
 from eii_core.shapes import canonical_ring
 from eii_product.api.app import create_app
 from eii_product.api.area_context import AreaContextFactory, RoutingSource
@@ -224,6 +225,7 @@ SELECTED_QUERIES = (
     "population_age_sex_rows",
     "population_age_sex_bands",
     "sector_facts_lineage",
+    "public_lineage_for_table",
     "sector_facts_sources",
 )
 
@@ -388,6 +390,7 @@ def public_query_names() -> tuple[str, ...]:
 def evidence_complete(record: Mapping[str, object], identity: str, commit: str) -> bool:
     """Lead gate predicate: pending, incomplete or another commit never closes it."""
     queries = record.get("queries")
+    required = set(public_query_names()) | RESOLVE_ROUTE_QUERIES | set(SELECTED_QUERIES)
     return (
         record.get("state") == "complete"
         and record.get("release_id") == identity
@@ -396,8 +399,7 @@ def evidence_complete(record: Mapping[str, object], identity: str, commit: str) 
         and isinstance(queries, dict)
         and set(queries) == {"postgres", "embedded"}
         and all(
-            isinstance(queries[engine], list)
-            and set(queries[engine]) == set(public_query_names())
+            isinstance(queries[engine], list) and required <= set(queries[engine])
             for engine in queries
         )
     )
@@ -627,8 +629,8 @@ def main(
         return 2
     try:
         code = runner(environ, list(args) == ["--diverge"])
-    except Exception:
-        print("FAIL public-playbook: proof_failed")
+    except Exception as error:
+        print("FAIL public-playbook: " + reason(error))
         return 1
     print(
         {0: "PASS public-playbook", 3: "PASS public-playbook: divergence detected"}.get(

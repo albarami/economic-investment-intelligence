@@ -5,10 +5,10 @@ from fractions import Fraction
 from itertools import pairwise
 from typing import Any
 
-POSITION_LIMIT = 16384
+POSITION_LIMIT = 65536
 PART_LIMIT = 64
 RING_LIMIT = 64
-VERTEX_LIMIT = 4096
+VERTEX_LIMIT = 65536
 
 
 def validate_source_geometry(raw: object) -> dict[str, Any]:

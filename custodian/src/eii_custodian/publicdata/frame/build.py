@@ -14,6 +14,11 @@ from typing import Any
 
 from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.relabels import (
+    ReceiptRelabelError,
+    reader_relabel_reason,
+    relabel_receipt,
+)
 from eii_custodian.publicdata.fetch.snapshots import (
     SnapshotError,
     read_snapshot,
@@ -69,7 +74,12 @@ def read_cached(
         selected = read_snapshot(cache / entry.key, digest)
     except SnapshotError as exc:
         raise FrameError(f"{entry.source_id}: {exc}") from None
-    receipt = selected.sidecar
+    try:
+        receipt = relabel_receipt(entry, selected.sidecar)
+    except ReceiptRelabelError as exc:
+        raise FrameError(
+            reader_relabel_reason(entry, selected.sidecar, str(exc))
+        ) from None
     check_receipt_fields(entry, receipt)
     body = selected.body
     receipt["method"] = "frame.v1"

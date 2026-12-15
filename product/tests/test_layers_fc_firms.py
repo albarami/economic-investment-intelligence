@@ -5,6 +5,10 @@ import json
 from pathlib import Path
 
 import pytest
+from product.tests.test_fc_register_read import (
+    configured_register as configured_register,
+)
+from product.tests.test_fc_register_read import listed
 
 from eii_core.facts import fact_id, validate_chain
 from eii_product.api.app import create_app
@@ -35,7 +39,11 @@ def _copy(tmp_path: Path) -> Path:
 def _app(tmp_path: Path, path: Path) -> object:
     tiles = tmp_path / "tiles"
     tiles.mkdir()
-    return create_app(tiles, fc_setting_reader=lambda: str(path))
+    return create_app(
+        tiles,
+        fc_setting_reader=lambda: str(path),
+        fc_listed_reader=lambda _store: listed(path),
+    )
 
 
 def _ok(tmp_path: Path) -> dict[str, object]:
@@ -68,7 +76,7 @@ def test_every_count_is_a_public_observed_fact_with_a_resolved_chain(
 ) -> None:
     copy = _copy(tmp_path)
     _status, body = _get(_app(tmp_path, copy), "/api/layers/fc_firms_per_tower")
-    bundle = read_fc_register_rows(str(copy))
+    bundle = read_fc_register_rows(str(copy), listed_sha256=listed(str(copy)))
     assert bundle is not None
     assert (
         validate_chain(
@@ -80,6 +88,7 @@ def test_every_count_is_a_public_observed_fact_with_a_resolved_chain(
     )
     facts = body["facts"]
     assert isinstance(facts, list) and facts
+    assert len({fact["fact_id"] for fact in facts}) == len(facts)
     dumped = json.dumps(body)
     for key in _KEYS:
         assert key not in dumped
@@ -125,6 +134,28 @@ def test_split_kinds_on_this_layer_is_refused(tmp_path: Path) -> None:
     )
     assert status == 422
     assert body["error"]["code"] == "INVALID_ARGUMENT"
+
+
+@pytest.mark.parametrize("plant", ("table", "method", "version", "both", "source"))
+def test_a_chain_for_another_calculation_is_not_emitted(
+    tmp_path: Path, plant: str
+) -> None:
+    copy = _copy(tmp_path)
+    parsed = json.loads(copy.read_text(encoding="utf-8"))
+    lineage = parsed["lineage"]
+    if plant in {"table", "both"}:
+        lineage["table_name"] = "pub_place"
+        lineage["lineage_id"] = "lin_pub_place"
+    if plant in {"method", "both"}:
+        lineage["transform"] = "invented.method@v1"
+    if plant == "version":
+        lineage["transform"] = "eii_core.calc.firms_per_tower@invented"
+    if plant == "source":
+        lineage["source_id"] = "src-invented-other"
+    copy.write_text(json.dumps(parsed), encoding="utf-8")
+    status, body = _get(_app(tmp_path, copy), "/api/layers/fc_firms_per_tower")
+    assert status == 200
+    assert body == {"status": "NO_DATA", "reason": "missing_input", "facts": []}
 
 
 def test_an_unknown_layer_key_is_not_found(tmp_path: Path) -> None:

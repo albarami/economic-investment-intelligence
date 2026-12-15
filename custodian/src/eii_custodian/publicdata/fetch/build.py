@@ -65,6 +65,7 @@ from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.report import (
     TERMS_HOST_NOT_LISTED,
     citation_line,
+    coverage_count_line,
     coverage_line,
     evidence_line,
     fail_line,
@@ -718,17 +719,24 @@ def _seeded_assembly(
     )
     from eii_custodian.publicdata.assembly import AssemblyError
     from eii_custodian.publicdata.assembly_adapters import Production
+    from eii_custodian.publicdata.release_profile import fetch_omitted
+    from eii_custodian.publicdata.release_profile import read as read_profile
 
     if type(seed) is not int or seed < 0:
         raise AssemblyError("figure_seed_invalid")
+    # Proposed decision 0126: read once, before the journal and any stage.
+    profile = read_profile(environ or {})
+    # An omitted unit's inputs are never acquired; the assembly keeps every row.
+    fetch_entries = tuple(e for e in entries if e.key not in fetch_omitted(profile))
 
     try:
         _run = RunRecord.begin(
             cache,
-            entries,
+            fetch_entries,
             seed,
             clock(),
             resume=resume,
+            profile=profile.value,
             environ=environ,
             clock=clock,
             roots=code_roots,
@@ -751,7 +759,7 @@ def _seeded_assembly(
 
     def fetch_only() -> BuildOutcome:
         return run_build(
-            entries,
+            fetch_entries,
             transport,
             cache,
             clock,
@@ -791,9 +799,18 @@ def _seeded_assembly(
         pin_generation_config=pin_generation_config,
         pin_rows=pin_rows,
         pin_auto_supply=pin_auto_supply,
+        profile=profile,
     )
     try:
         build.run()
+        from eii_custodian.release.map_assets import (
+            configured_sources,
+            place_map_assets,
+        )
+
+        coverage = place_map_assets(cache, *configured_sources(cache.parent.parent))
+        for asset, reason in sorted(coverage.items()):
+            build.lines.append(coverage_count_line(f"map_{asset}", reason, 1))
     except Exception as exc:
         # No exception text crosses the source/credential boundary. Preserve
         # an existing structured fetch failure and its network exit code.

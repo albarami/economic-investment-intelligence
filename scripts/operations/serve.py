@@ -6,11 +6,12 @@ import importlib.metadata
 import json
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from eii_product.store.protocol import ReleaseStore
     from eii_product.store.release_check import CheckedRelease
     from eii_product.store.startup import Snapshot
 
@@ -20,6 +21,16 @@ sys.path[:0] = [
     str(APPLICATION_ROOT / name)
     for name in ("runtime/site-packages", "core/src", "product/src", "scripts")
 ]
+
+
+def require_bound_identity(
+    checked_id: str, startup_id: str, mounted_release_id: str
+) -> None:
+    """Refuse before any mounted-row read when the checked id is not both bindings."""
+    from operations.common import Refusal
+
+    if checked_id != startup_id or checked_id != mounted_release_id:
+        raise Refusal("startup_identity_mismatch")
 
 
 def verify_mounted_release(
@@ -36,9 +47,9 @@ def verify_mounted_release(
 
     read_receipt(folder, identity)
     checked = check_release(folder)
-    checked_id = checked.document["release_id"]
-    if checked_id != identity or checked_id != mounted_release_id:
-        raise Refusal("startup_identity_mismatch")
+    require_bound_identity(
+        str(checked.document["release_id"]), identity, mounted_release_id
+    )
     # A health check retains the store and verifies active identity, while
     # full data parity was checked immediately before serving.
     # The public-context query is not on this base, so the check uses the
@@ -63,7 +74,11 @@ def verify_runtime() -> None:
         APPLICATION_ROOT / "runtime/dependencies.json", "offline_dependency_missing"
     )
     for name, version in dependencies["packages"].items():
-        if importlib.metadata.version(name) != version:
+        try:
+            installed = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            raise Refusal("offline_dependency_missing") from None
+        if installed != version:
             raise Refusal("offline_dependency_missing")
     # Import all serving dependencies before any socket is bound.
     __import__("eii_product.api.app")
@@ -73,26 +88,72 @@ def verify_runtime() -> None:
     __import__("shapely")
 
 
+def server_options(port: int) -> dict[str, Any]:
+    """The one set of server options: numeric loopback bind, no proxy trust."""
+    return dict(
+        host="127.0.0.1",
+        port=port,
+        access_log=False,
+        log_config=None,
+        # The entry drops forwarding headers; the server never interprets one.
+        proxy_headers=False,
+    )
+
+
+def receipt_valid(folder: Path, release_id: str, store: ReleaseStore) -> None:
+    """Read the receipt, hash every release file, and match the mounted rows."""
+    from eii_product.store.receipt import read_receipt
+    from eii_product.store.release_check import check_release
+    from eii_product.store.startup import StartupRefusal, verify_artefacts
+    from operations.common import Refusal
+
+    read_receipt(folder, release_id)
+    checked = check_release(folder)
+    try:
+        verify_artefacts(checked)
+    except StartupRefusal as refusal:
+        raise Refusal(refusal.reason) from None
+    require_bound_identity(
+        str(checked.document["release_id"]), release_id, store.release_id
+    )
+    confirm_mounted_identity(folder, release_id, checked.document, store)
+
+
+def confirm_mounted_identity(
+    folder: Path, release_id: str, document: Mapping[str, object], store: ReleaseStore
+) -> None:
+    """Check the receipt and mounted rows against the release verified at startup."""
+    from eii_product.store.receipt import read_receipt
+    from eii_product.store.release_check import manifest_rows
+    from eii_product.tools.public_context_tools import read
+    from operations.common import Refusal
+
+    read_receipt(folder, release_id)
+    expected = manifest_rows(document)
+    if read(store, "public_release_manifest") != sorted(
+        expected, key=lambda row: str(row["table_name"])
+    ):
+        raise Refusal("startup_identity_mismatch")
+
+
 def main() -> int:
     if sys.argv[1:] == ["--verify-runtime"]:
         verify_runtime()
         return 0
     from eii_product.api.app import create_app
+    from eii_product.api.area_context import routing_from_release
     from eii_product.api.health import HealthSource, local_assets
+    from eii_product.api.map_assets import map_asset_paths
     from eii_product.api.startup import ServingPolicy
     from eii_product.config import read_esri_api_key
     from eii_product.ledger.local import LocalLedger
     from eii_product.store.embedded import EmbeddedStore
     from eii_product.store.postgres import PostgresStore
     from eii_product.store.registry import PACKAGED
-    from eii_product.store.startup import (
-        embedded_snapshot,
-        postgres_snapshot,
-        verify_startup,
-    )
+    from eii_product.store.startup import postgres_snapshot, verify_startup
     from operations.activation import entries
     from operations.common import Refusal
-    from operations.config import persistent_paths, read_environment
+    from operations.config import fc_setting_reader, persistent_paths, read_environment
     from operations.deploy import request_for, staging_probe
     from operations.evidence import exposure, verify_evidence
     from operations.runtime import app_connection, installed
@@ -134,8 +195,11 @@ def main() -> int:
         raise Refusal("embedded_environment_refused")
     connection = None if embedded else app_connection(os.environ)
 
+    checked: CheckedRelease
+
     def verify() -> None:
-        verify_startup(
+        nonlocal checked
+        checked = verify_startup(
             env.release,
             environment=env.name,
             embedded=embedded,
@@ -145,53 +209,42 @@ def main() -> int:
         )
 
     verify()
+    assets = map_asset_paths(checked)
     identity = request["release_id"]
     standby = EmbeddedStore(env.release / "release.duckdb", identity, PACKAGED)
-    postgres_store = None if embedded else PostgresStore(connection, identity, PACKAGED)
-    store = standby if postgres_store is None else postgres_store
+    store = standby if embedded else PostgresStore(connection, identity, PACKAGED)
     ledger_path, count_path = persistent_paths(env)
     ledger = LocalLedger(ledger_path)
     policy = ServingPolicy(env.name, identity, verify)  # type: ignore[arg-type]
 
-    def receipt_valid() -> None:
-        def select_snapshot(checked: CheckedRelease) -> Snapshot:
-            if postgres_store is None:
-                return embedded_snapshot(checked)
-            with postgres_store._lock:
-                return postgres_snapshot(checked, connection)
-
-        verify_mounted_release(env.release, identity, store.release_id, select_snapshot)
+    def bound_receipt() -> None:
+        receipt_valid(env.release, identity, store)
 
     health = HealthSource(
         store,
-        receipt_valid,
+        bound_receipt,
         ledger.row_count,
-        lambda: local_assets(env.release, application / "web/dist"),
+        lambda: local_assets(checked, application / "web/dist"),
     )
     app = create_app(
-        env.release / "tiles",
+        assets.tile_dir,
         store=store,
         ledger=ledger,
         count_path=count_path,
         web_dir=application / "web/dist",
         release_dir=env.release,
-        font_dir=env.release / "fonts",
-        basemap_name="basemap.pmtiles",
+        routing=routing_from_release(checked),
+        font_dir=assets.font_dir,
+        basemap_name=assets.basemap_name,
         startup_policy=policy,
         health_source=health,
         key_reader=read_esri_api_key,
-        fc_setting_reader=lambda: None,
+        fc_setting_reader=fc_setting_reader(env.name),
     )
     import uvicorn
 
     try:
-        uvicorn.run(
-            app,
-            host="127.0.0.1",
-            port=int(sys.argv[sys.argv.index("--port") + 1]),
-            access_log=False,
-            log_config=None,
-        )
+        uvicorn.run(app, **server_options(int(sys.argv[sys.argv.index("--port") + 1])))
     finally:
         ledger.close()
         standby.close()
@@ -203,7 +256,12 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except Exception:
+    except Exception as error:
+        from eii_core.reasons import reason
+
         # Never render driver text, credentials, request text or private paths.
-        print(json.dumps({"status": "startup_refused"}), file=sys.stderr)
+        print(
+            json.dumps({"status": "startup_refused", "error_code": reason(error)}),
+            file=sys.stderr,
+        )
         raise SystemExit(4) from None

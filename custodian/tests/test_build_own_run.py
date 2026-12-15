@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from custodian.tests.singles_entries import tender_entry
+from custodian.tests.snapshot_fixture import update_receipt
 from custodian.tests.test_production_adapters import context
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -796,6 +797,39 @@ def test_verified_handoff_keeps_identity_date_terms_and_avoids_request(
     assert evidence.details["sha256"] == identity
     assert evidence.details["retrieved_utc"] == source.sidecar["retrieved_utc"]
     assert len(evidence.details["awarded_readings"]) == 2
+
+
+@pytest.mark.parametrize("licence_id", ["", "SYN-wrong"])
+def test_handoff_reads_reviewed_relabel_and_refuses_unreviewed_licence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, licence_id: str
+) -> None:
+    from eii_custodian.publicdata.fetch.snapshots import read_snapshot
+
+    main, identity = _prior_archive(tmp_path, monkeypatch)
+    update_receipt(main, "tenders_pub", identity, {"licence_id": licence_id})
+    source = read_snapshot(main / "tenders_pub", identity)
+    before = source.receipt_path.read_bytes()
+    own = tmp_path / "data/public_cache_tenders"
+    result = fetch_build.run_tenders_only(
+        (tender_entry(),),
+        lambda _url: pytest.fail("network called"),
+        main,
+        own,
+        lambda: "2026-11-21T01:00:00Z",
+        lambda _: None,
+    )
+    if licence_id == "SYN-wrong":
+        assert result.failure is not None
+        assert result.failure.check == "tender_handoff_refused"
+        assert not (own / "tenders_pub/index" / f"{identity}.json").exists()
+    else:
+        assert result.failure is None
+        assert result.lines == (f"HANDOFF tenders_pub sha256={identity}",)
+        adopted = read_snapshot(own / "tenders_pub", identity)
+        assert adopted.receipt_path.read_bytes() == before
+        assert adopted.sidecar["licence_id"] == ""
+        assert adopted.body == source.body
+    assert source.receipt_path.read_bytes() == before
 
 
 def test_legacy_page_proof_handoff_uses_archive_intake_without_request(

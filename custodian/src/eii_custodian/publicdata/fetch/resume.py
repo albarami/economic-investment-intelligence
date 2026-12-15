@@ -115,6 +115,7 @@ class RunRecord:
         clock: Callable[[], str] | None = None,
         roots: CodeRoots | None = None,
         large: bool = False,
+        profile: str = "full",
     ) -> RunRecord:
         head = repository_head()
         path = cache / RUN_NAME
@@ -163,6 +164,9 @@ class RunRecord:
                 raise ResumeError("resume_not_interrupted")
             if row["seed"] != seed:
                 raise ResumeError("resume_seed_mismatch")
+            # Proposed decision 0126: a journal without the key is ``full``.
+            if row.get("assembly_profile", "full") != profile:
+                raise ResumeError("resume_profile_mismatch")
             try:
                 scan = scan_run(
                     entries, roots or default_roots(), large=large, cache=cache
@@ -198,6 +202,7 @@ class RunRecord:
                 # killed process. Only successful full assembly completes it.
                 "state": "interrupted",
                 "entries": {e.key: {"completed": False} for e in entries},
+                **({} if profile == "full" else {"assembly_profile": profile}),
             },
             False,
             environ=environ or {},

@@ -76,14 +76,14 @@ Configuration (names pinned in [02_ARCHITECTURE.md](02_ARCHITECTURE.md); values 
 | `BESTTIME_API_KEY_PUBLIC` | key or absent | Owner, the lead's shell only | The same source's second key, under the same rules (OPS-72) |
 | `EII_BESTTIME_RUN_CREDIT_LIMIT` | whole number of credits or absent | Owner, the lead's shell only | The most credits one keyed run of the relative-busyness source may spend ([decision 0031](decisions/0031-venue-busyness-from-a-provider-interface.md) item 5); a keyed run refuses to start without it; never committed |
 | `ESRI_API_KEY` | key or absent | Owner, the product's own server only | The imagery provider's key ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), within its free tier on an account with pay-as-you-go disabled: read only by the running API process for the satellite mode and the address search; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; absent means the open map and the gazetteer only; needed by no test, gate, command or story (OPS-73) |
-| `MAPTILE_API_KEY` | key or absent | Owner, the product's own server only | The key of the photorealistic 3D tiles (Google's Map Tiles API; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), the one paid service of that decision: read at run time only by the running API process, which adds it to each tile request on a same-origin route of its own; the browser never holds it; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; the owner's spend cap of USD 20 in total is kept by a project-wide count of billable tile requests, refused once it reaches 3,333, and by a view budget of at most 600 tiles; absent means no photorealistic 3D mode; needed by no test, gate, command or story (OPS-74) |
+| `MAPTILE_API_KEY` | key or absent | Owner, the product's own server only | The key of the photorealistic 3D tiles (Google's Map Tiles API; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), the one paid service of that decision: read at run time only by the running API process, which adds it to each tile request on a same-origin route of its own; the browser never holds it; never printed, logged or committed, never in a work tree, brief, worker tool or sandbox; the owner's `SPEND_CEILING_USD` total-spend ceiling is kept by a project-wide count of billable tile requests, with a warning at `WARNING_FRACTION` and refusal at the computed request limit; there is no per-view budget; absent means no photorealistic 3D mode; needed by no test, gate, command or story (OPS-74) |
 | `EII_IMAGERY_TILE_BASE` | HTTPS service base or empty | API process | Runtime imagery service address; empty disables satellite mode; S3-T16 Part A remains incomplete |
 | `EII_PHOTOREAL_TILE_BASE` | HTTPS service base or empty | API process | Runtime photorealistic base; empty disables the mode; no browser address is supplied |
 | `EII_PHOTOREAL_LIMIT` | non-negative integer or empty | API process | Optional lower request limit, bounded by the computed spend cap; empty uses that cap |
 | `EII_PHOTOREAL_PRICE_PER_THOUSAND` | positive decimal or empty | API process | Price used for the spend cap; empty uses ruling L-717 item 3; a higher price lowers the request limit |
 | `EII_DECISION_PROVIDER` | `none` or `jev`, default `none` | Build/evaluation environment | No stage or run-time use in v1 |
 | `EII_REGISTER_FILE` | path to the register file outside the repository, or absent | Owner, in the lead's own shell | The file of public records of the public business register, source `biz_register` ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the world build and the release build run from the lead's own shell and by the running product; the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in register. A snapshot of the file is kept each month from 2026-11 beside it, in the same folder outside the repository; the readers find the snapshots there through this same setting and read them under the same rules, so no further setting is added ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). Who keeps them is open for the owner |
-| `EII_FC_REGISTER_FILE` | path to the financial centre's register file outside the repository, or absent | Owner, in the lead's own shell | The file of public company records of the financial centre's public register, source `fc_register`, a file of its own ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the same readers as `EII_REGISTER_FILE` and under the same rules: the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in of the same shape. Its monthly snapshots are kept beside it and read in the same way as those of `EII_REGISTER_FILE` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12) |
+| `EII_FC_REGISTER_FILE` | path to the financial centre's register file outside the repository, or absent | Owner, in the lead's own shell, or the operator for the staging and live API child | The file of public company records of the financial centre's public register, source `fc_register`, a file of its own ([decision 0022](decisions/0022-real-register-companies-with-a-synthetic-world.md) item 1); read, read-only, by the same readers as `EII_REGISTER_FILE` and under the same rules: the path and the file's content are never printed and never put in the repository, a brief, a fixture, a log or a worker tool's or reviewer's environment; tests and continuous integration use an invented stand-in of the same shape. Its monthly snapshots are kept beside it and read in the same way as those of `EII_REGISTER_FILE` ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 12). Settings per environment (S3-P10, the owner's ruling of 2026-11-23): the API child environment of `staging` and `live` admits this register setting beside the common API names, and the served `fc_firms_per_tower` layer reads the register through it alone; `development` keeps its stand-in and refuses the name with `unwanted_runtime_setting`. Under R1-DEAD ruling L-2026, the served API child of `staging` and `live` also admits exactly `ESRI_API_KEY`, `MAPTILE_API_KEY`, `EII_IMAGERY_TILE_BASE`, `EII_PHOTOREAL_TILE_BASE`, `EII_PHOTOREAL_LIMIT` and `EII_PHOTOREAL_PRICE_PER_THOUSAND`; development and installation refuse each of these runtime map settings with `unwanted_runtime_setting`. Every other unlisted `EII_` name and restricted provider key stays refused. Unset, the layer answers `NO_DATA` with reason `missing_input`; a refusal or an error names the setting or a fixed reason, never the path. The file is checked against the hash that the verified release lists (lead ruling L-1509): the lead's `./eii build-release`, from the lead's own shell, hashes the bytes of the file this setting names and records the hash as the `fc_register` entry of the manifest's `listed_inputs` (document 03); an unreadable file or value refuses the build with `fc_register_unreadable`. The served app reads that entry only through the fixed read function `release_fc_register_sha256` and refuses the file with `hash_unlisted` when the loaded release lists none, before the file is opened, and with `hash_mismatch` when its bytes differ, before any row is parsed; at start either stops the start, and later the request is refused. The setting must name a regular file: the build and the served app read it only through the one product read `read_register_bytes`, which opens it read-only without following a symlink and without blocking, checks the opened descriptor is a regular file, reads and hashes the same bytes, and refuses a symlink, a FIFO, a device, a folder, a missing file, or a file changed or replaced during the read (served app `read_refused`, which stops the start naming only the setting; build `fc_register_unreadable`). No second setting carries a hash |
 | `JEV_PRO_API_KEY` | key or absent | Owner, build/evaluation only | Never required by `up`, preflight, freeze or any gate; never printed |
 
 ## 3. Prerequisites and how each is checked
@@ -254,7 +254,7 @@ All commands run from the repository root inside Ubuntu. Names are pinned in [02
 
 "Network" in the table means that the command itself needs the network. The running API may in addition reach the traffic provider under the three conditions of OPS-70, the imagery provider under those of OPS-73 and the photorealistic 3D tiles under those of OPS-74.
 
-Under [decision 0084](decisions/0084-public-tenders-in-a-separate-run.md), the lead owns the background `--tenders-only` seat and the later pick-up before S7-T09. Before a fresh fetch, the lead places the same verified awards intake in both caches: `intake/awards_owner_scrape/intake.json`, its hash-bound workbook, and every explicitly selected register snapshot's index, receipt and body. The existing shared reviewed tender certificate remains at its uncommitted bridge location; neither cache invents or copies a new certificate. A missing or refused intake makes the awarded list a documented full read with its closed reason. A selected archive must later match the main cache's intake for both awarded languages, including that full-read reason. The pin is added only to the main cache's `snapshot_pins.json`, never under `custodian/publicdata/`. Separately, the `register_tables` assembly phase consumes only the lead-staged `register_bundle/` directory (the published `current/` projection output) and `register_bundle_pin.json` (the manifest's byte hash) placed in the allowed cache, and a symlinked bundle component is refused as missing; no register path or `EII_*_REGISTER_FILE` setting is opened by assembly (S2-P64).
+Under [decision 0084](decisions/0084-public-tenders-in-a-separate-run.md), the lead owns the background `--tenders-only` seat and the later pick-up before S7-T09. Before a fresh fetch, the lead places the same verified awards intake in both caches: `intake/awards_owner_scrape/intake.json`, its hash-bound workbook, and every explicitly selected register snapshot's index, receipt and body. The existing shared reviewed tender certificate remains at its uncommitted bridge location; neither cache invents or copies a new certificate. A missing or refused intake makes the awarded list a documented full read with its closed reason. A selected archive must later match the main cache's intake for both awarded languages, including that full-read reason. The pin is added only to the main cache's `snapshot_pins.json`, never under `custodian/publicdata/`. Separately, the `register_tables` assembly phase consumes only the lead-staged `register_bundle/` directory (the published `current/` projection output) and `register_bundle_pin.json` (the manifest's byte hash) placed in the allowed cache, and a symlinked bundle component is refused as missing; no register path or `EII_*_REGISTER_FILE` setting is opened by assembly (S2-P64). Under proposed [decision 0126](decisions/0126-first-live-release-without-the-register-bundle.md), for the first live release only, the setting `EII_PUBLIC_ASSEMBLY_PROFILE=first-release` omits the register tables and cards (and the other units of its closed list) as `NO_DATA` with coverage `not_measured`, a staged bundle and pin still verified in full, while the S2 gate stays unpassed; it closes with a `full` assembly with the bundle after the owner's register choices. The setting is not yet a rule 44 command form.
 
 The one-time handoff checks for an already pinned, completed tender entry in the main cache before opening a new tender list. It rehashes the original page/list proofs, terms snapshot, archive index, receipt and body, verifies the committed tender binding and intake, and copies only the immutable archive and terms objects. A refused proof is recorded in the separate log and is not silently adopted. If the previous run has completed pages but no archive, the lead first reviews its journal/page proofs and actual terms body, calls the existing `archive_pages` with the entry's original retrieval UTC and verified terms hash, reviews the result and pins that identity in the main cache; no hash or acquisition time is invented. `--tenders-only --resume` reuses a proven completed entry of an interrupted separate run, not the last page of an incomplete fetch. A later ordinary pick-up is a fresh whole-pack run unless its own journal is eligible for interrupted-entry reuse. The lead verifies the selected archive against the successful assembly source chain on S7-T09's start day and again before freeze (decision 0084 item 6).
 
@@ -270,6 +270,7 @@ Exit codes (ASSUMPTION: this scheme is set here because nothing else defines it;
 | 5 | API port already in use |
 | 6 | Network required but unavailable (`build-public` only) |
 | 7 | Freeze refused because the register conflicts or the recorded human review is missing; or frozen-bundle install or start refused because the installed application's register lacks the line or `freeze.json` is not complete (OPS-62, OPS-63) |
+| 8 | Candidate written for independent review; approval missing (candidate_written_approval_missing) |
 
 | ID | Requirement |
 |---|---|
@@ -283,7 +284,7 @@ Exit codes (ASSUMPTION: this scheme is set here because nothing else defines it;
 
 | ID | Requirement |
 |---|---|
-| OPS-30 | The API serves `GET /health` as JSON with these fields: `status` (`ok` or `degraded`), `store` (`postgres` or `embedded`), `postgres` (`up`, `down` or `not_used`), `release_id`, `release_hash`, `parity` (`identical` or `failed`, from the last parity run recorded for this release), `ledger` (`postgres` or `local`), `local_ledger_rows`, `model` (`live`, `replay` or `template`), `traffic` (`live` or `simulated`), `tiles`, `fonts`, `replays` (each `ok`, `missing` or `invalid`). |
+| OPS-30 | The API serves `GET /health` as JSON with these fields: `status` (`ok` or `degraded`), `store` (`postgres` or `embedded`), `postgres` (`up`, `down` or `not_used`), `release_id`, `release_hash`, `parity` (`identical`, `failed` or `unverified`, from the last parity run recorded for this release; `unverified` is a release check that did not finish inside the probe budget or did not run), `ledger` (`postgres` or `local`), `local_ledger_rows`, `model` (`live`, `replay` or `template`), `traffic` (`live` or `simulated`), `tiles`, `fonts`, `replays` (each `ok`, `missing` or `invalid`). |
 | OPS-31 | `status` is `ok` only when every other field holds its healthy value; for an embedded start, `store: embedded`, `postgres: not_used` and `ledger: local` count as healthy. While the store is `postgres` and PostgreSQL stops answering, `postgres` reads `down` and `status` reads `degraded` within 5 s; the store does not change by itself (OPS-25). |
 
 ### 6.2 Public sources, investment sources and case sample files
@@ -302,7 +303,7 @@ Exit codes (ASSUMPTION: this scheme is set here because nothing else defines it;
 | OPS-71 | `TOMTOM_API_KEY` and `EARTHDATA_API_KEY` lie outside the keys of [decision 0018](decisions/0018-priorities-and-amendments-to-decision-0015.md) item 12, which stay unused, and may be used by the build within their free allowances ([decision 0019](decisions/0019-forecasts-estimates-scenarios-and-self-serve-sources.md) item 16). Neither is printed, logged, committed, or put into a work tree, a brief, a prompt or a sandbox (OPS-07, OPS-08). No test, gate, command or the guided story needs either. Tests and continuous integration never call a live service: their fixtures are made by hand in the documented response format, and no response of a live service is committed. Under proposed decision 0066, `CDSE_CLIENT_ID` and `CDSE_CLIENT_SECRET` are tooling-only, environment-only, never disclosed or passed to product, generators, release or sandbox; defaults, tests, gates and the guided story need neither value nor cache. Only the lead-shell `./eii build-public --cdse-backup` form selects the optional unread backup; ordinary build-public never selects it. Provider hosts, request contracts, publisher and quota remain pending verification; no unverified host is admitted. The narrow unread CDSE public-cache exception changes no other provider storage rule. |
 | OPS-72 | The self-serve sources of [decision 0019](decisions/0019-forecasts-estimates-scenarios-and-self-serve-sources.md) items 18 to 24 are fetched only by `./eii build-public`, into the uncommitted public cache, each with its hash, licence or terms and retrieval date. `places_fsq`, a further source of the places layer (Apache 2.0), is fetched from the public copy on Source Cooperative, `https://data.source.coop/fused/fsq-os-places/` (host `data.source.coop`), which is geospatially partitioned GeoParquet read without an account; each refresh selects the newest dated release through the copy's root listing and fetches only the files that cover Qatar from that release, no secret variable is added for it, and runtime registry evidence records the actual release date, which is the date the places are shown with; every earlier dated snapshot is retained. `busy_besttime`, the relative busyness by hour of named venues, is read by the project's own reader of the provider's interface for a build-time list of venues, never at run time ([decision 0031](decisions/0031-venue-busyness-from-a-provider-interface.md)). Its two keys are read from the environment in the lead's shell only; neither is ever printed, logged, committed or put in a brief, worktree or sandbox, and an address that carries a key is never written to a log, receipt, error, cache name, fixture or file. No test, gate or command of `./eii test` needs either key. The provider's terms are recorded truthfully as the licence text with the date read; the source uses `licence_basis: provider_terms` ([decision 0026](decisions/0026-public-sources-used-in-full-locally.md) item 3, [decision 0031](decisions/0031-venue-busyness-from-a-provider-interface.md)). Its values stay in the uncommitted public cache, the releases and the freeze bundles; they never enter the repository or a test fixture; and the source is left out of the nightly live fetch, as are the two keyed sources, whose fetchers are tested on hand-made fixtures only ([12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md)). Terms that need a permission or licence before real use are listed in document 17, DHA-102; they do not switch a source off or limit its display in version 1. See OPS-66. |
 | OPS-73 | `ESRI_API_KEY` is the imagery provider's key ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7), on the free tier of an account with pay-as-you-go disabled, so no spend is possible. It is read only from the environment of the running API process, which alone contacts the provider, and only while the key is present and the presenter's offline control is not set; the browser never holds the key and still contacts only its own origin: the satellite tiles and the address-search results pass through the server's own paths. No tile is stored, and no address-search result is written to a file, the database, a ledger or egress row, a log, a backup or the freeze bundle. The key is never printed, logged or committed, and never reaches a work tree, a brief, a prompt, a worker tool or a sandbox (OPS-07, OPS-08). The provider's hosts are never on the fetcher allow-list of `./eii build-public`. Tests and continuous integration never call the provider: a planted request to the provider's hosts without the key fails a test. The open map, every test, every gate, `./eii up`, preflight, freeze and the guided story run without the key. RECEIVED (owner; ruling L-151; item 7; OI-132): the imagery provider's attribution note is received; the provider's name may appear only in the map attribution line and in the source rows of [04_PUBLIC_DATA_PACK.md](04_PUBLIC_DATA_PACK.md). What remains is the documentation check's place-scoped exception, which task S1-T14 builds. |
-| OPS-74 | `MAPTILE_API_KEY` is the key of the photorealistic 3D mode ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7): Google's photorealistic 3D tiles through its Map Tiles API, the one paid service of that decision (item 14). It is read at run time only, from the environment of the running API process, which alone contacts the provider: it adds the key to each tile request on a same-origin route of its own, so the browser never holds the key and still contacts only its own origin ([02_ARCHITECTURE.md](02_ARCHITECTURE.md) ARC-35, ARC-36). It does so only while the key is present, the presenter's offline control is not set and the count of billable requests is under its limit. The owner caps the paid spend at USD 20 in total: every billable tile request is counted project-wide, free use is ignored, and requests are refused once the count reaches 3,333 (USD 6.00 per 1,000 requests at the provider's first paid tier). The task that builds the mode reads the provider's price again, and a higher price lowers that limit so that the spend stays within USD 20. Because the cap is in total, no command, restart, store switch, new release or restore resets or lowers the count. One view loads at most 600 tiles (the view budget). No tile is stored: none is written to a file, the database, a release, a ledger or egress row, a log, a backup or the freeze bundle. The mode shows the attribution its tiles carry. The key is never printed, logged or committed, and never reaches a work tree, a brief, a prompt, a worker tool or a sandbox (OPS-07, OPS-08). The provider's hosts are never on the fetcher allow-list of `./eii build-public`. Tests and continuous integration never call the provider; the refusal at the count and the view budget are tested without it ([12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md)). The open map stays the default; every test, every gate, `./eii up`, preflight, freeze and the guided story run without the key. Where the count is kept is open (section "Open questions and assumptions"). |
+| OPS-74 | `MAPTILE_API_KEY` is the key of the photorealistic 3D mode ([decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7): Google's photorealistic 3D tiles through its Map Tiles API, the one paid service of that decision (item 14). It is read at run time only, from the environment of the running API process, which alone contacts the provider: it adds the key to each tile request on a same-origin route of its own, so the browser never holds the key and still contacts only its own origin ([02_ARCHITECTURE.md](02_ARCHITECTURE.md) ARC-35, ARC-36). It does so only while the key is present, the presenter's offline control is not set and the count of billable requests is under its limit. The owner caps total paid spend at `SPEND_CEILING_USD`: every billable tile request is counted project-wide, free use is ignored, and requests are refused once the count reaches 3,333 (USD 6.00 per 1,000 requests at the provider's first paid tier). The task that builds the mode reads the provider's price again, and a higher price lowers that limit so that the spend stays within `SPEND_CEILING_USD`. Because the cap is in total, no command, restart, store switch, new release or restore resets or lowers the count. There is no per-view budget. The spend meter reports the running billable count, request limit and exact server-computed money, and warns at `WARNING_FRACTION` without reducing view detail, area or duration. No tile is stored: none is written to a file, the database, a release, a ledger or egress row, a log, a backup or the freeze bundle. The mode shows the attribution its tiles carry. The key is never printed, logged or committed, and never reaches a work tree, a brief, a prompt, a worker tool or a sandbox (OPS-07, OPS-08). The provider's hosts are never on the fetcher allow-list of `./eii build-public`. Tests and continuous integration never call the provider; the refusal at the ceiling, the warning boundary and continued requests above the former per-view allowance are tested without it ([12_TESTING_AND_QUALITY.md](12_TESTING_AND_QUALITY.md)). The open map stays the default; every test, every gate, `./eii up`, preflight, freeze and the guided story run without the key. Where the count is kept is open (section "Open questions and assumptions"). |
 
 ### 6.4 The voice environment
 
@@ -364,6 +365,64 @@ The release files in the bundle carry the Public tables of the investment source
 Runbook step for a refused freeze, to be carried by [16_DEMO_RUNBOOK.md](16_DEMO_RUNBOOK.md): when the first `./eii freeze` run exits 7, stop and investigate. A freeze is refused when the same `window_key` is already registered with different protected tables or the same `world_seed` with a different `window_key`. Never edit or remove a register line. After a freeze, a change of rules version, exported set, treatment code or world generator requires a new `world_seed` and a new build before another freeze (PRV-120). A missing review record is resolved by performing and recording the review (OPS-62), then re-running the first freeze step.
 
 Runbook step for a refused frozen bundle, to be carried by [16_DEMO_RUNBOOK.md](16_DEMO_RUNBOOK.md): when install or `./eii up` exits 7 because the register shipped inside the installed application lacks the bundle's line or `freeze.json` is not complete, stop. Finish the two-run freeze: merge the line normally if needed, run `./eii freeze` again with no new flag from a base-branch commit containing it, and verify that the archive checksum is present and `freeze.json` says `complete`. Do not change the seed, edit the shipped register or substitute a receipt file.
+
+### Closed build and operations reasons (S3-T11 early round, Part A)
+
+At the Part-A CLI and installed-entry boundaries, preserve the inner closed reason.
+The vocabulary is `eii_core.reason_codes.CODES`; `eii_core.reasons.reason` accepts
+only a whole member from `reason`, the configuration variable name, or a single
+exception argument. Unknown text is never printed, logged, sliced or prefixed.
+Unstructured key, type, attribute, timeout and operating-system faults use
+`input_key_missing`, `input_type_invalid`, `input_attribute_missing`,
+`operation_timeout` and `operation_os_error`; all other unstructured failures use
+`operation_failed`. Refusals still refuse. Startup and health logs carry the
+closed code as `error_code`, without exception text or traceback.
+
+Assembly input, approval, path, bound-file hash and pending-gate failures remain
+distinct. Independent approval checks use `approval_fields_invalid`,
+`approval_verdict_invalid`, `approval_builder_invalid`, `approval_reviewer_invalid`,
+`approval_same_maker`, `approval_code_mismatch` and `approval_hash_mismatch`.
+Receipt validation names the invalid field using the closed
+`producer_receipt_*` codes; no field value is included. The sandbox passes one
+whole closed stderr code only. Other stderr is `operation_failed`.
+Web packaging distinguishes `application_web_build_timeout`,
+`application_web_build_unavailable` and `application_web_build_nonzero` and
+never publishes npm output. Preflight reports `basemap_missing`, `fonts_missing`
+or `replays_missing` for one missing slot; combined codes retain every missing
+or invalid slot in asset order. An owned-process refusal is also retained.
+Catalogue export prints the closed loader rule code, or
+`catalogue_target_missing` for an absent check target. Lab fixture problems keep
+their `execution:` or `fixture:` scope and the inner closed code.
+
+Round-two additions to the Part-A boundary table:
+
+| Row | Boundary | Closed outcome |
+|---|---|---|
+| D54 | `operations.deploy.require_retained` | Retain the installed release/archive verifier's inner code, including `release_missing` and `application_checksum_mismatch`, with exit 4. Only an unstructured general failure uses `rollback_retention_failed`; typed unstructured faults retain the shared class code. A missing retained target still refuses. |
+| D55 | `evals.question_lab.runner.run_lab` input selection, through the command adapter | Print `question_manifest`, `question_identity`, `question_capacity` or `question_families`, with exit 2. Unknown exception text is withheld using the shared class code or `operation_failed`. |
+
+The static guard covers exact and prefixed generic constants, literal f-string
+tails, concatenation, percent/format construction and lexically bound constant
+names. Each generic output sink must carry its own projection. A direct reference to a
+caught exception in a raise, return, print, logging or write sink fails even when
+that sink also calls `reason(error)`. Only the argument to that call or the
+`.reason`, `.code` and `.exit_code` projections are admitted. This is a structural
+check, not arbitrary Python execution or alias/data-flow analysis. In deploy,
+D54 is covered now; D32 health and staging-evidence handling retain their later
+part's ownership. The two live-load diagnostic handlers also use `reason(error)`.
+The database parser's existing fixed literal outcomes, including its scheme and loopback
+refusals, are explicit closed-vocabulary members; their exact words are retained
+without admitting any connection-string value or arbitrary parser text.
+
+When a valid producer candidate has been written and only its approval file is
+absent, `./eii build-release` prints `candidate_written_approval_missing` and exits
+8. It writes no release and runs no sandbox. Supply the existing independently
+reviewed, hash-bound approval and use the same command again; no new command or
+flag is introduced. Malformed, stale and same-maker approvals remain failures,
+with their specific closed reasons and exit 4. An incomplete source chain is
+also a failure, with its closed reason and exit 4. Protected placeholders,
+freeze refusal, sandbox enforcement, cleanup and publication gates retain their
+existing behaviour.
 
 ### S3-T28 isolated Public setup and operator sequence
 
@@ -464,7 +523,7 @@ limits and the F5 root decision do not close S3-T28 or a slice gate.
 `eii_custodian.release.producer` adapts the stored table envelopes emitted by
 `publicdata.assembly_adapters.Production.record`. Its closed phases are
 `reviewed_selections`, `frame`, `spine_graph`, `gis_property_singles`, `fsq`, `series_stage`,
-`additions` and `busyness`. A release spec supplies schemas and explicit source
+`additions`, `busyness` and `artefacts`. A release spec supplies schemas and explicit source
 bindings, because these S2 envelopes contain original rows rather than the
 reader's typed column declarations. The spec is operator-supplied review
 configuration; the producer never guesses a column type, selects a latest
@@ -494,9 +553,82 @@ omitted table, duplicate table or unresolvable row source refuses. The existing
 frame-to-GIS gazetteer append is accepted only when the later stored rows keep
 the complete earlier prefix. S2 now records its existing per-table `table_sources`
 bindings alongside the rows; these and any inverse `source_tables` edges must
-match the spec. Each source also matches the phase's recorded source
-chain. `artefacts` contains existing relative `artefacts/` paths and their
+match the spec. A table with neither its own `table_sources` entry nor a
+`source_tables` declaration naming it refuses as `producer_chain_incomplete`;
+the phase's whole source chain cannot supply that binding. Each source also
+matches the phase's recorded source chain. A citation-only parent resolves to
+exactly one registered citation sibling: a missing, duplicate or misbound
+sibling refuses as `producer_chain_incomplete`, a wrong receipt key or URL as
+`producer_receipt_key_invalid` or `producer_receipt_url_invalid`, and a kind
+outside `public_page`, `public_document` or `https_file` as `producer_non_public`.
+The sibling's receipt and body hashes
+must match their references (`producer_hash_mismatch`) and each other
+(`producer_receipt_body_hash_mismatch`); the parent's `CITATION_ONLY` marker
+is metadata, never a body hash. The logical source key stays the parent, and
+the sibling's recorded publisher, URL, retrieval date, licence and basis pass
+through unchanged. `artefacts` contains existing relative `artefacts/` paths and their
 digests; it supplies no artefact bytes.
+
+**Release artefacts (S3-P04, decision 0096, accepted 2026-11-23).**
+`eii_custodian.release.artefacts.place_artefact(cache, relative, source_file)`
+is the one writer of a release artefact. `relative` must be a normalised
+relative path (ARC-119) of one file under `artefacts/`: a string, unchanged by
+POSIX and NFC normalisation, with no empty, `.` or `..` part, no backslash or
+control character, no `.private` or `.env` part, at most 255 bytes a part and
+1,024 bytes in all, with no symlink at or above the destination, no folder
+at it and no file in place of a folder above it in the cache; any other path refuses as `artefact_path_refused`. The source is opened
+without following a symlink; a symlink, folder, other non-regular or missing
+source refuses as `artefact_not_regular`. The bytes are copied through a
+temporary file in the destination folder and synchronised. Both the artefact
+and its phase record go through `eii_custodian.release.pinned`: the cache and
+every folder below it are opened as directory descriptors without following a
+symlink, and every read, creation, rename and cleanup names its entry relative to
+one of them; the phase record is read through such a descriptor, opened
+without following a symlink and checked by `fstat`. The rename is conditional
+and atomic: `renameat2` with `RENAME_NOREPLACE` when the destination was
+absent, and `RENAME_EXCHANGE` when it existed, after which the displaced file
+must be the one pinned, or the exchange is undone. A root, folder, leaf or
+temporary entry substituted by name refuses as `artefact_path_refused`; a
+substitution detected after the rename withdraws the new file (or exchanges
+the earlier one back) before the refusal, and no call returns success after a
+detected substitution. After an exchange, the exchange back runs only while
+the destination still holds the new file and must leave the new file under the
+temporary name; when it cannot run, fails or leaves anything else there, the
+displaced file is never removed but kept under its temporary name for
+recovery, the new file is withdrawn only while the destination still holds it,
+and the call refuses as `publication_rollback_incomplete`. On a refusal only
+the file this call created is ever removed; the displaced file is removed only
+after a successful exchange, while its temporary name still holds it. A
+pinned entry that disappears before it is read refuses; only an entry absent
+when pinned reads as absent. Identity is device, inode and type: a file deleted
+and recreated with its inode number reused inside the pinned folder is not
+told apart, and cannot be outside it. A system without `renameat2` (missing,
+or refused with `ENOSYS` or `EINVAL`) refuses as
+`publication_rename_unsupported`, with no fallback to a plain rename.
+On success the call returns `{path, sha256}`. It records that entry, sorted by path
+and replacing an earlier entry of the same path, in the phase record
+`assembly/artefacts.json` (method `public-assembly.artefacts`, version `1`, no
+tables), the producer's ninth phase. The spec's `artefacts` list must equal that
+record: a spec hash that differs from the record refuses as
+`producer_hash_mismatch`; a recorded path absent from the spec, an unrecorded or
+repeated spec path refuses as `producer_chain_incomplete`; a malformed record
+as `producer_schema_refused`. `producer_path_refused` for a path outside
+`artefacts/` and start-up's `startup_inventory_mismatch` for an unlisted
+release file stay. No folder artefact exists. Item 2 of decision 0096, the
+routing tile extract `artefacts/routing/tiles.tar`, is still verified at S3-P05
+(decision 0096, accepted 2026-11-23); this task places no real routing file.
+
+S3-P06 adds the build-public map-asset step. It reads the configured pinned
+Qatar PMTiles source and glyph source directory and places each present file
+through `place_artefact` as `artefacts/tiles/basemap.pmtiles` or
+`artefacts/fonts/<stack>/<range>.pbf`. An absent basemap records
+`COVERAGE map_basemap basemap_missing 1`; an absent or empty glyph source
+records `COVERAGE map_fonts fonts_missing 1`, and neither case places that
+asset. Installed and embedded serving start when either asset is absent: a
+missing basemap leaves `basemap_url` null, missing glyphs select no release
+font directory, and health reports the corresponding asset `missing`. A
+duplicate manifest basemap refuses as `basemap_missing`. Real glyph ranges
+are not yet generated; the writer reads them when present.
 
 The producer derives `source_registry` and manifest citations from receipt
 publisher, title, key-free fetch URL, licence and basis, original retrieval UTC
@@ -508,13 +640,29 @@ source-chain checks also run before a candidate is written. Decimal JSON
 lexemes are retained as decimal strings; values requiring rounding or driver
 coercion refuse. Input receipts, bodies, phases, spec, final audit and artefacts
 all enter the envelope's bound `files` inventory.
-Typed decoder value/type errors refuse as `producer_schema_refused`; missing
+
+Every released source has non-blank publisher, title, licence and fetch URL.
+A blank stored licence is read only through the reviewed closed relabel table
+of proposed [decision 0130](decisions/0130-a-reviewed-licence-relabel-is-read-through-a-closed-table.md).
+An unreviewed blank licence refuses as `producer_receipt_licence_id_invalid`;
+a present licence keeps a blank basis. The relabel does not rewrite receipt
+bytes, retrieval dates or hashes, and it grants no new terms permission.
+
+Typed decoder errors preserve a closed inner reason; otherwise value errors use
+`producer_schema_refused` and type errors use `input_type_invalid`. Missing
 final-audit or graph files refuse as `producer_receipt_missing`, before a
 candidate is written.
 
 `prepare(cache)` writes deterministic `assembly/release_candidate.json` for
-review. The first `build-release` with a complete spec and no approval prepares
-this candidate and exits four without running the sandbox or publishing an
+review. It and `produce(cache)`'s two outputs are written through the same
+`eii_custodian.release.pinned` publication as the artefacts; a substituted root,
+folder or leaf, or another refused rename, refuses as `producer_path_refused`,
+a rollback that cannot complete as `publication_rollback_incomplete`, and a
+system without `renameat2` as `publication_rename_unsupported`. A read file
+that existed when pinned and disappears before it is opened refuses as
+`producer_path_refused`, never as missing. The first `build-release` with a complete spec and no approval prepares
+this candidate, prints `candidate_written_approval_missing` and exits eight
+without running the sandbox or publishing an
 export. A different maker must then supply `review/release_approval.json` with
 exactly `verdict: APPROVED`, `builder`, `reviewer`, `code_version` and
 `input_sha256`, the SHA-256 of the candidate's canonical JSON. Builder and
@@ -525,6 +673,63 @@ exact approval and writes canonical `assembly/release.json` and
 `assembly/release_review.json` for the existing reader. Changed inputs require
 another review; the producer never rebinds an old approval. Already materialised
 reviewed envelopes retain their existing consumer path when no spec is supplied.
+
+**Release-spec draft (S3-P03).** From the lead's shell only,
+`./eii build-release --spec-draft LISTING` runs
+`eii_custodian.release.spec_draft.draft` over the Public cache and writes
+`review/release_spec.draft.json`; it builds nothing and runs no sandbox.
+`LISTING` is a JSON object mapping each source key to exactly `format`,
+`receipt` and `body`, the two being cache-relative paths with no hash. The draft
+takes each `tables` item from the present phase records with its owning
+`phase` (a later phase that extends a table, the GIS gazetteer, owns it) and its
+`source_keys` from the phase's `table_sources`, else its `source_tables`. The phase's
+whole source chain never substitutes for a per-table binding. Each `sources` hash is computed, never typed: the
+receipt hash by the producer's own receipt reader, and the body bound to the
+phase record's chain hash by the producer's own source check, so the draft's
+sources pass the producer's checks before it is written. The core manifest
+catalogue carries no column types, so each column's type comes from its stored
+values only: all booleans `bool`, all integers `int`, all strings `string`,
+with `nullable` when a value is null or absent; any other or mixed value type,
+an empty table or an all-null column refuses as `column_type_unknown`, and the
+lead supplies such types (for example a decimal) by hand. The draft carries no
+scalar but `release_contract_version: release.v1`, and its `artefacts` list
+is the `assembly/artefacts.json` record's entries (empty when no artefact was
+placed; a malformed record refuses as `producer_schema_refused`). When the
+cache holds a `built` assembly `heights` record (`assembly/heights.json`), the
+draft, only after its own checks pass, first places the four files that record
+binds through `place_artefact` (decision 0096 item 4), each only while its
+bytes match the record, under `artefacts/heights/` (the heights manifest as
+`<sha256>.json`), so they enter that record with their hashes; a record that
+is not `built`, a missing file or a changed file refuses as
+`assembly_heights_incomplete` (S3-T16, `heights_artefacts.stage_heights`;
+document 08, "Building heights read (S3-T16)"). The lead fills the scalars and any narrower types, reviews the draft and
+renames it to `review/release_spec.json`; the producer's checks then run
+unchanged. The draft never writes or reads `review/release_approval.json` and
+refuses to replace an existing regular draft (`spec_draft_exists`) through
+the pinned publication itself, only after the draft's own checks pass. Any
+other existing entry that is not a regular file (a symlink or a folder)
+refuses as `producer_path_refused`. An existing draft with an incomplete
+listing therefore refuses as `producer_chain_incomplete`, without writing.
+Its other refusals
+are `producer_receipt_missing`, `producer_hash_mismatch`, `unknown_table` (a
+phase table absent from the core catalogue), `producer_chain_incomplete` (no
+phase table, a table without its own `table_sources` or `source_tables` binding,
+an empty or repeated per-table key list for an empty or non-empty table, a listed
+key absent from the recorded chains, or a table source absent from the listing),
+`producer_schema_refused` (a malformed listing entry
+or phase record) and the producer's own source refusals; each exits four with
+its reason and writes nothing.
+
+With `EII_FC_REGISTER_FILE` set in the lead's shell, `build-release` hashes the
+bytes of that file, read through the product's one register read (a regular
+file, no symlink; otherwise `fc_register_unreadable`), and passes the hash to `prepare` and `produce` as `fc_register_sha256`; the candidate, and so
+the reviewed envelope and the manifest, then carry `listed_inputs` with the one
+entry `{name: fc_register, sha256}` (lead ruling L-1509, document 03). The spec
+has no key for it, so a typed hash is refused with the spec; a changed file
+after review gives another candidate and needs another review. Unset, nothing
+is listed and the served layer refuses the file with `hash_unlisted`. A release
+loaded before this change has no `release_manifest.fc_register_sha256` column
+and is loaded again before it serves.
 
 Invented tests cover byte determinism, each required refusal, a real S2 bank
 parser output, actual sandbox/writer/verification, command dispatch and cleanup.

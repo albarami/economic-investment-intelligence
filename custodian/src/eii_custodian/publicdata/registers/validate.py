@@ -28,9 +28,9 @@ from .contracts import (
 from .parse import parse_value, validate_card
 from .provenance import Capture, Frame, month
 
-# Document 03 section 7.2. A drift test binds this closed name list to the pack.
-# The other builders still own their table schemas and privacy checks.
-RELEASE_TABLES = frozenset(
+# Document 03 section 7.2. A drift test binds this closed name list to the
+# pack's live table catalogue, row for row.
+LIVE_RELEASE_TABLES = frozenset(
     """
 grid_cell release_unit unit_member zone district municipality gazetteer road_link
 resident_pay worker_pay home_area_share outlet_register occupation_pay
@@ -50,15 +50,28 @@ pub_trade_logistics pub_census_2015_municipality pub_labour_sex_municipality
 pub_population_age_sex pub_active_sex_age pub_active_nationality_occupation
 pub_compensation_nationality pub_students pub_visitor_markets fdi_projects
 pub_investqa_record pub_investqa_page zone_type access_score_grid pub_venue_busyness
-pub_night_lights pub_place_fsq pub_comtrade_trade pub_baci_trade pub_baci_country
-pub_baci_product pub_gravity_bilateral pub_gravity_country
-pub_atlas_country_product_year pub_atlas_country_partner_product_year
-pub_atlas_cpy_country pub_atlas_cpy_product pub_atlas_cppy_country
-pub_atlas_cppy_product pub_wdi_benchmark pub_unctad_fdi_benchmark pub_weo_benchmark
-pub_ilostat_benchmark pub_pop_agesex_grid graph_node
+pub_night_lights pub_place_fsq pub_comtrade_trade pub_accident_zone
+pub_wdi_benchmark pub_unctad_fdi_benchmark pub_weo_benchmark pub_ilostat_benchmark
+pub_baci_trade pub_baci_country pub_baci_product pub_gravity_bilateral
+pub_gravity_country pub_atlas_country_product_year
+pub_atlas_country_partner_product_year pub_atlas_cpy_country pub_atlas_cpy_product
+pub_atlas_cppy_country pub_atlas_cppy_product pub_pop_agesex_grid graph_node
 graph_edge fact_lineage source_registry rules_version suppression_reason survival_report
 """.split()
 )
+
+# These four are rows of document 03 section 7.2 on this line, so they are
+# also in LIVE_RELEASE_TABLES. The intake test still names this exact set.
+FURTHER_PROTECTED_TABLES = frozenset(
+    """
+pub_wdi_benchmark pub_unctad_fdi_benchmark pub_weo_benchmark pub_ilostat_benchmark
+""".split()
+)
+
+# The protected set: the live catalogue plus exactly the four further
+# tables above. The other builders still own their table schemas and privacy
+# checks.
+RELEASE_TABLES = LIVE_RELEASE_TABLES | FURTHER_PROTECTED_TABLES
 _DIGIT_TOKEN = re.compile(r"[0-9]+(?:/[0-9]+)?")
 _ROW_TOKEN = re.compile(ROW_KEY.pattern.removesuffix(r"\Z"))
 _DIGEST = re.compile(r"[a-f0-9]{64}")

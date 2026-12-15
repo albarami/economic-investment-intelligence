@@ -112,3 +112,109 @@ def test_minwage_invalid_receipt_withholds_rows_and_credit(
         "state": "failed",
         "reason": expected_reason,
     } in minimum_check(row, build)
+
+
+def citation_release_inputs(cache):
+    """Actual wage writer, invented parent metadata and sibling page bytes."""
+    import hashlib
+
+    from public_assembly_fixture import dump, inputs
+
+    from eii_custodian.publicdata.fetch.registry import citation_sibling, load_registry
+    from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
+    from eii_custodian.release import spec_draft
+
+    _, build = wage_build(cache, False)
+    spec = inputs(cache)
+    (cache / "assembly/gis_property_singles.json").unlink()
+    entries = load_registry()
+    sibling = citation_sibling("ref_min_wage", entries)
+    parent = next(row for row in entries if row.key == "ref_min_wage")
+    phase_path = cache / "assembly/series_stage.json"
+    phase = json.loads(phase_path.read_bytes())
+    phase["source_chain"][parent.key].update(
+        source_id=parent.source_id,
+        fetch_url=parent.url,
+        publisher="INVENTED-parent-publisher",
+        retrieved_utc="2026-01-01T00:00:00Z",
+    )
+    dump(phase_path, phase)
+    receipt = dict(
+        {
+            field: value
+            for field, value in phase["source_chain"][parent.key].items()
+            if field != "sha256"
+        },
+        key=sibling.key,
+        kind="public_page",
+        title_en="INVENTED-citation-page",
+        publisher="INVENTED-sibling-publisher",
+        retrieved_utc="2026-01-02T00:00:00Z",
+        licence_id="unconfirmed",
+        licence_basis="owner_decision",
+    )
+    snapshot = publish_snapshot(
+        cache / sibling.key, "html", b"<html>INVENTED wage citation</html>", receipt
+    )
+    receipt_path = snapshot.receipt_path.relative_to(cache).as_posix()
+    body_path = snapshot.path.relative_to(cache).as_posix()
+    spec["sources"] = {
+        parent.key: dict(
+            format="sidecar",
+            receipt=dict(
+                path=receipt_path,
+                sha256=hashlib.sha256(snapshot.receipt_path.read_bytes()).hexdigest(),
+            ),
+            body=dict(path=body_path, sha256=snapshot.sha256),
+        )
+    }
+    spec["tables"] = [
+        dict(
+            name="pub_wage_table",
+            phase="series_stage",
+            columns=spec_draft._columns(build.tables["pub_wage_table"]),
+            source_keys=[parent.key],
+        )
+    ]
+    dump(cache / "review/release_spec.json", spec)
+    listing = {parent.key: dict(format="sidecar", receipt=receipt_path, body=body_path)}
+    return spec, listing, snapshot, parent, sibling
+
+
+def test_minwage_release_preserves_logical_source_and_sibling_credit(tmp_path):
+    from public_assembly_fixture import approve, dump
+
+    from eii_custodian.release import producer, spec_draft
+
+    spec, listing, snapshot, parent, sibling = citation_release_inputs(tmp_path)
+    document = spec_draft.draft(tmp_path, listing)
+    assert document["sources"] == spec["sources"]
+    assert document["tables"][0]["source_keys"] == [parent.key]
+    document["scalars"] = spec["scalars"]
+    assert document.pop("unresolved_columns") == []
+    assert document.pop("omitted_empty_tables") == []
+    dump(tmp_path / producer.SPEC, document)
+    approve(tmp_path)
+    released = producer.produce(tmp_path)
+    tables = {item["name"]: item["rows"] for item in released["tables"]}
+    assert all(row["source_id"] == parent.key for row in tables["pub_wage_table"])
+    assert all(row["source_id"] == parent.key for row in tables["fact_lineage"])
+    source = tables["source_registry"][0]
+    assert source["source_id"] == parent.key
+    assert (
+        source["publisher"]
+        == snapshot.sidecar["publisher"]
+        == "INVENTED-sibling-publisher"
+    )
+    assert source["url"] == sibling.url == parent.url
+    assert source["retrieved_on"] == "2026-01-02"
+    assert source["sha256"] == snapshot.sha256
+    assert source["licence"] == snapshot.sidecar["licence_id"] == "unconfirmed"
+    assert (
+        source["licence_basis"] == snapshot.sidecar["licence_basis"] == "owner_decision"
+    )
+    phase = json.loads((tmp_path / "assembly/series_stage.json").read_bytes())
+    assert phase["source_chain"][parent.key]["sha256"] == "CITATION_ONLY"
+    assert phase["row_sources"]["pub_wage_table"] == [parent.key] * len(
+        tables["pub_wage_table"]
+    )

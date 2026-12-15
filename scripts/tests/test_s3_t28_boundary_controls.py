@@ -397,6 +397,7 @@ class BoundaryControls(WorkspaceCase):
                 "operations.runtime.installed", return_value=(self.root, {})
             ) as installed,
             patch("operations.runtime.check_stores"),
+            patch("eii_product.store.release_check.check_release"),
             patch(
                 "eii_product.api.health.local_assets", return_value=("ok", "ok", "ok")
             ),
@@ -412,6 +413,39 @@ class BoundaryControls(WorkspaceCase):
                 with self.subTest(target=target.name):
                     self.require_red(probe)
                 target.write_bytes(before[target])
+
+    def test_ac2_spend_journal_missing_and_truncated_fail_without_reset(self) -> None:
+        import io
+
+        from eii_product.photoreal_tiles.limit import Budget, BudgetFailure
+
+        env = self.env()
+        env.state.mkdir(parents=True)
+        budget = Budget(env.count_path)
+        self.sensitive(Budget.count, (budget,), "count_unavailable", kind=BudgetFailure)
+        self.assertFalse(env.count_path.exists())
+        env.count_path.write_text("ready:0\npending:0\nready:1\n")
+        self.assertEqual(budget.count(), 1)
+        # Lose a whole valid record after it was seen: removing the prefix
+        # guard alone admits the stale lower count without another parse error.
+        truncated = io.StringIO("ready:0\n")
+        self.sensitive(
+            Budget._read,
+            (budget, truncated),
+            "count_unavailable",
+            kind=BudgetFailure,
+            reset_fixture=lambda: truncated.seek(0),
+        )
+        fresh = Budget(env.count_path)
+        partial = io.StringIO("ready:0")
+        self.sensitive(
+            Budget._read,
+            (fresh, partial),
+            "count_unavailable",
+            kind=BudgetFailure,
+            reset_fixture=lambda: partial.seek(0),
+        )
+        self.assertEqual(env.count_path.read_text(), "ready:0\npending:0\nready:1\n")
 
     def test_ac8_health_extra_property_and_each_enum_control(self) -> None:
         from pydantic import ConfigDict, ValidationError, create_model
@@ -987,6 +1021,7 @@ class BoundaryControls(WorkspaceCase):
             patch("operations.runtime.verify_peers"),
             patch("operations.runtime.installed", return_value=(self.root, {})),
             patch("operations.runtime.check_stores"),
+            patch("eii_product.store.release_check.check_release"),
             patch(
                 "eii_product.api.health.local_assets", return_value=("ok", "ok", "ok")
             ),

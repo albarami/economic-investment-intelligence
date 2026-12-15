@@ -2048,6 +2048,8 @@ def _published_establishment(slug: str) -> dict[str, object]:
         row["activity_code"] = "4911"
     if slug == TRANSPORT:
         row["item_type"] = "Employee"
+    if slug == SOCIAL:
+        row["activity_code"] = "45"
     if "size_field" in spec:
         row[spec["size_field"]] = spec["size_classes"][0]
         row[spec["size_ar"]] = spec.get("size_pairs", {}).get(

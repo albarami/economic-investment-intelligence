@@ -13,6 +13,7 @@ import preflight_database as database
 import preflight_proc as proc
 import preflight_rows as rows
 import preflight_store as store
+from eii_core.reasons import reason
 
 CHECKS = (
     "python",
@@ -141,7 +142,8 @@ def run_preflight(
             else rows.tiles_row(root)
         )
         if operational:
-            from eii_product.api.health import local_assets
+            from eii_product.api.health import asset_reason, local_assets
+            from eii_product.store.release_check import check_release
             from operations.config import read_environment
             from operations.deploy import request_for
             from operations.runtime import check_stores, installed, verify_peers
@@ -152,18 +154,18 @@ def run_preflight(
                 request = request_for(env, environ)
                 api_port = request["backend_port"]
                 application, _ = installed(env, request)
-                assets = local_assets(env.release, application / "web/dist")
+                checked = check_release(env.release)
+                assets = local_assets(checked, application / "web/dist")
                 tile_line = store.Line(
                     "PASS" if assets == ("ok", "ok", "ok") else "FAIL",
                     "tiles-glyphs-fonts",
                     "installed_local_assets"
                     if assets == ("ok", "ok", "ok")
-                    else "local_assets_missing",
+                    else asset_reason(assets),
                 )
                 check_stores(env, environ, embedded=embedded)
             except Exception as error:
-                reason = getattr(error, "reason", "startup_verification_failed")
-                rel["release"] = store.Line("FAIL", "release", reason)
+                rel["release"] = store.Line("FAIL", "release", reason(error))
         out_lines.append(rel["release"])
         out_lines.append(rel["load-receipt"])
         out_lines.append(rel["embedded-reader"])
@@ -191,8 +193,8 @@ def run_preflight(
                 port_line = store.Line(
                     "PASS", "api-port", "verified owned application process"
                 )
-            except Exception:
-                pass
+            except Exception as error:
+                port_line = store.Line("FAIL", "api-port", reason(error))
         out_lines.append(port_line)
         out_lines.append(rows.model_key_row(environ))
         traffic = rows.traffic_provider_key_row(environ)

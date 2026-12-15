@@ -6,9 +6,13 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from custodian.tests.test_release_producer import change_citation, change_phase
+from public_assembly_fixture import dump, inputs
 
 from eii_core.manifest import ColumnSpec, by_name
 from eii_core.source_chain import SOURCE_KEYS
+from eii_custodian.publicdata.fetch.registry import load_registry
+from eii_custodian.release import producer
 from eii_custodian.release.public_only import (
     TableWrite,
     WriterRefusal,
@@ -22,6 +26,41 @@ _COLUMNS = (
     ColumnSpec("unit", "string", False),
     ColumnSpec("source_id", "string", False),
 )
+
+
+def test_reviewed_relabel_reaches_release_source_and_lineage(tmp_path: Path) -> None:
+    entry = next(row for row in load_registry() if row.key == "gis_rail")
+    spec = inputs(tmp_path)
+    change_citation(
+        tmp_path,
+        spec,
+        dict(
+            key=entry.key,
+            source_id=entry.source_id,
+            licence_id="",
+            licence_basis=entry.licence_basis,
+        ),
+    )
+    spec["sources"][entry.key] = spec["sources"].pop("INVENTED-source")
+    spec["tables"][0]["source_keys"] = [entry.key]
+    dump(tmp_path / producer.SPEC, spec)
+
+    def bind(phase):
+        receipt = phase["source_chain"].pop("INVENTED-source")
+        receipt["licence_id"] = entry.licence_id
+        phase["source_chain"][entry.key] = receipt
+        phase["table_sources"]["pub_bank_credit"] = [entry.key]
+
+    change_phase(tmp_path, bind)
+    candidate = producer.prepare(tmp_path)
+    source = candidate["sources"][0]
+    tables = {table["name"]: table["rows"] for table in candidate["tables"]}
+    assert source["source_id"] == entry.key
+    assert source["licence"] == "not_stated"
+    assert "receipt_relabels" not in source
+    assert tables["source_registry"][0]["licence"] == "not_stated"
+    assert tables["pub_bank_credit"][0]["source_id"] == entry.key
+    assert {row["source_id"] for row in tables["fact_lineage"]} == {entry.key}
 
 
 def test_missing_registry_is_refused_before_writing(tmp_path: Path) -> None:

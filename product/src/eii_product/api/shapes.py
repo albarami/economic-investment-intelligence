@@ -107,10 +107,7 @@ def build_router(store: ReleaseStore | None, sessions: SessionStore) -> APIRoute
         except ShapeLimit:
             return refusal(422, "INVALID_ARGUMENT")
         response = JSONResponse(status_code=201, content={"shape_id": shape_id})
-        if admitted.created:
-            response.set_cookie(
-                "eii_session", admitted.key, httponly=True, samesite="strict", path="/"
-            )
+        admitted.keep(response)
         return response
 
     return router

@@ -5,7 +5,33 @@ from copy import deepcopy
 from typing import Any, cast
 
 import pytest
-from live_public_playbook import public_query_names
+from hypothesis import given
+from hypothesis import strategies as st
+from live_public_playbook import (
+    RESOLVE_ROUTE_QUERIES,
+    SELECTED_QUERIES,
+    public_query_names,
+)
+
+_ROUTE_QUERY_NAMES = sorted(RESOLVE_ROUTE_QUERIES | set(SELECTED_QUERIES))
+
+
+def _complete_record() -> dict[str, Any]:
+    """One record whose per-engine lists cover every declared inventory."""
+    import live_public_playbook as live
+
+    required = sorted(
+        set(live.public_query_names())
+        | live.RESOLVE_ROUTE_QUERIES
+        | set(live.SELECTED_QUERIES)
+    )
+    return dict(
+        state="complete",
+        release_id="ab" * 32,
+        commit="cd" * 20,
+        exits=[0, 3],
+        queries={engine: list(required) for engine in ("postgres", "embedded")},
+    )
 
 
 def test_resolve_trace_inventory_rejects_each_omitted_query() -> None:
@@ -64,7 +90,7 @@ def test_live_playbook_proof_exception_refuses(
         raise ValueError("invented_proof_failure")
 
     assert live.main([], {}, runner=failed) == 1
-    assert capsys.readouterr().out == "FAIL public-playbook: proof_failed\n"
+    assert capsys.readouterr().out == "FAIL public-playbook: operation_failed\n"
 
 
 def test_public_route_inventory_and_standin_refusal() -> None:
@@ -94,16 +120,7 @@ def test_public_route_inventory_and_standin_refusal() -> None:
 def test_live_receipt_cannot_close_pending_evidence(plant: str) -> None:
     import live_public_playbook as live
 
-    record: dict[str, Any] = dict(
-        state="complete",
-        release_id="ab" * 32,
-        commit="cd" * 20,
-        exits=[0, 3],
-        queries={
-            engine: list(live.public_query_names())
-            for engine in ("postgres", "embedded")
-        },
-    )
+    record = _complete_record()
     assert live.evidence_complete(record, "ab" * 32, "cd" * 20)
     if plant == "pending":
         record["state"] = "pending"
@@ -114,6 +131,54 @@ def test_live_receipt_cannot_close_pending_evidence(plant: str) -> None:
     if plant == "missing_query":
         record["queries"]["postgres"].pop()
     assert not live.evidence_complete(record, "ab" * 32, "cd" * 20)
+
+
+def test_live_record_of_public_queries_alone_is_incomplete() -> None:
+    """The resolver and selected inventories are part of complete evidence."""
+    import live_public_playbook as live
+
+    record = _complete_record()
+    record["queries"] = {
+        engine: list(live.public_query_names()) for engine in ("postgres", "embedded")
+    }
+    assert not live.evidence_complete(record, "ab" * 32, "cd" * 20)
+
+
+@pytest.mark.parametrize("omitted", _ROUTE_QUERY_NAMES)
+def test_live_record_missing_a_route_query_is_incomplete(omitted: str) -> None:
+    import live_public_playbook as live
+
+    record = _complete_record()
+    assert live.evidence_complete(record, "ab" * 32, "cd" * 20)
+    for engine in ("postgres", "embedded"):
+        changed = deepcopy(record)
+        changed["queries"][engine].remove(omitted)
+        assert not live.evidence_complete(changed, "ab" * 32, "cd" * 20)
+
+
+@given(data=st.data())
+def test_evidence_gate_covers_every_route_name(data: st.DataObject) -> None:
+    """Any nonempty gap in either engine's recorded list stays incomplete."""
+    import live_public_playbook as live
+
+    record = _complete_record()
+    required = sorted(record["queries"]["postgres"])
+    engine = data.draw(st.sampled_from(("postgres", "embedded")))
+    removed = data.draw(st.sets(st.sampled_from(required), min_size=1))
+    changed = deepcopy(record)
+    changed["queries"][engine] = [name for name in required if name not in removed]
+    assert not live.evidence_complete(changed, "ab" * 32, "cd" * 20)
+    extras = data.draw(
+        st.sets(
+            st.text(min_size=1).filter(lambda name: name not in set(required)),
+            min_size=1,
+        )
+    )
+    shuffled = data.draw(
+        st.permutations([*required, *required[: len(required) // 2], *extras])
+    )
+    changed["queries"][engine] = shuffled
+    assert live.evidence_complete(changed, "ab" * 32, "cd" * 20)
 
 
 @pytest.mark.parametrize("removed", public_query_names())

@@ -80,8 +80,8 @@ def _private(row) -> dict[str, object]:
     return side
 
 
-def _original(row) -> dict[str, object]:
-    side = _side(row)
+def _original(row, body: bytes = BODY) -> dict[str, object]:
+    side = _side(row, body)
     side.pop("registry_licence_id", None)
     side["licence_id"] = row.licence_id
     return side

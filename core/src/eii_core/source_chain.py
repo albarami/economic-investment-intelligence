@@ -7,10 +7,13 @@ retrieved_on and sha256. Those fields must equal the source_registry row.
 
 from __future__ import annotations
 
+import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
+from typing import IO, cast
 
 from eii_core.manifest import by_name
 
@@ -54,10 +57,15 @@ class SourceChainRefusal(Exception):
 
 @dataclass(frozen=True)
 class ChainTable:
-    """One release table and the rows the chain reads."""
+    """One release table and the rows the chain reads.
+
+    ``spool`` is an NDJSON file. A public table's ``source_id`` check reads it
+    one line at a time. ``rows`` stays the in-memory path used by today's callers.
+    """
 
     name: str
     rows: tuple[Mapping[str, object], ...]
+    spool: Path | None = None
 
 
 def require_public_chain(
@@ -130,7 +138,7 @@ def _public_rows(
     registry: Mapping[str, Mapping[str, str]],
     cited: set[str],
 ) -> None:
-    for row in table.rows:
+    for row in _source_rows(table):
         if "source_id" not in row:
             raise SourceChainRefusal("source_link_missing")
         source_id = row["source_id"]
@@ -138,6 +146,47 @@ def _public_rows(
             raise SourceChainRefusal("source_link_unknown")
         if source_id not in cited:
             raise SourceChainRefusal("source_link_missing")
+
+
+def _source_rows(table: ChainTable) -> Iterator[Mapping[str, object]]:
+    """Public ``source_id`` rows. A spool is read one line at a time."""
+    if table.spool is None:
+        yield from table.rows
+        return
+    try:
+        handle = table.spool.open(encoding="utf-8")
+    except OSError:
+        raise SourceChainRefusal("source_link_incomplete") from None
+    with handle:
+        while True:
+            line = _read_spool_line(handle)
+            if line is None:
+                return
+            text = line.strip()
+            if text == "":
+                continue
+            yield _spool_record(text)
+
+
+def _read_spool_line(handle: IO[str]) -> str | None:
+    """One physical line. A read error or bad UTF-8 is an incomplete link."""
+    try:
+        return next(handle)
+    except StopIteration:
+        return None
+    except (OSError, UnicodeDecodeError):
+        raise SourceChainRefusal("source_link_incomplete") from None
+
+
+def _spool_record(text: str) -> Mapping[str, object]:
+    """One NDJSON object. A non-object is an incomplete source record."""
+    try:
+        parsed: object = json.loads(text)
+    except json.JSONDecodeError:
+        raise SourceChainRefusal("source_link_incomplete") from None
+    if type(parsed) is not dict:
+        raise SourceChainRefusal("source_link_incomplete")
+    return cast("dict[str, object]", parsed)
 
 
 def _lineage(

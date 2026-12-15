@@ -216,11 +216,19 @@ def pub73(places: Input, census: Input) -> dict[str, str]:
     }
 
 
-def produce(cache: Path, review: Path, inputs: Mapping[str, Input]) -> tuple[str, ...]:
+def produce(
+    cache: Path,
+    review: Path,
+    inputs: Mapping[str, Input],
+    *,
+    withheld: frozenset[str] = frozenset(),
+) -> tuple[str, ...]:
     """Write every figure whose inputs are all selected; return their ids.
 
     Every figure is computed and validated before any is written, so a refused
-    input leaves no record of this producer behind.
+    input leaves no record of this producer behind. A ``withheld`` figure
+    (proposed decision 0126) is computed and validated but never written, so
+    the stage names it missing.
     """
     envelopes = {}
     for figure, sources in INPUTS.items():
@@ -244,6 +252,8 @@ def produce(cache: Path, review: Path, inputs: Mapping[str, Input]) -> tuple[str
             "values": values,
         }
         validate_figure(envelopes[figure])
+    for figure in withheld:
+        envelopes.pop(figure, None)
     for figure, envelope in envelopes.items():
         _write(cache / "series" / "regression" / f"{figure}.json", envelope)
     return tuple(envelopes)

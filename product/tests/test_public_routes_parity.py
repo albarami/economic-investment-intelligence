@@ -142,8 +142,9 @@ def test_all_named_reads_are_executed(executed):
             ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
         )
     }
-    assert len(new) == 22
+    assert len(new) == 24
     assert "layer_fdi_gazetteer" in new
+    assert "layer_company_points" in new
     assert new <= union
 
 

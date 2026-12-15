@@ -271,6 +271,7 @@ def public_card_descriptors(context: MakeAreaContext) -> tuple[ToolDescriptor, .
             "sector_facts_sources",
         ),
         "population_age_sex": (
+            "public_release_manifest",
             "population_age_sex_rows",
             "population_age_sex_bands",
             "make_area_grid_cells",
@@ -318,6 +319,7 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
             "land_prices": ("layer_district_geometry",),
             "property_prices": ("layer_district_geometry",),
             "night_lights": ("layer_night_lights_months",),
+            "accidents": ("layer_zone_geometry",),
             "zone_electricity_growth": (
                 "layer_zone_geometry",
                 "sector_facts_utility",
@@ -327,7 +329,11 @@ def public_layer_descriptors() -> tuple[ToolDescriptor, ...]:
         queries = (
             (() if key == "zone_electricity_growth" else ("layer_" + key,))
             + extras.get(key, ())
-            + ("public_lineage_for_table", "sector_facts_sources")
+            + (
+                "public_release_manifest",
+                "public_lineage_for_table",
+                "sector_facts_sources",
+            )
             + (("sector_facts_lineage",) if key == "zone_electricity_growth" else ())
         )
 

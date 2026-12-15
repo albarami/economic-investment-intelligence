@@ -8,10 +8,12 @@ reviewed rows that agree.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from functools import partial
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from eii_core.calc.facts import SourceChain
 from eii_core.calc.firms_per_tower import (
     CLOSED_CLASS_KEYS,
     ClassBreak,
@@ -32,6 +34,8 @@ from eii_product.register_file import (
 )
 
 FC_CLASS_KEYS = CLOSED_CLASS_KEYS
+# Without a release-listed hash the default reader refuses (L-1509).
+_UNLISTED_READER = partial(read_fc_register_rows, listed_sha256=None)
 
 LAYER_KEY = "fc_firms_per_tower"
 CLOSED_LAYER_KEYS = frozenset(
@@ -95,7 +99,7 @@ def seal_coverage(counts: Mapping[str, int]) -> dict[str, int]:
 
 def build_layer_router(
     setting: str | None,
-    rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
+    rows_reader: Callable[..., RegisterBundle | None] = _UNLISTED_READER,
     *,
     public_readers: Mapping[str, Callable[[str | None], dict[str, object]]]
     | None = None,
@@ -139,7 +143,9 @@ def build_layer_router(
         except RegisterRefusal as exc:
             if exc.reason == "read_refused":
                 return _no_data("read_refused")
-            raise
+            from eii_product.api.results import error_response
+
+            return error_response(exc)
         if bundle is None or _chain_broken(bundle):
             return _no_data("missing_input")
         body = _serve(bundle)
@@ -174,11 +180,31 @@ def _no_data(reason: str) -> JSONResponse:
 
 
 def _chain_broken(bundle: RegisterBundle) -> bool:
+    method, version = "eii_core.calc.firms_per_tower", "v1"
+    if bundle.lineage["transform"] != method + "@" + version:
+        return True
+    try:
+        source = SourceChain(
+            lineage_ref=str(bundle.lineage["lineage_id"]),
+            table="pub_register_company",
+            method=method,
+            version=version,
+            publisher=str(bundle.source["publisher"]),
+            dataset=str(bundle.source["title"]),
+            url=str(bundle.source["url"]),
+            licence=str(bundle.source["licence"]),
+            retrieved=str(bundle.source["retrieved_on"]),
+            sha256=str(bundle.source["sha256"]),
+        )
+    except ValueError:
+        return True
     return (
         validate_chain(
             str(bundle.lineage["lineage_id"]),
             [bundle.lineage],
             [bundle.source],
+            numerator_table="pub_register_company",
+            required_sources=(source,),
         )
         is not None
     )

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.request import urlopen
 
 from fastapi import FastAPI
@@ -54,6 +55,24 @@ from eii_product.register_file import (
     read_fc_register_rows,
 )
 from eii_product.store.protocol import ReleaseStore
+from eii_product.tools.public_context_tools import read
+
+
+def listed_fc_register_sha256(store: ReleaseStore | None) -> str | None:
+    """The register file's hash the loaded release lists, through its fixed read.
+
+    The loader repeats the value on every row. No store, no listed value or
+    two disagreeing stored values list nothing.
+    """
+    if store is None:
+        return None
+    values = {
+        row["fc_register_sha256"] for row in read(store, "release_fc_register_sha256")
+    }
+    if len(values) != 1:
+        return None
+    value = values.pop()
+    return value if type(value) is str else None
 
 
 def create_app(
@@ -74,9 +93,12 @@ def create_app(
     health_source: HealthSource | None = None,
     count_path: Path | None = None,
     font_dir: Path | None = None,
-    basemap_name: str | None = None,
+    basemap_name: Literal["basemap.pmtiles"] | None = None,
     fc_setting_reader: Callable[[], str | None] = read_fc_register_file,
     fc_rows_reader: Callable[..., RegisterBundle | None] = read_fc_register_rows,
+    fc_listed_reader: Callable[
+        [ReleaseStore | None], str | None
+    ] = listed_fc_register_sha256,
     session_cap: int = SESSION_CAP,
     routing: RoutingSource | None = None,
     heights: ReleasedBuildingHeights | None = None,
@@ -86,7 +108,8 @@ def create_app(
     Existing callers pass only the tile folder. The address route defaults to
     the config reader, offline unset and the live transport. A named release
     or web folder requires the serving policy before any route is mounted. The
-    financial centre register is read once here; an invalid value stops the start.
+    financial centre register is checked against the release-listed hash;
+    an invalid value stops the start.
     """
     if store is not None and (release_dir is not None or web_dir is not None):
         if startup_policy is None:
@@ -94,27 +117,25 @@ def create_app(
         if release_dir is None:
             raise ConfigError("release_dir_required")
         startup_policy.require(store, release_dir)
+    if basemap_name not in (None, "basemap.pmtiles"):
+        raise ConfigError("basemap_name")
     if routing is not None and not isinstance(routing, RoutingSource):
         raise ConfigError("routing_tiles")
     fc_setting = fc_setting_reader()
+    fc_reader = fc_rows_reader
     if fc_setting is not None:
+        fc_reader = partial(fc_rows_reader, listed_sha256=fc_listed_reader(store))
         try:
-            fc_rows_reader(fc_setting)
+            fc_reader(fc_setting)
         except RegisterRefusal as exc:
             if exc.reason == "read_refused":
                 raise ConfigError("EII_FC_REGISTER_FILE") from None
             raise
-    # Callers from the operations commands pass map-asset arguments. The count
-    # path is served by the map-mode router below (its default is the photoreal
-    # limit's own path), the register setting by the start check above and the
-    # font folder by the frontend router's glyph route (S3-T27); the basemap
-    # name's router is not on this base and is accepted and not served here.
-    del basemap_name
     sessions = SessionStore(session_cap)
     app = FastAPI(title="eii tile spike", docs_url=None, redoc_url=None)
     app.state.sessions = sessions
     mount = (
-        MountedRelease(store, release_dir)
+        MountedRelease(store, release_dir, basemap_name=basemap_name)
         if store is not None and release_dir is not None
         else None
     )
@@ -146,7 +167,6 @@ def create_app(
     )
     readers = None
     if store is not None and app.state.area_contexts is not None:
-        from functools import partial
 
         def mounted_layer(key: str, month: str | None) -> dict[str, Any]:
             body = read_layer(store, key, month)
@@ -154,7 +174,7 @@ def create_app(
 
         readers = {key: partial(mounted_layer, key) for key in PUBLIC_LAYER_KEYS}
     app.include_router(
-        build_layer_router(fc_setting, fc_rows_reader, public_readers=readers)
+        build_layer_router(fc_setting, fc_reader, public_readers=readers)
     )
     if store is not None:
         catalogue = load_catalogue(catalogue_directory())
@@ -167,6 +187,7 @@ def create_app(
                 catalogue,
                 gate=gate,
                 area_contexts=app.state.area_contexts,
+                mount=mount,
             )
         )
         if app.state.area_contexts is not None and ledger is not None:

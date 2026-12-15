@@ -168,6 +168,13 @@ def test_numeric_text_identifiers_stay_skipped(tmp_path, field):
     assert len(draw_tables(state)["pub_invented"]()) == 25
 
 
+def test_numeric_agency_heading_is_text(tmp_path):
+    state = build(tmp_path)
+    state.table("pub_investqa_record", [{"heading": "123"}], (state.entries[0].key,))
+    state.record("gis_property_singles", {"tables": state.tables})
+    assert draw_tables(state)["pub_investqa_record"]() == []
+
+
 def test_confidence_stays_a_ratio(tmp_path):
     state = build(tmp_path)
     state.tables["pub_invented"][0]["confidence"] = "0.7500"

@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from eii_core.manifest import ColumnSpec, canonical_json
+from eii_core.reasons import reason
+from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.public_only import TableWrite, write_public_only
 
 
@@ -23,26 +25,20 @@ def read_assembly(cache: Path) -> dict[str, Any]:
         review = json.loads((cache / "assembly/release_review.json").read_bytes())
         if (
             type(value) is not dict
-            or set(value)
+            or set(value) - {"listed_inputs"}
             != {"version", "scalars", "sources", "tables", "artefacts", "files"}
             or value["version"] != 1
             or not isinstance(value["files"], dict)
             or "assembly/final_audit.json" not in value["files"]
-            or type(review) is not dict
-            or set(review)
-            != {"verdict", "builder", "reviewer", "code_version", "input_sha256"}
-            or review["verdict"] != "APPROVED"
-            or type(review["builder"]) is not str
-            or type(review["reviewer"]) is not str
-            or not review["builder"].strip()
-            or not review["reviewer"].strip()
-            or review["reviewer"].strip().casefold()
-            == review["builder"].strip().casefold()
-            or review["code_version"] != value["scalars"]["code_version"]
-            or review["input_sha256"]
-            != hashlib.sha256(canonical_json(value).encode()).hexdigest()
         ):
-            raise ValueError
+            raise ValueError("assembly_input_refused")
+        refusal = approval_reason(
+            review,
+            value["scalars"]["code_version"],
+            hashlib.sha256(canonical_json(value).encode()).hexdigest(),
+        )
+        if refusal is not None:
+            raise ValueError(refusal)
         for name, digest in value["files"].items():
             path = cache / name
             if (
@@ -50,15 +46,16 @@ def read_assembly(cache: Path) -> dict[str, Any]:
                 or ".." in Path(name).parts
                 or path.is_symlink()
                 or not path.resolve().is_relative_to(cache.resolve())
-                or hashlib.sha256(path.read_bytes()).hexdigest() != digest
             ):
-                raise ValueError
-        from eii_custodian.publicdata.assembly_reports import require_complete
+                raise ValueError("assembly_path_refused")
+            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise ValueError("assembly_file_hash_mismatch")
+        from eii_custodian.publicdata.assembly_reports import release_input
 
-        require_complete(json.loads((cache / "assembly/final_audit.json").read_bytes()))
+        release_input(json.loads((cache / "assembly/final_audit.json").read_bytes()))
         return value
-    except (OSError, ValueError, KeyError, TypeError):
-        raise ValueError("assembly_input_refused") from None
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(reason(error, "assembly_input_refused")) from None
 
 
 def decode(value: object, column: ColumnSpec) -> object:
@@ -94,14 +91,15 @@ def build(cache: Path, destination: Path) -> str:
             ):
                 raise ValueError
             tables.append(TableWrite(item["name"], columns, rows))
-    except (ValueError, KeyError, TypeError):
-        raise ValueError("assembly_input_refused") from None
+    except (ValueError, KeyError, TypeError) as error:
+        raise ValueError(reason(error, "assembly_input_refused")) from None
     identity = write_public_only(
         destination,
         document["scalars"],
         document["sources"],
         tables,
         artefacts=document["artefacts"],
+        listed_inputs=document.get("listed_inputs", ()),
     )
     # Artefacts are copied only from the reviewed, bound inventory.
     for item in document["artefacts"]:

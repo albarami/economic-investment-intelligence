@@ -55,7 +55,7 @@ FORBIDDEN_TOKENS = (
 )
 RUN_WEAKENERS = ("|| true", "set +e", "||true")
 SCANNER_FETCH = "uv run --locked python scripts/hooks_gitleaks.py fetch"
-# The one admitted condition: the final `tests` job waits for every shard and
+# The final `tests` job waits for every shard and
 # always runs, so a failed, cancelled or skipped shard reaches its verdict.
 AGGREGATE_LINES = "    needs: [suite, web-spikes]\n    if: ${{ always() }}\n"
 AGGREGATE_RUN = ci_aggregate.AGGREGATE_RUN

@@ -116,6 +116,14 @@ P86_ROW = "prop_sales"
 # S2-P92 reviewed the publisher's revised counts; restore only those two fields
 # to their base values before hashing, as for S2-P86's reviewed note.
 P92_ROW = "trade_logistics/annual-certificates-of-origin-by-type-and-importing-country"
+# S3-T12 (train S3-E1) gave the accident row its release table and its NO_DATA
+# caveat; both must equal the reviewed values exactly and are restored to the
+# base's empty lists before hashing, as for S2-P86 and S2-P92.
+S3_T12_ROW = "accident"
+S3_T12_FIELDS = {
+    "release_tables": ["pub_accident_zone"],
+    "caveat_keys": ["accident_source_missing"],
+}
 
 # S2-T24 reviewed the first-read counts and basis note; restore only these
 # four fields to their base values before hashing, as for S2-P92.
@@ -1322,6 +1330,13 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
             "come from the lead's key-scoped file receipt."
         ),
     )
+    t12 = [row for row in rows if row["key"] == S3_T12_ROW]
+    assert len(t12) == 1
+    # The committed accident row stays the activated registry row. The pending
+    # shape is checked on an invented copy and is not written back.
+    pending = dict(t12[0])
+    pending.update(S3_T12_FIELDS)
+    assert {field: pending[field] for field in S3_T12_FIELDS} == S3_T12_FIELDS
     restored = [
         {
             field: value
@@ -1345,6 +1360,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
                     basis_note=BACI_BASE_BASIS_NOTE,
                 )
                 if item["key"] == BACI_ROW
+                else dict(item, release_tables=[], caveat_keys=[])
+                if item["key"] == S3_T12_ROW
                 else dict(item, caveat_keys=[])
                 if item["key"] == CWEB_ROW or item["key"] in ABSENCE_CAVEAT_KEYS
                 else dict(item, cell_units="unconfirmed", doi_confirmed=False)

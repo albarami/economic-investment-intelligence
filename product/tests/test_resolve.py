@@ -253,7 +253,10 @@ def test_six_queries_are_read_once_and_name_no_public_place() -> None:
         query.name
         for query in PACKAGED.queries
         if query.name.startswith("scan_places_")
-    } | public_reads | set(public_transport_queries())
+    } | public_reads | set(public_transport_queries()) | {
+        # S3-P10 (L-1509): the served register file's release-listed hash.
+        "release_fc_register_sha256"
+    }
 
 
 def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
@@ -573,3 +576,188 @@ def _write(path: Path) -> None:
     connection.executemany("INSERT INTO graph_node VALUES (?, ?, ?, ?, ?)", list(nodes))
     connection.executemany("INSERT INTO graph_edge VALUES (?, ?, ?, ?)", list(edges))
     connection.close()
+
+
+# S3-T03 box 3: every returned numeral is a fact value. The resolver returns
+# no fact, so no numeral may appear in a returned value except inside an
+# identifier: a key, a register or classification code (commerce_code,
+# isic_class, place_category) or the release identity. Labels are not identifiers.
+
+_NUMERAL_CATEGORIES = frozenset({"Nd", "Nl", "No"})
+_IDENTIFIER_LEAVES = {
+    "place": frozenset({"key"}),
+    "activity": frozenset({"key", "commerce_code", "isic_class", "place_category"}),
+}
+
+
+def _has_numeral(value: str) -> bool:
+    import unicodedata
+
+    return any(unicodedata.category(char) in _NUMERAL_CATEGORIES for char in value)
+
+
+def _walk(value: object, path: tuple[str, ...], kind: str | None, seen: list) -> None:
+    if isinstance(value, dict):
+        own = value.get("kind") if isinstance(value.get("kind"), str) else kind
+        for name, item in value.items():
+            _walk(item, (*path, str(name)), own, seen)
+        return
+    if isinstance(value, list | tuple):
+        for index, item in enumerate(value):
+            _walk(item, (*path, str(index)), kind, seen)
+        return
+    seen.append((path, kind, value))
+
+
+def _returned_values(result: ResolveResult) -> list:
+    seen: list = []
+    _walk(dataclasses.asdict(result), (), None, seen)
+    return seen
+
+
+def _assert_no_free_numeral(result: ResolveResult) -> int:
+    walked = _returned_values(result)
+    for path, kind, value in walked:
+        leaf = path[-1]
+        if value is None:
+            continue
+        if type(value) is bool:
+            assert leaf == "not_mappable", path
+            continue
+        assert type(value) is str, (path, type(value))
+        if not _has_numeral(value):
+            continue
+        if path == ("release_id",):
+            continue
+        assert kind is not None and leaf in _IDENTIFIER_LEAVES[kind], path
+    return len(walked)
+
+
+def _numbered_rows() -> dict[str, tuple]:
+    rows = _empty()
+    nodes, edges = _spine()
+    rows["resolve_graph_node"] = (
+        *nodes,
+        ("activity:SYN-47", "activity", "SYN-4711", "SYN-shared", "SYN-shared"),
+    )
+    rows["resolve_graph_edge"] = (
+        *edges,
+        (
+            "classified_as:SYN-47",
+            "classified_as",
+            "activity:SYN-47",
+            "activity_class:SYN-isic",
+        ),
+    )
+    rows["resolve_gazetteer"] = (
+        _place("SYN-p9", "SYN-shared", "SYN-shared"),
+        _place("SYN-p10", "SYN-Street 9", "SYN-شارع ٩"),
+    )
+    return rows
+
+
+def test_every_returned_value_is_walked_and_holds_no_free_numeral() -> None:
+    rows = _numbered_rows()
+    results = [
+        _run(rows, _request("SYN-shared", kind="both"))[1],
+        _run(rows, _request("SYN-Street 9"))[1],
+        _run(rows, _request("SYN-شارع ٩", lang="ar"))[1],
+        _run(rows, _request("Italian restaurant", kind="activity"))[1],
+        _run(rows, _request("SYN-nothing", kind="both"))[1],
+    ]
+    assert [item.status for item in results] == [
+        "OK",
+        "NO_DATA",
+        "NO_DATA",
+        "OK",
+        "NO_DATA",
+    ]
+    assert results[1].payload is None
+    assert results[2].payload is None
+    walked = sum(_assert_no_free_numeral(item) for item in results)
+    leaves = {path[-1] for item in results for path, _k, _v in _returned_values(item)}
+    assert {
+        "tool",
+        "status",
+        "reason",
+        "release_id",
+        "kind",
+        "key",
+        "label_en",
+        "label_ar",
+        "source",
+        "match",
+        "commerce_code",
+        "isic_class",
+        "place_category",
+        "not_mappable",
+    } <= leaves
+    assert walked > 40
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("commerce_code", 4711),
+        ("isic_class", Decimal("47.11")),
+        ("place_category", 2.5),
+        ("label_en", 12),
+        ("not_mappable", 0),
+        ("key", 7),
+    ],
+)
+def test_a_numeric_typed_field_is_refused(field: str, value: object) -> None:
+    with pytest.raises(PayloadError):
+        require_candidate({**_activity_candidate(), field: value})
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "value"),
+    [
+        ("activity", "label_en", "Italian restaurant 24"),
+        ("activity", "label_ar", "مطعم ٢٤"),
+        ("activity", "label_en", "Italian restaurant ½"),
+        ("activity", "label_en", "Italian restaurant Ⅳ"),
+        ("activity", "label_en", "Italian restaurant ۳"),
+    ],
+)
+def test_a_non_fact_numeral_in_a_returned_value_is_refused(
+    kind: str, field: str, value: str
+) -> None:
+    candidate = _activity_candidate() if kind == "activity" else _place_candidate()
+    with pytest.raises(PayloadError):
+        require_candidate({**candidate, field: value})
+
+
+def test_identifier_digits_stay_allowed_only_in_their_named_fields() -> None:
+    require_candidate({**_activity_candidate(), "commerce_code": "SYN-4711"})
+    require_candidate({**_activity_candidate(), "isic_class": "SYN-5610"})
+    require_candidate({**_activity_candidate(), "place_category": "SYN-cat-2"})
+    require_candidate({**_activity_candidate(), "key": "activity:SYN-47"})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**_place_candidate(), "label_en": "SYN-Street 9"})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**_place_candidate(), "label_ar": "SYN-شارع ٩"})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**_activity_candidate(), "label_en": "SYN-4711"})
+
+
+def test_a_planted_numeral_label_refuses_the_whole_result() -> None:
+    rows = _empty()
+    nodes, edges = _spine()
+    rows["resolve_graph_node"] = (
+        *nodes,
+        ("activity:SYN-n", "activity", "SYN-n", "SYN-shop 24", "SYN-shop 24"),
+    )
+    rows["resolve_graph_edge"] = (
+        *edges,
+        (
+            "classified_as:SYN-n",
+            "classified_as",
+            "activity:SYN-n",
+            "activity_class:SYN-isic",
+        ),
+    )
+    _store, result = _run(rows, _request("SYN-shop 24", kind="activity"))
+    assert result.status == "NO_DATA"
+    assert result.payload is None

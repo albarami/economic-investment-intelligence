@@ -16,14 +16,29 @@ _FONT_NAME = "INVENTED-face.woff2"
 @pytest.fixture
 def loaded(tmp_path_factory):
     """A loaded invented public release small enough for the health probe."""
+    import hashlib
+
+    from product.tests.map_assets import write_assets
+    from public_release_fixture import build_fixture
+    from routing_release_fixture import TILES, invented_extract
     from test_live_public_release_load import _RecordingPostgres
-    from test_s3_t28_identity_binding import write_health_release
 
     from eii_product.store.loader import _parquet_rows, run_load
     from eii_product.store.release_check import check_release, manifest_rows
 
     folder = tmp_path_factory.mktemp("development-public")
-    identity = write_health_release(folder)
+    assets = folder / "artefacts"
+    write_assets(assets / "tiles", assets / "fonts")
+    refs = [
+        {
+            "path": path.relative_to(folder).as_posix(),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+        for path in sorted(assets.rglob("*"))
+        if path.is_file()
+    ]
+    refs.append(invented_extract(folder / TILES))
+    identity = build_fixture(folder, cards=True, artefacts=tuple(refs))
     checked = check_release(folder)
     rows = {
         entry["name"]: _parquet_rows(
@@ -71,6 +86,11 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
 
     def server(app, **options):
         calls.append(options)
+        from product.tests.public_http_support import Client
+
+        response = Client(app).get("/api/release")
+        assert response.status_code == 200
+        assert response.json()["release_id"] == identity
         messages = asyncio.run(http_request(app, "GET", "/health"))
         body = b"".join(
             message.get("body", b"")

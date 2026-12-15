@@ -1,7 +1,9 @@
 """Verified mounted Public release and emitted-fact source-chain projections.
 
 The index is process-local emission evidence, never a fact table or an ID decoder.
-Only the fixed layer/card readers can register companions; GET accepts no inputs.
+Only the fixed layer/card readers and playbook answers register companions;
+an answer's facts resolve only for the admitted session that received it.
+GET accepts no inputs.
 """
 
 from __future__ import annotations
@@ -11,15 +13,18 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict
 from starlette.responses import JSONResponse
 
-from eii_core.facts import METRIC_KEYS, Fact, validate_chain
+from eii_core.facts import METRIC_KEYS, Fact, validate_artefact_chain, validate_chain
+from eii_core.reasons import reason
+from eii_product.api.area_context import trusted_seat, trusted_shapes
 from eii_product.api.building_heights import heights_from_release
 from eii_product.api.playbooks import PlaybookRoute, refusal
 from eii_product.api.results import PublicResult, error_response
+from eii_product.assistant.playbooks.models import Bundle
 from eii_product.store.loader import _parquet_rows
 from eii_product.store.protocol import ReleaseStore
 from eii_product.store.receipt import read_receipt
@@ -43,14 +48,22 @@ class Table(Closed):
     tableName: str
 
 
+class Artefact(Closed):
+    releaseId: str
+    path: str
+    sha256: str
+
+
 class Summary(Closed):
     release_id: str
     release_kind: Literal["public_only"]
     rules_version_id: str
     tables: list[Table]
+    artefacts: list[Artefact]
     hour_keys: list[str]
     day_keys: list[str]
     month_keys: list[str]
+    basemap_url: Literal["/tiles/basemap.pmtiles"] | None
 
 
 class Source(Closed):
@@ -79,6 +92,18 @@ class CitedLineage(Lineage):
     providerUpdatedOn: str | None
 
 
+class ArtefactLineage(Closed):
+    link: Literal["artefact"]
+    lineageId: str
+    releaseId: str
+    artefactPath: str
+    artefactSha256: str
+    method: str
+    methodVersion: str
+    sourceIds: list[str]
+    inputClasses: list[Literal["public"]]
+
+
 class Binding(Closed):
     metricKey: str
     presentation: Literal["ordinary"] = "ordinary"
@@ -88,17 +113,45 @@ class Binding(Closed):
 class Chain(Closed):
     fact_id: str
     release_id: str
-    lineage: Lineage | CitedLineage
+    lineage: Lineage | CitedLineage | ArtefactLineage
     sources: list[Source]
     binding: Binding
+
+
+def qualifiers(entry: Mapping[str, Any]) -> dict[str, str]:
+    """Copy a card entry's selection qualifiers beside its Fact."""
+    return {
+        k: str(entry[v])
+        for k, v in (
+            ("day_of_week", "weekday"),
+            ("hour", "hour"),
+            ("age_band", "age_band"),
+            ("sex", "sex"),
+        )
+        if v in entry
+    }
 
 
 class MountedRelease:
     """Bind checked files, completed loader receipt and actual named store reads."""
 
-    def __init__(self, store: ReleaseStore, folder: Path):
+    def __init__(
+        self,
+        store: ReleaseStore,
+        folder: Path,
+        *,
+        basemap_name: Literal["basemap.pmtiles"] | None = None,
+    ):
+        if basemap_name not in (None, "basemap.pmtiles"):
+            raise ValueError("mount_unverified")
         self.store = store
+        self.basemap_url: Literal["/tiles/basemap.pmtiles"] | None = (
+            "/tiles/basemap.pmtiles" if basemap_name is not None else None
+        )
         self.emitted: dict[str, tuple[Fact, Binding]] = {}
+        # Playbook answer facts, by the admitted session's seat.
+        self.answered: dict[str, dict[str, tuple[Fact, Binding]]] = {}
+        self.artefact_lineages: dict[str, list[dict[str, Any]]] = {}
         self.citations: dict[str, dict[str, Any]] = {}
         try:
             checked = check_release(folder)
@@ -110,6 +163,10 @@ class MountedRelease:
                 raise ValueError("mount_unverified")
             receipt = read_receipt(folder, store.release_id)
             self.manifest = manifest_rows(checked.document)
+            self.artefacts = tuple(
+                Artefact(releaseId=identity, path=r["path"], sha256=r["sha256"])
+                for r in cast(list[dict[str, Any]], checked.document["artefacts"])
+            )
             if set(cast(list[str], receipt["tables"])) != {
                 r["table_name"] for r in self.manifest
             } | {"release_manifest"}:
@@ -149,8 +206,8 @@ class MountedRelease:
             ):
                 raise ValueError("mount_unverified")
             self.summary()
-        except Exception:
-            raise ValueError("mount_unverified") from None
+        except Exception as error:
+            raise ValueError(reason(error, "mount_unverified")) from None
         # The heights the checked release pins (S3-T16), refused by their own
         # closed reason, or none.
         self.heights = heights_from_release(
@@ -175,9 +232,11 @@ class MountedRelease:
                 Table(releaseId=r["release_id"], tableName=r["table_name"])
                 for r in rows
             ],
+            artefacts=list(self.artefacts),
             hour_keys=[],
             day_keys=[],
             month_keys=[r["period"] for r in months],
+            basemap_url=self.basemap_url,
         ).model_dump()
 
     def project(self, fact: Fact, binding: Binding) -> dict[str, Any]:
@@ -195,6 +254,8 @@ class MountedRelease:
         if binding.metricKey not in METRIC_KEYS:
             raise ValueError("metric_unbound")
         verified_summary = summary()
+        if fact.lineage_ref in self.artefact_lineages:
+            return self._project_artefact(fact, binding)
         lines = read(self.store, "sector_facts_lineage", lineage=fact.lineage_ref)
         sources = read(
             self.store,
@@ -254,29 +315,79 @@ class MountedRelease:
             fact_id=fact.fact_id,
             release_id=fact.release_id,
             lineage=lineage,
-            sources=[
-                Source(
-                    sourceId=r["source_id"],
-                    kind=r["kind"],
-                    inputClass="public",
-                    publisher=r["publisher"],
-                    datasetOrPage=r["title"],
-                    licenceOrTerms=r["licence"],
-                    retrievalDate=str(r["retrieved_on"]),
-                    sha256=r["sha256"],
-                )
-                for r in sources
-            ],
+            sources=_project_sources(sources),
             binding=binding,
         ).model_dump()
 
+    def _project_artefact(self, fact: Fact, binding: Binding) -> dict[str, Any]:
+        lines = [
+            r
+            for r in self.artefact_lineages[fact.lineage_ref]
+            if r.get("lineage_id") == fact.lineage_ref
+        ]
+        sources = [
+            r
+            for r in self.rows["source_registry"]
+            if r["source_id"] in {line.get("source_id") for line in lines}
+        ]
+        problem = validate_artefact_chain(
+            fact.lineage_ref,
+            lines,
+            sources,
+            [r.model_dump() for r in self.artefacts],
+            self.store.release_id,
+        )
+        if problem is not None:
+            raise ValueError(problem)
+        first = lines[0]
+        return Chain(
+            fact_id=fact.fact_id,
+            release_id=fact.release_id,
+            lineage=ArtefactLineage(
+                link="artefact",
+                lineageId=fact.lineage_ref,
+                releaseId=fact.release_id,
+                artefactPath=first["artefact_path"],
+                artefactSha256=first["artefact_sha256"],
+                method=first["method"],
+                methodVersion=first["method_version"],
+                sourceIds=sorted({r["source_id"] for r in lines}),
+                inputClasses=["public"],
+            ),
+            sources=_project_sources(sources),
+            binding=binding,
+        ).model_dump()
+
+    def checked(
+        self, facts: list[tuple[Fact, Binding]]
+    ) -> dict[str, tuple[Fact, Binding]]:
+        """Validate the whole response before any fact is admitted."""
+        verified_summary: dict[str, Any] | None = None
+
+        def summary() -> dict[str, Any]:
+            nonlocal verified_summary
+            if verified_summary is None:
+                verified_summary = self.summary()
+            return verified_summary
+
+        for fact, binding in facts:
+            self._project(fact, binding, summary)
+        return {fact.fact_id: (fact, binding) for fact, binding in facts}
+
+    def prepare(self, facts: list[tuple[Fact, Binding]]) -> Callable[[], None]:
+        """Validate the whole response; the returned call admits every fact."""
+        prepared = self.checked(facts)
+        return lambda: self.emitted.update(prepared)
+
+    def find(self, fact_id: str, seat: str | None) -> tuple[Fact, Binding] | None:
+        """A process-wide fact, or one answered to this verified session only."""
+        found = self.emitted.get(fact_id)
+        if found is None and seat is not None:
+            found = self.answered.get(seat, {}).get(fact_id)
+        return found
+
     def register(self, facts: list[tuple[Fact, Binding]]) -> None:
-        summary = self.summary()
-        # Validate the whole response before admitting any fact.
-        for fact, binding in facts:
-            self._project(fact, binding, lambda: summary)
-        for fact, binding in facts:
-            self.emitted[fact.fact_id] = (fact, binding)
+        self.prepare(facts)()
 
     def layer(self, body: dict[str, Any]) -> dict[str, Any]:
         from eii_product.api.public_layers import METRICS
@@ -292,6 +403,7 @@ class MountedRelease:
                     ("jobs_fact_id", "fdi_jobs"),
                     ("lon_fact_id", "fdi_location"),
                     ("lat_fact_id", "fdi_location"),
+                    ("source_zone_fact_id", "accident_source_zone"),
                 ):
                     if feature.get(slot):
                         companions[feature[slot]] = metric
@@ -319,7 +431,6 @@ class MountedRelease:
 
     def prepare_card(self, result: PublicResult) -> Callable[[], None]:
         """Validate before the ledger transaction; admit only after its commit."""
-        summary = self.summary()
         metrics = {
             "night_lights": "night_lights_radiance",
             "population_age_sex": "population_grid_people",
@@ -336,28 +447,65 @@ class MountedRelease:
                     rowRetrievalDate=entry["retrieved_on"],
                     providerUpdatedOn=entry["provider_updated_on"],
                 )
-            qualifiers = {
-                k: str(entry[v])
-                for k, v in (
-                    ("day_of_week", "weekday"),
-                    ("hour", "hour"),
-                    ("age_band", "age_band"),
-                    ("sex", "sex"),
-                )
-                if v in entry
-            }
             facts.append(
-                (fact, Binding(metricKey=metrics[result.tool], qualifiers=qualifiers))
+                (
+                    fact,
+                    Binding(
+                        metricKey=metrics[result.tool], qualifiers=qualifiers(entry)
+                    ),
+                )
             )
-        for fact, binding in facts:
-            self._project(fact, binding, lambda: summary)
-        prepared = {fact.fact_id: (fact, binding) for fact, binding in facts}
-        return lambda: self.emitted.update(prepared)
+        return self.prepare(facts)
+
+    def prepare_answer(self, bundle: Bundle) -> Callable[[str], None]:
+        """Bind a playbook answer's facts as its cards' readers bind them; the
+        returned call admits them for the admitted session `seat` only."""
+        entries = [
+            entry
+            for step in bundle.steps
+            if isinstance(step["payload"], dict)
+            for entry in step["payload"].get("entries", [])
+        ]
+        prepared = self.checked(
+            [
+                (
+                    evidence.fact,
+                    Binding(
+                        metricKey=evidence.metric_key,
+                        qualifiers=qualifiers(
+                            next((e for e in entries if e.get("fact_id") == key), {})
+                        ),
+                    ),
+                )
+                for key, evidence in bundle.facts.items()
+            ]
+        )
+        return lambda seat: self.answered.setdefault(seat, {}).update(prepared)
 
     def card(self, result: PublicResult) -> PublicResult:
         """Internal proof reader; HTTP admission goes through respond's commit."""
         self.prepare_card(result)()
         return result
+
+
+SEAT = Depends(trusted_seat)
+
+
+def _project_sources(sources: list[dict[str, Any]]) -> list[Source]:
+    """One wire projection for both lineage kinds; no inferred source metadata."""
+    return [
+        Source(
+            sourceId=r["source_id"],
+            kind=r["kind"],
+            inputClass="public",
+            publisher=r["publisher"],
+            datasetOrPage=r["title"],
+            licenceOrTerms=r["licence"],
+            retrievalDate=str(r["retrieved_on"]),
+            sha256=r["sha256"],
+        )
+        for r in sources
+    ]
 
 
 def build_release_router(mount: MountedRelease | None) -> APIRouter:
@@ -384,12 +532,14 @@ def build_release_router(mount: MountedRelease | None) -> APIRouter:
             return error_response(error)
 
     @router.get("/api/facts/{fact_id}/lineage")
-    async def lineage(fact_id: str, request: Request) -> JSONResponse:
+    async def lineage(
+        fact_id: str, request: Request, seat: str | None = SEAT
+    ) -> JSONResponse:
         if await invalid(request) or FACT_ID.fullmatch(fact_id) is None:
             return refusal(422, "INVALID_ARGUMENT")
         if mount is None:
             return refusal(503, "STORE_UNAVAILABLE")
-        emitted = mount.emitted.get(fact_id)
+        emitted = mount.find(fact_id, trusted_shapes(request, seat).seat)
         if emitted is None:
             return refusal(404, "NOT_FOUND")
         try:

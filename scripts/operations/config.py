@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -24,13 +24,17 @@ API_NAMES = frozenset(
         "EII_OPERATION_RECORD",
         "EII_LANG_DEFAULT",
         "EII_TRAFFIC_PROVIDER",
+        "EII_BUSYNESS_SOURCE",
+        "EII_WEATHER_SOURCE",
         "EII_PRESENTER",
         "EII_DECISION_PROVIDER",
     }
 )
-# OPS-73 and OPS-74: the running API process of live and staging alone reads
-# the imagery and photorealistic tile keys and the four map settings at run
-# time; they stay refused in every other environment and in the install step.
+# Decision 0022 item 1 and ruling L-1508: live and staging alone read the
+# financial-centre register, and only through this one setting. OPS-73 and
+# OPS-74: the running API process alone reads the imagery and photorealistic
+# tile keys at run time; they stay refused in every other environment and in
+# the install step.
 RUNTIME_MAP_NAMES = frozenset(
     {
         "ESRI_API_KEY",
@@ -42,8 +46,8 @@ RUNTIME_MAP_NAMES = frozenset(
     }
 )
 ENVIRONMENT_NAMES = {
-    "staging": RUNTIME_MAP_NAMES,
-    "live": RUNTIME_MAP_NAMES,
+    "staging": frozenset({"EII_FC_REGISTER_FILE"}) | RUNTIME_MAP_NAMES,
+    "live": frozenset({"EII_FC_REGISTER_FILE"}) | RUNTIME_MAP_NAMES,
 }
 INSTALL_NAMES = frozenset({"EII_SOURCE_RELEASE_DIR", "EII_APPLICATION_ARCHIVE"})
 RESTRICTED = frozenset(
@@ -97,6 +101,8 @@ def runtime_environment(
         ("EII_DECISION_PROVIDER", "none", "decision_mode_refused"),
         ("EII_PRESENTER", "0", "presenter_mode_refused"),
         ("EII_TRAFFIC_PROVIDER", "simulated", "traffic_mode_refused"),
+        ("EII_BUSYNESS_SOURCE", "off", "busyness_mode_refused"),
+        ("EII_WEATHER_SOURCE", "off", "weather_mode_refused"),
     ):
         if environ.get(name, "") not in ("", expected):
             raise Refusal(reason, 1)
@@ -105,8 +111,19 @@ def runtime_environment(
         EII_DECISION_PROVIDER="none",
         EII_PRESENTER="0",
         EII_TRAFFIC_PROVIDER="simulated",
+        EII_BUSYNESS_SOURCE="off",
+        EII_WEATHER_SOURCE="off",
     )
     return result
+
+
+def fc_setting_reader(name: str) -> Callable[[], str | None]:
+    """The register reader for live and staging; development keeps its stand-in."""
+    if "EII_FC_REGISTER_FILE" not in ENVIRONMENT_NAMES.get(name, frozenset()):
+        return lambda: None
+    from eii_product.config import read_fc_register_file
+
+    return read_fc_register_file
 
 
 def database_identity(value: str) -> tuple[str, int, str]:

@@ -1,13 +1,23 @@
-"""Invented exports for the Public split families. No real row is used."""
+"""Invented exports for the Public split families.
+
+One exception: `fixtures/pop_muni_age_sex/males_two_shapes.json` holds seven
+published rows of the male population table in its two shapes, with source,
+licence, retrieval dates and hashes, to prove the two shapes release equal rows.
+"""
 
 from __future__ import annotations
 
+import json
+from collections import Counter
 from copy import deepcopy
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 import yaml
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.additions import build
 from eii_custodian.publicdata.additions.build import parsers
@@ -19,6 +29,7 @@ from eii_custodian.publicdata.additions.common import (
     require_lineage,
 )
 from eii_custodian.publicdata.additions.splits import PARSERS
+from eii_custodian.publicdata.fetch.checks import period_failure, schema_failure
 from eii_custodian.publicdata.fetch.registry import Entry, load_registry
 
 REVIEW = Path(__file__).resolve().parents[1] / "publicdata" / "review"
@@ -64,7 +75,10 @@ def test_labour_year_field_replaces_the_unconfirmed_marker() -> None:
 
 
 def test_both_population_files_hold_a_text_year(tmp_path: Path) -> None:
-    """Both registry rows use a four-digit text year, and each slug parses one."""
+    """Both registry rows use a four-digit text year, and each slug parses one.
+
+    The publisher renamed the male table's `years` to `year` on 2026-11-25.
+    """
     entries = [
         entry for entry in load_registry() if entry.source_id == "pop_muni_age_sex"
     ]
@@ -1589,3 +1603,268 @@ def test_hotel_non_decimal_column_refuses(
     )
     with pytest.raises(AdditionError, match=r"^value_out_of_column$"):
         _parse(_hotel(), [_hotel_cell("185295.10")], tmp_path)
+
+
+# The publisher's own rows of the male population table, as cached on 2026-11-23
+# and as served on 2026-11-25 (field `years` renamed `year`, `AL Khor` written
+# `Al Khor`, the top band `80 +` written `80 and Over` with the twin `80 فأكثر`).
+POP_M = "males-population-by-municipality-and-age-groups-december-2020"
+TWO_SHAPES = Path(__file__).resolve().parent / "fixtures" / "pop_muni_age_sex"
+REAL_CROSS: dict[str, object] = {"frame": REVIEW, "review": REVIEW, "venues": ()}
+POP_URL = "https://www.data.gov.qa/x"
+
+
+def _shapes() -> dict[str, list[dict[str, object]]]:
+    loaded = json.loads(
+        (TWO_SHAPES / "males_two_shapes.json").read_text(encoding="utf-8")
+    )
+    return {"cached": loaded["cached"]["rows"], "portal": loaded["portal"]["rows"]}
+
+
+def _males() -> Entry:
+    (entry,) = [
+        entry for entry in load_registry() if entry.key == f"pop_muni_age_sex/{POP_M}"
+    ]
+    return entry
+
+
+def _males_as_cached() -> Entry:
+    """The row as declared until 2026-11-25, for the cached copy only."""
+    entry = _males()
+    columns = tuple(
+        ("years" if name == "year" else name, kind) for name, kind in entry.columns
+    )
+    return replace(
+        entry, columns=columns, period_field="sit=row;form=year_text;field=years"
+    )
+
+
+def _released(parsed: FamilyParse) -> Counter[tuple[object, ...]]:
+    fields = (
+        "municipality_code",
+        "age_group",
+        "sex",
+        "indicator",
+        "value",
+        "unit",
+        "period",
+    )
+    return Counter(tuple(row[name] for name in fields) for row in parsed.rows)
+
+
+def _males_parse(rows: list[dict[str, object]]) -> FamilyParse:
+    return PARSERS["pop_muni_age_sex"](_males(), rows, RECEIPT, {}, REAL_CROSS)
+
+
+def test_todays_male_shape_passes_the_fetch_checks_and_the_split() -> None:
+    """The registry row declares the publisher's `year`, and the split reads it."""
+    entry = _males()
+    portal = _shapes()["portal"]
+    assert entry.period_field == "sit=row;form=year_text;field=year"
+    assert dict(entry.columns)["year"] == "string"
+    assert "years" not in dict(entry.columns)
+    assert schema_failure(entry, list(portal), POP_URL) is None
+    assert (
+        period_failure(replace(entry, period_last="2023"), list(portal), POP_URL)
+        is None
+    )
+    parsed = _males_parse(portal)
+    assert len(parsed.rows) == len(portal)
+    assert parsed.coverage == ()
+
+
+def test_the_females_row_keeps_the_field_years() -> None:
+    """Only the male table changed; the female row is not touched."""
+    (entry,) = [
+        entry for entry in load_registry() if entry.key == f"pop_muni_age_sex/{POP_F}"
+    ]
+    assert entry.period_field == "sit=row;form=year_text;field=years"
+    assert "years" in dict(entry.columns)
+    assert "year" not in dict(entry.columns)
+
+
+def test_cached_and_portal_male_rows_release_the_same_multiset() -> None:
+    """Yesterday's cache and today's portal give equal released rows."""
+    shapes = _shapes()
+    cached = PARSERS["pop_muni_age_sex"](
+        _males_as_cached(), shapes["cached"], RECEIPT, {}, REAL_CROSS
+    )
+    portal = _males_parse(shapes["portal"])
+    assert len(shapes["cached"]) == len(shapes["portal"]) == 7
+    assert _released(cached) == _released(portal)
+    top = {row["age_group"] for row in portal.rows}
+    assert "80 +" in top
+    assert {row["municipality_code"] for row in portal.rows} >= {"6"}
+
+
+def _top_band(**changes: object) -> dict[str, object]:
+    row: dict[str, object] = {
+        "year": "2023",
+        "age_groups_in_years": "80 and Over",
+        "fy_t_l_mr_blsnwt": "80 فأكثر",
+        "municipality": "Al Khor",
+        "lbldy": "الخور",
+        "value": 51,
+    }
+    row.update(changes)
+    return row
+
+
+@pytest.mark.parametrize(
+    ("changes", "reason"),
+    [
+        ({"age_groups_in_years": "80 and over"}, "category_unlisted"),
+        (
+            {"age_groups_in_years": "80 فأكثر", "fy_t_l_mr_blsnwt": "75 - 79"},
+            "category_unlisted",
+        ),
+        ({"age_groups_in_years": "80 And Over"}, "category_unlisted"),
+        (
+            {"fy_t_l_mr_blsnwt": "80 and Over", "age_groups_in_years": "75 - 79"},
+            "category_unlisted",
+        ),
+        ({"fy_t_l_mr_blsnwt": "80 فاكثر"}, "category_unlisted"),
+        ({"age_groups_in_years": "75 - 79"}, "category_unlisted"),
+        ({"municipality": "Al khor"}, "unmapped_municipality"),
+        ({"municipality": "AL KHOR"}, "unmapped_municipality"),
+    ],
+)
+def test_every_other_top_band_or_khor_spelling_refuses(
+    changes: dict[str, object], reason: str
+) -> None:
+    """Exact spellings stay exact; crossed aliases cannot hide a band mismatch."""
+    assert _males_parse([_top_band()]).rows[0]["age_group"] == "80 +"
+    with pytest.raises(AdditionError) as refused:
+        _males_parse([_top_band(**changes)])
+    assert refused.value.name == reason
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"age_groups_in_years": "80 فأكثر"},
+        {"fy_t_l_mr_blsnwt": "80 and Over"},
+    ],
+)
+def test_crossed_aliases_resolve_to_the_same_top_band(
+    changes: dict[str, object],
+) -> None:
+    """The single alias map accepts either listed alias in either field."""
+    parsed = _males_parse([_top_band(**changes)])
+    assert len(parsed.rows) == 1
+    assert parsed.rows[0]["age_group"] == "80 +"
+
+
+def test_the_further_spellings_map_only_to_listed_bands() -> None:
+    """A table test over the closed lists: every spelling lands on a listed band."""
+    spec = yaml.safe_load((REVIEW / "additions_splits.yaml").read_text("utf-8"))
+    vocab = spec["vocab"]
+    bands = set(vocab["ages_population"])
+    assert vocab["ages_population_aliases"] == {
+        "80 and Over": "80 +",
+        "80 فأكثر": "80 +",
+    }
+    for band in sorted(bands):
+        twin = band
+        parsed = _males_parse(
+            [_top_band(age_groups_in_years=band, fy_t_l_mr_blsnwt=twin)]
+        )
+        assert parsed.rows[0]["age_group"] == band
+    for spelling, band in vocab["ages_population_aliases"].items():
+        assert band in bands and spelling not in bands
+
+
+@pytest.mark.parametrize(
+    ("name", "broken"),
+    [
+        ("ages_population_aliases", ["80 and Over"]),
+        ("ages_population_aliases", {"80 and Over": 80}),
+        ("ages_population_aliases", ["80 فأكثر"]),
+        ("ages_population_aliases", {"80 فأكثر": None}),
+    ],
+)
+def test_a_malformed_spelling_map_is_unreadable(name: str, broken: object) -> None:
+    """A spelling map that is not text to text refuses the whole map."""
+    spec = yaml.safe_load((REVIEW / "additions_splits.yaml").read_text("utf-8"))
+    spec["vocab"][name] = broken
+    with pytest.raises(AdditionError) as refused:
+        PARSERS["pop_muni_age_sex"](_males(), [_top_band()], RECEIPT, spec, REAL_CROSS)
+    assert refused.value.name == "field_map_unreadable"
+
+
+def test_a_spelling_mapped_to_an_unlisted_band_refuses() -> None:
+    """A spelling may only name a band of the closed list."""
+    spec = yaml.safe_load((REVIEW / "additions_splits.yaml").read_text("utf-8"))
+    spec["vocab"]["ages_population_aliases"] = {"80 and Over": "80 - 84"}
+    with pytest.raises(AdditionError) as refused:
+        PARSERS["pop_muni_age_sex"](_males(), [_top_band()], RECEIPT, spec, REAL_CROSS)
+    assert refused.value.name == "field_map_unreadable"
+
+
+@settings(max_examples=200, deadline=None)
+@given(label=st.text(min_size=0, max_size=12))
+def test_an_unlisted_age_label_always_refuses(label: str) -> None:
+    """Any text that is neither a band nor a listed spelling refuses.
+
+    The twin repeats the label, so only the closed band list can refuse it.
+    """
+    spec = yaml.safe_load((REVIEW / "additions_splits.yaml").read_text("utf-8"))
+    vocab = spec["vocab"]
+    assume(label not in vocab["ages_population"])
+    assume(label not in vocab["ages_population_aliases"])
+    with pytest.raises(AdditionError) as refused:
+        _males_parse([_top_band(age_groups_in_years=label, fy_t_l_mr_blsnwt=label)])
+    assert refused.value.name == "category_unlisted"
+
+
+@pytest.mark.parametrize("label", ["80 and over", "85 +"])
+def test_an_unlisted_english_age_label_refuses_with_an_empty_twin(label: str) -> None:
+    """With the twin empty, only the closed band list can refuse the label."""
+    baseline = _top_band(fy_t_l_mr_blsnwt="")
+    assert _males_parse([baseline]).rows[0]["age_group"] == "80 +"
+    with pytest.raises(AdditionError) as refused:
+        _males_parse([{**baseline, "age_groups_in_years": label}])
+    assert refused.value.name == "category_unlisted"
+
+
+def test_a_male_row_without_year_fails_the_fetch_schema() -> None:
+    """A valid row with `year` removed fails the fetch on the declared field."""
+    entry = _males()
+    assert schema_failure(entry, [_top_band()], POP_URL) is None
+    row = _top_band()
+    del row["year"]
+    failure = schema_failure(entry, [row], POP_URL)
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "schema_missing",
+        "year",
+        "missing",
+    )
+
+
+def test_a_male_row_with_a_number_year_fails_the_fetch_schema() -> None:
+    """The declared year is text; a number in its place is retyped."""
+    failure = schema_failure(_males(), [_top_band(year=2023)], POP_URL)
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "schema_retyped",
+        "year:string",
+        "integer",
+    )
+
+
+def test_a_male_row_without_year_refuses_in_the_split() -> None:
+    """Past the fetch, a row that lacks the declared year has no period."""
+    row = _top_band()
+    del row["year"]
+    with pytest.raises(AdditionError) as refused:
+        _males_parse([row])
+    assert refused.value.name == "period_form"
+
+
+def test_a_stale_years_field_on_a_male_row_refuses() -> None:
+    """The renamed field is not declared, so a row still carrying it refuses."""
+    assert _males_parse([_top_band()]).rows[0]["period"] == "2023"
+    with pytest.raises(AdditionError) as refused:
+        _males_parse([_top_band(years="2023")])
+    assert refused.value.name == "unknown_source_field"

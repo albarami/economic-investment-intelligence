@@ -80,6 +80,12 @@ export interface LineageRow {
   providerUpdatedOn?: string | null;
 }
 
+export interface ReleaseArtefact {
+  releaseId: string;
+  path: string;
+  sha256: string;
+}
+
 export interface ReleaseRecord {
   releaseId: string;
 }
