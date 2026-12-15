@@ -9020,6 +9020,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - DONE SO FAR: No `filterCircle` was added. The box text is unchanged.
 - NEEDED BY: S3-T22 box A20.
 - 2026-12-15: Decision 0185 is proposed for this item. The proof run of job S3L2-T22A20.b1 and its gaps are in PROGRESS.md under the heading "S3L2-T22A20.b1". This item stays open.
+- 2026-12-15: Decision 0185 is accepted as a lead decision (lead ruling L-6036). Its item 1 reading is added to S3-T22 as an amendment line under box A20. This item stays open until box A20 is ticked under decision 0185 item 3; the gaps (a), (b) and (f) to (j) are recorded in PROGRESS.md.
 
 ## PO-S3-T14-B7 — S3-T14 box 7 cannot be ticked as written on the train S3-6 head
 

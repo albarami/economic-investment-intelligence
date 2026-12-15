@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-15. It takes effect only when the lead records its acceptance as a lead ruling, under the owner's authority of 2026-12-04 that the supervisors decide without waiting, and only after a reader of another maker returns CONFIRMED for the facts of its item 2. It gives no checkbox credit. Ruling scope of this proposal: L-6011, L-6012, L-6013 and L-6014 |
+| Status | Lead decision, 2026-12-15, accepted by lead ruling L-6036 under the owner's authority of 2026-12-04 that the supervisors decide without waiting, after the advisor's concurrence. A reader of another maker (native Kimi K3.1 Pro, job S3L2-T22A20.rv1u) confirmed F1 to F5 and F7 to F9 of item 2 and recorded F6 as not shown, as item 2 states; its verdict was REJECTED on two records findings, both closed by a checked records correction. It gives no checkbox credit. Proposal ruling scope: L-6011, L-6012, L-6013 and L-6014 |
 | Date | 2026-12-15 |
 | Owner | The lead |
 | Scope | The words of [TASKS.md](../../TASKS.md) task S3-T22, box A20, that name `filterCircle` beside `filterPublicToOutline` |
