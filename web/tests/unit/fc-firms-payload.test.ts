@@ -522,6 +522,57 @@ describe('firms per tower payload', () => {
     expect(dropped).toEqual({ ok: true, section: kept });
   });
 
+  it.each([
+    ['section property', uncheckedFcSection({ wage: 'planted' })],
+    ['row property', sectionWithCompany(validCompany({ wage: 'planted' }))],
+    [
+      'card field property',
+      sectionWithCompany(
+        validCompany({ fields: [validField({ wage: 'planted' })] }),
+      ),
+    ],
+    [
+      'segment property',
+      sectionWithCompany(
+        validCompany({
+          fields: [
+            validField({
+              segments: [{ kind: 'plain', text: 'Sample', wage: 'planted' }],
+            }),
+          ],
+        }),
+      ),
+    ],
+    [
+      'reference property',
+      sectionWithCompany(
+        validCompany({
+          fields: [
+            validField({ segments: [validReference({ wage: 'planted' })] }),
+          ],
+        }),
+      ),
+    ],
+    [
+      'break property',
+      uncheckedFcSection({
+        breaks: [
+          { class_id: 'band_low', fact_id: FC_BREAKS[0], wage: 'planted' },
+        ],
+      }),
+    ],
+    [
+      'wrong optional type',
+      sectionWithCompany(validCompany({ identifier: false })),
+    ],
+  ])('refuses an unknown or mistyped %s', (_name, section) => {
+    expect(
+      fcSectionProblem(section, fcRegistry(), fcPayload().count_facts),
+    ).toEqual({
+      ok: false,
+      code: 'legend_count_unbound',
+    });
+  });
   it('gives a district-only count a visible fill outside the ramp', () => {
     expect(rampToken(DISTRICT_COUNT_CLASS)).toBeNull();
     expect(fillColor(DISTRICT_COUNT_CLASS)).toEqual([0x5e, 0x97, 0xa6, 255]);

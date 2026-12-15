@@ -546,6 +546,11 @@ describe('fix pass 2', () => {
       LAYER_ENTRIES.filter((entry) => !entry.implemented).map(
         (entry) => entry.key,
       ),
+    ).toContain('firm_density');
+    expect(
+      LAYER_ENTRIES.filter((entry) => !entry.implemented).map(
+        (entry) => entry.key,
+      ),
     ).toContain('company_points');
   });
 

@@ -257,6 +257,32 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+[data-part='line-samples'] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-part='line-samples'] .layer-sample {
+  display: flex;
+  align-items: center;
+  gap: var(--eii-space-2);
+}
+
+[data-part='line-samples'] .layer-sample .layer-hatch {
+  flex: none;
+  inline-size: var(--eii-space-8);
+  block-size: var(--eii-space-5);
+  border: var(--eii-edge) solid var(--eii-map-boundary);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--eii-map-boundary),
+    var(--eii-map-boundary) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
 .mark {
   display: inline-flex;
   align-items: center;

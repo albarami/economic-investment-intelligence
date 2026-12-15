@@ -9202,3 +9202,13 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
 - NEEDED BY: Before the card binds the name.
 - PENDING LEAD CHECK: the lead check of `4bd59a2a23c639d63ab531c1299812171c629a6d` and of correction S3L2-FCNAMEFIX.b1 is still pending.
+
+The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1d1172529efc5.
+
+### OI-349 — S3-T18: the size test measured the answer drawer during its slide
+
+- Status: the drawer-rest wait fixes (985b0d0c, c3059f75) and the wrong-side poll wait (b4ac8785, ruling L-1225) were confirmed by another maker. The lead's whole test of b4ac8785 (S3FX-J3.v1; seed 1322888434) passed with exit 0: 16172 passed, 0 failed, 0 skipped in 7 suites. OPEN as a recorded random failure until the next whole tests of the S3 train pass without it; a green rerun alone does not close it (rule 39).
+- Occurrence: the lead's whole test of b26c4c7b with seed 3243881894 (S3FX-J.v5) exited 1 with one failure, `S3-T18 controls hold at 3840x2160 (ar)`: `.drawer-close` had `within: false`. The same test passed in the run of the same head with seed 3753134459.
+- Cause: the drawer enters with the `drawer-in` animation (400 ms, `inset-inline-end` from minus the drawer width to zero). The test measured after `scrollIntoViewIfNeeded`, whose stability check passes when the box holds still for two frames; it does not wait for the animation to end. Planted: the unchanged test with the animation held at 10 ms reproduces the same failure (`.drawer-close`, `within: false`, at 1366x768 en and 3840x2160 ar); held at 200 ms the close control is already inside and it passes. That a loaded machine held the animation still for two frames is the lead's assumption; it was not reproduced under load.
+- Fix: the test waits for every animation of `.drawer` to finish before measuring its resting place. No size, selector, tolerance or assertion changed; a drawer that never comes to rest now fails by the test's time limit (planted: the animation paused, the fixed test fails at its 30 s limit).
+

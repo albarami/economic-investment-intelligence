@@ -1,6 +1,7 @@
 /**
  * Fact registries whose metric, provenance and table match a layer slot.
  * Published field bindings must also match the supplied unit and value.
+ * Card references can also bind published strings.
  */
 import {
   createRegistry,

@@ -202,6 +202,30 @@ export interface FcCompanyRow {
   attached?: string;
 }
 
+/**
+ * S3-T12 box 12: the card of one register company behind an establishment
+ * point. The employee count is Synthetic and lives only in the Protected
+ * `register_company_list`; a public_only release holds it as absent, with
+ * its reason, and never as a zero (DAT-140).
+ */
+export const COMPANY_CARD_FIELDS = ['establishment_nationality'] as const;
+export const COMPANY_ABSENT_REASON = 'protected_not_in_public_release';
+export interface CompanyEmployeeCount {
+  state: 'absent';
+  reason_key: typeof COMPANY_ABSENT_REASON;
+}
+/** Exactly a closed key and its typed segments; no bare text, nothing else. */
+export interface CompanyCardField {
+  key: (typeof COMPANY_CARD_FIELDS)[number];
+  segments: readonly TextSegment[];
+}
+export interface CompanyCardRow {
+  feature_id: string;
+  row_id: string;
+  fields: readonly CompanyCardField[];
+  employee_count: CompanyEmployeeCount;
+}
+
 /** The ramp's direction list. The section union is this array's members. */
 export const FC_DIRECTION_KEYS = DIRECTION_KEYS;
 export type FcDirection = (typeof FC_DIRECTION_KEYS)[number];
@@ -244,6 +268,7 @@ export interface LayerPayload {
   gazetteer_points: string[];
   credits?: InvestmentCredits;
   fixture_hero?: 'public' | 'synthetic' | 'simulated';
+  company_cards?: readonly CompanyCardRow[];
   company_search?: string;
   filter_key?: string;
   draw_boundaries?: boolean;

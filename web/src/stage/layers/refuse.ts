@@ -8,6 +8,7 @@ import {
   bindingProblem,
   chainProblem,
   creditsReady,
+  companyPointsProblem,
   countYearMissing,
   digitInPlain,
   fcCompanyProblem,
@@ -475,6 +476,8 @@ export function acceptPayload(
     payload.count_facts,
   );
   if (sectionVerdict && !sectionVerdict.ok) return refuse(sectionVerdict.code);
+  const pointProblem = companyPointsProblem(payload, registry);
+  if (pointProblem) return refuse(pointProblem);
   const companyCode = fcCompanyProblem(payload);
   if (companyCode) return refuse(companyCode);
   for (const source of payload.sources) {

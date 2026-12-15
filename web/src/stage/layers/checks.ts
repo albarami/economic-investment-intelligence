@@ -1,10 +1,14 @@
 /**
  * Fact bindings and geometry types. A value is never read.
  */
+import { isRecord } from '../../guards';
 import type { ReferenceKind } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
+import type { Resolution } from '../../facts/types';
 import type { RefusalCode } from './codes';
 import {
+  COMPANY_ABSENT_REASON,
+  COMPANY_CARD_FIELDS,
   FC_DIRECTION_KEYS,
   FC_LEGEND_CLASS_KEYS,
   SCREEN_NOTE_KEYS,
@@ -48,8 +52,11 @@ void referenceKindsClosed;
 export type FcSectionVerdict =
   { ok: true; section: FcFirmsSection } | { ok: false; code: RefusalCode };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+function hasOnlyKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+): boolean {
+  return Object.keys(value).every((key) => keys.includes(key));
 }
 
 function isClosedMember<T extends string>(
@@ -65,9 +72,13 @@ function optionalString(value: unknown): boolean {
 
 function isSegment(value: unknown): value is TextSegment {
   if (!isRecord(value)) return false;
-  if (value.kind === 'plain') return typeof value.text === 'string';
+  if (value.kind === 'plain')
+    return (
+      hasOnlyKeys(value, ['kind', 'text']) && typeof value.text === 'string'
+    );
   if (value.kind !== 'reference') return false;
   return (
+    hasOnlyKeys(value, ['kind', 'referenceKind', 'value', 'recordId']) &&
     isClosedMember(REFERENCE_KINDS, value.referenceKind) &&
     typeof value.value === 'string' &&
     typeof value.recordId === 'string'
@@ -76,6 +87,7 @@ function isSegment(value: unknown): value is TextSegment {
 
 function isCardField(value: unknown): value is FcCardField {
   if (!isRecord(value) || typeof value.key !== 'string') return false;
+  if (!hasOnlyKeys(value, ['key', 'text', 'segments'])) return false;
   if (!optionalString(value.text)) return false;
   if (value.segments === undefined) return true;
   return Array.isArray(value.segments) && value.segments.every(isSegment);
@@ -83,6 +95,18 @@ function isCardField(value: unknown): value is FcCardField {
 
 function isCompanyRow(value: unknown): value is FcCompanyRow {
   if (!isRecord(value)) return false;
+  if (
+    !hasOnlyKeys(value, [
+      'feature_id',
+      'row_id',
+      'fields',
+      'wage_key',
+      'identifier',
+      'employee_count',
+      'attached',
+    ])
+  )
+    return false;
   if (
     typeof value.feature_id !== 'string' ||
     typeof value.row_id !== 'string'
@@ -122,6 +146,169 @@ function fieldHoldsSynthetic(field: FcCardField): boolean {
   return false;
 }
 
+// Validate carried data even when the company layer is hidden. The server
+// declares this metric. It does not enable any entry in the draw registry.
+const COMPANY_POINT_METRIC = 'register_company_point';
+const COMPANY_CARD_KEYS = ['employee_count', 'feature_id', 'fields', 'row_id'];
+const COMPANY_FIELD_KEYS = ['key', 'segments'];
+const COMPANY_COUNT_KEYS = ['reason_key', 'state'];
+/** Point keys a register company may carry; a word or label is never one. */
+const COMPANY_FEATURE_KEYS = new Set([
+  'feature_id',
+  'metric_key',
+  'provenance',
+  'fact_id',
+  'subject',
+  'geometry_kind',
+  'source_id',
+  'position',
+]);
+
+function hasExactKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+): boolean {
+  return Object.keys(value).length === keys.length && hasOnlyKeys(value, keys);
+}
+
+/**
+ * Every value of a point is a string; a supplied position is one number
+ * pair. A point without a position is not placed, as on every layer.
+ */
+function companyPointValuesClosed(feature: LayerFeature): boolean {
+  for (const [key, value] of Object.entries(feature)) {
+    if (key !== 'position' && typeof value !== 'string') return false;
+  }
+  const position: unknown = feature.position;
+  return (
+    position === undefined ||
+    (Array.isArray(position) &&
+      position.length === 2 &&
+      position.every(
+        (value) => typeof value === 'number' && Number.isFinite(value),
+      ))
+  );
+}
+
+/**
+ * A fact a register company's point or card names (rules 7 and 19): a ready
+ * Public fact of the register table, of the layer's own closed metric list.
+ * Without a registry, or without a named fact, nothing is bound.
+ */
+function companyFactProblem(
+  recordId: string | undefined,
+  registry: FactRegistry | undefined,
+): BindingCode | Extract<Resolution, { status: 'ready' }> {
+  const entry = layerEntry('company_points');
+  if (!registry || !entry || !recordId) return 'incomplete_source_chain';
+  const resolved = registry.resolve(recordId);
+  if (resolved.status !== 'ready') return 'incomplete_source_chain';
+  if (resolved.binding.fact.provenance !== 'public') return 'not_public';
+  if (
+    resolved.table?.tableName !== entry.table ||
+    resolved.binding.metricKey !== COMPANY_POINT_METRIC
+  )
+    return 'measure_on_named_feature';
+  return resolved;
+}
+
+/**
+ * No number without its fact (rules 7 and 23): a card reference names a
+ * ready Public fact of the register table, of the layer's own closed metric
+ * list, with the reference's own kind and value.
+ */
+function companyReferenceProblem(
+  segments: readonly TextSegment[],
+  registry: FactRegistry | undefined,
+): BindingCode | null {
+  for (const segment of segments) {
+    if (segment.kind !== 'reference') continue;
+    const resolved = companyFactProblem(segment.recordId, registry);
+    if (typeof resolved === 'string') return resolved;
+    if (
+      resolved.binding.fact.unit !== segment.referenceKind ||
+      resolved.binding.fact.value !== segment.value
+    )
+      return 'measure_on_named_feature';
+  }
+  return null;
+}
+
+/**
+ * A register company's point or card holds its published fields only: a
+ * wage, a wage bill or any other labour or residence detail, a word or a
+ * label, and any employee count other than the public_only absence refuse
+ * the payload (FE-103, FE-115, DAT-140). The card is closed at every nesting
+ * level: a card, a field, a segment and the count each hold exactly their
+ * keys, and a point's fact and a reference segment each bind a fact of the
+ * registry.
+ */
+export function companyPointsProblem(
+  payload: LayerPayload,
+  registry?: FactRegistry,
+): RefusalCode | null {
+  for (const layer of payload.layers) {
+    if (layer.key !== 'company_points') continue;
+    if (!Array.isArray(layer.features)) return 'wage_or_synthetic_id';
+    for (const feature of layer.features) {
+      if (
+        !isRecord(feature) ||
+        Object.keys(feature).some((key) => !COMPANY_FEATURE_KEYS.has(key))
+      )
+        return 'wage_or_synthetic_id';
+      if (!companyPointValuesClosed(feature)) return 'wage_or_synthetic_id';
+      if (
+        feature.provenance !== 'public' ||
+        feature.subject !== 'business' ||
+        feature.metric_key !== COMPANY_POINT_METRIC ||
+        feature.geometry_kind !== 'point'
+      )
+        return 'not_public';
+      // No point without its fact: bound as a card reference is bound.
+      const bound = companyFactProblem(feature.fact_id, registry);
+      if (typeof bound === 'string') return bound;
+    }
+  }
+  const { company_cards: cards = [] } = payload;
+  if (!Array.isArray(cards)) return 'wage_or_synthetic_id';
+  for (const card of cards as readonly unknown[]) {
+    if (
+      !isRecord(card) ||
+      !hasExactKeys(card, COMPANY_CARD_KEYS) ||
+      typeof card.feature_id !== 'string' ||
+      typeof card.row_id !== 'string' ||
+      !Array.isArray(card.fields)
+    )
+      return 'wage_or_synthetic_id';
+    const count = card.employee_count;
+    if (
+      !isRecord(count) ||
+      !hasExactKeys(count, COMPANY_COUNT_KEYS) ||
+      count.state !== 'absent' ||
+      count.reason_key !== COMPANY_ABSENT_REASON
+    )
+      return 'wage_or_synthetic_id';
+    for (const field of card.fields as readonly unknown[]) {
+      if (
+        !isRecord(field) ||
+        !hasExactKeys(field, COMPANY_FIELD_KEYS) ||
+        !isClosedMember(COMPANY_CARD_FIELDS, field.key) ||
+        !Array.isArray(field.segments) ||
+        field.segments.length === 0 ||
+        !field.segments.every(isSegment)
+      )
+        return 'wage_or_synthetic_id';
+      const segments: readonly TextSegment[] = field.segments;
+      if (fieldHoldsSynthetic({ key: field.key, segments }))
+        return 'wage_or_synthetic_id';
+      if (digitInPlain(segments)) return 'numeral_in_plain_segment';
+      const unbound = companyReferenceProblem(segments, registry);
+      if (unbound) return unbound;
+    }
+  }
+  return null;
+}
+
 export function fcCompanyProblem(payload: LayerPayload): RefusalCode | null {
   for (const row of payload.fc_firms?.companies ?? []) {
     if (row.wage_key || row.employee_count || row.attached)
@@ -151,6 +338,16 @@ export function fcSectionProblem(
 ): FcSectionVerdict | null {
   if (section == null) return null;
   if (!isRecord(section)) return refuseSection('legend_count_unbound');
+  if (
+    !hasOnlyKeys(section, [
+      'direction',
+      'companies',
+      'coverage_note_keys',
+      'breaks',
+      'no_data',
+    ])
+  )
+    return refuseSection('legend_count_unbound');
   if (!isClosedMember(FC_DIRECTION_KEYS, section.direction)) {
     return refuseSection('legend_count_unbound');
   }
@@ -185,6 +382,8 @@ export function fcSectionProblem(
     if (typeof band.fact_id !== 'string') {
       return refuseSection('legend_count_unbound');
     }
+    if (!hasOnlyKeys(band, ['class_id', 'fact_id']))
+      return refuseSection('legend_count_unbound');
     if (!registry) return refuseSection('legend_count_unbound');
     const resolved = registry.resolve(band.fact_id);
     if (resolved.status !== 'ready')
@@ -310,12 +509,18 @@ export function fdiReferenceProblem(
   return null;
 }
 
+/**
+ * The refusal wording of a layer this version does not draw. A layer whose
+ * registry class is not Public says only that it has no map in this
+ * version: the audience is never told a data origin (decision 0035 item 1).
+ * The registry class stays a backend field and still decides the refusal.
+ */
 export function unimplementedReason(
   key: string,
-): 'layers.refused.class' | 'layers.refused.writer' | 'layers.refused.pending' {
+): 'layers.refused.writer' | 'layers.refused.pending' {
   const entry = layerEntry(key);
   if (!entry || !entry.className.includes('Public'))
-    return 'layers.refused.class';
+    return 'layers.refused.pending';
   if (entry.key === 'company_points' || entry.key === 'firm_density') {
     return 'layers.refused.pending';
   }

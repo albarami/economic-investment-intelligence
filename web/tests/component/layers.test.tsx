@@ -224,21 +224,33 @@ describe('public layer screen', () => {
     }
   });
 
-  it('F9 shows a catalogue reason for a layer that is not built', () => {
-    const view = render(
-      <PublicLayers
-        payload={basePayload({
-          layers: [{ ...basePayload().layers[0]!, key: 'presence' }],
-        })}
-        language="en"
-        registry={sceneRegistry()}
-        onOpenChain={() => undefined}
-      />,
-    );
-    const reason = view.container.querySelector('[data-part="layer-refusal"]');
-    expect(reason?.textContent).toContain('not drawn from a published source');
-    expect(reason?.textContent ?? '').not.toMatch(/S[0-9]-T|OI-/u);
-  });
+  it.each(['en', 'ar'] as const)(
+    'F9 shows a catalogue reason for a layer that is not built (%s)',
+    (language) => {
+      const view = render(
+        <PublicLayers
+          payload={basePayload({
+            layers: [{ ...basePayload().layers[0]!, key: 'presence' }],
+          })}
+          language={language}
+          registry={sceneRegistry()}
+          onOpenChain={() => undefined}
+        />,
+      );
+      const reason = view.container.querySelector(
+        '[data-part="layer-refusal"]',
+      );
+      expect(reason?.getAttribute('data-refusal')).toBe('not_implemented');
+      if (language === 'en') {
+        expect(reason?.textContent).toContain('has no map in this version');
+        expect(reason?.textContent).not.toContain('published source');
+      } else {
+        expect(reason?.textContent).toBe('هذه الطبقة بلا خريطة في هذه النسخة');
+        expect(reason?.textContent).not.toContain('مصدر منشور');
+      }
+      expect(reason?.textContent ?? '').not.toMatch(/S[0-9]-T|OI-/u);
+    },
+  );
 
   it('F4 selects a station from the keyboard and shows its source chain', () => {
     const open = { id: '' };
@@ -502,7 +514,7 @@ describe('public layer screen', () => {
     ).toBeTruthy();
   });
 
-  it('keeps new Arabic strings marked for native review', () => {
+  it('keeps the Arabic model-review marks for layer strings', () => {
     expect(Object.keys(ar.review).sort()).toEqual(
       Object.keys(en.strings).sort(),
     );

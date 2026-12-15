@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
-import { EvidenceMark } from '../../facts/ProvenanceMark';
+import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
 import { unimplementedReason } from './checks';
 import { ClassLegend } from './ClassLegend';
@@ -95,6 +95,19 @@ export function PublicLayers({
     selectedFeature?.layer.key === 'commercial_points';
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
+      <ul data-part="line-samples">
+        {draw.lineSamples.map((sample) => (
+          <li
+            key={sample.stateKey}
+            className="layer-sample"
+            data-pattern={sample.pattern}
+            data-colour={sample.colour}
+          >
+            <span className="layer-hatch" aria-hidden="true" />
+            <WithheldMark language={language} />
+          </li>
+        ))}
+      </ul>
       <p data-part="boundaries">{text(language, 'layers.boundaries.absent')}</p>
       {draw.listingsNote ? (
         <p data-note="listings">
