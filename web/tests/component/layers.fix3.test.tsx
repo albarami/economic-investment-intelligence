@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import { acceptPayload } from '../../src/stage/layers/refuse';
 import { overlayFor } from '../../src/stage/layers/overlay';
 import { Stage } from '../../src/stage/Stage';
 import type { MapStarter } from '../../src/stage/Stage';
@@ -235,7 +236,7 @@ describe('fix pass 3 screen', () => {
     expect(numeralsOutsideChips(panel ?? view.container)).toEqual([]);
   });
 
-  it('F5 shows a typed announced date, count years and all four filters', () => {
+  it('F5 requires a bound announced date and shows count years and all four filters', () => {
     const payload = basePayload({
       layers: [
         {
@@ -320,17 +321,30 @@ describe('fix pass 3 screen', () => {
         stated_location: ['sample_quarter'],
       },
     });
+    expect(acceptPayload(payload, sceneRegistry())).toMatchObject({
+      ok: false,
+      code: 'incomplete_source_chain',
+    });
+    const registry = sceneRegistry({
+      id: 'announced-date',
+      metric: 'fdi_field',
+      table: 'fdi_projects',
+      unit: 'calendar_date',
+      value: '2024-03-14',
+    });
     const view = render(
       <PublicLayers
         payload={payload}
         language="en"
-        registry={sceneRegistry()}
+        registry={registry}
         onOpenChain={() => undefined}
       />,
     );
     const announced = view.container.querySelector('[data-field="announced"]');
     expect(
-      announced?.querySelector('[data-fact-chip="reference"]')?.textContent,
+      announced?.querySelector(
+        'button[data-fact-chip="value"][data-fact-id="announced-date"]',
+      )?.textContent,
     ).toContain('2024');
     expect(numeralsOutsideChips(announced ?? view.container)).toEqual([]);
     const count = view.container.querySelector(

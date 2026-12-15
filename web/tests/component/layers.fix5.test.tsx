@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { execFileSync } from 'node:child_process';
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, assert, expect, it } from 'vitest';
 
+import { formatFactValue } from '../../src/facts/formatters';
 import { createRegistry } from '../../src/facts/registry';
 import type { RegistryInput } from '../../src/facts/types';
+import { AnswerShell } from '../../src/shell/AnswerShell';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import type { LayerPayload } from '../../src/stage/layers/payload';
 import { acceptPayload } from '../../src/stage/layers/refuse';
@@ -42,6 +44,111 @@ const cases = JSON.parse(
     .at(-1)!,
 ) as Record<string, Case>;
 afterEach(cleanup);
+
+function mountProjects() {
+  const { body, registry } = cases.fdi!;
+  const { container } = render(
+    <AnswerShell
+      language="en"
+      theme="light"
+      extractUrl={null}
+      registry={createRegistry(registry)}
+      sourceLayers={body.payload}
+    />,
+  );
+  return { container, project: body.payload.layers[0]!.features[0]! };
+}
+
+function factButton(slot: Element, id: string) {
+  // The record heading can repeat the fact's text. Only the value slot is a fact.
+  const reference = slot.querySelector(':scope > [data-fact-chip="reference"]');
+  expect(
+    reference?.textContent,
+    'fact rendered as a reference',
+  ).toBeUndefined();
+  const chip = slot.querySelector<HTMLButtonElement>(
+    `:scope > button[data-fact-chip="value"][data-fact-id="${id}"]`,
+  );
+  expect(chip?.dataset.state, id).toBe('ready');
+  return chip!;
+}
+
+function expectProjectChain(chip: HTMLButtonElement, id: string) {
+  const input = cases.fdi!.registry;
+  const fact = input.facts.find((row) => row.fact.fact_id === id)!.fact;
+  const line = input.lineages.find(
+    (row) => row.lineageId === fact.lineage_ref,
+  )!;
+  expect(line.sourceIds.length).toBeGreaterThan(0);
+  for (const action of ['click', 'Enter']) {
+    chip.focus();
+    if (action === 'click') fireEvent.click(chip);
+    else fireEvent.keyDown(chip, { key: action });
+    const drawer = screen.getByRole('dialog');
+    expect(drawer.dataset.factId).toBe(id);
+    expect(drawer.querySelector('[data-part="chip"]')?.textContent).toBe(
+      chip.textContent,
+    );
+    expect(drawer.querySelector('button[data-fact-chip]')).toBeNull();
+    expect(drawer.querySelector('[data-part="table"]')?.textContent).toContain(
+      'fdi_projects',
+    );
+    const method = drawer.querySelector('[data-part="method"]')?.textContent;
+    expect(method).toContain(line.method);
+    expect(method).toContain(line.methodVersion);
+    for (const sourceId of line.sourceIds) {
+      const source = input.sources.find((row) => row.sourceId === sourceId)!;
+      const date = formatFactValue(source.retrievalDate, 'calendar_date', 'en');
+      assert(date.ok);
+      const parts = Array.from(
+        drawer.querySelectorAll(
+          `[data-part="source"] [data-record="${sourceId}"]`,
+        ),
+        (part) => part.textContent,
+      );
+      expect(parts).toEqual(
+        expect.arrayContaining([
+          source.publisher,
+          source.datasetOrPage,
+          source.licenceOrTerms,
+          date.text,
+          source.sha256,
+        ]),
+      );
+    }
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(chip);
+  }
+}
+
+it('guards the selected published fact against metadata and opens it by click and Enter', () => {
+  const { container, project } = mountProjects();
+  fireEvent.click(
+    container.querySelector(`[data-feature="${project.feature_id}"]`)!,
+  );
+  const panel = container.querySelector('[data-part="feature-panel"]')!;
+  const chip = factButton(panel, project.fact_id!);
+  expect(chip.textContent).toBe('INVENTED Company 2');
+  expectProjectChain(chip, project.fact_id!);
+});
+
+it('opens the distinct company and announcement chains on the project card and list', () => {
+  const { container, project } = mountProjects();
+  const company = project.field_segments!.company![0]!;
+  assert(company.kind === 'reference');
+  expect(company.recordId).not.toBe(project.fact_id);
+  for (const row of ['data-project-card', 'data-project']) {
+    const scope = container.querySelector(`[${row}="${project.feature_id}"]`)!;
+    for (const [field, id] of [
+      ['announced', project.announced!.recordId],
+      ['company', company.recordId],
+    ] as const) {
+      const slot = scope.querySelector(`[data-field="${field}"]`)!;
+      expectProjectChain(factButton(slot, id), id);
+    }
+  }
+});
 
 for (const language of ['en', 'ar'] as const) {
   it(`F2 mounts all published FDI fields, typed digits, filters and placement in ${language}`, () => {
@@ -88,6 +195,14 @@ for (const language of ['en', 'ar'] as const) {
           )
           .join(''),
       );
+      for (const segment of supplied) {
+        if (segment.kind === 'plain') continue;
+        const slot = first.querySelector(`[data-field="${field}"]`)!;
+        const chip = factButton(slot, segment.recordId);
+        expect(chip.querySelector('bdi[dir="auto"]')?.textContent).toBe(
+          segment.value,
+        );
+      }
     }
     for (const field of ['capex_value', 'jobs', 'lon', 'lat']) {
       expect(
@@ -103,14 +218,25 @@ for (const language of ['en', 'ar'] as const) {
     }
     expect(first.querySelector('[data-label="announced"]')).toBeTruthy();
     expect(
-      first.querySelector('[data-field="company"] [data-fact-chip="reference"]')
-        ?.textContent,
-    ).toContain('INVENTED Company 2');
-    expect(
       first.querySelector(
-        '[data-field="announced"] [data-fact-chip="reference"]',
-      ),
-    ).toBeTruthy();
+        '[data-field="company"] button[data-fact-chip="value"]',
+      )?.textContent,
+    ).toContain('INVENTED Company 2');
+    for (const project of payload.layers[0]!.features) {
+      const date = project.announced!;
+      const slot = view.container.querySelector(
+        `[data-project="${project.feature_id}"] [data-field="announced"]`,
+      )!;
+      const chip = factButton(slot, date.recordId);
+      const expected = formatFactValue(
+        date.value,
+        date.referenceKind,
+        language,
+      );
+      assert(expected.ok);
+      const run = chip.querySelector(`bdi[dir="auto"][lang="${language}"]`);
+      expect(run?.textContent).toBe(expected.text);
+    }
     const verdict = acceptPayload(payload, registry);
     expect(verdict.ok).toBe(true);
     if (!verdict.ok) throw new Error('route refused');
@@ -137,6 +263,7 @@ for (const language of ['en', 'ar'] as const) {
       const group = view.container.querySelector(`[data-filter="${key}"]`)!;
       const choice = group.querySelector('button')!;
       expect(choice).toBeTruthy();
+      expect(group.querySelector('button button')).toBeNull();
       fireEvent.click(choice);
       const selected = choice.getAttribute('data-choice');
       const expected = payload.layers[0]!.features.filter(
@@ -253,6 +380,24 @@ it('refuses a published field reference changed after validation', () => {
   expect(
     acceptPayload(route.body.payload, createRegistry(route.registry)),
   ).toMatchObject({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses an announcement whose supplied date differs from its fact', () => {
+  const route = structuredClone(cases.fdi!);
+  route.body.payload.layers[0]!.features[0]!.announced!.value = '2025-03-05';
+  expect(
+    acceptPayload(route.body.payload, createRegistry(route.registry)),
+  ).toMatchObject({ ok: false, code: 'measure_on_named_feature' });
+});
+
+it('refuses a non-public announcement binding', () => {
+  const route = structuredClone(cases.fdi!);
+  const id = route.body.payload.layers[0]!.features[0]!.announced!.recordId;
+  const binding = route.registry.facts.find((row) => row.fact.fact_id === id)!;
+  binding.fact.provenance = 'synthetic';
+  expect(
+    acceptPayload(route.body.payload, createRegistry(route.registry)),
+  ).toMatchObject({ ok: false, code: 'not_public' });
 });
 
 it('refuses a field outside the published FDI contract', () => {

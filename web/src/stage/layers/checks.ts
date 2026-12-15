@@ -362,7 +362,10 @@ export function bindingProblem(
   feature: LayerFeature,
   registry: FactRegistry,
 ): BindingCode | null {
-  for (const segments of Object.values(feature.field_segments ?? {})) {
+  const fields = Object.values(feature.field_segments ?? {});
+  if (feature.announced)
+    fields.push([{ ...feature.announced, kind: 'reference' }]);
+  for (const segments of fields) {
     const problem = fdiReferenceProblem(segments, registry);
     if (problem) return problem;
   }

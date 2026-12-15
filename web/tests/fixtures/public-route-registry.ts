@@ -22,10 +22,23 @@ export function routeRegistry(body: { facts: Fact[]; payload: LayerPayload }) {
     sourceIds: sources.map((s) => s.sourceId),
     inputClasses: ['public' as const],
   }));
+  // Mirrors api/release.py: an announced date or FDI field reference rides as
+  // an fdi_field companion even though it matches no named feature.
+  const companions = new Map<string, string>();
+  for (const layer of body.payload.layers)
+    for (const feature of layer.features) {
+      if (feature.announced)
+        companions.set(feature.announced.recordId, 'fdi_field');
+      for (const segments of Object.values(feature.field_segments ?? {}))
+        for (const segment of segments)
+          if (segment.kind === 'reference')
+            companions.set(segment.recordId, 'fdi_field');
+    }
   const input: RegistryInput = {
     facts: facts.map((f) => ({
       fact: f,
       metricKey:
+        companions.get(f.fact_id) ??
         body.payload.layers
           .flatMap((l) => l.features)
           .find((feature) => feature.fact_id === f.fact_id)?.metric_key ??

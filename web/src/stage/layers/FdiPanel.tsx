@@ -15,7 +15,7 @@ import type {
   LayerPayload,
   TextSegment,
 } from './payload';
-import { SegmentText } from './Segments';
+import { SegmentText, type SegmentFacts } from './Segments';
 
 export interface FdiFeature {
   feature_id: string;
@@ -232,6 +232,7 @@ function FdiFields({
 }) {
   if (!feature) return null;
   const announced = feature.caveat_keys?.includes('fdi_estimates');
+  const fieldFacts = { registry, onOpen: onOpenChain };
   const capexId =
     feature.capex_fact_id ??
     (feature.metric_key === 'fdi_capex' ? feature.fact_id : undefined);
@@ -246,6 +247,7 @@ function FdiFields({
           field={field}
           value={feature.words?.[field]}
           segments={feature.field_segments?.[field]}
+          facts={fieldFacts}
           language={language}
         />
       ))}
@@ -281,19 +283,13 @@ function FdiFields({
         registry={registry}
         onOpenChain={onOpenChain}
       />
-      <span data-field="announced">
-        {feature.announced ? (
-          <FactChip
-            variant="reference"
-            language={language}
-            kind={feature.announced.referenceKind}
-            value={feature.announced.value}
-            recordId={feature.announced.recordId}
-          />
-        ) : (
-          text(language, 'layers.fdi.unstated')
-        )}
-      </span>
+      <FactSlot
+        field="announced"
+        factId={feature.announced?.recordId}
+        language={language}
+        registry={registry}
+        onOpenChain={onOpenChain}
+      />
       {announced ? (
         <span data-label="announced">
           {text(language, 'layers.fdi.announced')}
@@ -313,7 +309,7 @@ function FactSlot({
 }: {
   field: string;
   factId: string | undefined;
-  year: string | undefined;
+  year?: string;
   language: Language;
   registry: FactRegistry;
   onOpenChain: (factId: string) => void;
@@ -351,16 +347,18 @@ function FdiWord({
   value,
   language,
   segments,
+  facts,
 }: {
   field: string;
   value: string | undefined;
   language: Language;
   segments?: readonly TextSegment[];
+  facts: SegmentFacts;
 }) {
   if (segments)
     return (
       <span data-field={field}>
-        <SegmentText segments={segments} language={language} />
+        <SegmentText segments={segments} language={language} facts={facts} />
       </span>
     );
   if (!value) {

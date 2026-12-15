@@ -301,7 +301,11 @@ function readyBody(
     body: (
       <bdi className="chip-root">
         <span className="chip-figure">
-          <Isolate language={language} automatic={false}>
+          <Isolate
+            language={language}
+            automatic={fact.unit.startsWith('calendar')}
+            opaque={fact.unit === 'published_text'}
+          >
             {formatted.text}
           </Isolate>
           {unit ? <span className="chip-unit">{unit}</span> : null}

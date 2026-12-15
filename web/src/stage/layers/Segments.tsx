@@ -1,4 +1,5 @@
 import { FactChip } from '../../facts/FactChip';
+import type { FactRegistry } from '../../facts/registry';
 import { direction, type Language } from '../../i18n';
 import type { TextSegment } from './payload';
 
@@ -38,16 +39,37 @@ export function PlainRun({
   );
 }
 
+export interface SegmentFacts {
+  registry: FactRegistry;
+  onOpen: (factId: string) => void;
+}
+
 export function SegmentText({
   segments,
   language,
+  facts,
 }: {
   segments: readonly TextSegment[];
   language: Language;
+  facts?: SegmentFacts;
 }) {
   return segments.map((segment, index) => {
     if (segment.kind === 'plain') {
       return <PlainRun key={index} value={segment.text} language={language} />;
+    }
+    // Only a field slot opts in. A filter label can carry a fact ID too.
+    if (facts) {
+      return (
+        <FactChip
+          key={index}
+          variant="value"
+          size="standard"
+          factId={segment.recordId}
+          language={language}
+          registry={facts.registry}
+          onOpen={facts.onOpen}
+        />
+      );
     }
     return (
       <FactChip

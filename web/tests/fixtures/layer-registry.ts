@@ -1,6 +1,6 @@
 /**
  * Fact registries whose metric, provenance and table match a layer slot.
- * Values differ on purpose: acceptance never reads them.
+ * Published field bindings must also match the supplied unit and value.
  */
 import {
   createRegistry,
@@ -21,7 +21,7 @@ export interface LayerFactSpec {
   table: string;
   provenance?: Provenance;
   retrievalDate?: string;
-  value?: number;
+  value?: number | string;
   unit?: string;
 }
 
@@ -38,6 +38,8 @@ export function layerRegistry(rows: readonly LayerFactSpec[]): FactRegistry {
           lineage_ref: `lin_layer_${index}`,
           value: row.value ?? 48,
           unit: row.unit ?? 'count',
+          reliability:
+            typeof row.value === 'string' ? 'not_applicable' : 'standard',
         }),
         metricKey: row.metric,
       }),
@@ -58,12 +60,13 @@ export function layerRegistry(rows: readonly LayerFactSpec[]): FactRegistry {
   });
 }
 
-export function sceneRegistry(): FactRegistry {
+export function sceneRegistry(...extra: LayerFactSpec[]): FactRegistry {
   return layerRegistry([
     { id: factId(0), metric: 'place_listing', table: 'pub_place', value: 3 },
     { id: factId(1), metric: 'poi_category', table: 'pub_poi_comm', value: 9 },
     { id: factId(2), metric: 'fdi_capex', table: 'fdi_projects', value: 12 },
     { id: factId(3), metric: 'fdi_jobs', table: 'fdi_projects', value: 4 },
     { id: factId(4), metric: 'rail_feature', table: 'pub_rail_plan', value: 1 },
+    ...extra,
   ]);
 }
