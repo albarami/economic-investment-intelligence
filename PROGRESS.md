@@ -69152,3 +69152,49 @@ All of these ran under umask 0022. The code checks ran before this subsection wa
 | from `web/`: `npm run format:check` | 0 | All matched files use Prettier code style |
 | `python3 scripts/check_docs.py` | 0 | checked 2417 text files, 242 Markdown files: OK |
 | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+### S3-T12 box 4 fix round: the grid source chain proved from the stored source, and a correction (2026-12-15)
+
+Job S3L2-T12B4.b3. Base `e770ab13d473a8f33c28d398d0302405f2615a91` on branch `s3/t12-box4`. Senior test engineer for public-data provenance. Strict reviewer persona: a reader who refuses a test whose chain is built by the test and handed to the module, a source field asserted against a value the test itself passed in, a plant that fails by a setup, collection or validation error instead of the test's own assertion, a planted fault left in any file, any product code change, an edit of a test or fixture of the base, and a records correction that infers or backfills an exit. Outcome: one new test. No product source file remains changed. No earlier row of this file is edited. `TASKS.md` is not touched.
+
+#### Correction
+
+This corrects the subsection `### S3-T12 box 4 proved on this head (2026-12-15)`. The captures `T12B4-pre-commit-status.log`, `T12B4-pytest-first.log` and `T12B4-vitest-first.log` of that build carry no exit code; their exits are unchecked and are not inferred. The final pytest and vitest runs of that subsection carry their exits.
+
+#### Path
+
+`product/src/eii_product/tools/public_context_tools.py:65` `chain` reads `public_lineage_for_table` (`:68`) and `sector_facts_sources` (`:73-77`). `sector_facts_sources` is `product/src/eii_product/store/sql/sector_facts_sources.sql:8`, from `source_registry`, returning `publisher`, `title`, `licence` and `retrieved_on`. `chain` builds the `SourceChain` at `:84-96`: publisher `:90`, title `:91`, licence `:93`, retrieval date `:94` as `str` of the stored `retrieved_on`.
+
+`run_card` at `public_context_tools.py:102` sets the table to `pub_pop_agesex_grid` at `:116`, calls `chain` at `:129`, reads `population_age_sex_rows` and `population_age_sex_bands` at `:159-160`, and for `split` `sex` calls `read_population_age_sex` once per band and sex at `:162-172`.
+
+`read_population_age_sex` at `product/src/eii_product/tools/public_context.py:175` passes that chain into the calculator at `:210` and into `_build` at `:212-219`. `_build` at `:109-119` accepts the fact only when the chain matches the stored source rows. `build_published` at `product/src/eii_product/tools/fact_builder.py:135-143` sets provenance `public` and `lineage_ref`. The fact type at `core/src/eii_core/facts.py:188-208` has no publisher, title, licence or retrieval date.
+
+The application resolves lineage for this card's facts when a release is mounted. `product/src/eii_product/api/tools.py:107` runs `run_card`, and `:118` admits the facts through `prepare_card` when the mount is present. `prepare_card` at `product/src/eii_product/api/release.py:432-436` binds `population_age_sex` to `population_grid_people`. `GET /api/facts/{fact_id}/lineage` at `release.py:534-548` answers from `project` (`:242-320`), which reads `sector_facts_lineage` and `sector_facts_sources` again. `_project_sources` at `:494-507` maps `publisher`, `title` to dataset or page, `licence`, and `retrieved_on` to the retrieval date.
+
+#### Test
+
+`product/tests/test_s3_t12_box4_grid_source_chain.py`: `test_grid_sex_source_chain_is_the_stored_row`. Coverage-only: the behaviour is already on this base. It posts `/api/tools/population_age_sex` with `split` `sex` on a mounted invented release, reads the chain from `chain` for `pub_pop_agesex_grid`, and reads the stored source with `sector_facts_sources`. It asserts publisher, title, licence and retrieval date against that stored row, field by field. Each returned fact is Public, its entry sex is `female` or `male`, and `GET /api/facts/{fact_id}/lineage` is asserted the same way against the same stored row. The grid source row's publisher, title, licence and retrieval date are distinct from each other and from the other stored sources, so a field taken from another column or another source cannot match.
+
+#### Plants
+
+Each plant edited only `product/src/eii_product/tools/public_context_tools.py`. The new test went red in its own assertion. The file was restored by copying the saved bytes back. `git hash-object` of the restored file equalled `git rev-parse HEAD:product/src/eii_product/tools/public_context_tools.py` (`60ddd609e00762046804563907c3c4d1a27a5919`) before the next plant and after the last restore. No test, fixture or second file was edited for a plant. No discarded plant.
+
+| Plant | File | Command | Green | Red | Restored | Hash | Diff |
+|---|---|---|---|---|---|---|---|
+| grid-wrong-retrieval-date | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:125` `assert '1999-01-01' == '2024-07-19'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B2-plant-grid-wrong-retrieval-date.diff` |
+| grid-chain-not-stored | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:122` `assert 'SYN-grid-title' == 'SYN-grid-publisher'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B2-plant-grid-chain-not-stored.diff` |
+
+Pytest command: `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_grid_source_chain.py -v -p no:cacheprovider`.
+
+#### Checks
+
+All of these ran under umask 0022. The code checks ran before this subsection was appended. `check_docs.py` and `check_tree.py` are recorded from the run after this subsection was in the file.
+
+| Check | Exit | Summary |
+|---|---|---|
+| `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_grid_source_chain.py product/tests/test_s3_t12_box4_public_splits.py -v -p no:cacheprovider` | 0 | 7 passed |
+| `uv run --locked ruff check .` | 0 | All checks passed |
+| `uv run --locked ruff format --check .` | 0 | 1540 files already formatted |
+| `uv run --locked mypy` | 0 | Success: no issues found in 752 source files |
+| `python3 scripts/check_docs.py` | 0 | checked 2418 text files, 242 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
