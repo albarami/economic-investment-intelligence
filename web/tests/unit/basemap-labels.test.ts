@@ -15,6 +15,7 @@ import {
   KEPT_LABEL_LAYERS,
   MAP_TOKENS,
   extractStyle,
+  readsForbiddenField,
 } from '../../src/stage/basemap';
 import { contrastRatio, luminance } from '../support/contrast';
 
@@ -238,6 +239,16 @@ describe('label hierarchy and language (DES-55, DES-56)', () => {
         expect(field).not.toContain('name:ar');
       }
     }
+  });
+
+  it('refuses forbidden and non-string fields in label expressions', () => {
+    const allowed = ['get', 'name:en'];
+    const forbidden = ['get', 'synthetic_field'];
+    expect(readsForbiddenField(allowed)).toBe(false);
+    expect(readsForbiddenField(forbidden)).toBe(true);
+    expect(readsForbiddenField(['get', null])).toBe(true);
+    expect(readsForbiddenField(['coalesce', allowed, ''])).toBe(false);
+    expect(readsForbiddenField(['coalesce', allowed, forbidden])).toBe(true);
   });
 
   it('reads only allow-listed name fields', () => {

@@ -68916,3 +68916,113 @@ At 02:04:45 sha256sum -c MANIFEST.sha256 inside .overnight/IN verified rulings.t
 The new family test builds 100 invented cases from the module's own loader with dataclasses.replace, the refusal family rewritten to map and the identities unchanged in the INVENTED-question- form, so the identity and capacity checks pass and one family is missing. The runner control test now asserts the key's presence with the guard's own words before the equality; runner.py is unchanged. The Arabic check body moved into assert_arabic_question_form, called by the unchanged parametrised shipped-case test and by the new malformed-question test: a Latin run outside the U+2066 to U+2069 isolates, the identifier token outside its isolates, and a wrong family wording that fails the reviewed-form equality with the expected map-family start phrase named in the error. The helper body is moved, not copied; no block is duplicated. Refusal branches asserted, one input changed each: the family set, the hash-key presence, the isolate assertion and the reviewed-form equality. The longest new function is assert_arabic_question_form at 23 lines.
 
 Checks after the last restoration, each logged under .overnight/OUT/: uv run --locked python -m pytest scripts/tests -q -p no:cacheprovider -k question_lab, 260 passed and 2254 deselected, exit 0, 02:16:30-02:17:10; uv run --locked ruff check scripts/tests first exited 1 on RUF043 (the new anchored match pattern lacked a raw string), fixed to r"^question_families$", rerun exit 0 "All checks passed!" at 02:17:35, followed by the final two-file pytest, 179 passed, exit 0, 02:17:35-02:17:36, with final candidate sha256 c041a54d93d4ff3c00037be69c11d3726a49b3ab7e59ed1a376154fb68e1b02b and 6951d31077c90ab714d6baac28b7daa3af233d7a72cc11d233cf83b0432c1980; uv run --locked ruff format --check scripts/tests, 203 files already formatted, exit 0; uv run --locked mypy, no issues in 729 source files, exit 0; python3 scripts/check_docs.py, checked 2352 text files and 235 Markdown files, exit 0; python3 scripts/check_tree.py, checked 8 rules, exit 0; git diff --numstat listed only the two test files before this append. The red-first receipt (base hash, test hashes, commands, exits, times and each red file:line) is in .overnight/OUT/04-base-hashes.log, 05-candidate-hashes.log and 05b-final-hashes.log.
+
+### S3-T27 boxes 2 and 5 — tile guard replay and direct name-field test (2026-12-15)
+
+**TICK 0, OPEN 2, NEEDS-DECISION 0.** The HTTP tests use an invented archive in a temporary directory. The active map still needs a browser run. Both marks stay open. Boxes 1, 3, 4, 6 and 7 were not decided here. The task text, status and open items are unchanged.
+
+Base `98efdf679460f7439919c32801ac455c77dbfe25` on `s3/t27-plants`. Linux x86_64, Python 3.14.6, pytest 9.2.0, Node 22.22.3, npm 10.9.8, Vitest 5.1.0, provider `none`, offline tool settings, umask 0022. The senior test engineer for map front ends and HTTP ranges replayed the guards in **S3-T27 — same-origin offline basemap and glyph assets: criterion 1 replay**. The strict reader requires a failure at the intended assertion, a byte comparison after restoration and a diff confined to scope. Independent review and the whole test remain with the lead. Project orientation and task standards set scope, spec-to-code compliance traced the mounts and render paths, test-driven development separated the missing export from the guard failure, and provenance and completion checks tied each result to a run and file comparison.
+
+**Replay commands.** T is `product/src/eii_product/api/tiles.py`, R is `product/tests/test_tiles_range.py`, S is `product/tests/test_tiles_status.py`, C is the byte-identical starting copy of R, B is `web/src/stage/basemap.ts` and L is `web/tests/unit/basemap-labels.test.ts`. Each Python command ran from the root as `uv run --locked python -m pytest TARGET -vv -p no:cacheprovider`. The target for each key follows.
+
+| Key | TARGET or web command |
+|---|---|
+| R | `product/tests/test_tiles_range.py` |
+| N | `product/tests/test_tiles_range.py::test_pmtiles_name_and_escape_refusals` |
+| E | `product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused` |
+| S | `product/tests/test_tiles_status.py::test_tile_status_accepts_closed_pmtiles_names` |
+| C | `.overnight/OUT/T27PLT-python/T27PLT-test_tiles_range.py::test_pmtiles_planted_corruption_fails_the_byte_check` |
+| L | From `web/`, `./node_modules/.bin/vitest run tests/unit/basemap-labels.test.ts --reporter=verbose` |
+
+Each result gives exit / passed / failed. Seeds follow run order. The first four rows each replayed the same `pmtiles-enable-plant` separately by reverting only T:17 to the spike's `.tile` pattern. Each failed at **all four** listed status assertions. The table identifies the particular assertion for each row. The status row uses the same pattern change. These are replays of behaviour tests. The remaining rows test existing coverage.
+
+| Plant and guard | Edit | Command | Green | Red and failing assertion | Restored | Blob or comparison | Seeds |
+|---|---|---|---|---|---|---|---|
+| `pmtiles-enable` (full) | T:17 | R | 0 / 14 / 0 | 1 / 10 / 4 at R:539, `404 == 200` | 0 / 14 / 0 | 43bbc3fc1b | 1797296898 / 1797296903 / 1797296908 |
+| `pmtiles-enable-ranges` (ranges) | T:17 | R | 0 / 14 / 0 | 1 / 10 / 4 at R:573, `404 == 206` | 0 / 14 / 0 | 43bbc3fc1b | 1797296920 / 1797296924 / 1797296929 |
+| `pmtiles-enable-invalid` (invalid range) | T:17 | R | 0 / 14 / 0 | 1 / 10 / 4 at R:605, `404 == 416` | 0 / 14 / 0 | 43bbc3fc1b | 1797296934 / 1797296939 / 1797296944 |
+| `pmtiles-enable-corruption` (corruption control) | T:17 | R | 0 / 14 / 0 | 1 / 10 / 4 at R:662, `404 == 206` | 0 / 14 / 0 | 43bbc3fc1b | 1797296949 / 1797296953 / 1797296958 |
+| `tile-names` (remove name check) | T:24–25 | N | 0 / 1 / 0 | 1 / 0 / 1 at R:646, `200 == 404` | 0 / 1 / 0 | 43bbc3fc1b | 1797296963 / 1797296967 / 1797296971 |
+| `tile-escape` (remove containment) | T:28–31 | E | 0 / 1 / 0 | 1 / 0 / 1 at R:380, `200 == 404` | 0 / 1 / 0 | 43bbc3fc1b | 1797296974 / 1797296978 / 1797296982 |
+| `disclosed-path` (expose tile_dir) | T:55 | N | 0 / 1 / 0 | 1 / 0 / 1 at R:648, `str(tile_dir).encode() not in body` | 0 / 1 / 0 | 43bbc3fc1b | 1797296986 / 1797296990 / 1797296993 |
+| `pmtiles-status` (tile only) | T:17 | S | 0 / 1 / 0 | 1 / 0 / 1 at S:33, `'missing' == 'ok'` | 0 / 1 / 0 | 43bbc3fc1b | 1797296997 / 1797296999 / 1797297001 |
+| `copy-byte-check` (remove byte equality) | C:678 | C | 0 / 1 / 0 | 1 / 0 / 1 at C:677, `DID NOT RAISE AssertionError` | 0 / 1 / 0 | 3f62a5bc49 | 1797297012 / 1797297016 / 1797297019 |
+| `name-allow-list` (return false) | B:96–98 | L | 0 / 28 / 0 | 1 / 27 / 1 at L:248, `expected false to be true` | 0 / 28 / 0 | cmp 0 | — |
+
+Before and after each Python plant, `git hash-object` equalled `git rev-parse HEAD:<path>` for T (`43bbc3fc1b3830be1a993581d8032195306c8b20`) or C against R (`3f62a5bc498491f6ee947487ba9c4f09c4dbedba`). Every copy-back compared equal and each porcelain status was empty. C retained the byte flip and replaced only R:678 with `pass`. No tracked Python test changed. No plant attempt was discarded.
+
+**Direct test.** L:244–252 is coverage-only. At 04:10:45 Qatar, before the named export, L exited 1 with 27 passed and 1 failed at L:247 (`readsForbiddenField is not a function`). This observation earns no guard credit. Adding only `export` at B:91 exposed the existing function. The test allows `name:en`, refuses `synthetic_field` and `null` as get fields, allows a clean coalesce and refuses a forbidden get after an allowed one. Replacing only the membership result with `false` failed `expect(readsForbiddenField(forbidden)).toBe(true)` at L:248. Restoring the saved post-export file gave 28 passes and `cmp` exit 0.
+
+The refusal in `keep` is unreachable for public input. B:264 calls `label` first, which overwrites `text-field` at B:213 with `nameField(language)`. B:181–191 reads only `name:ar`, `name:en` or `name`, all allowed at B:15–22. Deleting the call at B:265 alone is equivalent there, as indicated by the earlier **remaining non-browser rows** and **two strengthened guard tests** subsections. Its placement and the layers kept are unchanged.
+
+**Proving runs on the restored code.** All exited 0 with zero failures.
+
+- Root `uv run --locked python -P -m pytest product/tests/test_tiles_range.py product/tests/test_tiles_status.py -v -p no:cacheprovider` passed 16, seed `1797297126`.
+- From `web/`, `./node_modules/.bin/vitest run tests/unit/basemap-labels.test.ts tests/unit/basemap.test.ts tests/unit/map-boot.test.ts --reporter=verbose` passed 59.
+- From `web/`, `./node_modules/.bin/vitest run tests/unit/map-renderer.test.ts tests/unit/app.test.ts tests/component/pass3.test.tsx tests/component/map-controls.test.tsx tests/component/map-controls-p1a.test.tsx --reporter=verbose` passed 38 with test doubles and component fixtures.
+- From `web/`, `./node_modules/.bin/vitest run tests/unit/rtl-condition.test.ts -t 'loads the pinned asset lazily|refuses each incomplete release record' --reporter=verbose` passed the 2 selected tests. Vitest reported 2 skipped by the name filter because they read a separate visual-review file. No browser or mounted release ran.
+- `npm run typecheck`, `npm run lint` and `npm run format:check` from `web/` each exited 0. The initial `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` each exited 0 before this append.
+
+| Box | Outcome | Evidence and remaining proof |
+|---|---|---|
+| 2 | **OPEN** | The real API routed the pinned fixture. The verified release mount and a traversal-specific failure still need evidence. |
+| 5 | **OPEN** | Name filtering, the style, plugin registration and credit placement have unit evidence. The lead still needs a plugin removal run and browser evidence for the active map and the missing credit. |
+
+**Box 2.** The references below use `product/src/eii_product/api/` for API files and the R and S tests above.
+
+- In `4a43f91c`, `app.py:135,158` installs T:51–56 on the same FastAPI app. R:111–124,158–244,407–417 retains the spike's pinned full, valid-range and invalid-range tests. In particular, `test_valid_ranges_return_the_expected_bytes` and `test_pmtiles_ranges_return_the_expected_bytes` reuse the HTTP helper and R:63–93 multipart parser at R:191,587. S1-T04 stays scoped to `spike.tile`.
+- `8f286edd` enables PMTiles at T:17. R:468–504,531–546 pins and serves the invented archive, verifying full bytes and digest. R:549–591 checks 206 bytes, headers and multipart ranges. R:594–621 checks 416, 400 and recovery. The four enable replays failed at the first status check in each test, including the first 206 in R:652–678. That test flips byte 3 and detects the corrupt range by comparison. `copy-byte-check` proves the comparison matters. S:28–38 and `pmtiles-status` cover T:35–44 for PMTiles names and file state.
+- T:24–32,53–56 (`4a43f91c`) checks name, resolved containment and file before the generic 404. R:336–381 and R:624–649 reject encoded traversal and escaping symlinks. `tile-names` fails first on `Upper.pmtiles`. `tile-escape` fails on `link.tile`. `disclosed-path` exposes the directory in the 404 body. All encoded traversal requests returned 404 on the intact code. None of the replayed changes made the test fail on a traversal request. To demonstrate that guard independently, a controlled traversal regression must fail R:348 or R:646 on an encoded path.
+- The `67abc45e` binding runs `scripts/operations/serve.py:200–212,229–240`, `map_assets.py:28–32,48–64`, `app.py:137–142` and `release.py:148–149`. R:536 supplies only the temporary tile directory, leaving the release mount absent. The lead needs the verified mount from OI-321, its advertised local URL and the same API's full and ranged bytes against that archive, including invalid-range recovery. The URL assertion in `product/tests/test_mounted_release_http.py:520–537` alone would not compare those bytes.
+
+**Box 5.** Source paths below are under `web/src/stage/` and test paths under `web/tests/` unless stated otherwise.
+
+- B:91–100 (`72d2acf7`) and the new L:244–252 test cover the type, allow-list and recursive checks directly. The override at B:181–191,213,264–265 and L:221–242,254–264 (`c20d3e78`) cover both language paths. B:24,27–31,87–89,172–175,260–263,310–315 and L:207–219,421–428 exclude POI and numeric label layers. `unit/basemap.test.ts:29–39,63–100` checks both themes and languages and catches a planted `pois` layer with `housenumber`. Its ID check can fail before the field check. `name-allow-list` isolates the field refusal.
+- `map-boot.ts:15,176–183`, `unit/map-renderer.test.ts:64–67,107–115` and `unit/rtl-condition.test.ts:15–24` (`8f286edd`) prove lazy plugin registration before map construction. The latter file's lines 66–87 (`c20d3e78`) exercise invented absent-plugin cases. `unit/map-boot.test.ts:58–80` covers the archive and camera with doubles. The lead still needs the actual plugin removal to fail `web/scripts/tests/map-browser.node-test.mjs:23–27` and the Arabic `offline invented basemap` run at `map/answer.spec.ts:276–280,363–368` to show the retained request.
+- `Stage.tsx:574–645` (`8f286edd`, `f02ef6b3`) keeps the open-map attribution and collapses the satellite-only detail. `component/pass3.test.tsx:82–107` (`72d2acf7`) checks both languages with a null extract. `component/map-controls.test.tsx:83–97` and `component/map-controls-p1a.test.tsx:61–106` (`8f286edd`, `c20d3e78`) check mode, closed placement and a planted extra credit. The lead needs `map/answer.spec.ts:216–226,295,363–368,473–481` (`c20d3e78`) to show OpenStreetMap and Protomaps on a ready map and `a removed attribution fails the credit guard` to detect `missing osm credit` after removal.
+
+### S3-T27 box 2 fix round: the encoded-traversal plant red at its own assertion (2026-12-15)
+
+**Box 2 stays OPEN.** The local fixture now proves the traversal assertion. The verified mounted release still needs its advertised PMTiles URL checked on the same API for full bytes, ranges and invalid-range recovery (OI-321).
+
+Base `254c558949709d9f0f10b08f79e8c8f1dfd9499f` on `s3/t27-plants`. Linux x86_64, Python 3.14.6, pytest 9.2.0, provider `none`, umask 0022. The senior application-security test engineer traced the local file route. The strict reviewer requires a failure inside the encoded loop, unchanged tests and byte-identical restoration. Project orientation and task standards set scope. Security review and spec-to-code comparison separated traversal from symlink escape. Test-driven replay, provenance and completion checks tied each observation to its assertion, seed and file comparison. Independent review and the whole test remain with the lead.
+
+**Request map on the base.** T is `product/src/eii_product/api/tiles.py` and R is `product/tests/test_tiles_range.py`. R:26,127–138 starts the loopback server with `FIXTURE_DIR` at `product/tests/fixtures/tiles`. `product/src/eii_product/api/app.py:135–142,158` installs the router without a release mount. R:111–124,342–349 sends each path and checks 404 and absence of the temporary file's bytes. The route control recorded the raw and decoded server paths, the captured name and metadata only. All three targets returned false for both `exists()` and `is_file()`.
+
+| Request | Decoded server path | Target from FIXTURE_DIR if admitted | Intact result |
+|---|---|---|---|
+| R:343 `/tiles/..%2Foutside.txt` | `/tiles/../outside.txt` | `../outside.txt` → `product/tests/fixtures/outside.txt`, absent | T:51 route miss, 404 |
+| R:344 `/tiles/..%2F..%2Fetc%2Fpasswd` | `/tiles/../../etc/passwd` | `../../etc/passwd` → `product/tests/etc/passwd`, absent | T:51 route miss, 404 |
+| R:345 `/tiles/%2Ftmp%2Fevil.tile` | `/tiles//tmp/evil.tile` | `/tmp/evil.tile` is absolute and replaces the base, absent at the server's metadata check | T:51 route miss, 404 |
+
+In each row the decoded slash prevents the single-segment match before T:52–53 runs. With a path match, T:17,24–25 rejects each name. Past that check, T:26–31 resolves the candidate and rejects escape from the tile directory. Either refusal returns `None` to T:54–55 for 404. A candidate admitted past both would fail `is_file()` there for 404 before T:56 could serve it. T:35–44 checks the status probe separately.
+
+**Coverage-only replay.** Each run used `uv run --locked python -P -m pytest "product/tests/test_tiles_range.py::test_requests_outside_the_tile_directory_are_refused" -v -p no:cacheprovider` from the root. Each base and restored run exited 0 with one pass and zero failures. Each plant started with a fresh copy of T. Every copy-back gave `cmp` exit 0. Before and after each replay, `git hash-object` matched `git rev-parse HEAD:<path>` for T at `43bbc3fc1b3830be1a993581d8032195306c8b20`. R stayed at `3f62a5bc498491f6ee947487ba9c4f09c4dbedba`.
+
+| Plant | Base lines and change | Planted exit / passed / failed | Seeds in base / planted / restored order |
+|---|---|---|---|
+| `route` | T:51 accept a path | 0 / 1 / 0 | 1797313628 / 1797313630 / 1797313631 |
+| `name` | T:17,24–25 remove the name check | 0 / 1 / 0 | 1797313636 / 1797313637 / 1797313638 |
+| `containment` | T:28–31 bypass containment for slash names | 0 / 1 / 0 | 1797313639 / 1797313640 / 1797313641 |
+| `file` | T:54–55 remove the regular-file check | 0 / 1 / 0 | 1797313642 / 1797313643 / 1797313644 |
+| `traversal-all-layers` | T:51,24–25,28–31,54 combine the four changes | 1 / 0 / 1 | 1797313649 / 1797313650 / 1797313651 |
+
+The containment control skipped the check for every name containing a slash. It kept the check for single names so the separate `link.tile` case at R:351–381 still exercised symlink containment. The file control kept the `None` check that carries earlier refusals.
+
+**Traversal failure.** At 08:47:29–08:47:31 Qatar, `traversal-all-layers` admitted the first request at T:51, removed the name refusal at T:24–25, bypassed tile containment for slash names at T:28–31 and removed the regular-file test at T:54. A temporary outer limit at T:32 kept resolved paths inside the clone. R:343 reached T:56 with the missing `product/tests/fixtures/outside.txt`. The file response failed its stat and the client received HTTP 500. **R:348 failed `assert status == 404` with `500 == 404`** before R:349 or the symlink case. R:337–340 creates its file in a separate temporary directory. No outside bytes were served. No attempt was discarded. After `cmp` exit 0 the same test passed once, exit 0.
+
+**Checks on the restored code.** All exited 0 before this append. `uv run --locked python -P -m pytest product/tests/test_tiles_range.py -v -p no:cacheprovider` passed 14 tests with seed `1797313659`. `uv run --locked ruff check .` passed, `uv run --locked ruff format --check .` found 1538 formatted files and `uv run --locked mypy` found no issues in 752 source files. `python3 scripts/check_docs.py` checked 2415 text files and 242 Markdown files. `python3 scripts/check_tree.py` passed 8 rules.
+
+### S3-T21 box 6 ticked on the train S3-10 head (2026-12-15)
+
+Lead records commit on the train S3-10 join, parent `383749296` (main `9607a92dbc14e14f96286c93aca2664bf5bb422f` plus the two S3-T27 commits). Persona: senior acceptance auditor. Strict reviewer persona: a reader who refuses a tick without a run of its proving tests on this head and any byte of TASKS.md beyond the one mark.
+
+- **The box:** "every guard has a planted violation", with its five named plants. The five named plants are recorded with their test locations in **S3-T21 acceptance boxes decided on the train S3-7 head**, row 6. Train S3-8 (`ed30ada76`) reopened the box because a reader found three further question-lab guards with no executed plant.
+- **The three plants that close it** are on main through pull request 381 (`9607a92db`), recorded in **S3-T21 box 6: the three question-lab guards with no executed plant each fail by their named reason**. Its independent high reader approved it with no findings.
+  - the family check: `test_selection_missing_a_family_is_a_named_refusal` in `scripts/tests/test_question_lab.py`;
+  - the runner's input hash: the "missing input hash" assertion of `test_runner_control_binds_inputs_and_keeps_qualification_incomplete` in `scripts/tests/test_question_lab_runner.py`;
+  - the Arabic isolates: `test_arabic_malformed_questions_fail_their_named_assertion` in `scripts/tests/test_question_lab.py`.
+- **Runs on the parent head, which has the same code as this commit**, in the lead's shell, Linux, provider `none`:
+  - `uv run --locked python -m pytest scripts/tests -q -p no:cacheprovider -k question_lab`: exit 0, 260 passed, 2679 deselected;
+  - the two named tests by node id: exit 0, 2 passed.
+- **Outcome:** box 6 TICK. TASKS.md changes by that one mark only. Boxes 2, 4 and 5 stay open.
