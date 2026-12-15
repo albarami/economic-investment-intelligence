@@ -258,6 +258,21 @@ def test_unknown_metric_key_refused():
         fact_id(**dict(identity_inputs(), metric_key="SYN-unknown"))
 
 
+def test_register_company_name_is_a_metric_key():
+    """Behaviour: the base has no typed metric for a register company's name."""
+    from eii_core.facts import METRIC_KEYS, fact_id
+
+    assert "register_company_name" in METRIC_KEYS
+    identifier = fact_id(
+        **dict(
+            identity_inputs(),
+            metric_key="register_company_name",
+            qualifiers={"field": "name_en", "language": "en"},
+        )
+    )
+    assert identifier.startswith("f_")
+
+
 def test_unknown_numeric_unit_refused():
     from eii_core.facts import Fact
 

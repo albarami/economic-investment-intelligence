@@ -166,10 +166,13 @@ def test_all_named_reads_are_executed(executed):
             ("layer_", "night_lights_", "venue_busyness_", "population_age_sex_")
         )
     }
-    assert len(new) == 24
+    assert len(new) == 25
     assert "layer_fdi_gazetteer" in new
     assert "layer_company_points" in new
-    assert new <= union
+    # S3-T09 box 2 step 1 lists this read and does not mount it on a route.
+    unmounted = {"layer_fc_company_fields"}
+    assert unmounted <= new
+    assert new - unmounted <= union
 
 
 NEW_NAMES = tuple(

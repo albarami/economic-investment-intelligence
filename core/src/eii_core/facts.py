@@ -67,6 +67,7 @@ METRIC_KEYS = frozenset(
         "radiance_class",
         "electricity_growth_class",
         "register_company_point",
+        "register_company_name",
         "night_lights_radiance",
         "venue_busyness_index",
         "population_grid_people",

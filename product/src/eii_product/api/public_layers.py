@@ -2,9 +2,10 @@
 
 import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from decimal import Decimal
 from functools import cached_property
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from eii_core.calc.facts import CalculationFact, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
@@ -1243,4 +1244,171 @@ def _company_entry_fact(bound: Any, lineage: str | None, release_id: str) -> boo
             period=bound["period"],
             qualifiers={},
         )
+    )
+
+
+# S3-T09 box 2 step 1. The stored FC identity is the assembled registry key.
+# Nothing here is mounted on a served response.
+FC_COMPANY_TABLE = "pub_register_company"
+FC_COMPANY_QUERY = "layer_fc_company_fields"
+FC_NAME_METRIC = "register_company_name"
+FC_NAME_PERIOD = "published"
+FC_NAME_COLUMNS = {"en": "name_en", "ar": "name_ar"}
+FC_NAME_LABELS = ("Register company name", "اسم الشركة في السجل")
+FC_SELECTED_NAME_ABSENT = "selected_name_absent"
+FC_ACTIVITY_ABSENT = "register_publishes_no_activity"
+FC_ASCII_DIGITS = "0123456789"
+
+
+@dataclass(frozen=True)
+class FcCompanyField:
+    """One FC company field: a bound name, a label, or a closed absence."""
+
+    kind: Literal["fact", "label", "unavailable", "no_data", "refused"]
+    reason_key: str | None
+    registration_number: str
+    source_id: str | None
+    column: str | None
+    language: str
+    text: str | None
+    fact: Fact | None
+
+
+def _fc_field(
+    kind: Literal["fact", "label", "unavailable", "no_data", "refused"],
+    registration_number: str,
+    language: str,
+    *,
+    reason_key: str | None = None,
+    source_id: str | None = None,
+    column: str | None = None,
+    text: str | None = None,
+    fact: Fact | None = None,
+) -> FcCompanyField:
+    return FcCompanyField(
+        kind,
+        reason_key,
+        registration_number,
+        source_id,
+        column,
+        language,
+        text,
+        fact,
+    )
+
+
+def _fc_activity(registration_number: str, language: str) -> FcCompanyField:
+    """Decision 0033 item 5: the FC register publishes no activity."""
+    return _fc_field(
+        "no_data",
+        registration_number,
+        language,
+        reason_key=FC_ACTIVITY_ABSENT,
+    )
+
+
+def _fc_rows(ctx: LayerRead) -> list[dict[str, Any]]:
+    if FC_COMPANY_TABLE not in ctx.declared:
+        return []
+    return ctx.rows(FC_COMPANY_TABLE, FC_COMPANY_QUERY)
+
+
+def _fc_code(source_id: str, registration_number: str) -> str:
+    return "feature:" + source_id + ":" + registration_number
+
+
+def read_fc_company_field(
+    ctx: LayerRead,
+    registration_number: str,
+    language: str,
+    slot: str,
+) -> FcCompanyField:
+    """One FC company and one language: a name fact, a label, or a closed absence.
+
+    Activity is always the no-data form. A blank selected-language name does
+    not fall back to the other column. The caller does not mount this result.
+    """
+    if slot == "activity":
+        return _fc_activity(registration_number, language)
+    if slot != "name":
+        return _fc_field(
+            "refused", registration_number, language, reason_key="field_refused"
+        )
+    if language not in FC_NAME_COLUMNS:
+        return _fc_field(
+            "refused", registration_number, language, reason_key="language_refused"
+        )
+    rows = _fc_rows(ctx)
+    matched = [row for row in rows if row["registration_number"] == registration_number]
+    if not matched:
+        return _fc_field(
+            "refused", registration_number, language, reason_key="company_absent"
+        )
+    if matched[1:]:
+        return _fc_field(
+            "refused", registration_number, language, reason_key="company_ambiguous"
+        )
+    row = matched[0]
+    source_id = row["source_id"]
+    column = FC_NAME_COLUMNS[language]
+    text = row[column]
+    if not isinstance(text, str) or text.strip() == "":
+        return _fc_field(
+            "unavailable",
+            registration_number,
+            language,
+            reason_key=FC_SELECTED_NAME_ABSENT,
+            source_id=source_id,
+            column=column,
+        )
+    checked = ctx.checked(FC_COMPANY_TABLE, source_id)
+    if isinstance(checked, str):
+        return _fc_field(
+            "refused",
+            registration_number,
+            language,
+            reason_key=checked,
+            source_id=source_id,
+            column=column,
+        )
+    if any(character in FC_ASCII_DIGITS for character in text):
+        fact = ctx.fact(
+            FC_COMPANY_TABLE,
+            FC_NAME_METRIC,
+            text,
+            "published_text",
+            FC_NAME_PERIOD,
+            _fc_code(source_id, registration_number),
+            {"field": column, "language": language},
+            source_id=source_id,
+            labels=FC_NAME_LABELS,
+        )
+        if fact is None:
+            reason_key = (
+                ctx.withheld[-1]["reason_key"] if ctx.withheld else "missing_input"
+            )
+            return _fc_field(
+                "refused",
+                registration_number,
+                language,
+                reason_key=reason_key,
+                source_id=source_id,
+                column=column,
+            )
+        return _fc_field(
+            "fact",
+            registration_number,
+            language,
+            source_id=source_id,
+            column=column,
+            text=text,
+            fact=fact,
+        )
+    return _fc_field(
+        "label",
+        registration_number,
+        language,
+        source_id=source_id,
+        column=column,
+        text=text,
     )

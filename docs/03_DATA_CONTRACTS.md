@@ -1742,6 +1742,7 @@ fixture proves each refusal. The caveat keys are the fixed sentences of
 | `firms_per_tower` | `count` | integer, 1 or more | DAT-168: the companies of the financial centre's register at one tower or building, or in one district where the card gives none |
 | `accident_count` | `count` | integer, 0 or more | S3-T12: the sum of the published `total` of one source zone and year of `pub_accident_zone`, `inferred` (the measure and the zone crosswalk are reviewed, not published), with the caveat `accidents_recorded_not_risk` |
 | `accident_source_zone` | `published_text` | the source's own `zone` number as text | S3-T12: the `source_zone` of the same `pub_accident_zone` row as its `accident_count`, `observed`, with that count's period, geography and lineage; the browser shows the source zone only from this fact |
+| `register_company_name` | `published_text` | the exact released text of one financial-centre company's selected-language name, and only when that text holds an ASCII digit (DAT-155) | S3-T09 box 2: qualifiers `field` (`name_en` or `name_ar`) and `language` (`en` or `ar`); a digit-free name is a label and an absent or blank selected-language name is unavailable; activity is not this metric |
 
 | Caveat key | Carried by |
 |---|---|
@@ -3261,6 +3262,16 @@ invalid bundle or a pin mismatch still refuse. Completeness records
 accepts the omission; the S2 gate check `require_complete` refuses it
 (`assembly_gate_pending`). Under `full`, the default, the phase is unchanged.
 
+### FC register company name (S3-T09 box 2)
+
+The card shows the register-published name of the visitor's selected language only: `name_en` when the language is English, `name_ar` when the language is Arabic. The text is the exact released value of that column. It is never translated, never invented, and never relabelled as the other language's name. Where the selected language's name is absent or blank, including whitespace only, the result is the closed unavailability `selected_name_absent`. The other column is not a fallback.
+
+A bound name carries the company identity (its `registration_number` and its source), the exact column and language, and the source's licence, retrieval date and hash, through the lineage of `pub_register_company`. The stored source identity of a financial-centre row is `fc_register/file`, the assembled registry key. The fixed read `layer_fc_company_fields` returns `registration_number`, `name_en`, `name_ar` and `source_id` for those rows and nothing else. It does not use `layer_company_points`, which drops a company whose registered cell is null. The reader is `eii_product.api.public_layers.read_fc_company_field`. It is not mounted, and no served response calls it.
+
+The metric key is `register_company_name`. Its qualifiers are `field` and `language`. A name with no ASCII digit stays a label: no fact and no value chip. A name with an ASCII digit is its exact `published_text` fact under DAT-155's existing limits, with period `published`, Public observed provenance and `not_applicable` reliability. A selected name that fails those limits, including text with surrounding space, is refused by `Fact.contract` and is not rewritten. The fact's public code is `feature:` followed by the source identity and the registration number. The same identity read twice has one fact id; two companies have distinct ids. DAT-155, `Fact.contract` and `publishedTextOk` are unchanged.
+
+Under decision 0033 item 5 the financial-centre register publishes no activity. The activity slot always returns the closed no-data form, reason `register_publishes_no_activity`, with no value. No other source is substituted and nothing is inferred. An unknown slot is `field_refused`. A name requested in a language other than `en` or `ar` is `language_refused`. A registration that the fixed read does not return is `company_absent`. Two rows for one registration are `company_ambiguous`. A name whose chain does not hold is refused with that chain's reason (`missing_input`, `source_missing` and the other closed chain reasons), not shown as a fact. The count lineage `eii_core.calc.firms_per_tower@v1` is not this fact's identity or method.
+
 ## Structured Public address reader — decision 0079
 
 `structured-address-v1` is a fixed application-schema read of `pub_address_point` under DAT-168: exact equality on the three published address strings, order by `feature_key`, at most six fetched rows to signal truncation, at most five returned candidates. Both stores hold the composite index `(zone_number, street_number, building_number, feature_key)`. It returns no utility account, parcel number, person join, score or guessed match. Its selected source-registry/receipt lineage supplies publisher, dataset, terms/basis, retrieval date and hash. The table is persisted Public data; a query or its response is not persisted. Decision 0079 item 5 adds this separate offline route without changing the keyed-provider route.
@@ -3304,7 +3315,9 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
 `layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
-`layer_zone_geometry`. Their adjacent contracts bind the section **7.3 Columns**
+`layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
+**FC register company name (S3-T09 box 2)** and is not one of these mounted
+layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
 projections. The property-price read uses `pub_property_sale`, matching the
 existing browser registry; land prices use `pub_land_price`, and their geometry
 comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.

@@ -9192,3 +9192,12 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - PO-S3-T20-13 — **PROPOSED OPEN ITEM** (2026-11-24), the fixed selection of `./eii remote-check`: `web/tests/remote-check/selection.json` is tracked with both labels null, because release data is outside the build workspace (plan round 3, section 6, item 9). Until the lead records one activity query and one place query from the live release's own pickers, a real run reports the card item as `card_selection_unresolved` and the streamed answer as `stream_answer_unavailable`. Two behaviours of the runner differ from the plan's wording and are for the lead to confirm: with the guided-story control removed, the map and tile items still run and pass, so only the card item changes; and a missing map handle fails the tile item too, as `tile_not_rendered`, because rendered features are read through the same handle.
 
 - PO-S3-T20-14 — **PROPOSED OPEN ITEM** (2026-11-24), random failure in a test this task did not touch, seen in the round-1 review (rule 39): the review's `npm run test:checks` on head `ce5a361739` reported ERR_TEST_FAILURE, timed-out, for `web/spikes/performance/tests/isolation.node-test.mjs`, "the development server isolates the document, an asset and the trace routes" (request timeout callback at line 56). No task change touches that file and causation is unestablished; the lead owes investigation of the timeout without increasing its limit or weakening its assertions, and qualifying evidence. A future green run alone does not close this item.
+
+## OI-513 — S3-T09 box 2: mount the FC response and reconcile its count lineage (`firms_per_tower@v1` against the assembled table chain) before the card binds the name
+
+- ID: OI-513
+- TYPE: OPEN
+- NEEDED: S3-T09 box 2: mount the FC response and reconcile its count lineage (`firms_per_tower@v1` against the assembled table chain) before the card binds the name.
+- WHY: Step 1 publishes the name as the fixed read `layer_fc_company_fields` and the metric `register_company_name`, and nothing serves that result. The card still cannot bind the name until the count lineage and the assembled table chain are reconciled.
+- DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
+- NEEDED BY: Before the card binds the name.
