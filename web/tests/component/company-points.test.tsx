@@ -16,6 +16,7 @@ import type {
   LayerFeature,
   LayerPayload,
 } from '../../src/stage/layers/payload';
+import { CompanyCard } from '../../src/views/CompanyCard';
 import { factId } from '../fixtures/facts';
 import { layerRegistry } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
@@ -527,5 +528,92 @@ describe('company_points overlay', () => {
     expect(layer?.props.getRadius).toBe(COMPANY_POINT_RADIUS_PX);
     expect(layer?.props.radiusUnits).toBe('pixels');
     expect(layer?.props.getFillColor()).toEqual(boundaryColor());
+  });
+});
+
+describe('specific commerce guards', () => {
+  it.each([
+    ['wage_bill_word_on_point', 'wage_or_synthetic_id'],
+    ['occupation_on_card', 'wage_or_synthetic_id'],
+    ['residence_label_on_point', 'wage_or_synthetic_id'],
+    ['simulated_point', 'not_public'],
+    ['simulated_fact_bound', 'not_public'],
+    ['employee_count_figure_on_card', 'wage_or_synthetic_id'],
+    ['zero_beside_absent_count', 'wage_or_synthetic_id'],
+    ['attached_detail_on_card', 'wage_or_synthetic_id'],
+  ] as const)('specific reason for %s', (name, code) => {
+    expect(PLANTS[name]!()).toEqual({ ok: false, code });
+  });
+
+  function renderPoints(language: 'en' | 'ar', data = payload()) {
+    return render(
+      <PublicLayers
+        language={language}
+        payload={data}
+        registry={registry()}
+        onOpenChain={() => undefined}
+      />,
+    ).container;
+  }
+
+  it.each(['en', 'ar'] as const)(
+    'shows the published source credit in %s',
+    (language) => {
+      const credit = renderPoints(language).querySelector(
+        '[data-credit="company_points"]',
+      );
+      expect(credit?.getAttribute('data-source')).toBe('src_register');
+      expect(credit?.getAttribute('data-retrieved')).toBe('2024-03-14');
+      expect(credit?.textContent).toContain('Sample register credit');
+      expect(
+        credit?.querySelector('[data-credit-field="source-publisher"]')
+          ?.textContent,
+      ).toBe('Sample Publisher');
+    },
+  );
+
+  it('missing match withholds the card', () => {
+    const data = payload(point(), [card({ feature_id: 'different' })]);
+    const view = renderPoints('en', data);
+    fireEvent.click(view.querySelector(`[data-feature="${FEATURE_ID}"]`)!);
+    const panel = view.querySelector('[data-part="feature-panel"]');
+    expect(panel?.getAttribute('data-layer')).toBe('company_points');
+    expect(view.querySelector('[data-part="company-card"]')).toBeNull();
+  });
+
+  it('separates the two field lists', () => {
+    const company = card();
+    const row = {
+      ...company,
+      fields: [
+        ...company.fields,
+        { key: 'trade_name', segments: [plain('Tower only')] },
+      ],
+    };
+    const view = render(
+      <CompanyCard
+        language="en"
+        row={row}
+        employeeCount={row.employee_count}
+      />,
+    );
+    const field = (key: string) =>
+      view.container.querySelector(`[data-field="${key}"]`);
+    expect(field('trade_name')).toBeNull();
+    expect(field('establishment_nationality')?.textContent).toContain(
+      'Invented nationality',
+    );
+    view.rerender(<CompanyCard language="en" row={row} />);
+    expect(field('trade_name')?.textContent).toBe('Tower only');
+    expect(field('establishment_nationality')).toBeNull();
+    expect(field('employee_count')).toBeNull();
+  });
+
+  it('keeps tower cards free of a commerce count', () => {
+    const row = card();
+    const { container } = render(<CompanyCard language="en" row={row} />);
+    const shown = container.querySelector('[data-part="company-card"]');
+    expect(shown?.getAttribute('data-row')).toBe(row.row_id);
+    expect(shown?.querySelector('[data-field="employee_count"]')).toBeNull();
   });
 });

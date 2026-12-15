@@ -70625,3 +70625,209 @@ Each plant used a saved copy, an isolated change, the named test, a byte compari
 The overlapping checks cover fields and segments as lists and as individual records, manifest presence and query admission, fact presence, point binding, provenance, wage metrics and extra point words. Removing both protections failed in each pair. The first list probe stayed green because the element check refused the keys of its nonempty mapping. An empty mapping isolated the missing list check. The donor property test accepts non-finite float pairs at the server seal while the base browser requires finite numbers. This difference is recorded for separate review. The port preserves both position checks.
 
 Skills applied were project-orientation and task-standards for scope, sanad-provenance and spec-to-code-compliance for bindings and ownership, Arabic RTL for bilingual rendering, sharp-edges and property-based-testing for malformed positions and records, security and differential review for the allowed fields, test-driven development for the marks, github-flow for the isolated change and strict-reviewer, verification-before-completion and muhasabah-gate for evidence and limits.
+
+## S3-T12 company points port: audit citation correction (C1, C3, C5, C6, C8)
+
+2026-12-16 Qatar. Base `38df7976caf675bcfbec52c5f101e1d2ce743d80`. Builder persona — senior frontend and data-contract engineer for Public map layers and their refusal codes. Strict reviewer persona — reject duplicate coverage, a generic refusal, an ineffective plant, a harness failure counted as a red, an unverified restoration, any change to an old test or expectation, any production delta or an edited ledger row. Independent review remains with another maker.
+
+The port’s earlier audit rows cited scratch cases X and Y, which are absent from the repository. This subsection replaces those citations without changing the earlier rows.
+
+X denotes Python and Y denotes web. The search matched the single offending input and its exact refusal code, or the same display for the same input. Four unit cases test the same company guard before visibility filtering and use the equality assertion in `web/tests/unit/layers.test.ts:610`. The tower check supplies a row carrying a count while omitting the count prop. The older tower fixture lacks that row property. The two extra-fact tests first seal a valid further fact, then change its provenance alone. All 63 additions are coverage only. C2, C4 and C7 retain their evidence. No Protected count, wider field inventory, language approval or slice approval is claimed.
+
+| Clause | Case | Tracked test and parameter row where applicable | Exact outcome | Red plants |
+|---|---|---|---|---|
+| C1 | X `test_source_credit` | New `product/tests/test_company_points_layer.py:680` `test_source_credit` | dataset, licence and basis, terms and read date, retrieval date, plain publisher and attribution | 1 |
+| C3, C5 | X `personal_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[personal_field]` (row 752) | `detail_on_card` | 2, 37, 81 |
+| C5, C6 | X `simulated_fact_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_fact_only]` (row 765) | `not_public` | 3, 7, 38, 82 |
+| C5, C6 | X `simulated_point_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_point_only]` (row 767) | `not_public` | 4, 6, 38, 83 |
+| C5 | X `extra_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[extra_point]` (row 773) | `detail_on_point` | 8, 10, 36 |
+| C5 | X `extra_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[extra_card]` (row 739) | `detail_on_card` | 16, 37 |
+| C5 | X `synthetic_input_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_input_only]` (row 769) | `not_public` | 5, 7, 38 |
+| C5 | X `point_metric` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_metric]` (row 763) | `not_public` | 6, 38 |
+| C5 | X `point_subject` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_subject]` (row 764) | `not_public` | 6, 38 |
+| C5 | X `point_geometry` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_geometry]` (row 762) | `not_public` | 6, 38 |
+| C5 | X `wrong_reason` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wrong_reason]` (row 785) | `employee_count_not_released` | 22, 39 |
+| C5 | X `wrong_state` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wrong_state]` (row 786) | `employee_count_not_released` | 22, 39 |
+| C5 | X `count_value` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[count_value]` (row 783) | `employee_count_not_released` | 22, 39 |
+| C5 | X `row_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[row_shape]` (row 754) | `detail_on_card` | 16, 37 |
+| C5 | X `field_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[field_shape]` (row 740) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `segment_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[segment_shape]` (row 755) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `digit_plain_ar` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[digit_plain_ar]` (row 790) | `numeral_in_plain_segment` | 28, 40 |
+| C5 | X `wage_on_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wage_on_card]` (row 759) | `detail_on_card` | 2, 37 |
+| C5 | X `wage_bill_on_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wage_bill_on_point]` (row 780) | `detail_on_point` | 10, 36 |
+| C5 | X `occupation_on_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[occupation_on_card]` (row 751) | `detail_on_card` | 2, 37 |
+| C5 | X `residence_on_label` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[residence_on_label]` (row 779) | `detail_on_point` | 8, 10, 36 |
+| C5 | X `home_municipality_on_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[home_municipality_on_point]` (row 774) | `detail_on_point` | 10, 36 |
+| C5 | X `simulated_figure` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_figure]` (row 766) | `not_public` | 3, 7, 38 |
+| C5 | X `synthetic_other_than_employee_count` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_other_than_employee_count]` (row 770) | `not_public` | 3, 7, 38 |
+| C5 | X `synthetic_feature_provenance` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_feature_provenance]` (row 768) | `not_public` | 4, 6, 38 |
+| C5 | X `released_count_in_public_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[released_count_in_public_only]` (row 784) | `employee_count_not_released` | 22, 39 |
+| C5 | X `zero_for_absent_count` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[zero_for_absent_count]` (row 787) | `employee_count_not_released` | 22, 39 |
+| C5 | X `nested_wage_key_in_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_wage_key_in_field]` (row 749) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `nested_unknown_key_in_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_unknown_key_in_field]` (row 747) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `nested_wage_key_in_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_wage_key_in_segment]` (row 750) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_unknown_key_in_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_unknown_key_in_segment]` (row 748) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_segment_text` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_segment_text]` (row 746) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `nested_object_as_row_id` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_row_id]` (row 744) | `detail_on_card` | 17, 37 |
+| C5 | X `nested_object_as_feature_id` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_feature_id]` (row 743) | `detail_on_card` | 17, 37 |
+| C5 | X `text_beside_segments` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[text_beside_segments]` (row 757) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `segments_not_a_list` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[segments_not_a_list]` (row 756) | `detail_on_card` | 25, 37 |
+| C5 | X `field_without_segments` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[field_without_segments]` (row 741) | `detail_on_card` | 23, 25, 37 |
+| C5 | X `fields_not_a_list` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[fields_not_a_list]` (row 742) | `detail_on_card` | 20, 37 |
+| C5 | X `unknown_segment_kind` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[unknown_segment_kind]` (row 758) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_segment_kind` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_segment_kind]` (row 745) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `numeral_in_plain_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[numeral_in_plain_segment]` (row 791) | `numeral_in_plain_segment` | 28, 40 |
+| C5 | X `reference_with_absent_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_with_absent_fact]` (row 797) | `card_reference_unbound` | 31, 41 |
+| C5 | X `reference_to_the_feature_not_a_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_to_the_feature_not_a_fact]` (row 795) | `card_reference_unbound` | 31, 41 |
+| C5 | X `reference_value_differs_from_its_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_value_differs_from_its_fact]` (row 796) | `card_reference_unbound` | 29, 31, 41 |
+| C5 | X `reference_kind_differs_from_its_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_kind_differs_from_its_fact]` (row 794) | `card_reference_unbound` | 29, 31, 41 |
+| C5 | X `reference_with_nested_wage_key` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_with_nested_wage_key]` (row 753) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_point_source` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_source]` (row 777) | `detail_on_point` | 14, 15, 36 |
+| C5 | X `nested_object_as_point_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_fact]` (row 775) | `detail_on_point` | 14, 35, 36 |
+| C5 | X `nested_object_in_point_position` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_in_point_position]` (row 778) | `detail_on_point` | 13, 14, 36, 79 |
+| C5 | X `nested_object_as_point_position` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_position]` (row 776) | `detail_on_point` | 13, 14, 36 |
+| C1 | Y `shows the published source credit in en` | New `web/tests/component/company-points.test.tsx:560` `shows the published source credit in en` | data-source src_register, data-retrieved 2024-03-14, Sample register credit and Sample Publisher | 42 |
+| C1 | Y `shows the published source credit in ar` | New `web/tests/component/company-points.test.tsx:560` `shows the published source credit in ar` | data-source src_register, data-retrieved 2024-03-14, Sample register credit and Sample Publisher | 43 |
+| C3 | Y `missing match withholds the card` | New `web/tests/component/company-points.test.tsx:575` `missing match withholds the card` | no company-card | 44 |
+| C3 | Y `separates the two field lists` | New `web/tests/component/company-points.test.tsx:584` `separates the two field lists` | only nationality for commerce, only trade_name and no count for tower | 45, 46, 47 |
+| C8 | Y `keeps tower cards free of a commerce count` | New `web/tests/component/company-points.test.tsx:612` `keeps tower cards free of a commerce count` | no employee_count element | 46, 86 |
+| C5 | Y `wage_on_card` | Existing `web/tests/unit/layers.test.ts:635` `refuses a malformed company field name` | `wage_or_synthetic_id` | Existing |
+| C5 | Y `wage_bill_word_on_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for wage_bill_word_on_point` (row 536) | `wage_or_synthetic_id` | 50, 75 |
+| C5 | Y `wage_metric_on_point` | Existing `web/tests/unit/layers.test.ts:670` `refuses point metric` | `not_public` | Existing |
+| C5 | Y `occupation_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for occupation_on_card` (row 537) | `wage_or_synthetic_id` | 52, 75 |
+| C5 | Y `residence_label_on_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for residence_label_on_point` (row 538) | `wage_or_synthetic_id` | 48, 50, 75 |
+| C5 | Y `simulated_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for simulated_point` (row 539) | `not_public` | 71, 74 |
+| C5 | Y `simulated_fact_bound` | New `web/tests/component/company-points.test.tsx:544` `specific reason for simulated_fact_bound` (row 540) | `not_public` | 73, 74 |
+| C5 | Y `synthetic_fact_other_than_employee_count` | Existing `web/tests/unit/layers.test.ts:678` `refuses non-public point binding` | `not_public` | Existing |
+| C5 | Y `synthetic_point` | Existing `web/tests/unit/layers.test.ts:667` `refuses point origin` | `not_public` | Existing |
+| C5 | Y `employee_count_figure_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for employee_count_figure_on_card` (row 541) | `wage_or_synthetic_id` | 54, 75 |
+| C5 | Y `zero_beside_absent_count` | New `web/tests/component/company-points.test.tsx:544` `specific reason for zero_beside_absent_count` (row 542) | `wage_or_synthetic_id` | 54, 57, 58, 62, 63, 75 |
+| C5 | Y `attached_detail_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for attached_detail_on_card` (row 543) | `wage_or_synthetic_id` | 53, 57, 75 |
+
+**Checks.** Linux x86_64, Python 3.14.6, Node v22.22.3, npm 10.9.8, provider none. Invented inputs only. The release fixture fixes seed 15. The pytest profile selects a seed at startup and the quiet runs omit it. The individual verbose logs record the seeds. No world seed was selected. Web commands run from `web/`, the rest from the root.
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed |
+| `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider` | 0 each | 73 before, 123 after, including 50 new. 123 on each restored and corrected run. |
+| `npx vitest run tests/component/company-points.test.tsx` | 0 each | 57 before, 70 after, including 13 new. 70 again after restoration. |
+| `npx vitest run tests/unit/layers.test.ts --reporter=verbose -t 'company data beside a visible layer > (refuses a malformed company field name\|refuses point metric\|refuses point origin\|refuses non-public point binding)$'` | 0 | 4 equivalent cases passed, 57 outside selection |
+| `uv run --locked ruff check .` | 1, then 0 | One RUF001 on the new Arabic-Indic seven. Its Unicode escape has the same parsed value. Zero errors after correction. |
+| `uv run --locked ruff format --check .` | 0 | 1560 formatted files |
+| `uv run --locked mypy` | 0 | 766 source files, zero issues |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | 0 each | Zero type or lint errors, all matched files formatted |
+| `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py` | 0 each | 2471 text files, 245 Markdown files, 8 tree rules |
+| `cmp AGENTS.md CLAUDE.md` | 0 | Identical |
+
+**Plant evidence.** Each command below ran against a temporary production edit and again after restoration. P selects from 123 Python tests and W from 70 component tests. The restored pass count is the selected count. All other tests were outside that selector. The assertion column names the line in the corresponding new test file. Each plant used `cp FILE FILE.plant-saved`, then `cp FILE.plant-saved FILE` and `cmp FILE.plant-saved FILE` after the run. Every copy, comparison and removal of a saved file exited 0.
+
+- P1 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_source_credit or test_exact_refusal'`
+- P2 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (fields_not_a_list)'`
+- P3 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (segments_not_a_list)'`
+- P4 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (wage_bill_on_point or home_municipality_on_point)'`
+- P5 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (reference_to_the_feature_not_a_fact or reference_with_absent_fact)'`
+- W6 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (shows the published source credit in en)$'`
+- W7 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (shows the published source credit in ar)$'`
+- W8 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards'`
+- W9 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (specific reason for wage_bill_word_on_point)$'`
+- W10 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (specific reason for employee_count_figure_on_card)$'`
+- P11 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (nested_object_as_point_position or nested_object_in_point_position)'`
+- P12 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (nested_object_as_point_position)'`
+- P13 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (simulated_fact_only)'`
+- P14 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (simulated_point_only)'`
+- W15 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (keeps tower cards free of a commerce count)$'`
+
+Sites refer to the base. A is `product/src/eii_product/api/public_layers.py`. B is `web/src/stage/layers/checks.ts`. R is `web/src/stage/layers/refuse.ts`. V is `web/src/stage/layers/PublicLayers.tsx`. D is `web/src/views/CompanyCard.tsx`.
+
+| Plant | Site | Temporary change | Command | Exit, failed/passed | Assertion | cmp | Restored exit, passed |
+|---:|---|---|---|---|---|---|---|
+| 1 | A:340 | Omit publisher segments on the wire | P1 | 1, 1/49 | 696 | 0 | 0, 50 |
+| 2 | A:1198–1199 | Drop field-name membership | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 3 | A:1131 | Drop fact provenance alone | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 4 | A:1159–1160 | Drop point provenance alone | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 5 | A:1131 | Drop fact input classes alone | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 6 | A:1158–1164 | Delete the point origin, metric, subject and geometry guard | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 7 | A:1130–1132 | Delete the fact class guard | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 8 | A:1141–1142 | Delete extra point key check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 9 | A:1148 | Omit string check for extra keys | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 10 | A:1141–1142, A:1148 | Drop both point word checks | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 11 | A:1150–1151 | Remove coordinate type checks only | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 12 | A:1154–1157 | Remove pair unpack only | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 13 | A:1150–1151, A:1154–1157 | Remove coordinate and pair checks | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 14 | A:1153 | Keep point type refusal, substitute its code | P1 | 1, 4/46 | 815 | 0 | 0, 50 |
+| 15 | A:1148 | Drop point string check for source | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 16 | A:1167 | Allow a malformed row past its refusal | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 17 | A:1168–1171 | Delete card ID type check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 18 | A:1172–1173 | Delete field list check | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 19 | A:1197 | Drop malformed field rejection only | P2 | 0, 0/1 | control | 0 | 0, 1 |
+| 20 | A:1172–1173, A:1197 | Remove both field list defences | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 21 | A:1197 | Omit field shape rejection and exit field | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 22 | A:1176–1180 | Delete count envelope check | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 23 | A:1201–1202 | Delete segment list check | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 24 | A:1207 | Omit segment leaf rejection only | P3 | 0, 0/1 | control | 0 | 0, 1 |
+| 25 | A:1201–1202, A:1207 | Remove both segment list defences | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 26 | A:1207 | Omit the malformed segment refusal | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 27 | A:1210 | Omit rejection of unknown segment kind or keys | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 28 | A:1212–1213 | Drop plain numeral check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 29 | A:1218–1223 | Remove first reference check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 30 | A:1224–1225 | Remove shared reference binding check | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 31 | A:1218–1223, A:1224–1225 | Delete both reference checks | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 32 | A:1141–1142 | Point words without key guard | P4 | 0, 0/2 | control | 0 | 0, 2 |
+| 33 | A:1201–1202 | Segments mapping without list guard | P3 | 0, 0/1 | control | 0 | 0, 1 |
+| 34 | A:1218–1223 | Absent references without first check | P5 | 0, 0/2 | control | 0 | 0, 2 |
+| 35 | A:1153 | Omit type refusal for a non-string fact ID before lookup | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 36 | A:1142, A:1153, A:1157 | Substitute detail_on_point with point_fact_unbound | P1 | 1, 8/42 | 815 | 0 | 0, 50 |
+| 37 | A:1167, A:1171, A:1173, A:1197, A:1199, A:1202, A:1207, A:1210 | Substitute detail_on_card with point_fact_unbound | P1 | 1, 21/29 | 815 | 0 | 0, 50 |
+| 38 | A:1132, A:1164 | Substitute not_public with point_fact_unbound | P1 | 1, 9/41 | 815 | 0 | 0, 50 |
+| 39 | A:1180 | Substitute employee_count_not_released with point_fact_unbound | P1 | 1, 5/45 | 815 | 0 | 0, 50 |
+| 40 | A:1213 | Substitute numeral_in_plain_segment with point_fact_unbound | P1 | 1, 2/48 | 815 | 0 | 0, 50 |
+| 41 | A:1223, A:1225 | Substitute card_reference_unbound with point_fact_unbound | P1 | 1, 4/46 | 815 | 0 | 0, 50 |
+| 42 | V:128 | Remove credit source ID for the English check | W6 | 1, 1/0 | 565 | 0 | 0, 1 |
+| 43 | V:129 | Remove retrieval date for the Arabic check | W7 | 1, 1/0 | 566 | 0 | 0, 1 |
+| 44 | V:670–672 | Use the first card regardless of the point ID | W8 | 1, 1/12 | 581 | 0 | 0, 13 |
+| 45 | D:36 | Use the tower field set in both modes | W8 | 1, 1/12 | 602 | 0 | 0, 13 |
+| 46 | D:63 | Emit a count element when the count prop is absent | W8 | 1, 2/11 | 609, 617 | 0 | 0, 13 |
+| 47 | D:36 | Use commerce fields for tower rows too | W8 | 1, 1/12 | 607 | 0 | 0, 13 |
+| 48 | B:254–257 | Remove point key guard only | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 49 | B:259 | Remove point value guard only | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 50 | B:254–257, B:259 | Remove both point guards | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 51 | B:254–257 | Remove point key guard for words alone | W9 | 0, 0/1 | control | 0 | 0, 1 |
+| 52 | B:295 | Remove the commerce field-name check | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 53 | B:277 | Remove the row key check | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 54 | B:284–290 | Delete the count guard | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 55 | B:171 | Remove exact-key length requirement | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 56 | B:171 | Remove key allow-list, keep length | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 57 | B:171 | Drop both exact-key checks | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 58 | B:286 | Drop count key check, keep state and reason | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 59 | B:287 | Drop count state alone | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 60 | B:287–288 | Drop count reason alone | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 61 | B:286–288 | Drop count state and reason, keep keys | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 62 | B:286–287 | Drop keys and state, keep reason | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 63 | B:286–288 | Drop keys and reason, keep state | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 64 | B:286 | Drop keys only for released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 65 | B:261 | Drop point provenance in commerce | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 66 | R:174 | Drop visible feature provenance | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 67 | B:594–595 | Drop feature and fact agreement | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 68 | B:261, R:174 | Drop both point provenance checks | W8 | 0, 0/13 | control | 0 × 2 | 0, 13 |
+| 69 | B:261, B:594–595 | Keep only visible feature provenance on the point | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 70 | R:174, B:594–595 | Keep only commerce provenance on the point | W8 | 0, 0/13 | control | 0 × 2 | 0, 13 |
+| 71 | B:261, R:174, B:594–595 | Remove all three point provenance checks | W8 | 1, 1/12 | 545 | 0 × 2 | 0, 13 |
+| 72 | B:206 | Drop bound fact provenance | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 73 | B:206, B:594–595 | Drop bound fact provenance and feature agreement | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 74 | B:206, B:266 | Substitute not_public with incomplete_source_chain | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 75 | B:258, B:282, B:290, B:300, B:259 | Substitute wage_or_synthetic_id with incomplete_source_chain | W8 | 1, 6/7 | 545 | 0 | 0, 13 |
+| 76 | A:1150 | Omit coordinate list type only | P11 | 0, 0/2 | control | 0 | 0, 2 |
+| 77 | A:1151 | Omit coordinate item type only | P11 | 0, 0/2 | control | 0 | 0, 2 |
+| 78 | A:1150, A:1154–1157 | Keep only coordinate item type for the mapping | P12 | 0, 0/1 | control | 0 | 0, 1 |
+| 79 | A:1151, A:1154–1157 | Keep only coordinate list type | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 80 | A:1151, A:1154–1157 | Keep list type alone for the mapping | P12 | 0, 0/1 | control | 0 | 0, 1 |
+| 81 | A:1198 | Keep field names closed except person_name | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 82 | A:1131 | Isolate the fact-only simulation probe | P13 | 1, 1/0 | 813 | 0 | 0, 1 |
+| 83 | A:1159–1160 | Isolate the point-only simulation probe | P14 | 1, 1/0 | 813 | 0 | 0, 1 |
+| 84 | B:286–287 | Drop count keys and state for the released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 85 | B:286–288 | Drop count keys and reason for the released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 86 | D:63 | Isolate the count omission on a tower card | W15 | 1, 1/0 | 617 | 0 | 0, 1 |
+
+Of 86 numbered plant runs, 55 failed at the intended assertions and 31 stayed green under overlapping guards. All 89 file comparisons and all 86 restored runs passed. Repeating all 49 Python runs on the final spelling gave the same assertions, counts and exits, with another 49 byte comparisons and restored runs passing. Plants 36–41 and 74–75 changed the reason while preserving refusal. Only cases expecting that code failed. The paired controls cover point words, coordinate shape, field and segment lists, absent references, exact keys, counts and provenance. Malformed objects were allowed past their refusal without dereferencing invalid values. Full Vitest and browser runs remain with the train.
+
+Skills used — project-orientation and task-standards for scope and personas, spec-to-code-compliance and receiving-code-review for the equivalence search, sharp-edges for overlapping guards, sanad-provenance for source fields, test-driven-development and verification-before-completion for the plant proofs, strict-reviewer and muhasabah-gate for evidence checks, github-flow and requesting-code-review for the review handoff.

@@ -675,3 +675,141 @@ def test_declared_register_table_failure_is_unchanged(service, monkeypatch):
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "INTERNAL"
     assert "INVENTED-missing-table" not in response.text
+
+
+def test_source_credit():
+    store = CardStore()
+    body = _body(store)
+    source_id = _point(body)["source_id"]
+    original = next(
+        row for row in store.tables["source_registry"] if row["source_id"] == source_id
+    )
+    sent = next(
+        row for row in body["payload"]["sources"] if row["sourceId"] == source_id
+    )
+    assert sent["datasetOrPage"] == original["title"]
+    assert sent["licenceOrTerms"] == original["licence"]
+    assert sent["licenceBasis"] == original["licence_basis"]
+    assert sent["termsWords"] == original["terms_words"]
+    assert sent["termsReadOn"] == original["terms_read_on"]
+    assert sent["retrievalDate"] == str(original["retrieved_on"])
+    assert sent["publisher"] == [{"kind": "plain", "text": original["publisher"]}]
+    assert sent["attribution"] == [{"kind": "plain", "text": original["title"]}]
+
+
+def _plant_carried_provenance(body, metric, provenance):
+    # Start with a valid further fact. The original compound plants also
+    # change the point binding, which could mask the reason for refusal.
+    carried, _ = _carried(
+        body, TABLES["company_points"], metric, "feature:company-extra"
+    )
+    assert _seal(body) is body
+    carried["provenance"] = provenance
+
+
+_EXACT_PLANTS = {
+    **PLANTS,
+    **NESTED_PLANTS,
+    "extra_point": lambda b: _point(b).update(wage="INVENTED"),
+    "extra_card": lambda b: _card(b).update(wage="INVENTED"),
+    "personal_field": lambda b: _field(b).update(key="person_name"),
+    "simulated_fact_only": lambda b: b["facts"][0].update(provenance="simulated"),
+    "synthetic_input_only": lambda b: b["facts"][0].update(input_classes=["synthetic"]),
+    "simulated_point_only": lambda b: _point(b).update(provenance="simulated"),
+    "simulated_figure": lambda b: _plant_carried_provenance(
+        b, "register_company_point", "simulated"
+    ),
+    "synthetic_other_than_employee_count": lambda b: _plant_carried_provenance(
+        b, "employees", "synthetic"
+    ),
+    "point_metric": lambda b: _point(b).update(metric_key="wage"),
+    "point_subject": lambda b: _point(b).update(subject="place"),
+    "point_geometry": lambda b: _point(b).update(geometry_kind="fill"),
+    "wrong_reason": lambda b: _card(b)["employee_count"].update(reason_key="other"),
+    "wrong_state": lambda b: _card(b)["employee_count"].update(state="shown"),
+    "count_value": lambda b: _card(b)["employee_count"].update(value=7),
+    "row_shape": lambda b: b["payload"].update(company_cards=[None]),
+    "field_shape": lambda b: _card(b).update(fields=[None]),
+    "segment_shape": lambda b: _field(b).update(segments=[None]),
+    "digit_plain_ar": lambda b: _segment(b).update(text="\u0667"),
+}
+
+_CASES_BY_REASON = {
+    "detail_on_card": (
+        "extra_card",
+        "field_shape",
+        "field_without_segments",
+        "fields_not_a_list",
+        "nested_object_as_feature_id",
+        "nested_object_as_row_id",
+        "nested_object_as_segment_kind",
+        "nested_object_as_segment_text",
+        "nested_unknown_key_in_field",
+        "nested_unknown_key_in_segment",
+        "nested_wage_key_in_field",
+        "nested_wage_key_in_segment",
+        "occupation_on_card",
+        "personal_field",
+        "reference_with_nested_wage_key",
+        "row_shape",
+        "segment_shape",
+        "segments_not_a_list",
+        "text_beside_segments",
+        "unknown_segment_kind",
+        "wage_on_card",
+    ),
+    "not_public": (
+        "point_geometry",
+        "point_metric",
+        "point_subject",
+        "simulated_fact_only",
+        "simulated_figure",
+        "simulated_point_only",
+        "synthetic_feature_provenance",
+        "synthetic_input_only",
+        "synthetic_other_than_employee_count",
+    ),
+    "detail_on_point": (
+        "extra_point",
+        "home_municipality_on_point",
+        "nested_object_as_point_fact",
+        "nested_object_as_point_position",
+        "nested_object_as_point_source",
+        "nested_object_in_point_position",
+        "residence_on_label",
+        "wage_bill_on_point",
+    ),
+    "employee_count_not_released": (
+        "count_value",
+        "released_count_in_public_only",
+        "wrong_reason",
+        "wrong_state",
+        "zero_for_absent_count",
+    ),
+    "numeral_in_plain_segment": (
+        "digit_plain_ar",
+        "numeral_in_plain_segment",
+    ),
+    "card_reference_unbound": (
+        "reference_kind_differs_from_its_fact",
+        "reference_to_the_feature_not_a_fact",
+        "reference_value_differs_from_its_fact",
+        "reference_with_absent_fact",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        pytest.param(key, reason, id=key)
+        for reason, keys in _CASES_BY_REASON.items()
+        for key in keys
+    ],
+)
+def test_exact_refusal(key, expected):
+    body = _body()
+    _EXACT_PLANTS[key](body)
+    with pytest.raises(CompanyPointRefusal) as exc:
+        _seal(body)
+    assert exc.value.reason == expected
