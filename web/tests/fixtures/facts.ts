@@ -78,6 +78,9 @@ export function makeSource(overrides: Partial<SourceRow> = {}): SourceRow {
     publisher: 'Sample Publisher',
     datasetOrPage: 'Sample page of counts',
     licenceOrTerms: 'Terms recorded for this sample',
+    licenceBasis: 'dataset',
+    termsWords: 'Keep the publisher credit under clause 7.',
+    termsReadOn: '2024-01-12',
     retrievalDate: '2024-03-14',
     sha256: hashId(0),
     ...overrides,
@@ -166,11 +169,7 @@ function dropSource(which: 'first' | 'second'): RegistryInput {
 
 export function twoSourceInput(): RegistryInput {
   const input = completeInput();
-  const first = makeSource({
-    licenceBasis: 'dataset',
-    termsWords: 'Keep the publisher credit under clause 7.',
-    termsReadOn: '2024-01-12',
-  });
+  const first = makeSource();
   const second = makeSource({
     sourceId: 'src_beta',
     kind: 'public_document',

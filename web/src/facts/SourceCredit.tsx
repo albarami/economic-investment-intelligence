@@ -1,6 +1,6 @@
 import { text, type Language, type StringKey } from '../i18n';
 import { FactChip, type ReferenceKind } from './FactChip';
-import type { SourceCreditFields, SourceRow } from './types';
+import type { SourceCreditFields, SourceMetadata } from './types';
 
 /** Separate the known row metadata. Extra keys must reach the credit guard. */
 export function splitSource({
@@ -12,7 +12,7 @@ export function splitSource({
   retrievalDate,
   sha256,
   ...credit
-}: SourceRow) {
+}: SourceMetadata & SourceCreditFields) {
   return {
     sourceId,
     kind,

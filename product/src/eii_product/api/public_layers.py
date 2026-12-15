@@ -267,7 +267,7 @@ class LayerRead:
             source, lines, sources = chain(self.store, table)
         except ValueError as error:
             return reason(error)
-        broken = validate_chain(source.lineage_ref, lines, sources)
+        broken = validate_chain(source.lineage_ref, lines, sources, require_credit=True)
         if broken is not None:
             return closed_code(broken, "chain_refused")
         if source_id is not None and source_id not in {
@@ -339,6 +339,9 @@ class LayerRead:
                     "publisher": segments(src["publisher"], src["source_id"]),
                     "datasetOrPage": src["title"],
                     "licenceOrTerms": src["licence"],
+                    "licenceBasis": src["licence_basis"],
+                    "termsWords": src["terms_words"],
+                    "termsReadOn": src["terms_read_on"],
                     "retrievalDate": str(src["retrieved_on"]),
                 },
             )

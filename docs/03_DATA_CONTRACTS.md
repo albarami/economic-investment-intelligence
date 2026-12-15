@@ -2010,14 +2010,29 @@ which reads stored table bindings rather than constructing a lineage identifier.
 The lineage projection has exactly `lineageId`, `releaseId`, `tableName`,
 `method`, `methodVersion`, `sourceIds` and `inputClasses`; the C37 citation
 also carries the existing `rowRetrievalDate` and nullable `providerUpdatedOn`,
-copied from its fixed reader's selected stored row. A source projection
+copied from its fixed reader's selected stored row. Each entry in `sources`
 has exactly `sourceId`, `kind`, `inputClass`, `publisher`, `datasetOrPage`,
-`licenceOrTerms`, `retrievalDate` and `sha256`. The existing
-`sector_facts_sources` read now includes stored `kind`. Its metadata and the
-lineage metadata must match the verified release files; fabricated-but-well-formed
-hashes or transforms refuse. Incomplete, unknown, foreign and non-Public chains
-refuse the value and any layer geometry dependent on it. No empty-source or zero
-fallback is supplied.
+`licenceOrTerms`, `licenceBasis`, `termsWords`, `termsReadOn`, `retrievalDate`
+and `sha256`.
+
+For each released source key, `sector_facts_sources` reads `kind` and the
+source's own `source_registry` credit. The three credit fields map from
+`licence_basis`, `terms_words` and `terms_read_on` to `licenceBasis`,
+`termsWords` and `termsReadOn` without changing their text. All three are
+required on Public sources. The basis is `dataset`, `portal_terms`,
+`provider_terms` or `owner_decision`. The publisher's wording must be nonblank
+and may be the literal `terms to be read`. The terms date is a calendar date
+in `YYYY-MM-DD` form or the literal `pending`. Only `retrievalDate` comes from
+`retrieved_on`.
+
+The layer payload's attribution records carry the same three credit fields
+alongside their existing fields. The mount compares the outgoing credit by
+`sourceId` with the verified registry even when the lineage is read again.
+The fixed source and lineage reads must match the verified release files.
+Fabricated hashes, transforms and substituted credits refuse. Incomplete,
+unknown, foreign and non-Public chains refuse the value and any layer
+geometry dependent on it. No empty-source or zero fallback is supplied.
+The separate building-heights asset retains its eight citation fields.
 
 The fixed reads `sector_facts_employer_scale`, `sector_facts_census`,
 `sector_facts_market_context`, `sector_facts_hotels` and

@@ -409,11 +409,41 @@ def fact_id(
     return "f_" + sha256(encoded).hexdigest()[:32]
 
 
+def valid_terms_read_on(value: object) -> bool:
+    """DAT-85 keeps the exact calendar spelling or the recorded unread literal."""
+    if type(value) is not str:
+        return False
+    if value == "pending":
+        return True
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def _credit_problem(source: Mapping[str, object]) -> str | None:
+    basis = source.get("licence_basis")
+    if type(basis) is not str or basis not in (
+        "dataset",
+        "portal_terms",
+        "provider_terms",
+        "owner_decision",
+    ):
+        return "source_licence_basis_invalid"
+    words = source.get("terms_words")
+    if type(words) is not str or not words.strip():
+        return "source_terms_words_invalid"
+    if not valid_terms_read_on(source.get("terms_read_on")):
+        return "source_terms_read_on_invalid"
+    return None
+
+
 def validate_chain(
     lineage_ref: str,
     lineage_rows: Sequence[Mapping[str, object]],
     source_rows: Sequence[Mapping[str, object]],
     *,
+    require_credit: bool = False,
     required_sources: Sequence[SourceChain] = (),
     numerator_table: str | None = None,
 ) -> str | None:
@@ -449,7 +479,7 @@ def validate_chain(
         if len(sources) != 1:
             return "source_missing"
         source = sources[0]
-        problem = _source_problem(source)
+        problem = _source_problem(source, require_credit=require_credit)
         if problem is not None:
             return problem
         resolved.append(source)
@@ -477,7 +507,9 @@ def validate_chain(
     return None
 
 
-def _source_problem(source: Mapping[str, object]) -> str | None:
+def _source_problem(
+    source: Mapping[str, object], *, require_credit: bool = False
+) -> str | None:
     """Common Public source contract for table and manifest-artefact links."""
     for key in ("publisher", "title", "licence", "url"):
         if not isinstance(source.get(key), str) or not str(source[key]).strip():
@@ -488,6 +520,8 @@ def _source_problem(source: Mapping[str, object]) -> str | None:
     retrieved = source.get("retrieved_on")
     if type(retrieved) is not date:
         return "source_retrieval_missing"
+    if require_credit:
+        return _credit_problem(source)
     return None
 
 

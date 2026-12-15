@@ -706,10 +706,24 @@ def _playbook_tables() -> tuple[TableWrite, ...]:
     return tuple(tables) + _playbook_frames()
 
 
+_CARD_CREDITS = {
+    SOURCE_ID: ("dataset", SOURCE_TERMS_WORDS, SOURCE_TERMS_READ_ON),
+    "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
+    "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
+    "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
+}
+
+
 def _cards_sources() -> tuple[dict[str, str], ...]:
-    return _manifest_sources() + tuple(
-        {**_source_record(), "source_id": key, "title": MARKER + key}
-        for key in ("ntl_blackmarble", "busy_besttime", "worldpop_qat_agesex")
+    return tuple(
+        {
+            **_source_record(),
+            "source_id": key,
+            "title": SOURCE_TITLE if key == SOURCE_ID else MARKER + key,
+            "publisher": SOURCE_PUBLISHER if key == SOURCE_ID else MARKER + key,
+            "licence_basis": basis,
+        }
+        for key, (basis, _, _) in _CARD_CREDITS.items()
     )
 
 
@@ -856,7 +870,8 @@ def _cards_tables() -> tuple[TableWrite, ...]:
                 values: dict[str, object] = dict(source)
                 values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
                 values["kind"] = "public_dataset"
-                rows.append(row(**values))
+                _, words, read_on = _CARD_CREDITS[source["source_id"]]
+                rows.append(row(**values, terms_words=words, terms_read_on=read_on))
         elif table.name == "fact_lineage":
             source_for = {
                 "pub_night_lights": "ntl_blackmarble",

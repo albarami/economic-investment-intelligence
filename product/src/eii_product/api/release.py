@@ -73,6 +73,9 @@ class Source(Closed):
     publisher: str
     datasetOrPage: str
     licenceOrTerms: str
+    licenceBasis: Literal["dataset", "portal_terms", "provider_terms", "owner_decision"]
+    termsWords: str
+    termsReadOn: str
     retrievalDate: str
     sha256: str
 
@@ -262,7 +265,11 @@ class MountedRelease:
             "sector_facts_sources",
             sources=sorted({r["source_id"] for r in lines}),
         )
-        if validate_chain(fact.lineage_ref, lines, sources) is not None or not lines:
+        if (
+            validate_chain(fact.lineage_ref, lines, sources, require_credit=True)
+            is not None
+            or not lines
+        ):
             raise ValueError("chain_refused")
         for name, found, key in (
             ("fact_lineage", lines, "lineage_id"),
@@ -392,6 +399,21 @@ class MountedRelease:
     def layer(self, body: dict[str, Any]) -> dict[str, Any]:
         from eii_product.api.public_layers import METRICS
 
+        # LayerRead and register make separate reads. Check the credit actually
+        # sent with the geometry even if a subsequent lineage read is clean.
+        registry = {r["source_id"]: r for r in self.rows["source_registry"]}
+        if body["payload"]["layers"]:
+            if "sources" not in body["payload"]:
+                raise ValueError("chain_refused")
+            for source in body["payload"]["sources"]:
+                held = registry.get(source["sourceId"])
+                if (
+                    held is None
+                    or source.get("licenceBasis") != held["licence_basis"]
+                    or source.get("termsWords") != held["terms_words"]
+                    or source.get("termsReadOn") != held["terms_read_on"]
+                ):
+                    raise ValueError("chain_refused")
         companions: dict[str, str] = {}
         for layer in body["payload"]["layers"]:
             for feature in layer["features"]:
@@ -501,6 +523,9 @@ def _project_sources(sources: list[dict[str, Any]]) -> list[Source]:
             publisher=r["publisher"],
             datasetOrPage=r["title"],
             licenceOrTerms=r["licence"],
+            licenceBasis=r["licence_basis"],
+            termsWords=r["terms_words"],
+            termsReadOn=r["terms_read_on"],
             retrievalDate=str(r["retrieved_on"]),
             sha256=r["sha256"],
         )

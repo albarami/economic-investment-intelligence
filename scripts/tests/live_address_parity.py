@@ -43,6 +43,7 @@ LINEAGE = {
     "source_id": "gis_address",
     "source_sha256": "a" * 64,
     "retrieved_on": "2000-01-01",
+    "terms_read_on": "1999-12-31",
     "licence_basis": "owner_decision",
     "decision_record": "0026",
     "publisher": "SYN-invented-fixture-publisher",

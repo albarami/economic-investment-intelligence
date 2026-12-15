@@ -8,7 +8,7 @@ import { formatFactValue } from '../facts/formatters';
 import { text, type Language } from '../i18n';
 import { digitInPlain, segmentsBlank } from './layers/checks';
 import type { TextSegment } from './layers/payload';
-import type { SourceRow } from '../facts/types';
+import type { SourceMetadata } from '../facts/types';
 
 export type HeightSource =
   'recorded' | 'floor_count' | 'bldg_3dglobfp' | 'bldg_wsf3d';
@@ -207,7 +207,7 @@ export function gisSourceLine(input: GisSourceLineInput): GisSourceLine {
  * its credit refuses until the release records them.
  */
 export function heightCreditInputs(
-  sources: readonly SourceRow[],
+  sources: readonly SourceMetadata[],
 ): HeightCreditInputs {
   const inputs: HeightCreditInputs = {};
   for (const sourceId of FALLBACKS) {

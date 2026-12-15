@@ -146,6 +146,13 @@ class FixtureTests(unittest.TestCase):
                         search.search(query), AddressIndex(live.ROWS).search(query)
                     )
             exact = search.search(live.CASES[0][1])
+            self.assertEqual(exact.candidates[0].terms_read_on, "1999-12-31")
+            self.assertEqual(
+                exact.candidates[0].terms_read_on, live.LINEAGE["terms_read_on"]
+            )
+            self.assertNotEqual(
+                exact.candidates[0].terms_read_on, exact.candidates[0].retrieved_on
+            )
             self.assertEqual(exact.candidates[0].lon, Decimal("1.123456"))
             self.assertEqual(exact.candidates[0].lat, Decimal("2.654321"))
             cap = search.search(live.CASES[3][1])

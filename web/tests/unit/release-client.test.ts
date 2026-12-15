@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { loadRegistryInput } from '../../src/api/release';
+import { loadRegistryInput, sourceRow } from '../../src/api/release';
 import { createRegistry } from '../../src/facts/registry';
-import { completeInput } from '../fixtures/facts';
+import { readBuildingHeights } from '../../src/stage/buildings3d';
+import { heightsBody } from '../fixtures/building-heights';
+import { completeInput, makeSource, twoSourceInput } from '../fixtures/facts';
 
 function transport() {
   const input = completeInput();
@@ -296,4 +298,79 @@ describe('nine-key release summary', () => {
       release.basemap_url = 'INVENTED-basemap';
     });
   });
+});
+
+const creditLinks = [
+  ['licenceBasis', 'licence_basis'],
+  ['termsWords', 'terms_words'],
+  ['termsReadOn', 'terms_read_on'],
+] as const;
+
+describe('mounted Public credit', () => {
+  it('P3 keeps the full credit of each emitted source', async () => {
+    const { chain, fact } = transport();
+    const { sources, lineages } = twoSourceInput();
+    chain.sources = sources;
+    chain.lineage = lineages[0];
+    try {
+      const result = await loadRegistryInput([fact]);
+      expect(result.sources).toEqual(sources);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the eight-key height source separate from mounted lineage', () => {
+    const body = heightsBody();
+    expect(readBuildingHeights(body).ok).toBe(true);
+    const source = body.sources[0]!;
+    expect(() => sourceRow(source)).toThrow(/^chain_refused$/);
+    Object.assign(source, { termsReadOn: 'pending' });
+    expect(readBuildingHeights(body)).toEqual({
+      ok: false,
+      reason: 'heights_chain',
+    });
+  });
+
+  it('P8 keeps unread terms and pending as text', () => {
+    const row = makeSource({
+      licenceBasis: 'owner_decision',
+      termsWords: 'terms to be read',
+      termsReadOn: 'pending',
+    });
+    expect(sourceRow(row)).toEqual(row);
+  });
+
+  it('P7 admits the closed credit and refuses an extra property', () => {
+    const row = makeSource({ licenceBasis: 'portal_terms' });
+    expect(sourceRow(row)).toEqual(row);
+    expect(() => sourceRow({ ...row, credit: 'INVENTED' })).toThrow(
+      /^chain_refused$/,
+    );
+  });
+
+  it('refuses an unknown licence basis', () => {
+    const row = makeSource();
+    expect(sourceRow(row)).toEqual(row);
+    expect(() => sourceRow({ ...row, licenceBasis: 'dataset_extra' })).toThrow(
+      /^chain_refused$/,
+    );
+  });
+
+  for (const [field, missing] of creditLinks) {
+    it.each(['absent', null, '  ', 17])(
+      'P1 refuses ' + field + ' %s',
+      (value) => {
+        const input = twoSourceInput();
+        const source = input.sources[1]!;
+        if (value === 'absent') Reflect.deleteProperty(source, field);
+        else Object.assign(source, { [field]: value });
+        const resolution = createRegistry(input).resolve(
+          input.facts[0]!.fact.fact_id,
+        );
+        expect(resolution).toEqual({ status: 'refused', missing });
+        expect(() => sourceRow(source)).toThrow(/^chain_refused$/);
+      },
+    );
+  }
 });

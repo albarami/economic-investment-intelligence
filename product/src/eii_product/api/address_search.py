@@ -11,12 +11,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 from fastapi import APIRouter, HTTPException
 
+from eii_core.facts import valid_terms_read_on
+from eii_product.store.protocol import ReleaseStore
 from eii_product.store.structured_address_sql import _EMBEDDED, _POSTGRES
 from eii_product.store.structured_address_sql import INDEX_DDL as INDEX_DDL
+from eii_product.tools.public_context_tools import read
 
 _NUMBER = re.compile(r"[0-9]{1,7}")
 _HASH = re.compile(r"[a-f0-9]{64}")
@@ -31,16 +34,8 @@ class AddressRefusal(ValueError):
 
 
 def _validate_terms_read_on(value: object) -> None:
-    if not isinstance(value, str):
+    if not valid_terms_read_on(value):
         raise AddressRefusal("release_lineage_refused")
-    if value == "pending":
-        return
-    if re.fullmatch(r"\A\d{4}-\d{2}-\d{2}\Z", value) is None:
-        raise AddressRefusal("release_lineage_refused")
-    try:
-        date.fromisoformat(value)
-    except ValueError:
-        raise AddressRefusal("release_lineage_refused") from None
 
 
 @dataclass(frozen=True)
@@ -81,9 +76,9 @@ class AddressRow:
     decision_record: str
     publisher: str
     terms_words: str
+    terms_read_on: str
     source_url: str = SOURCE_URL
     licence_id: str = ""
-    terms_read_on: str = "pending"
 
     def __post_init__(self) -> None:
         AddressQuery(self.zone_number, self.street_number, self.building_number)
@@ -218,11 +213,11 @@ class StoredAddressSearch:
             "decision_record",
             "publisher",
             "terms_words",
+            "terms_read_on",
         }
-        if set(self.lineage) not in (expected, expected | {"terms_read_on"}):
+        if set(self.lineage) != expected:
             raise AddressRefusal("release_lineage_refused")
-        terms_read_on = self.lineage.get("terms_read_on", "pending")
-        _validate_terms_read_on(terms_read_on)
+        _validate_terms_read_on(self.lineage["terms_read_on"])
         sql, bound = prepare_read(self.engine, query)
         values = self.read(sql, bound)
         if len(values) > 6:
@@ -250,6 +245,38 @@ class StoredAddressSearch:
                 raise AddressRefusal("store_result_refused")
             rows.append(row)
         return _result(rows)
+
+
+def mounted_addresses(
+    store: ReleaseStore, sources: Sequence[Mapping[str, Any]]
+) -> AddressIndex:
+    """Index the release's fixed point read once, before any visitor query."""
+    source = next((r for r in sources if r["source_id"] == "gis_address"), None)
+    if source is None:
+        return AddressIndex(None)
+    rows = [
+        AddressRow(
+            feature_key=point["feature_key"],
+            zone_number=point["zone_number"],
+            street_number=point["street_number"],
+            building_number=point["building_number"],
+            building_subtype=point["building_subtype"],
+            lon=Decimal(point["lon"]),
+            lat=Decimal(point["lat"]),
+            source_id=point["source_id"],
+            source_sha256=source["sha256"],
+            retrieved_on=str(source["retrieved_on"]),
+            licence_basis=source["licence_basis"],
+            decision_record="0026",
+            publisher=source["publisher"],
+            terms_words=source["terms_words"],
+            terms_read_on=source["terms_read_on"],
+            source_url=source["url"],
+            licence_id=source["licence"],
+        )
+        for point in read(store, "layer_address_points")
+    ]
+    return AddressIndex(rows)
 
 
 def address_router(search: Search) -> APIRouter:

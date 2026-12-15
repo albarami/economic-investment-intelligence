@@ -29,6 +29,21 @@ type = "string"
 nullable = false
 
 [[tables.columns]]
+name = "licence_basis"
+type = "string"
+nullable = true
+
+[[tables.columns]]
+name = "terms_words"
+type = "string"
+nullable = true
+
+[[tables.columns]]
+name = "terms_read_on"
+type = "string"
+nullable = true
+
+[[tables.columns]]
 name = "retrieved_on"
 type = "date"
 nullable = false

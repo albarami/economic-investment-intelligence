@@ -10,7 +10,12 @@ from urllib.request import urlopen
 
 from fastapi import FastAPI
 
-from eii_product.api.address_search import AddressIndex, Search, address_router
+from eii_product.api.address_search import (
+    AddressIndex,
+    Search,
+    address_router,
+    mounted_addresses,
+)
 from eii_product.api.answers import Gate, default_gate
 from eii_product.api.area_context import AreaContextFactory, RoutingSource
 from eii_product.api.building_heights import (
@@ -160,6 +165,8 @@ def create_app(
     app.include_router(build_shapes_router(store, sessions))
     app.include_router(build_router(tile_dir))
     app.include_router(build_health_router(health_source))
+    if mount is not None:
+        addresses = mounted_addresses(mount.store, mount.rows["source_registry"])
     app.include_router(
         address_router(AddressIndex(None) if addresses is None else addresses)
     )
