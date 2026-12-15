@@ -69411,3 +69411,23 @@ Lead records change on `950420639967e80662fe8d8f92dcccb3e09fd759` (the approved 
 - `uv run --locked python -m pytest core/tests product/tests -q -p no:cacheprovider -k 'sector_facts or section10 or public_methods or calc'`: exit 0, 399 passed, 5,663 deselected.
 
 These boxes stay ticked only if the same files pass in the whole test with a fresh seed on the train head and on the exact merge result.
+
+### S3L2-DECREC.d1 — Decisions 0182 and 0183 for slice S3 (2026-12-15)
+
+Base `2baa57accfc63f8dc0cb967a020f176eec76a99c` on `s3/decrec-t12b10-c37`. Offline, pinned Node path, npm 10.9.8, no seed. The builder is a senior product-governance and data-contract writer. The strict reviewer checks the exact clauses, preserved requirements, unticked boxes, open items, single C37 delivery and stable citations. Independent review by another maker remains due.
+
+[Decision 0182](docs/decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) records the owner's S3-T12 box 10 absence criterion and carries official boundaries under PO-S3-T12-B10. [Decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) moves only the C37 clauses of S3-T14 box 7 and S3-T10 box 5 with decision 0169 and OI-495. `TASKS.md` and `docs/14_IMPLEMENTATION_PLAN.md` each add a sentence after the original gate wording. The change also updates the three entries in `OPEN_ITEMS.md`, indexes the records in `docs/README.md` and appends this subsection to `PROGRESS.md`. All six proof gaps remain open. No behaviour, test, catalogue, checkbox or task status changed.
+
+| Check before this append | UTC start–end, 2026-12-15 | Exit | Result |
+|---|---|---|---|
+| `sha256sum -c MANIFEST.sha256` in `.overnight/IN` | 14:56:52–14:56:52 | 0 | All four inputs matched |
+| `command -v npm` and `npm --version` | 14:56:59–14:56:59 | 0 each | Pinned path, 10.9.8 |
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 14:57:00–14:57:00 | 0 | Two environment tests passed |
+| `uv cache dir` and create and remove the empty `eii-probe-decrec` | 14:57:00–14:57:00 | 0 each | Probe removed |
+| `python3 scripts/check_docs.py` | 15:02:01–15:02:04 | 0 | 2452 text files, 244 Markdown files |
+| `python3 scripts/check_tree.py` | 15:02:04–15:02:04 | 0 | Eight rules |
+| `cmp AGENTS.md CLAUDE.md` | 15:02:04–15:02:04 | 0 | Byte-identical |
+| `git diff --check` | 15:02:04–15:02:04 | 0 | No whitespace errors |
+| `git diff --numstat` | 15:02:04–15:02:04 | 0 | Four existing files, 20 insertions, no deletions. New records still untracked at this check. |
+
+No feature test applies to these documents. Project-orientation found the existing carry. Task-standards set the writer and reviewer roles. Domain-modeling separated verified absence from delivery. Sanad-provenance tied each change to the owner's decision and its box. Spec-to-code-compliance located the missing frame case and the contrary opening assertion. Strict-reviewer and muhasabah-gate kept proof and approval outstanding. Verification-before-completion requires a final scope and byte comparison, and github-flow reserves the commit for the lead.

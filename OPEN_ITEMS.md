@@ -8734,6 +8734,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - TYPE: OPEN, 2026-12-10, decision 0169. S2-T16 boxes 13 and 14 remain unticked; their placement moves to S3-T14 C37 after go-live. No named-venue relative-busyness card, figure or placeholder number appears in the first live state.
 - EVIDENCE: the existing reader and tests are on main. The single owner-authorized live test of 2026-12-05 returned HTTP 404 and billed zero credits; it is not a successful keyed acquisition or scheduled refresh. No new spend is authorized by the timing decision.
 - OWNER: lead delivery role for S3-T14, with a different-maker reader. Dated close check: at C37 delivery after go-live, record the capped keyed acquisition and later scheduled-refresh receipts, source checks, absent-source behavior, card display, credit, caveat, tests and independent review. Keep this item open until those receipts exist.
+- 2026-12-15 — [decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) adds the C37 catalogue clause of S3-T14 box 7 and bilingual display clause of S3-T10 box 5 to this delivery, both unticked. OI-495 stays OPEN until the S3-T14 lead supplies the proof in decision 0169 item 4 and decision 0183 item 4.
 
 ## Property service-building classification
 
@@ -9027,6 +9028,7 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: On this head `product/assistant/catalogue/claims.yaml` and `components.yaml` ship only C36 and C38, and `fragments.yaml` has no `venue_busyness` family headline. `web/tests/component/public-context-gaps.test.tsx` requires that headline to be null and the C37 card and tab to be absent. The box's presence requirement and that later approved absence cannot both be ticked on this head.
 - DONE SO FAR: C36 and C38 have their shipped claims, components, family headlines and caveat keys; `relative_busyness_not_people` remains a shipped caveat. The unchanged C37 contract has fixture-injected tests only. No catalogue, test or acceptance wording was changed by this record.
 - NEEDED BY: S3-T14 box 7.
+- 2026-12-15 — [decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) decides the timing. Only the C37 clause moves under OI-495. Box 7 stays OPEN for proof of the two remaining catalogue families and C37 absence.
 
 ## OI-508 — S3-T16 boxes 12 and 13 still state the withdrawn view budget
 
@@ -9091,6 +9093,7 @@ Choosing a plural category compares a number. Under [AGENTS.md](AGENTS.md) rules
 - WHY: That amendment says those boundaries are Public layers of the map, each on its own published geography with the centre's source line while it is on. Document 08, under the heading that lists open items raised by decision 0023, the bullet that begins "Settled (task S3-T12)", says no key is added for official district and zone boundaries because that source is absent, and the map shows a catalogue sentence with no outline. On this head `web/tests/unit/layers.test.ts` expects the closed layer keys not to contain `official_boundaries`, `web/src/stage/layers/PublicLayers.tsx` shows the boundaries-absent catalogue sentence, and `web/src/stage/layers/refuse.ts` refuses a request to draw boundaries.
 - DONE SO FAR: No boundary layer was added. The box text is unchanged.
 - NEEDED BY: S3-T12 box 10.
+- 2026-12-15 — [decision 0182](docs/decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) decides the absence criterion for slice S3. Official district and zone boundary delivery stays OPEN here after go-live. The S3-T12 delivery lead records a dated follow-up at the first post-launch review and the delivery date once item 4 is verified. The owner set no fixed calendar deadline.
 
 
 ## OI-511 — S3-T12 box 6 cannot be ticked as written
