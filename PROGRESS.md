@@ -69838,3 +69838,175 @@ Linux x86_64, uv 0.11.31, locked Python 3.14.6, system Python 3.14.4, Node v22.2
 Timing observation for the lead under rule 39. The unchanged `test_population_source_year_reaches_card_unchanged` (en) in `public-context-gaps.test.tsx` timed out twice at the same point with Vite bundling dependencies (5526 ms and 5269 ms). It took 2925 ms with its file alone and 690 ms in the full four-worker run. This differs from the Arabic headline case of OI-510. Resource contention is plausible, unproved and open. The assigned edit boundary excludes OPEN_ITEMS.md. Neither test code nor tolerances changed.
 
 Final checks on the scoped styles and the workspace-local cache. From the repository root, `export HOME="$PWD/.overnight/tmp/answer-home" && cd web && npm run test:checks` exited 0 with 1059 passed, no failures, cancellations or skips. This includes the full answer browser group, opening audit and 64 performance browser cases. The three-module pytest command above on the final build and appended ledger exited 0 again with 423 tests and 177 subtests passed, one warning. The pin still matched. The two document and tree commands above exited 0 after the section was added.
+
+
+### S3-T12 box 3 proved end to end (2026-12-15)
+
+Senior expert persona: senior frontend test engineer and acceptance auditor for map layers and public-data provenance. Strict reviewer persona: a reader who refuses a tick on a test that hands the module an already-finished answer, a plant that fails by a setup or collection error, a planted fault left in any file, an edited test or fixture of the base, any product code change, a box reworded, or any byte of `TASKS.md` beyond box 3's mark. Base `3fd749be24fa1e5f27d6b8fa761eabf171ec8d3a`. No earlier row is edited.
+
+#### Path
+
+A Public statistic enters the map as a payload feature whose `geography_code` is the source row's `geographyCode` (`web/src/stage/layers/payload.ts` `LayerFeature.geography_code` at line 101 and `AttributionSource.geographyCode` at line 49). `filterPublicToOutline` (`web/src/stage/layers/area-filter.ts` lines 14 to 39) applies the outline's point membership to public point layers and returns every other public layer, including a statistic fill, unchanged (line 28). It does not read the outline geometry (`_outline`). `acceptPayload` (`web/src/stage/layers/refuse.ts` lines 444 to 667) copies those features onto the drawn layer (lines 595 to 627). An apportioned feature is refused with `apportioned_unlabelled` unless `evidence_status` is `inferred` and `method_id` and `geography_code` are present (lines 229 to 236). That is the only refusal site for that value. The selected feature's apportionment is the `data-part="apportion"` paragraph in `web/src/stage/layers/PublicLayers.tsx` lines 385 to 407: `EvidenceMark` with status `inferred` (`web/src/facts/ProvenanceMark.tsx` lines 69 to 83, word from `drawer.status.inferred`), then the method and geography reference chips.
+
+No producer on this head turns a source-geography statistic into an apportioned map feature. The apportioned feature enters only as payload input. `apportion` in `core/src/eii_core/calc/apportion.py` (lines 218 to 306) is a separate producer of a result, not a feature: a statistic metric returns `UNBLENDED` and keeps the row geography (lines 234 to 236); a count on official geographies returns `APPORTIONED` with `evidence_status` `inferred`, `apportioned_from` from those geographies (`_from`, lines 309 to 312), `method`, `method_version` `C18-v1`, caveat `apportioned_estimate`, and `area_shape` set to the named drawn shape (lines 289 to 304). Nothing on this head copies that result onto a layer feature.
+
+#### Tests
+
+Kind of each new test: coverage of behaviour the base already has. Red is the planted fault, not a missing behaviour.
+
+- `web/tests/unit/official-geography-drawn.test.ts`
+  - `draws a public statistic on its official geography under Polygon` and `under Circle` (line 140): drive the statistic through `filterPublicToOutline` and `acceptPayload`; assert the outline type, the point membership on the drawn places layer (line 164), and the drawn statistic's `geography_code` equal to the source `geographyCode` (line 169).
+  - `keeps an apportioned value on the drawn shape under Polygon` and `under Circle` (line 174): assert `apportioned_from`, `method_id`, `geography_code` and `inferred` on the drawn feature (lines 190 to 193).
+  - `refuses an apportioned feature without the inferred status` (line 197): one input changed to `observed`; assert `apportioned_unlabelled` (line 202).
+- `web/tests/component/apportion-inferred-label.test.tsx`
+  - `shows the visible inferred label with method and geography in en` and `in ar` (line 80): render `PublicLayers` with the apportioned feature selected; assert the `data-part="apportion"` paragraph holds the `drawer.status.inferred` word read by key (line 95), the method and geography catalogue words (lines 96 to 101), and the method and geography reference chips (lines 102 to 109).
+- `core/tests/test_apportion_official_geography.py`
+  - `test_public_statistic_stays_on_its_official_geography` (line 42): a share row stays `UNBLENDED` on its official geography.
+  - `test_count_apportioned_to_the_drawn_shape_is_inferred` (line 53): official-geography count rows and a named drawn shape yield `APPORTIONED`, `inferred`, `apportioned_from`, method and caveat.
+  - `test_blank_drawn_shape_is_refused` (line 73): the same count row with a blank shape returns `REFUSED`.
+
+#### Plants
+
+Every plant was one source file, restored by copying the saved bytes. No discarded attempt. Each red is the new test's own assertion. Hash after restore equals `HEAD` for that path. Commands under umask 0022.
+
+| Plant | File | Command | Green | Red | Restored | Hash equal |
+|---|---|---|---|---|---|---|
+| remove-evidence-mark | `web/src/stage/layers/PublicLayers.tsx` | `./node_modules/.bin/vitest run tests/component/apportion-inferred-label.test.tsx --reporter=verbose` from `web/` | exit 0, 2 passed | exit 1, 2 failed; line 95 expected an empty mark word to equal the language-file inferred word | exit 0, 2 passed | yes, `90a0655d812348d49d1ffa285962c5fb825ca485` |
+| drop-method | same file | same command | exit 0, 2 passed | exit 1, 2 failed; line 105 expected `''` to contain `method_apportion` | exit 0, 2 passed | yes, same blob |
+| drop-geography | same file | same command | exit 0, 2 passed | exit 1, 2 failed; line 109 expected `''` to contain `gx_drawn_aleph` | exit 0, 2 passed | yes, same blob |
+| unlabelled-passes | `web/src/stage/layers/refuse.ts` | `./node_modules/.bin/vitest run tests/unit/official-geography-drawn.test.ts --reporter=verbose` from `web/` | exit 0, 5 passed | exit 1, 1 failed and 4 passed; line 202 expected the refusal and received `ok: true` for evidence status `observed` | exit 0, 5 passed | yes, `d371bb939179cb89223779477dc722d0e887eedd` |
+| source-geography | `web/src/stage/layers/area-filter.ts` | same unit command | exit 0, 5 passed | exit 1, 4 failed and 1 passed; line 169 expected `gx_official_aleph` and received `planted_other_geography`; line 192 expected `gx_drawn_aleph` | exit 0, 5 passed | yes, `8a06133f9f7db5d8b714bd4a8c3fc96d47cc9ee6` |
+| apportion-from | `core/src/eii_core/calc/apportion.py` | `uv run --locked python -P -m pytest core/tests/test_apportion_official_geography.py -v -p no:cacheprovider` | exit 0, 3 passed | exit 1, 1 failed and 2 passed; line 63 `apportioned_from` was `planted_other_geography` rather than the source geographies | exit 0, 3 passed | yes, `1c8c0630a7732f00f5af5d7218f7f1b91f11c6b5` |
+
+Diffs: `.overnight/OUT/T12B3-plant-remove-evidence-mark.diff`, `T12B3-plant-drop-method.diff`, `T12B3-plant-drop-geography.diff`, `T12B3-plant-unlabelled-passes.diff`, `T12B3-plant-source-geography.diff`, `T12B3-plant-apportion-from.diff`.
+
+#### Box 3
+
+Outcome: TICK. The mark in `TASKS.md` changes from `[ ]` to `[x]` on this clause only.
+
+| Clause | Evidence |
+|---|---|
+| A Public statistic is drawn on its official geography | `area-filter.ts` line 28 keeps the statistic layer; the drawn feature's `geography_code` equals the source `geographyCode` in `official-geography-drawn.test.ts` line 169 under Polygon and Circle, with the outline's point membership at line 164. `apportion.py` lines 234 to 236 leave a statistic `UNBLENDED` on the row geography; `test_public_statistic_stays_on_its_official_geography` lines 42 to 50. Plant `source-geography`. |
+| A value apportioned to a drawn shape is labelled Inferred with its method and geography | Payload fields survive onto the drawn feature (`official-geography-drawn.test.ts` lines 190 to 193). `refuse.ts` lines 229 to 236 refuse a missing inferred status (`apportioned_unlabelled`); plant `unlabelled-passes`. The screen paragraph is `PublicLayers.tsx` lines 385 to 407 and `ProvenanceMark.tsx` lines 69 to 83; `apportion-inferred-label.test.tsx` lines 89 to 109 in English and Arabic, words read by key. Plants `remove-evidence-mark`, `drop-method`, `drop-geography`. `apportion.py` lines 289 to 312 set `inferred`, `apportioned_from`, method and caveat for the named shape; `test_count_apportioned_to_the_drawn_shape_is_inferred` lines 53 to 70. Plant `apportion-from`. |
+
+#### Checks
+
+Umask 0022. Pinned Node `v22.22.3` first on `PATH`. Exits are the command's own.
+
+| Check | Exit | Summary |
+|---|---|---|
+| vitest, the two new web files plus `tests/unit/area-filter-classed.test.ts` and `tests/component/layers.fix3.test.tsx` | 0 | `Test Files  4 passed (4)`, `Tests  23 passed (23)` |
+| `npm run typecheck` | 0 | `tsc --noEmit` printed no error |
+| `npm run lint` | 0 | `eslint --max-warnings 0 .` printed no error |
+| `npm run format:check` | 0 | `All matched files use Prettier code style!` |
+| pytest, the new file and `core/tests/test_apportion.py` | 0 | `164 passed` |
+| `uv run --locked ruff check .` | 0 | `All checks passed!` |
+| `uv run --locked ruff format --check .` | 0 | `1492 files already formatted` |
+| `uv run --locked mypy` | 0 | `Success: no issues found in 729 source files` |
+| `python3 scripts/check_docs.py` | 0 | `checked 2355 text files, 235 Markdown files: OK` |
+| `python3 scripts/check_tree.py` | 0 | `checked 8 rules: OK` |
+
+### S3-T12 box 3 tick withdrawn, connected proof missing (2026-12-15)
+
+Senior expert persona: senior acceptance-evidence auditor for public-statistics maps, who withdraws a tick that a connected proof does not carry, keeps every piece of isolated evidence by reference, and refactors a test without changing what it asserts. Strict reviewer persona: a reader who refuses box 3 left ticked, any byte of `TASKS.md` beyond box 3's mark, an earlier records row edited, a test name, assertion or fixture value changed by the helper reuse, `core/tests/test_apportion.py` edited, a product file changed, a plant left in the tree, and a records claim without file:line evidence. No earlier row is edited.
+
+The TICK of `### S3-T12 box 3 proved end to end (2026-12-15)` is withdrawn. Box 3 is OPEN. The mark in `TASKS.md` changes from `[x]` to `[ ]` on this clause only. One byte of that file changes, `x` to a space inside that mark.
+
+#### Clauses
+
+Box 3 reads: a Public statistic is drawn on its official geography, and a value apportioned to a drawn shape is labelled Inferred with its method and geography.
+
+| Clause | What the head's tests prove | What is missing |
+|---|---|---|
+| A Public statistic is drawn on its official geography | `web/tests/unit/official-geography-drawn.test.ts` lines 140 to 171, `draws a public statistic on its official geography under Polygon` and `under Circle`: the test builds the statistic (`statistic`, lines 77 to 100) with `geography_code` `gx_official_aleph`, then `filterPublicToOutline` and `acceptPayload` keep that code (line 169) and the inside place point (line 164). `core/tests/test_apportion_official_geography.py` `test_public_statistic_stays_on_its_official_geography` lines 31 to 39: a share row stays `UNBLENDED`, with empty `apportioned_from` and original geography `invented_G1`. | No production module calls `apportion`. The web test starts from a feature it prepared. The Python result is not placed on a drawn feature. |
+| A value apportioned to a drawn shape is labelled Inferred with its method and geography | The same web file, `keeps an apportioned value on the drawn shape under Polygon` and `under Circle`, lines 174 to 194, keeps `apportioned_from`, `method_id`, `geography_code` and `inferred` (lines 190 to 193) on a feature the test already filled (lines 92 to 98). `refuses an apportioned feature without the inferred status`, lines 197 to 202, expects `apportioned_unlabelled` when the status is `observed`. `web/tests/component/apportion-inferred-label.test.tsx` lines 80 to 110, `shows the visible inferred label with method and geography in en` and `in ar`, asserts the visible inferred word, the method and geography words, and the method and geography chips, on a payload the test prepared (lines 23 to 67). `test_count_apportioned_to_the_drawn_shape_is_inferred` lines 42 to 59 returns `APPORTIONED`, `inferred`, `apportioned_from` of the two official geographies, method `area`, version `C18-v1` and caveat `apportioned_estimate`. `test_blank_drawn_shape_is_refused` lines 62 to 65 returns `REFUSED`. | The rendered Inferred label, the method and the geography are proved for a prepared feature. The Python result stays inside `apportion`. The connected path from that result to the rendered label is absent. |
+
+The smallest change that would prove the clause, named here and not written: a producer that turns an eligible `apportion` result into a map feature, exercised from the source row to the rendered label.
+
+#### Isolated evidence kept
+
+The isolated evidence of `### S3-T12 box 3 proved end to end (2026-12-15)` stands. That subsection is not edited. Each plant named there went red for its own reason and green on the restored source.
+
+| Test file | Test name | Plant name in that subsection |
+|---|---|---|
+| `web/tests/unit/official-geography-drawn.test.ts` | `draws a public statistic on its official geography under Polygon`; `draws a public statistic on its official geography under Circle` | `source-geography` |
+| `web/tests/unit/official-geography-drawn.test.ts` | `keeps an apportioned value on the drawn shape under Polygon`; `keeps an apportioned value on the drawn shape under Circle` | `source-geography` |
+| `web/tests/unit/official-geography-drawn.test.ts` | `refuses an apportioned feature without the inferred status` | `unlabelled-passes` |
+| `web/tests/component/apportion-inferred-label.test.tsx` | `shows the visible inferred label with method and geography in en`; `shows the visible inferred label with method and geography in ar` | `remove-evidence-mark`, `drop-method`, `drop-geography` |
+| `core/tests/test_apportion_official_geography.py` | `test_public_statistic_stays_on_its_official_geography`; `test_count_apportioned_to_the_drawn_shape_is_inferred`; `test_blank_drawn_shape_is_refused` | `apportion-from` |
+
+#### Missing step
+
+`git grep -n "eii_core.calc.apportion" -- product/src custodian/src web/src` exited 1 and printed no line. `git grep -n "calc.apportion import" -- core product custodian web` exited 0 and printed only `core/tests/test_apportion.py:9` and `core/tests/test_apportion_official_geography.py:8`. Both lines are tests. No production module calls `apportion`.
+
+#### Helper reuse
+
+`_lineage` is deleted. `core/tests/test_apportion_official_geography.py` line 8 imports `lineage` from `test_apportion`, the same form as `from test_firms_per_tower import company` in `core/tests/test_firms_per_tower_survivors.py` line 6. The `Lineage` name is gone from the import at line 10, which keeps `Row` and `apportion`. The two calls are `lineage()` at lines 26 and 27. Test names, assertions, constants and fixture values are unchanged. `core/tests/test_apportion.py` is not edited.
+
+The removed helper, base lines 15 to 25 of `core/tests/test_apportion_official_geography.py`, built these eight values:
+
+```python
+def _lineage() -> Lineage:
+    return Lineage(
+        "invented_source",
+        "invented publisher",
+        "invented page",
+        "fixture-only",
+        "2026-11-14",
+        "a" * 64,
+        "invented_method",
+        "fixture-v1",
+    )
+```
+
+`lineage()` with no argument builds the same eight values. `core/tests/test_apportion.py` lines 20 to 34:
+
+```python
+def lineage(**changes):
+    return replace(
+        Lineage(
+            "invented_source",
+            "invented publisher",
+            "invented page",
+            "fixture-only",
+            "2026-11-14",
+            "a" * 64,
+            "invented_method",
+            "fixture-v1",
+        ),
+        **changes,
+    )
+```
+
+`Lineage` in `core/src/eii_core/calc/apportion.py` lines 34 to 44 holds those eight fields in that order: `source_id`, `publisher`, `page`, `licence`, `retrieved`, `sha256`, `method`, `method_version`. A call with no argument passes no replacement.
+
+The earlier subsection does not contain the words "nothing was copied". It is not edited. The correction is recorded here: the deleted `_lineage` repeated that constructor block, and the test now reuses `lineage`.
+
+#### Plant replay
+
+Kind: coverage of behaviour the source already has. The one red is this plant. No discarded attempt. The plant lived only in `core/src/eii_core/calc/apportion.py` `_from`, changing `tuple(row.geography for row in rows)` to `tuple("planted_other_geography" for row in rows)`. Before the plant, `git hash-object` of that file and `git rev-parse HEAD:core/src/eii_core/calc/apportion.py` were both `1c8c0630a7732f00f5af5d7218f7f1b91f11c6b5`. The saved copy was `.overnight/tmp/apportion.py`. The diff is `.overnight/OUT/T12B3C-plant-apportion-from.diff`. Command, under umask 0022: `uv run --locked python -P -m pytest core/tests/test_apportion_official_geography.py -v -p no:cacheprovider`.
+
+| Run | Exit | Counts | Detail |
+|---|---|---|---|
+| Unchanged source, edited test | 0 | 3 passed | green before the plant |
+| Planted `_from` | 1 | 1 failed, 2 passed | `test_count_apportioned_to_the_drawn_shape_is_inferred` failed at `core/tests/test_apportion_official_geography.py:52`, `assert result.apportioned_from == (OFFICIAL_ONE, OFFICIAL_TWO)`; index 0 was `planted_other_geography` rather than `invented_G1` |
+| Restored copy | 0 | 3 passed | green after `cp` of the saved copy |
+
+After restore, `git hash-object` and `git rev-parse HEAD:core/src/eii_core/calc/apportion.py` were again both `1c8c0630a7732f00f5af5d7218f7f1b91f11c6b5`.
+
+#### Checks
+
+Umask 0022. Pinned Node `v22.22.3` first on `PATH`. Exits are the command's own. The lead runs the whole test; this job does not.
+
+| Check | Exit | Summary |
+|---|---|---|
+| plant green, the command above | 0 | `3 passed` |
+| plant red, the same command | 1 | `1 failed, 2 passed` at line 52 |
+| plant restored, the same command | 0 | `3 passed`; hash equal to the HEAD blob |
+| `uv run --locked python -P -m pytest core/tests/test_apportion_official_geography.py core/tests/test_apportion.py -v -p no:cacheprovider` | 0 | `164 passed` |
+| `uv run --locked ruff check .` | 0 | `All checks passed!` |
+| `uv run --locked ruff format --check .` | 0 | `1492 files already formatted` |
+| `uv run --locked mypy` | 0 | `Success: no issues found in 729 source files` |
+| from `web/`, `./node_modules/.bin/vitest run tests/unit/official-geography-drawn.test.ts tests/component/apportion-inferred-label.test.tsx --reporter=verbose` | 0 | `Test Files  2 passed (2)`, `Tests  7 passed (7)` |
+| `python3 scripts/check_docs.py` | 0 | `checked 2355 text files, 235 Markdown files: OK` |
+| `python3 scripts/check_tree.py` | 0 | `checked 8 rules: OK` |
