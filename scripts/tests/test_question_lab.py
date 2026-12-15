@@ -11,6 +11,7 @@ import shutil
 import socket
 import sys
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -39,11 +40,9 @@ from evals.question_lab.oracles import (
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.parametrize("case", load_cases(ROOT), ids=lambda case: case.identity)
-def test_arabic_questions_use_isolated_identifiers_and_reviewed_family_forms(
-    case: Any,
+def assert_arabic_question_form(
+    question: str, family: str, mode: str, identity: str, pin: float
 ) -> None:
-    question = case.questions["ar"]
     outside = re.sub("\u2066[^\u2069]*\u2069", "", question)
     assert not re.search("[A-Za-z]", outside), "Latin runs require LTR isolates"
     assert "مرساة" not in question
@@ -59,11 +58,41 @@ def test_arabic_questions_use_isolated_identifiers_and_reviewed_family_forms(
         "walk": "اختيار نطاق المشي",
         "drive": "اختيار نطاق القيادة",
     }
-    token = case.identity.removeprefix("INVENTED-question-").replace("-", " ")
+    token = identity.removeprefix("INVENTED-question-").replace("-", " ")
     assert question == (
-        f"{starts[case.family]} للسيناريو المخترع \u2066{token}\u2069 مع "
-        f"{modes[case.mode]} عند نقطة الارتكاز المخترعة {case.pin:.6f}."
+        f"{starts[family]} للسيناريو المخترع \u2066{token}\u2069 مع "
+        f"{modes[mode]} عند نقطة الارتكاز المخترعة {pin:.6f}."
     )
+
+
+@pytest.mark.parametrize("case", load_cases(ROOT), ids=lambda case: case.identity)
+def test_arabic_questions_use_isolated_identifiers_and_reviewed_family_forms(
+    case: Any,
+) -> None:
+    assert_arabic_question_form(
+        case.questions["ar"], case.family, case.mode, case.identity, case.pin
+    )
+
+
+def test_arabic_malformed_questions_fail_their_named_assertion() -> None:
+    case = next(case for case in load_cases(ROOT) if case.family == "flagship")
+    valid = case.questions["ar"]
+    with pytest.raises(AssertionError, match="Latin runs require LTR isolates"):
+        assert_arabic_question_form(
+            valid + " INVENTED-latin-run",
+            case.family,
+            case.mode,
+            case.identity,
+            case.pin,
+        )
+    bare = valid.replace("\u2066", "").replace("\u2069", "")
+    with pytest.raises(AssertionError, match="Latin runs require LTR isolates"):
+        assert_arabic_question_form(
+            bare, case.family, case.mode, case.identity, case.pin
+        )
+    with pytest.raises(AssertionError) as wrong_family:
+        assert_arabic_question_form(valid, "map", case.mode, case.identity, case.pin)
+    assert "إبقاء الشكل المحدد على الخريطة وأدلته" in str(wrong_family.value)
 
 
 @pytest.mark.parametrize("metric", ["map", "chip", "evidence_bundle"])
@@ -104,6 +133,17 @@ def test_distinct_identities_have_both_languages_and_closed_angles() -> None:
     assert grid["language_executions"] == 0
     assert any(row["owner"] == "S8-T03" for row in grid["empty_cells"])
     assert all(row["count"] == 0 for row in grid["empty_cells"])
+
+
+def test_selection_missing_a_family_is_a_named_refusal() -> None:
+    cases = tuple(
+        replace(case, family="map") if case.family == "refusal" else case
+        for case in load_cases(ROOT)
+    )
+    assert len({case.identity for case in cases}) == len(cases) == 100
+    assert {case.family for case in cases} == {"flagship", "map", "chip"}
+    with pytest.raises(ValueError, match=r"^question_families$"):
+        select_cases(cases, 100, 17)
 
 
 def test_accuracy_independent_expected_value_identity_and_chain_plants() -> None:
