@@ -144,12 +144,13 @@ def _insert_source(
         """
         CREATE TABLE source_registry (
             source_id VARCHAR, kind VARCHAR, publisher VARCHAR, title VARCHAR,
-            url VARCHAR, licence VARCHAR, retrieved_on DATE, sha256 VARCHAR
+            url VARCHAR, licence VARCHAR, licence_basis VARCHAR, terms_words VARCHAR,
+            terms_read_on VARCHAR, retrieved_on DATE, sha256 VARCHAR
         )
         """
     )
     connection.execute(
-        "INSERT INTO source_registry VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO source_registry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             source_id,
             "public_dataset",
@@ -157,6 +158,9 @@ def _insert_source(
             "Invented FC register",
             "https://invented.invalid/fc",
             licence,
+            "dataset",
+            "INVENTED terms of this receipt",
+            "2026-04-05",
             retrieved,
             digest,
         ],

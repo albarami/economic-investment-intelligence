@@ -5,6 +5,7 @@ Invented rows only. The reader is not mounted on a served response.
 
 from __future__ import annotations
 
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -343,7 +344,7 @@ def test_one_ascii_digit_beside_another_digit_is_refused(
     name = "N4" + digit
     rows: tuple[Company, ...] = (("INV-FC-MIXED-GEN", name, "اسم", SOURCE, 15),)
     with open_store(
-        tmp_path,
+        Path(tempfile.mkdtemp(dir=tmp_path)),
         companies=rows,
         database_name=f"fc-mixed-{ord(digit):x}.duckdb",
     ) as store:
