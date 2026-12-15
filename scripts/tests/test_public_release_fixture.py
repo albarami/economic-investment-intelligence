@@ -4,15 +4,84 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from inspect import signature
 from pathlib import Path
+from unittest.mock import patch
 
 import public_release_fixture as fixture
 
 from eii_core.manifest import CATALOGUE, by_name
-from eii_custodian.release.public_only import TableWrite
+from eii_custodian.release.public_only import TableWrite, write_public_only
 
 
 class PublicFixture(unittest.TestCase):
+    def test_scan_places_links_only_the_opt_in_fixture(self) -> None:
+        options = signature(fixture.build_fixture).parameters
+        self.assertIn("scan_places", options)
+        self.assertIs(options["scan_places"].default, False)
+        with (
+            tempfile.TemporaryDirectory() as home,
+            patch.object(
+                fixture, "write_public_only", wraps=write_public_only
+            ) as write,
+        ):
+            fixture.build_fixture(Path(home), resolver=True, scan_places=True)
+        tables = write.call_args.args[3]
+        rows = {table.name: table.rows for table in tables}
+        self.assertEqual(len(tables), len(rows))
+        self.assertIsNone(fixture.unknown_source(tables))
+        original = {t.name: t.rows for t in fixture._resolve_tables()}
+        linked = {"pub_place_verification", "pub_venue_visits"}
+        self.assertEqual(rows.keys(), original.keys())
+        for name, before in original.items():
+            if name in linked:
+                self.assertEqual(len(rows[name]), 1)
+                self.assertNotEqual(rows[name], before)
+            elif name in {"graph_node", "pub_place", "fact_lineage", "source_registry"}:
+                self.assertEqual(rows[name][: len(before)], before)
+            else:
+                self.assertEqual(rows[name], before, name)
+        (visit,) = rows["pub_venue_visits"]
+        (check,) = rows["pub_place_verification"]
+        self.assertEqual(check["place_id"], visit["place_id"])
+        self.assertEqual(check["status"], "verified_open")
+        self.assertRegex(visit["venue_key"], r"\Avenue:[a-z0-9_]+:[1-9][0-9]{0,5}\Z")
+        self.assertEqual(visit["unit"], "visits")
+        self.assertIn(visit["place_id"], {p["place_id"] for p in rows["pub_place"]})
+        for name in linked:
+            lines = [r for r in rows["fact_lineage"] if r["table_name"] == name]
+            self.assertEqual(
+                lines, [r for r in original["fact_lineage"] if r["table_name"] == name]
+            )
+
+    def test_scan_source_credit_agrees_at_both_sinks(self) -> None:
+        """Train join of S3-T01 and S3-T24: one credit table feeds both sinks."""
+        for scan in (False, True):
+            with (
+                self.subTest(scan_places=scan),
+                tempfile.TemporaryDirectory() as home,
+                patch.object(
+                    fixture, "write_public_only", wraps=write_public_only
+                ) as write,
+            ):
+                fixture.build_fixture(Path(home), resolver=True, scan_places=scan)
+                sources = {s["source_id"]: s for s in write.call_args.args[2]}
+                (registry,) = [
+                    t for t in write.call_args.args[3] if t.name == "source_registry"
+                ]
+                rows = {r["source_id"]: r for r in registry.rows}
+                credits = fixture._credits(scan_places=scan)
+                self.assertEqual(list(sources), list(rows))
+                self.assertEqual(list(sources), list(credits))
+                self.assertIs("roads_osm" in sources, scan)
+                for key, source in sources.items():
+                    basis, words, read_on = credits[key]
+                    self.assertEqual(source["licence_basis"], basis, key)
+                    for field in ("publisher", "licence", "licence_basis", "title"):
+                        self.assertEqual(rows[key][field], source[field], (key, field))
+                    self.assertEqual(rows[key]["terms_words"], words, key)
+                    self.assertEqual(rows[key]["terms_read_on"], read_on, key)
+
     def test_fixture_holds_every_public_table(self) -> None:
         """The declarations are the catalogue's public tables, not a private list."""
         names = fixture.included_names()

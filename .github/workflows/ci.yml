@@ -256,6 +256,34 @@ jobs:
           code=0
           uv run --locked python scripts/tests/live_public_release_load.py --diverge || code=$?
           test "$code" -eq 3
+      - name: Check the store registry
+        run: |
+          set -euo pipefail
+          export PGPASSFILE="$RUNNER_TEMP/pgpass"
+          export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+          uv run --locked python scripts/tests/live_store_registry.py
+      - name: Check the store registry with a planted difference
+        run: |
+          set -euo pipefail
+          export PGPASSFILE="$RUNNER_TEMP/pgpass"
+          export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+          code=0
+          uv run --locked python scripts/tests/live_store_registry.py --diverge || code=$?
+          test "$code" -eq 3
+      - name: Check the public playbook
+        run: |
+          set -euo pipefail
+          export PGPASSFILE="$RUNNER_TEMP/pgpass"
+          export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+          uv run --locked python scripts/tests/live_public_playbook.py
+      - name: Check the public playbook with a planted difference
+        run: |
+          set -euo pipefail
+          export PGPASSFILE="$RUNNER_TEMP/pgpass"
+          export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+          code=0
+          uv run --locked python scripts/tests/live_public_playbook.py --diverge || code=$?
+          test "$code" -eq 3
 
   tests:
     name: tests

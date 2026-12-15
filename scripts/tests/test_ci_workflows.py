@@ -299,6 +299,54 @@ class WorkflowRules(unittest.TestCase):
         serviced = text.replace("  tests:\n", "  tests:\n    services: {}\n", 1)
         self.assertIn("service block", public_load_problems(serviced))
 
+    def test_hosted_parity_pairs(self) -> None:
+        text = (support.WORKFLOW_DIR / "ci.yml").read_text(encoding="utf-8")
+        steps = rules._parse_workflow(text)["jobs"]["web-spikes"]["steps"]
+        pairs = steps[-6:]
+        scripts = ("public_release_load", "store_registry", "public_playbook")
+        self.assertEqual(pairs[0]["name"], "Load the public release")
+        prefix = pairs[0]["run"].splitlines()[:3]
+        self.assertEqual(prefix[0], "set -euo pipefail")
+        self.assertEqual(prefix[1], 'export PGPASSFILE="$RUNNER_TEMP/pgpass"')
+        self.assertTrue(prefix[2].startswith("export EII_DATABASE_URL="))
+        from ci_aggregate import step_problems as check
+
+        self.assertEqual(check("web-spikes", steps), [])
+        for index, script in enumerate(scripts):
+            plain, planted = pairs[2 * index : 2 * index + 2]
+            command = f"uv run --locked python scripts/tests/live_{script}.py"
+            self.assertEqual(plain["run"].splitlines(), [*prefix, command])
+            self.assertEqual(
+                planted["run"].splitlines(),
+                [
+                    *prefix,
+                    "code=0",
+                    command + " --diverge || code=$?",
+                    'test "$code" -eq 3',
+                ],
+            )
+            for step in (plain, planted):
+                missing = [s for s in steps if s is not step]
+                self.assertEqual(
+                    check("web-spikes", missing),
+                    [f"FAIL step-missing: web-spikes: {step['name']}"],
+                )
+            for bad in (
+                command + " --diverge\n",
+                "code=0\n" + command + " --diverge || code=$?\n",
+            ):
+                unchecked = {**planted, "run": "\n".join(prefix) + "\n" + bad}
+                self.assertEqual(
+                    check(
+                        "web-spikes", [unchecked if s is planted else s for s in steps]
+                    ),
+                    [f"FAIL step-missing: web-spikes: {planted['name']}"],
+                )
+        self.assertEqual(
+            check("web-spikes", steps[:-6] + pairs[-2:] + pairs[:4]),
+            ["FAIL step-order: web-spikes: the steps are not in declared order"],
+        )
+
     def test_malformed_workflow_refuses(self) -> None:
         home = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, home, True)

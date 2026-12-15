@@ -1,4 +1,4 @@
-"""Lead-run BE-60 proof; the suite exercises the command with an offline runner."""
+"""Hosted BE-60 proof. Offline tests use a recording connection."""
 
 from __future__ import annotations
 
@@ -27,12 +27,13 @@ from eii_product.api.session_store import SessionShapes
 from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
 from eii_product.assistant.catalogue.schema import Catalogue
 from eii_product.assistant.playbooks.engine import execute, require_identical
+from eii_product.assistant.playbooks.models import Bundle
 from eii_product.assistant.playbooks.registry import Definition, load_playbook
 from eii_product.assistant.templates.writer import compose
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.loader import perform
-from eii_product.store.parity import TracingStore
+from eii_product.store.parity import ParityCase, ToolDescriptor, TracingStore
 from eii_product.store.postgres import PostgresStore
 from eii_product.store.protocol import (
     EngineName,
@@ -45,6 +46,7 @@ from eii_product.store.registry import PACKAGED, QueryName
 from eii_product.tools.make_area import QUERY_NAMES as AREA_QUERIES
 from eii_product.tools.make_area import MakeAreaContext, make_area
 from eii_product.tools.resolve import QUERY_NAMES as RESOLVE_QUERIES
+from eii_product.tools.scan_places import QUERY_NAMES as SCAN_QUERIES
 
 # The resolver, selected-key make_area, and the latter's exact Public snapshot.
 # S3-T24 joins this inventory to its expanded real-store proof.
@@ -59,6 +61,7 @@ RESOLVE_ROUTE_QUERIES = frozenset(
         "layer_landmarks",
         "layer_fdi_projects",
         "layer_fdi_gazetteer",
+        "public_release_manifest",
         "public_lineage_for_table",
         "sector_facts_sources",
     )
@@ -217,6 +220,13 @@ def resolve_route_cases(
 
 
 SELECTED_CASES = ("polygon", "distance", "walk", "drive", "default")
+SECTOR_QUERIES = (
+    "sector_facts_accounts",
+    "sector_facts_account_employees",
+    "sector_facts_account_components",
+    "sector_facts_lineage",
+    "sector_facts_sources",
+)
 SELECTED_QUERIES = (
     "make_area_municipalities",
     "make_area_grid_cells",
@@ -224,9 +234,8 @@ SELECTED_QUERIES = (
     "night_lights_cells",
     "population_age_sex_rows",
     "population_age_sex_bands",
-    "sector_facts_lineage",
     "public_lineage_for_table",
-    "sector_facts_sources",
+    *SECTOR_QUERIES,
 )
 
 
@@ -283,6 +292,31 @@ def selected_route(
     )
 
 
+def _require_selected_bundle(bundle: Bundle, trace: Sequence[str]) -> None:
+    """Check the individual run before any cross-store or repeat comparison."""
+    if not any(
+        step["tool"] == "stage"
+        and step["key"] in ("fly", "rings")
+        and step["status"] == "OK"
+        for step in bundle.steps
+    ):
+        raise ValueError("selected_stage_missing")
+    if not any(
+        step["key"] == "sector"
+        and step["tool"] == "sector_facts"
+        and step["status"] == "OK"
+        for step in bundle.steps
+    ) or not any(
+        identity in bundle.facts
+        for card in bundle.cards
+        if card["kind"] == "unit_economics"
+        for identity in card["fact_ids"]
+    ):
+        raise ValueError("selected_sector_missing")
+    if not set(SECTOR_QUERIES) <= set(trace):
+        raise ValueError("selected_sector_trace_missing")
+
+
 def selected_runs(
     store: ReleaseStore,
     definition: Definition,
@@ -334,8 +368,9 @@ def selected_runs(
             raise ValueError("selected_fixture_invalid")
         for lang in ("en", "ar"):
             for repeat in ("a", "b"):
+                trace: list[str] = []
                 bundle = execute(
-                    store,
+                    TracingStore(store, trace),
                     definition,
                     {"activity": "INVENTED-activity", "lang": lang, **selected},
                     catalogue,
@@ -343,6 +378,7 @@ def selected_runs(
                     "INVENTED-" + store.engine + "-" + case + "-" + lang + "-" + repeat,
                     area_context=context,
                 )
+                _require_selected_bundle(bundle, trace)
                 headline = next(
                     step
                     for step in bundle.steps
@@ -368,8 +404,8 @@ def judge(
     return 1 if diverge else 0
 
 
-def public_query_names() -> tuple[str, ...]:
-    """Exact owned S3-T22 query inventory plus mounted source-chain reads."""
+def public_query_names(*, scan_places: bool = False) -> tuple[str, ...]:
+    """Mounted reads alone for the cards fixture, plus the scan for live evidence."""
     from eii_product.tools.registry import (
         public_card_descriptors,
         public_layer_descriptors,
@@ -384,13 +420,19 @@ def public_query_names() -> tuple[str, ...]:
         )
         for q in tool.queries
     }
+    if scan_places:
+        names.update(SCAN_QUERIES)
     return tuple(sorted(names | set(public_transport_queries())))
 
 
 def evidence_complete(record: Mapping[str, object], identity: str, commit: str) -> bool:
     """Lead gate predicate: pending, incomplete or another commit never closes it."""
     queries = record.get("queries")
-    required = set(public_query_names()) | RESOLVE_ROUTE_QUERIES | set(SELECTED_QUERIES)
+    required = (
+        set(public_query_names(scan_places=True))
+        | RESOLVE_ROUTE_QUERIES
+        | set(SELECTED_QUERIES)
+    )
     return (
         record.get("state") == "complete"
         and record.get("release_id") == identity
@@ -405,9 +447,14 @@ def evidence_complete(record: Mapping[str, object], identity: str, commit: str) 
     )
 
 
+def _require_facts(status: str, facts: Sequence[object]) -> None:
+    if status != "OK" or not facts:
+        raise ValueError("fixture_card_empty")
+
+
 def public_projection(
     store: ReleaseStore, folder: Path
-) -> tuple[list[dict[str, Any]], tuple[str, ...], MakeAreaContext]:
+) -> tuple[list[dict[str, Any]], tuple[str, ...], tuple[MakeAreaContext, str]]:
     """Execute one store's complete projection; offline tests make no live claim."""
     from eii_core.shapes import canonical_ring
     from eii_product.api.area_context import AreaContextFactory
@@ -455,6 +502,7 @@ def public_projection(
 
         if not isinstance(result, PublicResult):
             raise ValueError("fixture_card_missing")
+        _require_facts(result.status, result.facts)
         mount.card(result)
         output.append(
             dict(
@@ -465,7 +513,51 @@ def public_projection(
             )
         )
     output.extend(mount.project(*emitted) for emitted in mount.emitted.values())
-    return output, tuple(found), context
+    return output, tuple(found), (context, cast(str, made.payload["area_id"]))
+
+
+def _scan_projection(
+    store: ReleaseStore, area: MakeAreaContext, area_id: str
+) -> tuple[ToolDescriptor, ParityCase, dict[str, Any]]:
+    """Use scan_places_support.fixture's invented route and release-bound area."""
+    from eii_product.tools.public_context_tools import chain
+    from eii_product.tools.registry import (
+        scan_places_descriptor,
+        scan_places_parity_cases,
+    )
+    from eii_product.tools.scan_places import RoutingBinding, ScanPlacesContext
+
+    tables = (
+        "pub_place",
+        "pub_place_fsq",
+        "pub_place_verification",
+        "pub_venue_visits",
+        "road_link",
+    )
+    sources = [chain(store, table)[0] for table in tables]
+    chains = {source.lineage_ref: (source,) for source in sources}
+    graph = "SYN-graph"
+    binding = RoutingBinding(graph, area, chains["lin_road_link_scan_places_distance"])
+    context = ScanPlacesContext(
+        PACKAGED,
+        area,
+        "2025",
+        graph,
+        {"SYN-source-category": "place_category:SYN-food"},
+        lambda *_: (Decimal("0.75"), "kilometers"),
+        chains,
+        binding,
+    )
+    payloads: list[bytes] = []
+    descriptor = scan_places_descriptor(context, payloads)
+    (case,) = scan_places_parity_cases(area_id)
+    result = descriptor.run(store, dict(case.inputs))
+    _require_facts(result.status, result.facts)
+    (payload,) = payloads
+    envelope = json.loads(payload)
+    if envelope["blocks"].get("found_near_reason") != "neighbours_geography_unreleased":
+        raise ValueError("scan_neighbours_invalid")
+    return descriptor, case, envelope
 
 
 def public_routes_proof(
@@ -477,7 +569,7 @@ def public_routes_proof(
     diverge: bool = False,
 ) -> dict[str, tuple[str, ...]]:
     """Require actual adapters before executing or reporting two-store evidence."""
-    from eii_product.store.parity import ParityCase, cover
+    from eii_product.store.parity import cover
     from eii_product.tools.registry import (
         public_card_descriptors,
         public_layer_descriptors,
@@ -489,16 +581,21 @@ def public_routes_proof(
     traces: dict[str, tuple[str, ...]] = {}
     outputs = []
     for store in (postgres, embedded):
-        output, trace, context = public_projection(store, folder)
-        traces[store.engine] = trace
+        output, trace, (context, area_id) = public_projection(store, folder)
+        found = list(trace)
+        scan, case, envelope = _scan_projection(
+            TracingStore(store, found), context, area_id
+        )
+        output.append(envelope)
+        traces[store.engine] = tuple(found)
         outputs.append(output)
     tools = (*public_layer_descriptors(), *public_card_descriptors(context))
     cover(
-        tools=tools,
-        cases=tuple(ParityCase(t.key, ()) for t in tools),
+        tools=(*tools, scan),
+        cases=(*[ParityCase(t.key, ()) for t in tools], case),
         traces=traces,
         identities={s.engine: s.release_id for s in (postgres, embedded)},
-        query_names=public_query_names(),
+        query_names=public_query_names(scan_places=True),
     )
     require_identical(outputs[0], outputs[1])
     if diverge:
@@ -516,7 +613,7 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
     target = load_proof._target(environ)
     with tempfile.TemporaryDirectory(prefix="invented-playbook-") as temporary:
         folder = Path(temporary) / "release"
-        identity = build_fixture(folder, resolver=True)
+        identity = build_fixture(folder, resolver=True, scan_places=True)
         database = load_proof.proof_database(identity)
         setup = load_proof._open(target, None, target.database)
         created = False

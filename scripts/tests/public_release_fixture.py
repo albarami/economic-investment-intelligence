@@ -231,14 +231,18 @@ def build_fixture(
     playbook: bool = False,
     cards: bool = False,
     resolver: bool = False,
+    scan_places: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
 ) -> str:
-    """Build the fixture release and return its release id."""
+    """Build the fixture release. The scan extends the resolver's Public inputs."""
+    resolver = resolver or scan_places
     return write_public_only(
         destination,
         _scalars(),
-        _cards_sources() if cards or resolver else _manifest_sources(),
-        _resolve_tables()
+        _cards_sources(scan_places=scan_places)
+        if cards or resolver
+        else _manifest_sources(),
+        _resolve_tables(scan_places=scan_places)
         if resolver
         else _cards_tables()
         if cards
@@ -714,7 +718,15 @@ _CARD_CREDITS = {
 }
 
 
-def _cards_sources() -> tuple[dict[str, str], ...]:
+# _distance requires this source id. Its citation is entirely invented.
+_SCAN_CREDITS = {"roads_osm": ("dataset", SOURCE_TERMS_WORDS, SOURCE_TERMS_READ_ON)}
+
+
+def _credits(*, scan_places: bool = False) -> dict[str, tuple[str, str, str]]:
+    return {**_CARD_CREDITS, **(_SCAN_CREDITS if scan_places else {})}
+
+
+def _cards_sources(*, scan_places: bool = False) -> tuple[dict[str, str], ...]:
     return tuple(
         {
             **_source_record(),
@@ -723,14 +735,14 @@ def _cards_sources() -> tuple[dict[str, str], ...]:
             "publisher": SOURCE_PUBLISHER if key == SOURCE_ID else MARKER + key,
             "licence_basis": basis,
         }
-        for key, (basis, _, _) in _CARD_CREDITS.items()
+        for key, (basis, _, _) in _credits(scan_places=scan_places).items()
     )
 
 
-def _resolve_tables() -> tuple[TableWrite, ...]:
+def _resolve_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
     """Opt-in bilingual gazetteer and spine; all inputs remain invented."""
     tables = []
-    for table in _cards_tables():
+    for table in _cards_tables(scan_places=scan_places):
         rows = table.rows
         if table.name == "gazetteer":
             base = dict(rows[0])
@@ -844,11 +856,85 @@ def _resolve_tables() -> tuple[TableWrite, ...]:
                     for name in ("graph_node", "graph_edge", "zone", "municipality")
                 ),
             )
+        if scan_places:
+            rows = _scan_rows(table.name, rows)
         tables.append(TableWrite(table.name, table.columns, rows))
     return tuple(tables)
 
 
-def _cards_tables() -> tuple[TableWrite, ...]:
+def _scan_rows(
+    name: str, rows: tuple[Mapping[str, object], ...]
+) -> tuple[Mapping[str, object], ...]:
+    """Link the two placeholders to one place in the registered SYN-food case."""
+    place = "INVENTED-scan-venue"
+    if name == "graph_node":
+        return (
+            *rows,
+            dict(
+                rows[0],
+                node_id="place_category:SYN-food",
+                node_type="place_category",
+                code="SYN-food",
+                label_en="INVENTED-Food",
+                label_ar="طعام مخترع",
+            ),
+        )
+    if name == "pub_place":
+        return (
+            *rows,
+            dict(
+                rows[0],
+                place_id=place,
+                name=place,
+                name_ar=None,
+                category="SYN-food",
+                confidence=Decimal("0.9000"),
+                source_release="INVENTED-release",
+                source_provider=SOURCE_PUBLISHER,
+                licence=SOURCE_LICENCE,
+                merged_ids=None,
+            ),
+        )
+    if name == "pub_place_verification":
+        return (
+            dict(
+                rows[0],
+                place_id=place,
+                status="verified_open",
+                reviewer_role="INVENTED-reviewer",
+                verification_link=SOURCE_URL,
+            ),
+        )
+    if name == "pub_venue_visits":
+        return (
+            dict(
+                rows[0],
+                place_id=place,
+                venue_key="venue:invented:1",
+                venue_kind="museum_or_exhibition",
+                name_en=place,
+                name_ar=None,
+                region=None,
+                period="2025-12",
+                indicator="visitors",
+                unit="visits",
+            ),
+        )
+    if name == "fact_lineage":
+        return (
+            *rows,
+            dict(
+                rows[0],
+                lineage_id="lin_road_link_scan_places_distance",
+                table_name="road_link",
+                source_id="roads_osm",
+                transform="eii_core.calc.scan_places.route_metres@v1",
+            ),
+        )
+    return rows
+
+
+def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
     """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
     from shapely.geometry import Polygon
 
@@ -866,11 +952,13 @@ def _cards_tables() -> tuple[TableWrite, ...]:
         rows: Sequence[Mapping[str, object]] = table.rows
         if table.name == "source_registry":
             rows = []
-            for source in _cards_sources():
+            for source in _cards_sources(scan_places=scan_places):
                 values: dict[str, object] = dict(source)
                 values["retrieved_on"] = date.fromisoformat(source["retrieved_on"])
                 values["kind"] = "public_dataset"
-                _, words, read_on = _CARD_CREDITS[source["source_id"]]
+                _, words, read_on = _credits(scan_places=scan_places)[
+                    source["source_id"]
+                ]
                 rows.append(row(**values, terms_words=words, terms_read_on=read_on))
         elif table.name == "fact_lineage":
             source_for = {

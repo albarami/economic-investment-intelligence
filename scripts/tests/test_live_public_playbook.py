@@ -1,9 +1,14 @@
 """Offline checks of the live companion's command contract."""
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from copy import deepcopy
+from dataclasses import replace
+from pathlib import Path
 from typing import Any, cast
+from unittest.mock import patch
 
+import live_public_playbook as live
+import live_public_release_load as load_proof
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -12,16 +17,221 @@ from live_public_playbook import (
     SELECTED_QUERIES,
     public_query_names,
 )
+from public_release_fixture import build_fixture
+from test_live_public_release_load import (
+    URL,
+    _RecordingPostgres,
+    embedded_fixture_store,
+)
+
+from eii_product.api.results import PublicResult
+from eii_product.assistant.catalogue.load import catalogue_directory, load_catalogue
+from eii_product.assistant.catalogue.schema import Catalogue
+from eii_product.assistant.playbooks.engine import execute, require_identical
+from eii_product.assistant.playbooks.models import Bundle
+from eii_product.assistant.playbooks.registry import Definition, load_playbook
+from eii_product.ledger.local import LocalLedger
+from eii_product.store import parity
+from eii_product.store.embedded import EmbeddedStore
+from eii_product.store.postgres import PostgresStore
+from eii_product.store.protocol import ReleaseStore
+from eii_product.store.registry import PACKAGED
+from eii_product.tools import public_context_tools, registry
+from eii_product.tools.scan_places import PLACE_QUERIES, scan_places
+from eii_product.tools.scan_places import QUERY_NAMES as SCAN_QUERIES
 
 _ROUTE_QUERY_NAMES = sorted(RESOLVE_ROUTE_QUERIES | set(SELECTED_QUERIES))
+Pair = tuple[PostgresStore, EmbeddedStore, Path]
+
+
+@pytest.fixture(scope="module")
+def offline_pair(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Pair]:
+    """Use the companion's actual fixture selection. Both labels read DuckDB."""
+    with (
+        patch.object(live, "build_fixture", side_effect=InterruptedError) as build,
+        patch.object(load_proof, "_open", side_effect=AssertionError),
+        pytest.raises(InterruptedError),
+    ):
+        live._run({"EII_DATABASE_URL": URL}, False)
+    folder = tmp_path_factory.mktemp("invented-parity")
+    identity = build_fixture(folder, **build.call_args.kwargs)
+    embedded = embedded_fixture_store(folder, identity)
+    try:
+        recording = _RecordingPostgres({}, names=(), columns={})
+        second = PostgresStore(recording, identity, PACKAGED)
+        with patch.object(second, "fetch", embedded.fetch):
+            yield second, embedded, folder
+    finally:
+        embedded.close()
+
+
+@pytest.fixture(scope="module")
+def site_check() -> tuple[Catalogue, Definition]:
+    catalogue = load_catalogue(catalogue_directory())
+    assert isinstance(catalogue, Catalogue)
+    return catalogue, load_playbook("site_check", catalogue)
+
+
+def test_scan_places_live_case_and_coverage(
+    offline_pair: Pair, site_check: tuple[Catalogue, Definition]
+) -> None:
+    with (
+        patch.object(parity, "cover", wraps=parity.cover) as cover,
+        patch.object(live, "require_identical", wraps=require_identical) as compare,
+    ):
+        traces = live.public_routes_proof(*offline_pair, cast(Any, None), diverge=True)
+    proof = cover.call_args.kwargs
+    assert set(SCAN_QUERIES) <= set(proof["query_names"])
+    assert all(set(trace) == set(proof["query_names"]) for trace in traces.values())
+    assert "scan_places" in {t.key for t in proof["tools"]}
+    (case,) = [c for c in proof["cases"] if c.tool == "scan_places"]
+    assert (case,) == registry.scan_places_parity_cases(
+        str(dict(case.inputs)["area_id"])
+    )
+    _, definition = site_check
+    left, right = compare.call_args_list[0].args
+    for projection in (left, right):
+        cards = {entry["tool"]: entry for entry in projection if "tool" in entry}
+        assert set(cards) | {c.tool for c in definition.calls} == set(
+            registry.tool_keys()
+        )
+        assert all(card["status"] == "OK" and card["facts"] for card in cards.values())
+        scan = cards["scan_places"]
+        assert scan["blocks"]["found_near_reason"] == "neighbours_geography_unreleased"
+        assert "engine" not in scan and "call_id" not in scan
+        (place,) = scan["payload"]["places"]
+        assert place["verification_status"] == "verified_open"
+        assert place["check_date"]["status"] == "OK"
+        (visit,) = scan["payload"]["place_visits"]
+        assert visit["place_id"] == place["place_id"]
+        assert visit["value"]["status"] == "OK"
+        assert {f["lineage_ref"] for f in scan["facts"]} >= {
+            "lin_pub_place_verification",
+            "lin_pub_venue_visits",
+            "lin_road_link_scan_places_distance",
+        }
+
+
+@pytest.mark.parametrize(
+    "tool", ("night_lights", "population_age_sex", "venue_busyness")
+)
+@pytest.mark.parametrize("plant", ("shared_no_data", "status", "facts"))
+def test_each_store_refuses_empty_card(
+    offline_pair: Pair, tool: str, plant: str
+) -> None:
+    run = public_context_tools.run_card
+
+    def change(*args: Any) -> Any:
+        result = run(*args)
+        if isinstance(result, PublicResult) and result.tool == tool:
+            return replace(
+                result,
+                status="NO_DATA" if plant != "facts" else result.status,
+                facts=() if plant != "status" else result.facts,
+            )
+        return result
+
+    second, embedded, folder = offline_pair
+    with patch.object(public_context_tools, "run_card", change):
+        for store in (second, embedded):
+            with pytest.raises(ValueError, match=r"^fixture_card_empty$"):
+                live.public_projection(store, folder)
+
+
+@pytest.mark.parametrize(
+    ("plant", "reason"),
+    (
+        ("status", "fixture_card_empty"),
+        ("facts", "fixture_card_empty"),
+        ("neighbours", "scan_neighbours_invalid"),
+        ("envelope", "bundle_mismatch"),
+    ),
+)
+def test_scan_places_rejects_incomplete_envelope(
+    offline_pair: Pair, plant: str, reason: str
+) -> None:
+
+    def change(*args: Any) -> Any:
+        result = scan_places(*args)
+        if plant == "status":
+            return result.model_copy(update={"status": "NO_DATA"})
+        if plant == "facts":
+            return result.model_copy(update={"facts": []})
+        if plant == "neighbours":
+            return result.model_copy(
+                update={
+                    "blocks": result.blocks.model_copy(
+                        update={"found_near_reason": None}
+                    )
+                }
+            )
+        if args[0].engine == "embedded":
+            return result.model_copy(update={"caveat_keys": []})
+        return result
+
+    with (
+        patch.object(registry, "scan_places", change),
+        pytest.raises(ValueError, match=f"^{reason}$"),
+    ):
+        live.public_routes_proof(*offline_pair, cast(Any, None))
+
+
+@pytest.mark.parametrize(
+    ("plant", "reason"),
+    (
+        ("stage", "selected_stage_missing"),
+        ("status", "selected_sector_missing"),
+        ("facts", "selected_sector_missing"),
+        ("trace", "selected_sector_trace_missing"),
+    ),
+)
+def test_selected_bundle_requires_stage_and_sector(
+    offline_pair: Pair,
+    tmp_path: Path,
+    plant: str,
+    reason: str,
+    site_check: tuple[Catalogue, Definition],
+) -> None:
+    catalogue, definition = site_check
+    ledger = LocalLedger(tmp_path / "ledger.sqlite")
+
+    def change(store: ReleaseStore, *args: Any, **kwargs: Any) -> Bundle:
+        bundle = execute(store, *args, **kwargs)
+        if plant == "trace":
+            assert isinstance(store, parity.TracingStore)
+            store._found.remove("sector_facts_accounts")
+        for step in bundle.steps:
+            if (plant == "stage" and step["tool"] == "stage") or (
+                plant == "status" and step["key"] == "sector"
+            ):
+                step["status"] = "NO_DATA"
+        if plant == "facts":
+            for card in bundle.cards:
+                if card["kind"] == "unit_economics":
+                    for identity in card["fact_ids"]:
+                        del bundle.facts[identity]
+            assert bundle.facts
+        return bundle
+
+    try:
+        with (
+            patch.object(live, "execute", change),
+            patch.object(live, "SELECTED_CASES", ("polygon",)),
+        ):
+            for store in offline_pair[:2]:
+                with pytest.raises(ValueError, match=f"^{reason}$"):
+                    live.selected_runs(
+                        parity.TracingStore(store, []), definition, catalogue, ledger
+                    )
+    finally:
+        ledger.close()
 
 
 def _complete_record() -> dict[str, Any]:
     """One record whose per-engine lists cover every declared inventory."""
-    import live_public_playbook as live
-
     required = sorted(
         set(live.public_query_names())
+        | set(SCAN_QUERIES)
         | live.RESOLVE_ROUTE_QUERIES
         | set(live.SELECTED_QUERIES)
     )
@@ -34,9 +244,16 @@ def _complete_record() -> dict[str, Any]:
     )
 
 
-def test_resolve_trace_inventory_rejects_each_omitted_query() -> None:
-    import live_public_playbook as live
+@pytest.mark.parametrize("omitted", PLACE_QUERIES)
+def test_receipt_requires_each_scan_read(omitted: str) -> None:
+    for engine in ("postgres", "embedded"):
+        record = _complete_record()
+        assert live.evidence_complete(record, "ab" * 32, "cd" * 20)
+        record["queries"][engine].remove(omitted)
+        assert not live.evidence_complete(record, "ab" * 32, "cd" * 20)
 
+
+def test_resolve_trace_inventory_rejects_each_omitted_query() -> None:
     assert callable(getattr(live, "require_resolve_coverage", None))
     required = live.RESOLVE_ROUTE_QUERIES
     valid = {"embedded": list(required), "postgres": list(required)}
@@ -57,8 +274,6 @@ def test_resolve_trace_inventory_rejects_each_omitted_query() -> None:
 def test_live_playbook_companion_exit_contract(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import live_public_playbook as live
-
     bundle = {"steps": ["INVENTED-a", "INVENTED-b"], "facts": []}
     brief = {"catalogue_version": "INVENTED"}
 
@@ -81,8 +296,6 @@ def test_live_playbook_companion_exit_contract(
 def test_live_playbook_proof_exception_refuses(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    import live_public_playbook as live
-
     assert live.main([], {}, runner=lambda environ, diverge: 0) == 0
     capsys.readouterr()
 
@@ -94,8 +307,6 @@ def test_live_playbook_proof_exception_refuses(
 
 
 def test_public_route_inventory_and_standin_refusal() -> None:
-    import live_public_playbook as live
-
     names = live.public_query_names()
     assert {
         "public_release_manifest",
@@ -118,8 +329,6 @@ def test_public_route_inventory_and_standin_refusal() -> None:
     "plant", ("pending", "missing", "wrong_commit", "missing_query")
 )
 def test_live_receipt_cannot_close_pending_evidence(plant: str) -> None:
-    import live_public_playbook as live
-
     record = _complete_record()
     assert live.evidence_complete(record, "ab" * 32, "cd" * 20)
     if plant == "pending":
@@ -135,8 +344,6 @@ def test_live_receipt_cannot_close_pending_evidence(plant: str) -> None:
 
 def test_live_record_of_public_queries_alone_is_incomplete() -> None:
     """The resolver and selected inventories are part of complete evidence."""
-    import live_public_playbook as live
-
     record = _complete_record()
     record["queries"] = {
         engine: list(live.public_query_names()) for engine in ("postgres", "embedded")
@@ -146,8 +353,6 @@ def test_live_record_of_public_queries_alone_is_incomplete() -> None:
 
 @pytest.mark.parametrize("omitted", _ROUTE_QUERY_NAMES)
 def test_live_record_missing_a_route_query_is_incomplete(omitted: str) -> None:
-    import live_public_playbook as live
-
     record = _complete_record()
     assert live.evidence_complete(record, "ab" * 32, "cd" * 20)
     for engine in ("postgres", "embedded"):
@@ -159,8 +364,6 @@ def test_live_record_missing_a_route_query_is_incomplete(omitted: str) -> None:
 @given(data=st.data())
 def test_evidence_gate_covers_every_route_name(data: st.DataObject) -> None:
     """Any nonempty gap in either engine's recorded list stays incomplete."""
-    import live_public_playbook as live
-
     record = _complete_record()
     required = sorted(record["queries"]["postgres"])
     engine = data.draw(st.sampled_from(("postgres", "embedded")))
@@ -207,8 +410,6 @@ def test_every_omitted_actual_query_trace_refuses(removed: str) -> None:
 
 @pytest.mark.parametrize("omitted", ["polygon", "distance", "walk", "drive", "default"])
 def test_selected_case_coverage_is_independent_of_queries(omitted: str) -> None:
-    import live_public_playbook as live
-
     executed = {
         (engine, case)
         for engine in ("postgres", "embedded")
@@ -221,8 +422,6 @@ def test_selected_case_coverage_is_independent_of_queries(omitted: str) -> None:
 
 
 def test_absent_live_record_cannot_close_selected_gate() -> None:
-    import live_public_playbook as live
-
     with pytest.raises(ValueError, match="live_selected_evidence_pending"):
         live.require_live_selected_record(None)
     with pytest.raises(ValueError, match="live_selected_evidence_pending"):
@@ -230,8 +429,6 @@ def test_absent_live_record_cannot_close_selected_gate() -> None:
 
 
 def test_live_selected_record_requires_both_commands_and_scoped_queries() -> None:
-    import live_public_playbook as live
-
     record = {
         "kind": "live",
         "normal_exit": 0,
@@ -266,3 +463,16 @@ def test_live_selected_record_requires_both_commands_and_scoped_queries() -> Non
         traces["postgres"].remove(omitted)
         with pytest.raises(ValueError, match="selected_query_missing"):
             live.require_selected_queries(traces)
+
+
+def test_live_resolver_exact_traces(offline_pair: Pair, tmp_path: Path) -> None:
+    """The resolver runs before the scan and must cover exactly its declared reads."""
+    ledger = LocalLedger(tmp_path / "resolver.sqlite")
+    try:
+        second, embedded, _ = offline_pair
+        left, other = live.resolve_route_cases(second, ledger)
+        right, local = live.resolve_route_cases(embedded, ledger)
+        live.require_resolve_coverage({"postgres": other, "embedded": local})
+        require_identical(left, right)
+    finally:
+        ledger.close()
