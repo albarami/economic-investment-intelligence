@@ -83,6 +83,9 @@ def _release() -> dict[str, list[dict[str, object]]]:
     stored = with_lineage(data)
     for source in stored["source_registry"]:
         source["kind"] = "public_dataset"
+        source["licence_basis"] = "dataset"
+        source["terms_words"] = "INVENTED terms of this receipt"
+        source["terms_read_on"] = "2026-04-05"
     return stored
 
 
