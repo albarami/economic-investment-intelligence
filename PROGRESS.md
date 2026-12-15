@@ -69736,3 +69736,38 @@ The workflow test checks command content and sequence independently of the file 
 **Blocked by full script discovery.** The S3-T28 test `test_all_new_tests_run_with_both_store_drivers_denied` timed out after 30 seconds. The first two full runs reached this check without that error. The isolated test timed out on both the candidate and the unchanged base, with identical tracebacks. All candidate files and their combined diff compared byte for byte after copying them back. The timing variation is unresolved. The lead and the S3-T28 test owner need to diagnose it and obtain an unfiltered passing discovery under the existing limit. No timeout was changed or waived.
 
 Skills applied. Project orientation and task standards set the scope and roles. Test-driven development put the new refusals through failing cases first. Systematic debugging found the missing manifest query and absent web output. Sanad provenance checked the linked source chains. Security and differential review checked the workflow changes. Spec-to-code compliance checked all eight tools and both caller inventories. GitHub Flow kept one branch for the lead's patch. Verification before completion and muhasabah kept the offline results separate from hosted acceptance. The job return holds the command logs, timestamps, checksums and restoration proofs.
+
+### Train S3-14 ledger: the S3-T01 box 2 port and the S3-T22 box A8 clause (g) chain (2026-12-15)
+
+Lead records commit on the train S3-14 join, parent `d88578f8feae97be49f7f3ce508cb16b105caed5`, on the train S3-13 head `4a02135c50e8201c3cd9d73f7a05d6ff41c60de5`. Persona: senior release engineer. Strict reviewer persona: a reader who rejects a join that carries a byte no approved commit or stated resolution explains. No box is ticked by this train.
+
+- **`7a0d3db931ea8b1dd841f2e242485a6037f0996b`, the S3-T01 box 2 port** of `3c96775555a00b8d5094988421ff47bd8d5e55e9`:
+  - **Builder:** S3L2-T01CI.b2, codex gpt-6.3-astra (OpenAI).
+  - **Reads of the original:**
+    - S3L2-T01CI.rv1g, droid gemini-3.1-pro-preview (Google): APPROVED, stdout SHA-256 `f0980cd75b2bfdca48f5adf6067fb39a3a904a11c0ad139239a84c41e939befd`.
+    - S3L2-T01CI.rv1u, native Kimi k3.1-pro (Moonshot): APPROVED, answer SHA-256 `dd40c5b1426a56ae97d38b1d37809fcfa66c9b6203fea94047c8ffd3f1ca04f6`.
+  - **The port:**
+    - It is the lead's cherry-pick onto the train S3-13 head, with the original's author and message.
+    - Seven files are equal line for line to the original, `PROGRESS.md` included as an end-append.
+    - **Forced differences:**
+      - `scripts/tests/public_release_fixture.py`: the original's `scan_places` credit for `roads_osm` is joined with S3-T24's `_CARD_CREDITS`. One `_credits(scan_places=...)` table feeds both the manifest sources and the source-registry terms rows, and with the scan off both sinks equal the train S3-13 head.
+      - `scripts/tests/test_public_release_fixture.py`: the new test `test_scan_source_credit_agrees_at_both_sinks`.
+  - **Lead checks:**
+    - The fixture tests passed (8, with 29 subtests).
+    - The planted reversion of the registry lookup failed the new test for scan on, and the restore was byte-equal.
+    - The consumer suites passed (317, with 69 subtests).
+    - Ruff, and after one formatter-wrapped line the format check, were clean.
+  - **Its own confirmation (CLAUDE.md rule 33):** S3L1-T01PORT.cf2, droid gemini-3.1-pro-preview (Google). APPROVED, criteria 1 to 6, no findings; stdout SHA-256 `4b723efeb50cdde29c52e7061db79ab379b917cea72be765d04b386a9e46d27b`.
+  - S3-T01 box 2 stays open for the hosted receipts on the pull request head.
+- **`973ce06b0`, from `a2c6efcfb82518718c46b11c003900d2502bf414`:** the S3-T22 box A8 gap assertions for clauses (b) and (g).
+  - **Builder:** S3L2-T22A8F.b1, cursor grok-4.7-high (xAI).
+  - **Read:** S3L1-A8F.rv1c, codex gpt-6.3-astra (OpenAI). REJECTED on criterion 4 alone (the clause (g) helper admitted a number under a geometry-named key); criteria 1, 2, 3, 5 and 6 passed. Stdout SHA-256 `8fae60aaf195ce7c5326606c7df10ea457c0ccf29ed0cd8181cef4284412f5f9`.
+- **`d88578f8feae97be49f7f3ce508cb16b105caed5`, from `b2393cb67bb2497982119c996817d2130cae6742`:** the fix round.
+  - **Builder:** S3L1-A8F.b3, codex gpt-6.3-astra (OpenAI).
+  - **The fix:** the card payloads hold no number at all, and the reader's counterexample is refused.
+  - **Read:** S3L2-A8CONF.rv1g, droid gemini-3.1-pro-preview (Google). APPROVED, no findings; stdout SHA-256 `3103de7fbde4426cb93d9413bc57379054219f022b57ea6d54e96a27bf816432`.
+  - Box A8 stays open.
+- **The join:**
+  - Both A8 commits applied with no conflict.
+  - `git patch-id --stable` is equal to each original's: `25baa1a7c06e` and `79fa7310656d`.
+  - The train confirmation is read by a maker other than the joiner (Anthropic).
