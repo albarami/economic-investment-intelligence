@@ -70465,3 +70465,36 @@ Box 7 was not decided here and stays with the two-store proof. The task status l
 
 - `uv run --locked python -P -m pytest` over `product/tests/test_resolve_http.py`, `product/tests/test_resolve.py`, every `product/tests/test_make_area_*.py` file, `scripts/tests/test_live_public_playbook.py`, and the card-route files `product/tests/test_deferred_population.py`, `product/tests/test_mounted_release_http.py`, `product/tests/test_routed_areas_http.py` and `product/tests/test_tools_http.py`, with `-v -p no:cacheprovider`: exit 0, 407 passed in 44.72s.
 - From `web/`, `./node_modules/.bin/vitest run tests/unit/area-client.test.ts tests/component/named-area.test.tsx tests/unit/area-request.test.ts --reporter=verbose`: exit 0, 3 files passed, 35 tests passed.
+
+### S3-T25 box 1 restores proved by cmp (2026-12-16)
+
+Correction to **S3-T25 boxes 1 to 6 decided on this head**, which is not edited. Box 1 asks that every plant's restore be proved with `cmp` exit 0. That run proved each restore by `git hash-object` equal to the `HEAD` blob and an empty `git status --porcelain --untracked-files=all`, and ran no `cmp`. No `cmp` output of that run exists, and none is claimed here.
+
+On 2026-12-16 every restore was compared afterwards, on the build's own clone at its commit `f01e71a86c98f60d84f84f3aedde0f76063ee50d`, read only, with an empty status. Two comparisons were made for each plant. The first compares the copy of the planted file that the build saved before planting with the restored file. The second compares the file's `HEAD` blob, streamed by `git cat-file blob`, with the restored file. Each file's blob on this head equals its blob on that commit. No plant was replayed and no file was changed. Every green, red and restored row above stands as recorded.
+
+| Plant | File | `cmp` saved copy, restored file | `cmp` `HEAD` blob, restored file | Saved copy's blob equals `HEAD` |
+|---|---|---|---|---|
+| P1-dispatch | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P2-extra-request | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P3-unknown-tool | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P4-extra-candidate | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P5-substituted-key | `product/src/eii_product/tools/resolve.py` | exit 0 | exit 0 | yes |
+| P6-substituted-pin | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P7-nearest-cell | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P8-raw-label | `web/src/api/areas.ts` | exit 0 | exit 0 | yes |
+| P9-raw-screen-numeral | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P10-caught-provider | `product/src/eii_product/api/live_address_search.py` | exit 0 | exit 0 | yes |
+| P11-official-outline | `web/src/controls/present.ts` | exit 0 | exit 0 | yes |
+| P12-boundaries-absent | `web/src/stage/layers/PublicLayers.tsx` | exit 0 | exit 0 | yes |
+| P13-omitted-trace | `scripts/tests/live_public_playbook.py` | exit 0 | exit 0 | yes |
+| P14-consumer-key-substitution | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P9b-candidate-label-rendered | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P9c-build-time-Fact-chip-guard | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P11b-labelled-official-outline | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P15-admin-backend | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P16-admin-consumer | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P17-forbidden-digits-backend | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P18-forbidden-digits-consumer | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P19-closed-preset | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+
+Result: 22 of 22 plants, P1 to P19 with P9b, P9c and P11b, over ten files, `cmp` exit 0 in both comparisons. The restore clause of box 1 is now proved by `cmp`. The box 1 outcome is unchanged.
