@@ -69078,3 +69078,77 @@ Plants and guard proof. Required plant P1 removed only the web lineage grammar `
 Records. OPEN_ITEMS.md received appended lines only: the four historical OI-237, OI-238, OI-239 and OI-247 updates and the PO-S3-T09B5-01, -02 and -03, b4, b5 (with the b6 and b7 updates), b6-check-execution and b7-browser-load items that main lacked; 56 added lines carry each of the 30 nonblank approved payload lines exactly once, under a heading and note that say they describe the original build, not this port. TASKS.md is unchanged. This subsection is this port's own evidence; no earlier row was rewritten.
 
 Handover. `git add` of the 25 paths (the 23 code and test paths the four commits touch plus PROGRESS.md and OPEN_ITEMS.md) was refused by read-only git metadata (`index.lock`: Read-only file system; 96-add.log, exit 128), and `git add -N` for the ten new files was refused the same way (97-add-intent.log). Under L-2077 and L-2381 that is not blocked: there is no local commit, and the whole change is handed over as `git diff --binary --full-index HEAD` written to `.overnight/OUT/S3L1-T09B5P.b1.patch` (99-patch.log), its SHA-256 in `.overnight/OUT/S3L1-T09B5P.b1.patch.sha256` (100-patch-sha256.log), the ten new files listed with their SHA-256 (101-new-sha256.log) because they are not in the patch, and the final working-tree status in 102-status-final.log; the lead commits it. The port's own confirmation by a maker other than OpenAI and Anthropic remains pending; until it and the lead's records arrive, no box is ticked.
+
+### S3-T12 box 4 proved on this head (2026-12-15)
+
+Job S3L2-T12B4.b1. Base `9afd1eeae471b46aaf88ecab3b4e4662b35486c0` on branch `s3/t12-box4`. Senior test engineer and acceptance auditor for public-data provenance. Strict reviewer persona: a reader who refuses a tick on a test that hands the module an already-finished answer, a plant that fails by a setup or collection error, a planted fault left in any file, an edited test or fixture of the base, any product code change, a box reworded, or any byte of `TASKS.md` beyond box 4's mark. Outcome: box 4 TICK. No product source file remains changed. No earlier row of this file is edited.
+
+#### Path
+
+Public (split) tables are the nine named by DAT-141. A product tool reads three of them.
+
+`pub_visitor_markets` is the official nationality split that reaches a fact. `product/src/eii_product/store/sql/sector_facts_visitors.sql:6` reads the stored row. `product/src/eii_product/tools/sector_facts.py:921` calls `_fixed` for the `visitor_markets` topic with geography `national`. `_fixed` at `sector_facts.py:476-488` copies `nationality_group` and `breakdown_key` into the qualifiers unchanged, and `sector_facts.py:512-515` sets the period from the stored row and the geography to `national` (the table's own grain: table, period, nationality group, breakdown and indicator, with no place column). `product/src/eii_product/tools/fact_builder.py:133-135` stores that period and sets provenance `public`. The fact keeps `lineage_ref`. `core/src/eii_core/facts.py:488-490` refuses a source row whose `retrieved_on` is not a date, and `product/src/eii_product/api/release.py:504` projects that date as `retrievalDate` with the publisher, title and licence.
+
+`pub_pop_agesex_grid` is the official sex split that reaches a fact, and it is the published grid of S3-T14. `product/src/eii_product/tools/public_context_tools.py:159-180` reads the rows and passes each band's stored period. `product/src/eii_product/tools/public_context.py:211` puts the stored `sex` and `age_band` on the fact qualifiers, and `:214` sets geography `area_shape`. `core/src/eii_core/calc/public_context.py:110-113` keeps the source categories `female` and `male`. `product/src/eii_product/tools/public_context_tools.py:94` copies the source retrieval date onto the chain. The card shows the year from `fact.period` at `web/src/cards/PublicContextCard.tsx:341-354`, the sex word at `:389-406`, and the source, including the retrieval date, at `:245-270`, through the Fact chip at `web/src/facts/FactChip.tsx:379-416`.
+
+`pub_wage_table` is read by `sector_facts.py:527-578` for pay decomposition. `breakdown_key` groups the calculation. The emitted fact's qualifiers are `table_code` only (`sector_facts.py:573`). The split category does not enter the fact.
+
+No product tool reads `pub_labour_sex_municipality`, `pub_population_age_sex`, `pub_active_sex_age`, `pub_active_nationality_occupation`, `pub_compensation_nationality` or `pub_students` into a fact. `core/src/eii_core/calc/apportion.py:200-208` refuses a labour-sex row unless its split is the all-categories total, and it does not emit a sex-split fact.
+
+`product/src/eii_product/assistant/catalogue/schema.py:66` names the public breakdowns `sex` and `nationality`. `product/src/eii_product/assistant/catalogue/slots.py:29` and `:80-84` admit those breakdowns on `municipality`, `national` and `sector` when the provenance is public alone, and admit `sex` on `area` only for `population_grid_people`. Every other subject is refused with `BREAKDOWN`. `slots.py:92-105` returns the index of a public split slot beside a synthetic or simulated slot, and `product/src/eii_product/assistant/catalogue/entries.py:256-258` refuses that index as `BREAKDOWN_MIXED`.
+
+#### Tests
+
+`product/tests/test_s3_t12_box4_public_splits.py`: `test_visitor_period_is_the_stored_row`, `test_visitor_nationality_category_is_stored`, `test_visitor_source_chain_keeps_retrieval_date`, `test_grid_sex_category_is_the_stored_sex`, `test_public_split_refused_off_its_tabulated_geography`, `test_split_beside_synthetic_or_simulated_is_refused`.
+
+`web/tests/component/public-split-fact.test.tsx`: `shows the grid split source and year in en` and `shows the grid split source and year in ar`. The existing grid card test `web/tests/component/public-context-gaps.test.tsx:167` was run with it.
+
+#### Plants
+
+Each plant edited one source file, the new test file went red in its own assertion, and the file was restored. `git hash-object` of the restored file equalled `git rev-parse HEAD:<path>` before the next plant. No test, fixture or second file was edited for a plant. No discarded plant.
+
+| Plant | File | Command | Green | Red | Restored | Hash | Diff |
+|---|---|---|---|---|---|---|---|
+| rewrite-nationality | `product/src/eii_product/tools/sector_facts.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_visitor_nationality_category_is_stored` `test_s3_t12_box4_public_splits.py:147` `assert set() == {'SYN-group-a', 'SYN-group-b'}` | exit 0, 6 passed | equal | `T12B4-plant-rewrite-nationality.diff` |
+| period-not-stored | `product/src/eii_product/tools/sector_facts.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_visitor_period_is_the_stored_row` `:122` `assert ['1999', '1999'] == ['2024', '2025']` | exit 0, 6 passed | equal | `T12B4-plant-period-not-stored.diff` |
+| drop-retrieval-date | `product/src/eii_product/api/release.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_visitor_source_chain_keeps_retrieval_date` `:167` `assert '1999-01-01' == '2025-01-01'` | exit 0, 6 passed | equal | `T12B4-plant-drop-retrieval-date.diff` |
+| admit-area-sex | `product/src/eii_product/assistant/catalogue/slots.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_public_split_refused_off_its_tabulated_geography` `:211` `assert None == Refusal(rule_code='BREAKDOWN', ...)` for area, sex, `employee_count` | exit 0, 6 passed | equal | `T12B4-plant-admit-area-sex.diff` |
+| rewrite-grid-sex | `product/src/eii_product/tools/public_context.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_grid_sex_category_is_the_stored_sex` `:200` stored sex fact id differs from the fact id of the rewritten sex | exit 0, 6 passed | equal | `T12B4-plant-rewrite-grid-sex.diff` |
+| drop-mixed-refusal | `product/src/eii_product/assistant/catalogue/slots.py` | pytest file below | exit 0, 6 passed | exit 1, 1 failed, 5 passed; `test_split_beside_synthetic_or_simulated_is_refused` `:245` `assert None == 0` | exit 0, 6 passed | equal | `T12B4-plant-drop-mixed-refusal.diff` |
+| drop-rendered-year | `web/src/cards/PublicContextCard.tsx` | vitest file below | exit 0, 2 passed | exit 1, 2 failed; `public-split-fact.test.tsx:63` `expected undefined to be '2025'` in English and Arabic | exit 0, 2 passed | equal | `T12B4-plant-drop-rendered-year.diff` |
+
+Pytest command: `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_public_splits.py -v -p no:cacheprovider`. Vitest command, from `web/`: `./node_modules/.bin/vitest run tests/component/public-split-fact.test.tsx --reporter=verbose`.
+
+#### Box 4
+
+TICK. The mark in `TASKS.md` changes from `[ ]` to `[x]` and no other byte of that file changes.
+
+| Clause | Evidence |
+|---|---|
+| Official nationality split is a Public fact | `sector_facts.py:921` and `fact_builder.py:135`; `test_visitor_nationality_category_is_stored` and `test_visitor_source_chain_keeps_retrieval_date`. Plant `rewrite-nationality`. |
+| Its period is the stored row's period, which is the year | `sector_facts.py:512`; `test_visitor_period_is_the_stored_row:122`. Plant `period-not-stored`. |
+| Its source chain names the stored source and retrieval date | `facts.py:488-490` and `release.py:504`; `test_visitor_source_chain_keeps_retrieval_date:167`. Plant `drop-retrieval-date`. |
+| Its category is the stored nationality group and breakdown key | `sector_facts.py:476-488`; `test_visitor_nationality_category_is_stored:147`. Plant `rewrite-nationality`. |
+| Its geography is the table's own national geography | `sector_facts.py:513-515`; the same period and category tests assert `{"kind": "national"}` while the request geography is a municipality. |
+| Official sex split is a Public fact in the source's sex category | `public_context.py:211` and `public_context.py:110-113` in `eii_core.calc`; `test_grid_sex_category_is_the_stored_sex:200`. Plant `rewrite-grid-sex`. This is the only sex column a product tool copies onto a fact. |
+| Published grid of S3-T14, with source and year, in English and Arabic | `PublicContextCard.tsx:341-354` and `:245-270`; `public-split-fact.test.tsx:63`; `public-context-gaps.test.tsx:167`. Plant `drop-rendered-year`. |
+| A tabulated sex or nationality split stays on its tabulated geography | `slots.py:80-84`; `test_public_split_refused_off_its_tabulated_geography:211` for every `PUBLIC_BREAKDOWNS` value. A sex split on a drawn area is refused except the grid metric. Plant `admit-area-sex`. |
+| A split slot beside a Synthetic or Simulated slot is refused | `slots.py:92-105` returns the split slot's index; `test_split_beside_synthetic_or_simulated_is_refused:245`. Plant `drop-mixed-refusal`. |
+| The grid sex split on an area is the admitted case | `slots.py:82`; the refusal test asserts that case returns no refusal. |
+
+#### Checks
+
+All of these ran under umask 0022. The code checks ran before this subsection was appended; `check_docs.py` and `check_tree.py` are recorded from the run after this subsection was in the file.
+
+| Check | Exit | Summary |
+|---|---|---|
+| `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_public_splits.py product/tests/test_catalogue_breakdown_table.py -v -p no:cacheprovider` | 0 | 439 passed |
+| `uv run --locked ruff check .` | 0 | All checks passed |
+| `uv run --locked ruff format --check .` | 0 | 1539 files already formatted |
+| `uv run --locked mypy` | 0 | Success: no issues found in 752 source files |
+| from `web/`: `./node_modules/.bin/vitest run tests/component/public-split-fact.test.tsx tests/component/public-context-gaps.test.tsx --reporter=verbose` | 0 | Test Files 2 passed; Tests 12 passed |
+| from `web/`: `npm run typecheck` | 0 | `tsc --noEmit` |
+| from `web/`: `npm run lint` | 0 | `eslint --max-warnings 0 .` |
+| from `web/`: `npm run format:check` | 0 | All matched files use Prettier code style |
+| `python3 scripts/check_docs.py` | 0 | checked 2417 text files, 242 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
