@@ -58,6 +58,12 @@ def test_committed_terms_records() -> None:
     _assert_terms_records(registry_path())
 
 
+def test_committed_registry_has_no_empty_licence() -> None:
+    entries = load_registry(registry_path())
+    empty = [entry.key for entry in entries if not entry.licence_id.strip()]
+    assert not empty, empty
+
+
 def _assert_baci_terms_reading(pack: str) -> None:
     """Require BACI's own terms-table row, including its supplied page digest."""
     rows = [

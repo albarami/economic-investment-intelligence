@@ -161,19 +161,47 @@ PARSERS = {
 }
 
 
+def indicators_unconfirmed(entry: Entry, review: Path) -> bool:
+    """Whether this establishment slug's reviewed indicator mapping is open."""
+    spec = _spec(_review({}, {"review": review}), entry)
+    return spec.get("layout") == "establishment" and (
+        spec.get("indicators") == FIELD_UNCONFIRMED
+    )
+
+
+def validate_unlabelled(
+    entry: Entry, raw: list[dict[str, object]], review: Path
+) -> None:
+    """Proposed decision 0126: the published shape, with no indicator label."""
+    spec = _spec(_review({}, {"review": review}), entry)
+    if spec.get("layout") != "establishment":
+        raise AdditionError("slug_unmapped")
+    for source in raw:
+        _row_shape(source, spec)
+        _text(source, _name(spec, "indicator_field"))
+        _text(source, _name(spec, "indicator_ar"), "arabic_twin_missing")
+        _number(source.get("value"), integral=True, places=_SCALE_ESTABLISHMENT)
+
+
+def _row_shape(
+    source: dict[str, object], spec: Mapping[str, object]
+) -> tuple[str, str]:
+    """The own fields, period and activity of one establishment row."""
+    _own_fields(source, _string_set(spec.get("fields")))
+    period = parse_period_value(source.get("year"), "year_text")
+    return period, _activity(spec, source.get("activity_code"))
+
+
 def _establishment(
     entry: Entry,
     raw: list[dict[str, object]],
     receipt: Mapping[str, object],
     spec: Mapping[str, object],
 ) -> FamilyParse:
-    allowed = _string_set(spec.get("fields"))
     counts: dict[str, int] = {}
     rows: list[dict[str, object]] = []
     for source in raw:
-        _own_fields(source, allowed)
-        period = parse_period_value(source.get("year"), "year_text")
-        activity = _activity(spec, source.get("activity_code"))
+        period, activity = _row_shape(source, spec)
         indicators = spec.get("indicators")
         if indicators == FIELD_UNCONFIRMED:
             raise AdditionError("indicator_labels_unconfirmed")

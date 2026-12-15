@@ -78,7 +78,7 @@ class ProducerCommand(WorkspaceCase):
         spec.symlink_to(cache / "INVENTED-missing-spec.json")
         self.assertEqual(read_assembly(cache), legacy)
         sandbox = Mock(side_effect=self.sandbox)
-        with self.assertRaisesRegex(Refusal, "^assembly_build_refused$"):
+        with self.assertRaisesRegex(Refusal, "^assembly_path_invalid$"):
             build_release(self.root, cache=cache, sandbox=sandbox, validate=Mock())
         sandbox.assert_not_called()
         self.assertEqual(list((self.root / ".operations/build").iterdir()), [])
@@ -132,7 +132,10 @@ class ProducerCommand(WorkspaceCase):
                     "commands.build_release.build_release",
                     partial(build_release, sandbox=sandbox, validate=Mock()),
                 ):
-                    self.assertEqual(main(["build-release"], {}, cache.parents[1]), 4)
+                    self.assertEqual(
+                        main(["build-release"], {}, cache.parents[1]),
+                        8 if plant == "review" else 4,
+                    )
                 sandbox.assert_not_called()
                 self.assertEqual(
                     list((cache.parents[1] / ".operations/build").iterdir()), []
@@ -196,7 +199,7 @@ class ProducerCommand(WorkspaceCase):
                     ):
                         result = main(["build-release"], {}, root)
                     if name == "checked":
-                        self.assertEqual(result, 4)
+                        self.assertEqual(result, 8 if plant == "review" else 4)
                         sandbox.assert_not_called()
                         self.assertFalse((root / "data/releases").exists())
                     else:
@@ -205,8 +208,11 @@ class ProducerCommand(WorkspaceCase):
                         self.assertTrue((root / "data/releases" / IDENTITY).is_dir())
                         outcome = unittest.TestResult()
 
-                        def still_refuses(result: int = result) -> None:
-                            self.assertEqual(result, 4)
+                        def still_refuses(
+                            result: int = result,
+                            expected: int = 8 if plant == "review" else 4,
+                        ) -> None:
+                            self.assertEqual(result, expected)
 
                         unittest.FunctionTestCase(still_refuses).run(outcome)
                         self.assertEqual(len(outcome.failures), 1)

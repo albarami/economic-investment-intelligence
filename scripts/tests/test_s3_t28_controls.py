@@ -176,6 +176,7 @@ class Controls(WorkspaceCase):
         for value in (
             dict(status="degraded", release_id=IDENTITY, release_hash=IDENTITY),
             dict(status="ok", release_id="cd" * 32, release_hash="cd" * 32),
+            dict(status="ok", release_id="cd" * 32, release_hash=IDENTITY),
             dict(status="ok", release_id=IDENTITY, release_hash="cd" * 32),
         ):
             with self.subTest(value=value), patch("operations.process.require_owned"):
@@ -303,9 +304,19 @@ class Controls(WorkspaceCase):
             ("EII_TRAFFIC_PROVIDER", "tomtom", "traffic_mode_refused"),
             ("EII_PRESENTER", "1", "presenter_mode_refused"),
             ("EII_DECISION_PROVIDER", "jev", "decision_mode_refused"),
+            ("EII_BUSYNESS_SOURCE", "live", "busyness_mode_refused"),
+            ("EII_WEATHER_SOURCE", "live", "weather_mode_refused"),
         ):
             with self.subTest(key=key):
                 self.sensitive(config.runtime_environment, ({key: value},), reason)
+        accepted = config.runtime_environment({})
+        self.assertEqual(accepted["EII_BUSYNESS_SOURCE"], "off")
+        self.assertEqual(accepted["EII_WEATHER_SOURCE"], "off")
+        explicit = config.runtime_environment(
+            {"EII_BUSYNESS_SOURCE": "off", "EII_WEATHER_SOURCE": "off"}
+        )
+        self.assertEqual(explicit["EII_BUSYNESS_SOURCE"], "off")
+        self.assertEqual(explicit["EII_WEATHER_SOURCE"], "off")
 
     def test_independent_isolation_components(self) -> None:
         live = config.Environment(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import cast
@@ -25,46 +26,54 @@ def main() -> int:
     # The recording connection is fixture plumbing, never live parity evidence.
     root = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(root / "scripts" / "tests"))
-    from public_release_fixture import _manifest_sources, _scalars, fixture_tables
-    from test_live_public_release_load import _RecordingPostgres
+    from public_release_fixture import (
+        SOURCE_ID,
+        _cards_tables,
+        _manifest_sources,
+        _scalars,
+    )
+    from test_live_public_release_load import load_recorded_release
 
     from eii_custodian.release.public_only import write_public_only
     from eii_product.ledger.local import LocalLedger
     from eii_product.store.embedded import EmbeddedStore
-    from eii_product.store.loader import _parquet_rows, run_load
     from eii_product.store.registry import PACKAGED
-    from eii_product.store.release_check import check_release, manifest_rows
+    from eii_product.store.release_check import check_release
 
     # Both asset servers of one map proof use the same loaded fixture.
     # Each mount still verifies it; each server has its own ledger.
     folder = args.tile_dir.parent / "mounted-public"
     if not folder.exists():
-        # The card-table inventory is not on this base. Load the public fixture.
-        identity = write_public_only(
-            folder, _scalars(), _manifest_sources(), fixture_tables()
-        )
-        checked = check_release(folder)
-        rows = {
-            entry["name"]: _parquet_rows(
-                folder / entry["file"], checked.schemas[entry["name"]]
-            )
-            for entry in cast(list[dict[str, str]], checked.document["tables"])
-        }
-        rows["release_manifest"] = manifest_rows(checked.document)
-        connection = _RecordingPostgres(
-            rows, names=tuple(rows), columns=checked.schemas
-        )
-        if (
-            run_load(
-                folder,
-                host="invented.invalid",
-                port=1,
-                database="INVENTED",
-                connect=lambda **kw: connection,
-            )
-            != 0
-        ):
-            raise RuntimeError("invented_release_load_refused")
+        # This proof needs the opening layer and its source chain, not the
+        # unrelated card/layer inventory of the full statistics fixture.
+        tables = []
+        for table in _cards_tables():
+            if table.name not in {
+                "zone",
+                "pub_zone_utility",
+                "source_registry",
+                "fact_lineage",
+            }:
+                continue
+            if table.name == "fact_lineage":
+                table = replace(
+                    table,
+                    rows=tuple(
+                        row
+                        for row in table.rows
+                        if row["table_name"] == "pub_zone_utility"
+                    ),
+                )
+            elif table.name == "source_registry":
+                table = replace(
+                    table,
+                    rows=tuple(
+                        row for row in table.rows if row["source_id"] == SOURCE_ID
+                    ),
+                )
+            tables.append(table)
+        write_public_only(folder, _scalars(), _manifest_sources(), tables)
+        load_recorded_release(folder)
     checked = check_release(folder)
     identity = cast(str, checked.document["release_id"])
     with TemporaryDirectory(prefix="eii-map-ledger-") as temporary:

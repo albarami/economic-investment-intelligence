@@ -936,18 +936,27 @@ class CleanEnvironment(unittest.TestCase):
         stripped, removed = re.subn(DEPENDENCY_GROUPS_TABLE, "", root_toml)
         self.assertEqual(removed, 1)
         (ws / "pyproject.toml").write_text(stripped, encoding="utf-8")
+        import ast
+
         dropped: list[str] = []
         for member in ("core", "custodian", "gateway", "product"):
-            manifest = ws / member / "pyproject.toml"
-            text = manifest.read_text(encoding="utf-8")
-            requirements = tomllib.loads(text)["project"]["dependencies"]
-            kept = [item for item in requirements if item.startswith("eii-")]
-            dropped.extend(item for item in requirements if not item.startswith("eii-"))
-            replacement = "dependencies = " + json.dumps(kept)
-            text, replaced = re.subn(r"(?m)^dependencies = \[.*\]$", replacement, text)
-            self.assertEqual(replaced, 1)
-            manifest.write_text(text, encoding="utf-8")
+            pyproject = ws / member / "pyproject.toml"
+            lines = pyproject.read_text(encoding="utf-8").splitlines(keepends=True)
+            marked = [
+                index
+                for index, line in enumerate(lines)
+                if line.startswith("dependencies = [")
+            ]
+            self.assertEqual(len(marked), 1)
+            dep_line = lines[marked[0]].rstrip("\n")
+            entries = ast.literal_eval(dep_line.removeprefix("dependencies = "))
+            kept = [entry for entry in entries if entry.startswith("eii-")]
+            dropped.extend(entry for entry in entries if not entry.startswith("eii-"))
+            quoted = ", ".join(f'"{entry}"' for entry in kept)
+            lines[marked[0]] = f"dependencies = [{quoted}]\n"
+            pyproject.write_text("".join(lines), encoding="utf-8")
         self.assertIn("pyyaml==6.0.3", dropped)
+        self.assertEqual(dropped.count("pyyaml==6.0.3"), 1)
         regen = run([UV, "lock", "--offline"], ws, child_env(cache))
         self.assertEqual(regen.returncode, 0, regen.stderr)
 
@@ -978,7 +987,7 @@ class CleanEnvironment(unittest.TestCase):
         original = 'dependencies = ["eii-core"'
         self.assertEqual(text.count(original), 1)
         product.write_text(
-            text.replace(original, original + ', "plant==0.0.0"'),
+            text.replace(original, 'dependencies = ["eii-core", "plant==0.0.0"'),
             encoding="utf-8",
         )
         return index
@@ -1041,6 +1050,68 @@ class CleanEnvironment(unittest.TestCase):
                 self.assertFalse(path.is_relative_to(src_ws))
                 self.assertFalse(path.is_relative_to(src_repo))
 
+    def test_installed_catalogue_assets_load_outside_source_workspace(self) -> None:
+        self.assertEqual(self.sync.returncode, 0, self.sync.stderr)
+        self.assertFalse(self.work.is_relative_to(self.ws))
+        shipped = self.ws / "product" / "assistant" / "catalogue"
+        self.assertTrue((shipped / "claims.yaml").is_file())
+        code = """
+import hashlib
+import json
+import sys
+from pathlib import Path
+from eii_product.assistant.catalogue import Catalogue, load_catalogue
+from eii_product.assistant.catalogue.schema import FILE_NAMES
+import eii_product.assistant.catalogue.load as catalogue_load
+shipped = Path(sys.argv[1])
+loaded = load_catalogue(shipped)
+assert isinstance(loaded, Catalogue), loaded
+print(json.dumps({
+    "module": catalogue_load.__file__,
+    "hashes": {name: hashlib.sha256((shipped / name).read_bytes()).hexdigest()
+               for name in FILE_NAMES},
+    "version": loaded.version,
+    "counts": [len(loaded.claims), len(loaded.components), len(loaded.fragments),
+               len(loaded.questions), len(loaded.directives)],
+}))
+"""
+        proc = run(
+            [str(env_python(self.env)), "-I", "-c", code, str(shipped)],
+            self.work,
+            child_env(self.cache),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        result = json.loads(proc.stdout)
+        module = Path(result["module"]).resolve()
+        self.assertIn("site-packages", module.relative_to(self.env.resolve()).parts)
+        self.assertFalse(module.is_relative_to(self.ws / "product" / "src"))
+        self.assertFalse(module.is_relative_to(REPO_ROOT / "product" / "src"))
+        import hashlib
+
+        from eii_product.assistant.catalogue import Catalogue, load_catalogue
+        from eii_product.assistant.catalogue.schema import FILE_NAMES
+
+        source = REPO_ROOT / "product" / "assistant" / "catalogue"
+        expected = {
+            name: hashlib.sha256((source / name).read_bytes()).hexdigest()
+            for name in FILE_NAMES
+        }
+        self.assertEqual(result["hashes"], expected)
+        loaded = load_catalogue(source)
+        self.assertIsInstance(loaded, Catalogue)
+        assert isinstance(loaded, Catalogue)
+        self.assertEqual(result["version"], loaded.version)
+        self.assertEqual(
+            result["counts"],
+            [
+                len(loaded.claims),
+                len(loaded.components),
+                len(loaded.fragments),
+                len(loaded.questions),
+                len(loaded.directives),
+            ],
+        )
+
     def test_bare_environment_cannot_import(self) -> None:
         tmp = tempfile.TemporaryDirectory(dir=self._tmp.name)
         self.addCleanup(tmp.cleanup)
@@ -1095,6 +1166,7 @@ class CleanEnvironment(unittest.TestCase):
         plants = (
             ("undeclared", installed | {"eii-undeclared-plant"}),
             ("declared-missing", installed - {declared[0]}),
+            ("pyyaml-missing", installed - {"pyyaml"}),
         )
         for label, corrupted in plants:
             with self.subTest(plant=label):

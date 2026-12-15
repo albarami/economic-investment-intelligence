@@ -803,7 +803,8 @@ class Matrix(WorkspaceCase):
         # Each call has its own bounded fake clock. Removing only the timeout
         # refusal admits the unready child by returning normally.
         with patch(
-            "operations.process.time.monotonic", side_effect=itertools.cycle((0.0, 6.0))
+            "operations.process.time.monotonic",
+            side_effect=itertools.cycle((0.0, process.READY_SECONDS + 1.0)),
         ):
             self.sensitive(
                 process.wait_ready, (record, "live", Mock()), "startup_not_ready"
@@ -1038,6 +1039,30 @@ class Matrix(WorkspaceCase):
             with self.subTest(meaning=text):
                 self.assertIsInstance(load.load_catalogue(folder), Catalogue)
 
+    def test_ac8_existing_generated_chain_official_word_control(self) -> None:
+        from eii_product import backend_origin
+
+        markers = dict(
+            origin="synthetic",
+            generator_name="INVENTED-pipeline",
+            generator_version="v1",
+        )
+        chain = dict(
+            method="INVENTED-method",
+            method_version="v1",
+            pipeline="INVENTED-pipeline",
+            pipeline_version="v1",
+        )
+        backend_origin.require_truthful_chain(chain, markers)
+        for word in ("official", "measured", "ministry", "real register"):
+            with self.subTest(word=word):
+                self.sensitive(
+                    backend_origin.require_truthful_chain,
+                    (dict(chain, label_en=word), markers),
+                    "claim_word",
+                    kind=backend_origin.BackendOriginRefusal,
+                )
+
     def test_ac8_every_static_database_executable_in_each_permitted_process_module(
         self,
     ) -> None:
@@ -1122,7 +1147,7 @@ class Matrix(WorkspaceCase):
         self.sensitive(
             assembly.read_assembly,
             (self.root,),
-            "assembly_input_refused",
+            "operation_os_error",
             kind=ValueError,
         )
         tables = fixture.fixture_tables()

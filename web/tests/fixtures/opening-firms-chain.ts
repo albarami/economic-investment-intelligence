@@ -74,9 +74,17 @@ export function firmsChain(): FirmsChain {
       release_kind: 'public_only',
       rules_version_id: 'INVENTED-rules',
       tables: [{ releaseId: LINEAGE.releaseId, tableName: TABLE }],
+      artefacts: [
+        {
+          releaseId: LINEAGE.releaseId,
+          path: 'INVENTED/artefact.bin',
+          sha256: 'ab'.repeat(32),
+        },
+      ],
       hour_keys: [],
       day_keys: [],
       month_keys: [],
+      basemap_url: null,
     },
     layer: {
       status: 'ok',

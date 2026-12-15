@@ -60,7 +60,9 @@ _TABLE_KEYS = frozenset(
     }
 )
 _ARTEFACT_KEYS = frozenset({"path", "sha256"})
-_KNOWN_KEYS = _MANIFEST_KEYS | FORBIDDEN_PUBLIC_ONLY
+# Optional: absent means the release lists no outside file (L-1509).
+_OPTIONAL_KEYS = frozenset({"listed_inputs"})
+_KNOWN_KEYS = _MANIFEST_KEYS | _OPTIONAL_KEYS | FORBIDDEN_PUBLIC_ONLY
 
 
 def refuse_document(document: Mapping[str, object]) -> None:
@@ -83,6 +85,12 @@ def refuse_document(document: Mapping[str, object]) -> None:
     if type(sources) is not list:
         raise ReleaseRefusal("manifest_type_invalid")
     _refuse_artefacts(document.get("artefacts"))
+    if "listed_inputs" in document:
+        from eii_core.manifest import listed_inputs_reason
+
+        listed = listed_inputs_reason(document["listed_inputs"])
+        if listed is not None:
+            raise ReleaseRefusal(listed)
     seen: set[str] = set()
     for entry in tables:
         name = _refuse_table_entry(entry)
@@ -205,9 +213,9 @@ def _refuse_manifest_keys(document: Mapping[str, object]) -> None:
             raise ReleaseRefusal("unknown_manifest_key")
         if key in FORBIDDEN_PUBLIC_ONLY:
             raise ReleaseRefusal("forbidden_manifest_field")
-        if key.lower() in known_lower and key not in _MANIFEST_KEYS:
+        if key.lower() in known_lower and key not in _MANIFEST_KEYS | _OPTIONAL_KEYS:
             raise ReleaseRefusal("manifest_key_case")
-        if key not in _MANIFEST_KEYS:
+        if key not in _MANIFEST_KEYS | _OPTIONAL_KEYS:
             raise ReleaseRefusal("unknown_manifest_key")
     for key in _MANIFEST_KEYS:
         if key not in document:
@@ -305,13 +313,13 @@ def _chain_rows(
         )
     if name == "fact_lineage":
         wanted = {"source_id", "table_name", "transform", "input_class"}
-        return _select(
+        return _select_distinct(
             path, tuple(column for column in columns if column.name in wanted), reader
         )
     if catalogue is not None and catalogue.manifest_class == "public":
         if not any(column.name == "source_id" for column in columns):
             return ({},)
-        return _select(
+        return _select_distinct(
             path,
             tuple(column for column in columns if column.name == "source_id"),
             reader,
@@ -324,10 +332,42 @@ def _select(
 ) -> tuple[dict[str, object], ...]:
     if len(columns) == 0:
         return ()
-    names = ", ".join(f'"{column.name}"' for column in columns)
     fetched = reader.execute(
-        f"SELECT {names} FROM read_parquet({_literal(path)})"
+        f"SELECT {_quoted(columns)} FROM read_parquet({_literal(path)})"
     ).fetchall()
+    return _as_rows(columns, fetched)
+
+
+# Dropping this clause changes which distinct row is first.
+_FIRST_OCCURRENCE = " ORDER BY min(file_row_number)"
+
+
+def _select_distinct(
+    path: Path, columns: tuple[ColumnSpec, ...], reader: ParquetReader
+) -> tuple[dict[str, object], ...]:
+    """Distinct rows in the order of their first row in the file."""
+    if len(columns) == 0:
+        return ()
+    names = _quoted(columns)
+    fetched = reader.execute(
+        "SELECT "
+        + names
+        + " FROM read_parquet("
+        + _literal(path)
+        + ", file_row_number = true) GROUP BY "
+        + names
+        + _FIRST_OCCURRENCE
+    ).fetchall()
+    return _as_rows(columns, fetched)
+
+
+def _quoted(columns: tuple[ColumnSpec, ...]) -> str:
+    return ", ".join(f'"{column.name}"' for column in columns)
+
+
+def _as_rows(
+    columns: tuple[ColumnSpec, ...], fetched: list[tuple[object, ...]]
+) -> tuple[dict[str, object], ...]:
     return tuple(
         {column.name: row[index] for index, column in enumerate(columns)}
         for row in fetched

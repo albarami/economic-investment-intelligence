@@ -87,12 +87,12 @@ def world(tmp_path: Path) -> tuple[Path, Path, dict[str, Entry]]:
     return cache, registry, entries
 
 
-def _original(entry: Entry, body: bytes, **changes: object) -> dict[str, object]:
-    """The held shape: the registry licence of its day ('') and no new field."""
-    side = sidecar_for(
+def _receipt(entry: Entry, digest: str, nbytes: int) -> dict[str, object]:
+    """The complete sidecar before any historical licence changes."""
+    return sidecar_for(
         entry,
-        digest=sha256_hex(body),
-        nbytes=len(body),
+        digest=digest,
+        nbytes=nbytes,
         fetch_url=entry.url,
         fetch_host=entry.fetch_host,
         retrieved_utc=STAMP,
@@ -101,6 +101,11 @@ def _original(entry: Entry, body: bytes, **changes: object) -> dict[str, object]
         row_count=None,
         terms_sha256="b" * 64,
     )
+
+
+def _original(entry: Entry, body: bytes, **changes: object) -> dict[str, object]:
+    """The held shape: the registry licence of its day ('') and no new field."""
+    side = _receipt(entry, sha256_hex(body), len(body))
     side.pop("registry_licence_id", None)
     side["licence_id"] = ""
     side.update(changes)
@@ -1008,7 +1013,7 @@ def test_b2j_real_assembly_admission_parity(
     Stubs past admission: read_native, read_snapshot, _fsq_manifest, read_investment,
     check_receipt_fields, completion_evidence; Production.record runs after admission.
     Retained u6/u8/u9 bind the separate own-run confirmation reader.
-    Invented snapshots carry valid key/source lineage, preventing unrelated refusals.
+    Use the full invented writer sidecar so the real licence check runs too.
     """
     from dataclasses import replace
 
@@ -1040,8 +1045,8 @@ def test_b2j_real_assembly_admission_parity(
         return Snapshot(
             directory / "receipt",
             directory / "body",
-            "d" * 64,
-            {"key": stored, "source_id": row.source_id},
+            identity,
+            _receipt(replace(row, key=stored), identity, 3),
         )
 
     monkeypatch.setattr(command, "read_snapshot", snapshot)

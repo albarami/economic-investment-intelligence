@@ -4,18 +4,142 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import tempfile
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
-from hypothesis import example, given
+from custodian.tests.test_frame_live_survivors import _build, _world
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from public_assembly_fixture import approve, dump, inputs
 
 from eii_core.manifest import ColumnSpec
-from eii_custodian.publicdata.fetch.registry import PUBLIC_RECEIPT_KINDS
+from eii_custodian.publicdata.fetch.registry import PUBLIC_RECEIPT_KINDS, load_registry
+from eii_custodian.publicdata.frame import live
+from eii_custodian.publicdata.grids.build import (
+    FACT_LINEAGE,
+    SOURCE_REGISTRY,
+    GridResult,
+)
 from eii_custodian.release import producer
 from eii_custodian.release.assembly import read_assembly
+
+
+@pytest.fixture(scope="module")
+def warm_frame_entry_cache(tmp_path_factory):
+    with tempfile.TemporaryDirectory(
+        prefix="INVENTED-warm-", dir=tmp_path_factory.getbasetemp()
+    ) as folder:
+        _world(Path(folder))
+
+
+def frame_with_grids(tmp_path, tables, lineage_names):
+    with tempfile.TemporaryDirectory(prefix="INVENTED-frame-", dir=tmp_path) as folder:
+        prepared = _world(Path(folder))
+        grids = GridResult(
+            {
+                **tables,
+                **{name: [{"INVENTED-lineage": name}] for name in lineage_names},
+            },
+            {},
+            {},
+        )
+        with patch.object(live, "build_grids", return_value=grids):
+            return _build(prepared, Path(folder) / "output")
+
+
+@pytest.mark.parametrize("lineage_name", [FACT_LINEAGE, SOURCE_REGISTRY])
+def test_frame_keeps_each_grid_lineage_by_product(tmp_path, lineage_name):
+    rows = [dict(cell=1, period="2026-01")]
+    result = frame_with_grids(tmp_path, {"pub_night_lights": rows}, [lineage_name])
+    assert result.tables[lineage_name] == [{"INVENTED-lineage": lineage_name}]
+    assert result.tables["pub_night_lights"] == rows
+
+
+@settings(deadline=None)
+@given(
+    tables=st.dictionaries(
+        st.text(alphabet="abc", max_size=4).map("INVENTED-grid-".__add__),
+        st.just([{"INVENTED-value": "INVENTED-row"}]),
+        max_size=4,
+    )
+)
+@example({})
+@example({"INVENTED-grid-a": [{"INVENTED-value": "INVENTED-row"}]})
+def test_frame_preserves_every_grid_table(
+    tmp_path_factory, warm_frame_entry_cache, tables
+):
+    lineage = {
+        name: [{"INVENTED-lineage": name}] for name in (FACT_LINEAGE, SOURCE_REGISTRY)
+    }
+    with tempfile.TemporaryDirectory(
+        prefix="INVENTED-property-", dir=tmp_path_factory.getbasetemp()
+    ) as folder:
+        result = frame_with_grids(Path(folder), tables, list(lineage))
+    assert all(result.tables[name] == rows for name, rows in tables.items())
+    assert all(result.tables[name] == rows for name, rows in lineage.items())
+
+
+def test_frame_record_to_producer_ignores_grid_by_products(tmp_path):
+    rows = [dict(cell=1, period="2026-01")]
+    frame = frame_with_grids(
+        tmp_path,
+        {"pub_night_lights": rows},
+        [FACT_LINEAGE, SOURCE_REGISTRY],
+    )
+    cache = tmp_path / "INVENTED-cache"
+    spec = inputs(cache)
+    phase = json.loads((cache / "assembly/gis_property_singles.json").read_bytes())
+    dump(
+        cache / "assembly/frame.json",
+        dict(
+            method="public-assembly.frame",
+            method_version="1",
+            source_chain=phase["source_chain"],
+            table_sources={"pub_night_lights": ["INVENTED-source"]},
+            tables={
+                name: frame.tables[name]
+                for name in ("pub_night_lights", FACT_LINEAGE, SOURCE_REGISTRY)
+            },
+        ),
+    )
+    spec["tables"].append(
+        dict(
+            name="pub_night_lights",
+            phase="frame",
+            columns=[
+                dict(name="cell", logical_type="cell", nullable=False),
+                dict(name="period", logical_type="month", nullable=False),
+            ],
+            source_keys=["INVENTED-source"],
+        )
+    )
+    dump(cache / "review/release_spec.json", spec)
+    approve(cache)
+    document = producer.produce(cache)
+    tables = {item["name"]: item for item in document["tables"]}
+    assert tables["pub_night_lights"]["rows"] == [
+        dict(cell=1, period="2026-01", source_id="INVENTED-source")
+    ]
+    chain = tables["fact_lineage"]["rows"]
+    assert {item["table_name"] for item in chain} == set(tables)
+    edge = next(item for item in chain if item["table_name"] == "pub_night_lights")
+    assert edge["source_id"] == "INVENTED-source"
+    assert edge["transform"] == (
+        "eii_custodian.publicdata.assembly_adapters.Production.frame@1"
+    )
+    source = next(
+        row
+        for row in tables["source_registry"]["rows"]
+        if row["source_id"] == edge["source_id"]
+    )
+    assert source["publisher"] == "INVENTED-publisher"
+    assert source["licence"] == "INVENTED-licence"
+    assert source["retrieved_on"] == "2026-01-02"
+    assert source["sha256"] == spec["sources"]["INVENTED-source"]["body"]["sha256"]
 
 
 def test_same_inputs_produce_identical_envelope_review_and_full_chain(tmp_path):
@@ -161,7 +285,7 @@ def test_non_public_receipt_kind_is_refused_even_with_resealed_hash(tmp_path, ki
 def test_incomplete_source_chain_is_refused(tmp_path, field):
     spec = inputs(tmp_path)
     change_receipt(tmp_path, spec, lambda receipt: receipt.pop(field))
-    with pytest.raises(ValueError, match="producer_chain_incomplete"):
+    with pytest.raises(ValueError, match="producer_receipt_" + field + "_invalid"):
         producer.prepare(tmp_path)
 
 
@@ -172,7 +296,7 @@ def test_receipt_body_hash_disagreement_is_refused_after_resealing(tmp_path):
         tmp_path,
         lambda phase: phase["source_chain"]["INVENTED-source"].update(sha256="ab" * 32),
     )
-    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+    refuses_without_candidate(tmp_path, "producer_receipt_body_hash_mismatch")
 
 
 @pytest.mark.parametrize(
@@ -258,7 +382,18 @@ def test_review_never_fabricated_or_rebound_for_changed_inputs(tmp_path, plant):
         else:
             review["code_version"] = "ab" * 20
         dump(path, review)
-    with pytest.raises(ValueError, match="producer_review_refused"):
+    with pytest.raises(
+        ValueError,
+        match={
+            "missing": "candidate_written_approval_missing",
+            "hash": "approval_hash_mismatch",
+            "same_maker": "approval_same_maker",
+            "verdict": "approval_verdict_invalid",
+            "code": "approval_code_mismatch",
+            "extra_key": "approval_fields_invalid",
+            "blank_builder": "approval_builder_invalid",
+        }[plant],
+    ):
         producer.produce(tmp_path)
     assert (tmp_path / "assembly/release_candidate.json").is_file()
     assert not (tmp_path / "assembly/release.json").exists()
@@ -272,7 +407,7 @@ def test_stale_approval_does_not_sign_changed_phase_rows(tmp_path):
     phase = json.loads(path.read_bytes())
     phase["tables"]["pub_bank_credit"][0]["value"] = "26.00"
     dump(path, phase)
-    with pytest.raises(ValueError, match="producer_review_refused"):
+    with pytest.raises(ValueError, match="approval_hash_mismatch"):
         producer.produce(tmp_path)
 
 
@@ -304,7 +439,12 @@ def test_input_paths_stay_inside_cache(tmp_path, plant):
         )
         ref["path"] = ref["path"].replace("INVENTED-source/", "INVENTED-alias/")
     dump(cache / "review/release_spec.json", spec)
-    with pytest.raises(ValueError, match="producer_path_refused"):
+    with pytest.raises(
+        ValueError,
+        match="assembly_path_invalid"
+        if plant == "symlink"
+        else "assembly_output_invalid",
+    ):
         producer.prepare(cache)
 
 
@@ -319,10 +459,15 @@ def test_pending_final_audit_remains_blocking(tmp_path):
 
 
 def test_artifact_bytes_are_bound_and_copied_as_descriptors(tmp_path):
+    from eii_custodian.release.artefacts import place_artefact
+
     spec = inputs(tmp_path)
     path = "artefacts/INVENTED-evidence.json"
-    digest = dump(tmp_path / path, dict(method="INVENTED-evidence.v1"))
-    spec["artefacts"] = [dict(path=path, sha256=digest)]
+    digest = dump(tmp_path / "INVENTED-evidence", dict(method="INVENTED-evidence.v1"))
+    # Decision 0096: the spec copies the placed record, never a typed hash.
+    placed = place_artefact(tmp_path, path, tmp_path / "INVENTED-evidence")
+    assert placed == dict(path=path, sha256=digest)
+    spec["artefacts"] = [placed]
     dump(tmp_path / "review/release_spec.json", spec)
     approve(tmp_path)
     producer.produce(tmp_path)
@@ -544,7 +689,7 @@ def test_citation_url_cannot_carry_credentials(tmp_path, url):
     phase = json.loads(path.read_bytes())
     phase["source_chain"]["INVENTED-source"]["fetch_url"] = url
     dump(path, phase)
-    with pytest.raises(ValueError, match="producer_chain_incomplete"):
+    with pytest.raises(ValueError, match="producer_receipt_url_invalid"):
         producer.prepare(tmp_path)
     assert not (tmp_path / "assembly/release_candidate.json").exists()
 
@@ -619,6 +764,10 @@ def graph_inputs(cache):
             method="public-assembly.spine_graph",
             method_version="1",
             source_chain=phase["source_chain"],
+            table_sources={
+                "graph_node": ["INVENTED-source"],
+                "graph_edge": ["INVENTED-source"],
+            },
             spine={},
             manifest={},
             left_out=[],
@@ -757,20 +906,100 @@ def test_common_build_metadata_is_typed_and_supported(tmp_path, field, value):
         producer.prepare(tmp_path)
 
 
-@pytest.mark.parametrize("field", ["licence_id", "licence_basis"])
-def test_citation_keeps_existing_licence_or_basis_policy_without_terms_gate(
-    tmp_path, field
-):
+def test_citation_with_licence_keeps_blank_basis_without_terms_gate(tmp_path):
     spec = inputs(tmp_path)
-    change_receipt(tmp_path, spec, lambda receipt: receipt.update({field: ""}))
-    path = tmp_path / "assembly/gis_property_singles.json"
-    phase = json.loads(path.read_bytes())
-    phase["source_chain"]["INVENTED-source"][field] = ""
-    dump(path, phase)
+    change_citation(tmp_path, spec, dict(licence_basis=""))
     approve(tmp_path)
     producer.produce(tmp_path)
     document = read_assembly(tmp_path)
-    assert document["sources"][0]["licence" if field == "licence_id" else field] == ""
+    assert document["sources"][0]["licence_basis"] == ""
+    assert document["sources"][0]["licence"] == "INVENTED-licence"
+
+
+SOURCE_TEXT_FIELDS = ["publisher", "title_en", "licence_id", "fetch_url"]
+
+
+@pytest.mark.parametrize(
+    "stored,expected", [("", "not_stated"), ("SYN-wrong", "SYN-wrong")]
+)
+def test_producer_reads_reviewed_relabel_and_keeps_unreviewed_licence(
+    tmp_path, stored, expected
+):
+    entry = next(row for row in load_registry() if row.key == "gis_rail")
+    spec = inputs(tmp_path)
+    change_citation(
+        tmp_path,
+        spec,
+        dict(
+            source_id=entry.source_id,
+            key=entry.key,
+            licence_id=stored,
+            licence_basis=entry.licence_basis,
+        ),
+    )
+    ref = spec["sources"]["INVENTED-source"]
+    receipt_path = tmp_path / ref["receipt"]["path"]
+    before = receipt_path.read_bytes()
+    files = {}
+    row, receipt = producer._source(tmp_path, entry.key, ref, files)
+    assert row["licence"] == receipt["licence_id"] == expected
+    assert receipt_path.read_bytes() == before
+    assert json.loads(before)["licence_id"] == stored
+    assert files[ref["receipt"]["path"]] == hashlib.sha256(before).hexdigest()
+    assert ("receipt_relabels" in receipt) is (stored == "")
+
+
+def test_producer_skips_relabel_for_listing_receipt(tmp_path, monkeypatch):
+    spec = inputs(tmp_path)
+    change_citation(tmp_path, spec, dict(key="gis_rail/listing"))
+    monkeypatch.setattr(
+        producer, "relabel_receipt", lambda *_: pytest.fail("listing relabelled")
+    )
+    row, receipt = producer._source(
+        tmp_path, "gis_rail", spec["sources"]["INVENTED-source"], {}
+    )
+    assert row["licence"] == receipt["licence_id"] == "INVENTED-licence"
+
+
+@pytest.mark.parametrize("key,basis", [("util_elec", None), ("gis_rail", "SYN-wrong")])
+def test_producer_keeps_existing_refusal_for_unreviewed_blank_licence(
+    tmp_path, key, basis
+):
+    entry = next(row for row in load_registry() if row.key == key)
+    spec = inputs(tmp_path)
+    change_citation(
+        tmp_path,
+        spec,
+        dict(
+            source_id=entry.source_id,
+            key=entry.key,
+            licence_id="",
+            licence_basis=entry.licence_basis if basis is None else basis,
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^producer_receipt_licence_id_invalid$"):
+        producer._source(tmp_path, entry.key, spec["sources"]["INVENTED-source"], {})
+
+
+@pytest.mark.parametrize("field", SOURCE_TEXT_FIELDS)
+@pytest.mark.parametrize("value", ["", "   ", None, 7, [], {}])
+def test_release_source_requires_each_product_citation_field(tmp_path, field, value):
+    spec = inputs(tmp_path)
+    change_citation(tmp_path, spec, {field: value})
+    refuses_without_candidate(tmp_path, "producer_receipt_" + field + "_invalid")
+
+
+@settings(deadline=None)
+@given(
+    field=st.sampled_from(SOURCE_TEXT_FIELDS),
+    blank=st.text(alphabet=" \t\r\n\v\f\u00a0\u2003", max_size=40),
+)
+def test_release_source_refuses_any_blank_citation_text(field, blank):
+    with tempfile.TemporaryDirectory(prefix="INVENTED-source-text-") as folder:
+        cache = Path(folder)
+        spec = inputs(cache)
+        change_citation(cache, spec, {field: blank})
+        refuses_without_candidate(cache, "producer_receipt_" + field + "_invalid")
 
 
 @pytest.mark.parametrize("version", [True, "1", 2])
@@ -806,11 +1035,11 @@ def test_citation_without_licence_or_basis_is_refused(tmp_path):
     spec = inputs(tmp_path)
     change_citation(tmp_path, spec, dict(licence_id="", licence_basis=""))
     # Decide the producer guard directly as well as the later chain check.
-    with pytest.raises(ValueError, match=r"^producer_chain_incomplete$"):
+    with pytest.raises(ValueError, match=r"^producer_receipt_licence_id_invalid$"):
         producer._source(
             tmp_path, "INVENTED-source", spec["sources"]["INVENTED-source"], {}
         )
-    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+    refuses_without_candidate(tmp_path, "producer_receipt_licence_id_invalid")
 
 
 @pytest.mark.parametrize("field", ["origin", "provenance", "input_class"])
@@ -828,7 +1057,14 @@ def test_receipt_level_generated_class_is_refused(tmp_path, field):
 def test_unusable_or_misbound_receipt_is_refused(tmp_path, fields):
     spec = inputs(tmp_path)
     change_citation(tmp_path, spec, fields)
-    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+    refuses_without_candidate(
+        tmp_path,
+        {
+            "publisher": "producer_receipt_publisher_invalid",
+            "key": "producer_receipt_key_mismatch",
+            "switched_off": "producer_receipt_switched_off",
+        }[next(iter(fields))],
+    )
 
 
 @pytest.mark.parametrize(
@@ -844,7 +1080,12 @@ def test_unusable_or_misbound_receipt_is_refused(tmp_path, fields):
 def test_citation_url_and_retrieval_date_are_well_formed(tmp_path, fields):
     spec = inputs(tmp_path)
     change_citation(tmp_path, spec, fields)
-    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+    refuses_without_candidate(
+        tmp_path,
+        "producer_receipt_date_invalid"
+        if "retrieved_utc" in fields
+        else "producer_receipt_url_invalid",
+    )
 
 
 def test_row_without_tag_under_two_sources_is_refused(tmp_path):
@@ -919,7 +1160,12 @@ def test_typed_decode_errors_have_closed_schema_refusal(tmp_path, logical, value
             INVENTED_extra=value
         ),
     )
-    refuses_without_candidate(tmp_path, "producer_schema_refused")
+    refuses_without_candidate(
+        tmp_path,
+        "input_type_invalid"
+        if logical == "geometry" and value == {"wkb_hex": 7}
+        else "producer_schema_refused",
+    )
 
 
 @pytest.mark.parametrize("logical", ["date", "month", "timestamp", "geometry"])
@@ -935,7 +1181,12 @@ def test_decode_exception_mapping_covers_each_typed_branch(
     value = (
         {"wkb_hex": "INVENTED-invalid"} if logical == "geometry" else "INVENTED-invalid"
     )
-    with pytest.raises(ValueError, match=r"^producer_schema_refused$"):
+    with pytest.raises(
+        ValueError,
+        match=r"^input_type_invalid$"
+        if error_type is TypeError
+        else r"^producer_schema_refused$",
+    ):
         producer._value(value, column)
 
 
@@ -968,6 +1219,7 @@ def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite
             method_version="1",
             source_chain=phase["source_chain"],
             tables=dict(gazetteer=original),
+            table_sources=dict(gazetteer=["INVENTED-source"]),
         ),
     )
     combined = [dict(name_en="INVENTED-rewritten")] if rewrite else original
@@ -976,6 +1228,10 @@ def test_gazetteer_combination_preserves_complete_frame_prefix(tmp_path, rewrite
         lambda phase: phase["tables"].update(
             gazetteer=[*combined, dict(name_en="INVENTED-b")]
         ),
+    )
+    change_phase(
+        tmp_path,
+        lambda phase: phase["table_sources"].update(gazetteer=["INVENTED-source"]),
     )
     spec["tables"].append(
         dict(
@@ -1046,7 +1302,12 @@ def test_input_spec_and_hash_references_have_closed_shapes(tmp_path, plant):
     else:
         source["body"]["sha256"] = source["body"]["sha256"][:-1]
     dump(tmp_path / "review/release_spec.json", spec)
-    refuses_without_candidate(tmp_path, "producer_schema_refused")
+    refuses_without_candidate(
+        tmp_path,
+        "producer_receipt_format_invalid"
+        if plant == "format"
+        else "producer_schema_refused",
+    )
 
 
 @pytest.mark.parametrize("value", ["INVENTED-commit", "AB" * 20, "ab" * 19])
@@ -1194,14 +1455,559 @@ def test_public_receipt_kinds_are_exactly_the_approved_release_set():
 def test_refused_receipt_kind_never_reads_its_body(tmp_path, monkeypatch, kind):
     spec = inputs(tmp_path)
     change_receipt(tmp_path, spec, lambda receipt: receipt.update(kind=kind))
-    body_path = tmp_path / spec["sources"]["INVENTED-source"]["body"]["path"]
-    read_bytes = Path.read_bytes
+    body_name = spec["sources"]["INVENTED-source"]["body"]["path"]
+    load = producer._load
+    names = []
 
-    def guarded_read(path):
-        if path == body_path:
+    def guarded_load(cache, name):
+        names.append(name)
+        if name == body_name:
             raise AssertionError("refused_source_body_read")
-        return read_bytes(path)
+        return load(cache, name)
 
-    monkeypatch.setattr(Path, "read_bytes", guarded_read)
+    monkeypatch.setattr(producer, "_load", guarded_load)
     with pytest.raises(ValueError, match="producer_non_public"):
         producer.prepare(tmp_path)
+    assert spec["sources"]["INVENTED-source"]["receipt"]["path"] in names
+
+
+# Round 3c: the refusal branches of the pinned producer read, one input each.
+def test_a_missing_input_folder_is_absent_and_never_created(tmp_path):
+    graph_inputs(tmp_path)
+    shutil.rmtree(tmp_path / "assembly/graph")
+    refuses_without_candidate(tmp_path, "producer_receipt_missing")
+    assert not (tmp_path / "assembly/graph").exists()
+
+
+def test_a_file_in_place_of_an_input_folder_is_refused(tmp_path):
+    graph_inputs(tmp_path)
+    shutil.rmtree(tmp_path / "assembly/graph")
+    (tmp_path / "assembly/graph").write_bytes(b"INVENTED-not-a-folder")
+    refuses_without_candidate(tmp_path, "producer_path_refused")
+
+
+def test_a_folder_in_place_of_an_input_file_is_refused(tmp_path):
+    inputs(tmp_path)
+    (tmp_path / "assembly/final_audit.json").unlink()
+    (tmp_path / "assembly/final_audit.json").mkdir()
+    refuses_without_candidate(tmp_path, "producer_path_refused")
+
+
+def test_an_unreadable_input_file_is_a_missing_receipt(tmp_path):
+    inputs(tmp_path)
+    (tmp_path / "assembly/final_audit.json").chmod(0)
+    refuses_without_candidate(tmp_path, "producer_receipt_missing")
+
+
+@settings(deadline=None)
+@given(
+    stored=st.lists(st.sampled_from("abc"), min_size=1, max_size=3),
+    asked=st.lists(st.sampled_from("abc"), min_size=1, max_size=3),
+    body=st.binary(max_size=64),
+)
+def test_a_pinned_read_returns_exactly_the_stored_bytes_or_absent(stored, asked, body):
+    """Any stored file reads back exactly; any other name is absent, made nowhere."""
+    with tempfile.TemporaryDirectory() as folder:
+        cache = Path(folder) / "INVENTED-cache"
+        stored_path = cache.joinpath(*stored[:-1], "INVENTED-" + stored[-1])
+        stored_path.parent.mkdir(parents=True)
+        stored_path.write_bytes(body)
+        before = sorted(cache.rglob("*"))
+        name = "/".join([*asked[:-1], "INVENTED-" + asked[-1]])
+        loaded = producer._load(cache, name)
+        assert loaded == (body if asked == stored else None)
+        assert sorted(cache.rglob("*")) == before
+
+
+@pytest.mark.parametrize(
+    "value", [[], ["INVENTED-caveat"], ["INVENTED-a", "INVENTED-a"]]
+)
+def test_stored_only_caveat_lists_are_dropped_before_schema_check(tmp_path, value):
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(caveat_keys=value),
+    )
+    before = (cache / "assembly/gis_property_singles.json").read_bytes()
+    document = producer.prepare(cache)
+    table = next(
+        table for table in document["tables"] if table["name"] == "pub_bank_credit"
+    )
+    assert table["rows"] == [
+        dict(period="2026", value="25.00", source_id="INVENTED-source")
+    ]
+    assert (cache / "assembly/gis_property_singles.json").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "value", [None, {}, {"INVENTED_source": "INVENTED-map", "INVENTED_count": 2}]
+)
+def test_stored_mapping_coverage_is_dropped_before_schema_check(tmp_path, value):
+    """R1 (L-1985): a stored coverage map leaves the release, not the phase record."""
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(
+            mapping_coverage=value
+        ),
+    )
+    before = (cache / "assembly/gis_property_singles.json").read_bytes()
+    document = producer.prepare(cache)
+    table = next(
+        table for table in document["tables"] if table["name"] == "pub_bank_credit"
+    )
+    assert table["rows"] == [
+        dict(period="2026", value="25.00", source_id="INVENTED-source")
+    ]
+    assert (cache / "assembly/gis_property_singles.json").read_bytes() == before
+
+
+@pytest.mark.parametrize("value", ["INVENTED", 7, [], [{"INVENTED": 1}], True])
+def test_malformed_stored_mapping_coverage_is_refused(tmp_path, value):
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(
+            mapping_coverage=value
+        ),
+    )
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+def test_listing_receipt_key_of_the_chain_row_is_accepted(tmp_path):
+    """R1 (L-1985): a listing-based source's chain row cites its listing receipt."""
+    spec = inputs(tmp_path)
+    change_citation(tmp_path, spec, dict(key="INVENTED-source/listing"))
+    producer.prepare(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "key", ["INVENTED-source/other", "INVENTED-source/listing/x", "/listing"]
+)
+def test_other_receipt_key_suffixes_stay_refused(tmp_path, key):
+    spec = inputs(tmp_path)
+    change_citation(tmp_path, spec, dict(key=key))
+    refuses_without_candidate(tmp_path, "producer_receipt_key_mismatch")
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["INVENTED", 7, None, {"toString": None}, [7], [None], [[]], [{"toString": None}]],
+)
+def test_malformed_stored_only_caveats_are_refused(tmp_path, value):
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(caveat_keys=value),
+    )
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+@pytest.mark.parametrize("value", [[], ["INVENTED-caveat"], "INVENTED", None])
+def test_other_unexpected_stored_keys_are_refused(tmp_path, value):
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(
+            INVENTED_other=value
+        ),
+    )
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+def test_a_spec_named_caveat_column_is_preserved(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    spec = inputs(cache)
+    spec["tables"][0]["columns"].append(
+        dict(name="caveat_keys", logical_type="string", nullable=False)
+    )
+    dump(cache / producer.SPEC, spec)
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(
+            caveat_keys="INVENTED"
+        ),
+    )
+    document = producer.prepare(cache)
+    table = next(
+        table for table in document["tables"] if table["name"] == "pub_bank_credit"
+    )
+    assert table["rows"][0]["caveat_keys"] == "INVENTED"
+
+
+def test_an_unresolved_column_type_is_refused(tmp_path):
+    cache = tmp_path / "INVENTED-cache"
+    spec = inputs(cache)
+    spec["tables"][0]["columns"][0]["logical_type"] = "unresolved"
+    dump(cache / producer.SPEC, spec)
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+@pytest.mark.parametrize("key", ["unresolved_columns", "omitted_empty_tables"])
+@pytest.mark.parametrize("value", [[], ["pub_bank_credit.period"]])
+def test_draft_review_keys_in_a_release_spec_are_refused(tmp_path, key, value):
+    cache = tmp_path / "INVENTED-cache"
+    spec = inputs(cache)
+    spec[key] = value
+    dump(cache / producer.SPEC, spec)
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+@settings(deadline=None)
+@given(st.lists(st.text(), max_size=10))
+@example([])
+@example(["INVENTED", "INVENTED"])
+def test_caveat_projection_preserves_all_release_values(caveats):
+    with tempfile.TemporaryDirectory(prefix="INVENTED-caveats-") as folder:
+        cache = Path(folder)
+        inputs(cache)
+        baseline = producer.prepare(cache)
+        change_phase(
+            cache,
+            lambda phase: phase["tables"]["pub_bank_credit"][0].update(
+                caveat_keys=caveats
+            ),
+        )
+        projected = producer.prepare(cache)
+        assert projected["tables"] == baseline["tables"]
+        assert projected["sources"] == baseline["sources"]
+
+
+@pytest.mark.parametrize("position", [0, 1])
+@pytest.mark.parametrize("hostile", [{"toString": None}, 7, None, []])
+def test_each_stored_caveat_leaf_refuses_hostile_values(tmp_path, position, hostile):
+    cache = tmp_path / "INVENTED-cache"
+    inputs(cache)
+    value = ["INVENTED-a", "INVENTED-b"]
+    value[position] = hostile
+    change_phase(
+        cache,
+        lambda phase: phase["tables"]["pub_bank_credit"][0].update(caveat_keys=value),
+    )
+    refuses_without_candidate(cache, "producer_schema_refused")
+
+
+def test_an_unresolved_column_is_refused_by_the_schema_reader():
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        producer._columns(
+            [dict(name="period", logical_type="unresolved", nullable=True)]
+        )
+
+
+def as_table(cache, name, row, columns, *, two_sources=False):
+    """Rebind the invented table to ``name`` with one row and its columns."""
+    spec = two_source_inputs(cache) if two_sources else inputs(cache)
+    spec["tables"][0].update(name=name, columns=columns)
+    dump(cache / "review/release_spec.json", spec)
+
+    def rebind(phase):
+        phase["table_sources"][name] = phase["table_sources"].pop("pub_bank_credit")
+        phase["tables"] = {name: [row]}
+
+    change_phase(cache, rebind)
+    return spec
+
+
+def candidate_rows(cache, name):
+    candidate = producer.prepare(cache)
+    return next(item for item in candidate["tables"] if item["name"] == name)["rows"]
+
+
+CUSTOMS_COLUMNS = [
+    dict(name="period", logical_type="string", nullable=False),
+    *(
+        dict(name=field, logical_type="decimal(18,2)", nullable=False)
+        for field in ("value_qar", "weight_kg", "quantity")
+    ),
+]
+
+
+def test_customs_figures_round_half_even_at_the_column_scale(tmp_path):
+    # D23: three and thirteen decimals, and both ties, round half to even.
+    row = dict(
+        period="2026",
+        value_qar="35911.075",
+        weight_kg="271.1300000000001",
+        quantity="43914.465",
+    )
+    as_table(tmp_path, "pub_customs_import", row, CUSTOMS_COLUMNS)
+    assert candidate_rows(tmp_path, "pub_customs_import") == [
+        dict(
+            period="2026",
+            value_qar="35911.08",
+            weight_kg="271.13",
+            quantity="43914.46",
+            source_id="INVENTED-source",
+        )
+    ]
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", True, "INVENTED-text"])
+def test_customs_rounding_never_admits_a_value_that_is_not_a_decimal(tmp_path, value):
+    row = dict(period="2026", value_qar=value, weight_kg="1.00", quantity="1.00")
+    as_table(tmp_path, "pub_customs_import", row, CUSTOMS_COLUMNS)
+    refuses_without_candidate(tmp_path, "producer_schema_refused")
+
+
+def test_rounding_at_write_is_only_the_customs_table_of_d23(tmp_path):
+    # The same over-scale value in any other table is still refused.
+    row = dict(period="2026", value_qar="35911.075", weight_kg="1.00", quantity="1.00")
+    as_table(tmp_path, "pub_sector_accounts", row, CUSTOMS_COLUMNS)
+    refuses_without_candidate(tmp_path, "producer_schema_refused")
+
+
+def test_untagged_row_takes_its_phase_record_row_source(tmp_path):
+    two_source_inputs(tmp_path)
+    change_phase(
+        tmp_path,
+        lambda phase: phase.update(
+            row_sources={"pub_bank_credit": ["INVENTED-second"]}
+        ),
+    )
+    assert candidate_rows(tmp_path, "pub_bank_credit")[0]["source_id"] == (
+        "INVENTED-second"
+    )
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        ["INVENTED-second", "INVENTED-second"],
+        [""],
+        [["INVENTED-second"]],
+        ["INVENTED-unreleased"],
+        "INVENTED-second",
+    ],
+)
+def test_row_sources_misaligned_untyped_or_unreleased_are_refused(tmp_path, stored):
+    two_source_inputs(tmp_path)
+    change_phase(
+        tmp_path, lambda phase: phase.update(row_sources={"pub_bank_credit": stored})
+    )
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize("stored", [[], {}, "", 0, False])
+def test_falsy_row_sources_of_a_sole_source_table_are_refused(tmp_path, stored):
+    # R1-SPEC.pre F5: a falsy binding is not an absent one.
+    inputs(tmp_path)
+    change_phase(
+        tmp_path, lambda phase: phase.update(row_sources={"pub_bank_credit": stored})
+    )
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+@pytest.mark.parametrize("parent", [[], ["pub_bank_credit"], "pub_bank_credit"])
+def test_row_sources_that_are_not_a_map_are_refused(tmp_path, parent):
+    inputs(tmp_path)
+    change_phase(tmp_path, lambda phase: phase.update(row_sources=parent))
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_null_row_sources_of_a_table_leave_its_rows_to_their_own_tags(tmp_path):
+    inputs(tmp_path)
+    change_phase(
+        tmp_path, lambda phase: phase.update(row_sources={"pub_bank_credit": None})
+    )
+    assert candidate_rows(tmp_path, "pub_bank_credit")[0]["source_id"] == (
+        "INVENTED-source"
+    )
+
+
+def test_row_own_tag_wins_over_the_stored_row_source(tmp_path):
+    two_source_inputs(tmp_path)
+
+    def plant(phase):
+        phase["tables"]["pub_bank_credit"][0]["source_id"] = "INVENTED-source"
+        phase["row_sources"] = {"pub_bank_credit": ["INVENTED-second"]}
+
+    change_phase(tmp_path, plant)
+    assert candidate_rows(tmp_path, "pub_bank_credit")[0]["source_id"] == (
+        "INVENTED-source"
+    )
+
+
+QUARTER_COLUMNS = [
+    dict(name="period", logical_type="string", nullable=False),
+    dict(name="value", logical_type="decimal(18,2)", nullable=False),
+]
+
+
+def test_untagged_quarter_row_names_the_primary_source_and_keeps_both(tmp_path):
+    # D24: the table keeps both source keys in its lineage.
+    row = dict(period="2026", value="25.00")
+    as_table(tmp_path, "pub_property_quarter", row, QUARTER_COLUMNS, two_sources=True)
+    with patch.dict(
+        producer._PRIMARY_SOURCE, {"pub_property_quarter": "INVENTED-second"}
+    ):
+        candidate = producer.prepare(tmp_path)
+    tables = {item["name"]: item for item in candidate["tables"]}
+    assert tables["pub_property_quarter"]["rows"][0]["source_id"] == "INVENTED-second"
+    assert {
+        item["source_id"]
+        for item in tables["fact_lineage"]["rows"]
+        if item["table_name"] == "pub_property_quarter"
+    } == {"INVENTED-source", "INVENTED-second"}
+
+
+def test_primary_source_outside_the_table_keys_is_refused(tmp_path):
+    row = dict(period="2026", value="25.00")
+    as_table(tmp_path, "pub_property_quarter", row, QUARTER_COLUMNS, two_sources=True)
+    # The real primary key is not among this table's invented keys.
+    assert producer._PRIMARY_SOURCE == {
+        "pub_property_quarter": "prop_sales",
+        "pub_place": "places_ovt/part-00014",
+    }
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_untagged_row_of_another_two_source_table_is_still_refused(tmp_path):
+    row = dict(period="2026", value="25.00")
+    as_table(tmp_path, "pub_property_resi", row, QUARTER_COLUMNS, two_sources=True)
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_a_stored_layer_tag_names_its_receipted_source(tmp_path):
+    # R1 real data: reviewed district landmarks store the layer tag of their
+    # boundary source; the release names the receipted source key itself.
+    inputs(tmp_path)
+
+    def plant(phase):
+        phase["tables"]["pub_bank_credit"][0]["source_id"] = "INVENTED-source.layer"
+
+    change_phase(tmp_path, plant)
+    with patch.dict(
+        producer._LAYER_SOURCE, {"INVENTED-source.layer": "INVENTED-source"}
+    ):
+        rows = candidate_rows(tmp_path, "pub_bank_credit")
+    assert rows[0]["source_id"] == "INVENTED-source"
+
+
+def test_a_layer_tag_outside_the_table_keys_is_refused(tmp_path):
+    inputs(tmp_path)
+
+    def plant(phase):
+        phase["tables"]["pub_bank_credit"][0]["source_id"] = "INVENTED-source.layer"
+
+    change_phase(tmp_path, plant)
+    with patch.dict(
+        producer._LAYER_SOURCE, {"INVENTED-source.layer": "INVENTED-other"}
+    ):
+        refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_an_unlisted_layer_tag_is_still_refused(tmp_path):
+    inputs(tmp_path)
+
+    def plant(phase):
+        phase["tables"]["pub_bank_credit"][0]["source_id"] = "INVENTED-source.layer"
+
+    change_phase(tmp_path, plant)
+    refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_the_layer_map_is_closed_to_the_district_landmark_tag():
+    from eii_custodian.publicdata.places.review import DISTRICT_SOURCE
+
+    assert producer._LAYER_SOURCE == {DISTRICT_SOURCE: "bnd_hdx"}
+
+
+def test_a_tag_equal_to_one_table_key_names_that_key_when_parts_share_its_id():
+    # R1 real data: the building parts carry the source id of their collection.
+    receipts = {"INVENTED-a": {"source_id": "INVENTED-a"}}
+    receipts["INVENTED-a/part-1"] = {"source_id": "INVENTED-a"}
+    keys = ["INVENTED-a", "INVENTED-a/part-1"]
+    assert producer._source_key("INVENTED-a", keys, receipts) == "INVENTED-a"
+    assert producer._source_key("INVENTED-a/part-1", keys, receipts) == (
+        "INVENTED-a/part-1"
+    )
+
+
+def test_a_shared_source_id_that_is_no_table_key_is_still_ambiguous():
+    receipts = {
+        "INVENTED-a/part-1": {"source_id": "INVENTED-a"},
+        "INVENTED-a/part-2": {"source_id": "INVENTED-a"},
+    }
+    with pytest.raises(ValueError, match="producer_chain_incomplete"):
+        producer._source_key("INVENTED-a", list(receipts), receipts)
+
+
+PROVENANCE_COLUMNS = [
+    *QUARTER_COLUMNS,
+    dict(name="provenance", logical_type="string", nullable=False),
+]
+
+
+def test_the_stored_spelling_public_is_public(tmp_path):
+    # R1 real data: the frame stores "Public" on pub_night_lights rows.
+    row = dict(period="2026", value="25.00", provenance="Public")
+    as_table(tmp_path, "pub_property_resi", row, PROVENANCE_COLUMNS)
+    rows = candidate_rows(tmp_path, "pub_property_resi")
+    assert rows[0]["provenance"] == "Public"
+
+
+@pytest.mark.parametrize("value", ["Synthetic", "Simulated", "SYNTHETIC", "Lineage"])
+def test_a_non_public_provenance_in_any_spelling_is_refused(tmp_path, value):
+    row = dict(period="2026", value="25.00", provenance=value)
+    as_table(tmp_path, "pub_property_resi", row, PROVENANCE_COLUMNS)
+    refuses_without_candidate(tmp_path, "producer_non_public")
+
+
+def test_the_go_live_deferral_is_closed_to_the_two_largest_tables():
+    # D29 (2026-11-25): only these two tables of these two phases are deferred.
+    assert producer._DEFERRED == {
+        "frame": frozenset({"pub_pop_agesex_grid"}),
+        "gis_property_singles": frozenset({"pub_trade_ext"}),
+    }
+
+
+def test_a_deferred_table_is_hashed_and_checked_but_not_written(tmp_path):
+    inputs(tmp_path)
+    body = (tmp_path / "assembly/gis_property_singles.json").read_bytes()
+    with patch.dict(
+        producer._DEFERRED, {"gis_property_singles": frozenset({"pub_bank_credit"})}
+    ):
+        candidate = producer.prepare(tmp_path)
+    names = {item["name"] for item in candidate["tables"]}
+    assert "pub_bank_credit" not in names
+    assert {"source_registry", "fact_lineage"} <= names
+    assert candidate["files"]["assembly/gis_property_singles.json"] == (
+        hashlib.sha256(body).hexdigest()
+    )
+
+
+def test_a_deferred_table_with_a_broken_chain_is_still_refused(tmp_path):
+    inputs(tmp_path)
+
+    def plant(phase):
+        phase["table_sources"]["pub_bank_credit"] = ["INVENTED-other"]
+
+    change_phase(tmp_path, plant)
+    with patch.dict(
+        producer._DEFERRED, {"gis_property_singles": frozenset({"pub_bank_credit"})}
+    ):
+        refuses_without_candidate(tmp_path, "producer_chain_incomplete")
+
+
+def test_a_deferred_table_left_out_of_the_spec_is_still_refused(tmp_path):
+    spec = inputs(tmp_path)
+    spec["tables"] = [t for t in spec["tables"] if t["name"] != "pub_bank_credit"]
+    dump(tmp_path / "review/release_spec.json", spec)
+    with patch.dict(
+        producer._DEFERRED, {"gis_property_singles": frozenset({"pub_bank_credit"})}
+    ):
+        with pytest.raises(ValueError):
+            producer.prepare(tmp_path)
+    assert not (tmp_path / "assembly/release_candidate.json").exists()
+
+
+def test_the_place_primary_source_is_the_one_data_part_of_its_source():
+    from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
+
+    assert SOURCE_COMPONENTS["places_ovt"] == frozenset({"places_ovt/part-00014"})
+    assert producer._PRIMARY_SOURCE["pub_place"] in SOURCE_COMPONENTS["places_ovt"]

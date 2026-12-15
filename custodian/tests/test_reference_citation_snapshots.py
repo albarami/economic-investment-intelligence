@@ -821,3 +821,90 @@ def test_retired_moved_citation_key_is_absent(key, url, retired):
     expected = key + "/page-" + hashlib.sha256(url.encode()).hexdigest()
     assert SIBLING_KEYS[key] == expected
     assert assembly_sources.SOURCE_COMPONENTS[key] == frozenset({expected})
+
+
+@pytest.mark.parametrize("mode", ["draft", "produce"])
+@pytest.mark.parametrize(
+    "variant,expected",
+    [
+        ("missing_sibling", "producer_chain_incomplete"),
+        ("duplicate_sibling", "producer_chain_incomplete"),
+        ("registry_url", "producer_chain_incomplete"),
+        ("registry_key", "producer_chain_incomplete"),
+        ("registry_source", "producer_chain_incomplete"),
+        ("receipt_url", "producer_receipt_url_invalid"),
+        ("receipt_key", "producer_receipt_key_invalid"),
+        ("receipt_source", "producer_chain_incomplete"),
+        ("non_public", "producer_non_public"),
+        ("dataset_kind", "producer_non_public"),
+        ("wrong_body_hash", "producer_hash_mismatch"),
+        ("parent_receipt", "producer_receipt_key_invalid"),
+    ],
+)
+def test_release_citation_binding_refuses_single_input_drift(
+    tmp_path, monkeypatch, mode, variant, expected
+):
+    from custodian.tests.test_assembly_minwage import citation_release_inputs
+    from public_assembly_fixture import dump
+
+    from eii_custodian.release import producer, spec_draft
+
+    spec, listing, snapshot, p, sibling = citation_release_inputs(tmp_path)
+    entries = list(registry.load_registry())
+    receipt = dict(snapshot.sidecar)
+    if variant == "missing_sibling":
+        entries.remove(sibling)
+    elif variant == "duplicate_sibling":
+        entries.append(sibling)
+    elif variant.startswith("registry_"):
+        field = variant.removeprefix("registry_")
+        if field == "source":
+            field = "source_id"
+        entries[entries.index(sibling)] = replace(sibling, **{field: "INVENTED-wrong"})
+    elif variant == "receipt_url":
+        receipt["fetch_url"] = p.url + "/INVENTED-wrong"
+    elif variant == "receipt_key":
+        receipt["key"] = sibling.key + "/INVENTED-wrong"
+    elif variant == "receipt_source":
+        receipt["source_id"] = "INVENTED-wrong"
+    elif variant == "non_public":
+        receipt["kind"] = "synthetic"
+    elif variant == "dataset_kind":
+        receipt["kind"] = "portal_dataset"
+    elif variant == "wrong_body_hash":
+        snapshot.path.write_bytes(b"INVENTED-changed-body")
+    elif variant == "parent_receipt":
+        receipt.update(key=p.key, kind="citation_only", sha256="CITATION_ONLY")
+    monkeypatch.setattr(producer, "load_registry", lambda: tuple(entries))
+    spec["sources"][p.key]["receipt"]["sha256"] = dump(snapshot.receipt_path, receipt)
+    dump(tmp_path / producer.SPEC, spec)
+    with pytest.raises(ValueError, match=r"\A" + expected + r"\Z"):
+        if mode == "draft":
+            spec_draft.draft(tmp_path, listing)
+        else:
+            producer.produce(tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["draft", "produce"])
+def test_release_citation_receipt_digest_is_bound_to_body(tmp_path, mode):
+    from custodian.tests.test_assembly_minwage import citation_release_inputs
+    from public_assembly_fixture import dump
+
+    from eii_custodian.release import producer, spec_draft
+
+    spec, listing, snapshot, p, _ = citation_release_inputs(tmp_path)
+    receipt = dict(
+        snapshot.sidecar, sha256=hashlib.sha256(b"INVENTED-other-body").hexdigest()
+    )
+    spec["sources"][p.key]["receipt"]["sha256"] = dump(snapshot.receipt_path, receipt)
+    dump(tmp_path / producer.SPEC, spec)
+    expected = (
+        "producer_hash_mismatch"
+        if mode == "draft"
+        else "producer_receipt_body_hash_mismatch"
+    )
+    with pytest.raises(ValueError, match=r"\A" + expected + r"\Z"):
+        if mode == "draft":
+            spec_draft.draft(tmp_path, listing)
+        else:
+            producer.produce(tmp_path)

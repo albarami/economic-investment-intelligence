@@ -1,4 +1,4 @@
-"""Tests for the twelve ./eii commands and the launcher dispatch."""
+"""Tests for the eighteen ./eii command forms and the launcher dispatch."""
 
 from __future__ import annotations
 
@@ -208,7 +208,7 @@ class Commands(unittest.TestCase):
 
     def test_exit_codes_are_in_the_table(self) -> None:
         meanings = support.exit_meanings(ROOT)
-        self.assertEqual(set(meanings), set(range(8)))
+        self.assertEqual(set(meanings), set(range(9)))
         import commands.exits as exits
 
         self.assertEqual(exits.MEANINGS, meanings)

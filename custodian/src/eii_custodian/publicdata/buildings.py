@@ -97,7 +97,7 @@ def _geometry(value: object) -> BaseGeometry | None:
     return geometry
 
 
-def _contributors(sources: object, counts: Counter[str]) -> None:
+def count_footprint(sources: object, counts: Counter[str]) -> None:
     found: set[str] = set()
     if isinstance(sources, list):
         for source in sources:
@@ -108,6 +108,14 @@ def _contributors(sources: object, counts: Counter[str]) -> None:
                 found.add(dataset)
     for dataset in found or {"unconfirmed"}:
         counts[dataset] += 1
+
+
+def footprint_credits(contributors: Counter[str]) -> dict[str, object]:
+    """The credit fields of the inventory bound into the heights release."""
+    return {
+        "footprint_contributors": dict(sorted(contributors.items())),
+        "footprint_contributor_rule": "record-level sources with absent or empty property; each dataset once per kept footprint",
+    }
 
 
 def build_buildings(
@@ -196,7 +204,7 @@ def build_buildings(
                     _count_field(fields["num_floors"], row["num_floors"], True)
                     local["kept"] += 1
                     kept.append(building_id)
-                    _contributors(row["sources"], contributors)
+                    count_footprint(row["sources"], contributors)
                     features.append(
                         {
                             "type": "Feature",
@@ -247,8 +255,7 @@ def build_buildings(
             "optional_fields": "kept table rows after spatial and footprint exclusions",
             "optional_fields_all_read": "all source rows before spatial and footprint exclusions",
         },
-        "footprint_contributors": dict(sorted(contributors.items())),
-        "footprint_contributor_rule": "record-level sources with absent or empty property; each dataset once per kept footprint",
+        **footprint_credits(contributors),
         "attribution_notices": notices,
     }
     target = cache.parent / "assets/buildings"
@@ -267,4 +274,4 @@ def build_buildings(
     return block
 
 
-__all__ = ["BuildingError", "build_buildings"]
+__all__ = ["BuildingError", "build_buildings", "count_footprint", "footprint_credits"]

@@ -27,6 +27,17 @@ from .fetch.registry import COLLECTED_FAMILIES
 from .frame.layers import SCHEMAS, ZONE_SHARE_COLUMNS
 from .gate_report import ConfirmationEvidence
 from .registers.contracts import REGISTRY_KEYS
+from .release_profile import (
+    OMITTABLE,
+    PUB71,
+    TASK_UNITS,
+    UNITS,
+    Profile,
+    absence,
+    reason,
+    scope,
+    source_units,
+)
 from .singles.families import _kind_ok
 
 if TYPE_CHECKING:
@@ -136,6 +147,17 @@ COUNT_FIELDS = COUNT_FIELDS | frozenset(
     }
 )
 RATIO_FIELDS = RATIO_FIELDS | frozenset({"busyness_index"})
+# R1 (advisor harness, real cache): numeric text in these contract fields is a
+# label, a code or a row position, or a family value whose kind the draw does
+# not yet know; none is drawn. Drawing field_value by field_kind comes after go-live.
+_R1_NOT_DRAWN = frozenset(
+    {
+        "company",
+        "tariff_code",
+        "period_label",
+        "field_value",
+    }
+)
 ADMIN_FIELDS = ADMIN_FIELDS | frozenset(
     {
         "aggregation_level",
@@ -177,6 +199,7 @@ ADMIN_FIELDS = ADMIN_FIELDS | frozenset(
 # are metadata, while numeric text in an unknown field refuses the draw.
 TEXT_FIELDS = frozenset(
     {
+        *_R1_NOT_DRAWN,
         "source_id",
         "source_key",
         "source_version",
@@ -787,6 +810,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         family_counts=FAMILY_COUNTS,
         component_keys=SOURCE_COMPONENTS,
         observed_periods=periods,
+        omitted=source_units(build.omitted),
     )
     present = {row.source_id for row in build.entries}
     for source in sorted(c.REGISTER_IDS - present):
@@ -824,7 +848,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
     )
     fsq = next((e for e in build.entries if e.key == "places_fsq/copy"), None)
     policy = read_yaml(build.review / "places_fsq_policy.yaml")
-    if fsq and isinstance(policy, dict):
+    if fsq and isinstance(policy, dict) and "fsq" not in build.omitted:
         releases = {
             str(row.get("source_release") or "")
             for row in build.tables.get("pub_place_fsq", [])
@@ -987,7 +1011,27 @@ def gather_audit(build: Production) -> dict[str, Any]:
         if term["id"] in confirmed_terms:
             term["own_words_record"] = "review/s2_t08_terms.json"
             term["own_words_record_sha256"] = build.files["review/s2_t08_terms.json"]
+    confirmation_rows = confirmations(
+        evidence, build.entries, build.receipts, observed_periods=periods
+    )
+    if "method_pins" in build.omitted:
+        # Proposed decision 0126: only the exact planned NO_DATA form of a
+        # phase that declared no outputs before the first stage ran.
+        if not build.pin_pending_reason:
+            raise AssemblyError("assembly_output_invalid")
+    confirmation_rows = [
+        {"task": row["task"], **absence(TASK_UNITS[str(row["task"])])}
+        if TASK_UNITS.get(str(row["task"])) in build.omitted
+        else row
+        for row in confirmation_rows
+    ]
+    scoped = (
+        {"release_scope": scope(build.profile, build.omitted)}
+        if build.profile is not Profile.FULL
+        else {}
+    )
     return {
+        **scoped,
         "completeness": complete,
         "terms": terms_rows,
         "coverage": coverage_geography(
@@ -997,9 +1041,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
             zone_columns=SCHEMAS["census_zone_sector"],
         ),
         "oi03": oi03,
-        "confirmations": confirmations(
-            evidence, build.entries, build.receipts, observed_periods=periods
-        ),
+        "confirmations": confirmation_rows,
         "investment": _optional(build, "assembly/investment_capture.json"),
         "t29": t29,
         "regressions": {
@@ -1168,6 +1210,7 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                 elif (
                     field in ADMIN_FIELDS
                     or field in TEXT_FIELDS
+                    or (table == "pub_investqa_record" and field == "heading")
                     or value is None
                     or isinstance(value, (bool, dict, list))
                 ):
@@ -1364,6 +1407,12 @@ def write_reports(build: Production) -> dict[str, str]:
     figures = [Figure(**item) for item in drawn["figures"]]
     sheet = reviewer_sheet(build.seed, figures)
     values = {**audit, "draw": sheet}
+    if "release_scope" in audit:
+        # The gate report lists every omission; such a release never passes S2.
+        values["coverage"] = {
+            **audit["coverage"],
+            "release_scope": {**audit["release_scope"], "s2_gate": "not_passed"},
+        }
     output = {}
     for key in (
         "completeness",
@@ -1381,26 +1430,166 @@ def write_reports(build: Production) -> dict[str, str]:
 
 
 def require_complete(audit: dict[str, Any]) -> None:
+    """The S2 gate: passed only by a complete report that omits nothing.
+
+    Equal to ``release_may_be_built`` under ``full``; the two differ only by
+    the profile's closed omission list (proposed decision 0126).
+    """
+    _require(audit, frozenset())
+
+
+def release_may_be_built(audit: dict[str, Any], profile: Profile) -> None:
+    """A build-release input: complete except the profile's closed omissions.
+
+    Under ``full`` this is the S2 gate itself (``OMITTABLE[FULL]`` is empty).
+    """
+    if profile is Profile.FULL:
+        require_complete(audit)
+        return
+    _require(audit, OMITTABLE[profile], golive=True)
+
+
+def golive_deferrals(audit: dict[str, Any]) -> tuple[str, ...]:
+    """The gate criteria a first-release build passes as go-live deferrals.
+
+    Owner rule 38 (ruling L-1987, register D18): go live first; every lowered
+    check is written down and closed after go-live. Under ``first-release``
+    only, a ``failed`` completeness row, a ``pending`` OI-03 state and a
+    ``pending`` confirmation of a task whose unit is not omitted are listed
+    here instead of refusing; every other criterion, the closed omission
+    forms and the scope still refuse. ``full`` and the S2 gate are unchanged.
+    """
+    rows = audit.get("completeness")
+    found = [
+        f"completeness:{row['id']}:{row['reason']}"
+        for row in (rows if isinstance(rows, list) else [])
+        if _deferrable_row(row)
+    ]
+    oi03 = audit.get("oi03")
+    if isinstance(oi03, dict) and oi03.get("state") == "pending":
+        found.append("oi03:pending")
+    confirmations = audit.get("confirmations")
+    found.extend(
+        f"confirmation:{row['task']}:pending"
+        for row in (confirmations if isinstance(confirmations, list) else [])
+        if _deferrable_confirmation(row)
+    )
+    return tuple(found)
+
+
+def _deferrable_row(row: object) -> bool:
+    return (
+        isinstance(row, dict)
+        and row.get("state") == "failed"
+        and isinstance(row.get("id"), str)
+        and isinstance(row.get("reason"), str)
+        and row["reason"] not in {reason(unit) for unit in UNITS}
+    )
+
+
+def _deferrable_confirmation(row: object) -> bool:
+    return (
+        isinstance(row, dict)
+        and row.get("state") == "pending"
+        and isinstance(row.get("task"), str)
+        and row["task"] not in TASK_UNITS
+    )
+
+
+def release_input(audit: object) -> None:
+    """The build-release check of an assembly audit, under its own scope's profile.
+
+    An audit without ``release_scope`` is checked as ``full``, the S2 gate. A
+    scope must name a profile of the closed list other than ``full``; it is
+    then checked by ``release_may_be_built``, so its closed omission list and
+    exact scope form still bind it (R1-CHAIN.c1 finding A); a malformed
+    nested value refuses by the same reason (R1-FIXA.rv1 F1).
+    """
+    if not isinstance(audit, dict):
+        raise AssemblyError("assembly_gate_pending")
+    if "release_scope" not in audit:
+        require_complete(audit)
+        return
+    record = audit["release_scope"]
+    value = record.get("profile") if isinstance(record, dict) else None
+    if not isinstance(value, str) or value not in {item.value for item in Profile}:
+        raise AssemblyError("assembly_gate_pending")
+    try:
+        release_may_be_built(audit, Profile(value))
+    except (TypeError, AttributeError):
+        raise AssemblyError("assembly_gate_pending") from None
+
+
+def _omitted_units(audit: dict[str, Any], allowed: frozenset[str]) -> frozenset[str]:
+    """The audit's own release scope, accepted only within ``allowed``."""
+    if "release_scope" not in audit:
+        return frozenset()
+    record = audit["release_scope"]
+    rows = record.get("omitted") if isinstance(record, dict) else None
+    if not isinstance(rows, list) or any(
+        not isinstance(row, dict) or not isinstance(row.get("unit"), str)
+        for row in rows
+    ):
+        raise AssemblyError("assembly_gate_pending")
+    units = frozenset(str(row["unit"]) for row in rows)
+    profile = record.get("profile") if isinstance(record, dict) else None
+    if (
+        profile not in {item.value for item in Profile}
+        or profile == Profile.FULL.value
+        or not units <= allowed
+        or record != scope(Profile(profile), units)
+    ):
+        raise AssemblyError("assembly_gate_pending")
+    return units
+
+
+def _require(
+    audit: dict[str, Any], allowed: frozenset[str], *, golive: bool = False
+) -> None:
     """A report that names a pending gate is never a successful public build.
 
     Ruling L-1001: a terms row's own-words reading is a record, never a gate,
     so a pending ``own_words_state`` fails no criterion. The terms list itself
     stays required and well formed: a missing or malformed list is refused.
+    A profile omission passes only as its exact closed form, only for a unit
+    the release scope names and ``allowed`` holds.
     """
     from .gate_report import CONFIRMATION_TASKS
 
+    omitted = _omitted_units(audit, allowed)
+    keys = source_units(omitted)
+    reasons = {reason(unit): unit for unit in UNITS}
     completeness = audit.get("completeness")
     terms = audit.get("terms")
     confirmations = audit.get("confirmations")
     regressions = audit.get("regressions")
+
+    def complete(row: object) -> bool:
+        if not isinstance(row, dict):
+            return False
+        unit = reasons.get(str(row.get("reason")))
+        if unit is not None:
+            key = str(row.get("id"))
+            return keys.get(key) == unit and row == {"id": key, **absence(unit)}
+        if golive and _deferrable_row(row):
+            return True
+        return row.get("state") in {"in use", "NO_DATA", "not yet read"}
+
+    def confirmed(row: object) -> bool:
+        if not isinstance(row, dict):
+            return False
+        unit = TASK_UNITS.get(str(row.get("task")))
+        if unit in omitted:
+            return row == {"task": row["task"], **absence(str(unit))}
+        if golive and _deferrable_confirmation(row):
+            return True
+        return row.get("state") == "recorded"
+
     if (
         not isinstance(completeness, list)
         or not completeness
-        or any(
-            not isinstance(row, dict)
-            or row.get("state") not in {"in use", "NO_DATA", "not yet read"}
-            for row in completeness
-        )
+        or not all(complete(row) for row in completeness)
+        or set(keys) - {row.get("id") for row in completeness if isinstance(row, dict)}
         or not isinstance(terms, list)
         or not terms
         or any(
@@ -1408,17 +1597,16 @@ def require_complete(audit: dict[str, Any]) -> None:
             or row.get("own_words_state") not in {"recorded", "pending"}
             for row in terms
         )
-        or audit.get("oi03", {}).get("state") != "recorded"
+        or not isinstance(audit.get("oi03"), dict)
+        or audit["oi03"].get("state")
+        not in ({"recorded", "pending"} if golive else {"recorded"})
         or not isinstance(confirmations, list)
         or len(confirmations) != len(CONFIRMATION_TASKS)
         or {row.get("task") for row in confirmations if isinstance(row, dict)}
         != set(CONFIRMATION_TASKS)
-        or any(
-            not isinstance(row, dict) or row.get("state") != "recorded"
-            for row in confirmations
-        )
+        or not all(confirmed(row) for row in confirmations)
         or not isinstance(regressions, dict)
-        or regressions.get("missing") != []
+        or regressions.get("missing") != ([PUB71] if "pub71" in omitted else [])
         or regressions.get("mismatch") != ""
     ):
         raise AssemblyError("assembly_gate_pending")

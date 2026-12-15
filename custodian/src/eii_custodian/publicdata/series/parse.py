@@ -12,6 +12,7 @@ from pathlib import Path
 
 from eii_custodian.publicdata.fetch.private_use import receipt_licence_disagreement
 from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.relabels import ReceiptRelabelError, relabel_receipt
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 
 
@@ -25,6 +26,10 @@ def selected_body(
     body, receipt = selected.body, selected.sidecar
     if not isinstance(receipt, dict):
         raise ValueError("selected receipt mismatch")
+    try:
+        receipt = relabel_receipt(entry, receipt)
+    except ReceiptRelabelError as exc:
+        raise ValueError("selected receipt mismatch") from exc
     expected = {
         "sha256": selected.sha256,
         "key": entry.key,

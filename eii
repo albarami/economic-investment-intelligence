@@ -61,7 +61,7 @@ fi
 
 case "$word" in
   build-public|build-world|build-release)
-    exec uv run --locked --offline --package eii-custodian --group engine --quiet python -I scripts/commands/main.py "$word" "$@"
+    exec uv run --locked --offline --all-packages --group engine --quiet python -I scripts/commands/main.py "$word" "$@"
     ;;
   *)
     exec uv run --locked --offline --package eii-product --quiet python -I scripts/commands/main.py "$word" "$@"

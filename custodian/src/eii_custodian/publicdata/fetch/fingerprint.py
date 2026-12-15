@@ -119,6 +119,7 @@ INPUT_PARTITION: Mapping[
         "gravity.yaml": "shared fetch-pass",
         "height_rules.yaml": "post-loop-only",
         "investment_pages.yaml": "shared fetch-pass",
+        "receipt_relabels.json": "shared fetch-pass",
         "review/activity_spine.csv": "shared fetch-pass",
         "review/activity_spine_audits.json": "post-loop-only",
         "review/activity_spine_refusals.json": "post-loop-only",
