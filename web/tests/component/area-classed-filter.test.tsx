@@ -147,3 +147,166 @@ for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
               view.container.querySelector(`[data-fact-id="${band.fact_id}"]`),
             ).not.toBeNull();
     });
+
+const SOURCE_GEOGRAPHY_KEYS = new Set([
+  'land_prices',
+  'zone_electricity_growth',
+  'zoning',
+]);
+
+function renderedFactIds(container: ParentNode): string[] {
+  return [
+    ...new Set(
+      [...container.querySelectorAll('[data-fact-id]')]
+        .map((node) => node.getAttribute('data-fact-id'))
+        .filter((id): id is string => id !== null),
+    ),
+  ].sort();
+}
+
+async function submitMounted(
+  key: 'land_prices' | 'zone_electricity_growth' | 'zoning',
+  empty: boolean,
+  pointIds: readonly string[],
+) {
+  clearArea();
+  token = registerPort(plainPort(320, 320));
+  const body = areaScene(key);
+  const outline = empty
+    ? {
+        type: 'Circle' as const,
+        coordinates: [0.7, 0.7] as [number, number],
+        radius_m: 250,
+      }
+    : {
+        type: 'Polygon' as const,
+        coordinates: [
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+            [0, 0],
+          ],
+        ],
+      };
+  vi.stubGlobal('fetch', async (path: string) => ({
+    status: path.endsWith('/shapes') ? 201 : 200,
+    json: async () =>
+      path.endsWith('/shapes')
+        ? { shape_id: 'ab'.repeat(32) }
+        : {
+            tool: 'make_area',
+            call_id: 'INVENTED-call',
+            release_id: 'INVENTED-release',
+            engine: 'embedded',
+            status: 'OK',
+            blocks: [],
+            facts: [],
+            caveat_keys: [],
+            payload: {
+              area_id: 'INVENTED-area',
+              outline,
+              point_feature_ids: { public_places: pointIds },
+              units: {},
+              snap_report: null,
+              record: {
+                anchor_cell: null,
+                traffic: 'free_flow',
+                shape: empty ? 'circle' : 'polygon',
+              },
+            },
+          },
+  }));
+  const view = render(
+    <AnswerShell
+      language="en"
+      theme="dark"
+      extractUrl={null}
+      registry={routeRegistry(body)}
+      sourceLayers={body.payload}
+    />,
+  );
+  const beforeFactIds = renderedFactIds(view.container);
+  fireEvent.click(
+    screen.getByRole('button', { name: empty ? 'Radius' : 'Polygon' }),
+  );
+  const hair = () => screen.getByRole('button', { name: 'Crosshair' });
+  fireEvent.keyDown(hair(), { key: 'Enter' });
+  if (empty)
+    fireEvent.click(
+      view.container.querySelector('[data-preset="distance-a"]')!,
+    );
+  if (!empty) {
+    fireEvent.keyDown(hair(), { key: 'ArrowRight' });
+    fireEvent.keyDown(hair(), { key: 'Enter' });
+    fireEvent.keyDown(hair(), { key: 'ArrowDown' });
+    fireEvent.keyDown(hair(), { key: 'Enter' });
+    const first = screen.getAllByRole('button', { name: 'Vertex' })[0]!;
+    fireEvent.focus(first);
+    fireEvent.keyDown(first, { key: 'Enter' });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Use this area' }));
+  await waitFor(() => expect(getArea().filtered).not.toBeNull());
+  return { view, body, beforeFactIds };
+}
+
+it('A20 (g): mounted polygon submission keeps fact ids and source-geography features', async () => {
+  const { view, body, beforeFactIds } = await submitMounted(
+    'land_prices',
+    false,
+    ['inside', 'outside', 'unplaced'],
+  );
+  expect(beforeFactIds.length).toBeGreaterThan(0);
+  expect(renderedFactIds(view.container)).toEqual(beforeFactIds);
+  expect(view.container.querySelector('[data-part="apportion"]')).toBeNull();
+  const filtered = getArea().filtered;
+  for (const [index, input] of body.payload.layers.entries()) {
+    if (!SOURCE_GEOGRAPHY_KEYS.has(input.key)) continue;
+    const kept = filtered?.layers[index];
+    expect(kept?.features.length).toBe(input.features.length);
+    expect(kept?.features.map((feature) => feature.feature_id)).toEqual(
+      input.features.map((feature) => feature.feature_id),
+    );
+  }
+});
+
+it('A20 (g): mounted circle submission keeps fact ids and source-geography features', async () => {
+  const { view, body, beforeFactIds } = await submitMounted('zoning', true, [
+    'inside',
+    'outside',
+    'unplaced',
+  ]);
+  expect(renderedFactIds(view.container)).toEqual(beforeFactIds);
+  expect(view.container.querySelector('[data-part="apportion"]')).toBeNull();
+  const filtered = getArea().filtered;
+  for (const [index, input] of body.payload.layers.entries()) {
+    if (!SOURCE_GEOGRAPHY_KEYS.has(input.key)) continue;
+    const kept = filtered?.layers[index];
+    expect(kept?.features.length).toBe(input.features.length);
+    expect(kept?.features.map((feature) => feature.feature_id)).toEqual(
+      input.features.map((feature) => feature.feature_id),
+    );
+  }
+});
+
+it('A20 (j): selectable rows of a carried classed layer stay after mounted submission', async () => {
+  const { view, body } = await submitMounted('zone_electricity_growth', false, [
+    'inside',
+  ]);
+  const layer = body.payload.layers[1]!;
+  expect(layer.features.length).toBeGreaterThan(0);
+  for (const feature of layer.features)
+    expect(
+      view.container.querySelector(`[data-feature="${feature.feature_id}"]`),
+    ).not.toBeNull();
+  for (const zone of layer.not_ranked ?? [])
+    expect(
+      view.container.querySelector(`[data-not-ranked="${zone.feature_id}"]`),
+    ).not.toBeNull();
+  for (const group of layer.class_breaks ?? [])
+    for (const band of group.breaks)
+      expect(
+        view.container.querySelector(`[data-fact-id="${band.fact_id}"]`),
+      ).not.toBeNull();
+});
