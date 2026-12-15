@@ -103,12 +103,18 @@ def test_match_slot_list_refuses_an_estimate_metric_by_subject(tmp_path: Path) -
     """Estimate metrics stay on the area subject; place_public refuses them."""
     module, loaded = _load(
         tmp_path,
-        _claims(_claim(slots=_slot(metric="estimate_middle", unit="qar"))),
+        _claims(_claim(slots=_slot())),
         name="estimate",
+    )
+    from dataclasses import replace
+
+    # Exercise matching independently of the new load-time case-family guard.
+    slots = (
+        replace(loaded.claims[0].slots[0], metric_key="estimate_middle", unit="qar"),
     )
     fact = _fact(module, metric_key="estimate_middle", unit="qar")
     refused = match_slot_list(
-        loaded.claims[0].slots,
+        slots,
         {"reading": fact.fact_id},
         {fact.fact_id: fact},
         subject="place_public",

@@ -9,6 +9,7 @@ from eii_product.assistant.catalogue.schema import (
     FACT_ID,
     IDENTIFIER,
     PLAYBOOKS,
+    REGISTER_COMPANY_METRICS,
     STRENGTHS,
     Alternative,
     Catalogue,
@@ -185,7 +186,8 @@ def _questions(
                 fact = facts.get(bound)
                 if (
                     isinstance(fact, ReturnedFact)
-                    and fact.metric_key == "employee_count"
+                    and isinstance(fact.metric_key, str)
+                    and fact.metric_key in REGISTER_COMPANY_METRICS
                 ):
                     return Refusal("REGISTER_COMPANY_FACT", f"{path}.slots.{slot.name}")
         refusal = match_slot_list(
@@ -381,7 +383,7 @@ def _lookup_returned_fact(
 
 
 def _company_fact(fact: ReturnedFact, path: str) -> Refusal | None:
-    if fact.metric_key == "employee_count":
+    if isinstance(fact.metric_key, str) and fact.metric_key in REGISTER_COMPANY_METRICS:
         return Refusal("REGISTER_COMPANY_FACT", path)
     return None
 

@@ -14,12 +14,14 @@ export const FACT_KINDS = [
   'wage_bill',
   'labour_residence',
   'ordinary',
+  'scenario',
 ] as const;
 
 export type FactKind = (typeof FACT_KINDS)[number];
 
 export interface SubjectFact {
   provenance: string;
+  metric?: string;
   kind: FactKind;
   underlyingClass: string | null;
   inList: boolean;
@@ -31,6 +33,7 @@ const SUBJECTS = new Set([
   'place_public',
   'fdi_project',
   'register_company',
+  'scenario',
 ]);
 
 const CLASS_LIST = ['public', 'synthetic', 'simulated'] as const;
@@ -50,6 +53,15 @@ const COMPANY_REFUSED = new Set([
 
 const METRIC_KIND: Record<string, FactKind> = {
   card: 'card_field',
+  establishment_nationality: 'card_field',
+  company_fit_rank: 'rank',
+  company_rank_best: 'rank',
+  company_rank_worst: 'rank',
+  scenario_low: 'scenario',
+  scenario_middle: 'scenario',
+  scenario_high: 'scenario',
+  catchment_share_outlet: 'share',
+  catchment_share_competitors: 'share',
   employee_count: 'employee_count',
   rank: 'rank',
   fit: 'fit',
@@ -70,11 +82,20 @@ export function subjectFactFromMetric(
 ): SubjectFact {
   return {
     provenance,
+    metric,
     kind: factKind(metric),
     underlyingClass: null,
     inList: false,
     stabilityPresent: false,
   };
+}
+
+export function companyRankRefusal(metric: string | undefined): string | null {
+  return metric === 'company_fit_rank' ||
+    metric === 'company_rank_best' ||
+    metric === 'company_rank_worst'
+    ? null
+    : 'SUBJECT_UNIT';
 }
 
 function rankAdmitted(fact: SubjectFact): boolean {
@@ -96,8 +117,9 @@ function companyAllows(
   if (kind === 'employee_count') return provenance === 'synthetic';
   if (kind === 'card_field') return provenance === 'public';
   if (kind === 'rank' || kind === 'fit') {
+    if (companyRankRefusal(fact.metric)) return false;
     if (!rankAdmitted(fact)) return false;
-    return provenance === 'public' || provenance === 'synthetic';
+    return provenance === 'public';
   }
   return false;
 }
@@ -126,6 +148,11 @@ export function subjectAllowsFact(subject: string, fact: SubjectFact): boolean {
     return false;
   }
   const judged: SubjectFact = { ...fact, provenance };
+  if (subject === 'scenario')
+    return (
+      provenance === 'public' &&
+      (judged.kind === 'scenario' || judged.kind === 'share')
+    );
   if (subject === 'area') return areaAllows(judged.kind, judged);
   if (NAMED.has(subject)) return namedAllows(judged.kind, provenance);
   return companyAllows(judged.kind, provenance, judged);

@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 from eii_product.assistant.catalogue.schema import (
     BREAKDOWNS,
+    COMPANY_RANK_METRICS,
     ESTIMATE_SHARE_SCORE,
     EVIDENCE_STATUSES,
     FACT_ID,
@@ -17,6 +18,10 @@ from eii_product.assistant.catalogue.schema import (
     PERIOD_PATTERNS,
     PROVENANCE_ALL,
     PUBLIC_BREAKDOWNS,
+    PUBLIC_REGISTER_CARD_METRICS,
+    REGISTER_COMPANY_METRICS,
+    SCENARIO_CASE_METRICS,
+    SCENARIO_METRICS,
     SIMULATED_BREAKDOWNS,
     Catalogue,
     Refusal,
@@ -25,7 +30,6 @@ from eii_product.assistant.catalogue.schema import (
     join_path,
 )
 
-_SCENARIO_METRICS = frozenset({"scenario_low", "scenario_middle", "scenario_high"})
 _TABULATED_SUBJECTS = frozenset({"municipality", "national", "sector"})
 _GRID_SEX_METRIC = "population_grid_people"
 
@@ -41,15 +45,25 @@ def subject_refusal(
     provenance_path: str,
 ) -> Refusal | None:
     """Refuse a metric, unit or provenance the subject does not accept."""
-    if metric_key == "employee_count" and subject != "register_company":
+    if metric_key in REGISTER_COMPANY_METRICS and subject != "register_company":
         return Refusal("SUBJECT_METRIC", metric_path)
+    if subject == "scenario":
+        if metric_key not in SCENARIO_METRICS:
+            return Refusal("SUBJECT_METRIC", metric_path)
+        if set(provenances) != {"public"}:
+            return Refusal("SUBJECT_PROVENANCE", provenance_path)
+        return None
     if subject != "area" and (
-        metric_key in ESTIMATE_SHARE_SCORE or metric_key in _SCENARIO_METRICS
+        metric_key in ESTIMATE_SHARE_SCORE or metric_key in SCENARIO_CASE_METRICS
     ):
         return Refusal("SUBJECT_METRIC", metric_path)
     if subject == "register_company" and unit in MONEY_UNITS:
         return Refusal("SUBJECT_UNIT", unit_path)
     if subject == "area":
+        return None
+    if subject == "register_company" and metric_key in COMPANY_RANK_METRICS:
+        if set(provenances) != {"public"}:
+            return Refusal("SUBJECT_PROVENANCE", provenance_path)
         return None
     if unit == "rank":
         return Refusal("SUBJECT_UNIT", unit_path)
@@ -61,6 +75,8 @@ def subject_refusal(
         if subject == "register_company":
             return Refusal("SUBJECT_METRIC", metric_path)
         return Refusal("SUBJECT_PROVENANCE", provenance_path)
+    if subject == "register_company" and metric_key not in PUBLIC_REGISTER_CARD_METRICS:
+        return Refusal("SUBJECT_METRIC", metric_path)
     return None
 
 
@@ -219,7 +235,11 @@ def _match_one(
         return Refusal("SLOT_PROVENANCE", path)
     if evidence == "observed" and fact.evidence_status != "observed":
         return Refusal("SLOT_EVIDENCE", path)
-    if evidence == "inferred" and fact.evidence_status not in {"observed", "inferred"}:
+    if evidence == "inferred" and fact.evidence_status not in {
+        "observed",
+        "inferred",
+        "still_to_test",
+    }:
         return Refusal("SLOT_EVIDENCE", path)
     return None
 

@@ -2,6 +2,7 @@
  * The answer column. A failed gate draws the application default only.
  */
 import { FactChip } from '../facts/FactChip';
+import { EvidenceMark } from '../facts/ProvenanceMark';
 import type { FactRegistry } from '../facts/registry';
 import { direction, text, type Language } from '../i18n';
 import { answerAccepted, fragmentField, type AnswerDraft } from './catalogue';
@@ -48,17 +49,27 @@ export function Brief({
       <p data-component="foundation_note">{lead}</p>
       {accepted && registry && draft ? (
         <div data-part="slots">
-          {draft.slots.map((slot) => (
-            <FactChip
-              key={slot.factId}
-              variant="value"
-              size="standard"
-              factId={slot.factId}
-              registry={registry}
-              language={language}
-              onOpen={onOpen}
-            />
-          ))}
+          {draft.slots.map((slot) => {
+            const resolved = registry.resolve(slot.factId);
+            const carriedTest =
+              resolved.status === 'ready' &&
+              resolved.binding.fact.evidence_status === 'still_to_test';
+            return (
+              <span key={slot.factId}>
+                {carriedTest ? (
+                  <EvidenceMark status="still_to_test" language={language} />
+                ) : null}
+                <FactChip
+                  variant="value"
+                  size="standard"
+                  factId={slot.factId}
+                  registry={registry}
+                  language={language}
+                  onOpen={onOpen}
+                />
+              </span>
+            );
+          })}
         </div>
       ) : null}
     </section>

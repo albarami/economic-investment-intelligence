@@ -17,6 +17,8 @@ from eii_product.assistant.catalogue.schema import (
     PLAYBOOKS,
     PROVENANCE_ALLOWED,
     QUESTION_FIELDS,
+    REGISTER_COMPANY_METRICS,
+    SCENARIO_CASE_METRICS,
     SECTIONS,
     SLOT_FIELDS,
     STRENGTHS,
@@ -90,6 +92,9 @@ def _claim(row: dict[str, object], path: str, key: str) -> Claim | Refusal:
     )
     if isinstance(fields, Refusal):
         return fields
+    refusal = _case_family(slots, subject, section, caveats, path)
+    if refusal is not None:
+        return refusal
     # Context displays have one closed metric slot. No rank/feature/people slot
     # may be added, even when its provenance is Public.
     context = {
@@ -114,6 +119,28 @@ def _claim(row: dict[str, object], path: str, key: str) -> Claim | Refusal:
             ):
                 return Refusal("SLOT_METRIC", f"{path}.slots")
     return Claim(key, section, subject, slots, caveats, companions, strengths, fields)
+
+
+def _case_family(
+    slots: tuple[Slot, ...],
+    subject: str,
+    section: str,
+    caveats: tuple[str, ...],
+    path: str,
+) -> Refusal | None:
+    metrics = {slot.metric_key for slot in slots}
+    estimates = {"estimate_low", "estimate_middle", "estimate_high"}
+    for family in (estimates, SCENARIO_CASE_METRICS):
+        if metrics & family and not family <= metrics:
+            return Refusal("CASE_FAMILY", f"{path}.slots")
+    if metrics & estimates and "estimate_driver_swing" not in metrics:
+        return Refusal("ESTIMATE_DRIVER", f"{path}.slots")
+    if subject == "scenario":
+        if section != "inferred":
+            return Refusal("SCENARIO_SECTION", f"{path}.section")
+        if not {"your_inputs", "scenario_not_forecast"} <= set(caveats):
+            return Refusal("SCENARIO_CAVEAT", f"{path}.required_caveat_keys")
+    return None
 
 
 def _components(value: object) -> tuple[Component, ...] | Refusal:
@@ -294,7 +321,7 @@ def _slot(row: dict[str, object], path: str, subject: str | None) -> Slot | Refu
     if breakdown not in BREAKDOWNS:
         return Refusal("BREAKDOWN", f"{path}.breakdown")
     if subject is None:
-        if metric == "employee_count":
+        if metric in REGISTER_COMPANY_METRICS:
             return Refusal("QUESTION_METRIC", f"{path}.metric_key")
         if breakdown != "none":
             return Refusal("BREAKDOWN", f"{path}.breakdown")

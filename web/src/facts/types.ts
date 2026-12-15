@@ -107,6 +107,8 @@ export type Presentation =
 export interface FactBinding {
   fact: Fact;
   metricKey: string;
+  /** Catalogue dimension beside the pinned Fact; omitted means no breakdown. */
+  breakdown?: string;
   presentation: Presentation;
   /** Fixed-reader selection identity, carried unchanged beside the Fact. */
   qualifiers?: Readonly<{
