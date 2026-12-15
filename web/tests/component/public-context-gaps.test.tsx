@@ -14,8 +14,9 @@ import {
 } from 'vitest';
 import { fragmentField } from '../../src/brief/catalogue';
 import { contextPayloads } from '../fixtures/public-context';
-import { factId } from '../fixtures/facts';
+import { factId, makeSource } from '../fixtures/facts';
 import { formatFactValue } from '../../src/facts/formatters';
+import { text } from '../../src/i18n';
 
 process.env.PLAYWRIGHT_BROWSERS_PATH = resolve('../data/tools/playwright');
 const { chromium, expect: browserExpect } = await import('@playwright/test');
@@ -52,7 +53,7 @@ const cards = contextPayloads.flatMap((payload, family) => {
 });
 const source = { ...input.sources[0], sourceId: 'src_population_fixture',
   publisher: 'Invented population publisher', datasetOrPage: 'Invented population grid',
-  retrievalDate: '2026-01-02' };
+  termsReadOn: '2026-01-01', retrievalDate: '2026-01-02' };
 input.sources.push(source);
 input.lineages[2].sourceIds = [source.sourceId];
 const registry = createRegistry(input);
@@ -174,10 +175,13 @@ for (const language of ['en', 'ar'] as const) {
     const ownSource = card.locator(
       '[data-context-source="src_population_fixture"]',
     );
-    await browserExpect(ownSource).toHaveCount(5);
-    await browserExpect(
-      ownSource.filter({ hasText: 'Invented population publisher' }),
-    ).toBeVisible();
+    await expect.poll(() => ownSource.count()).toBe(1);
+    const credit = ownSource.locator('[data-component="source_credit"]');
+    expect(await credit.count()).toBe(1);
+    const metadata = ownSource.locator(
+      '> dd > .chain-pair:not([data-component="source_credit"])',
+    );
+    expect(await metadata.count()).toBe(4);
     const date = formatFactValue(
       '2026-01-02',
       'calendar_date',
@@ -186,9 +190,31 @@ for (const language of ['en', 'ar'] as const) {
     );
     expect(date.ok).toBe(true);
     if (!date.ok) throw new Error('valid invented retrieval date');
-    await browserExpect(
-      ownSource.locator('[data-kind="calendar_date"]'),
-    ).toHaveText(date.text);
+    const { licenceOrTerms, sha256 } = makeSource();
+    for (const [pairs, label, value] of [
+      [
+        credit.locator('.chain-pair'),
+        'drawer.publisher',
+        'Invented population publisher',
+      ],
+      [metadata, 'drawer.dataset', 'Invented population grid'],
+      [metadata, 'drawer.licence', licenceOrTerms],
+      [metadata, 'drawer.retrieved', date.text],
+      [metadata, 'drawer.hash', sha256],
+    ] as const) {
+      const chip = pairs
+        .filter({ has: page.getByText(text(language, label), { exact: true }) })
+        .locator(
+          '[data-fact-chip="reference"][data-record="src_population_fixture"]',
+        );
+      expect(await chip.count(), label).toBe(1);
+      await browserExpect(chip).toBeVisible();
+      await browserExpect(chip).toHaveAttribute(
+        'data-kind',
+        label === 'drawer.retrieved' ? 'calendar_date' : 'published_text',
+      );
+      await browserExpect(chip).toHaveText(value);
+    }
     await opens(card.locator('[data-fact-chip="value"]'), 'tap', factId(2));
     const resolved = onOpen.mock.calls[0]![1];
     expect(resolved.binding.fact.period).toBe('2025');

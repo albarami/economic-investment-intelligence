@@ -1,3 +1,5 @@
+import { completeInput, factId, makeBinding, makeFact } from './facts';
+
 /**
  * Audience-origin guards for rendered surfaces (decision 0035 items 1 and 2).
  * Three separate guards, so that a planted violation fails only its own:
@@ -343,4 +345,28 @@ export function environmentPlant(): Plant {
   )
     return value;
   return '';
+}
+
+export function originInput(withheld: boolean, scenario: boolean) {
+  const fixture = completeInput();
+  fixture.facts = [0, 1].map((index) =>
+    makeBinding({
+      fact: makeFact({
+        fact_id: factId(index),
+        value: withheld ? 7391 : index === 0 ? 48 : 52,
+        provenance: withheld ? 'suppressed' : 'public',
+        ...(scenario
+          ? {
+              geography: { kind: 'user_scenario', area_id: 'SYN-area' },
+              input_classes: ['public', 'user_input'],
+            }
+          : {}),
+      }),
+    }),
+  );
+  if (scenario) {
+    fixture.lineages[0]!.inputClasses = ['public', 'user_input'];
+    fixture.sources[0]!.kind = 'reviewed_config';
+  }
+  return fixture;
 }

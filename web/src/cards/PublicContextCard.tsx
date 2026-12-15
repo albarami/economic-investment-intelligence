@@ -3,6 +3,7 @@ import { useId, useState, type ReactElement } from 'react';
 import { fragmentField } from '../brief/catalogue';
 import { FactChip } from '../facts/FactChip';
 import { WithheldMark } from '../facts/ProvenanceMark';
+import { Pair, SourceCredit, splitSource } from '../facts/SourceCredit';
 import type { FactRegistry } from '../facts/registry';
 import type { Resolution } from '../facts/types';
 import type { Language } from '../i18n';
@@ -241,33 +242,35 @@ function ContextEvidence({
           </dd>
         </div>
       ))}
-      {resolved.sources.flatMap((source) =>
-        (
-          [
-            ['drawer.publisher', source.publisher, 'published_text'],
-            ['drawer.dataset', source.datasetOrPage, 'published_text'],
-            ['drawer.licence', source.licenceOrTerms, 'published_text'],
-            ['drawer.retrieved', source.retrievalDate, 'calendar_date'],
-            ['drawer.hash', source.sha256, 'published_text'],
-          ] as const
-        ).map(([label, value, kind]) => (
-          <div
-            key={`${source.sourceId}-${label}`}
-            data-context-source={source.sourceId}
-          >
-            <dt>{text(language, label)}</dt>
-            <dd>
-              <FactChip
-                variant="reference"
-                kind={kind}
+      {resolved.sources.map(splitSource).map((source) => (
+        <div key={source.sourceId} data-context-source={source.sourceId}>
+          <dt>{text(language, 'drawer.source')}</dt>
+          <dd>
+            <SourceCredit
+              credit={source.credit}
+              recordId={source.sourceId}
+              language={language}
+            />
+            {(
+              [
+                ['drawer.dataset', source.datasetOrPage, 'published_text'],
+                ['drawer.licence', source.licenceOrTerms, 'published_text'],
+                ['drawer.retrieved', source.retrievalDate, 'calendar_date'],
+                ['drawer.hash', source.sha256, 'published_text'],
+              ] as const
+            ).map(([label, value, kind]) => (
+              <Pair
+                key={label}
+                label={text(language, label)}
                 value={value}
+                kind={kind}
                 recordId={source.sourceId}
                 language={language}
               />
-            </dd>
-          </div>
-        )),
-      )}
+            ))}
+          </dd>
+        </div>
+      ))}
     </dl>
   );
 }

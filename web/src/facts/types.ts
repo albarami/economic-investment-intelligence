@@ -46,11 +46,19 @@ export interface Fact {
   release_id: string;
 }
 
-export interface SourceRow {
+/** The mounted projection may still omit the terms. Never infer them. */
+export interface SourceCreditFields {
+  publisher: string;
+  licenceBasis?:
+    'dataset' | 'portal_terms' | 'provider_terms' | 'owner_decision' | null;
+  termsWords?: string | null;
+  termsReadOn?: string | null;
+}
+
+export interface SourceRow extends SourceCreditFields {
   sourceId: string;
   kind: SourceKind;
   inputClass: InputClass;
-  publisher: string;
   datasetOrPage: string;
   licenceOrTerms: string;
   retrievalDate: string;

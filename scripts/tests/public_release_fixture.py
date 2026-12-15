@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from eii_core.manifest import CATALOGUE, ColumnSpec, by_name
+from eii_core.source_chain import SOURCE_KEYS
 from eii_custodian.release.public_only import TableWrite, write_public_only
 
 SEED = 15
@@ -50,6 +51,8 @@ SOURCE_URL = "https://invented.invalid/page"
 SOURCE_LICENCE = f"{MARKER}licence"
 SOURCE_BASIS = f"{MARKER}basis"
 SOURCE_RETRIEVED = "2026-01-02"
+SOURCE_TERMS_WORDS = "INVENTED terms of this receipt"
+SOURCE_TERMS_READ_ON = "2026-04-05"
 LINEAGE_TRANSFORM = "invented.module.hold@v1"
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
 # DAT-70 holds the table. Graph tables are not part of this fixture.
@@ -262,6 +265,82 @@ def _scalars() -> dict[str, object]:
     }
 
 
+def source_receipts() -> tuple[dict[str, str], ...]:
+    """Invented receipt terms the fixture writes onto source_registry."""
+    return (
+        {
+            "source_id": SOURCE_ID,
+            "terms_words": SOURCE_TERMS_WORDS,
+            "terms_read_on": SOURCE_TERMS_READ_ON,
+        },
+    )
+
+
+def invented_terms_release(
+    folder: Path,
+    *,
+    omit: str | None = None,
+    null: str | None = None,
+    empty: str | None = None,
+) -> None:
+    """Write a small invented release, omitting or invalidating one terms field."""
+    source = _source_record()
+    terms: dict[str, object] = {
+        "terms_words": SOURCE_TERMS_WORDS,
+        "terms_read_on": SOURCE_TERMS_READ_ON,
+    }
+    if empty is not None:
+        terms[empty] = ""
+    if null is not None:
+        terms[null] = None
+    if omit is not None:
+        del terms[omit]
+    row: dict[str, object] = dict(source)
+    row.update(terms)
+    row["kind"] = "public_dataset"
+    columns = [ColumnSpec(key, "string", False) for key in SOURCE_KEYS]
+    columns.extend(ColumnSpec(name, "string", True) for name in terms if name != "kind")
+    columns.append(ColumnSpec("kind", "string", False))
+    census = TableWrite(
+        "pub_census_national",
+        (
+            ColumnSpec("period", "string", False),
+            ColumnSpec("indicator", "string", False),
+            ColumnSpec("value", "decimal(18,4)", False),
+            ColumnSpec("unit", "string", False),
+            ColumnSpec("source_id", "string", False),
+        ),
+        (
+            {
+                "indicator": "INVENTED-indicator",
+                "period": "2020",
+                "source_id": SOURCE_ID,
+                "unit": "persons",
+                "value": Decimal("1.2500"),
+            },
+        ),
+    )
+    registry = TableWrite("source_registry", tuple(columns), (row,))
+    lineage = TableWrite(
+        "fact_lineage",
+        (
+            ColumnSpec("lineage_id", "string", False),
+            ColumnSpec("source_id", "string", False),
+            ColumnSpec("table_name", "string", False),
+            ColumnSpec("transform", "string", False),
+        ),
+        (
+            {
+                "lineage_id": "lin_pub_census_national",
+                "source_id": SOURCE_ID,
+                "table_name": "pub_census_national",
+                "transform": LINEAGE_TRANSFORM,
+            },
+        ),
+    )
+    write_public_only(folder, _scalars(), (source,), (census, registry, lineage))
+
+
 def _manifest_sources() -> tuple[dict[str, str], ...]:
     return (_source_record(),)
 
@@ -328,6 +407,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
         row["licence_basis"] = SOURCE_BASIS
         row["sha256"] = SOURCE_SHA
         row["retrieved_on"] = date.fromisoformat(SOURCE_RETRIEVED)
+        row["terms_words"] = SOURCE_TERMS_WORDS
+        row["terms_read_on"] = SOURCE_TERMS_READ_ON
     if name == "fact_lineage":
         row["source_id"] = SOURCE_ID
         row["lineage_id"] = "lin_invented"

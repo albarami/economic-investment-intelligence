@@ -59,7 +59,7 @@ _REGISTER_PREFIX = "register:"
 _BARE_DIGITS = re.compile(r"[0-9]{8}\Z|[0-9]{11}\Z")
 _NUMERAL_CATEGORIES = frozenset({"Nd", "Nl", "No"})
 _IDENTIFIER_FIELDS = {
-    "place": frozenset({"key", "label_en", "label_ar"}),
+    "place": frozenset({"key"}),
     "activity": frozenset({"key", "commerce_code", "isic_class", "place_category"}),
 }
 
@@ -204,6 +204,10 @@ def parse_request(request: Mapping[str, object]) -> _Parsed:
     return _Parsed(text, lang, kind)
 
 
+def _has_label_digit(label_en: str, label_ar: str) -> bool:
+    return any(ch.isdigit() for label in (label_en, label_ar) for ch in label)
+
+
 def require_candidate(candidate: Mapping[str, object]) -> None:
     """Refuse a numeral outside an identifier, an unknown or non-string field,
     a foreign source or a register key."""
@@ -222,8 +226,10 @@ def require_candidate(candidate: Mapping[str, object]) -> None:
     key = _string(candidate, "key", None)
     if key.startswith(_REGISTER_PREFIX) or _BARE_DIGITS.fullmatch(key) is not None:
         raise PayloadError(INVALID_ARGUMENT)
-    _string(candidate, "label_en", None)
-    _string(candidate, "label_ar", None)
+    label_en = _string(candidate, "label_en", None)
+    label_ar = _string(candidate, "label_ar", None)
+    if _has_label_digit(label_en, label_ar):
+        raise PayloadError(INVALID_ARGUMENT)
     if kind == "activity":
         _string(candidate, "commerce_code", None)
         _string(candidate, "isic_class", None)
@@ -290,13 +296,13 @@ def _collect(
     if parsed.kind in {"place", "both"}:
         for place in index.places:
             match = _best(parsed.text, (place.name_en, place.name_ar, *place.aliases))
-            if match is None:
+            if match is None or _has_label_digit(place.name_en, place.name_ar):
                 continue
             found.append((_place_candidate(place, match), _located(place, index.land)))
     if parsed.kind in {"activity", "both"}:
         for activity in index.activities:
             match = _best(parsed.text, (activity.label_en, activity.label_ar))
-            if match is None:
+            if match is None or _has_label_digit(activity.label_en, activity.label_ar):
                 continue
             found.append((_activity_candidate(activity, match), True))
     return found

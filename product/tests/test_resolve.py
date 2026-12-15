@@ -286,6 +286,61 @@ def test_order_cap_and_a_second_call_keep_the_same_rank() -> None:
     del forward
 
 
+DIGIT_LABELS = [("en", "7"), ("ar", "\u0667"), ("ar", "\u06f7"), ("en", "\u00b2")]
+
+
+def assert_plain_candidates(candidates, expected_key):
+    for candidate in candidates:
+        for field in ("label_en", "label_ar"):
+            assert not any(ch.isdigit() for ch in candidate[field])
+    assert [item["key"] for item in candidates] == [expected_key]
+
+
+@pytest.mark.parametrize("kind", ["place", "activity"])
+@pytest.mark.parametrize("lang,digit", DIGIT_LABELS)
+@pytest.mark.parametrize("search_lang", ["en", "ar"])
+def test_resolve_filters_digit_labels_before_cap(kind, lang, digit, search_lang):
+    clean = {"en": "SYN-Craft", "ar": "حرفة مخترعة"}
+    bad = {**clean, lang: clean[lang] + digit}
+    # The five earlier keys would fill the cap on a match in the other language.
+    labels = [bad] * 5 + [clean]
+    rows = _empty()
+    if kind == "place":
+        rows["resolve_gazetteer"] = tuple(
+            _place(f"SYN-{i}", pair["en"], pair["ar"]) for i, pair in enumerate(labels)
+        )
+        expected_key = "SYN-5"
+    else:
+        rows["resolve_graph_node"] = tuple(
+            (f"activity:SYN-{i}", "activity", f"SYN-{i}", pair["en"], pair["ar"])
+            for i, pair in enumerate(labels)
+        )
+        expected_key = "activity:SYN-5"
+
+    _, result = _run(rows, _request(bad[search_lang], search_lang, kind))
+    if search_lang == lang:
+        assert result.status == "NO_DATA"
+        assert result.payload is None
+    else:
+        assert result.status == "OK"
+        assert_plain_candidates(result.payload["candidates"], expected_key)
+
+
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        _place_candidate("SYN-1"),
+        {**_activity_candidate(), "isic_class": "SYN-2", "place_category": "SYN-3"},
+    ],
+)
+@pytest.mark.parametrize("field", ["label_en", "label_ar"])
+@pytest.mark.parametrize("digit", [digit for _, digit in DIGIT_LABELS])
+def test_candidate_refuses_digit_in_either_label(candidate, field, digit):
+    require_candidate(candidate)
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**candidate, field: f"{candidate[field]} {digit} x"})
+
+
 def test_place_ranks_before_activity_at_the_same_match() -> None:
     rows = _empty()
     nodes, edges = _spine()
@@ -526,13 +581,11 @@ def _write(path: Path) -> None:
 # S3-T03 box 3: every returned numeral is a fact value. The resolver returns
 # no fact, so no numeral may appear in a returned value except inside an
 # identifier: a key, a register or classification code (commerce_code,
-# isic_class, place_category), the release identity, and the digits of a
-# place's proper name in its label fields (lead ruling recorded in
-# OPEN_ITEMS.md for this package). Any other numeral is refused.
+# isic_class, place_category) or the release identity. Labels are not identifiers.
 
 _NUMERAL_CATEGORIES = frozenset({"Nd", "Nl", "No"})
 _IDENTIFIER_LEAVES = {
-    "place": frozenset({"key", "label_en", "label_ar"}),
+    "place": frozenset({"key"}),
     "activity": frozenset({"key", "commerce_code", "isic_class", "place_category"}),
 }
 
@@ -612,7 +665,15 @@ def test_every_returned_value_is_walked_and_holds_no_free_numeral() -> None:
         _run(rows, _request("Italian restaurant", kind="activity"))[1],
         _run(rows, _request("SYN-nothing", kind="both"))[1],
     ]
-    assert [item.status for item in results] == ["OK", "OK", "OK", "OK", "NO_DATA"]
+    assert [item.status for item in results] == [
+        "OK",
+        "NO_DATA",
+        "NO_DATA",
+        "OK",
+        "NO_DATA",
+    ]
+    assert results[1].payload is None
+    assert results[2].payload is None
     walked = sum(_assert_no_free_numeral(item) for item in results)
     leaves = {path[-1] for item in results for path, _k, _v in _returned_values(item)}
     assert {
@@ -673,9 +734,11 @@ def test_identifier_digits_stay_allowed_only_in_their_named_fields() -> None:
     require_candidate({**_activity_candidate(), "isic_class": "SYN-5610"})
     require_candidate({**_activity_candidate(), "place_category": "SYN-cat-2"})
     require_candidate({**_activity_candidate(), "key": "activity:SYN-47"})
-    require_candidate({**_place_candidate(), "label_en": "SYN-Street 9"})
-    require_candidate({**_place_candidate(), "label_ar": "SYN-شارع ٩"})
-    with pytest.raises(PayloadError):
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**_place_candidate(), "label_en": "SYN-Street 9"})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
+        require_candidate({**_place_candidate(), "label_ar": "SYN-شارع ٩"})
+    with pytest.raises(PayloadError, match=r"^INVALID_ARGUMENT$"):
         require_candidate({**_activity_candidate(), "label_en": "SYN-4711"})
 
 
@@ -696,5 +759,5 @@ def test_a_planted_numeral_label_refuses_the_whole_result() -> None:
         ),
     )
     _store, result = _run(rows, _request("SYN-shop 24", kind="activity"))
-    assert result.status == "INVALID_ARGUMENT"
+    assert result.status == "NO_DATA"
     assert result.payload is None

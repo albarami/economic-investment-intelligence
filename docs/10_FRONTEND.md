@@ -967,8 +967,8 @@ footer without an open-map credit.
 buttons select emphasis, and reset immediately restores baseline emphasis.
 Values resolve through Fact chips and the existing registry; both facts must
 be in a user scenario with user-input lineage. The typed imagery-history
-input reserves fixed before/after view identities and draws nothing until
-S2-T19 integration. No imagery history is fetched or invented.
+input is ported and tested on invented input. The release path is not
+wired (box 19).
 
 The Stage now mounts these controls and reads the closed availability object
 through the existing local fetch layer. Disabled choices retain open mode and

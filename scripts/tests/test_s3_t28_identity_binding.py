@@ -270,10 +270,16 @@ def write_health_release(folder: Path) -> str:
             },
         ),
     )
+    registry_row = dict(source)
+    registry_row["terms_words"] = "INVENTED terms of this receipt"
+    registry_row["terms_read_on"] = "2026-04-05"
+    registry_columns = [ColumnSpec(key, "string", False) for key in SOURCE_KEYS]
+    registry_columns.append(ColumnSpec("terms_words", "string", True))
+    registry_columns.append(ColumnSpec("terms_read_on", "string", True))
     registry = TableWrite(
         "source_registry",
-        tuple(ColumnSpec(key, "string", False) for key in SOURCE_KEYS),
-        (source,),
+        tuple(registry_columns),
+        (registry_row,),
     )
     lineage = TableWrite(
         "fact_lineage",

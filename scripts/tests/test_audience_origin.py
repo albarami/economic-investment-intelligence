@@ -15,6 +15,7 @@ Run from the repository root:
 
 from __future__ import annotations
 
+import copy
 import json
 import shutil
 import subprocess
@@ -493,6 +494,43 @@ class TestBackendMarkers(unittest.TestCase):
             )
             self.assertTrue(finding_groups(report)["backend"])
 
+    def test_both_origins_and_every_marker_at_every_level(self) -> None:
+        for origin in ("synthetic", "simulated"):
+            output = self.generated_output()
+            node = output
+            nodes = [("release", node)]
+            for key in ("files", "tables", "records"):
+                node = node[key][0]
+                nodes.append((f"{nodes[-1][0]}.{key}[0]", node))
+            for _, node in nodes:
+                node["origin"] = origin
+            doc = evidence()
+            doc["generated_outputs"] = [output]
+            before = json.dumps(doc, sort_keys=True)
+            self.assertTrue(checker.check_evidence(doc, real_rules())["ok"])
+            self.assertEqual(json.dumps(doc, sort_keys=True), before)
+            for where, node in nodes:
+                for key in ("origin", "generator_name", "generator_version"):
+                    with self.subTest(origin=origin, where=where, key=key):
+                        held = node.pop(key)
+                        report = checker.check_evidence(doc, real_rules())
+                        node[key] = held
+                        self.assertFalse(report["ok"])
+                        groups = finding_groups(report)
+                        self.assertEqual(
+                            groups["backend"],
+                            [
+                                {
+                                    "where": "generated_outputs[0]",
+                                    "verdict": "marker",
+                                    "detail": "marker_missing",
+                                    "text": f"{where}.{key}",
+                                }
+                            ],
+                        )
+                        for group in ("audience", "extraction", "method"):
+                            self.assertEqual(groups[group], [])
+
     def test_a_marker_declared_by_detection_not_contract_fails(self) -> None:
         doc = evidence()
         output = self.generated_output()
@@ -578,6 +616,100 @@ class TestMethodAndAttribution(unittest.TestCase):
                 self.assertFalse(report["ok"])
                 self.assertTrue(finding_groups(report)["method"])
 
+    def test_truthful_chain_and_audience_claims_compose(self) -> None:
+        doc = evidence(
+            item("People in the area", "screen", "en"),
+            item("الأشخاص في المنطقة", "screen", "ar"),
+            item("Open evidence", "accessible", "en", "aria-label", "accessible"),
+            item("فتح الأدلة", "accessible", "ar", "aria-label", "accessible"),
+        )
+        output = TestBackendMarkers().generated_output()
+        entry = self.chain()
+        doc["generated_outputs"] = [output]
+        doc["source_chains"] = [entry]
+        before = copy.deepcopy(doc)
+        self.assertTrue(checker.check_evidence(doc, real_rules())["ok"])
+        self.assertEqual(doc, before)
+        cases: list[tuple[str, str | None, str]] = [
+            (key, None, "pipeline_missing")
+            for key in ("method", "method_version", "pipeline", "pipeline_version")
+        ]
+        cases += [
+            ("pipeline", "other_gen", "pipeline_mismatch"),
+            ("pipeline_version", "2", "pipeline_mismatch"),
+            ("publisher", "Another office", "outside_publisher"),
+            ("label_en", "Official counts", "claim_word"),
+            ("label_en", "Measured counts", "claim_word"),
+            ("label_ar", "أرقام رسمية", "claim_word"),
+            ("label_ar", "أرقام مقاسة", "claim_word"),
+        ]
+        for key, value, reason in cases:
+            with self.subTest(key=key, value=value):
+                changed = copy.deepcopy(doc)
+                chain = changed["source_chains"][0]["chain"]
+                if value is None:
+                    del chain[key]
+                else:
+                    chain[key] = value
+                report = checker.check_evidence(changed, real_rules())
+                self.assertFalse(report["ok"])
+                groups = finding_groups(report)
+                self.assertEqual(
+                    groups["method"],
+                    [
+                        {
+                            "where": "source_chains[0]",
+                            "verdict": "attribution",
+                            "detail": reason,
+                            "text": f"chain.{key}",
+                        }
+                    ],
+                )
+                for group in ("audience", "backend", "extraction"):
+                    self.assertEqual(groups[group], [])
+                self.assertEqual(chain["inputs"], entry["chain"]["inputs"])
+        claim_detail = {
+            ("en", "Official counts"): "claim.en.official",
+            ("en", "Measured counts"): "claim.en.measured",
+            ("ar", "أرقام رسمية"): "claim.ar.official.f",
+            ("ar", "أرقام مقاسة"): "claim.ar.measured.f",
+        }
+        for language, label in (
+            ("en", "Official counts"),
+            ("en", "Measured counts"),
+            ("ar", "أرقام رسمية"),
+            ("ar", "أرقام مقاسة"),
+        ):
+            for kind in ("copy", "accessible"):
+                changed = copy.deepcopy(doc)
+                changed["surfaces"][0]["items"].append(
+                    item(
+                        label,
+                        "screen" if kind == "copy" else "accessible",
+                        language,
+                        "claim",
+                        kind,
+                    )
+                )
+                report = checker.check_evidence(changed, real_rules())
+                self.assertFalse(report["ok"])
+                groups = finding_groups(report)
+                self.assertTrue(groups["method"])
+                self.assertTrue(
+                    all(found["where"].endswith(":claim") for found in groups["method"])
+                )
+                output_class = "screen" if kind == "copy" else "accessible"
+                self.assertEqual(
+                    [found["detail"] for found in groups["method"]],
+                    [claim_detail[(language, label)]],
+                )
+                self.assertEqual(
+                    [found["where"] for found in groups["method"]],
+                    [f"fixture.surface:{output_class}:claim"],
+                )
+                for group in ("audience", "backend", "extraction"):
+                    self.assertEqual(groups[group], [])
+
     def test_a_real_publisher_name_is_not_a_claim(self) -> None:
         rules = real_rules()
         source = item(
@@ -657,6 +789,95 @@ class TestTheRealTree(unittest.TestCase):
                     wanted <= seen.get(output_class, set()),
                     f"{output_class}: saw {seen.get(output_class)}",
                 )
+
+    def test_built_and_mounted_current_outputs_have_no_origin_labels(self) -> None:
+        rules = checker.load_rules(RULES_PATH)
+        doc = copy.deepcopy(self.evidence)
+        # Invented mounted-state evidence composes with the real built document,
+        # catalogue and templates; the mounted controls are exercised in web tests.
+        mounted = evidence(
+            *[
+                item(label, output_class, language, field, kind)
+                for language, label in (("en", "Open evidence"), ("ar", "فتح الأدلة"))
+                for output_class, field, kind in (
+                    ("screen", "entry", "copy"),
+                    ("screen", "disclosure", "copy"),
+                    ("screen", "baseline/reset", "copy"),
+                    ("accessible", "aria-label", "accessible"),
+                    ("url", "href", "url"),
+                )
+            ]
+        )
+        mounted["surfaces"][0]["id"] = "invented.mounted"
+        doc = checker.merge_evidence(doc, mounted)
+        report = checker.check_evidence(doc, rules)
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(
+            tuple(report["unproduced"]),
+            ("speech", "export_body", "export_filename", "export_heading"),
+        )
+        produced = ("screen", "accessible", "url", "template", "catalogue")
+        for output_class in produced:
+            candidates = [
+                entry
+                for surface in doc["surfaces"]
+                for entry in surface["items"]
+                if entry["output_class"] == output_class
+                and entry["field_kind"] != "backend"
+            ]
+            self.assertTrue(candidates, output_class)
+            for language, phrase, detail in (
+                ("en", "Simulated workers present", "en.simulated"),
+                ("ar", "عمالة بالمحاكاة", "ar.simulated.with"),
+            ):
+                self.assertTrue(
+                    any(entry["language"] == language for entry in candidates)
+                )
+                fields = (
+                    (
+                        "aria-label",
+                        "aria-description",
+                        "aria-roledescription",
+                        "aria-valuetext",
+                        "aria-placeholder",
+                        "title",
+                        "alt",
+                        "placeholder",
+                    )
+                    if output_class == "accessible"
+                    else ("copy",)
+                )
+                for field in fields:
+                    with self.subTest(
+                        output_class=output_class, language=language, field=field
+                    ):
+                        changed = copy.deepcopy(doc)
+                        kind = (
+                            "accessible"
+                            if output_class == "accessible"
+                            else "url"
+                            if output_class == "url"
+                            else "copy"
+                        )
+                        changed["surfaces"][-1]["items"].append(
+                            item(phrase, output_class, language, field, kind)
+                        )
+                        planted = checker.check_evidence(changed, rules)
+                        self.assertFalse(planted["ok"])
+                        groups = finding_groups(planted)
+                        self.assertEqual(
+                            groups["audience"],
+                            [
+                                {
+                                    "where": f"invented.mounted:{output_class}:{field}",
+                                    "verdict": "violation",
+                                    "detail": detail,
+                                    "text": phrase,
+                                }
+                            ],
+                        )
+                        for group in ("extraction", "backend", "method"):
+                            self.assertEqual(groups[group], [])
 
     def test_the_command_line_check_passes_on_the_tree(self) -> None:
         result = subprocess.run(

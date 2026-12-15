@@ -32,6 +32,7 @@ import {
   makeLineage,
   makeSource,
   registryFrom,
+  twoSourceInput,
 } from '../fixtures/facts';
 import { numeralsOutsideChips } from '../fixtures/numerals';
 
@@ -415,6 +416,130 @@ describe('source chain', () => {
   });
 });
 
+describe.each(['en', 'ar'] as const)('source credit in %s', (language) => {
+  const arabic = language === 'ar';
+  function drawer(input: ReturnType<typeof twoSourceInput>) {
+    return render(
+      <SourceChainDrawer
+        factId={factId(0)}
+        registry={registryFrom(input)}
+        language={language}
+        onClose={() => undefined}
+      />,
+    ).container;
+  }
+
+  it('binds each publisher, basis and full terms to its own source', () => {
+    const input = twoSourceInput();
+    const root = drawer(input);
+    const rows = root.querySelectorAll('[data-part="source"]');
+    expect(rows).toHaveLength(2);
+    for (const [index, source] of input.sources.entries()) {
+      const row = rows[index]!;
+      for (const [label, value] of [
+        [arabic ? 'الناشر' : 'Publisher', source.publisher],
+        [arabic ? 'أساس الترخيص' : 'Licence basis', source.licenceBasis],
+        [arabic ? 'نص الشروط' : 'Terms as published', source.termsWords],
+      ] as const) {
+        const pair = [...row.querySelectorAll('.chain-pair')].find(
+          (node) => node.querySelector('.chain-label')?.textContent === label,
+        );
+        const chip = pair?.querySelector('[data-fact-chip="reference"]');
+        expect(chip?.textContent, label).toBe(value);
+        expect(chip?.getAttribute('data-kind')).toBe('published_text');
+        expect(chip?.getAttribute('data-record')).toBe(source.sourceId);
+      }
+    }
+    expect(numeralsOutsideChips(root)).toEqual([]);
+  });
+
+  it('P2 keeps each terms-read date separate from retrieval', () => {
+    const root = drawer(twoSourceInput());
+    const dates = [...root.querySelectorAll('[data-part="source"]')].map(
+      (row) =>
+        [...row.querySelectorAll('[data-kind="calendar_date"]')].map((chip) => [
+          chip.closest('.chain-pair')?.querySelector('.chain-label')
+            ?.textContent,
+          chip.getAttribute('data-record'),
+          chip.textContent,
+        ]),
+    );
+    const read = arabic ? 'تاريخ قراءة الشروط' : 'Terms read on';
+    const retrieved = arabic ? 'تاريخ الاطلاع' : 'Retrieval date';
+    expect(dates).toEqual([
+      [
+        [read, 'src_alpha', arabic ? '12 يناير 2024' : 'January 12, 2024'],
+        [retrieved, 'src_alpha', arabic ? '14 مارس 2024' : 'March 14, 2024'],
+      ],
+      [
+        [read, 'src_beta', arabic ? '6 فبراير 2024' : 'February 6, 2024'],
+        [retrieved, 'src_beta', arabic ? '23 أبريل 2024' : 'April 23, 2024'],
+      ],
+    ]);
+  });
+
+  it.each([
+    [
+      'licenceBasis',
+      'licence_basis',
+      'أساس الترخيص غير متاح',
+      'The licence basis is missing',
+    ],
+    [
+      'termsWords',
+      'terms_words',
+      'نص الشروط غير متاح',
+      'The terms are missing',
+    ],
+    [
+      'termsReadOn',
+      'terms_read_on',
+      'تاريخ قراءة الشروط غير متاح',
+      'The terms-read date is missing',
+    ],
+  ] as const)(
+    'P2 names an absent %s without substitution',
+    (field, link, ar, en) => {
+      const input = twoSourceInput();
+      delete input.sources[1]![field];
+      const row = drawer(input).querySelectorAll('[data-part="source"]')[1]!;
+      const missing = row.querySelector(`[data-missing="${link}"]`);
+      expect(missing?.textContent).toBe(arabic ? ar : en);
+      const retrieval = arabic ? '23 أبريل 2024' : 'April 23, 2024';
+      expect(row.textContent?.split(retrieval)).toHaveLength(2);
+    },
+  );
+
+  it('P7 refuses the credit with an extra property', () => {
+    const input = twoSourceInput();
+    const second = input.sources[1]!;
+    Object.assign(second, { extraCredit: 'INVENTED' });
+    const root = drawer(input);
+    expect(root.querySelector('[data-missing="credit"]')?.textContent).toBe(
+      arabic ? 'بيانات الإسناد غير صالحة' : 'Invalid source credit',
+    );
+    expect(root.textContent).not.toContain(second.publisher);
+    expect(root.textContent).not.toContain(second.termsWords);
+    expect(root.textContent).not.toContain('INVENTED');
+  });
+
+  it('P8 preserves both unread literals as published text', () => {
+    const input = twoSourceInput();
+    const second = input.sources[1]!;
+    second.termsWords = 'terms to be read';
+    second.termsReadOn = 'pending';
+    const row = drawer(input).querySelectorAll('[data-part="source"]')[1]!;
+    const published = [
+      ...row.querySelectorAll(
+        '[data-kind="published_text"][data-record="src_beta"]',
+      ),
+    ].map((chip) => chip.textContent);
+    expect(published).toContain('terms to be read');
+    expect(published).toContain('pending');
+    expect(row.querySelectorAll('[data-kind="calendar_date"]')).toHaveLength(1);
+  });
+});
+
 describe('shell', () => {
   function draft(): AnswerDraft {
     return {
@@ -433,6 +558,32 @@ describe('shell', () => {
       ],
     };
   }
+
+  it('P7 opens the selected source credit but refuses assistant-supplied props', () => {
+    const selection = { ...draft(), componentKey: 'source_credit' };
+    const registry = registryFrom(twoSourceInput());
+    const shell = (row: AnswerDraft) => (
+      <AnswerShell
+        language="en"
+        theme="dark"
+        extractUrl={null}
+        registry={registry}
+        draft={row}
+      />
+    );
+    const view = render(shell(selection));
+    const brief = view.container.querySelector('.brief')!;
+    expect(brief.getAttribute('data-state')).toBe('shown');
+    fireEvent.click(brief.querySelector('[data-fact-chip]')!);
+    const dialog = within(view.container).getByRole('dialog');
+    expect(
+      dialog.querySelectorAll('[data-component="source_credit"]'),
+    ).toHaveLength(2);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    view.rerender(shell({ ...selection, props: ['publisher'] }));
+    expect(brief.getAttribute('data-state')).toBe('default');
+    expect(brief.querySelector('[data-fact-chip]')).toBeNull();
+  });
 
   it('returns focus to the chip and keeps review marks off the page', () => {
     const registry = completeRegistry();

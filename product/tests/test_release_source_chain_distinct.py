@@ -30,7 +30,10 @@ _NON_PUBLIC = "grid_cell"
 _CITED = "INVENTED-cited"
 _UNKNOWN = "INVENTED-unknown"
 _UNCITED = "INVENTED-uncited"
-_REGISTRY = ("source_registry", (*SOURCE_KEYS, "kind", "origin"))
+_REGISTRY = (
+    "source_registry",
+    (*SOURCE_KEYS, "kind", "origin", "terms_words", "terms_read_on"),
+)
 _LINEAGE = (
     "fact_lineage",
     ("source_id", "table_name", "transform", "input_class"),
@@ -125,7 +128,7 @@ def _reference_rows(
     """The base ``_chain_rows`` dispatch, calling the row-wise read."""
     catalogue = by_name(name)
     if name == "source_registry":
-        wanted = {*SOURCE_KEYS, "kind", "origin"}
+        wanted = set(_REGISTRY[1])
         return _reference_select(
             path,
             tuple(column for column in columns if column.name in wanted),
@@ -175,6 +178,8 @@ def _registry_rows(source_ids: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
                 *(source[key] for key in SOURCE_KEYS),
                 "public_dataset",
                 "public",
+                "INVENTED terms of this receipt",
+                "2026-04-05",
             )
         )
     return tuple(rows)

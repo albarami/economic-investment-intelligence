@@ -209,6 +209,7 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
         "night_lights",
         "venue_busyness",
         "population_age_sex",
+        "source_credit",
     )
     assert loaded.components[0].max_count == 1
     assert loaded.components[0].props == ()
@@ -294,6 +295,31 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
     assert loaded.version == module.catalogue_version(public_context_catalogue)
     assert module.catalogue_directory().resolve() == SHIPPED.resolve()
     assert module.check_brief(loaded, _brief(loaded.version), {}) is None
+
+
+def test_source_credit_selection_takes_no_assistant_credit_fields() -> None:
+    module = _api()
+    shipped = module.load_catalogue(SHIPPED)
+    brief = _brief(shipped.version)
+    props: dict[str, str] = {}
+    brief["layout"] = [{"component": "source_credit", "props": props}]
+    assert module.check_brief(shipped, brief, {}) is None
+    props["publisher"] = "INVENTED"
+    assert module.check_brief(shipped, brief, {}) == module.Refusal(
+        "UNKNOWN_PROPERTY", "layout[0].props.publisher"
+    )
+
+
+def test_source_credit_entry_rejects_an_unknown_property(tmp_path: Path) -> None:
+    module = _api()
+    assert module.load_catalogue(SHIPPED).find_component("source_credit") is not None
+    components = (SHIPPED / "components.yaml").read_text(encoding="utf-8")
+    key = "  - component_key: source_credit\n"
+    planted = components.replace(key, key + "    publisher: INVENTED\n", 1)
+    folder = _copy(tmp_path, **{"components.yaml": planted})
+    assert module.load_catalogue(folder) == module.Refusal(
+        "UNKNOWN_PROPERTY", "components[3].publisher"
+    )
 
 
 def test_unknown_keys_and_properties_fail(tmp_path: Path) -> None:
