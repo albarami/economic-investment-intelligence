@@ -153,6 +153,15 @@ def test_exact_envelope_ledger_and_shape_session(service):
         ("venue_busyness", {"place_keys": ["INVENTED-a"] * 11}),
         ("venue_busyness", {"place_keys": ["INVENTED-venue-a"], "weekday": "Mon day"}),
         ("population_age_sex", {"area_id": "bad", "split": "age"}),
+        pytest.param(
+            "population_age_sex",
+            {
+                "area_id": ("ma1/abababababababab/distance/500/none/4.000000/4.000000"),
+                "split": "none",
+                "extra": "INVENTED",
+            },
+            id="A8 (b): population_age_sex unknown field",
+        ),
         *[
             (
                 "make_area",

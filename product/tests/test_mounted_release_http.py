@@ -1,6 +1,7 @@
 """Mounted invented release: HTTP contracts, loaded provenance and refusal plants."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -395,6 +396,35 @@ def test_card_facts_keep_envelope_and_transport_binding(mounted, tool, args):
             "release_id",
         }
         assert "value" not in body["payload"]
+    _assert_a8_g_payload_numbers_are_drawing_geometry(body["payload"])
+
+
+# BE-49 admits a payload numeral only as geometry for drawing.
+_DRAWING_GEOMETRY = frozenset({"coordinates", "geometry", "outline"})
+
+
+def _assert_a8_g_payload_numbers_are_drawing_geometry(
+    value: object, path: tuple[object, ...] = ()
+) -> None:
+    """A8 (g): walk a card payload and admit a number only under drawing geometry.
+
+    Bools are skipped. Nested dictionaries and lists are walked. A number anywhere
+    else fails at the assertion below.
+    """
+    if type(value) is bool:
+        return
+    if type(value) in (int, float, Decimal):
+        assert any(part in _DRAWING_GEOMETRY for part in path if type(part) is str), (
+            path
+        )
+        return
+    if type(value) is dict:
+        for key, item in value.items():
+            _assert_a8_g_payload_numbers_are_drawing_geometry(item, (*path, key))
+        return
+    if type(value) in (list, tuple):
+        for index, item in enumerate(value):
+            _assert_a8_g_payload_numbers_are_drawing_geometry(item, (*path, index))
 
 
 def test_transport_projection_record(mounted):
