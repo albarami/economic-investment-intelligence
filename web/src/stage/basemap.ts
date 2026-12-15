@@ -88,7 +88,7 @@ function isNumericLabel(layer: LayerSpecification): boolean {
   return NUMERIC_LABEL.test(layer.id);
 }
 
-function readsForbiddenField(value: unknown): boolean {
+export function readsForbiddenField(value: unknown): boolean {
   if (!Array.isArray(value)) return false;
   if (value[0] === 'get') {
     const field = value[1];
