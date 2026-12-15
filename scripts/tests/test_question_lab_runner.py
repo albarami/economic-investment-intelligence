@@ -169,6 +169,7 @@ def test_runner_control_binds_inputs_and_keeps_qualification_incomplete(
     assert standins["builder_calls"] == 1 and standins["closed"] == 2
     manifest = json.loads((folder / "manifest.json").read_text())
     name = "product/tests/public_http_support.py"
+    assert name in manifest["input_sha256"], "missing input hash"
     assert manifest["input_sha256"][name] == digest((repository / name).read_bytes())
     assert manifest["commit"] == git(repository, "rev-parse", "HEAD")
     ledger = (repository / "evals/question_lab/ledger.jsonl").read_bytes()
