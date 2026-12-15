@@ -19,9 +19,17 @@ from product.tests.sector_fixture import (
 )
 from product.tests.test_fact_builder_rows import builder_inputs
 
+from eii_core.calc import reliability
 from eii_product.store import QueryResult
 from eii_product.tools import sector_facts as module
 from eii_product.tools.fact_builder import build_calculated
+
+# The complete caveat list build_calculated emits for a C1 density fact.
+DENSITY_CAVEATS = [
+    "calculated",
+    "licence_activity_not_firm",
+    "snapshot_may_2025",
+]
 
 
 def unchecked(value: Any) -> Any:
@@ -43,6 +51,63 @@ def run(topic, data, **changes):
 
 def empty(name, **extra):
     return dict(block=name, status="NO_DATA", fact_ids=[], **extra)
+
+
+def block_fact(result, name):
+    blocks = {block["block"]: block for block in result["blocks"]}
+    fact_id = blocks[name]["fact_ids"][0]
+    return next(fact for fact in result["facts"] if fact.fact_id == fact_id)
+
+
+def national_activity_count(data):
+    """The licence_activity read's stored count, the national density's own count."""
+    with release_store(with_lineage(data)) as store:
+        rows = module._read(store, "licence_activity", activity="SYN-restaurant")
+    assert len(rows) == 1
+    count = rows[0]["active_count"]
+    assert type(count) is int
+    return count
+
+
+def local_output(result):
+    """Local blocks and facts, leaving the national density block out."""
+    national_ids: set[str] = set()
+    blocks = []
+    for block in result["blocks"]:
+        if block["block"] == "national_density":
+            national_ids.update(block["fact_ids"])
+        else:
+            blocks.append(block)
+    facts = [
+        (
+            fact.fact_id,
+            fact.value,
+            fact.reliability,
+            tuple(fact.caveat_keys),
+            fact.geography,
+            fact.period,
+            fact.label_en,
+        )
+        for fact in result["facts"]
+        if fact.fact_id not in national_ids
+        and not (
+            fact.label_en == "Licence density"
+            and fact.geography == {"kind": "national"}
+        )
+    ]
+    return blocks, facts
+
+
+def assert_national_withheld(result, baseline):
+    blocks = {block["block"]: block for block in result["blocks"]}
+    assert blocks["national_density"] == empty(
+        "national_density", reason_key="operation_failed"
+    )
+    assert not any(
+        fact.label_en == "Licence density" and fact.geography == {"kind": "national"}
+        for fact in result["facts"]
+    )
+    assert local_output(result) == local_output(baseline)
 
 
 def refusal(action, expected):
@@ -128,20 +193,268 @@ def test_licence_count_reliability_and_density_caveats(count):
     data["pub_licence_active"][0]["active_count"] = count
     result = run("licences", data)
     blocks = {b["block"]: b for b in result["blocks"]}
-    assert blocks["national_density"] == empty("national_density")
+    assert blocks["national_density"]["status"] == "OK"
+    assert len(blocks["national_density"]["fact_ids"]) == 1
+    national = next(
+        fact
+        for fact in result["facts"]
+        if fact.fact_id == blocks["national_density"]["fact_ids"][0]
+    )
+    assert national.geography == {"kind": "national"}
+    assert national.label_en == "Licence density"
     assert blocks["density"]["status"] == "OK"
-    assert all(f.reliability == "low_count" for f in result["facts"])
-    density = next(f for f in result["facts"] if f.label_en == "Licence density")
-    assert density.caveat_keys == [
-        "calculated",
-        "licence_activity_not_firm",
-        "snapshot_may_2025",
-    ]
+    local_ids = set(blocks["density"]["fact_ids"])
+    if blocks["quotient"]["status"] == "OK":
+        local_ids.update(blocks["quotient"]["fact_ids"])
+    if "licence_count" in blocks and blocks["licence_count"]["status"] == "OK":
+        local_ids.update(blocks["licence_count"]["fact_ids"])
+    assert local_ids
+    assert all(
+        fact.reliability == "low_count"
+        for fact in result["facts"]
+        if fact.fact_id in local_ids
+    )
+    assert national.reliability == reliability(national_activity_count(data))
+    assert block_fact(result, "density").caveat_keys == DENSITY_CAVEATS
+    assert national.caveat_keys == DENSITY_CAVEATS
     if count == 4:
         assert blocks["quotient"] == empty("quotient", reason_key="too_few_licences")
         assert blocks["licence_count"]["status"] == "OK"
     else:
         assert blocks["quotient"]["status"] == "OK"
+
+
+def cloned(data):
+    return {table: [dict(row) for row in rows] for table, rows in data.items()}
+
+
+def national_control(data):
+    """The base read's invented key. A release municipality is never named this."""
+    copied = cloned(data)
+    copied["pub_population_municipality"].append(
+        dict(
+            municipality_code="national",
+            period="2025",
+            indicator="residents",
+            value=3219982,
+            unit="persons",
+            source_id="SYN-pub_population_municipality",
+        )
+    )
+    return copied
+
+
+def test_missing_municipality_resident_row_withholds_national_density():
+    """One licence-frame municipality absent. The old national key must not fill it."""
+    baseline = licence_rows()
+    data = cloned(baseline)
+    data["pub_population_municipality"] = [
+        row
+        for row in data["pub_population_municipality"]
+        if row["municipality_code"] != "SYN-elsewhere"
+    ]
+    assert any(
+        row["municipality_code"] == "SYN-local"
+        for row in data["pub_population_municipality"]
+    )
+    assert_national_withheld(
+        run("licences", national_control(data)), run("licences", baseline)
+    )
+    assert_national_withheld(run("licences", data), run("licences", baseline))
+
+
+def test_duplicate_municipality_resident_row_withholds_national_density():
+    baseline = licence_rows()
+    data = cloned(baseline)
+    elsewhere = [
+        row
+        for row in data["pub_population_municipality"]
+        if row["municipality_code"] == "SYN-elsewhere"
+    ]
+    assert len(elsewhere) == 1
+    data["pub_population_municipality"].append(dict(elsewhere[0]))
+    assert_national_withheld(
+        run("licences", national_control(data)), run("licences", baseline)
+    )
+    assert_national_withheld(run("licences", data), run("licences", baseline))
+
+
+def test_zero_resident_total_withholds_national_density():
+    """A zero sum of municipality residents is a non-positive denominator.
+
+    Every stored resident value is zero, so the local density row is zero too.
+    The quotient does not read residents and stays the healthy card's quotient.
+    """
+    baseline = run("licences", licence_rows())
+    data = cloned(licence_rows())
+    for row in data["pub_population_municipality"]:
+        row["value"] = 0
+    controlled = run("licences", national_control(data))
+    blocks = {block["block"]: block for block in controlled["blocks"]}
+    assert blocks["national_density"] == empty(
+        "national_density", reason_key="operation_failed"
+    )
+    assert not any(
+        fact.label_en == "Licence density" and fact.geography == {"kind": "national"}
+        for fact in controlled["facts"]
+    )
+    bare = run("licences", data)
+    bare_blocks = {block["block"]: block for block in bare["blocks"]}
+    assert bare_blocks["national_density"] == empty(
+        "national_density", reason_key="operation_failed"
+    )
+    assert not any(
+        fact.label_en == "Licence density" and fact.geography == {"kind": "national"}
+        for fact in bare["facts"]
+    )
+    base_blocks = {block["block"]: block for block in baseline["blocks"]}
+    assert bare_blocks["quotient"] == base_blocks["quotient"]
+    assert bare_blocks["national_density"].get("reason_key") == "operation_failed"
+    assert bare_blocks["density"].get("reason_key") == "operation_failed"
+
+
+def test_wrong_period_municipality_resident_row_withholds_national_density():
+    baseline = licence_rows()
+    data = cloned(baseline)
+    seen = 0
+    for row in data["pub_population_municipality"]:
+        if row["municipality_code"] == "SYN-elsewhere":
+            row["period"] = "2024"
+            seen += 1
+    assert seen == 1
+    assert_national_withheld(
+        run("licences", national_control(data)), run("licences", baseline)
+    )
+    assert_national_withheld(run("licences", data), run("licences", baseline))
+
+
+def zero_licence_municipality(data):
+    """One 2025-05 licence row of count zero for a municipality the residents rows omit."""
+    copied = cloned(data)
+    copied["pub_licence_active"].append(
+        dict(
+            municipality_code="SYN-frame",
+            activity_code="SYN-restaurant",
+            period="2025-05",
+            active_count=0,
+            source_id="SYN-pub_licence_active",
+        )
+    )
+    return copied
+
+
+def test_zero_count_licence_municipality_without_residents_withholds_national_density():
+    """A licence-frame municipality of count zero and no residents row withholds the fact."""
+    baseline = licence_rows()
+    data = zero_licence_municipality(baseline)
+    assert not any(
+        row["municipality_code"] == "SYN-frame"
+        for row in data["pub_population_municipality"]
+    )
+    assert any(
+        row["municipality_code"] == "SYN-frame" and row["active_count"] == 0
+        for row in data["pub_licence_active"]
+    )
+    assert_national_withheld(run("licences", data), run("licences", baseline))
+
+
+def test_zero_count_licence_municipality_with_residents_keeps_the_national_fact(
+    monkeypatch,
+):
+    """The same municipality with a residents row leaves the national fact present.
+
+    The residents value is the fixture's stated local count, document 07's
+    111,282. The national pair is then no longer the two-municipality worked
+    example, so the test names no density.
+    """
+    import eii_core.calc as calc
+    from eii_core.calc.facts import CalculationFact
+
+    baseline = licence_rows()
+    data = zero_licence_municipality(baseline)
+    stated = next(
+        row
+        for row in data["pub_population_municipality"]
+        if row["municipality_code"] == "SYN-local"
+    )
+    data["pub_population_municipality"].append(
+        dict(stated, municipality_code="SYN-frame")
+    )
+    seen: list[CalculationFact] = []
+    real = calc.licence_density
+
+    def spy(licences, population):
+        fact = real(licences, population)
+        seen.append(fact)
+        return fact
+
+    monkeypatch.setattr(calc, "licence_density", spy)
+    result = run("licences", data)
+    national = [fact for fact in seen if fact.geography == "national"]
+    assert len(national) == 1
+    assert {source.table for source in national[0].sources} == {
+        "pub_licence_active",
+        "pub_population_municipality",
+    }
+    emitted = [
+        fact
+        for fact in result["facts"]
+        if fact.label_en == "Licence density" and fact.geography == {"kind": "national"}
+    ]
+    assert len(emitted) == 1
+    assert emitted[0].lineage_ref == "lin_pub_licence_active_density"
+    blocks = {block["block"]: block for block in result["blocks"]}
+    assert blocks["national_density"]["status"] == "OK"
+    assert blocks["national_density"]["fact_ids"] == [emitted[0].fact_id]
+    assert local_output(result) == local_output(run("licences", baseline))
+
+
+def test_selected_municipality_count_does_not_change_national_reliability():
+    """National reliability follows the national activity count, not the local cell."""
+    baseline_data = licence_rows()
+    changed_data = licence_rows()
+    for row in changed_data["pub_licence_active"]:
+        if (
+            row["municipality_code"] == "SYN-local"
+            and row["activity_code"] == "SYN-restaurant"
+        ):
+            # The same low count the local-reliability case already uses.
+            row["active_count"] = 4
+    baseline = run("licences", baseline_data)
+    changed = run("licences", changed_data)
+    assert (
+        block_fact(baseline, "national_density").reliability
+        == block_fact(changed, "national_density").reliability
+    )
+    assert block_fact(changed, "density").reliability == "low_count"
+    local_count = next(
+        row["active_count"]
+        for row in baseline_data["pub_licence_active"]
+        if row["municipality_code"] == "SYN-local"
+        and row["activity_code"] == "SYN-restaurant"
+    )
+    assert block_fact(baseline, "density").reliability == reliability(local_count)
+
+
+def test_local_density_caveat_list():
+    result = run("licences", licence_rows())
+    assert block_fact(result, "density").caveat_keys == DENSITY_CAVEATS
+
+
+def test_national_density_caveat_list():
+    result = run("licences", licence_rows())
+    fact = block_fact(result, "national_density")
+    assert fact.geography == {"kind": "national"}
+    assert fact.caveat_keys == DENSITY_CAVEATS
+
+
+def test_national_density_withholds_when_the_licence_snapshot_changes():
+    data = licence_rows()
+    for row in data["pub_licence_active"]:
+        row["period"] = "2024-05"
+    result = run("licences", data)
+    blocks = {block["block"]: block for block in result["blocks"]}
+    assert blocks["national_density"] == empty("national_density")
 
 
 @pytest.mark.parametrize("plant", ["missing", "duplicate", "stock_year"])

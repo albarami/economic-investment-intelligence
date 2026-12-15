@@ -45,6 +45,10 @@ def licence_rows():
             ]
         ],
         "pub_population_municipality": [
+            # Document 07 C1: 111,282 residents in the selected municipality.
+            # The other municipality is the non-local count stated beside it in
+            # core/tests/test_section10_figures.py. Their sum is document 07's
+            # national 3,219,982. There is no municipality key "national".
             dict(
                 municipality_code="SYN-local",
                 period="2025",
@@ -52,7 +56,15 @@ def licence_rows():
                 value=111282,
                 unit="persons",
                 source_id="SYN-pub_population_municipality",
-            )
+            ),
+            dict(
+                municipality_code="SYN-elsewhere",
+                period="2025",
+                indicator="residents",
+                value=3108700,
+                unit="persons",
+                source_id="SYN-pub_population_municipality",
+            ),
         ],
     }
 

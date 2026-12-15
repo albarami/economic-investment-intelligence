@@ -5,6 +5,7 @@ committed open anchors are read from the pack's numbers in the docstring of
 the calculation, never from a real file.
 """
 
+from decimal import Decimal
 from fractions import Fraction
 
 import pytest
@@ -12,8 +13,11 @@ from hypothesis import given
 from hypothesis import strategies as st
 from method_rows import chain
 
+from eii_core.calc.facts import Measure
 from eii_core.calc.public_methods import (
+    licence_density,
     licence_density_pair,
+    national_frame_counts,
     places_in_country,
     private_employer_share,
 )
@@ -138,6 +142,88 @@ def test_density_zero_dp_boundary_rounds_half_up():
 def test_density_refusals(licences, residents, reason):
     with pytest.raises(ValueError, match="^" + reason + "$"):
         density(licences, residents)
+
+
+def frame(licences, residents, **extra):
+    values = dict(
+        target="A",
+        activity=R,
+        period="2025",
+        licence_source=chain("licences"),
+        resident_sources=(chain("residents"),),
+    )
+    values.update(extra)
+    return national_frame_counts(licences, residents, **values)
+
+
+def test_national_frame_counts_returns_the_stated_totals():
+    # Document 07: 111,282 and 3,219,982 residents; 361 and 4,782 restaurant licences.
+    # The other resident count is the non-local input of test_density_reproduces_the_pack_worked_example.
+    population, activity = frame(
+        [("A", R, 361), ("B", R, 4421), ("A", "5630112", 99), ("B", "561000", 7)],
+        [("A", 111282), ("B", 3108700)],
+    )
+    assert population.value == 3219982
+    assert activity.value == 4782
+    assert population.unit == "count"
+    assert activity.unit == "count"
+    assert population.geography == "national"
+    assert population.geography_kind == "national"
+    assert activity.geography == "national"
+    fact = licence_density(activity, population)
+    assert fact.value == 15
+    assert fact.metric_key == "licence_density"
+
+
+@pytest.mark.parametrize(
+    ("licences", "residents", "reason"),
+    [
+        ([("A", R, 1)], [("A", 10), ("A", 10)], "population_duplicate"),
+        ([("B", R, 1)], [("B", 10)], "municipality_missing"),
+        ([("A", R, 1), ("B", R, 1)], [("A", 10)], "population_missing"),
+        ([("A", R, 1)], [("A", -10)], "negative_count"),
+        ([("A", R, 1)], [("A", Decimal("1.5"))], "fractional count"),
+        ([("A", R, 1)], [("A", 1.0)], "non-negative integer count required"),
+        ([("A", R, 1)], [("A", 0)], "non-positive denominator"),
+    ],
+)
+def test_national_frame_counts_refusals(licences, residents, reason):
+    with pytest.raises(ValueError, match="^" + reason + "$"):
+        frame(licences, residents)
+
+
+def test_national_frame_counts_refuses_a_short_licence_frame():
+    """Matching keys with a short all-activity total are a missing municipality."""
+    total = Measure(
+        Decimal(3),
+        "count",
+        "2025",
+        "national",
+        "national",
+        "public",
+        (chain("licences"),),
+    )
+    with pytest.raises(ValueError, match=r"^population_missing$"):
+        frame([("A", R, 1)], [("A", 10)], frame_total=total)
+
+
+def test_national_frame_counts_refuses_an_empty_resident_source():
+    with pytest.raises(ValueError, match=r"^invalid source chain$"):
+        frame([("A", R, 1)], [("A", 10)], resident_sources=())
+
+
+def test_national_frame_counts_refuses_a_fractional_frame_total():
+    total = Measure(
+        Decimal("1.5"),
+        "count",
+        "2025",
+        "national",
+        "national",
+        "public",
+        (chain("licences"),),
+    )
+    with pytest.raises(ValueError, match=r"^fractional count$"):
+        frame([("A", R, 1)], [("A", 10)], frame_total=total)
 
 
 @given(
