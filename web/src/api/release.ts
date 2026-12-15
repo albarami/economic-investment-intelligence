@@ -110,13 +110,13 @@ function acceptedBasemapUrl(value: unknown): string | null {
   throw new Error('chain_refused');
 }
 
-async function readRelease(): Promise<{
+function readRelease(value: unknown): {
   releaseId: string;
   tables: ReleaseTable[];
   artefacts: ReleaseArtefact[];
   basemapUrl: string | null;
-}> {
-  const release = closed(await get('/api/release'), [
+} {
+  const release = closed(value, [
     'release_id',
     'release_kind',
     'rules_version_id',
@@ -151,10 +151,15 @@ async function readRelease(): Promise<{
   };
 }
 
+export function readReleaseSummary(value: unknown) {
+  const { releaseId, tables } = readRelease(value);
+  return { releaseId, tables };
+}
+
 export async function loadRegistryInput(
   facts: readonly Fact[],
 ): Promise<RegistryInput> {
-  const { releaseId, tables } = await readRelease();
+  const { releaseId, tables } = readReleaseSummary(await get('/api/release'));
   const bindings: FactBinding[] = [];
   const lineages: LineageRow[] = [];
   const sources: SourceRow[] = [];
