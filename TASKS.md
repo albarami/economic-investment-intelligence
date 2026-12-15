@@ -1219,14 +1219,14 @@ box is changed by this verification round.
 - Delivery: hard; personas AI; status done (pull request 63, merged 2026-11-16).
 ### S3-T08 — Public playbook, API and template stream
 - Goal: Serve evidence before a catalogue-rendered Public brief with no model call. The brief is buffered until the accounting gate has passed.
-- Acceptance criteria: [ ] template output is deterministic; [ ] evidence cards may appear before the brief; [ ] the structured brief is buffered until the accounting gate passes; [ ] invalid components are not rendered.
+- Acceptance criteria: [x] template output is deterministic; [x] evidence cards may appear before the brief; [x] the structured brief is buffered until the accounting gate passes; [x] invalid components are not rendered.
 - Scope: Public playbook, API streaming modules and tests.
 - Depends: S3-T03, S3-T04, S3-T05, S3-T06, S3-T07.
 - Requirements: BE-60, BE-65, AI-18.
 - Delivery: hard; personas Backend; status queued.
 ### S3-T09 — Stage, Brief, Fact chip and source chain
 - Goal: Build the core answer UI and refuse to render a fact without complete sanad.
-- Acceptance criteria: [ ] only Fact chips render numerals; [ ] every chip opens its source chain; [ ] incomplete lineage refuses rendering; [ ] no audience origin marks appear, while backend origin markers remain (decision 0035 items 1 and 3).
+- Acceptance criteria: [x] only Fact chips render numerals; [ ] every chip opens its source chain; [x] incomplete lineage refuses rendering; [x] no audience origin marks appear, while backend origin markers remain (decision 0035 items 1 and 3).
 - Scope: core Stage and Brief components, Fact chip, evidence drawer and tests.
 - Depends: S0-T03, S3-T07.
 - Requirements: FE-39, DES-71, DES-95, DAT-105.
@@ -1381,7 +1381,7 @@ Fix5's FDI field, source and gazetteer transport corrections are recorded with S
 
 ### S3-T10 — Bilingual Public opening and gate
 - Goal: Deliver the English and Arabic Public-only flagship opening and complete its design audit.
-- Acceptance criteria: [ ] end-to-end uses Public facts only; [ ] no model call occurs; [ ] parity and numeral lint pass; [ ] audit has no Blocker or Major finding; [ ] the living map's Public layers, the cards of night-time radiance, relative busyness and population by age and sex, and area drawing pass end to end in both languages. [ ] the first screen shows the quiet map, one dated Public evidence Fact chip, the question "What decision are you making?" and the Guided story action; each of the five journeys appears as a visible action once its slice provides it, never as a dead control ([decision 0042](docs/decisions/0042-the-front-end-foundation.md) item 7); [ ] the answer, the comparison and the evidence and method levels share one fact object per number, and a withheld fixture shows its reason, never zero, with a planted withheld fact rendered as zero that fails; [ ] drawing an area offers a named-area choice and click-to-place vertices, every drag has a single-pointer alternative, and the right-to-left text plugin stays until the pinned minor version is shown not to need it.
+- Acceptance criteria: [ ] end-to-end uses Public facts only; [ ] no model call occurs; [ ] parity and numeral lint pass; [ ] audit has no Blocker or Major finding; [ ] the living map's Public layers, the cards of night-time radiance, relative busyness and population by age and sex, and area drawing pass end to end in both languages. [ ] the first screen shows the quiet map, one dated Public evidence Fact chip, the question "What decision are you making?" and the Guided story action; each of the five journeys appears as a visible action once its slice provides it, never as a dead control ([decision 0042](docs/decisions/0042-the-front-end-foundation.md) item 7); [x] the answer, the comparison and the evidence and method levels share one fact object per number, and a withheld fixture shows its reason, never zero, with a planted withheld fact rendered as zero that fails; [x] drawing an area offers a named-area choice and click-to-place vertices, every drag has a single-pointer alternative, and the right-to-left text plugin stays until the pinned minor version is shown not to need it.
 - Scope: opening scene, bilingual strings, end-to-end and visual tests, design-audit evidence.
 - Depends: S3-T22, S3-T02, S3-T08, S3-T09, S3-T12, S3-T13, S3-T14, S3-T16, S3-T17; S3-T18; S3-T19; S3-T24, S3-T25, S3-T26, S3-T27 for the end-to-end step only (decision 0068 item 5); other parts may be built ahead after the S3 re-cut head exists.
 - Requirements: DES-06, DES-10, TST-80, TST-90, TST-100.
@@ -1419,12 +1419,12 @@ Fix5's FDI field, source and gazetteer transport corrections are recorded with S
 
 ### S3-T21 — Conversation test lab, first version
 - Goal: Build the first version of the conversation test lab, measuring accuracy, smoothness, value, visual appeal and map behaviour over the slice S3 answer path.
-- Acceptance criteria: [ ] the command `./eii question-lab run --n N --seed S` is built and documented; [ ] at least 100 invented questions run over the slice S3 answer path (the Public flagship answer, map behaviour, Fact chips, refusals); [ ] deterministic oracles exist for each of the five judgements that apply at S3; [ ] the tool outputs a coverage map with empty cells listed, a per-question result table, and a screenshot gallery at stage and phone width in both languages and both themes; [ ] timing is reported as p50, p95 and worst with budgets proposed in the task and written before the run, never loosened; [ ] every guard has a planted violation (a planted invented figure, a planted wrong map target, a planted hidden count, a planted model-written string, a planted held-out case visible to authors); [ ] AGENTS.md and CLAUDE.md rule 44 gain the command in the same pull request.
+- Acceptance criteria: [x] the command `./eii question-lab run --n N --seed S` is built and documented; [ ] at least 100 invented questions run over the slice S3 answer path (the Public flagship answer, map behaviour, Fact chips, refusals); [x] deterministic oracles exist for each of the five judgements that apply at S3; [ ] the tool outputs a coverage map with empty cells listed, a per-question result table, and a screenshot gallery at stage and phone width in both languages and both themes; [ ] timing is reported as p50, p95 and worst with budgets proposed in the task and written before the run, never loosened; [ ] every guard has a planted violation (a planted invented figure, a planted wrong map target, a planted hidden count, a planted model-written string, a planted held-out case visible to authors); [x] AGENTS.md and CLAUDE.md rule 44 gain the command in the same pull request.
 - Amendment (decision 0049): the test lab produces screenshots for each of the eight named sizes in both languages.
 - Scope: conversation test lab runner, deterministic oracles, S3 test inputs, coverage map, result table, screenshot generation and timing measurement.
 - Depends: S3-T08, S3-T09, S3-T10.
 - Requirements: decision 0044.
-- Amendment (decision 0044): [ ] the lab's parity contract covers speech, cards, ranking explanations and layout in both languages, and the slice S3 run executes it for cards and layout, the parts slice S3 provides; a planted English-only string on a card fails; ranking-explanation parity is executed by S6-T11 and speech parity by S8-T10.
+- Amendment (decision 0044): [x] the lab's parity contract covers speech, cards, ranking explanations and layout in both languages, and the slice S3 run executes it for cards and layout, the parts slice S3 provides; a planted English-only string on a card fails; ranking-explanation parity is executed by S6-T11 and speech parity by S8-T10.
 - Delivery: hard; personas Frontend and AI (senior bilingual product engineer / principal design, accessibility and data-visualisation reviewer; senior AI systems engineer / principal AI safety and evaluation reviewer); status queued.
 
 

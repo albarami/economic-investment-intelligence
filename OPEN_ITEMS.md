@@ -9037,3 +9037,13 @@ Part A (ruling L-1514, choice 8) builds only the Comtrade reporter-row binding o
 - WHY: The box texts still say "one view loads at most 600 tiles, and a planted view that requests more fails" and "the refusal at the limit and the view budget are tested without the provider". Decision 0064 item 7 withdraws the per-view budget. Decision 0063, section "Passages amended", the TASKS.md S3-T16 bullet, already gives the replacement wording. OI-306 names the ceiling only. Neither box is reworded here.
 - NEEDED: the lead's records change applying that wording, or a ruling.
 - NEEDED BY: before boxes 12 and 13 can be decided as written.
+
+## OI-510 — the Arabic case of the context-family headline test timed out once at 5000 ms
+
+- ID: OI-510
+- TYPE: RANDOM FAILURE
+- RAISED BY: S3-T14 test correction (job S3L1-T14GAPFIX.b1) and its reader S3L1-T14GAPFIX.rv1, NON-BLOCKING finding 1
+- CONCERNS: `web/tests/component/public-context-gaps.test.tsx`, the case `test_context_family_headlines_visible_en_ar` (ar)
+- WHY: in the first local `./eii test --seed 2026111201 --suite web-unit`, run before that job's build, the Arabic case timed out after 5000 ms at its line 226 while lint overlapped the suite. Its body and controls are byte-identical on the later head. It passed in all six focused runs and in the built suite (2022 passed), and the hosted web-unit job and the lead's whole test later passed. The cause is not known. Under rule 39, a green re-run does not close it.
+- NEEDED: a cause: either a reproduction under the same load with a timing record of the case's waits, or proof that the overlap of lint with the suite alone explains it.
+- NEEDED BY: before the next change to that test file, or at the S3 gate, whichever comes first.
