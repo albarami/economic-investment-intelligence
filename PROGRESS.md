@@ -70498,3 +70498,5 @@ On 2026-12-16 every restore was compared afterwards, on the build's own clone at
 | P19-closed-preset | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
 
 Result: 22 of 22 plants, P1 to P19 with P9b, P9c and P11b, over ten files, `cmp` exit 0 in both comparisons. The restore clause of box 1 is now proved by `cmp`. The box 1 outcome is unchanged.
+
+Exit status in the historical blob proofs: only `plant-P1-dispatch-hash-before.log` and `plant-P1-dispatch-hash-after.log` record the exit of each command (`HASH_EXIT:0` and `REV_EXIT:0`, and `STATUS_EXIT:0` after the restore). For the other 21 plants, both logs record the two blobs and their equality (`equal: True`), and the after log an empty status, with no exit status. No exit is inferred or added for them, and no historical log is edited. The `cmp` comparisons above, each with exit 0, are the restore proof of box 1.
