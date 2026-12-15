@@ -4,6 +4,7 @@ import { FactChip } from '../../facts/FactChip';
 import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
 import { direction, text, type Language } from '../../i18n';
+import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
 import { ClassLegend } from './ClassLegend';
 import { FcFirmsChrome } from './FcFirmsTowerPanel';
@@ -345,6 +346,13 @@ export function PublicLayers({
               language={language}
             />
           </p>
+          {selectedFeature.layer.key === 'company_points' ? (
+            <RegisterCompanyCard
+              payload={payload}
+              featureId={selectedFeature.feature.feature_id}
+              language={language}
+            />
+          ) : null}
           {selectedFeature.feature.words?.permitted_use ? (
             <p data-label="permitted">
               <bdi>{selectedFeature.feature.words.permitted_use}</bdi>
@@ -646,5 +654,28 @@ function AddressNumbers({
         recordId="address-building"
       />
     </section>
+  );
+}
+
+/** A tap on an establishment point opens that register company's card. */
+function RegisterCompanyCard({
+  payload,
+  featureId,
+  language,
+}: {
+  payload: LayerPayload;
+  featureId: string;
+  language: Language;
+}): ReactElement | null {
+  const card = payload.company_cards?.find(
+    (row) => row.feature_id === featureId,
+  );
+  if (!card) return null;
+  return (
+    <CompanyCard
+      row={card}
+      language={language}
+      employeeCount={card.employee_count}
+    />
   );
 }

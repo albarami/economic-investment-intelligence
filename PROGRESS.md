@@ -70543,3 +70543,85 @@ The locked local environment used invented inputs and no seed, provider, browser
 Project-orientation and task-standards set the scope. Spec-to-code-compliance and sharp-edges distinguished the ledger and logger from the existing plants. Test-driven development, security review, differential review and verification-before-completion checked the leaks and restores. Sanad-provenance, strict-reviewer, GitHub flow and muhasabah-gate tied the evidence to the base and limited the diff.
 
 Box 4 stays open for the mounted live search and the `needs-service`, `needs-UI` and `no-sink-on-base` rows.
+
+## S3-T12 company_points: port of the reviewed donor work onto main
+
+2026-12-16 Qatar. OpenAI Codex, senior full-stack map and data-contract engineer. Strict-reviewer persona for self-checks, release-boundary and bilingual UI reviewer. Independent review by another maker remains with the lead. Base `d19fc7ebb0612809b61c2f5c2956b81d182c0ccc`, donor `330886eb363f1d497705bf8e778707e1cf7d7b35`, initial carry `ff70b57fb3ca07c1c34a386b504007cd69f135cd`. Detached working tree, no candidate commit by the builder.
+
+The commerce point opens the published establishment nationality carried by the fixed read. It has an opaque key, a neutral point style and the existing source credit. The wider register field inventory remains unproved. The card gives `protected_not_in_public_release` for the unavailable count. There is no new store read. The closed tower fields stay separate. The three new Arabic strings are pending native review. The 299 earlier marks, including 233 model-reviewed keys, stayed unchanged. No Arabic approval is claimed.
+
+No box is ticked by this port; C4 stays absent under public_only.
+
+The carry used a working-tree patch for nine unchanged paths and three-way copies for ten overlaps. The seven conflicting regions in checks.ts retain the base's hidden-point, descriptor, segment, card and audience guards. The one in layers.fix2.test.ts retains the pending control. Both new suites match the donor byte for byte.
+
+| Path | Company work taken (a) | Other donor work excluded (b) | Main retained (c) | Forced adaptation |
+|---|---|---|---|---|
+| `core/src/eii_core/facts.py` | Metric already present | Unit and qualifier reordering | Calendar date and height order | None |
+| `docs/03_DATA_CONTRACTS.md` | Add the point metric and its retrieval date to strict Fact identities | District, split text, general optional reads and accidents | Trade, benchmarks, property, project, terms, venue timing, sectors and the separate FC name read | Retain the base contract around the new entry |
+| `product/src/eii_product/api/public_layers.py` | Producer, seal, manifest and carried-fact checks already present | Eager manifest, long text, ordinary and FDI validation changes | Lazy declared tables, existing text, ordinary and FDI paths | None |
+| `product/src/eii_product/tools/registry.py` | Layer descriptor already owns query and manifest | Stage and scan reordering | Main key and descriptor order | None |
+| `product/tests/test_company_points_layer.py` | Complete donor suite of HTTP, lineage, parity, absence and refusal tests | None | New file | None |
+| `product/tests/test_public_routes_parity.py` | Test all layer descriptors for missing cases | None | Queries, separate unmounted FC name read and card cases | Reach commerce beyond the fixed range |
+| `scripts/tests/public_release_fixture.py` | Register rows already present | Older parsing and smaller table set excluded | Reconciled tables, supplemental columns, receipt terms, nullability | None |
+| `scripts/tests/test_live_public_playbook.py` | Require the company query in the offline inventory | None | Base playbook and trace checks | Insert in expanded inventory |
+| `web/src/api/public-layer.ts` | PublicLayerKey member | Accidents, composition, result and refusal API | Main envelope and loader | End union after commerce |
+| `web/src/app/MountedPublicShell.tsx` | Company option before towers | Accidents, rail context, basemap, UX, story and refusal changes | Existing mount, area, busyness and tower flow | None |
+| `web/src/i18n/ar.json` | Company layer name, nationality, absent count and matching pending review states | All other additions, rewording and review changes | Existing Arabic copy, credits, comparisons, drawer, towers and review states | None |
+| `web/src/i18n/en.json` | Same three strings | Other layer, caveat, story, draw, unit and drawer changes | Existing credit, drawer, comparison, draw and layer keys | None |
+| `web/src/stage/layers/PublicLayers.tsx` | Card import, selected commerce branch and RegisterCompanyCard | Accidents, other presentation, FDI and tower changes | Credits, T18 withheld UI, inspector, tower and notices | Keep the existing selection and source treatment |
+| `web/src/stage/layers/checks.ts` | Retire the implemented key from the pending list | Unrelated FC, FDI, accident and wording edits | T18 neutral refusals, exact keys, segment checks, point geometry, metric, facts and card binding | Keep stronger base guards and avoid duplicate wrappers |
+| `web/src/stage/layers/overlay.ts` | Constant pixel radius and neutral colour | Planned stations, photoreal replacement and clock edits | Rail, towers, building layers, shadows and clock order | Restrict style branch and comment to commerce |
+| `web/src/stage/layers/payload.ts` | Company types and company_cards already on base | Accident zone and notice types | Existing payload including the T18 company member | Drop duplicate member from automatic merge |
+| `web/src/stage/layers/refuse.ts` | Company refusal already on base | Accident, presentation, optional text, caveat, rail and FC draw changes | Early T18 call, all binding and FC checks | Drop duplicate import and call |
+| `web/src/stage/layers/registry.ts` | Implement company_points with S3-T12 writer and point metric | Accident entry | Existing entries and order including S3-T17 | None |
+| `web/src/views/CompanyCard.tsx` | Published field label, shared row shape and optional count absence | None | FC fields and existing segment renderer | Keep commerce field selection separate from tower fields |
+| `web/tests/component/company-points.test.tsx` | Complete donor component, overlay, binding and refusal suite | None | New file | None |
+| `web/tests/unit/fc-firms-payload.test.ts` | Exclude only new commerce style from default-style sweep | Tower geography, link, section, cloning and planned-station changes | Existing tower cases, no_data test and rail coverage | Keep rail in the sweep |
+| `web/tests/unit/layers.fix2.test.ts` | Confirm commerce leaves the pending set | Donor provenance fixture edits | Base lineage and pending firm_density assertion | Check both keys without duplicating firm_density |
+| `web/tests/unit/layers.test.ts` | Enable commerce, bind closed points in the sweep, test order and writers | Accidents, presentation, unrelated legend and plant edits | All T18 hidden and malformed payload cases, other layers and pending keys | Check visible credit and both drawn keys, move the pending refusal to firm_density |
+| `web/tests/component/layers.test.tsx` | Separate review check authorized for the three additions | No donor change | All pre-existing marks and chain count | Require pending for exactly the three new keys |
+
+Environment was Linux x86_64, Python 3.14.6 and npm 10.9.8 with the pinned Node path, provider none and invented fixtures only. The release fixture fixes seed 15. No world seed or explicit Hypothesis seed was selected. Vitest used a worker limit of four for the whole runs. The Node checks used a workspace-local temporary home. No live store or real register was used. Independent review is outstanding.
+
+| Run | Exit | Evidence |
+|---|---:|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed. The empty cache probe and removal also exited 0. |
+| `npx vitest run tests/component/layers.test.tsx -t 'keeps the Arabic model-review marks for layer strings'` before the authorized change | 1 | One selected test failed on the blanket review mark. |
+| `uv run --locked python -m pytest product/tests/test_company_points_layer.py product/tests/test_public_routes_parity.py core/tests/test_facts_model.py -q -p no:cacheprovider` | 0 | 192 passed. |
+| `uv run --locked python -m unittest discover -s scripts/tests -p 'test_public_release_fixture.py' -v` | 0 | 8 passed. |
+| `npx vitest run tests/component/company-points.test.tsx tests/unit/layers.test.ts tests/unit/layers.fix2.test.ts tests/unit/fc-firms-payload.test.ts` | 0 | 180 passed across 4 files. |
+| `npx vitest run tests/component/layers.test.tsx tests/component/chain.test.tsx` | 0 | 70 passed across 2 files. |
+| `npx vitest run` before build | 1 | 2486 passed, 1 failed. The fixture port bundle check required a built JS file. The unchanged archived base failed the same assertion with the same error before build. |
+| `npx vitest run` after build | 0 | 2487 passed across 123 files. |
+| Offline playbook inventory and catalogue Synthetic metric refusal | 0 | 2 passed. |
+| Supplemental invented cases in scratch | 0 | 57 Python and 75 browser component cases in final runs. The first scratch web collection exited 1 on setup link resolution. Preserving scratch symlinks loaded the same modules. |
+| `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, `uv run --locked mypy` | 0 each | Clean, 1560 formatted files, 766 typed files. |
+| `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check` | 0 each | 1841 modules, large chunk warning. No type, lint or format errors. |
+| `npm run test:checks` | 1 | 1059 passed, 1 failed of 1060. The answer server port was in use. |
+| `node --test scripts/tests/answer-browser.node-test.mjs` in web | 1, then 0 | Four geometry readiness failures with overlapping tests, 154 passed. The separate control passed the Node wrapper. |
+| Archived web controls for answer tests | 1, 1, 1 | First scratch run incomplete with linked dependencies. Overlapping launch refused an occupied port. With local dependencies the map setup timed out, 148 passed and 9 did not run. |
+| Archived Playwright answer and performance server overlap | 1 and 0 | 24 passed and 4 matching geometry failures. The 7 server tests passed. |
+| `uv run --locked python scripts/export_web_catalogue.py --check`, `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py` | 0 each | No catalogue drift, 2471 text files, 245 Markdown files and 8 tree rules in the pre-ledger check. |
+
+The web test runner owns the two browser conflicts. An occupied port on the unchanged base reproduced the same answer-browser assertion and error for loopback port 41731. The original port holder is unknown. In a separate run the four exact source geometry tests timed out on the body's data-ready assertion. Starting the performance server tests while the archived answer tests ran reproduced all four names, source locations and error messages. Vite reported using the same dependency directory. All four pages reached readiness in a separate diagnostic. The answer wrapper passed with server starts separated. The original Node suite remains recorded as failed. The fixture bundle test belongs to the web build and needs built assets. No timeout, server option, baseline or check changed.
+
+Each plant used a saved copy, an isolated change, the named test, a byte comparison after restoration and the same test again. The 105 runs include 90 planted exits of 1 and 15 exits of 0 where another check still rejected the input. The 106 file comparisons and all restored commands exited 0. Counts below include repeated selected cases. Each command, refusal, diff and log is indexed in the return.
+
+| Plants | Guard or outcome | Planted exit 1 | Planted exit 0 | Restored tests passed |
+|---|---|---:|---:|---:|
+| 1–2 | New and existing Arabic marks | 2 | 0 | 2 |
+| 3–11 | Extra keys, non-Public facts, Synthetic catalogue metric, counts, seal, route and descriptor | 9 | 0 | 62 |
+| 12–22 | Point, card, segment shape and numeral | 10 | 1 | 46 |
+| 23–29 | References and point fact identity | 7 | 0 | 22 |
+| 30–38 | Table declaration and overlapping field and reference guards | 5 | 4 | 14 |
+| 39–45 | Layer order, browser guard and point binding | 5 | 2 | 93 |
+| 46–57 | Registry, fact, table, metric, unit, value, provenance and wage | 9 | 3 | 38 |
+| 58–65 | Pending wording, absent match, field separation, count and credit | 8 | 0 | 12 |
+| 66–90 | Point, card, count, field, segment, absence and neutral style | 25 | 0 | 42 |
+| 91–97 | Overlapping segment, missing-key and manifest guards | 4 | 3 | 7 |
+| 98–100 | Arabic marks after line wrapping | 3 | 0 | 3 |
+| 101–105 | Nested words, missing registry and registry enablement | 3 | 2 | 6 |
+
+The overlapping checks cover fields and segments as lists and as individual records, manifest presence and query admission, fact presence, point binding, provenance, wage metrics and extra point words. Removing both protections failed in each pair. The first list probe stayed green because the element check refused the keys of its nonempty mapping. An empty mapping isolated the missing list check. The donor property test accepts non-finite float pairs at the server seal while the base browser requires finite numbers. This difference is recorded for separate review. The port preserves both position checks.
+
+Skills applied were project-orientation and task-standards for scope, sanad-provenance and spec-to-code-compliance for bindings and ownership, Arabic RTL for bilingual rendering, sharp-edges and property-based-testing for malformed positions and records, security and differential review for the allowed fields, test-driven development for the marks, github-flow for the isolated change and strict-reviewer, verification-before-completion and muhasabah-gate for evidence and limits.

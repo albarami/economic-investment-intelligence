@@ -70,13 +70,23 @@ describe('registry', () => {
     expect(
       LAYER_ENTRIES.find((entry) => entry.key === 'company_points')
         ?.implemented,
-    ).toBe(false);
+    ).toBe(true);
     expect(
       LAYER_ENTRIES.find((entry) => entry.key === 'firm_density')?.implemented,
     ).toBe(false);
     expect(
       LAYER_ENTRIES.find((entry) => entry.key === 'presence')?.implemented,
     ).toBe(false);
+  });
+
+  it('places commerce points after listed places and just before towers', () => {
+    const keys = LAYER_ENTRIES.map((entry) => entry.key);
+    const points = keys.indexOf('company_points');
+    expect(keys.indexOf('public_places')).toBeGreaterThanOrEqual(0);
+    expect(points).toBeGreaterThan(keys.indexOf('public_places'));
+    expect(keys[points + 1]).toBe('fc_firms_per_tower');
+    expect(LAYER_ENTRIES[points]?.writer).toBe('S3-T12');
+    expect(LAYER_ENTRIES[points + 1]?.writer).toBe('S3-T17');
   });
 
   it('keeps one hero and hides labels under a fixture synthetic hero', () => {
@@ -219,6 +229,18 @@ describe('accepted layers', () => {
         caveat_keys: entry.key === 'fdi_projects' ? ['fdi_estimates'] : [],
         place_key: entry.key === 'fdi_projects' ? 'gx_sample_aleph' : undefined,
       };
+      // A register company's point carries no class, year or caveat (S3-T12).
+      const drawnFeature =
+        entry.key === 'company_points'
+          ? {
+              feature_id: feature.feature_id,
+              metric_key: feature.metric_key,
+              provenance: feature.provenance,
+              subject: 'business' as const,
+              geometry_kind: 'point' as const,
+              fact_id: feature.fact_id,
+            }
+          : feature;
       const result = acceptPayload(
         basePayload({
           layers: [
@@ -227,7 +249,7 @@ describe('accepted layers', () => {
               visible: true,
               source_chain_fact_id: CHAIN_ID,
               source_id: 'src_places',
-              features: [feature],
+              features: [drawnFeature],
             },
           ],
           night:
@@ -242,6 +264,16 @@ describe('accepted layers', () => {
               : undefined,
           credits: entry.key === 'fdi_projects' ? SAMPLE_CREDITS : undefined,
         }),
+        // A register company's point binds only through the fact registry.
+        entry.key === 'company_points'
+          ? layerRegistry([
+              {
+                id: CHAIN_ID,
+                metric: entry.metricKeys[0]!,
+                table: entry.table,
+              },
+            ])
+          : undefined,
       );
       expect(result.ok, entry.key).toBe(true);
       if (!result.ok) return;
@@ -538,17 +570,32 @@ describe('company data beside a visible layer', () => {
       { id: factId(10), metric, table, unit: 'calendar_year', value: '2024' },
     ]);
   }
-  it('does not expose a hidden point or enable a visible one', () => {
+  it('draws only visible, credited points and refuses a pending layer', () => {
     const payload = carried();
     const accepted = acceptPayload(payload, bound());
     expect(accepted.ok).toBe(true);
     if (accepted.ok)
       expect(accepted.draw.layers.map((l) => l.key)).toEqual(['public_places']);
     payload.layers[1]!.visible = true;
+    expectRefusal(payload, bound(), 'missing_attribution');
+    payload.sources.push({
+      ...payload.sources[0]!,
+      sourceId: 'src_register',
+      attribution: [plain('Sample register credit')],
+      datasetOrPage: 'Sample register page',
+    });
+    const visible = acceptPayload(payload, bound());
+    expect(visible.ok).toBe(true);
+    if (visible.ok)
+      expect(visible.draw.layers.map((l) => l.key)).toEqual([
+        'public_places',
+        'company_points',
+      ]);
+    payload.layers[1]!.key = 'firm_density';
     expect(acceptPayload(payload, bound())).toEqual({
       ok: false,
       code: 'not_implemented',
-      layerKey: 'company_points',
+      layerKey: 'firm_density',
     });
   });
   function expectRefusal(

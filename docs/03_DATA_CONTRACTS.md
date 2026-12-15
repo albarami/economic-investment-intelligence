@@ -3340,7 +3340,9 @@ The strict Fact identity list gains the existing closed layer-slot metrics:
 `place_listing`, `guide_price_class`, `rail_feature`, `health_centre_name`,
 `permitted_use`, `poi_category`, `address_zone`, `address_street`,
 `address_building`, `parcel_area`, `landmark_name`, `fdi_company`,
-`district_sale`, `radiance_class`, and `electricity_growth_class`. Land-price
+`district_sale`, `radiance_class`, `electricity_growth_class`, and
+`register_company_point` (S3-T12's establishment point of a register company;
+a source-retrieval `calendar_date` on a `feature:` code, Public only). Land-price
 identities retain `use_category` and `price_basis` qualifiers. Published
 price-per-area facts retain `qar_per_ft2` or `qar_per_m2`; parcel areas retain
 `square_metre`, never a count. These three units accept only Public, Observed
