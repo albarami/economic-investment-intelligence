@@ -69198,3 +69198,57 @@ All of these ran under umask 0022. The code checks ran before this subsection wa
 | `uv run --locked mypy` | 0 | Success: no issues found in 752 source files |
 | `python3 scripts/check_docs.py` | 0 | checked 2418 text files, 242 Markdown files: OK |
 | `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
+
+### S3-T12 box 4 second fix round: the grid source test compares the real stored rows, and corrections (2026-12-15)
+
+Job S3L2-T12B4.b4. Base `d72308ffa0a5d4850ab999d0482ae3f949c643d0` on branch `s3/t12-box4`. Senior test engineer for public-data provenance. Strict reviewer persona: a reader who refuses a test whose chain is built by the test and handed to the module, a source field asserted against a value the test itself passed in, a plant that fails by a setup, collection or validation error instead of the test's own assertion, a planted fault left in any file, any product code change, an edit of a test or fixture of the base, and a records correction that infers or backfills an exit. Outcome: `product/tests/test_s3_t12_box4_grid_source_chain.py` now compares the unaltered stored rows. No product source file remains changed. No earlier row of this file is edited. `TASKS.md` is not touched.
+
+#### Correction
+
+The first fix round's test replaced the stored source fields with its own constants after each read and in the mounted copy, so its comparison was with those constants, and it checked no period or sex against the stored rows. This round compares with the unaltered stored rows. The first round's fixture adapted the loading and mounting pattern of `product/tests/test_mounted_release_http.py` (lines 27 to 63), although its return said no pattern was copied.
+
+#### Path
+
+`scripts/tests/public_release_fixture.py:228` `build_fixture` with cards writes the invented release. `_cards_sources` at `:709` adds the grid source `worldpop_qat_agesex`. `_cards_tables` writes `source_registry` from those sources at `:853`, points `fact_lineage` for `pub_pop_agesex_grid` at that source at `:860-864`, and writes the grid rows at `:945-960` with period `2025` and sex `female` and `male`. This test then writes distinct publisher, title, licence and retrieval date onto that grid source in the registry file and the manifest source list, and recomputes the release hashes, before `check_release` and `run_load`. After that load, no stored row is changed. The load and the mount follow `product/tests/test_mounted_release_http.py:27-63`: `check_release`, `_parquet_rows`, `_RecordingPostgres`, `run_load`, `EmbeddedStore`, `LocalLedger` and `create_app`.
+
+`POST /api/tools/{tool}` is `product/src/eii_product/api/tools.py:65`. For `population_age_sex` it calls `run_card` at `:107` and, when a release is mounted, admits the facts through `prepare_card` at `:118`.
+
+`chain` at `product/src/eii_product/tools/public_context_tools.py:65` reads `public_lineage_for_table` at `:68` and `sector_facts_sources` at `:73-77`. `public_lineage_for_table` is `product/src/eii_product/store/sql/public_lineage_for_table.sql:6`, from `fact_lineage`. `sector_facts_sources` is `product/src/eii_product/store/sql/sector_facts_sources.sql:8`, from `source_registry`, returning publisher, title, url, licence, `retrieved_on` and sha256. `chain` builds the `SourceChain` at `:84-96`: publisher `:90`, title `:91`, url `:92`, licence `:93`, retrieval date `:94` as `str` of the stored `retrieved_on`, sha256 `:95`.
+
+`run_card` at `public_context_tools.py:102` sets the table to `pub_pop_agesex_grid` at `:116`, calls `chain` at `:129`, reads `population_age_sex_rows` at `:159` and `population_age_sex_bands` at `:160`, and for `split` `sex` calls `read_population_age_sex` once per band and sex at `:162-172`, passing `period=band["period"]` at `:168`. `population_age_sex_rows` is `product/src/eii_product/store/sql/population_age_sex_rows.sql:6`, selecting period and sex from `pub_pop_agesex_grid`. `population_age_sex_bands` is `product/src/eii_product/store/sql/population_age_sex_bands.sql:6`, grouping age band and period.
+
+`read_population_age_sex` at `product/src/eii_product/tools/public_context.py:175` keeps a stored row when its period, sex and age band match (`:195-199`) and the cell is inside the area (`:201`). It calls `calc_population_age_sex` with that period at `:210`, sets the sex qualifier at `:211`, and passes the result to `_build` at `:212`. `_build` at `:97` accepts the fact only when the chain matches the stored source rows. `build_published` at `product/src/eii_product/tools/fact_builder.py:135` sets provenance `public`. The fact type at `core/src/eii_core/facts.py:197` holds period and at `:199` holds provenance. It has no publisher, title, licence or retrieval date.
+
+The application resolves lineage for this card's facts when a release is mounted. `prepare_card` at `product/src/eii_product/api/release.py:432` binds `population_age_sex` to `population_grid_people` at `:436`. `GET /api/facts/{fact_id}/lineage` at `:534-548` answers from `project` (`:242`), which reads `sector_facts_lineage` at `:259` and `sector_facts_sources` at `:260-264`. `_project_sources` at `:494-507` maps publisher, title to dataset or page, licence, and `retrieved_on` to the retrieval date. The green run of this test received that route for each returned grid fact.
+
+#### Test
+
+`product/tests/test_s3_t12_box4_grid_source_chain.py`: `test_grid_sex_source_chain_is_the_stored_row`. Coverage-only: the behaviour is already on this base. Before load, the grid source's publisher, title, licence and retrieval date in the release are distinct from each other and from the other stored sources. After load, the test reads that source row with its own select on `source_registry` by `worldpop_qat_agesex`, and the grid rows with its own select on `pub_pop_agesex_grid`. Neither select uses `chain` or a product read. It compares the chain's publisher, dataset, url, licence, retrieval date and sha256 with that stored source row. It posts `/api/tools/population_age_sex` with `split` `sex`. For every returned fact, provenance is `public`, the period equals the stored period of the grid rows of that age band inside the requested area, and the sex equals a stored sex of that area and period, as stored. The returned sexes by period equal the stored sexes by period for that area, so the split is complete. `GET /api/facts/{fact_id}/lineage` compares the matching source entry, field by field, with the same stored source row.
+
+#### Plants
+
+Each plant edited one product source file, then that file was restored by copying the saved bytes back. `git hash-object` of the restored file equalled `git rev-parse HEAD:<path>` before the next plant and after the last restore. No test, fixture or second file was edited for a plant. No discarded plant. The test is coverage-only: green on the unchanged file, red under the plant, green restored.
+
+| Plant | File | Command | Green | Red | Restored | Hash | Diff |
+|---|---|---|---|---|---|---|---|
+| grid-wrong-retrieval-date | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:243` `assert '1999-01-01' == '2024-07-19'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-wrong-retrieval-date.diff` |
+| grid-publisher-from-title | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:239` `assert 'SYN-grid-title' == 'SYN-grid-publisher'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-publisher-from-title.diff` |
+| grid-title-wrong | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:240` `assert 'SYN-grid-publisher' == 'SYN-grid-title'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-title-wrong.diff` |
+| grid-licence-wrong | `product/src/eii_product/tools/public_context_tools.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:242` `assert 'SYN-grid-title' == 'SYN-grid-licence'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-licence-wrong.diff` |
+| grid-period-wrong | `product/src/eii_product/tools/public_context.py` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:356` `assert '1999' == '2025'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-period-wrong.diff` |
+| grid-sql-column | `product/src/eii_product/store/sql/sector_facts_sources.sql` | pytest file below | exit 0, 1 passed | exit 1, 1 failed; `test_grid_sex_source_chain_is_the_stored_row` `test_s3_t12_box4_grid_source_chain.py:239` `assert 'SYN-grid-title' == 'SYN-grid-publisher'` | exit 0, 1 passed | equal | `.overnight/OUT/T12B4B4-plant-grid-sql-column.diff` |
+
+Pytest command: `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_grid_source_chain.py -v -p no:cacheprovider --tb=short`.
+
+#### Checks
+
+All of these ran under umask 0022. The code checks ran before this subsection was appended. `check_docs.py` and `check_tree.py` are recorded from the run after this subsection was in the file.
+
+| Check | Exit | Summary |
+|---|---|---|
+| `uv run --locked python -P -m pytest product/tests/test_s3_t12_box4_grid_source_chain.py product/tests/test_s3_t12_box4_public_splits.py product/tests/test_mounted_release_http.py -v -p no:cacheprovider` | 0 | 66 passed |
+| `uv run --locked ruff check .` | 0 | All checks passed |
+| `uv run --locked ruff format --check .` | 0 | 1540 files already formatted |
+| `uv run --locked mypy` | 0 | Success: no issues found in 752 source files |
+| `python3 scripts/check_docs.py` | 0 | checked 2418 text files, 242 Markdown files: OK |
+| `python3 scripts/check_tree.py` | 0 | checked 8 rules: OK |
