@@ -288,29 +288,45 @@ describe('F5 subject kinds', () => {
     expect(subjectAllows('register_company', 'public', 'rank')).toBe(false);
   });
 
-  it('admits a list rank only with its stability companion', () => {
+  it('refuses a generic list rank even with its stability companion', () => {
     expect(
       subjectAllows(
         'register_company',
         query({
-          provenance: 'synthetic',
+          provenance: 'public',
           kind: 'rank',
           inList: true,
           stabilityPresent: true,
         }),
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       subjectAllows(
         'register_company',
         query({
-          provenance: 'synthetic',
+          provenance: 'public',
           kind: 'rank',
           inList: true,
           stabilityPresent: false,
         }),
       ),
     ).toBe(false);
+  });
+
+  it('refuses a generic synthetic list rank with or without stability', () => {
+    for (const stabilityPresent of [true, false]) {
+      expect(
+        subjectAllows(
+          'register_company',
+          query({
+            provenance: 'synthetic',
+            kind: 'rank',
+            inList: true,
+            stabilityPresent,
+          }),
+        ),
+      ).toBe(false);
+    }
   });
 
   it('admits a suppressed fact only when every underlying class is admitted', () => {
@@ -748,7 +764,7 @@ function answerRegistry(
 ) {
   const inputClass = provenance === 'suppressed' ? 'public' : provenance;
   const unit =
-    metric === 'rank' || metric === 'fit'
+    metric === 'rank' || metric === 'fit' || metric === 'company_fit_rank'
       ? 'rank'
       : metric === 'wage' || metric === 'wage_bill'
         ? 'qar_per_month'
@@ -799,10 +815,15 @@ describe('N2 answer gate subject combinations', () => {
     ['area', 'suppressed', 'people', false, false, true],
     ['place_public', 'suppressed', 'people', false, false, false],
     ['fdi_project', 'suppressed', 'people', false, false, false],
-    ['register_company', 'public', 'rank', true, true, true],
-    ['register_company', 'public', 'fit', true, true, true],
-    ['register_company', 'synthetic', 'rank', true, true, true],
-    ['register_company', 'synthetic', 'fit', true, true, true],
+    ['register_company', 'public', 'rank', true, true, false],
+    ['register_company', 'public', 'company_fit_rank', true, true, true],
+    ['register_company', 'public', 'company_fit_rank', false, true, false],
+    ['register_company', 'public', 'company_fit_rank', true, false, false],
+    ['register_company', 'synthetic', 'company_fit_rank', true, true, false],
+    ['register_company', 'simulated', 'company_fit_rank', true, true, false],
+    ['register_company', 'public', 'fit', true, true, false],
+    ['register_company', 'synthetic', 'rank', true, true, false],
+    ['register_company', 'synthetic', 'fit', true, true, false],
     ['register_company', 'synthetic', 'rank', true, false, false],
     ['register_company', 'synthetic', 'rank', false, true, false],
     ['register_company', 'public', 'rank', false, false, false],
@@ -855,7 +876,7 @@ function rankAnswer(
 ) {
   const facts = [
     makeBinding({
-      metricKey: 'rank',
+      metricKey: 'company_fit_rank',
       stabilityId,
       fact: makeFact({ value: 1, unit: 'rank' }),
     }),
@@ -865,7 +886,9 @@ function rankAnswer(
   const row = draft({
     subject: 'register_company',
     inList: true,
-    slots: [{ factId: factId(0), provenance: 'public', metric: 'rank' }],
+    slots: [
+      { factId: factId(0), provenance: 'public', metric: 'company_fit_rank' },
+    ],
   });
   return answerAccepted(row, registry);
 }
@@ -1051,4 +1074,25 @@ describe('N5 closed text refusals and companion positives', () => {
       expect(formatFactValue(value, 'published_text', 'en').ok).toBe(false);
     }
   });
+});
+
+it('uses the closed company metric set on the direct subject path', () => {
+  for (const metric of [
+    'company_fit_rank',
+    'company_rank_best',
+    'company_rank_worst',
+    'rank',
+    'fit',
+  ]) {
+    expect(
+      subjectAllows('register_company', {
+        provenance: 'public',
+        kind: metric === 'fit' ? 'fit' : 'rank',
+        metric,
+        underlyingClass: null,
+        inList: true,
+        stabilityPresent: true,
+      }),
+    ).toBe(metric.startsWith('company_'));
+  }
 });

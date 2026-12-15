@@ -143,12 +143,11 @@ def test_fix_a_sex_and_nationality_breakdown(tmp_path: Path) -> None:
 
 
 def test_fix_b_estimate_share_score_and_rank(tmp_path: Path) -> None:
-    """Estimate, scenario, share and rank slots stay on an area.
+    """Named subjects refuse estimates, shares and scenarios.
 
-    DAT-145 and AI-42 allow a register company, in a list, its rank and fit
-    facts in records the application renders. No such record template exists
-    in this task, so rank on register_company is refused until that family is
-    built.
+    Public company records now use their distinct rank metric keys. A generic
+    forecast-value rank still cannot stand in for a company record rank, and
+    incomplete area case families are refused at catalogue load.
     """
     plants = (
         (
@@ -236,7 +235,7 @@ def test_fix_b_estimate_share_score_and_rank(tmp_path: Path) -> None:
         _claims(_claim(slots=_slot(metric="estimate_middle", unit="qar"))),
         name="area-estimate",
     )
-    assert area.claims[0].slots[0].metric_key == "estimate_middle"
+    assert area == module.Refusal("CASE_FAMILY", "claims[0].slots")
 
 
 def test_fix_c_component_prop_kinds(tmp_path: Path) -> None:
@@ -458,7 +457,7 @@ def test_fix_l_evidence_status_by_section(tmp_path: Path) -> None:
             "inferred",
             "still_to_test",
             "drawn",
-            module.Refusal("SLOT_EVIDENCE", "inferred[0].slots.reading"),
+            None,
         ),
     )
     for section, status, key, expected in cases:

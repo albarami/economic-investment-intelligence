@@ -63,7 +63,7 @@ def compose(bundle: Bundle, definition: Definition, catalogue: Catalogue) -> Dra
         item: dict[str, Any] = {"claim_key": claim.key, "slots": dict(selection.slots)}
         if statuses == {"observed"}:
             observed.append(item)
-        elif statuses == {"inferred"}:
+        elif statuses and statuses <= {"inferred", "still_to_test"}:
             item["strength"] = cap_strength(
                 selection.strength,
                 [value for fact in bound for value in fact.input_classes],

@@ -1291,6 +1291,26 @@
     "status": "ok",
     "facts": [
       {
+        "fact_id": "f_0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a",
+        "value": "2025-01-02",
+        "unit": "calendar_date",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "feature:v-fdi_projects-place_key"
+        },
+        "provenance": "public",
+        "input_classes": ["public"],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Published layer value",
+        "label_ar": "قيمة الطبقة المنشورة",
+        "lineage_ref": "lin_fdi_projects",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
         "fact_id": "f_93f3f0569fdaf2d2782de224959aa604",
         "value": "2026-01-02",
         "unit": "calendar_date",
@@ -1341,7 +1361,7 @@
               "announced": {
                 "referenceKind": "calendar_date",
                 "value": "2025-01-02",
-                "recordId": "v-fdi_projects-place_key"
+                "recordId": "f_0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a"
               }
             }
           ]

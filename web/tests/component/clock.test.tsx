@@ -34,6 +34,11 @@ it('has a non-drag input and no numeral outside the Fact family; no animation', 
     />,
   );
   const slider = view.getByRole('slider');
+  const day = view.container.querySelector(
+    '[data-clock] [data-fact-chip="reference"][data-kind="calendar_date"]',
+  );
+  expect(day?.getAttribute('data-record')).toBe('2026-06-01');
+  expect(day?.closest('button')).toBeNull();
   expect(slider.getAttribute('step')).toBe('any');
   fireEvent.change(slider, { target: { value: '0.125' } });
   expect(change).toHaveBeenLastCalledWith(Date.parse('2026-06-01T00:00:00Z'));

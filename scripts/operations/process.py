@@ -1,4 +1,7 @@
-"""Owned detached process lifecycle. Database executables are never admitted."""
+"""Owned detached process lifecycle and the one bounded command child.
+
+Database executables are never admitted.
+"""
 
 from __future__ import annotations
 
@@ -193,6 +196,39 @@ def launch(
         raise
 
 
+def bounded_launch(
+    argv: Sequence[str], cwd: Path, env: Mapping[str, str], seconds: float
+) -> int | None:
+    """The one bounded child of ``./eii remote-check``: silent, closed.
+
+    The caller names the fixed argument list; nothing of the child's own
+    output is printed or kept. The child's exit code, or ``None`` when it was
+    stopped at its bound; a child that exits early or outlives its bound
+    leaves no process of its group running.
+    """
+    child = subprocess.Popen(
+        list(argv),
+        cwd=cwd,
+        env=dict(env),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        return child.wait(timeout=seconds)
+    except subprocess.TimeoutExpired:
+        return None
+    finally:
+        # The group, not the child: a child that exited early can still leave
+        # a descendant running under its session.
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        child.wait()
+
+
 def terminate(record: Mapping[str, Any], environment: str) -> None:
     pid = record.get("pid")
     if type(pid) is not int or pid <= 1:
@@ -236,11 +272,26 @@ def wait_ready(record: Mapping[str, Any], environment: str, probe: Any) -> None:
     raise Refusal("startup_not_ready")
 
 
+def wait_closed(
+    record: Mapping[str, Any], environment: str, probe: Any, reason: str
+) -> None:
+    """Await the entry's one closed answer through the same owned, bounded poll."""
+
+    def closed(port: int, timeout: float) -> dict[str, Any] | None:
+        answer = probe(port, timeout)
+        if answer is None:
+            return None
+        identity = record["release_id"] if answer == reason else None
+        return dict(status="ok", release_id=identity, release_hash=identity)
+
+    wait_ready(record, environment, closed)
+
+
 def process_record(state: Path, port: int) -> Path:
     return state / ("process-" + str(port) + ".json")
 
 
-def down(state: Path, environment: str) -> None:
+def down(state: Path, environment: str, *, previous_boot: bool = False) -> None:
     # State, releases, databases, journals and ledger are retained.
     if state.name != "state" or state.parent.name != environment:
         raise Refusal("cross_environment_write")
@@ -256,6 +307,11 @@ def down(state: Path, environment: str) -> None:
                     type(record.get("boot_id")) is str
                     and record["boot_id"] != current_boot
                 ):
+                    if previous_boot:
+                        # This boot's owned processes keep running and keep
+                        # their records; a record that is not owned refuses.
+                        require_owned(record, environment)
+                        continue
                     try:
                         terminate(record, environment)
                     except Refusal as failure:

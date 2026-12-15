@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "claims": [
+    {
+      "claim_key": "firm_fit_rank",
+      "section": "inferred",
+      "subject": "register_company",
+      "slots": [
+        {
+          "name": "rank",
+          "metric_key": "company_fit_rank",
+          "unit": "rank",
+          "geography_role": "public",
+          "period_rule": "calendar_year",
+          "allowed_provenance": ["public"],
+          "breakdown": "none"
+        }
+      ],
+      "required_caveat_keys": [],
+      "required_companions": ["rank_stability"],
+      "strengths_allowed": ["strong"],
+      "template_en": "Fit rank: {rank}.",
+      "template_ar": "الترتيب حسب الملاءمة: {rank}."
+    },
+    {
+      "claim_key": "rank_stability",
+      "section": "inferred",
+      "subject": "register_company",
+      "slots": [
+        {
+          "name": "best",
+          "metric_key": "company_rank_best",
+          "unit": "rank",
+          "geography_role": "public",
+          "period_rule": "calendar_year",
+          "allowed_provenance": ["public"],
+          "breakdown": "none"
+        },
+        {
+          "name": "worst",
+          "metric_key": "company_rank_worst",
+          "unit": "rank",
+          "geography_role": "public",
+          "period_rule": "calendar_year",
+          "allowed_provenance": ["public"],
+          "breakdown": "none"
+        }
+      ],
+      "required_caveat_keys": [],
+      "required_companions": ["rank_stability"],
+      "strengths_allowed": ["strong"],
+      "template_en": "Rank ranges from {best} to {worst} when weights change.",
+      "template_ar": "يتراوح الترتيب بين {best} و{worst} عند تغيير الأوزان."
+    }
+  ]
+}

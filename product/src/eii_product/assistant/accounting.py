@@ -3,7 +3,7 @@
 from typing import Any
 
 from eii_product.assistant.catalogue.brief import check_brief
-from eii_product.assistant.catalogue.schema import Catalogue
+from eii_product.assistant.catalogue.schema import Catalogue, Refusal
 from eii_product.assistant.playbooks.models import Bundle
 from eii_product.assistant.playbooks.registry import Definition
 from eii_product.assistant.templates.writer import Draft, cap_strength
@@ -80,7 +80,10 @@ def account(
             for identity in referenced(item):
                 evidence = bundle.facts.get(identity)
                 if evidence is not None:
-                    assumptions &= evidence.fact.evidence_status == section
+                    assumptions &= evidence.fact.evidence_status == section or (
+                        section == "inferred"
+                        and evidence.fact.evidence_status == "still_to_test"
+                    )
                     classes.extend(evidence.fact.input_classes)
                     if claim.subject != "area":
                         scope &= evidence.fact.provenance == "public"
@@ -98,5 +101,20 @@ def account(
         and companions <= selected
         and draft.still_to_test == definition.still_to_test
         and draft.not_measured == definition.not_measured
+        and carried_test_refusal(draft, bundle) is None
     )
     return dict(zip(CHECKS, (sources, assumptions, valid, scope, limits), strict=True))
+
+
+def carried_test_refusal(draft: Draft, bundle: Bundle) -> Refusal | None:
+    """OI-239 B: each carried test has one of its own application-selected keys."""
+    for index, item in enumerate(draft.brief.get("inferred", [])):
+        for identity in referenced(item):
+            evidence = bundle.facts.get(identity)
+            if (
+                evidence is not None
+                and evidence.fact.evidence_status == "still_to_test"
+            ):
+                if not set(evidence.fact.caveat_keys) & set(draft.still_to_test):
+                    return Refusal("STILL_TO_TEST_CAVEAT", f"inferred[{index}]")
+    return None

@@ -10,6 +10,7 @@ import type { Provenance, Resolution } from '../facts/types';
 import {
   factKind,
   subjectAllowsFact,
+  companyRankRefusal,
   subjectFactFromMetric,
   type SubjectFact,
 } from './subject';
@@ -26,7 +27,7 @@ const TOP_KEYS = [
 ] as const;
 
 export type SubjectKind =
-  'area' | 'place_public' | 'fdi_project' | 'register_company';
+  'area' | 'place_public' | 'fdi_project' | 'register_company' | 'scenario';
 
 export interface AnswerSlot {
   name?: string;
@@ -236,15 +237,18 @@ function carriedSlots(value: unknown): readonly CarriedSlot[] | null {
   return parsed;
 }
 
-function claimSlots(claimKey: string): readonly CarriedSlot[] | null {
+function claimEntry(key: string): Record<string, unknown> | null {
   const claim = catalogue.claims.find(
     (item) =>
       !!item &&
       typeof item === 'object' &&
-      (item as { key?: unknown }).key === claimKey,
+      (item as { key?: unknown }).key === key,
   );
-  if (!claim) return null;
-  return carriedSlots(claim);
+  return claim ? (claim as Record<string, unknown>) : null;
+}
+
+function claimSlots(claimKey: string): readonly CarriedSlot[] | null {
+  return carriedSlots(claimEntry(claimKey));
 }
 
 function componentSlots(
@@ -275,6 +279,7 @@ function subjectOf(
 ): SubjectFact {
   return {
     provenance: resolved.binding.fact.provenance,
+    metric,
     kind: factKind(metric),
     underlyingClass: null,
     inList: draft.inList === true,
@@ -301,11 +306,40 @@ function readySlot(
   return resolved;
 }
 
+/** Kept in parity with Python catalogue.schema.PERIOD_PATTERNS. */
+export const PERIOD_PATTERNS: Readonly<Record<string, RegExp>> = {
+  calendar_date: /^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/,
+  calendar_month: /^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/,
+  calendar_year: /^[1-9][0-9]{3}$/,
+  month_window:
+    /^[1-9][0-9]{3}-(0[1-9]|1[0-2])\/[1-9][0-9]{3}-(0[1-9]|1[0-2])$/,
+};
+
+export function periodMatches(rule: string, period: unknown): boolean {
+  if (!Object.hasOwn(PERIOD_PATTERNS, rule) || typeof period !== 'string')
+    return false;
+  return PERIOD_PATTERNS[rule]!.exec(period)?.[0] === period;
+}
+
+/** Python LINEAGE.fullmatch semantics, including rejection of final newlines. */
+function lineageMatches(value: unknown): boolean {
+  return (
+    typeof value === 'string' && /^lin_[a-z0-9_]+$/.exec(value)?.[0] === value
+  );
+}
+
 function ruleHolds(rule: CarriedSlot, resolved: Ready): boolean {
   const fact = resolved.binding.fact;
   if (resolved.binding.metricKey !== rule.metric_key) return false;
+  if (!lineageMatches(fact.lineage_ref)) return false;
   if (fact.unit !== rule.unit) return false;
   if (fact.geography.kind !== rule.geography_role) return false;
+  if (!periodMatches(rule.period_rule, fact.period)) return false;
+  const breakdown =
+    resolved.binding.breakdown === undefined
+      ? 'none'
+      : resolved.binding.breakdown;
+  if (breakdown !== rule.breakdown) return false;
   return rule.allowed_provenance.includes(fact.provenance);
 }
 
@@ -313,6 +347,7 @@ function closedSlots(
   draft: AnswerDraft,
   registry: FactRegistry,
   defined: readonly CarriedSlot[],
+  resolve = readySlot,
 ): boolean {
   if (draft.slots.length !== defined.length) return false;
   const byName = new Map(defined.map((slot) => [slot.name, slot]));
@@ -324,12 +359,37 @@ function closedSlots(
     if (!slot.factId || seenFacts.has(slot.factId)) return false;
     const rule = byName.get(slot.name);
     if (!rule) return false;
-    const resolved = readySlot(draft, registry, slot);
+    const resolved = resolve(draft, registry, slot);
     if (!resolved || !ruleHolds(rule, resolved)) return false;
     seenNames.add(slot.name);
     seenFacts.add(slot.factId);
   }
   return defined.every((slot) => seenNames.has(slot.name));
+}
+
+export function scenarioClaimRefusal(
+  draft: AnswerDraft,
+  registry: FactRegistry,
+): string | null {
+  const claim = draft.claimKey ? claimEntry(draft.claimKey) : null;
+  if (!claim || claim.subject !== 'scenario' || claim.section !== 'inferred')
+    return 'SCENARIO_CLAIM';
+  const caveats = textList(claim.required_caveat_keys);
+  if (
+    !caveats ||
+    !['your_inputs', 'scenario_not_forecast'].every((key) =>
+      caveats.includes(key),
+    )
+  )
+    return 'SCENARIO_CAVEAT';
+  const evidenceReady = draft.slots.every((slot) => {
+    const resolved = registry.resolve(slot.factId);
+    return (
+      resolved.status === 'ready' &&
+      resolved.binding.fact.evidence_status !== 'observed'
+    );
+  });
+  return evidenceReady ? null : 'SCENARIO_EVIDENCE';
 }
 
 export function answerAccepted(
@@ -351,6 +411,11 @@ export function answerAccepted(
   ];
   if (Object.keys(draft).some((key) => !keys.includes(key))) return false;
   if (registry === null) return false;
+  if (
+    draft.subject === 'scenario' &&
+    scenarioClaimRefusal(draft, registry) !== null
+  )
+    return false;
   // Context displays require their typed card renderer, which always carries
   // their caveat and selection metadata. Generic Brief slots cannot render them.
   if (
@@ -380,4 +445,100 @@ export function answerAccepted(
   if (defined === null) return false;
   if (defined) return closedSlots(draft, registry, defined);
   return draft.slots.every((slot) => readySlot(draft, registry, slot) !== null);
+}
+
+/** Trusted application record bindings; company records never enter a model brief. */
+export interface CompanyRankRecord {
+  firm_fit_rank: readonly AnswerSlot[];
+  rank_stability: readonly AnswerSlot[];
+  criteria: readonly { valueId: string; weightId: string }[];
+}
+
+export function companyRecordRefusal(
+  record: CompanyRankRecord,
+  registry: FactRegistry,
+): string | null {
+  if (!record.rank_stability?.length) return 'COMPANION_MISSING';
+  if (
+    Object.keys(record).length !== 3 ||
+    Object.keys(record).some(
+      (key) => !['firm_fit_rank', 'rank_stability', 'criteria'].includes(key),
+    )
+  )
+    return 'RECORD_KEYS';
+  for (const key of ['firm_fit_rank', 'rank_stability'] as const) {
+    const claim = claimEntry(key);
+    if (!claim || claim.subject !== 'register_company')
+      return 'RECORD_TEMPLATE';
+    const defined = claimSlots(key);
+    if (!defined) return 'RECORD_TEMPLATE';
+    const draft: AnswerDraft = {
+      catalogueVersion: catalogue.version,
+      accountingPassed: true,
+      subject: 'register_company',
+      componentKey: 'register_company_list',
+      props: [],
+      directive: null,
+      slots: record[key],
+    };
+    for (const slot of record[key]) {
+      const resolved = registry.resolve(slot.factId);
+      if (
+        resolved.status === 'ready' &&
+        resolved.display === 'value' &&
+        resolved.binding.metricKey === slot.metric &&
+        defined.some(
+          (rule) => rule.name === slot.name && rule.metric_key === slot.metric,
+        )
+      ) {
+        const metricRefusal = companyRankRefusal(slot.metric);
+        if (metricRefusal) return metricRefusal;
+        if (resolved.binding.fact.provenance !== 'public')
+          return 'SUBJECT_PROVENANCE';
+      }
+    }
+    if (
+      !closedSlots(draft, registry, defined, (_draft, reg, slot) => {
+        const resolved = reg.resolve(slot.factId);
+        if (resolved.status !== 'ready' || resolved.display !== 'value')
+          return null;
+        return resolved.binding.fact.provenance === slot.provenance &&
+          resolved.binding.metricKey === slot.metric
+          ? resolved
+          : null;
+      })
+    )
+      return 'RECORD_SLOT';
+  }
+  if (!record.criteria.length) return 'RANK_CRITERIA';
+  for (const criterion of record.criteria) {
+    for (const identity of [criterion.valueId, criterion.weightId]) {
+      const resolved = registry.resolve(identity);
+      if (resolved.status !== 'ready' || resolved.display !== 'value')
+        return 'RANK_CRITERION_FACT';
+      if (!lineageMatches(resolved.binding.fact.lineage_ref))
+        return 'RANK_CRITERION_FACT';
+      if (resolved.binding.fact.provenance !== 'public')
+        return 'RANK_CRITERION_PROVENANCE';
+    }
+    const weight = registry.resolve(criterion.weightId);
+    if (
+      weight.status === 'ready' &&
+      weight.binding.metricKey !== 'rank_criterion_weight'
+    )
+      return 'RANK_WEIGHT_METRIC';
+    if (weight.status !== 'ready' || weight.binding.fact.unit !== 'ratio')
+      return 'RANK_WEIGHT_UNIT';
+  }
+  return null;
+}
+
+export function recordTemplate(
+  key: 'firm_fit_rank' | 'rank_stability',
+  language: 'en' | 'ar',
+): string | null {
+  const claim = claimEntry(key);
+  if (!claim) return null;
+  const fields = (claim as { fields?: [string, string][] }).fields;
+  return fields?.find(([name]) => name === `template_${language}`)?.[1] ?? null;
 }
