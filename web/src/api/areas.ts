@@ -26,6 +26,11 @@ export interface ShapeIdBody {
   shape_id: string;
 }
 
+/** A returned area by its identifier alone (decision 0087; BE-86 decode). */
+export interface AreaIdBody {
+  area_id: string;
+}
+
 export const SHAPES_PATH = '/api/areas/shapes';
 export const MAKE_AREA_PATH = '/api/tools/make_area';
 export const RESOLVE_PATH = '/api/tools/resolve';
@@ -251,7 +256,7 @@ export async function postShape(
 }
 
 export async function postMakeArea(
-  body: PinBody | ShapeIdBody | PlaceBody,
+  body: PinBody | ShapeIdBody | PlaceBody | AreaIdBody,
   fetchImpl: FetchLike,
 ): Promise<AreaAnswer> {
   const response = await fetchImpl(MAKE_AREA_PATH, {
@@ -261,6 +266,77 @@ export async function postMakeArea(
   });
   const payload = await response.json();
   return readEnvelope(payload, response.status);
+}
+
+/** The outline of exactly the requested area, or null. Only an OK envelope whose
+ * payload names the requested identifier counts; any other answer is unresolved. */
+export async function decodeAreaOutline(
+  areaId: string,
+  fetchImpl: FetchLike,
+): Promise<AreaOutline | null> {
+  try {
+    const answer = await postMakeArea({ area_id: areaId }, fetchImpl);
+    // readEnvelope gives a payload only to an OK envelope.
+    if (answer.kind !== 'envelope') return null;
+    const payload = answer.envelope.payload;
+    if (payload?.area_id !== areaId) return null;
+    return readableOutline(payload.outline) ? payload.outline : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A finite position on the globe: exactly a longitude and a latitude. */
+function onGlobe(position: unknown): boolean {
+  if (!Array.isArray(position) || position.length !== 2) return false;
+  const [longitude, latitude] = position as unknown[];
+  return (
+    typeof longitude === 'number' &&
+    typeof latitude === 'number' &&
+    Math.abs(longitude) <= 180 &&
+    Math.abs(latitude) <= 90
+  );
+}
+
+/** Twice the signed area of a closed ring (shoelace); zero when the ring
+ * encloses nothing, as for one repeated position or positions on one line. */
+function twiceSignedArea(ring: readonly (readonly [number, number])[]): number {
+  let sum = 0;
+  ring.slice(1).forEach(([x, y], index) => {
+    const [px, py] = ring[index] ?? [x, y];
+    sum += px * y - x * py;
+  });
+  return sum;
+}
+
+/** A closed linear ring of at least four positions on the globe that encloses
+ * some area. */
+function closedRing(ring: unknown): boolean {
+  if (!Array.isArray(ring) || ring.length < 4 || !ring.every(onGlobe))
+    return false;
+  const positions = ring as [number, number][];
+  const [first, last] = [positions[0], positions.at(-1)];
+  return (
+    first !== undefined &&
+    last !== undefined &&
+    first[0] === last[0] &&
+    first[1] === last[1] &&
+    twiceSignedArea(positions) !== 0
+  );
+}
+
+/** A drawable outline: every Polygon ring closed and on the globe, or a Circle
+ * whose centre is on the globe and whose radius is finite and positive. */
+export function readableOutline(outline: AreaOutline): boolean {
+  if (outline.type === 'Circle')
+    return (
+      onGlobe(outline.coordinates) &&
+      Number.isFinite(outline.radius_m) &&
+      outline.radius_m > 0
+    );
+  return (
+    outline.coordinates.length > 0 && outline.coordinates.every(closedRing)
+  );
 }
 
 export function readEnvelope(value: unknown, httpStatus = 200): AreaAnswer {
@@ -367,6 +443,7 @@ function readOutline(value: unknown): AreaOutline | null {
     typeof value.radius_m === 'number'
   ) {
     const pair = value.coordinates;
+    if (pair.length !== 2) return null;
     const lon = pair[0];
     const lat = pair[1];
     if (typeof lon !== 'number' || typeof lat !== 'number') return null;

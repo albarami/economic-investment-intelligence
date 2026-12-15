@@ -143,6 +143,7 @@ export function PublicStory({
             registry={registry}
             cards={cards}
             onOpen={onOpen}
+            chosenArea
           />
           <p data-fragment="foundation_decision">
             {fragmentField(

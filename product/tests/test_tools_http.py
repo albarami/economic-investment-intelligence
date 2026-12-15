@@ -382,3 +382,40 @@ def test_listed_public_key_can_start_with_digit(service):
         "/api/tools/venue_busyness", json={"place_keys": [key], "weekday": "monday"}
     ).json()
     assert body["status"] == "OK" and len(body["facts"]) == 24
+
+
+def test_make_area_by_returned_area_id_decision_0087(service):
+    """The area_id input dispatches the BE-86 decode; the ledger keeps no shape."""
+    client, ledger, store, _calls = service
+    made = []
+    for body in (
+        {"latitude": 1, "longitude": 1, "mode": "walk", "cutoff": 5},
+        {"latitude": 1, "longitude": 1, "mode": "drive", "cutoff": 10},
+        {
+            "shape_id": client.post("/api/areas/shapes", json=polygon()).json()[
+                "shape_id"
+            ]
+        },
+    ):
+        first = client.post("/api/tools/make_area", json=body).json()
+        again = client.post(
+            "/api/tools/make_area", json={"area_id": first["payload"]["area_id"]}
+        ).json()
+        assert set(again) == KEYS and again["status"] == "OK"
+        assert again["payload"] == first["payload"]
+        made.append(first["payload"]["area_id"])
+    rows = ledger.rows()
+    by_id = [r for r in rows if r["arguments"] == {"area_id": "area_redacted"}]
+    assert len(by_id) == 3
+    assert not any(area in json.dumps(rows) for area in made)
+    before = len(ledger.rows())
+    walk = made[0]
+    for body in (
+        {"area_id": walk, "mode": "walk"},
+        {"area_id": 7},
+        {"area_id": "ma1/not-an-area"},
+        {"area_id": walk.replace("ma1/" + store.release_id[:16], "ma1/" + "cd" * 8)},
+    ):
+        refused(client.post("/api/tools/make_area", json=body))
+    refused(Client(client.app).post("/api/tools/make_area", json={"area_id": made[2]}))
+    assert len(ledger.rows()) == before

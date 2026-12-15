@@ -21,6 +21,7 @@ import {
   registerPort,
   releasePort,
   setFrame,
+  usePort,
 } from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
@@ -38,6 +39,8 @@ import { clockDay, clockTimestamp } from './clock';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
+import type { AreaOutline } from '../api/areas';
+import { ContextRing, contextRingVertices } from '../controls/ContextRing';
 import { BuildingsLegend } from './BuildingsLegend';
 import { FootprintCredits, HeightCredits } from './HeightCredits';
 import { buildingDraw } from './building-draw';
@@ -74,6 +77,7 @@ export function Stage({
   comparison = null,
   dayBasis,
   canvas = null,
+  contextRing = null,
   quiet = false,
   compactControls = false,
   buildingCap,
@@ -95,6 +99,8 @@ export function Stage({
     registry: FactRegistry | null,
   ) => OverlayMount;
   canvas?: ReactElement | null;
+  /** The resolved outline of the rings directive's distinct wider area. */
+  contextRing?: AreaOutline | null;
   quiet?: boolean;
   compactControls?: boolean;
   /** The shadow cap (S3-T16); the measured default stands without one. */
@@ -222,23 +228,41 @@ export function Stage({
     : result.key === requestKey
       ? result.phase
       : 'loading';
+  const accepted =
+    directive !== null && directiveAccepted(directive.name, directive.fields);
+  // One gate binds the ring, its legend and data-directive="rings" together:
+  // an accepted rings directive, a drawable ring and an available port.
+  const port = usePort();
+  const vertices =
+    accepted && directive.name === 'rings'
+      ? contextRingVertices(contextRing)
+      : null;
+  const ring =
+    vertices && port ? (
+      <ContextRing language={language} vertices={vertices} port={port} />
+    ) : null;
   const bound =
     directive === null
       ? 'none'
-      : directiveAccepted(directive.name, directive.fields)
-        ? 'unbound'
-        : 'rejected';
+      : ring
+        ? 'rings'
+        : accepted
+          ? 'unbound'
+          : 'rejected';
 
+  // A drawn wider ring is framed with the chosen area inside it.
+  const ringOutline = ring ? contextRing : null;
   useEffect(() => {
     const outline = selectedArea.presented?.outline ?? null;
     if (outline === null) {
       focusedOutline.current = null;
       return;
     }
-    if (phase !== 'ready' || outline === focusedOutline.current) return;
-    activeHandle.current?.focusArea?.(outline);
-    focusedOutline.current = outline;
-  }, [selectedArea.presented?.outline, phase]);
+    const framed = ringOutline ?? outline;
+    if (phase !== 'ready' || framed === focusedOutline.current) return;
+    activeHandle.current?.focusArea?.(framed);
+    focusedOutline.current = framed;
+  }, [selectedArea.presented?.outline, ringOutline, phase]);
 
   useEffect(() => {
     if (!needsMap || paused) return;
@@ -484,6 +508,7 @@ export function Stage({
           onOpenChain={onOpenChain}
         />
         {canvas}
+        {ring}
       </section>
     );
   }
@@ -526,6 +551,7 @@ export function Stage({
         />
       ) : null}
       {canvas}
+      {ring}
     </section>
   );
 }

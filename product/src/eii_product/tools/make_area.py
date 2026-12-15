@@ -47,6 +47,7 @@ from eii_product.tools.areas import (
     build_area_id,
     canonical_json,
     parse_area_id,
+    valid_area_id,
 )
 from eii_product.tools.routing import accepted_ring, outline
 
@@ -86,6 +87,7 @@ _PIN_KEYS = frozenset(
     }
 )
 _SHAPE_KEYS = frozenset({"shape_id"})
+_AREA_ID_KEYS = frozenset({"area_id"})
 _GEOMETRY_KEYS = frozenset({"ring", "geometry", "coordinates", "features", "type"})
 _MODES = frozenset({"distance", "walk", "drive"})
 _LAT_MIN = Decimal(-90)
@@ -136,6 +138,13 @@ class ShapeRequest:
     """A drawn shape, carried only by its identifier."""
 
     shape_id: str
+
+
+@dataclass(frozen=True)
+class AreaIdRequest:
+    """A returned area, carried only by its identifier (decision 0087)."""
+
+    area_id: str
 
 
 @dataclass(frozen=True)
@@ -203,13 +212,15 @@ def validate_request(
     playbook_key: str | None,
     hour_keys: frozenset[str] = frozenset(),
     day_keys: frozenset[str] = frozenset(),
-) -> PinRequest | ShapeRequest:
+) -> PinRequest | ShapeRequest | AreaIdRequest:
     """Accept one closed request. Nothing is read or routed.
 
     ``hour_keys`` and ``day_keys`` are the closed lists the application supplies.
     """
     if any(key in _GEOMETRY_KEYS for key in request):
         raise ArgumentError(INVALID_ARGUMENT)
+    if "area_id" in request:
+        return _area_id(request)
     if "shape_id" in request:
         return _shape(request)
     return _pin(request, playbook_key, hour_keys, day_keys)
@@ -222,7 +233,7 @@ def validate_before_read(
     route: object,
     hour_keys: frozenset[str] = frozenset(),
     day_keys: frozenset[str] = frozenset(),
-) -> PinRequest | ShapeRequest:
+) -> PinRequest | ShapeRequest | AreaIdRequest:
     """Validate before any read or route. The stand-ins are not called."""
     del store, route
     return validate_request(request, playbook_key, hour_keys, day_keys)
@@ -240,6 +251,8 @@ def make_area(
         )
     except (ArgumentError, AreaIdError):
         return _invalid(context)
+    if isinstance(parsed, AreaIdRequest):
+        return decode_area(store, parsed.area_id, context)
     try:
         return _checked(store, parsed, context)
     except GeometryTextError as error:
@@ -718,6 +731,16 @@ def _shape(request: Mapping[str, object]) -> ShapeRequest:
     if type(shape_id) is not str or _SHAPE_ID.fullmatch(shape_id) is None:
         raise ArgumentError(INVALID_ARGUMENT)
     return ShapeRequest(shape_id)
+
+
+def _area_id(request: Mapping[str, object]) -> AreaIdRequest:
+    """The identifier alone, in the grammar of section 11.1; the release binds later."""
+    if set(request) != _AREA_ID_KEYS:
+        raise ArgumentError(INVALID_ARGUMENT)
+    area_id = request["area_id"]
+    if type(area_id) is not str or not valid_area_id(area_id):
+        raise ArgumentError(INVALID_ARGUMENT)
+    return AreaIdRequest(area_id)
 
 
 def _pin(

@@ -70010,3 +70010,405 @@ Umask 0022. Pinned Node `v22.22.3` first on `PATH`. Exits are the command's own.
 | from `web/`, `./node_modules/.bin/vitest run tests/unit/official-geography-drawn.test.ts tests/component/apportion-inferred-label.test.tsx --reporter=verbose` | 0 | `Test Files  2 passed (2)`, `Tests  7 passed (7)` |
 | `python3 scripts/check_docs.py` | 0 | `checked 2355 text files, 235 Markdown files: OK` |
 | `python3 scripts/check_tree.py` | 0 | `checked 8 rules: OK` |
+
+Before this check note, `python3 scripts/check_docs.py` (21:15:39-21:15:43 UTC, 2352 text files and 235 Markdown files), `python3 scripts/check_tree.py` (21:15:43, eight rules), `git diff --numstat` and `git diff --check` (21:15:43) all exited 0. Only PROGRESS.md and OPEN_ITEMS.md changed. The return carries the final checks including this note.
+
+### S3-T26 A5 — chosen Public area and distinct context ring (S3L1-T26A5.b1, 2026-12-15 Qatar)
+
+**S3-T26 on train 7.** L-5701 items 1 and 2 govern this port. The detached base was `b618300ddaacabf15e02b09a5ef0189c1f7f5019`. No candidate commit was created. Git refused its index lock on read-only metadata (exit 128). Under L-2077 and L-2381 the lead commits the patch and the five new files. The separate complete patch includes all 29 paths.
+
+Builder persona — senior engineer for bilingual map stories and backend contracts. Strict reader persona — reject any lost train content, mismatched new-file bytes, unexplained adaptation, setup failure counted as evidence, unverified restoration or unsupported task mark. The internal scope read checked the same maker's code. Independent confirmation and the separate design review remain due.
+
+The manifest ran first in `.overnight/IN`. All twelve files verified. The Node path was prepended as instructed, yielding Node v22.22.3 and npm 10.9.8. Python's two real-version tests passed. I ran `uv cache dir`, created only the empty `eii-probe-t26a5` there with noclobber, and unlinked it. The initial HEAD matched and status was empty. Tests used invented inputs, provider `none`, offline uv and npm, loopback only and no project database. The extra Hypothesis runs used seed 2626. Ordinary requested runs used their defaults. I used the supplied reference notes and contract pack, with no new library or network access. Times below are raw UTC on 2026-12-14 (2026-12-15 Qatar). The command captures retain the observed timestamps even where the wall clock stepped backward within a second.
+
+Skills: project-orientation located the train and authoritative task, task-standards set the scope and receipt order, test-driven-development separated missing-helper errors from assertions, frontend-design-pro kept the train's stroke token and layer lifecycle, design-audit checked bilingual contrast and ring placement, arabic-rtl checked direction and native-review flags, sanad-provenance traced stage IDs through Public evidence and card requests, sharp-edges covered malformed IDs and geometry, property-based-testing exercised 200 generated identifier cases plus the explicit off-land input and 9,331 small rings, dimensional-analysis traced degrees and metres to screen coordinates under the brief’s UI scope, spec-to-code-compliance mapped the decision to the route and browser, webapp-testing drove the loopback Chromium fixture, github-flow kept the change on the assigned base with a patch handoff, verification-before-completion checked source bytes and recorded nonzero exits, muhasabah-gate kept review and approval claims separate from test evidence. Where no skill file was installed I used the brief's equivalent rules.
+
+| Capture | UTC start–end | Exit | Command | Result |
+|---|---|---|---|---|
+| manifest | 21:24:05.220–21:24:05.225 | 0 | `cd .overnight/IN && sha256sum -c MANIFEST.sha256` | 12 verified |
+| node | 21:24:08.289–21:24:08.294 | 0 | `node -v` | v22.22.3 |
+| npm | 21:24:08.324–21:24:08.375 | 0 | `npm -v` | 10.9.8 |
+| versions | 21:24:08.410–21:24:08.962 | 0 | `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 2 passed |
+| cache | 21:24:08.998–21:24:09.378 | 0 | `uv cache dir` | cache resolved |
+| probe | 21:24:12.836–21:24:12.842 | 0 | `create empty eii-probe-t26a5 with noclobber in the reported uv cache, then unlink it` | created and removed |
+| head | 21:24:12.874–21:24:12.877 | 0 | `git rev-parse HEAD` | base confirmed |
+| status | 21:24:12.911–21:24:12.917 | 0 | `git status --porcelain` | clean |
+
+**Port and scope.** The IN patches matched all 56 file deltas in local donor objects. I compared each hunk and checked each index against the local blobs, including obscured digits. I applied the test deltas in donor order first, then the production and document deltas in the same order. Earlier records stayed on the donor line. The first test pass stopped on repeated hunk context at donor 05. I finished with the unambiguous donor objects and verified the results. The map counts each donor/path pair once.
+
+- Both catalogues at `web/src/i18n/en.json:232–233` and `web/src/i18n/ar.json:232–233,535–536` take the exact final keys after the place label. Existing topbar keys and review states remain. Both new Arabic strings have `pending-native-review`.
+- `docs/README.md:152` inserts proposed 0087 between existing decision rows. Document 03 section 9.2 and document 08 sections 6.2 and 7 describe the closed alternative, same route, BE-86 decode and the role of each ring. No approval is implied.
+- `web/src/stage/Stage.tsx:24,42–43,80,102–103,231–265,511,554` keeps the existing building cap, legend, map state and both canvas paths. The accepted directive, projected outline and map port jointly control the wider overlay, bound state and framing.
+- `web/src/styles/answer.css:1134–1178` puts the donor block before the existing meter rules. At :1146 the literal width becomes `var(--eii-thread)`, the same two pixels from `tokens.css:28`. The literal first failed `design-literals.test.ts:22`. All ten tests passed after using the train token. No rule or token was changed.
+- `web/tests/audit/opening-audit.ts:64` extends the train's shared `OPENING_SPEC.contrast` list instead of the donor's former inline location. All existing controls stay in the list.
+- `web/src/app/MountedPublicShell.tsx:193` passes the current story's rings beside `quiet` before the train's TopBar render callback. No earlier language control was reinstated.
+- `web/tests/e2e/opening.spec.ts:24–89,374–379,480,499–518` retains the original drawing positions, presets, polygon closure and drag, request and assertion inputs in the extracted helper. The extra decoded-request equality observes the missing call before waiting. The first port failed the final caption check in all eight cases because train 7 clears an area on a layer change (S3-T13 F2, `registerLayers`). The test now chooses the venue layer before drawing, opens the venue only after the story, and checks that the original caption survives returning to the area card. It then switches layer and asserts removal of the caption and ring. No assertion was dropped. No selection logic changed.
+- `web/src/api/areas.ts` retains the train's earlier polygon reader and the donor's separate check for a directly supplied Stage outline. The drive geometry in `product/tests/public_opening_server.py:65–71` uses the donor's distinct invented box so the outlines can be distinguished. No baseline, tolerance, real input, network source or dependency changed.
+
+| Donor in port order | Disposition | Files |
+|---|---|---|
+| `400dd44875cf7a344a08ea358f1dc6fdb2de40f6` | applied | `web/src/api/public-opening.ts`, `web/src/app/MountedPublicShell.tsx`, `web/src/journeys/PublicStory.tsx`, `web/tests/e2e/opening.spec.ts` |
+| `400dd44875cf7a344a08ea358f1dc6fdb2de40f6` | resolved | `web/src/i18n/ar.json`, `web/src/i18n/en.json` |
+| `1744390db65ea94e8793c2b4ea8f8c2e0c7d9a3a` | applied | `web/src/api/public-opening.ts`, `web/src/app/MountedPublicShell.tsx`, `web/src/journeys/ContextCards.tsx`, `web/src/journeys/PublicStory.tsx`, `web/tests/component/context-deck.test.tsx`, `web/tests/e2e/opening.spec.ts`, `web/tests/unit/public-opening.test.ts` |
+| `1744390db65ea94e8793c2b4ea8f8c2e0c7d9a3a` | resolved | `web/src/i18n/ar.json`, `web/src/i18n/en.json` |
+| `a1b25bea2abbb9c15effb91e52c76cb6ff32521d` | applied | `web/tests/component/context-deck.test.tsx`, `web/tests/e2e/opening.spec.ts`, `web/tests/unit/public-opening.test.ts` |
+| `a1b25bea2abbb9c15effb91e52c76cb6ff32521d` | resolved | `web/src/i18n/ar.json`, `web/src/i18n/en.json` |
+| `79e915a006da1c8f7b78c8af98632c325de69c35` | applied | `docs/03_DATA_CONTRACTS.md`, `docs/08_BACKEND.md`, `docs/decisions/0087-make-area-by-a-returned-area-id.md`, `product/src/eii_product/tools/make_area.py`, `product/tests/public_opening_server.py`, `product/tests/test_make_area_by_id.py`, `product/tests/test_tools_http.py`, `web/src/api/areas.ts`, `web/src/api/public-opening.ts`, `web/src/controls/AreaOutline.tsx`, `web/src/controls/ContextRing.tsx`, `web/src/shell/AnswerShell.tsx`, `web/tests/component/context-ring.test.tsx`, `web/tests/unit/public-opening.test.ts` |
+| `79e915a006da1c8f7b78c8af98632c325de69c35` | resolved | `docs/README.md`, `web/src/i18n/ar.json`, `web/src/i18n/en.json`, `web/src/stage/Stage.tsx`, `web/src/styles/answer.css`, `web/tests/audit/opening-audit.ts` |
+| `79e915a006da1c8f7b78c8af98632c325de69c35` | adapted | `web/src/app/MountedPublicShell.tsx`, `web/tests/e2e/opening.spec.ts` |
+| `e81f603011e9312b9407ea447eb9c98dfedb5020` | applied | `docs/08_BACKEND.md`, `docs/decisions/0087-make-area-by-a-returned-area-id.md`, `web/src/api/areas.ts`, `web/src/api/public-opening.ts`, `web/src/controls/ContextRing.tsx`, `web/src/styles/answer.css`, `web/tests/component/context-ring.test.tsx`, `web/tests/e2e/opening.spec.ts`, `web/tests/unit/area-outline-decode.test.ts`, `web/tests/unit/public-opening.test.ts` |
+| `e81f603011e9312b9407ea447eb9c98dfedb5020` | resolved | `web/src/stage/Stage.tsx` |
+| `e9620d165e0aadaab1151635a4cf1a0cde005fc3` | applied | `web/src/api/areas.ts`, `web/tests/component/context-ring.test.tsx`, `web/tests/unit/area-outline-decode.test.ts` |
+
+**New-file proof.** In order, donor, file, last supplied index token, exact local donor blob and actual `git hash-object` result. The ring test token in the supplied patch redacts a digit run. I checked the unredacted segment against the same donor object, compared the whole blob ID and compared the actual bytes with `git show`.
+
+```text
+e81f6030 docs/decisions/0087-make-area-by-a-returned-area-id.md 928e04bdc5260d6a57a6ee0734b62fe011721f02 928e04bdc5260d6a57a6ee0734b62fe011721f02 928e04bdc5260d6a57a6ee0734b62fe011721f02
+79e915a0 product/tests/test_make_area_by_id.py 581d3c3c8a6a7f1e1e295a9398b6469706df8e81 581d3c3c8a6a7f1e1e295a9398b6469706df8e81 581d3c3c8a6a7f1e1e295a9398b6469706df8e81
+e81f6030 web/src/controls/ContextRing.tsx bdf45a0b5c2dccf751a7b2cb1387b145012ff6a4 bdf45a0b5c2dccf751a7b2cb1387b145012ff6a4 bdf45a0b5c2dccf751a7b2cb1387b145012ff6a4
+e9620d16 web/tests/component/context-ring.test.tsx ff0503388a172f0aecf<digits>b8e6f20aa2a7a ff0503388a172f0aecf31457534b8e6f20aa2a7a ff0503388a172f0aecf31457534b8e6f20aa2a7a
+e9620d16 web/tests/unit/area-outline-decode.test.ts ccae8d816382952089a083d3dc00cdb107cdd397 ccae8d816382952089a083d3dc00cdb107cdd397 ccae8d816382952089a083d3dc00cdb107cdd397
+5/5 byte matches
+```
+
+**Test classification and replay.** The two receipts below were written while production matched the base. The first covers the original test port before any production edit. The supplement is the final browser test on restored base bytes, before reapplying production. It supersedes only the browser sequence. The nine final test hashes were verified again after the plants.
+
+- Behaviour tests are the by-ID payload, closed alternative and BE-86 paths, the HTTP round trip, fly/rings and evidence validation, wider-role requests and explicit withheld rings, drawable state, captions and the joined story. An absent export or import never counts. The earlier-interface observations use the same inputs. They show the base gaps at their own assertions. No missing export was shimmed in production.
+- Coverage-only cases include established shape, preset, receipt, evidence, ledger and no-egress assertions, the valid and malformed inputs already handled by existing readers, caption absence on a venue or outside a story, and prior no-overlay outcomes. The new role, binding and request assertions distinguish an absent feature from a correct withholding. The original controls, intermediate guard-local runs and planted rows below distinguish the two.
+- Donor 04 exposed the actual outstanding validation failures at `public-opening.test.ts:479`, `area-outline-decode.test.ts:99,133` and `context-ring.test.tsx:147`. Two missing direct-helper errors were excluded. Donor 05 left four genuine zero-area failures at those geometry and Stage assertions. Donor 06 passed all 134. The original browser run after porting failed at `opening.spec.ts:504` and the observation at `observe.spec.ts:505`, both at the caption after switching layer. Those are integration findings. For the final browser replay, `opening.spec.ts:497` caught missing captions in polygon and drive and `:480` caught missing decode calls in distance and walk in both languages. Ignore every secondary waiter at `:403`.
+
+```text
+S3L1-T26A5.b1 • L-2423 • UTC 2026-12-14T21:30:11.944766+00:00
+Base HEAD b618300ddaacabf15e02b09a5ef0189c1f7f5019
+git status --porcelain -- product/src web/src docs: empty
+abb7dc9ddd345e3064bccb29004f5ee76c101155c7d49b2ae7662b3ff74e42f1  product/tests/public_opening_server.py
+4ffbc431e37684fe3a2e1b980b0732dadb2045cf057bee5f111ee444e64fa77b  product/tests/test_make_area_by_id.py
+f4d47f3a9166f90b0899b6fd85f9241422ffa1f2a720316e10921fcb2b4e3da8  product/tests/test_tools_http.py
+8c31261bb26187a8cb747fd086f10b8deb79a6c12fae7febff8183cc35b8babe  web/tests/audit/opening-audit.ts
+167f8ff182fecb3253458255ea0f9653c94607396f010a9ce9c753e87b46ef67  web/tests/e2e/opening.spec.ts
+e43fa0b2d3303b83f66b8899c93902a746ae35eb903ff5e9f4dad317ea27c24d  web/tests/unit/area-outline-decode.test.ts
+80bf2bde745749943a185d66de15bc250ff3e5ec4403b28dfafa3d2bcb367886  web/tests/unit/public-opening.test.ts
+7fcf1d02f1aa0402a64787a8aadf552a1db45cab75e5814e097c4909ae60ff78  web/tests/component/context-ring.test.tsx
+8d917722490a06c411f0212ddfbd7f2989861fedeffe131484d45addcb6c39fc  web/tests/component/context-deck.test.tsx
+
+3bef6ccb5c0ba6a91a2991833da9376101c20413e53d7554f07aaba4d77c378e  .overnight/OUT/test_area_input.py
+a16cc7a6893620b98c71cf3326de965bc65ed21ddb470fbfdcfd0adc204b8388  .overnight/OUT/observe.spec.ts
+7227ecfe710b904db0ed7da3b6a35bd5bca18b70fcd259a8bba979998dafb8e9  .overnight/OUT/observe.config.ts
+16df4de6d17398b0f79ebf7eab9a1a83ef159474a1bb8729912fee8c2a15c2df  .overnight/OUT/through-story.test.ts
+f11f0c5e6e08dab0fef817f3af41ae5e79b6a34bd696ff3288136b4df1fd8a5f  .overnight/OUT/observe.vitest.ts
+beb159ab655d44f86f31be540e69a76a1606d70ab471ab3b27f1c0bd23690d63  .overnight/OUT/envelope.test.ts
+0c42d07a7a688626a28ceba680065bb7ce4db8561d88a7dd68a86ceda1726221  .overnight/OUT/envelope.vitest.mts
+
+base-unit 2026-12-14T21:26:19.989Z 2026-12-14T21:26:23.342Z exit 1 cd web && npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx
+base-py 2026-12-14T21:26:20.448Z 2026-12-14T21:26:22.869Z exit 2 uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -p no:cacheprovider -q
+base-http 2026-12-14T21:26:20.952Z 2026-12-14T21:26:25.201Z exit 1 uv run --locked python -m pytest product/tests/test_tools_http.py -p no:cacheprovider -q
+base-input 2026-12-14T21:27:01.902Z 2026-12-14T21:27:04.782Z exit 1 uv run --locked python -m pytest .overnight/OUT/test_area_input.py product/tests/test_tools_http.py -p no:cacheprovider -q --hypothesis-seed=2626
+base-browser 2026-12-14T21:26:19.528Z 2026-12-14T21:30:03.800Z exit 1 cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"
+base-observe 2026-12-14T21:27:37.817Z 2026-12-14T21:28:45.966Z exit 1 cd web && npx --no-install playwright test --config ../.overnight/OUT/observe.config.ts -g "single-pointer (walk|distance)"
+base-through 2026-12-14T21:27:58.370Z 2026-12-14T21:27:59.122Z exit 1 cd web && npx vitest run --config ../.overnight/OUT/observe.vitest.ts
+base-envelope 2026-12-14T21:29:25.679Z 2026-12-14T21:29:26.315Z exit 1 cd web && npx vitest run --config ../.overnight/OUT/envelope.vitest.mts
+
+Direct donor tests, production unchanged
+- web/tests/component/context-deck.test.tsx:104,140, EN and AR ready and no-data areas, zero captions instead of one. Four behaviour assertions.
+- web/tests/component/context-ring.test.tsx:70, both languages unbound instead of rings. Two behaviour assertions.
+- web/tests/unit/public-opening.test.ts:479 (16 malformed stages), :541 (4 wrong evidence areas), :683 (valid outline), :720 (8 refused answers), :732 (drive), 30 behaviour assertions. The 10 direct calls at :638 fail on absent widerArea. The 29 direct geometry cases fail on missing exports in area-outline-decode.test.ts:39,99,130,152. Exclude all 39 TypeErrors. Total 75 failures, 59 passes, 36 assertion reds.
+- product/tests/test_make_area_by_id.py:21 collection error on missing AreaIdRequest excluded. product/tests/test_tools_http.py:395 expected the normal OK envelope for the returned id, got the error envelope (422 INVALID_ARGUMENT), 1 failed and 25 passed.
+- Playwright web/tests/e2e/opening.spec.ts caption assertion for polygon and drive (both languages), walk and distance waitForResponse at :394 excluded. See the separate request assertion below.
+Same inputs observed on existing interfaces, OUT only, no production mocks or source edits
+- test_area_input.py qualifies AreaIdRequest via its module so validation runs before class lookup. Identical assertions. Lines 62 (five valid payloads), 68/92/99 (the code's own INVALID_ARGUMENT at product/src/eii_product/tools/make_area.py:729), 109 (did not reach recomputation), 147 (expected OUT_OF_SCOPE). Plus HTTP :395, 11 failed and 31 passed. Five invalid-schema cases and the mutation invariant are green controls, coverage-only.
+- observe.spec.ts:471 adds the existing request-list assertion before waiting for the response. EN/AR distance and walk issue zero decode requests instead of exactly one for the wider ID, 4 assertions. The outstanding waiter at :394 closed afterwards, excluded.
+- through-story.test.ts:251/252 feeds all ten role rows through runPublicStory. Missing requests for walk and distance, undefined instead of explicit null for the other eight. :199 via :262,322,353,375 exercises the 29 outline rows through runPublicStory with the original raw replies. No request for the wider identifier. These 39 assertions show the product behaviour gap at the public interface, not direct geometry validation.
+- envelope.test.ts:96 observes the real base postMakeArea decoder separately. Eleven invalid geometry cases accepted at base (repeated, collinear, out-of-globe longitude or latitude, nonfinite circle coordinates, off-globe centre, third ordinate, infinite, zero or negative radius). Three valid controls and twelve pre-existing polygon refusals already pass. This is a diagnostic of the earlier layer, not a new contract on postMakeArea. Verify the corresponding donor decodeAreaOutline assertions once that surface exists and exercise both validation layers by plants.
+- Other pre-existing story, shell, transport and identity successes and withheld-UI controls are coverage-only. The guard-specific plants follow green.
+
+tests/e2e/opening.spec.ts:487:9
+tests/e2e/opening.spec.ts:394:16
+tests/e2e/opening.spec.ts:394:16
+tests/e2e/opening.spec.ts:487:9
+tests/e2e/opening.spec.ts:487:9
+tests/e2e/opening.spec.ts:394:16
+tests/e2e/opening.spec.ts:394:16
+tests/e2e/opening.spec.ts:487:9
+```
+
+```text
+L-2423, S3L1-T26A5.b1, final browser assertions, UTC 2026-12-14T21:38:42.338463+00:00
+HEAD b618300ddaacabf15e02b09a5ef0189c1f7f5019
+git status --porcelain -- product/src web/src docs empty
+abb7dc9ddd345e3064bccb29004f5ee76c101155c7d49b2ae7662b3ff74e42f1  product/tests/public_opening_server.py
+4ffbc431e37684fe3a2e1b980b0732dadb2045cf057bee5f111ee444e64fa77b  product/tests/test_make_area_by_id.py
+f4d47f3a9166f90b0899b6fd85f9241422ffa1f2a720316e10921fcb2b4e3da8  product/tests/test_tools_http.py
+8c31261bb26187a8cb747fd086f10b8deb79a6c12fae7febff8183cc35b8babe  web/tests/audit/opening-audit.ts
+15e61c63ae10d2e07b51973c338bcab805c5f1d95c608d62d4fe57460c6f22dc  web/tests/e2e/opening.spec.ts
+e43fa0b2d3303b83f66b8899c93902a746ae35eb903ff5e9f4dad317ea27c24d  web/tests/unit/area-outline-decode.test.ts
+80bf2bde745749943a185d66de15bc250ff3e5ec4403b28dfafa3d2bcb367886  web/tests/unit/public-opening.test.ts
+7fcf1d02f1aa0402a64787a8aadf552a1db45cab75e5814e097c4909ae60ff78  web/tests/component/context-ring.test.tsx
+8d917722490a06c411f0212ddfbd7f2989861fedeffe131484d45addcb6c39fc  web/tests/component/context-deck.test.tsx
+cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"
+replay-red	2026-12-14T21:36:11.423Z	2026-12-14T21:38:37.630Z	1	0
+Assertions in order, EN and AR polygon, distance, walk, drive. Disregard secondary waiter cancellations.
+opening.spec.ts:497:9
+opening.spec.ts:480:25
+opening.spec.ts:403:16
+opening.spec.ts:480:25
+opening.spec.ts:403:16
+opening.spec.ts:497:9
+opening.spec.ts:497:9
+opening.spec.ts:480:25
+opening.spec.ts:403:16
+opening.spec.ts:480:25
+opening.spec.ts:403:16
+opening.spec.ts:497:9
+```
+
+**Commands and results.**
+
+| Capture | UTC start–end | Exit | Command | Result |
+|---|---|---|---|---|
+| base-unit | 21:26:19.989–21:26:23.342 | 1 | `cd web && npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 75 failed, 59 passed, 36 assertion failures |
+| base-py | 21:26:20.448–21:26:22.869 | 2 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -p no:cacheprovider -q` | collection error, excluded |
+| base-http | 21:26:20.952–21:26:25.201 | 1 | `uv run --locked python -m pytest product/tests/test_tools_http.py -p no:cacheprovider -q` | 1 failed, 25 passed |
+| base-input | 21:27:01.902–21:27:04.782 | 1 | `uv run --locked python -m pytest .overnight/OUT/test_area_input.py product/tests/test_tools_http.py -p no:cacheprovider -q --hypothesis-seed=2626` | 11 failed, 31 passed |
+| base-browser | 21:26:19.528–21:30:03.800 | 1 | `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"` | 8 failed, 4 assertions and 4 wait timeouts |
+| base-observe | 21:27:37.817–21:28:45.966 | 1 | `cd web && npx --no-install playwright test --config ../.overnight/OUT/observe.config.ts -g "single-pointer (walk&#124;distance)"` | 4 request assertions failed |
+| base-through | 21:27:58.370–21:27:59.122 | 1 | `cd web && npx vitest run --config ../.overnight/OUT/observe.vitest.ts` | 39 failed (39) |
+| base-envelope | 21:29:25.679–21:29:26.315 | 1 | `cd web && npx vitest run --config ../.overnight/OUT/envelope.vitest.mts` | 11 failed, 15 passed (26) |
+| intermediate-four | 21:30:16.584–21:30:17.848 | 1 | `cd web && npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 29 failed, 105 passed, 2 setup errors excluded |
+| intermediate-five | 21:30:23.653–21:30:24.750 | 1 | `cd web && npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 4 failed, 130 passed (134) |
+| green-unit | 21:30:25.305–21:30:26.980 | 0 | `cd web && npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 134 passed (134) |
+| green-py | 21:30:25.782–21:30:30.830 | 0 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -p no:cacheprovider -q` | 42 passed |
+| green-through | 21:30:26.241–21:30:30.483 | 0 | `cd web && npx vitest run --config ../.overnight/OUT/observe.vitest.ts` | 39 passed (39) |
+| green-input | 21:30:26.731–21:30:31.475 | 0 | `uv run --locked python -m pytest .overnight/OUT/test_area_input.py product/tests/test_tools_http.py -p no:cacheprovider -q --hypothesis-seed=2626` | 42 passed |
+| green-observe | 21:30:27.176–21:32:13.196 | 1 | `cd web && npx --no-install playwright test --config ../.overnight/OUT/observe.config.ts -g "single-pointer (walk&#124;distance)"` | 4 failed at the caption after layer change |
+| green-browser | 21:30:24.849–21:33:57.586 | 1 | `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"` | 8 failed at the caption after layer change |
+| replay-format | 21:34:06.133–21:34:11.574 | 0 | `cd web && npm run format:check` | format passed on final tests |
+| replay-red | 21:36:11.423–21:38:37.630 | 1 | `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"` | 8 assertions failed |
+| replay-green | 21:38:47.842–21:39:57.799 | 0 | `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"` | 8 passed |
+| proof-lint | 21:38:52.781–21:39:02.749 | 0 | `cd web && npm run lint` | 0 warnings |
+| proof-typecheck | 21:38:53.186–21:38:56.846 | 0 | `cd web && npm run typecheck` | 0 type errors |
+| proof-format | 21:38:53.601–21:38:58.759 | 0 | `cd web && npm run format:check` | format passed |
+| proof-check | 21:38:54.186–21:38:54.618 | 1 | `cd web && npm run check` | two import failures |
+| proof-pytest | 21:38:54.432–21:39:22.387 | 0 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py product/tests/test_selected_area_playbook.py product/tests/test_public_playbook.py -p no:cacheprovider -q` | 169 passed |
+| proof-build | 21:39:14.712–21:39:20.310 | 0 | `cd web && npm run build` | 1,842 modules, chunk-size warning |
+| proof-vitest | 21:39:34.239–21:39:54.976 | 1 | `cd web && npx vitest run` | 14 failed, 2,078 passed |
+| original-check | 21:40:04.434–21:40:04.989 | 1 | `cd web && npm run check` | two import failures on clean base |
+| original-vitest | 21:40:05.342–21:40:21.862 | 1 | `cd web && npx vitest run` | 12 failed, 1,988 passed on clean base |
+| css-token-proof | 21:40:34.890–21:40:35.333 | 0 | `cd web && npx vitest run tests/unit/design-literals.test.ts` | 10 passed |
+| edges-control | 21:44:37.249–21:44:38.350 | 1 | `cd web && npx vitest run --config ../.overnight/OUT/edges.vitest.mts` | scratch JSX import error, excluded |
+| edges-control-linked | 21:46:33.410–21:46:36.804 | 0 | `cd web && npx vitest run --config ../.overnight/OUT/edges.vitest.mts` | 16 passed with the local JSX runtime resolved |
+| direct-control | 21:44:38.396–21:44:39.318 | 0 | `cd web && npx vitest run --config ../.overnight/OUT/direct.vitest.mts` | 13 passed |
+| final-build | 21:47:16.501–21:47:22.643 | 0 | `cd web && npm run build` | 1,842 modules, chunk-size warning |
+| final-format | 21:47:16.531–21:47:23.113 | 0 | `cd web && npm run format:check` | all matched |
+| final-check | 21:47:16.880–21:47:17.607 | 1 | `cd web && npm run check` | two inherited failures |
+| final-vitest | 21:47:28.678–21:47:50.558 | 1 | `cd web && npx vitest run` | 12 inherited failures, 2,080 passes across 116 files |
+| final-ruff | 21:48:09.998–21:48:10.286 | 0 | `uv run --locked ruff check .` | clean |
+| final-ruff-format | 21:48:10.350–21:48:10.563 | 0 | `uv run --locked ruff format --check .` | 1,492 already formatted |
+| final-cmp | 21:48:10.621–21:48:10.628 | 0 | `cmp AGENTS.md CLAUDE.md` | byte equal |
+| before-ledger-docs | 21:48:10.691–21:48:16.201 | 0 | `python3 scripts/check_docs.py` | 2,357 text, 236 Markdown |
+| before-ledger-tree | 21:48:11.105–21:48:11.275 | 0 | `python3 scripts/check_tree.py` | 8 rules |
+
+**Disposition of the full checks.** Two commands remain red on the clean base and the port. I set the 26 files aside, verified empty `git status --porcelain` at the required base, ran the exact checks and restored all 26 by copy with `cmp` exit 0. I read the failure output and compared names, terminal source positions and reasons. The entire Vitest failure block matched byte for byte, including the printed diffs. The comparison is in `identical-final.log` and `compare-contract-raw.log`.
+
+- `npm run check` passed layout and exact versions, then stopped at the boundary step with `non-literal-import` in `web/tests/visual/answer.spec.ts:381,383` on both trees. The S3-T18/T19 origin work introduced the imports at `9afd98a5a0640e323d06e7aabb8c8f710b665cf2`. Neither the checker nor that test changed. Later steps in that command did not run.
+- `npx vitest run` failed twelve S3-T21 parity cases in `web/tests/question_lab/contract.test.tsx` on both trees. At :175 (three families), :402, :1412 and :1418 the received list contains `css-unsupported`. At :1061 and :1776 the clean capture reports `parity_problems: css-unsupported`. At :1555, :1563, :1577 and :1590 the same extra refusal accompanies `separate-layout`. The S3-T18/T19 landscape rule at `web/src/styles/answer.css:621` from `4fcdd7de63a5f16085bc1b71bc4ac529ff8e4ddc` uses `:is(h1, p)` outside the S3-T21 parser's grammar. The unmodified parser rejected that selector alone on both trees and accepted the entire new ring block. No original style or guard was changed to clear those failures.
+- The earlier candidate had two additional failures. The ring token correction cleared the design assertion. The English population source-year component timed out at `public-context-gaps.test.tsx:166` during concurrent browser work. The final suite run separately completed that test. Its cause remains open in PO-S3-T26-A5-01. No timeout, test scope or baseline was adjusted.
+- The fixture's route uses invented geometry. No Public download, model call, live store run, release build or formal design approval is claimed. The delivery keeps proposed 0087 pending lead and owner review. Both Arabic labels await native review under OI-09. The C4 observation about a session shape remains open. The head-revert and ring proofs supersede C1 and C2 respectively. C3 and C4 retain the outstanding reviews with current status.
+
+**Refusals and coverage.** Each case below refers to the matching plant rows. I searched the fields and refusal sites before deleting guards. The withheld result is an exact null, false, absent element, request count or directive state. The input controls keep all other fields valid. The extra direct checks run only from OUT, alongside the unchanged donor tests.
+
+- `product/src/eii_product/tools/make_area.py:217–220,251–252,731–738` sends a lone ID to BE-86. `dispatch` and `no-decode` each lose five valid results. An extra mode, geometry, bytes, malformed grammar and extra part require exactly `INVALID_ARGUMENT` and no reads (`extra`, `syntax`, `id-grammar` and `id-bytes`). The general geometry prohibition and the exact key set each refuse a ring. Only removing both admits it (`schema`).
+- Existing BE-86 at `make_area.py:266–277,329–331,360–361` and `tools/areas.py:68` keeps the release, shape seat, decoded status, encoded cell and recomputed ID checks. `raw-release` checks zero reads even if a later check still refuses. `foreign-shape` distinguishes the status. `anchor` tests a respelled cell with a read. Each equality alone protects it. `off-land` and `decode-status` check exact `OUT_OF_SCOPE` and no payload. The transport test requires an OK envelope with the same payload and unchanged ledger discipline.
+- `web/src/api/public-opening.ts:212–264,337–338` rejects absent fly or rings, bad fly targets (missing, text, number, empty or extra), missing or wrong zoom, extra fields, bad rings list shape, member type, count and fields, missing chosen membership and evidence mismatch. The exact `story_refused` suffixes are `fly`, `fly_directive`, `rings`, `rings_directive`, `rings_chosen` and `evidence_area` (`missing`, `fly`, `target`, `no-fly-target`, `single`, `flyfields`, `flyreason`, `rings`, `ringfields`, `ringreason`, `c1`, `evidence`). Both families have independent valid and mismatched ready and no-data controls. A substituted exception fails the anchored reason assertion.
+- `public-opening.ts:270–291` withholds a second area for a shape, drive, missing or reversed wider member, or duplicate. The direct role assertions are `shape`, `drive`, `one-ring`, `order` and `duplicate`. `no_wider` checks zero requests. For no rings frame the missing wider role and absent directive independently withhold the call (`absent`, `no-directive`, `absent-both`). `outline` withholds a ring if decoding returned null.
+- `web/src/api/areas.ts:273–287,446` accepts only a matching OK response. Malformed envelopes, absent payload, wrong ID, `NO_DATA`, `OUT_OF_SCOPE`, `SUPPRESSED`, `INVALID_ARGUMENT` and unreadable JSON leave the existing card and no ring (`envelope`, `id`, `outline`, `badjson`). A third circle ordinate must be rejected before a pair is copied (`pair-length`).
+- `areas.ts:290–339,459–486` checks position shape, number types and bounds, nonempty polygon, every ring, minimum length, closure in both coordinates and nonzero signed area. The train reader and the new decoder share twelve malformed-polygon cases (`poly`). Direct Stage inputs exercise the second guard separately. `point-kind`, `point-size`, `lon-type`, `lat-type`, `lon`, `lat`, `positions`, `ring-kind`, `empty-poly`, `poly-all`, `open-x`, `open-y` and `c2` cover those outcomes. Empty endpoints cannot arise after the minimum length check on JSON arrays. A short closed ring also has zero area (`ring-min`, `ring-area`, `ring-min-both`). Circle centre and positive finite radius each have a single-input counterexample (`centre-on-globe`, `radius`, `positive`).
+- `web/src/shell/AnswerShell.tsx:148–149` prevents a draft from taking the story outline (`draft`). `web/src/stage/Stage.tsx:231–254` and `web/src/controls/ContextRing.tsx:15–22` withhold the bound state, ring and legend together for no directive, a rejected frame, another accepted directive, a missing, short, empty or zero-area outline, or no port (`stage-null`, `stage-gate`, `stage-role`, `raw-null`, `ring-gate`, `port`). `identify` removes the legend text and attribute. `web/src/journeys/ContextCards.tsx:126` permits the caption only on story area cards (`b`, `venue`).
+- No new cached observation, free-text matcher, public source parser, fact, measure, protected or simulated block or comparison of economic values was added. The geometric checks decide whether an outline is drawable. Existing Public fact IDs, provenance and input classes still have to match the accounted evidence. Geometry and fixed bilingual captions introduce no displayed numeral.
+
+The angular inputs are longitude and latitude in degrees. The signed cross-products are in square degrees and only test degeneracy. Circle radius and Earth radius are in metres, so their quotient gives the central angle in radians. The existing circle helper converts its vertices to degrees before the map port projects them into screen pixels. No area measure is displayed.
+
+**A1 and A5 proof.** In `web/tests/e2e/opening.spec.ts:419–518` all four modes run in EN and AR. Each case verifies the accepted request, fly target, rings, evidence and both Public card calls. Pin selections also obtain the default walk ID independently. Walk and distance resolve exactly the wider ID, then check the dashed projected geometry, text and direction. Drive is already wider. A polygon has no second member. Both must have no outline request, ring or legend. The chosen-area caption stays on ready and no-data cards and never labels a venue.
+
+- Plant a changed only the night-lights request at `web/src/api/public-opening.ts:349` to the near ID. The drive cases in both languages received the default walk at cutoff five instead of the selected drive at cutoff fifteen. They failed at `opening.spec.ts:441` after the 202 and passed after restoration.
+- A1's historical A5-browser revert changed only the two outgoing ID bindings at `public-opening.ts:349–350` to the near member. The story and evidence guards remained in force. The two drive cases failed at `:441` with the default walk ID. Six controls passed. All eight passed after copy and `cmp` 0. Using the already validated evidence ID would produce the same request as the chosen ID. The closure table's default-walk substitution supplies the distinct wrong value.
+- The separate identification revert removed the text and attribute together. Both walk cases failed at `opening.spec.ts:101` and passed after restoration. Plant b removed the story-only caption condition, caught at `context-deck.test.tsx:162`. The separate venue plant failed in each language at `:106`. Plant c1 omitted chosen membership and failed at `public-opening.test.ts:479`. Plant c2 allowed zero-area polygons and failed twice at `area-outline-decode.test.ts:99` and at the independent oracle :133.
+- The earlier entry “S3-T26 A1 — guard replays on the S3-7 train head” at `b618300ddaacabf15e02b09a5ef0189c1f7f5019` supplies the other fourteen rows under L-5701 item 1. It records 49 assertion failures, twelve passing controls, all 61 restored passes, byte comparisons and two 204-pass runs. Those results are attributed to S3L1-T26A1.b2. This job supplies the browser row. PO-S3-T26-A1-01 stays open for the different-maker reader of this change.
+
+The 77 temporary changes yielded 67 failing assertion runs and ten controls that stayed green under single deletions. Each of those five pairs failed on the combined deletion. All 77 byte comparisons and 77 restored runs exited 0. Filters in focused plant commands leave other cases unselected. The full suites use their unfiltered commands.
+
+Each pair used the same command. Times are UTC on 2026-12-14. Each row saved one candidate file under OUT, changed it, ran the test, copied it back, compared it with the saved copy and unlinked that copy before the control run. The raw output, exact diff, commands and times are in the job captures under the key `p-<case>-<step>`. A planted run with exit 0 is a redundant check, excluded from the assertion totals.
+
+- P1 `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer drive"`
+- P2 `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer"`
+- P3 `cd web && npx --no-install playwright test --config playwright.opening.config.ts -g "single-pointer walk"`
+- P4 `cd web && npx vitest run tests/component/context-deck.test.tsx`
+- P5 `cd web && npx vitest run tests/unit/public-opening.test.ts`
+- P6 `cd web && npx vitest run tests/unit/area-outline-decode.test.ts`
+- P7 `cd web && npx vitest run tests/component/context-ring.test.tsx`
+- P8 `cd web && npx vitest run tests/unit/area-outline-decode.test.ts -t "circle centre of three"`
+- P9 `cd web && npx vitest run tests/unit/area-outline-decode.test.ts -t "empty polygon&#124;empty ring&#124;short ring&#124;open ring&#124;ring that is not&#124;position that is not&#124;position of&#124;text coordinate&#124;non-finite longitude&#124;non-finite latitude&#124;second ring"`
+- P10 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k geometry-field`
+- P11 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k respelled`
+- P12 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k byte_identical`
+- P13 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626`
+- P14 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k "malformed or extra-part"`
+- P15 `uv run --locked python -m pytest .overnight/OUT/test_schema_type.py -p no:cacheprovider -q --hypothesis-seed=2626`
+- P16 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k another_releases`
+- P17 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k another_session`
+- P18 `uv run --locked python -m pytest product/tests/test_make_area_by_id.py -p no:cacheprovider -q --hypothesis-seed=2626 -k off_the_land`
+- P19 `cd web && npx vitest run --config ../.overnight/OUT/direct.vitest.mts`
+- P20 `cd web && npx vitest run --config ../.overnight/OUT/direct.vitest.mts -t "short ring"`
+- P21 `cd web && npx vitest run --config ../.overnight/OUT/edges.vitest.mts -t "draft prevents"`
+- P22 `cd web && npx vitest run --config ../.overnight/OUT/edges.vitest.mts -t "withholds absent"`
+
+| Case | Command | Planted UTC | Exit and counts | Assertion or refusal | cmp | Restored UTC | Exit and counts |
+|---|---|---|---|---|---|---|---|
+| a | P1 | 21:40:35.389–21:41:04.277 | 1, 2 failed | opening.spec.ts:441 | 0 | 21:41:04.282–21:41:29.985 | 0, 2 passed |
+| a1 | P2 | 21:41:29.988–21:42:35.670 | 1, 2 failed, 6 passed | opening.spec.ts:441 | 0 | 21:42:35.675–21:43:27.858 | 0, 8 passed |
+| identify | P3 | 21:43:27.860–21:44:04.183 | 1, 2 failed | opening.spec.ts:101 | 0 | 21:44:04.188–21:44:25.135 | 0, 2 passed |
+| b | P4 | 21:44:25.137–21:44:25.911 | 1, 1 failed, 7 passed (8) | context-deck.test.tsx:162 | 0 | 21:44:25.915–21:44:26.639 | 0, 8 passed (8) |
+| venue | P4 | 21:44:26.642–21:44:27.392 | 1, 2 failed, 6 passed (8) | context-deck.test.tsx:106 | 0 | 21:44:27.397–21:44:28.109 | 0, 8 passed (8) |
+| c1 | P5 | 21:44:28.112–21:44:28.607 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:479 | 0 | 21:44:28.611–21:44:29.056 | 0, 84 passed (84) |
+| c2 | P6 | 21:44:29.059–21:44:29.495 | 1, 3 failed, 26 passed (29) | area-outline-decode.test.ts:99, area-outline-decode.test.ts:133 | 0 | 21:44:29.500–21:44:30.028 | 0, 29 passed (29) |
+| fly | P5 | 21:44:39.392–21:44:40.314 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:479 | 0 | 21:44:40.321–21:44:41.002 | 0, 84 passed (84) |
+| target | P5 | 21:44:41.005–21:44:41.844 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:479 | 0 | 21:44:41.852–21:44:42.494 | 0, 84 passed (84) |
+| single | P5 | 21:44:42.497–21:44:43.390 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:479 | 0 | 21:44:43.397–21:44:44.261 | 0, 84 passed (84) |
+| flyfields | P5 | 21:44:44.264–21:44:45.141 | 1, 4 failed, 80 passed (84) | public-opening.test.ts:479 | 0 | 21:44:45.148–21:44:45.759 | 0, 84 passed (84) |
+| flyreason | P5 | 21:44:45.762–21:44:47.216 | 1, 8 failed, 76 passed (84) | public-opening.test.ts:479 | 0 | 21:44:47.222–21:44:48.074 | 0, 84 passed (84) |
+| rings | P5 | 21:44:48.078–21:44:49.738 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:479 | 0 | 21:44:49.746–21:44:50.518 | 0, 84 passed (84) |
+| ringreason | P5 | 21:44:50.521–21:44:51.457 | 1, 5 failed, 79 passed (84) | public-opening.test.ts:479 | 0 | 21:44:51.464–21:44:52.347 | 0, 84 passed (84) |
+| evidence | P5 | 21:44:52.349–21:44:53.174 | 1, 4 failed, 80 passed (84) | public-opening.test.ts:541 | 0 | 21:44:53.180–21:44:53.939 | 0, 84 passed (84) |
+| shape | P5 | 21:44:53.942–21:44:54.866 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:638 | 0 | 21:44:54.873–21:44:55.719 | 0, 84 passed (84) |
+| drive | P5 | 21:44:55.722–21:44:56.716 | 1, 2 failed, 82 passed (84) | public-opening.test.ts:638, public-opening.test.ts:732 | 0 | 21:44:56.723–21:44:57.466 | 0, 84 passed (84) |
+| order | P5 | 21:44:57.470–21:44:58.439 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:638 | 0 | 21:44:58.445–21:44:59.140 | 0, 84 passed (84) |
+| duplicate | P5 | 21:44:59.143–21:44:59.854 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:638 | 0 | 21:44:59.861–21:45:00.515 | 0, 84 passed (84) |
+| no_wider | P5 | 21:45:00.518–21:45:01.356 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:733 | 0 | 21:45:01.361–21:45:02.165 | 0, 84 passed (84) |
+| ringfields | P5 | 21:45:02.169–21:45:02.999 | 1, 5 failed, 79 passed (84) | public-opening.test.ts:479 | 0 | 21:45:03.006–21:45:03.640 | 0, 84 passed (84) |
+| outline | P5 | 21:45:03.643–21:45:04.503 | 1, 8 failed, 76 passed (84) | public-opening.test.ts:720 | 0 | 21:45:04.509–21:45:05.248 | 0, 84 passed (84) |
+| missing | P5 | 21:45:05.252–21:45:06.047 | 1, 2 failed, 82 passed (84) | public-opening.test.ts:479 | 0 | 21:45:06.053–21:45:06.888 | 0, 84 passed (84) |
+| id | P5 | 21:45:06.891–21:45:07.634 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:720 | 0 | 21:45:07.642–21:45:08.558 | 0, 84 passed (84) |
+| decode | P6 | 21:45:08.561–21:45:09.312 | 1, 11 failed, 18 passed (29) | area-outline-decode.test.ts:99, area-outline-decode.test.ts:133 | 0 | 21:45:09.318–21:45:10.095 | 0, 29 passed (29) |
+| badjson | P5 | 21:45:10.098–21:45:10.897 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:720 | 0 | 21:45:10.904–21:45:11.666 | 0, 84 passed (84) |
+| ring-gate | P7 | 21:45:11.669–21:45:13.291 | 1, 3 failed, 10 passed (13) | context-ring.test.tsx:120, context-ring.test.tsx:147 | 0 | 21:45:13.297–21:45:15.034 | 0, 13 passed (13) |
+| stage-gate | P7 | 21:45:15.038–21:45:17.297 | 1, 3 failed, 10 passed (13) | context-ring.test.tsx:112 | 0 | 21:45:17.304–21:45:19.009 | 0, 13 passed (13) |
+| stage-role | P7 | 21:45:19.012–21:45:20.494 | 1, 1 failed, 12 passed (13) | context-ring.test.tsx:112 | 0 | 21:45:20.498–21:45:21.847 | 0, 13 passed (13) |
+| port | P7 | 21:45:21.850–21:45:23.581 | 1, 1 failed, 12 passed (13) | context-ring.test.tsx:147 | 0 | 21:45:23.589–21:45:25.156 | 0, 13 passed (13) |
+| stage-null | P7 | 21:45:25.160–21:45:26.519 | 1, 1 failed, 12 passed (13) | context-ring.test.tsx:113 | 0 | 21:45:26.527–21:45:28.173 | 0, 13 passed (13) |
+| envelope | P5 | 21:45:28.176–21:45:28.915 | 1, 3 failed, 81 passed (84) | public-opening.test.ts:720 | 0 | 21:45:28.922–21:45:29.611 | 0, 84 passed (84) |
+| one-ring | P5 | 21:45:29.614–21:45:30.279 | 1, 1 failed, 83 passed (84) | public-opening.test.ts:638 | 0 | 21:45:30.286–21:45:30.834 | 0, 84 passed (84) |
+| no-fly-target | P5 | 21:45:30.837–21:45:31.754 | 1, 2 failed, 82 passed (84) | public-opening.test.ts:479 | 0 | 21:45:31.761–21:45:32.335 | 0, 84 passed (84) |
+| pair-length | P8 | 21:45:32.338–21:45:32.888 | 1, 1 failed, 28 skipped (29) | area-outline-decode.test.ts:99 | 0 | 21:45:32.895–21:45:33.477 | 0, 1 passed, 28 skipped (29) |
+| raw-null | P7 | 21:45:33.480–21:45:35.033 | 1, 1 failed, 12 passed (13) | context-ring.test.tsx:112 | 0 | 21:45:35.039–21:45:36.771 | 0, 13 passed (13) |
+| poly-old | P9 | 21:45:36.774–21:45:37.581 | 0, 12 passed, 17 skipped (29) | other guard holds | 0 | 21:45:37.588–21:45:38.106 | 0, 12 passed, 17 skipped (29) |
+| poly-new | P9 | 21:45:38.109–21:45:38.851 | 0, 12 passed, 17 skipped (29) | other guard holds | 0 | 21:45:38.858–21:45:39.692 | 0, 12 passed, 17 skipped (29) |
+| poly-both | P9 | 21:45:39.695–21:45:40.450 | 1, 12 failed, 17 skipped (29) | area-outline-decode.test.ts:99 | 0 | 21:45:40.457–21:45:40.931 | 0, 12 passed, 17 skipped (29) |
+| schema-old | P10 | 21:45:40.934–21:45:41.866 | 0, 1 passed, 15 deselected | other guard holds | 0 | 21:45:41.871–21:45:42.808 | 0, 1 passed, 15 deselected |
+| schema-new | P10 | 21:45:42.811–21:45:43.771 | 0, 1 passed, 15 deselected | other guard holds | 0 | 21:45:43.777–21:45:44.759 | 0, 1 passed, 15 deselected |
+| schema-both | P10 | 21:45:44.762–21:45:45.815 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:84 | 0 | 21:45:45.822–21:45:46.903 | 0, 1 passed, 15 deselected |
+| anchor-old | P11 | 21:45:46.908–21:45:47.915 | 0, 1 passed, 15 deselected | other guard holds | 0 | 21:45:47.922–21:45:49.058 | 0, 1 passed, 15 deselected |
+| anchor-new | P11 | 21:45:49.062–21:45:50.087 | 0, 1 passed, 15 deselected | other guard holds | 0 | 21:45:50.094–21:45:51.011 | 0, 1 passed, 15 deselected |
+| anchor-both | P11 | 21:45:51.014–21:45:52.046 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:108 | 0 | 21:45:52.051–21:45:53.121 | 0, 1 passed, 15 deselected |
+| lon | P6 | 21:45:53.124–21:45:54.485 | 1, 2 failed, 27 passed (29) | area-outline-decode.test.ts:99 | 0 | 21:45:54.491–21:45:55.385 | 0, 29 passed (29) |
+| lat | P6 | 21:45:55.388–21:45:56.295 | 1, 4 failed, 25 passed (29) | area-outline-decode.test.ts:99, area-outline-decode.test.ts:133 | 0 | 21:45:56.301–21:45:57.305 | 0, 29 passed (29) |
+| radius | P6 | 21:45:57.309–21:45:58.292 | 1, 1 failed, 28 passed (29) | area-outline-decode.test.ts:99 | 0 | 21:45:58.300–21:45:59.177 | 0, 29 passed (29) |
+| positive | P6 | 21:45:59.180–21:45:59.996 | 1, 2 failed, 27 passed (29) | area-outline-decode.test.ts:99 | 0 | 21:46:00.002–21:46:00.922 | 0, 29 passed (29) |
+| centre-on-globe | P6 | 21:46:00.925–21:46:01.860 | 1, 3 failed, 26 passed (29) | area-outline-decode.test.ts:99 | 0 | 21:46:01.867–21:46:02.673 | 0, 29 passed (29) |
+| positions | P6 | 21:46:02.676–21:46:03.410 | 1, 4 failed, 25 passed (29) | area-outline-decode.test.ts:99, area-outline-decode.test.ts:133, area-outline-decode.test.ts:152 | 0 | 21:46:03.416–21:46:04.241 | 0, 29 passed (29) |
+| dispatch | P12 | 21:46:04.244–21:46:05.443 | 1, 5 failed, 11 deselected | test_make_area_by_id.py:62 | 0 | 21:46:05.450–21:46:06.634 | 0, 5 passed, 11 deselected |
+| no-decode | P12 | 21:46:06.638–21:46:07.875 | 1, 5 failed, 11 deselected | test_make_area_by_id.py:62 | 0 | 21:46:07.883–21:46:09.051 | 0, 5 passed, 11 deselected |
+| extra | P13 | 21:46:09.055–21:46:10.454 | 1, 1 failed, 15 passed | test_make_area_by_id.py:84 | 0 | 21:46:10.462–21:46:11.793 | 0, 16 passed |
+| syntax | P13 | 21:46:11.797–21:46:13.264 | 1, 3 failed, 13 passed | test_make_area_by_id.py:84 | 0 | 21:46:13.290–21:46:14.767 | 0, 16 passed |
+| id-grammar | P14 | 21:46:14.774–21:46:15.994 | 1, 2 failed, 14 deselected | test_make_area_by_id.py:84 | 0 | 21:46:16.002–21:46:17.194 | 0, 2 passed, 14 deselected |
+| id-bytes | P15 | 21:46:17.197–21:46:18.293 | 1, 1 failed | test_schema_type.py:12 | 0 | 21:46:18.300–21:46:19.464 | 0, 1 passed |
+| raw-release | P16 | 21:46:19.468–21:46:20.670 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:94 | 0 | 21:46:20.677–21:46:21.864 | 0, 1 passed, 15 deselected |
+| foreign-shape | P17 | 21:46:21.868–21:46:23.141 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:101 | 0 | 21:46:23.148–21:46:24.209 | 0, 1 passed, 15 deselected |
+| off-land | P18 | 21:46:24.213–21:46:25.361 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:147 | 0 | 21:46:25.368–21:46:26.518 | 0, 1 passed, 15 deselected |
+| decode-status | P18 | 21:46:26.522–21:46:27.752 | 1, 1 failed, 15 deselected | test_make_area_by_id.py:147 | 0 | 21:46:27.760–21:46:28.928 | 0, 1 passed, 15 deselected |
+| open-x | P19 | 21:46:39.443–21:46:40.212 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:40.219–21:46:40.864 | 0, 13 passed (13) |
+| open-y | P19 | 21:46:40.882–21:46:41.590 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:41.597–21:46:42.134 | 0, 13 passed (13) |
+| lon-type | P19 | 21:46:42.172–21:46:43.213 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:43.219–21:46:43.820 | 0, 13 passed (13) |
+| lat-type | P19 | 21:46:43.823–21:46:45.381 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:45.412–21:46:46.289 | 0, 13 passed (13) |
+| point-kind | P19 | 21:46:46.293–21:46:47.333 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:47.359–21:46:48.096 | 0, 13 passed (13) |
+| point-size | P19 | 21:46:48.099–21:46:48.844 | 1, 2 failed, 11 passed (13) | direct.test.ts:24 | 0 | 21:46:48.851–21:46:49.464 | 0, 13 passed (13) |
+| ring-kind | P19 | 21:46:49.466–21:46:50.361 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:50.369–21:46:50.953 | 0, 13 passed (13) |
+| empty-poly | P19 | 21:46:50.957–21:46:51.715 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:51.723–21:46:52.246 | 0, 13 passed (13) |
+| poly-all | P19 | 21:46:52.249–21:46:53.014 | 1, 1 failed, 12 passed (13) | direct.test.ts:24 | 0 | 21:46:53.022–21:46:53.739 | 0, 13 passed (13) |
+| ring-min | P20 | 21:46:53.744–21:46:54.755 | 0, 1 passed, 12 skipped (13) | other guard holds | 0 | 21:46:54.763–21:46:55.786 | 0, 1 passed, 12 skipped (13) |
+| ring-area | P20 | 21:46:55.790–21:46:56.619 | 0, 1 passed, 12 skipped (13) | other guard holds | 0 | 21:46:56.628–21:46:57.243 | 0, 1 passed, 12 skipped (13) |
+| ring-min-both | P20 | 21:46:57.246–21:46:58.057 | 1, 1 failed, 12 skipped (13) | direct.test.ts:24 | 0 | 21:46:58.064–21:46:58.566 | 0, 1 passed, 12 skipped (13) |
+| draft | P21 | 21:46:58.569–21:47:00.090 | 1, 1 failed, 1 passed, 14 skipped (16) | edges.test.tsx:37 | 0 | 21:47:00.098–21:47:01.739 | 0, 2 passed, 14 skipped (16) |
+| absent | P22 | 21:47:01.743–21:47:03.046 | 0, 1 passed, 15 skipped (16) | other guard holds | 0 | 21:47:03.053–21:47:04.977 | 0, 1 passed, 15 skipped (16) |
+| no-directive | P22 | 21:47:04.980–21:47:06.257 | 0, 1 passed, 15 skipped (16) | other guard holds | 0 | 21:47:06.264–21:47:07.529 | 0, 1 passed, 15 skipped (16) |
+| absent-both | P22 | 21:47:07.532–21:47:08.807 | 1, 1 failed, 15 skipped (16) | edges.test.tsx:46 | 0 | 21:47:08.817–21:47:10.143 | 0, 1 passed, 15 skipped (16) |
+
+**Box decisions.** The complete opening configuration passed 96 of 96 in Chromium with one worker and zero retries. These include 48 bilingual opening audits across twelve sizes and two themes, all eight single-pointer cases, sixteen negative response or directive cases and eight wider-ring audits. Box 5 is marked on that result, the 134 focused web passes, 169 product passes and the named plants. Box 1 is marked on the S3L1-T26A1.b2 rows and the two browser reversions above under L-5701. The two marks are for review. The independent confirmation remains open. Other S3-T26 boxes, including live parity, are unchanged.
+
+The conflict check preserved all 598 Arabic and 299 English entries and verified all six new catalogue values against the donor. The seven replaced Stage lines all correspond to donor replacements. The nine final test files and seventeen implementation or document files rehashed correctly. The five new files are also listed in the handoff by SHA-256. At the end of the job `git diff --binary --full-index HEAD` supplies the tracked patch. The handoff includes a separate complete patch because the index refused the five intent-to-add paths.
+
+| Capture | UTC start–end | Exit | Command | Result |
+|---|---|---|---|---|
+| final-opening | 21:47:50.607–21:55:44.956 | 0 | `cd web && npx --no-install playwright test --config playwright.opening.config.ts` | 96 passed, 0 failed |
+| intent-add | 21:46:50.799–21:46:50.804 | 128 | `git add -N -- docs/decisions/0087-make-area-by-a-returned-area-id.md product/tests/test_make_area_by_id.py web/src/controls/ContextRing.tsx web/tests/component/context-ring.test.tsx web/tests/unit/area-outline-decode.test.ts` | read-only index, patch fallback |
+
+**Records checks.** The following results cover the task marks, open items and ledger through the box decisions. The return gives the same checks and sizes after this entry.
+
+| Capture | UTC start–end | Exit | Command | Result |
+|---|---|---|---|---|
+| joined-docs | 21:55:57.972–21:56:01.318 | 0 | `python3 scripts/check_docs.py` | checked 2357 text files, 236 Markdown files: OK |
+| joined-tree | 21:56:01.368–21:56:01.455 | 0 | `python3 scripts/check_tree.py` | checked 8 rules: OK |
+| joined-cmp | 21:56:01.505–21:56:01.510 | 0 | `cmp AGENTS.md CLAUDE.md` | byte equal |
+| joined-diff | 21:56:01.556–21:56:01.643 | 0 | `git diff --check` | no whitespace violations |
+| joined-stat | 21:56:01.693–21:56:01.785 | 0 | `git diff --numstat` | 24 tracked paths, five new files listed separately, +2200 / -76 before this evidence row |
+
+### S3-T26 A5 port to main — returned area identifier, story area and wider ring (S3L1-T26A5PORT.b1, 2026-12-16 Qatar)
+
+The detached base is `a1bc929b6d5511cc39aa2611c20224291ed0c618`. The supplied merge carries donor `67a790731a366c9a2ff4473d11e6619a5de314af`. The builder is a senior frontend and platform engineer. The strict reviewer checks the security boundary and rejects a lost guard, test or main behaviour. Independent review of this port and confirmation of proposed decision 0087 remain pending. The older task marks in the donor record describe that earlier work. This port leaves TASKS.md byte-identical to main, with no box or A8 credit claimed.
+
+Main's exact `startedEventsUrl` and start-response checks remain in front of the accounted stream. The added fly, rings and card checks bind each area card to the chosen identifier. Only a distinct wider area can request an outline. The request reuses the existing Public `make_area` route, closed schema, BE-86 decode, session, release and redaction checks. The serving policy and error handling stay in place. Main already contains the proposed decision, its index row and the contract text. The two records keep main first and the donor additions verbatim, with no renumbering. The port changes no gate or test threshold.
+
+The run used the pinned Node v22.22.3 and npm 10.9.8, uv 0.11.31, CPython 3.14.6, provider `none`, installed Chromium and invented loopback fixtures. No project database, live service or world seed was used. The quiet pytest commands used the repository seed default, which those logs do not print. The explicit repeat and Python guard checks used seed 2626. The local command captures and exact arguments are in `.overnight/OUT/` under the job key and in `times.tsv`. The web commands run from `web/` or a temporary copy. The two main runs used a temporary copy of main's Python module and a temporary main web source tree. The scratch Python test omits the unavailable class import, retaining line numbers and selecting tests independent of that class. No collection error counted as a failure of behaviour.
+
+The two required guard deletions failed at their intended assertions. Removing chosen membership admitted a rings list without the fly area (1 failed of 84). Removing exact keys admitted an extra mode (1 failed of 1 selected). Each restored copy compared equal and its tests passed. The complete 80-case deletion and substitution record in `plant-table.log` lists 62 runs with assertion failures, 13 that stayed green under a second check and five exception-only runs excluded from the assertion count. The exceptions also have direct assertion checks in the temporary tests. All 80 byte comparisons and restored runs exited 0.
+
+The first `npm run test:checks` failed in the answer browser fixture. Its child inherits HOME and drops the configured uv cache directory. The default cache creation failed on a read-only home before map assets could be made. The same test on main failed at the same setup assertion with the same OS error 30 and child exit 2. A workspace-local HOME admitted the ten map cases and the complete suite without changing the runner, environment filter, dependencies or tests. The original failure and the comparison are retained.
+
+| Time in Qatar | Command | Exit | Result |
+|---|---|---|---|
+| 00:36:08–00:36:08 | `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed |
+| 00:36:08–00:36:08 | `uv cache dir` | 0 | cache directory resolved |
+| 00:36:08–00:36:08 | `touch "$cache/eii-probe-t26a5port"` | 0 | one empty probe created |
+| 00:36:08–00:36:08 | `unlink "$cache/eii-probe-t26a5port"` | 0 | probe removed |
+| 00:36:14–00:36:14 | `(cd .overnight/IN && sha256sum -c MANIFEST.sha256)` | 0 | 2 verified |
+| 00:36:51–00:37:03 | `npm ci` | 0 | 555 packages from the lockfile |
+| 00:38:03–00:38:05 | `uv run --locked python -c $'from pathlib import Path\nimport sys\nimport pytest\nroot = Path(".overnight/tmp/a5-base/python").resolve()\nsys.path[:0] = ["scripts", "scripts/tests", "product/src", "core/src"]\nimport eii_product.tools\neii_product.tools.__path__.insert(0, str(root))\nfrom eii_product.tools import make_area\nassert Path(make_area.__file__) == root / "make_area.py"\nprint("main module:", Path(make_area.__file__).relative_to(Path.cwd()))\nsys.exit(pytest.main(sys.argv[1:]))' .overnight/tmp/a5-base/python/test_make_area_by_id.py product/tests/test_tools_http.py::test_make_area_by_returned_area_id_decision_0087 -p no:cacheprovider -q -k not\ test_the_closed_schema_accepts_exactly_the_identifier\ and\ not\ test_another_releases_identifier_passes_grammar_and_refuses_before_a_read\ and\ not\ test_another_session_shape_identifier_refuses` | 1 | 8 assertion failures, 6 passed, 3 filtered |
+| 00:38:05–00:38:07 | `npx vitest run tests/unit/public-opening.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx -t runPublicStory\ refusals\|wider\ outline\ request\|draws\ \|binds\ nothing\|chosen-area` | 1 | 36 assertion failures, 29 passed, 40 filtered |
+| 00:38:49–00:38:49 | `git diff --check` | 0 | no whitespace errors |
+| 00:38:49–00:38:49 | `grep -nE '^<<<<<<<\|^>>>>>>>\|^=======$' $(cat .overnight/OUT/task-paths.log)` | 1 | zero matches in 29 paths |
+| 00:38:55–00:38:57 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -p no:cacheprovider -q` | 0 | 42 passed |
+| 00:38:57–00:38:58 | `npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 0 | 134 passed in 4 files |
+| 00:38:58–00:39:02 | `npm run build` | 0 | 1,842 modules, chunk size warning |
+| 00:39:57–00:39:59 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -p no:cacheprovider -q` | 0 | 42 passed after restoration |
+| 00:39:59–00:48:11 | `uv run --locked python -m pytest product/tests -p no:cacheprovider -q` | 0 | 3,863 passed |
+| 00:41:14–00:41:14 | `uv run --locked ruff check .` | 0 | passed |
+| 00:41:14–00:41:14 | `uv run --locked ruff format --check .` | 0 | 1,556 files |
+| 00:41:14–00:41:23 | `uv run --locked mypy` | 0 | 765 sources |
+| 00:41:23–00:41:26 | `python3 scripts/check_docs.py` | 0 | 2,458 text files including 242 Markdown |
+| 00:41:26–00:41:26 | `python3 scripts/check_tree.py` | 0 | 8 rules |
+| 00:41:27–00:41:28 | `npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` | 0 | 134 passed in 4 files after restoration |
+| 00:41:28–00:41:30 | `npm run typecheck` | 0 | passed |
+| 00:41:30–00:41:40 | `npm run lint` | 0 | passed |
+| 00:41:40–00:41:46 | `npm run format:check` | 0 | passed |
+| 00:41:35–00:44:11 | `npx playwright test -c playwright.opening.config.ts tests/e2e/opening.spec.ts` | 0 | 43 passed, one Chromium worker |
+| 00:44:11–01:02:41 | `npm run test:checks` | 1 | 1020 passed, 1 failed of 1021 |
+| 00:43:53–00:43:55 | `npx vitest run tests/component/port.test.tsx` | 0 | 16 direct checks passed |
+| 00:45:04–00:45:17 | `uv run --locked python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py product/tests/test_s3_t20_serving_policy.py -p no:cacheprovider -v --hypothesis-seed=2626` | 0 | 80 passed including hosting policy |
+| 00:45:52–00:45:53 | `uv run --locked python -c $'from pathlib import Path\nimport sys\nimport pytest\nroot = Path(".overnight/tmp/a5-focus/python").resolve()\nsys.path[:0] = ["scripts", "scripts/tests", "product/src", "core/src"]\nimport eii_product.tools\neii_product.tools.__path__.insert(0, str(root))\nfrom eii_product.tools import make_area\nassert Path(make_area.__file__) == root / "make_area.py"\nprint("isolated candidate:", Path(make_area.__file__).relative_to(Path.cwd()))\nsys.exit(pytest.main(sys.argv[1:]))' -p no:cacheprovider -q --hypothesis-seed=2626 .overnight/tmp/a5-focus/python/test_closed_type.py product/tests/test_make_area_by_id.py` | 0 | 17 passed |
+| 00:47:11–00:47:13 | `node --test scripts/tests/answer-browser.node-test.mjs (main map copy)` | 1 | same failure on main, 1 failed, 9 did not run |
+| 00:47:38–00:47:50 | `env -u UV_CACHE_DIR -u XDG_CACHE_HOME HOME="$TMPDIR/child-home" npx playwright test -c playwright.answer.config.ts tests/map/answer.spec.ts` | 0 | 10 passed |
+| 00:49:22–00:49:24 | `npx vitest run tests/component/topbar-reset.test.tsx tests/component/public-opening.test.tsx tests/component/topbar.test.tsx tests/component/mounted-opening-review.test.tsx tests/component/opening-firms-chain.test.tsx tests/component/guided-story.test.tsx tests/unit/remote-check-decisions.test.ts tests/unit/public-opening.test.ts` | 0 | 263 passed in 8 files |
+| 00:49:24–00:49:56 | `uv run --locked python -m pytest scripts/tests/test_public_opening_e2e.py -p no:cacheprovider -q --hypothesis-seed=2626` | 0 | 12 passed |
+| 01:02:41–01:29:04 | `HOME="$TMPDIR/child-home" npm run test:checks` | 0 | 1021 passed, 0 failed of 1021 |
+| 00:40:42–00:40:42 | `git show HEAD:TASKS.md \| cmp - TASKS.md` | 0 | TASKS.md byte-equal to main |
+| 00:38:49–00:38:49 | `cmp AGENTS.md CLAUDE.md` | 0 | byte-equal |
+
+Project orientation and task standards fixed the scope. Test-driven development, systematic debugging, security and differential review, input checks, generated cases and source tracing covered the guards. The contract review, frontend and RTL checks, geometry unit checks, browser audit and completion review covered the joined behaviour. The lead commits the patch and new files. Final document, tree, byte and patch checks after this append are recorded in the return.

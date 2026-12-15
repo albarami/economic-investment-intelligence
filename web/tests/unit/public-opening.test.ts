@@ -4,6 +4,7 @@ import {
   readStoryFrames,
   storySelection,
   runPublicStory,
+  widerArea,
   loadBusyness,
   listedPlaceKey,
 } from '../../src/api/public-opening';
@@ -13,6 +14,7 @@ import { createRegistry } from '../../src/facts/registry';
 import { completeInput, factId } from '../fixtures/facts';
 import { contextInput } from '../fixtures/public-context';
 import type { Fact } from '../../src/facts/types';
+import type { ContextPayload } from '../../src/cards/PublicContextCard';
 import type { LayerFeature } from '../../src/stage/layers/payload';
 
 const checks = {
@@ -154,6 +156,8 @@ describe('Public opening accounting boundary', () => {
 function transport() {
   const input = contextInput();
   const fact = input.facts[0]!.fact;
+  // The story's population card is the all-sexes reading (split none).
+  input.facts[2]!.qualifiers = { age_band: '20', sex: 'none' };
   const items = frames();
   items[0] = {
     kind: 'evidence',
@@ -164,6 +168,23 @@ function transport() {
       area_id: 'INVENTED-area',
     },
   };
+  items.unshift(
+    {
+      kind: 'stage',
+      data: {
+        directive: 'fly',
+        target: { area_id: 'INVENTED-area' },
+        zoom: 'street',
+      },
+    },
+    {
+      kind: 'stage',
+      data: {
+        directive: 'rings',
+        area_ids: ['INVENTED-area', 'INVENTED-wider'],
+      },
+    },
+  );
   const reply = {
     startStatus: 202,
     started: {
@@ -172,6 +193,7 @@ function transport() {
     },
     items,
     toolFacts: [fact],
+    populationFacts: [input.facts[2]!.fact],
     entries: [
       {
         status: 'OK',
@@ -182,6 +204,7 @@ function transport() {
         hour: '9',
       },
     ],
+    makeArea: null as null | (() => Response),
   };
   const release = {
     release_id: fact.release_id,
@@ -216,6 +239,12 @@ function transport() {
         status: 'OK',
         facts: reply.toolFacts,
       });
+    if (path === '/api/tools/population_age_sex')
+      return Response.json({
+        tool: 'population_age_sex',
+        status: 'OK',
+        facts: reply.populationFacts,
+      });
     if (path === '/api/tools/venue_busyness')
       return Response.json({
         tool: 'venue_busyness',
@@ -224,6 +253,8 @@ function transport() {
         payload: { entries: reply.entries },
       });
     if (path === '/api/release') return Response.json(release);
+    if (path === '/api/tools/make_area' && reply.makeArea)
+      return reply.makeArea();
     const binding = input.facts.find(
       (row) => path === '/api/facts/' + row.fact.fact_id + '/lineage',
     );
@@ -325,6 +356,202 @@ describe('runPublicStory refusals', () => {
       runPublicStory('INVENTED-activity', 'en', selected),
     ).rejects.toThrow('story_refused');
   });
+  it('requests the card for the fly area and keeps a no-data card of that area', async () => {
+    const { reply, fetch } = transport();
+    reply.items.splice(3, 0, {
+      kind: 'evidence',
+      data: {
+        kind: 'population_age_sex',
+        facts: [],
+        fact_ids: [],
+        area_id: 'INVENTED-area',
+      },
+    });
+    const answer = await runPublicStory('INVENTED-activity', 'en', selected);
+    expect(answer.cards).toContainEqual({
+      family: 'population_age_sex',
+      state: 'no_data',
+      reason: 'missing_input',
+    });
+    const card = fetch.mock.calls.find(
+      ([path]) => path === '/api/tools/night_lights',
+    ) as unknown as [string, { body: string }];
+    expect(JSON.parse(card[1].body).area_id).toBe('INVENTED-area');
+  });
+  // S3-T26 A5 round 2: each refusal branch, one changed input, its own reason.
+  type Item = ReturnType<typeof frames>[number];
+  const stage = (items: Item[], directive: string) =>
+    items.find(
+      (item) =>
+        item.kind === 'stage' &&
+        (item.data as { directive: string }).directive === directive,
+    )!;
+  const data = (item: Item) => item.data as Record<string, unknown>;
+  const card = (items: Item[]) =>
+    data(items.find((item) => item.kind === 'evidence')!);
+  it.each<[string, string, (items: Item[]) => void]>([
+    [
+      'missing fly',
+      'story_refused:fly',
+      (items) => items.splice(items.indexOf(stage(items, 'fly')), 1),
+    ],
+    [
+      'non-string fly area',
+      'story_refused:fly_directive',
+      (items) => (data(stage(items, 'fly')).target = { area_id: 7 }),
+    ],
+    [
+      'empty fly area',
+      'story_refused:fly_directive',
+      (items) => (data(stage(items, 'fly')).target = { area_id: '' }),
+    ],
+    [
+      'fly target with an extra key',
+      'story_refused:fly_directive',
+      (items) =>
+        (data(stage(items, 'fly')).target = {
+          area_id: 'INVENTED-area',
+          extra: 'INVENTED',
+        }),
+    ],
+    [
+      'fly without a target',
+      'story_refused:fly_directive',
+      (items) => delete data(stage(items, 'fly')).target,
+    ],
+    [
+      'fly target that is text',
+      'story_refused:fly_directive',
+      (items) => (data(stage(items, 'fly')).target = 'INVENTED-area'),
+    ],
+    [
+      'fly without zoom',
+      'story_refused:fly_directive',
+      (items) => delete data(stage(items, 'fly')).zoom,
+    ],
+    [
+      'fly with an unknown zoom',
+      'story_refused:fly_directive',
+      (items) => (data(stage(items, 'fly')).zoom = 'INVENTED'),
+    ],
+    [
+      'unknown fly field',
+      'story_refused:fly_directive',
+      (items) => (data(stage(items, 'fly')).extra = 'INVENTED'),
+    ],
+    [
+      'missing rings',
+      'story_refused:rings',
+      (items) => items.splice(items.indexOf(stage(items, 'rings')), 1),
+    ],
+    [
+      'non-array rings',
+      'story_refused:rings_directive',
+      (items) => (data(stage(items, 'rings')).area_ids = 'INVENTED-area'),
+    ],
+    [
+      'non-string ring member',
+      'story_refused:rings_directive',
+      (items) => (data(stage(items, 'rings')).area_ids = ['INVENTED-area', 7]),
+    ],
+    [
+      'third ring member',
+      'story_refused:rings_directive',
+      (items) =>
+        (data(stage(items, 'rings')).area_ids = [
+          'INVENTED-area',
+          'INVENTED-wider',
+          'INVENTED-third',
+        ]),
+    ],
+    [
+      'unknown rings field',
+      'story_refused:rings_directive',
+      (items) => (data(stage(items, 'rings')).extra = 'INVENTED'),
+    ],
+    [
+      'empty rings',
+      'story_refused:rings_directive',
+      (items) => (data(stage(items, 'rings')).area_ids = []),
+    ],
+    [
+      'rings without the fly area',
+      'story_refused:rings_chosen',
+      (items) => (data(stage(items, 'rings')).area_ids = ['INVENTED-wider']),
+    ],
+  ])('refuses a planted %s with its reason', async (_name, reason, plant) => {
+    const { reply, fetch } = transport();
+    plant(reply.items);
+    await expect(
+      runPublicStory('INVENTED-activity', 'en', selected),
+    ).rejects.toThrow(new RegExp('^' + reason + '$'));
+    expect(
+      fetch.mock.calls.some(([path]) => path.startsWith('/api/tools/')),
+    ).toBe(false);
+  });
+  // S3-T26 A5 round 3 (R2-F2): a passing control of each family and state;
+  // each negative case changes only the card's area_id from its own control.
+  const populated = (fact: Fact) => ({
+    facts: [fact],
+    fact_ids: [fact.fact_id],
+  });
+  const empty = { facts: [], fact_ids: [] };
+  const population = contextInput().facts[2]!.fact;
+  const controls: [string, Record<string, unknown>, ContextPayload][] = [
+    [
+      'populated night-lights',
+      {},
+      { family: 'night_lights', state: 'ready', factId: factId(0) },
+    ],
+    [
+      'no-data night-lights',
+      empty,
+      { family: 'night_lights', state: 'no_data', reason: 'missing_input' },
+    ],
+    [
+      'populated population',
+      { kind: 'population_age_sex', ...populated(population) },
+      {
+        family: 'population_age_sex',
+        state: 'ready',
+        factId: population.fact_id,
+        ageBand: '20',
+        sex: 'none',
+      },
+    ],
+    [
+      'no-data population',
+      { kind: 'population_age_sex', ...empty },
+      {
+        family: 'population_age_sex',
+        state: 'no_data',
+        reason: 'missing_input',
+      },
+    ],
+  ];
+  it.each(controls)(
+    'accepts the %s control of the chosen area',
+    async (_name, change, expected) => {
+      const { reply } = transport();
+      Object.assign(card(reply.items), change);
+      const answer = await runPublicStory('INVENTED-activity', 'en', selected);
+      expect(answer.cards).toEqual([expected]);
+    },
+  );
+  it.each(controls)(
+    'refuses the %s control with only its area changed',
+    async (_name, change) => {
+      const { reply, fetch } = transport();
+      Object.assign(card(reply.items), change);
+      card(reply.items).area_id = 'INVENTED-wider';
+      await expect(
+        runPublicStory('INVENTED-activity', 'en', selected),
+      ).rejects.toThrow(/^story_refused:evidence_area$/);
+      expect(
+        fetch.mock.calls.some(([path]) => path.startsWith('/api/tools/')),
+      ).toBe(false);
+    },
+  );
   it('loads a valid busyness observation with its row citation', async () => {
     transport();
     const result = await loadBusyness('INVENTED-venue');
@@ -372,4 +599,145 @@ describe('listed place namespace', () => {
       expect(listedPlaceKey(feature, createRegistry(input))).toBe(expected);
     },
   );
+});
+
+// S3-T26 A5 (finding 1): near and wider by their documented roles.
+describe('wider area by role', () => {
+  const story = (fly: string, rings: unknown[], extra = {}) => [
+    {
+      kind: 'stage',
+      data: { directive: 'fly', target: { area_id: fly }, zoom: 'street' },
+    },
+    { kind: 'stage', data: { directive: 'rings', area_ids: rings, ...extra } },
+  ];
+  const walk = { pin: { lat: 1, lon: 2 }, mode: 'walk', cutoff: 5 };
+  const distance = { ...walk, mode: 'distance', cutoff: 500 };
+  const drive = { ...walk, mode: 'drive', cutoff: 15 };
+  const shape = { shape_id: 'INVENTED-shape' };
+  it.each<
+    [
+      string,
+      ReturnType<typeof story>,
+      Parameters<typeof widerArea>[1],
+      string | null,
+    ]
+  >([
+    ['walk near then wider', story('N', ['N', 'W']), walk, 'W'],
+    ['distance near then wider', story('N', ['N', 'W']), distance, 'W'],
+    [
+      'drive: the chosen area is the wider one',
+      story('W', ['N', 'W']),
+      drive,
+      null,
+    ],
+    [
+      'drive listed first is still the wider one',
+      story('W', ['W', 'N']),
+      drive,
+      null,
+    ],
+    ['drive alone', story('W', ['W']), drive, null],
+    ['shape only', story('S', ['S']), shape, null],
+    ['shape with a second member', story('S', ['S', 'X']), shape, null],
+    ['walk without a wider area', story('N', ['N']), walk, null],
+    ['walk with the roles reversed', story('N', ['W', 'N']), walk, null],
+    ['walk with a duplicated member', story('N', ['N', 'N']), walk, null],
+  ])('%s', (_name, items, selection, expected) => {
+    expect(widerArea(items, selection)).toBe(expected);
+  });
+});
+
+// S3-T26 A5 (finding 3): exactly {area_id}; only a matching OK outline counts.
+describe('wider outline request', () => {
+  const outline = {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [0, 0],
+      ],
+    ],
+  };
+  const envelope = (status: string, payload: unknown) =>
+    Response.json({
+      tool: 'make_area',
+      call_id: 'INVENTED-call',
+      release_id: 'INVENTED-release',
+      engine: 'embedded',
+      status,
+      blocks: [],
+      facts: [],
+      caveat_keys: [],
+      payload,
+    });
+  const ok = (areaId: string) =>
+    envelope('OK', {
+      area_id: areaId,
+      outline,
+      record: { anchor_cell: null, traffic: 'free_flow', shape: 'drive' },
+      units: {},
+      snap_report: null,
+      point_feature_ids: null,
+    });
+  const walk = { latitude: 1, longitude: 2, mode: 'walk', cutoff: 5 };
+  const requests = (fetch: ReturnType<typeof transport>['fetch']) =>
+    fetch.mock.calls.filter(([path]) => path === '/api/tools/make_area');
+  it('draws the wider area of an accepted directive from its own outline', async () => {
+    const { reply, fetch } = transport();
+    reply.makeArea = () => ok('INVENTED-wider');
+    const answer = await runPublicStory('INVENTED-activity', 'en', walk);
+    expect(answer.rings).toEqual({
+      directive: {
+        name: 'rings',
+        fields: { area_ids: ['INVENTED-area', 'INVENTED-wider'] },
+      },
+      outline,
+    });
+    const sent = requests(fetch) as unknown as [string, { body: string }][];
+    expect(sent).toHaveLength(1);
+    expect(JSON.parse(sent[0]![1].body)).toEqual({ area_id: 'INVENTED-wider' });
+  });
+  it.each<[string, () => Response]>([
+    ['an OK answer for another area', () => ok('INVENTED-area')],
+    ['a malformed envelope', () => Response.json({ tool: 'make_area' })],
+    ['an OK answer without a payload', () => envelope('OK', null)],
+    ['NO_DATA', () => envelope('NO_DATA', null)],
+    ['OUT_OF_SCOPE', () => envelope('OUT_OF_SCOPE', null)],
+    ['SUPPRESSED', () => envelope('SUPPRESSED', null)],
+    [
+      'INVALID_ARGUMENT',
+      () =>
+        Response.json(
+          {
+            error: {
+              code: 'INVALID_ARGUMENT',
+              message_key: 'errors.invalid_argument',
+              error_id: 'INVENTED-error',
+            },
+          },
+          { status: 422 },
+        ),
+    ],
+    ['a body that is not JSON', () => new Response('INVENTED')],
+  ])('leaves no ring for %s', async (_name, answer) => {
+    const { reply, fetch } = transport();
+    reply.makeArea = answer;
+    const story = await runPublicStory('INVENTED-activity', 'en', walk);
+    expect(story.rings).toBeNull();
+    expect(story.cards).toHaveLength(1);
+    expect(requests(fetch)).toHaveLength(1);
+  });
+  it('asks for no outline when a drive selection is itself the wider area', async () => {
+    const { reply, fetch } = transport();
+    reply.makeArea = () => ok('INVENTED-wider');
+    const story = await runPublicStory('INVENTED-activity', 'en', {
+      ...walk,
+      mode: 'drive',
+      cutoff: 15,
+    });
+    expect(story.rings).toBeNull();
+    expect(requests(fetch)).toHaveLength(0);
+  });
 });

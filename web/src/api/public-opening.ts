@@ -1,5 +1,10 @@
 /** S3 opening/story transport. Only returned facts and closed user choices cross. */
-import { catalogue } from '../brief/catalogue';
+import {
+  catalogue,
+  directiveAccepted,
+  type AnswerDirective,
+  type DirectiveValue,
+} from '../brief/catalogue';
 import {
   contextAccepted,
   type ContextPayload,
@@ -13,7 +18,13 @@ import type { Fact } from '../facts/types';
 import type { Language } from '../i18n';
 import type { LayerFeature } from '../stage/layers/payload';
 import type { PinBody, PlaceBody, ShapeIdBody } from '../controls/area-request';
-import { createSameOriginFetch, postMakeArea, postShape } from './areas';
+import {
+  createSameOriginFetch,
+  decodeAreaOutline,
+  postMakeArea,
+  postShape,
+  type AreaOutline,
+} from './areas';
 import { loadRegistryInput } from './release';
 
 export type SelectedArea = PinBody | PlaceBody | ShapeIdBody;
@@ -107,10 +118,17 @@ export function mergeInputs(inputs: readonly RegistryInput[]): RegistryInput {
   };
 }
 
+/** The accepted rings directive and the outline of its distinct wider area. */
+export interface StoryRings {
+  directive: AnswerDirective;
+  outline: AreaOutline;
+}
+
 export interface StoryEvidence {
   input: RegistryInput;
   cards: ContextPayload[];
   accountingPassed: true;
+  rings: StoryRings | null;
 }
 
 type Frame = { kind: string; data: Record<string, unknown> };
@@ -205,6 +223,88 @@ export function startedEventsUrl(
   return started.events_url === address ? address : null;
 }
 
+/** The fields of a stage frame other than its directive name. */
+function stageFrame(
+  frames: readonly Frame[],
+  name: string,
+): Record<string, unknown> | null {
+  const frame = frames.find(
+    (item) => item.kind === 'stage' && item.data.directive === name,
+  );
+  if (!frame) return null;
+  return Object.fromEntries(
+    Object.entries(frame.data).filter(([key]) => key !== 'directive'),
+  );
+}
+
+/** The stage's rings frame as a closed directive, or null when it is malformed. */
+function ringsDirective(frames: readonly Frame[]): AnswerDirective | null {
+  const fields = (stageFrame(frames, 'rings') ?? {}) as Record<
+    string,
+    DirectiveValue
+  >;
+  return directiveAccepted('rings', fields) ? { name: 'rings', fields } : null;
+}
+
+/** The chosen area of a closed fly frame, or null. Its target is exactly
+ * {area_id}; the whole frame, with that identifier as the target, must pass the
+ * catalogue's fly directive before the identifier is read. */
+function flyArea(fields: Record<string, unknown>): string | null {
+  const target = fields.target;
+  if (!target || typeof target !== 'object') return null;
+  const areaId = (target as { area_id?: unknown }).area_id;
+  const closed = { ...fields, target: areaId } as Record<
+    string,
+    DirectiveValue
+  >;
+  return Object.keys(target).length === 1 && directiveAccepted('fly', closed)
+    ? (areaId as string)
+    : null;
+}
+
+/** The fly directive names the chosen area; the rings directive must hold it.
+ * Each whole directive is validated before any identifier is read from it, and
+ * each refusal names its reason so a test cannot pass on an earlier guard. */
+export function storyArea(frames: readonly Frame[]): string {
+  const fly = stageFrame(frames, 'fly');
+  if (!fly) throw new Error('story_refused:fly');
+  const chosen = flyArea(fly);
+  if (!chosen) throw new Error('story_refused:fly_directive');
+  if (!stageFrame(frames, 'rings')) throw new Error('story_refused:rings');
+  const rings = ringsDirective(frames);
+  if (!rings) throw new Error('story_refused:rings_directive');
+  if (!(rings.fields.area_ids as readonly string[]).includes(chosen))
+    throw new Error('story_refused:rings_chosen');
+  return chosen;
+}
+
+/** The wider area by its documented role (document 08 section 7, site_check:
+ * near, then wider). A drive selection is itself the wider area and a shape has
+ * none, so neither has a distinct wider ring; otherwise the chosen area is the
+ * near area, first in rings, and the wider area is the second member. */
+export function widerArea(
+  frames: readonly Frame[],
+  selection: StorySelection,
+): string | null {
+  if (!('pin' in selection) || selection.mode === 'drive') return null;
+  const [near, wider] = (ringsDirective(frames)?.fields.area_ids ??
+    []) as readonly string[];
+  return wider && near === storyArea(frames) && wider !== near ? wider : null;
+}
+
+/** Draw a wider ring only for the accepted directive and the outline that the
+ * existing make_area route returned for exactly that identifier. */
+export async function storyRings(
+  frames: readonly Frame[],
+  selection: StorySelection,
+): Promise<StoryRings | null> {
+  const wider = widerArea(frames, selection);
+  const directive = ringsDirective(frames);
+  if (!wider || !directive) return null;
+  const outline = await decodeAreaOutline(wider, createSameOriginFetch());
+  return outline ? { directive, outline } : null;
+}
+
 export async function runPublicStory(
   activity: string,
   lang: Language,
@@ -228,6 +328,7 @@ export async function runPublicStory(
   });
   if (!stream.ok) throw new Error('story_refused');
   const frames = readStoryFrames(await stream.text());
+  const chosenArea = storyArea(frames);
   const inputs: RegistryInput[] = [];
   const cards: ContextPayload[] = [];
   for (const frame of frames.filter((frame) => frame.kind === 'evidence')) {
@@ -243,6 +344,8 @@ export async function runPublicStory(
       throw new Error('story_refused');
     const family = frame.data.kind;
     if (family !== 'night_lights' && family !== 'population_age_sex') continue;
+    if (frame.data.area_id !== chosenArea)
+      throw new Error('story_refused:evidence_area');
     const identities = frame.data.fact_ids;
     if (!Array.isArray(identities)) throw new Error('story_refused');
     if (!identities.length) {
@@ -250,12 +353,11 @@ export async function runPublicStory(
       continue;
     }
     const first = wireFacts[0] as Fact | undefined;
-    if (!first || typeof frame.data.area_id !== 'string')
-      throw new Error('story_refused');
+    if (!first) throw new Error('story_refused');
     const args =
       family === 'night_lights'
-        ? { area_id: frame.data.area_id, month_key: first.period }
-        : { area_id: frame.data.area_id, split: 'none' };
+        ? { area_id: chosenArea, month_key: first.period }
+        : { area_id: chosenArea, split: 'none' };
     const response = await fetch('/api/tools/' + family, {
       method: 'POST',
       credentials: 'same-origin',
@@ -301,7 +403,8 @@ export async function runPublicStory(
     }
   }
   const input = mergeInputs(inputs);
-  return { input, cards, accountingPassed: true };
+  const rings = await storyRings(frames, selection);
+  return { input, cards, accountingPassed: true, rings };
 }
 
 /** Card C37 is selected by returned place keys; never joined to a people estimate. */

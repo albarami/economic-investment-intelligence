@@ -62,10 +62,12 @@ def build_fixture_app(
         raise AssertionError("provider_attempt")
 
     def route(
-        _mode: str, _minutes: int, lat: Decimal, lon: Decimal
+        mode: str, _minutes: int, lat: Decimal, lon: Decimal
     ) -> tuple[tuple[object, object], ...]:
         # Documented fixture geometry, not a real routing input or tolerance.
-        delta = Decimal(".01")
+        # A drive box is larger than a walk box, so a story's wider drive ring
+        # never coincides with its chosen walk outline (S3-T26 A5).
+        delta = Decimal(".02") if mode == "drive" else Decimal(".01")
         return (
             (lat - delta, lon - delta),
             (lat - delta, lon + delta),
