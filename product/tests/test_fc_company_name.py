@@ -96,7 +96,7 @@ def test_english_digit_name_is_the_released_column_with_its_chain(
         assert result.fact.value != ARABIC
         assert result.text == ENGLISH
         assert result.column == "name_en"
-        assert result.language == "en"
+        assert result.lang == "en"
         assert result.source_id == SOURCE
         assert result.registration_number == "INV-FC-BETA"
         assert result.fact.unit == "published_text"
@@ -123,7 +123,7 @@ def test_arabic_digit_name_is_the_arabic_column(tmp_path: Path) -> None:
         assert result.fact.value == ARABIC
         assert result.fact.value != ENGLISH
         assert result.column == "name_ar"
-        assert result.language == "ar"
+        assert result.lang == "ar"
         assert result.fact.fact_id == _name_id("INV-FC-BETA", "name_ar", "ar")
         assert result.fact.fact_id != _name_id("INV-FC-BETA", "name_en", "en")
 

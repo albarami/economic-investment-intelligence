@@ -69642,3 +69642,24 @@ Lead records commit on the train S3-13 join, parent `7c5605089b2de1b9f4bd4f51879
   - S3L1-T16B13EV.rv1g found criteria 2 to 8 held. It rejected on criterion 1 only, because the brief had asked the run's status file to name the head, and that file records only the exit code and seed.
   - The narrow follow-up read S3L1-T16B13EV.rv2g APPROVED with no findings. It binds the run to `d1219e9776` and its seed through the one launch line the runner writes, the runner's unchanged binding lines, and the launcher and status digests. That closes criterion 1, so criteria 1 to 8 hold.
 - **Outcome:** box 13 TICK. TASKS.md changes by that one mark only.
+
+### S3-T09 box 2 correction: the FC company read's selected-language field is `lang` (DAT-141)
+
+- **Build and review roles.** Senior Python data-contract engineer and strict privacy-schema reviewer. Independent review is pending. The base was `4a02135c50e8201c3cd9d73f7a05d6ff41c60de5` on 2026-12-15, Linux x86_64, CPython 3.14.6, offline. The focused commands took no seed. The reported train failure used seed `3555660617`.
+- **Readers.** Of 24 `.language` hits across product, core, web sources and tests, scripts and contracts, only the English and Arabic digit-name assertions in `product/tests/test_fc_company_name.py` read this field. Both now read `result.lang` with the same expected values, `en` and `ar`. The resolver test walks `ResolveResult` only. The sole constructor in `_fc_field` still passes the visitor's selection in position six. The parameters, selected columns, `register_company_name` qualifier `language` and scanner are unchanged.
+- **Red, green and plant.** `uv run --locked python -m pytest custodian/tests/test_dat141_schema_scan.py -q -p no:cacheprovider` exited 1 on the base (2 failed, 46 passed). Both `test_repository_schemas_carry_no_denied_field` and `test_worldpop_public_declarations_are_discovered` failed `assert scan.violations == ()` on the one `FcCompanyField.language` violation in `product/src/eii_product/api/public_layers.py`, category `language`. The rename gave exit 0 (48 passed). Restoring only the old declaration (`.overnight/OUT/plant-field-name.diff`) gave exit 1 (the same two assertions and violation, 46 passed). After restoring the saved candidate, `cmp .overnight/OUT/public_layers.py.plant-saved product/src/eii_product/api/public_layers.py` exited 0 and the scan exited 0 (48 passed).
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed before the edit |
+| `uv run --locked python -m pytest product/tests/test_fc_company_name.py core/tests/test_facts_model.py product/tests/test_public_routes_parity.py product/tests/test_resolve.py -q -p no:cacheprovider` | 0 | 200 passed |
+| `uv run --locked python -m pytest custodian/tests/test_dat141_schema_scan.py -q -p no:cacheprovider` | 0 | 48 passed on the final check |
+| `uv run --locked ruff check .` | 0 | 0 findings |
+| `uv run --locked ruff format --check .` | 0 | 1558 files already formatted |
+| `uv run --locked mypy` | 0 | 765 source files, 0 issues |
+| `python3 scripts/check_docs.py` | 0 | 2463 text files, 245 Markdown files |
+| `python3 scripts/check_tree.py` | 0 | 8 rules |
+
+Project-orientation and task-standards set the scope and roles. Sanad-provenance and spec-to-code-compliance traced the visitor's selection to the published column under DAT-141 and SYN-13. Test-driven development and systematic debugging reproduced the violation before the edit. Security and differential review checked the unchanged qualifier, refusals and scanner. GitHub flow, verification-before-completion and muhasabah-gate cover the four-path handoff and its evidence.
+
+S3-T09 box 2 stays unticked.

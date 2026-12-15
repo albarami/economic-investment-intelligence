@@ -1267,7 +1267,7 @@ class FcCompanyField:
     registration_number: str
     source_id: str | None
     column: str | None
-    language: str
+    lang: str
     text: str | None
     fact: Fact | None
 
