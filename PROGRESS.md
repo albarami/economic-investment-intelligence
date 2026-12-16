@@ -70855,3 +70855,26 @@ Lead records commit on the train S3-15 head `aacc7b3345564fe38a26fa641c6fc5ef30a
   - the S3-T12 port's own confirmation of this forced difference by a maker other than its builder (CLAUDE.md rule 33);
   - the lead's whole test with a fresh seed on the exact head;
   - green required hosted checks on that head.
+
+### Train S3-15 correction: the opening proof split's regression guard (OPEN96FIX.b2, 2026-12-16)
+
+Correction commit `d0b8ecb49a68a0cf15f4152e19803981391b1327` on the train S3-15 head `97b538c461716be326e3327a46b29c422bfa955a` (tree `eee0b7cc8c6f36f070d329f22eaaf2c56dec9e01`). Persona: a senior Node.js test engineer for `node:test` suites that guard child-process runners. Strict reviewer persona: a reader who rejects a changed budget, case, selector, assertion or tolerance of the opening proofs, a guard that depends on an untracked file, a plant that is red only by harness error, or a change to an unnamed file. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging, verification-before-completion and strict-reviewer.
+
+- **Why.** The read of the split commit `97b538c461` (S3L2-OPEN96RD.rv1u, criterion 7) asked for a committed, suite-collected equivalent of its proof check: the two ordered invocations and the two distinct timeout reasons, red under each fault.
+- **Change.** Two new files, 62 lines added, no other file changed:
+  - `web/scripts/tests/opening-browser-contract.node-test.mjs` (54 lines): with every browser launch stubbed to time out, it asserts exactly two ordered launches, audit then end-to-end, each with `playwright.opening.config.ts`, its own spec and a limit of `600_000` ms, and the two exact reasons `opening_audit_proof_timeout: no result within 600000 ms` and `opening_e2e_proof_timeout: no result within 600000 ms`;
+  - `web/scripts/tests/fixtures/opening-timeout-stub.mjs` (8 lines): the stub, which records each launch and returns `ETIMEDOUT`.
+  - `web/package.json` already collects `scripts/tests/*.node-test.mjs` in `npm run test:checks`.
+- **Builder.** S3L1-OPEN96FIX.b2, droid gpt-6-astra (OpenAI), exit 0. Both tests are coverage-only: the base already holds the split and the reasons.
+  - P1, the split reverted to one invocation: base green; planted red at both assertions (`ERR_ASSERTION`); restored with `cmp` 0; green.
+  - P2, both reasons collapsed to one: base green; planted red at the reason assertion, the launch test green; restored with `cmp` 0; green.
+- **Lead check OPEN96.0837**, in its own lead-check unit, on the candidate slot (train head `97b538c461` with the two new files). Each step's exit is read from its own line:
+  - the new tests: exit 0, 2 tests, 2 passed;
+  - `npm run typecheck`, `npm run lint` and `npm run format:check`: exit 0 each;
+  - `python3 scripts/check_docs.py` exit 0 (2,478 text files, 245 Markdown files); `python3 scripts/check_tree.py` exit 0 (8 rules); `cmp AGENTS.md CLAUDE.md` exit 0;
+  - `npm run test:checks`: exit 0, 1,063 tests, 1,063 passed, 0 failed, 0 cancelled, 0 skipped.
+  - The committed tree equals the pinned candidate tree.
+- **Read.** S3L2-OPEN96RD.rv2u, native Kimi k3.1-pro (Moonshot), a maker other than the builder's and the lead's, on `d0b8ecb49a68`: **APPROVED**, findings none.
+  - Criteria 1 to 5 hold: the scope; committed and run by the suite; the required assertions, with none dropped; red under both non-equivalent plants; the rv1u finding closed.
+  - One tool call was refused, a `git hash-object` command; the read used the files it had read and the packet manifest check.
+- **Still owed before merge:** the lead's whole test with a fresh seed on the exact new head, and green required hosted checks on that head.

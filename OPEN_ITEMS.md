@@ -9234,3 +9234,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 
 - STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. A clean `b618300ddaacabf15e02b09a5ef0189c1f7f5019` reproduces both nonliteral imports in `web/tests/visual/answer.spec.ts` from S3-T18/T19 and the twelve S3-T21 parity failures. The CSS reader rejects the existing landscape selector with `:is(h1, p)` in `web/src/styles/answer.css`. The added ring rules parse separately. The respective owners need to reconcile the original selectors and imports with the existing checks.
 - The first full Vitest run during browser work also timed out in the English `test_population_source_year_reaches_card_unchanged` in `web/tests/component/public-context-gaps.test.tsx`. The runner was bundling dependencies. No causal finding yet. Keep the existing limit and investigate under the original load. A separate passing execution does not close this observation.
+
+## PO-S3-15-UMASK — `test_hooks_install` depends on the process umask (proposed, 2026-12-16)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN, an environment dependency, not a random failure.
+- Observation: `scripts/tests/test_hooks_install.py`, `test_fresh_repository_installs_from_configuration`, asserts the installed hook's mode. Under a process umask of 0002, the mode is 0o775, not 0o755, and the test fails on main `af5dd1dbe17def7fa6a3f7376232107dcdf28982` and on the candidate it was found on alike; main under umask 022 passes. The same assertion failure (`509 != 493`) is recorded with the S2-T29CAPHOST.b3 entry above.
+- Evidence: the lead's scripts/tests discovery of the TALENTRESHAPE b2 candidate failed this test under umask 0002, on base and candidate alike; main under umask 022 passed.
+- Done so far: every lead-check script sets `umask 022`, recorded as a prerequisite step. No test, guard or check changed.
+- Needed: an owner's choice between keeping the recorded umask prerequisite, or making the test set its own umask (a test change, with its own task and review).
