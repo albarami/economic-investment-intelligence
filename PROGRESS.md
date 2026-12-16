@@ -71299,3 +71299,121 @@ The box's records decision is by lead 1, ruling L-6460 item 1, with the advisor'
 - **The records read:** S3L2-T13B2REC.rv1c (Droid minimax-m3, review at normal stakes, excluding anthropic, openai and xai): APPROVED, all seven criteria, no findings.
   - It covers the box text against the code and tests, the blobs, the closure, the D4 basis, the whole test, nothing left unmet, and no other box changed.
 - **Ticked:** S3-T13 box 2. No other box changes.
+
+### Train S3-20: S3-T28 bound (rounds one to six), S3-T22 A20 clause (h) and the A20 tick, and the S3-T11 open-items records (2026-12-16)
+
+Train base: main `3f61b700423bca4b390c937a8edabab74a8a3821` (PR 397). The train holds two task commits and this records commit:
+
+- `f8761e3fa5fd478cb8d65eb1d6501fd855bfbb72`, S3-T28 bound, three files, +180/−19;
+- `70d4ba1d353c90d5a15b045782f543bc93b21206`, S3-T22 A20 clause (h), one new file, +680;
+- the records commit, which changes `PROGRESS.md`, `OPEN_ITEMS.md` and `TASKS.md` only.
+
+Join and persona of the train: lead 1 (Anthropic) joined it by temporary index from blobs, never on a shallow carry. Persona: a senior release engineer for joined trains. Strict reviewer persona: a reader who refuses any byte the approved commits do not hold.
+
+#### S3-T28 bound: the network, producer and startup tests, the 30 s child limit unchanged
+
+All rounds ran on `af5dd1dbe17def7fa6a3f7376232107dcdf28982` or on carries of it. The three files are equal on `af5dd1dbe17d`, on `a2ad179061c7` and on the train base, so they did not move after the task base. Rounds one to five map to the carry commit `b208fc37d24e56ff8d3d470526ed0d0b1b4f0a78`; round six changed its network and startup files. The task commit holds the final files, written from their blobs:
+
+- `scripts/tests/test_s3_t28_network.py`: b7n's file, blob `e1edf14d2246`, SHA-256 `f7553e2d5a3760488994253a92874cb7e708f5d744cc490d522ab10064f8c5fb`.
+- `scripts/tests/test_s3_t28_producer.py`: the b2k file, blob `560e8e4f7994`, SHA-256 `444098e7bdf22c3f124c5e8251062c78b390160fffabe1140ec376c9ec2bc1d5`. b4 to b7 kept this file byte for byte.
+- `scripts/tests/test_s3_t28_startup.py`: b7s's file, blob `afcca85f86db`, SHA-256 `5767d137f699338e3fd8a28978ef82a7d9ef535adea65122a1101d2f286e4019`.
+- No limit changed. The child timeout stays at 30 s (`scripts/tests/test_s3_t28_boundaries.py`, `timeout=30`), with the module selection and the discovered cases unchanged. The 20 s figure is the round briefs' target and is not a test limit.
+
+- **Personas and skills.**
+  - Builds: a senior Python test-performance engineer for unittest internals, subprocess cost, import cost and fixture scoping, who cuts cost without cutting proof. Strict reviewer persona: a reader who rejects any lost case, assertion, plant or limit. Skills: project-orientation, task-standards, systematic-debugging, test-driven-development and verification-before-completion, with receiving-code-review from b4 on.
+  - Reads: a senior Python test-infrastructure engineer for subprocess-bounded and syscall-traced test harnesses, file-system caching and its invalidation, and test-speed work that keeps proofs whole. Strict reviewer persona: an acceptance auditor applying the strict-reviewer, code-review, differential-review and verification-before-completion rules.
+- **S3L2-T28BOUND.b1k** (native Kimi k3.1-pro, Moonshot, build/high; started 10:48:56, rc 0 in 6,419 s; rulings L-6246 item 1 and L-6283 item 1). It changed the three files.
+  - Profile: 31.0, 31.4 and 30.0 s before, 14.7, 14.0 and 14.7 s after.
+  - 258 cases and 1,007 subtests before and after; the 184 assertion texts are the same as a multiset.
+  - Three plants were red and restored.
+- **S3L2-T28BOUNDRD.rv1c** (Codex B gpt-6.3-astra, OpenAI, excluding moonshot): REJECTED on three findings (ruling L-6293 item 3).
+  - B1: the network runbook's `live_stop` hook was lost.
+  - B2: the producer's extra approval write was not allowed.
+  - B3: the plant `cmp` exits had no receipts.
+  - Startup drew no finding: 125 assertions on both sides.
+- **S3L2-T28BOUND.b2k** (native Kimi k3.1-pro, Moonshot; LAUNCHER-EXIT 0, rc 0 in 15,163 s; ruling L-6355 items 4 and 5). It fixed B1 to B3 in the network and producer files.
+  - Exit table: 441 rows, with 0 unmatched calls.
+  - The capture's rc 3 is the review-only capture refusing a build DONE, not a build failure.
+- **S3L2-T28BOUNDRD.rv2c** (Codex B gpt-6.3-astra, OpenAI, excluding anthropic and moonshot): REJECTED (ruling L-6363 items 1 to 3).
+  - Criteria held: 1 (scope), 2 (B1), 3 (B2, the producer keeps the candidate approval), 5 (timing and coverage) and 6 (plants and B3). The startup file compared byte-identical.
+  - F1 and F2 (network): the inner exit code was dropped, and a companion trace state was kept.
+  - F3 and F4 (evidence): the read's packet lacked the session's exit table, and no receipt dated the last edit. The packet omission is lead 1's.
+- **S3L2-T28BOUND.b3k** ended BLOCKED at its first command, with no work credited (ruling L-6367 item 1).
+- **S3L2-T28BOUND.b4** (Cursor grok-4.7-high, xai, excluding anthropic; rc 0 in 2,782 s; ruling L-6396 item 3). It changed the network file only: the companion removed and the direct exit assertion restored. Profiles 16.96, 17.86 and 16.88 s; coverage differs 0; P1 to P3 red and restored.
+- **S3L2-T28BOUNDRD.rv3c** (Codex B gpt-6.3-astra, OpenAI, excluding xai): REJECTED (ruling L-6406 items 1 to 5).
+  - F1: a stand-in health module took the production refusal off the traced readiness path.
+  - F2: the bound runs had no load lines.
+  - F3: some command exits were missing.
+  - It confirmed the producer's SHA-256 unchanged.
+- **S3L2-T28BOUND.b5** (Cursor grok-4.7-high, xai, excluding anthropic; rc 0 in 2,612 s; ruling L-6436 item 2).
+  - The changes: the real `eii_product.api.health` on the traced path; a load line and an `exit=` in each log; N1 and N2; a child-local read cache.
+  - Bound runs at 18.999, 19.300 and 18.842 s, each exit 0. Coverage is 258 cases, set- and sequence-equal; P1 to P3 red and restored.
+- **S3L2-T28BOUNDRD.rv4** (Codex B gpt-6.3-astra, OpenAI, excluding xai): APPROVED, with no blocking finding (ruling L-6441 item 4).
+  - (a) The read cache changes no result on the measured sequences.
+  - (b) The measured target is met, with a smallest margin of 0.486 s. The reader judges an occasional exceedance of 20 s credible on a hosted runner, but not a failure of the 30 s child timeout, and keeps both limits.
+  - (c) The cache lies inside the brief's permitted savings.
+  - It confirmed the producer's SHA-256 unchanged.
+  - Ledger corrections: N1, b5's return names the base as main where it is the carry head `3fe0c8268603`; N3, the bound's citation is the round brief, not TASKS.md, whose S3-T28 text holds no number.
+  - N2, a shared key helper, is recorded as an enhancement and is not built.
+- **Random failure (rule 39).** b2k's return names one `process_identity_mismatch` failure in `test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, unrelated to this change. It has the same signature as OI-386 and is added to it (ruling L-6355 item 4).
+- **S3L2-T28WHOLERD.rv1** (Codex B gpt-6.3-astra, OpenAI, excluding moonshot and xai; rc 0 in 710 s): REJECTED, the read of the whole diff of `b208fc37d24e` against main and the rule 33 join check (rulings L-6447 items 4 and 5, L-6456 item 2).
+  - Join EXACT: all three blobs equal the per-file proof, with no forced difference. Producer CONFIRMED.
+  - F1 (network, blocking): the read cache stored the intended bytes after a write, not the bytes read back from the destination, so a writer that left the old route in place still showed the new identity.
+  - F2 (startup, blocking): `probe_clock` patched the shared `time.monotonic`, so a real delay after the join was not measured, and the five-second deadline of OPS-31 (document 13) was lost.
+  - F3 to F5 (repeated helpers) are recorded as enhancements and are not built.
+- **S3L2-T28BOUND.b6n and b6s** ended BLOCKED at Step 0 on the worker's workspace boundary, with no work credited (ruling L-6468).
+- **Round six** (Codex B gpt-6.3-astra, OpenAI, build at high, effort max, excluding anthropic; rulings L-6470 and L-6474 item 4). Persona: the same test-performance engineer. Skills: project-orientation, task-standards, systematic-debugging, test-driven-development, receiving-code-review and verification-before-completion.
+  - **S3L2-T28BOUND.b7n** (rc 0 in 976 s). It changed the network file only (4 added, 8 removed): the read cache is filled only from the destination's bytes read back after publication (F1), and F3 is applied.
+    - Plants S1 (a stale route) and S2 (a wrongly written application file) passed on the base, which is the gap F1 names, and are red on the fix: S1 at the route identity assertion, S2 at the `application_verification_failed` refusal. P1 to P3 are red for their planted reasons. Each restore cmp exits 0.
+    - 258 cases and 1,007 subtests, exit 0; ruff, format, mypy, check_docs, check_tree and the coverage equality exit 0 each. Profiles 17.30, 17.33 and 17.87 s.
+  - **S3L2-T28BOUND.b7s** (rc 0 in 886 s). It changed the startup file only (5 added, 1 removed): a separate real interval around the first read, and one added assertion that the real interval plus the simulated join stays under 5.0 s (F2). The existing assertions are unchanged.
+    - Plant D1, a real 1.1 s delay in the health read, passed on the base and is red on the fix at 5.10 s against 5.0 s. P1 to P3 are red; each restore cmp exits 0. 258 cases and 1,007 subtests, exit 0.
+  - Lane 2 found both returns clean on their briefs. The two files are disjoint.
+- **The joined timing run** (lead-check T28JOIN, 22:24:13 to 22:27:35, under whole-test load of about 18; receipt prefix `ee9a2442152af2a9`; ruling L-6475). The tree is `b208fc37d24e` plus b7n's network file and b7s's startup file, equal by both file hashes to lane 2's joined carry.
+  - The full T28 suite: 258 passed, 1,007 subtests, exit 0. b7s's real-time assertion passed under this load.
+  - **The 20 s target was exceeded on all three profiles:** driver-free child totals of 21.44 s, 22.54 s and 23.58 s. The b7 builds' own profiles were 17.2 to 17.9 s at low load. Three bound runs took 21.6 to 22.8 s.
+  - The joined suite costs 47.94 s, against 42.70 s and 41.38 s for the two rounds, mainly for F1's read-back. The 30 s hard limit held, with about 6.4 to 7.2 s to spare.
+- **S3L2-T28BOUNDRD.rv5** (Droid minimax-m3, review at normal stakes under the fallback of ruling L-6480 item 1, excluding openai, moonshot and xai; rc 0 in 470 s): APPROVED, `FINDINGS: none` (ruling L-6484 items 1 and 2).
+  - Network CONFIRMED (F1, S1 and S2 red on the fix, F3 applied); startup CONFIRMED (F2, D1 red); producer UNCHANGED (blob `560e8e4f7994`); the join EXACT.
+  - Criterion (e): no assertion holds 20 s. The S3-T28 task text holds no time, and the enforced bound is the 30 s child limit. So the 20 s figure is a round-brief target, not a task bound. **The misses are recorded, not waived** (OPEN_ITEMS OI-518). A later round brief that states 20 s says it is a target, not a bound.
+  - It is the rule 35 approval of the whole change, with T28WHOLERD.rv1's join EXACT kept. The normal-stakes difference is recorded.
+- **Random failure (rule 39), again.** b7n's profile after-2 exited 1 on `test_s3_t28_fixn.ConfirmationFixes.test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, the process-identity refusal of OI-386 in a file the round did not touch. It is added to OI-386 as a sighting; a green rerun does not close it.
+- **Moved onto main 3f61b700423b.** The three files are equal on `a2ad179061c7` and on this main, so the task commit is the same three-file change, written from blobs (ruling L-6484 item 3). Lane 2's records commit `36928013abf8` supplied the rows above for rounds one to five, after lead 1's check.
+- **Not ticked.** No S3-T28 box is ticked by this train. The S3-T28 bound box of the train S3-11 qualification stays with the lead (ruling L-6385 item 3).
+
+#### S3-T22 A20 clause (h), and the A20 tick
+
+- **The task commit** adds one file, `web/tests/component/area-classed-filter-a20h.test.tsx` (+680; blob from carry `ff4c00bd54a5`, SHA-256 prefix `9e99088643f1a5c1`), and changes no other path (ruling L-6459 item 2).
+- **Rounds:** the S3-T22 A20H builds b1 to b6 (the builder's family is xai).
+  - S3L2-T22A20HRD.rv6c (Codex B gpt-6.3-astra, OpenAI; rc 0 in 651 s): REJECTED on criterion 4 alone, return accuracy (F4: three sentences of the build return, none in the test file). Criteria 1 to 3 and 5 to 7 PASS, and criterion 8, clause (h), is CONFIRMED for both outline forms (ruling L-6453 item 1).
+  - The fix is records-level: a signed return correction, `b87662ecfed8`, with its coordinates checked by script. The test file is unchanged by hash.
+  - S3L2-T22A20HDELTARD.rv1 (Droid minimax-m3, review at normal stakes, excluding anthropic, the correction's author, and xai; rc 0 in 205 s): APPROVED, no findings. The read names its maker as "mistral" on the minimax-m3 route; neither is excluded.
+  - Round six is approved by rv6c's PASS and CONFIRMED findings together with the delta read (rulings L-6453 item 3 and L-6459 item 1).
+- **The clause map** (ruling L-6463, decision 0185 item 3, read on main `fd33703c2b50`):
+  - (a), (b), (f), (g), (i) and (j): S3-T22 A20T.b1 and b2, approved as `bb343b68871e` by A20TB2.rv1g (ruling L-6077); every line it added is on main.
+  - (c), (d) and (e): not gaps under decision 0185 item 3, proved by that record's facts read.
+  - (h): this train's task commit.
+- **The F15 plant** (lead-check F15T20, each exit in its own log; ruling L-6486 item 3), on the code head `70d4ba1d353c` and repeated on this records commit's head: the point-layer gate line deleted in `web/src/stage/layers/area-filter.ts` and the filter made `(feature) => ids.has(feature.feature_id)`.
+  - Baseline: the three A20 files, 18 of 18 passed.
+  - Planted: 15 failed and 3 passed. `tests/unit/area-filter-classed.test.ts` failed 8 of 8 at the same-object retention assertions. `tests/component/area-classed-filter.test.tsx` failed 7 of 8, and its A20 (j) test threw at the `data-feature` selectable-row query. The clause (h) file passed 2 of 2: a blanket filter of the Public point layers does not change the server's area cards, and decision 0185 item 3 (j) names the retained-geometry and selectable-row assertions as the ones the plant must fail (ruling L-6486 item 4).
+  - Restored: cmp 0 and 18 of 18 passed.
+- **Ticked: S3-T22 box A20.** The tick stands only with this train's whole test, with a fresh seed on the exact head, green before merge; a failure removes it with the train split (rule 33). No other box changes.
+
+
+#### S3-T11 open-items round (T11FSQ): records of the approved proposed lines (2026-12-16)
+
+- **Personas and skills.** Builder: senior data-records analyst (project-orientation, task-standards). Reviewers: strict open-items reviewer (strict-reviewer, sanad-provenance).
+- **Round one.** S3L2-T11FSQ.b1c, Cursor grok-4.7-high (xAI), rc 0 in 655 s, finished 12:41:08. Read by S3L2-T11FSQRD.rv1u, Kimi k3.1-pro (Moonshot), rc 0 in 738 s: REJECTED, with one blocker: the wrong result class for OI-197. Its sections for OI-202, OI-218, OI-233 and OI-302 raised no blocker.
+- **Round two.** S3L2-T11FSQ.b2k, Kimi k3.1-pro (Moonshot), rc 0 in 1,453 s. It carried round one's four sections unchanged, and wrote `proposed-lines.md` (sha256 833fad6f1bdc9706…, 31 lines).
+- **Read of round two.** S3L2-T11FSQRD.rv2c (Codex B) ended with no rc and gave no verdict. S3L2-T11FSQRD.rv4c, Codex B gpt-6.3-astra (OpenAI), rc 0 in 235 s:
+  - criteria 1 to 5 met; round one's blocker resolved;
+  - REJECTED on criterion 6 alone: the return gave 22 manifest entries where the log holds 23.
+- **Correction.** An append-only records correction by lead 1 (Anthropic), sha256 ecc1bc0312d6…: the count is 23, and the Step 0 order is disclosed. The build's return, logs and evidence rows are unchanged (rule 38).
+  - Confirmed by S3L2-T11DELTARD.rv1c, Codex B gpt-6.3-astra (OpenAI), excluding Moonshot, xAI and Anthropic: APPROVED, no findings, 23 of 23, in 76 s.
+  - The rv4c verdict stays REJECTED. rv4c's met criteria together with this confirmation approve round two's proposed lines.
+- **Applied to OPEN_ITEMS.md** (four lines, each verbatim from `proposed-lines.md` and appended at the end of its own item):
+  - OI-197 **CLOSED**, by the existing S2-T15 criteria 2 and 3 records and E10, E11 and E46;
+  - OI-233 **CLOSED**, with the stricter whole-footprint interpretation kept;
+  - OI-196, a dated note; it stays open;
+  - OI-397, a dated note; it stays open, because the guided-story answers do not exist yet.
+- **Still open, with no closure line:** OI-202, OI-218 and OI-302, which each need lead-shell evidence. No box is ticked by this round.

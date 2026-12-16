@@ -1895,6 +1895,7 @@
 - OPTIONS: **Recommendation:** accept the corrections at the slice gate as facts of the source; the product category of a place is returned beside its row by the reviewed mapping and is not a column of the table. Alternative: a contract change of its own task, if a consumer needs a column the source does not give.
 - NEEDED BY: the slice S2 gate (PLN-25).
 - **CARRIED — OI-196, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **2026-12-16 (S3-T11).** The slice S2 gate does not confirm the S2-T15 corrections as a set; decision 0064 item 14 does not accept the fixed release dated 2025-01-10 or a frozen four-release reading; the column corrections that remain are those in document 03 section **7.3 Columns** and document 04 **PUB-102** (`name_ar` null, semicolon-separated `category_ids` and `category_labels`, nullable dates, no confidence field, selection through `places/_metadata`).
 
 ## OI-197 — The live fetch of `places_fsq` and its checks on real files are owed
 
@@ -1906,6 +1907,7 @@
 - OPTIONS: **Recommendation:** one run records: that only allow-listed hosts were contacted; the files selected and that they are the ones that cover Qatar (the `ASSUMPTION` of criterion 3); whether the summary carries the column orders; the three points of the reviewer above (OI-202); the parser run with the engine's spatial extension loaded; the receipt and hash of each fetched file. Nothing fetched is committed, and no value of a fetched row is written to a record.
 - NEEDED BY: the slice S2 gate; before any task reads `pub_place_fsq` from real data.
 - **CARRIED — OI-197, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-197, 2026-12-16 (S3-T11).** The NEEDED's lead-shell run and recorded outcome are the records of TASKS.md, **S2-T15 — Further places source**, whose criteria 2 and 3 are ticked, and PROGRESS.md **Entry E10**, **Entry E11** and **Entry E46**: E10 records the ordinary build's fetch and E11 the Qatar-covering selection, while E46 records the later main-head build's successful exit and passing places keys.
 
 ## OI-198 — The reviewed rows of the category mapping of `places_fsq` are owed
 
@@ -2341,6 +2343,7 @@ S2-T10 part A — NOT CLOSED: The stored_confidence float/integer context fix is
 - OPTIONS: **Default:** Keep the interpretation visible with the candidate check; a material change follows a decision record.
 - NEEDED BY: Real candidate review and provisional flagship record.
 - **CARRIED — OI-233, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **CLOSED — OI-233, 2026-12-16 (S3-T11).** The stricter interpretation is preserved: the whole footprint lies within the union of zones 69 and 70. `flagship.py` keeps `FLAGSHIP_ZONE_CODES` as `("69", "70")`; `_zone_union` and `_checks` accept check (a) only when `zone_union.covers(footprint)`; `_inputs` stores only those zone codes; `_checks_from_inputs` recomputes the same cover. Tests: `test_passing_candidate_and_each_planted_failure` and `test_zone_70_alone_holds_the_footprint` in `custodian/tests/test_places_flagship.py`; `test_one_overlapping_zone_covers_the_shared_part` and `test_recompute_unites_one_zone_whose_parts_overlap` in `custodian/tests/test_places_flagship_survivors.py`. Decision 0064 item 57 keeps this reading. PUB-57's pack sentence remains "inside zone 69 or zone 70".
 
 ## OI-234 — Flagship refusal order record
 
@@ -3519,6 +3522,8 @@ No existing open item is closed by this input.
 - EVIDENCE: both failed with `process_identity_mismatch` under concurrent load and passed when run alone. No cause is recorded yet.
 - NEEDED: find why the process identity check mismatches under concurrent load (systematic debugging; record the load shape and the check's inputs), then fix the code or the test's isolation. Do not retry, skip or loosen the check.
 - NEEDED BY: before the next ledger that depends on these cases.
+- EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b2k of the S3-T28 bound recorded one more `process_identity_mismatch` failure, in `scripts/tests/test_s3_t28_fixn.py::test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, unrelated to its change. Still no cause; this item stays open.
+- EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b7n recorded the same failure in the same case, at its profile after-2 (exit 1), the process-identity refusal at `scripts/operations/process.py` line 65, in a file the round did not touch; its other two profiles and its suite run passed. A green rerun does not close it; this item stays open (lead rulings L-6474 item 4 and L-6484 item 2).
 
 ## OI-387 — Hosted runner hang in the sandbox profile install step
 
@@ -3651,6 +3656,7 @@ No existing open item is closed by this input.
 - NEEDED BY: slice S3.
 - Verification 2026-11-23: S2-25.cf2 (Codex B, OpenAI) reports that the supplied APPROVALS.txt does not record ruling L-1646 item 2; the correspondence remains not recorded. Supply the ruling extract, then append a dated verification or correction without changing the earlier entry.
 - **CARRIED — OI-397, 2026-12-01.** Decision 0146 item 4 carries this item to S3-T11 (before the slice S3 gate).
+- **2026-12-16 (S3-T11).** The condition "once the guided-story answers exist" has not occurred: `evals/prepared/` is absent from the tracked tree, so no guided-story answer file is present (document 09 **AI-68**). The smallest later change is to pass the place ids named by those answers into `required_verification` in `build_places`, with a test beside `required_verification` that one supplied story id joins the population and a duplicate does not add a second row; no code or test change is made in this round, and the row stays open.
 
 ## OI-398 — Resume never reused an entry
 
@@ -9277,3 +9283,44 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - WHY: decision 0063 "Consequences" owes the pricing-page address and lets the panel say "To record" until it is recorded. The address and its reading of 2026-12-16 are now recorded under the PROGRESS section "Train S3-17 records: S3-T16 box 11, the provider's price read again from its current official page, and the clause map (2026-12-16)".
 - DONE SO FAR: the address is recorded; no code changed.
 - NEEDED BY: before the photorealistic mode is shown to the owner with a key.
+
+## OI-516 — Random failure: the hosted secret-scanner download timed out before any test ran
+
+- ID: OI-516
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-16, from the hosted run of PR 393's merge ref (head `24b2f0ab329f`), job `web-spikes`, step "Fetch the secret scanner"
+- CONCERNS: `scripts/hooks_gitleaks.py fetch` in the hosted jobs; `.github/workflows/`
+- EVIDENCE: the job log reads `gitleaks: download failed (TimeoutError)`, then exit code 1, one minute after the fetch began. Earlier steps succeeded (checkout, uv, the engine extensions fetch with both checksum lines, the sandbox probe). No `web-spikes` test ran, so the failure is not a result of that train's change. The advisor's seat reran the failed job once, and it passed. The same class of fault is on record from the PR 215 hosted run: its `custodian-4` job failed at the same step with an HTTP error before any test (lead rulings L-3293 item 4 and L-6428).
+- NEEDED: find whether the download needs a bounded, logged retry of the pinned and checksummed archive, or a cached copy, without changing the pin or the checksum check and without hiding a failure. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-517 — S3-T03: the opening is outside the viewport at 640 by 360 on the joined train head
+
+- ID: OI-517
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-16, from the whole test WT-PR395M of train S3-19's joined head `72c0904f2638`
+- CONCERNS: S3-T03; `web/tests/audit/opening.spec.ts` (the opening audit, its assertion at line 53)
+- EVIDENCE: the web-checks suite had 1,062 passed and 1 failed: the opening audit at 640 by 360 failed in all four cases, English and Arabic, light and dark, each reporting `opening-outside-viewport`. Main's own whole test, WT-PR393M, passed that suite. The S3-T03 commit was the train's only web change, so S3-T03 left the train (PROGRESS, "Split from the joined train"), and S3-T17 merged alone in PR 397.
+- CORRECTION (records of S3-T03 box 4): the builder of `S3L1-T03B4MOUNT.b1` was Codex gpt-6.3-astra (OpenAI), per its status record and lead ruling L-6180 item 1, not Cursor grok as lead ruling L-6193 item 2 first said. Its reader, native Kimi (Moonshot), excluded openai, so independence holds. S3-T03's rows follow the status record when it returns to a train (lead ruling L-6441 item 5).
+- NEEDED: a reviewed S3-T03 fix that keeps the opening inside the viewport at 640 by 360 in both languages and both themes, with its own review and a green whole test on the joined head.
+- NEEDED BY: before S3-T03 returns to a train.
+
+## OI-518 — S3-T28 bound: the 20 s round-brief target was exceeded under whole-test load
+
+- ID: OI-518
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-16, from lead-check T28JOIN on the joined S3-T28 tree (lead rulings L-6475 and L-6484 item 2)
+- CONCERNS: S3-T28; `scripts/tests/test_s3_t28_network.py`, `scripts/tests/test_s3_t28_startup.py`, `scripts/tests/test_s3_t28_producer.py`; the 30 s child limit in `scripts/tests/test_s3_t28_boundaries.py`
+- EVIDENCE: at a load of about 18, three profiles gave driver-free child totals of 21.44 s, 22.54 s and 23.58 s against the round briefs' 20 s target, and three bound runs took 21.6 to 22.8 s. At low load the builds measured 17.2 to 17.9 s. The joined suite costs 47.94 s, against 42.70 s and 41.38 s for the two rounds, mainly for the network read-back of F1. The 30 s child limit held, with about 6.4 to 7.2 s to spare. The read S3L2-T28BOUNDRD.rv5 found no assertion that holds 20 s: the S3-T28 task text holds no time, so 20 s is a round-brief target, not a task bound.
+- NEEDED: keep the misses on record. Any later round brief that states 20 s says it is a target, not a bound. If the margin under the 30 s child limit shrinks, a savings round that keeps every case, assertion and plant is planned. The limit is never raised to absorb a miss.
+- NEEDED BY: before the next change to the S3-T28 tests.
+
+## OI-519 — S3-T12 box 1 (b): the served guard needs a new release column and its decision record first
+
+- ID: OI-519
+- TYPE: PENDING
+- RAISED BY: the lead, 2026-12-16, from the plan of S3L1-T12B1BPLAN.p2 (lead ruling L-6485)
+- CONCERNS: S3-T12 box 1 (b); `product/src/eii_product/api/public_layers.py`; `eii_core.calc`; the release table `pub_place`
+- EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
+- NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
+- NEEDED BY: before S3-T12 box 1 (b) is ticked.
