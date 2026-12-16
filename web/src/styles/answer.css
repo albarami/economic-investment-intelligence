@@ -881,6 +881,28 @@ body {
   flex-basis: 100%;
   min-inline-size: 0;
 }
+/* Keep the search beside the other controls on a shallow phone sheet.
+   Give the expanded form the row, with Close beside the field. */
+@media (max-width: 767px) and (orientation: landscape) {
+  .opening-app[data-opening-scene='opening'] .brief-column {
+    padding-block-start: var(--eii-space-2);
+  }
+  .opening-app .topbar button {
+    padding: var(--eii-space-1);
+  }
+  .topbar [data-control='motion'] {
+    flex: 1 0 6rem;
+    max-inline-size: max-content;
+  }
+  .topbar [data-part='ask-bar']:not(:has([aria-expanded='true'])) {
+    display: grid;
+    flex: 1 0 11rem;
+  }
+  .topbar .address-search:has(form) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+  }
+}
 .address-search,
 .address-search form {
   display: grid;
