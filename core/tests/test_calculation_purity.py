@@ -55,8 +55,17 @@ ALLOWED_IMPORTS = {
     "sector_economics",
 }
 REVIEWED_IMPORTS = {
+    "eii_core.calc.apportion": {"Lineage"},
     "eii_core.calc.firms_per_tower": {"CLASS_KEYS"},
+    "eii_core.geodesic": {
+        "_floats",
+        "_refuse_unsupported_domain",
+        "circle_ring",
+        "polygon_area_m2",
+    },
     "itertools": {"pairwise"},
+    "shapely.geometry": {"Polygon"},
+    "shapely.geometry.base": {"BaseGeometry"},
 }
 FORBIDDEN_CALLS = {
     "open",
