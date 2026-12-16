@@ -282,7 +282,10 @@ export function MountedPublicShell({
                   <p role="alert">{text(language, 'layers.unavailable')}</p>
                 ) : null}
                 {mounted?.payload.layers.flatMap((row) =>
-                  row.key === 'public_places'
+                  row.key === 'public_places' &&
+                  mounted.input.tables.some(
+                    (table) => table.tableName === 'pub_venue_busyness',
+                  )
                     ? row.features
                         .filter((feature) => listedPlaceKey(feature, registry))
                         .map((feature) => (

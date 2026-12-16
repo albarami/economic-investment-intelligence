@@ -1,6 +1,8 @@
 import { test, expect } from './opening-fixture';
 import type { Page } from '@playwright/test';
 import { readStoryFrames } from '../../src/api/public-opening';
+import { fragmentField } from '../../src/brief/catalogue';
+import { text } from '../../src/i18n';
 import { openingProblems } from '../audit/opening-audit';
 
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
@@ -19,6 +21,53 @@ async function choosePlace(page: Page, lang: 'en' | 'ar') {
   await page.locator('[data-place-preset="walk-a"]').click();
   await expect(page.locator('[data-action="story-next"]')).toBeEnabled();
 }
+async function expectNoBusyness(page: Page, lang: 'en' | 'ar') {
+  // Count hidden decks and empty cards too. Ordinary layers have their own dates.
+  const deck = '[data-context-deck="venue_busyness"]';
+  for (const selector of [
+    '[data-busyness-place]',
+    '.busyness-place',
+    '[data-context-tab="venue_busyness"]',
+    deck,
+    '[data-context-family="venue_busyness"]',
+    `${deck} [data-observation]`,
+    `${deck} [data-fact-chip]`,
+    `${deck} [data-state="NO_DATA"]`,
+    `${deck} [data-state="withheld"]`,
+    '.context-meta [data-kind="calendar_date"]',
+    '[data-caveat="relative_busyness_not_people"]',
+    '[data-context-source="busy_besttime"]',
+    '[data-record="busy_besttime"]',
+    '[data-source="busy_besttime"]',
+    '[data-claim="venue_busyness"]',
+    '[data-fragment="venue_busyness"]',
+    '[data-component="venue_busyness"]',
+  ])
+    expect.soft(await page.locator(selector).count(), selector).toBe(0);
+  for (const label of [
+    text(lang, 'story.busyness'),
+    'BestTime',
+    fragmentField('relative_busyness_not_people', `template_${lang}`),
+    fragmentField('context_no_forecast', `template_${lang}`),
+    fragmentField('context_compare_venue_busyness', `template_${lang}`),
+  ])
+    if (label) expect.soft(await page.getByText(label).count(), label).toBe(0);
+}
+
+async function selectPublicPlaces(page: Page, lang: 'en' | 'ar') {
+  await page.locator('.layer-chooser select').selectOption('public_places');
+  // The same listed place and its chain must mount before testing absence.
+  await expect(
+    page.locator('[data-feature="public_places:INVENTED-venue-a"]'),
+  ).toBeAttached();
+  await expect(
+    page.locator(
+      '[data-action="source-chain"][data-scope="layer"][data-layer="public_places"]',
+    ),
+  ).toBeAttached();
+  await expectNoBusyness(page, lang);
+}
+
 type Mode = 'polygon' | 'distance' | 'walk' | 'drive';
 /** Opening to a chosen area of the given mode, ready for the story. */
 async function selectArea(
@@ -27,20 +76,14 @@ async function selectArea(
   lang: 'en' | 'ar',
   mode: Mode,
   theme: 'dark' | 'light' = 'dark',
-  withVenue = false,
+  withPlaces = false,
 ) {
   await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
   await chooseActivity(page, lang);
-  // A layer change clears the selection (S3-T13 F2). Load the venue layer
-  // before drawing, then open its card only after the area story arrives.
-  if (withVenue) {
-    await page.locator('.layer-chooser select').selectOption('public_places');
-    await expect(
-      page.locator('[data-busyness-place="INVENTED-venue-a"]'),
-    ).toBeVisible();
-  }
+  // A layer change clears the selection (S3-T13 F2). Load it before drawing.
+  if (withPlaces) await selectPublicPlaces(page, lang);
   await page.evaluate(() => {
     const map = (
       globalThis as unknown as {
@@ -281,7 +324,7 @@ for (const lang of ['en', 'ar'] as const) {
 }
 
 for (const lang of ['en', 'ar'] as const) {
-  test(`Public layers and venue context use mounted chains (${lang})`, async ({
+  test(`Public layers use mounted chains without C37 (${lang})`, async ({
     page,
     mounted,
   }) => {
@@ -291,19 +334,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.locator('.stage[data-state="ready"]').waitFor();
     await chooseActivity(page, lang);
     await choosePlace(page, lang);
-    await page.locator('.layer-chooser select').selectOption('public_places');
-    await expect(
-      page.locator('[data-busyness-place="INVENTED-venue-a"]'),
-    ).toBeVisible();
-    await page.locator('[data-busyness-place="INVENTED-venue-a"]').click();
-    const busyness = page.locator('[data-context-family="venue_busyness"]');
-    await expect(busyness).toBeVisible();
-    await expect(
-      busyness.locator('[data-caveat="relative_busyness_not_people"]'),
-    ).toBeVisible();
-    await expect(
-      busyness.locator('[data-kind="calendar_date"]').first(),
-    ).toBeVisible();
+    await selectPublicPlaces(page, lang);
     await expect(page.locator('[data-part="estimated-people"]')).toHaveCount(0);
     await expect(page.locator('[data-part="chosen-area"]')).toHaveCount(0);
     await page.locator('.layer-inspector > summary').click();
@@ -366,6 +397,7 @@ for (const lang of ['en', 'ar'] as const) {
       ),
     ).toHaveCount(0);
     expect(seen.forbidden).toEqual([]);
+    expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
   });
 }
 
@@ -375,6 +407,7 @@ for (const lang of ['en', 'ar'] as const)
       page,
       mounted,
     }) => {
+      const seen = watch(page, mounted.origin);
       await selectArea(page, mounted.origin, lang, mode, 'dark', true);
       const request = page.waitForRequest(
         (req) => new URL(req.url()).pathname === '/api/playbooks/site_check',
@@ -426,7 +459,11 @@ for (const lang of ['en', 'ar'] as const)
         expect(body.cutoff).toBe(mode === 'distance' ? 500 : 15);
       }
       // S3-T26 A5: the stage directives and both card requests use the chosen area.
-      const frames = readStoryFrames(await (await stream).text());
+      const events = await (await stream).text();
+      expect(events).not.toMatch(
+        /venue_busyness|busy_besttime|relative_busyness_not_people/,
+      );
+      const frames = readStoryFrames(events);
       const fly = frames.find(
         (f) => f.kind === 'stage' && f.data.directive === 'fly',
       );
@@ -495,12 +532,12 @@ for (const lang of ['en', 'ar'] as const)
           '[data-context-deck="night_lights"] [data-part="chosen-area"]',
         ),
       ).toHaveText(lang === 'en' ? CHOSEN_EN : CHOSEN_AR);
-      // A named-place card loaded after the story carries no chosen-area caption.
-      await page.locator('[data-busyness-place="INVENTED-venue-a"]').click();
-      await page.locator('[data-context-tab="venue_busyness"]').click();
+      // Switch area tabs with the places layer still selected.
+      await page.locator('[data-context-tab="population_age_sex"]').click();
       await expect(
-        page.locator('[data-context-family="venue_busyness"]'),
+        page.locator('[data-context-family="population_age_sex"]').first(),
       ).toBeVisible();
+      await expectNoBusyness(page, lang);
       await expect(
         page.locator(
           '[data-context-deck="venue_busyness"] [data-part="chosen-area"]',
@@ -516,6 +553,7 @@ for (const lang of ['en', 'ar'] as const)
         .selectOption('zone_electricity_growth');
       await expect(page.locator('[data-part="chosen-area"]')).toHaveCount(0);
       await expectNoRing(page);
+      expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
     });
   }
 

@@ -28,9 +28,9 @@ HOST = "127.0.0.1"
 def build_fixture_app(
     work: Path, web: Path
 ) -> tuple[FastAPI, EmbeddedStore, LocalLedger]:
-    """Load the complete invented resolver/cards fixture through the real loader."""
+    """Load the invented S3 resolver and cards through the real loader."""
     folder = work / "release"
-    identity = build_fixture(folder, resolver=True)
+    identity = build_fixture(folder, s3_opening=True)
     checked = check_release(folder)
     rows = {
         entry["name"]: _parquet_rows(
