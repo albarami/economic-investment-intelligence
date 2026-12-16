@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 import unittest
 from functools import partial
 from pathlib import Path
@@ -12,7 +13,7 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 from public_assembly_fixture import approve, dump, inputs
-from s3_t28_support import IDENTITY, WorkspaceCase
+from s3_t28_support import IDENTITY, ROOT, WorkspaceCase
 from test_s3_t28_controls import without_call
 
 from commands.main import main
@@ -23,10 +24,29 @@ from operations.common import Refusal
 
 
 class ProducerCommand(WorkspaceCase):
+    _built: tempfile.TemporaryDirectory[str]
+    _candidate: dict[str, Any]
+    _review: dict[str, Any]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        scratch = ROOT / ".overnight" / "tmp"
+        scratch.mkdir(parents=True, exist_ok=True)
+        cls._built = tempfile.TemporaryDirectory(dir=scratch)
+        cache = Path(cls._built.name) / "data/public_cache"
+        inputs(cache)
+        cls._candidate = approve(cache)
+        cls._review = json.loads((cache / "review/release_approval.json").read_bytes())
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._built.cleanup()
+
     def prepare(self) -> Path:
         cache = self.root / "data/public_cache"
         inputs(cache)
-        approve(cache)
+        dump(cache / "assembly/release_candidate.json", self._candidate)
+        dump(cache / "review/release_approval.json", self._review)
         return cache
 
     def sandbox(self, profile: str, layout: Any, command: Any) -> Any:
@@ -103,7 +123,8 @@ class ProducerCommand(WorkspaceCase):
             with self.subTest(plant=plant):
                 cache = self.root / plant / "data/public_cache"
                 spec = inputs(cache)
-                approve(cache)
+                dump(cache / "assembly/release_candidate.json", self._candidate)
+                dump(cache / "review/release_approval.json", self._review)
                 source = spec["sources"]["INVENTED-source"]
                 if plant == "missing_receipt":
                     (cache / source["receipt"]["path"]).unlink()
@@ -153,7 +174,9 @@ class ProducerCommand(WorkspaceCase):
                     root = self.root / (plant + "-" + name)
                     cache = root / "data/public_cache"
                     spec = inputs(cache)
-                    candidate = approve(cache)
+                    candidate = self._candidate
+                    dump(cache / "assembly/release_candidate.json", candidate)
+                    dump(cache / "review/release_approval.json", self._review)
                     # The original consumer contract bound the reviewed data
                     # and final audit, without knowing the new S2 input spec.
                     legacy = dict(
@@ -164,9 +187,7 @@ class ProducerCommand(WorkspaceCase):
                             ]
                         },
                     )
-                    review = json.loads(
-                        (cache / "review/release_approval.json").read_bytes()
-                    )
+                    review = dict(self._review)
                     review["input_sha256"] = hashlib.sha256(
                         canonical_json(legacy).encode()
                     ).hexdigest()
