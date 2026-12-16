@@ -42,7 +42,7 @@ function sourceIdFor(inputClass: 'public' | 'synthetic' | 'simulated'): string {
 export function layerRegistry(rows: readonly LayerFactSpec[]): FactRegistry {
   const release = makeFact().release_id;
   const dated = rows.find((row) => row.retrievalDate !== undefined);
-  const retrieval = dated?.retrievalDate ?? '2024-03-14';
+  const retrieval = dated ? dated.retrievalDate : '2024-03-14';
   const classes = new Set(rows.map((row) => releaseClass(row.provenance)));
   const sources = [
     makeSource({
