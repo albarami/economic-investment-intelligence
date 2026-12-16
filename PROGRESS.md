@@ -71072,3 +71072,28 @@ Lead records commit on the train S3-17 records branch, under rulings L-6379, L-6
 - PO-S3-T09B5-b6-check-execution and PO-S3-T09B5-b7-browser-load stay open as random failures under rule 39. A green run does not close them, and they are recorded apart from the box.
 - The owner's scope choice alone grants no tick. This tick credits only on the independent records read of this commit.
 - Only the mark of the item 40 amendment changes in `TASKS.md`; the S3-T09 status line is unchanged.
+
+### Train S3-17 records: S3-T16 box 11, the provider's price read again from its current official page, and the clause map (2026-12-16)
+
+Lead records commit on the train S3-17 records branch, under advisor notes of 2026-12-14 21:51 and 2026-12-16 18:56, ruling L-5634 item 2 and ruling L-6387. Persona: senior operations and billing-controls auditor. Strict reviewer persona: a reader who refuses a tick whose clauses are not each carried by a test or record on this head, a price reading without its page address and date, a spend or setting change, or any byte of `TASKS.md` beyond the one mark.
+
+**The price, read again.** The provider's current official pages were read on 2026-12-14 and again on 2026-12-16 by the owner's advisor; neither reading contacted the provider's tile service, and no key was used.
+- Pricing list: `https://developers.google.com/maps/billing-and-pricing/pricing`, section Photorealistic 3D Tiles, global SKU `C6E1-98B2-DBD0`: USD 6.00 per 1,000 billable events in the first paid band, after the monthly free events.
+- Usage and billing: `https://developers.google.com/maps/documentation/tile/usage-and-billing`: the billable event is the root tileset request.
+- The price is not higher than USD 6.00 per 1,000, so the limit of 3,333 billable requests is not lowered: 3,333 requests at that price stay within the owner's cap of USD 20 in total.
+- The project counts more than the provider bills: every provider success status counts, the root tileset included, and free use is never subtracted (document 08, BE-139 and OPS-74 paragraph). The count is therefore a conservative upper bound of the provider's billable events, kept apart from the provider's charges (ruling L-5634 item 2).
+- No setting, ceiling, price default or spend changes. The meter's `default_price_retrieved_on` stays the document 04 reading of 2026-11-13, whose price this reading confirms.
+
+**Clause map on this head** (tests as on main `d203641bfa14`; train S3-16 head `832e4afd7005`, the same tree, passed the lead's whole test WT-TRAIN16E, seed 2754202900, exit 0).
+
+| Clause of box 11 | Carried by |
+|---|---|
+| Price read again from the current official page; limit lowered only if the price is higher | This section, with both page addresses and both dates. |
+| Every billable request is counted project-wide; free use is ignored | `product/tests/test_map_modes.py::test_counts_every_provider_success_including_root`, `::test_limit_price_and_serialized_concurrency`; `product/tests/test_photoreal_spend_meter.py::test_each_success_is_one_forward_and_one_count`, `::test_billed_body_failure_counts_once_and_the_retry_counts_again`, `::test_unbilled_http_error_is_forwarded_and_not_counted`. |
+| Where the count is kept is settled and recorded | The fixed journal `data/photoreal-count.log`, outside releases and stores: document 08 (BE-139 and OPS-74 paragraph) and document 13 (the count journal paragraph); `scripts/tests/test_map_budget_actions.py` pins the path. |
+| No command, restart, store switch, new release or restore resets or lowers it | `product/tests/test_map_modes.py::test_meter_updates_on_requests_and_survives_restart`, `::test_new_application_and_release_roots_preserve_the_journal` (new application, new release and restored release roots), `::test_counter_damage_fails_closed`, `::test_counter_io_failure_refuses_without_forgetting`, `::test_meter_setting_can_only_lower_named_ceiling`; `product/tests/test_photoreal_native.py::test_route_indeterminate_exchange_stays_pending_after_restart`; document 13: no initialization, reset or restore command exists, and no product action creates or lowers the file. The journal is a file outside both stores, so a store switch does not reach it. |
+| A planted request at the limit is refused, the mode shown disabled with its reason, the open map kept | `product/tests/test_map_modes.py::test_meter_at_cap_keeps_total_and_refuses_without_sending` (429, nothing sent, the count unchanged, reason `cap_reached`); `product/tests/test_photoreal_spend_meter.py::test_request_past_the_ceiling_never_reaches_the_stand_in`; `web/tests/component/map-controls.test.tsx` "keeps open selected and hides satellite without its key" (photoreal `cap_reached` disabled, open map selected); `web/tests/component/photoreal-spend-meter.test.tsx` and `web/tests/component/operational-meter.test.tsx` (the `mapModes.cap_reached` reason shown in both languages). |
+
+- **Box 11 is ticked** on these sources. The tick credits only on the independent records read of this commit.
+- Decision 0063 "Consequences" also owes the pricing-page address to the meter panel, which still shows "To record" (`web/src/facts/FactChip.tsx`, `operational.toRecord`). That is a display change outside box 11's wording; it is recorded as OI-515 and is not a condition of this box.
+- Only the mark of box 11 changes in `TASKS.md`; the S3-T16 status line is unchanged.
