@@ -71247,3 +71247,55 @@ No failure was seen in any round, so none is a candidate failure and none is rec
 Main's own whole test as the base under the whole-test runner: its terminal exit 0 seed 4162176467, with web-unit 2,284 and web-checks 1,021 passed. This job did not re-run that runner. The paired base rounds above observed the same two counts, both exit 0.
 
 Box 2 is not ticked; D4 is not built.
+
+### Train S3-19: S3-T17 box 1 c2 (ii), the whole-history data scan, item (iii) not ticked (2026-12-16)
+
+Train base: the PR 394 head `3d730fb5d9c01bd96592025b3dc9933b078d73e9` (train S3-18, decision 0039). The approved pair is carry `2dcd0dc26f29c58490ebecfb64b23a8a43190719` on `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, which main does not contain (ruling L-6437 item 1). It maps to train commit `56fff615e0089d43ac2ae30066b75e310d72c5d4`, with the author kept and a conventional message replacing the carry's working title. Both paths keep the approved blobs: `scripts/ci_history_scan.py` (`e7280a683fb5`) and `scripts/tests/test_whole_history.py` (`3785e861879f`). The stable patch id is equal, `19a404ed48c57158`. 2 files, +152. Neither path changed between the task base and the train base, so the join forces no difference.
+
+- **Personas and skills.**
+  - Build S3L2-T17C2B.b1: a senior repository-security engineer for Git objects, refs, reflogs and CI history scanning. Strict reviewer persona: a repository guard reviewer checking policy bytes, isolated plants, expected assertion sites, invented inputs and the item (iii) boundary. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging, sharp-edges, property-based-testing, security-review, differential-review, sanad-provenance, verification-before-completion and muhasabah-gate.
+  - Fix S3L2-T17FIX.b1k: the brief's equivalents of project-orientation, task-standards, test-driven-development, systematic-debugging, receiving-code-review, requesting-code-review, verification-before-completion, muhasabah-gate and sanad-provenance.
+- **The build.** S3L2-T17C2B.b1 (Codex B gpt-6.3-astra, OpenAI; rc 0, 775 s; head unmoved; ruling L-6257 item 2). It changed `scripts/ci_history_scan.py` and added `scripts/tests/test_whole_history.py`, red first, with plants P1 to P8.
+- **Lead check T17C2B.1125:** aggregate rc 1, kept (rulings L-6260 item 3, L-6261 item 6, L-6270 items 2 and 3).
+  - The `focused` step is red by the lead's own command error, which named the modules in dotted form. The `scripts` discovery is the evidence: `test_whole_history` 6 of 6, `test_ci_history_scan` 17 of 17, `test_check_tree` 33 of 33 and `test_hooks_guard` 23 of 23 passed.
+  - Its other reds stay recorded in their groups. The five audience-origin failures came from an absent `web/dist` in the slot (ruling L-6283 item 2). The T28 store-driver error is the 30-second bound under S3L2-T28BOUND. The Ruff target-version failure was this build's own B911 at `scripts/ci_history_scan.py:283` (ruling L-6285 item 2), and the fix round below closes it.
+- **The first read.** S3L2-T17C2BRD.rv1u (native Kimi k3.1-pro, Moonshot, excluding openai): APPROVED, six criteria, no findings (ruling L-6264 item 1). Its ruff run at the py312 target missed the B911 (ruling L-6285 item 2).
+- **The fix round.** S3L2-T17FIX.b1k (native Kimi k3.1-pro, Moonshot; launcher exit 0, 2,443 s; ruling L-6306 item 1). The whole change is line 283: `batched(commits, 512)` becomes `batched(commits, 512, strict=False)`.
+  - Exit extraction: `tmp/lc/exitx`.
+  - Lead check T17PAIR.1348: aggregate rc 0. On the candidate: ruff test 6 passed, ruff at py314 on the file all passed, ruff and format rc 0, scan tests 17 passed, whole history 6 passed, and mypy clean on 767 source files (ruling L-6306 item 2).
+  - Lead check T17PLANTS.1358: aggregate rc 0, each exit in its own log (ruling L-6310 item 2). P1, removing `strict=False`, fails exactly `test_ruff_target_version_is_read`. P2, `strict=True`, fails 12 whole-history cases on the incomplete batch. Each restore `cmp` gives rc 0.
+- **The fix reads.**
+  - S3L2-T17FIXRD.rv1c (Codex B gpt-6.3-astra, OpenAI, excluding moonshot): REJECTED, as returned, on criterion 7 alone. The builder's logs did not keep the exits of the green runs, the plants and the two restore checks (ruling L-6310 item 1). The code change was not questioned.
+  - S3L2-T17FIXRD.rv4c (Codex B gpt-6.3-astra, OpenAI, excluding moonshot): APPROVED, criteria 1 to 7 each met, with criterion 7 checked against every row of the exit table (ruling L-6315 item 1).
+  - The read's one non-blocking finding replaces the fix return's line 120: "Longest new function: none. Only the existing `data_in_history` call to `batched` changed." (ruling L-6315 item 2).
+- **Not ticked.** Item (iii) stays with the lead, and nothing is ticked without its exact proof (ruling L-6437 item 4).
+
+**Split from the joined train (2026-12-16, rule 33).** The joined head `72c0904f2638cdd33b66cbc75eaa3f027cc01e93` (S3-T17 then S3-T03 on main `fd33703c2b50ce58e4756210e2a9acaab8172be6`) failed the lead's whole test WT-PR395M, seed 3947507352.
+- **The failure:** the web-checks suite had 1,062 passed and 1 failed. The opening browser test at 640 by 360, in English and Arabic, light and dark, reported `opening-outside-viewport`.
+- **The base passed:** main's own whole test WT-PR393M passed that suite.
+- **The cause:** the S3-T03 commit is the train's only web change. S3-T03 leaves the train, is recorded on its own, and returns after a fix with its own review.
+- **S3-T17 continues alone** on its unchanged approved commit `56fff615e0089d43ac2ae30066b75e310d72c5d4`, with this records commit, fresh hosted checks and a fresh whole test on the exact head.
+
+**Still owed before this train merges:**
+- the join confirmation by a maker other than the joiner, excluding anthropic;
+- green required hosted checks on the exact head;
+- the lead's whole test with a fresh seed on the exact final merge result.
+
+A move onto a new main repeats the per-file proof.
+
+### S3-T13 box 2 tick: the Public layers show the result for the exact shape (2026-12-16)
+
+The box's records decision is by lead 1, ruling L-6460 item 1, with the advisor's evidence of 21:33. Persona: a senior acceptance auditor for map interfaces. Strict reviewer persona: a reader who refuses a tick that has no merged code, no approved read and no green whole test on the merged tree.
+
+- **Code and tests on main** `fd33703c2b50ce58e4756210e2a9acaab8172be6` (PR 394, train S3-18): the five fix blobs equal the approved carry `035c70c408d2b9e5d87813a7b7b0e6fd583b065f`:
+  - `product/tests/test_make_area_membership.py`;
+  - `web/src/state/area-actions.ts`;
+  - `web/tests/component/area-classed-filter.test.tsx`;
+  - `web/tests/component/area-round2.test.tsx`;
+  - `web/tests/component/geometry-review.test.tsx`.
+- **The closure:** the 15 closure files rehash to the decision 0110 manifest, whose sha256 prefix is `5ea5ccd6055f`.
+- **The whole test** on the exact merge tree, WT-PR393M: exit 0, seed 2602006401, 40,480 passed, 0 failed.
+- **D4 is withdrawn, not dropped** (rulings L-6121 item 3 and L-6426 item 1). Unclassed source-geography layers stay whole under L-1036 item 3, FE-108 and document 08. The PUB-29 overlap lookup is verified apart from rendering. Earlier wording that names D4 as owed is superseded by those rulings.
+- **The records read:** S3L2-T13B2REC.rv1c (Droid minimax-m3, review at normal stakes, excluding anthropic, openai and xai): APPROVED, all seven criteria, no findings.
+  - It covers the box text against the code and tests, the blobs, the closure, the D4 basis, the whole test, nothing left unmet, and no other box changed.
+- **Ticked:** S3-T13 box 2. No other box changes.

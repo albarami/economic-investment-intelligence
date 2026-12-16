@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping, Sequence
+from itertools import batched
 from pathlib import Path
 from typing import TextIO
 
@@ -267,6 +268,44 @@ def judge(
     return problems, left_out
 
 
+def data_in_history(root: Path, environ: Mapping[str, str]) -> list[str]:
+    """Report additions below data/ in every locally retained commit."""
+    env = {**environ, "LC_ALL": "C", "GIT_NO_REPLACE_OBJECTS": "1"}
+    commits = run_git(root, env, "rev-list", "--all").splitlines()
+    unreachable = run_git(
+        root, env, "fsck", "--connectivity-only", "--unreachable", "--no-reflogs"
+    )
+    commits.extend(re.findall(r"(?m)^unreachable commit ([0-9a-f]+)$", unreachable))
+
+    # Bound the argument list and compare each commit without walking its ancestors
+    # again. A merge can add the same path relative to more than one parent.
+    problems: set[str] = set()
+    for batch in batched(commits, 512, strict=False):
+        listing = run_git(
+            root,
+            env,
+            "-c",
+            "core.quotePath=true",
+            "log",
+            "--no-walk=unsorted",
+            "--root",
+            "-m",
+            "--no-renames",
+            "--diff-filter=A",
+            "--name-only",
+            "--format=%x00%H",
+            *batch,
+            "--",
+            "data/",
+        )
+        for block in listing.split("\0")[1:]:
+            commit, *paths = block.splitlines()
+            for path in paths:
+                if path:
+                    problems.add(f"FAIL data-in-history: {path}: {commit}")
+    return sorted(problems)
+
+
 def scan(
     root: Path,
     environ: Mapping[str, str],
@@ -309,6 +348,7 @@ def scan(
                 environ=environ,
                 report_path=report if report.is_file() else None,
             )
+        problems.extend(data_in_history(root, environ))
     except (wrapper.Failure, OSError, subprocess.SubprocessError) as error:
         print(f"FAIL history-scan: {error}", file=err)
         return 1
