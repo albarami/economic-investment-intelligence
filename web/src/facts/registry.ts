@@ -2,6 +2,7 @@
  * Resolves an injected fact to loading, ready or refused.
  * A value is ready only when every source-chain link is present.
  */
+import { leastReal } from './least-real';
 import type {
   FactBinding,
   InputClass,
@@ -120,6 +121,11 @@ function chainOf(
   if (lineage.inputClasses.length === 0) return refused('input_class_source');
   if (!classSetsAgree(fact.input_classes, lineage.inputClasses))
     return refused('input_class_source');
+  if (fact.provenance !== 'suppressed') {
+    const least = leastReal(fact.input_classes);
+    if (least.kind === 'refused') return refused('input_class_source');
+    if (least.value !== fact.provenance) return refused('input_class_source');
+  }
   const sources: SourceMetadata[] = [];
   for (const sourceId of lineage.sourceIds) {
     const row = input.sources.find((item) => item.sourceId === sourceId);

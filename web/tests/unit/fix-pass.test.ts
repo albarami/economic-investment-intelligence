@@ -114,7 +114,10 @@ describe('F2 fact and lineage input classes', () => {
       ...completeInput(),
       facts: [
         makeBinding({
-          fact: makeFact({ input_classes: ['synthetic', 'public'] }),
+          fact: makeFact({
+            provenance: 'synthetic',
+            input_classes: ['synthetic', 'public'],
+          }),
         }),
       ],
       lineages: [

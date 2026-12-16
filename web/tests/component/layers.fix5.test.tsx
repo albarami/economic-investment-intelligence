@@ -394,7 +394,29 @@ it('refuses a non-public announcement binding', () => {
   const route = structuredClone(cases.fdi!);
   const id = route.body.payload.layers[0]!.features[0]!.announced!.recordId;
   const binding = route.registry.facts.find((row) => row.fact.fact_id === id)!;
+  const shared = route.registry.lineages.find(
+    (row) => row.lineageId === binding.fact.lineage_ref,
+  )!;
+  const sharedSource = route.registry.sources.find((row) =>
+    shared.sourceIds.includes(row.sourceId),
+  )!;
+  const sourceId = 'src_fe42_synthetic_announcement';
+  route.registry.sources.push({
+    ...sharedSource,
+    sourceId,
+    kind: 'synthetic_feed',
+    inputClass: 'synthetic',
+  });
+  const lineageId = 'lin_fe42_synthetic_announcement';
+  route.registry.lineages.push({
+    ...shared,
+    lineageId,
+    inputClasses: ['synthetic'],
+    sourceIds: [sourceId],
+  });
   binding.fact.provenance = 'synthetic';
+  binding.fact.input_classes = ['synthetic'];
+  binding.fact.lineage_ref = lineageId;
   expect(
     acceptPayload(route.body.payload, createRegistry(route.registry)),
   ).toMatchObject({ ok: false, code: 'not_public' });
