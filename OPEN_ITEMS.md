@@ -9324,3 +9324,8 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
 - NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
 - NEEDED BY: before S3-T12 box 1 (b) is ticked.
+
+## S3-T22 A8 and decision 0087 (2026-12-17)
+
+- PO-S3-T26-C4 — Decision 0087. Accepted, 2026-12-16: confirmed jointly by the advisor and the observer under the owner's delegation of 14 December 2026. The S3-T24 live query inventory and native Arabic review of `story.widerArea` under OI-09 remain open.
+- PO-S3-T22-A8 — Resolved. Decision 0068 item 2 assigns `resolve` to S3-T25 on the shared route. S3-T22 retains its four tools. Decision 0087 adds an input to `make_area`. See the [A8 evidence](PROGRESS.md#s3-t22-a8-and-decision-0087).

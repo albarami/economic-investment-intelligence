@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-11-21: the builder's record for S3-T26 box A5, for the lead's review and the owner's confirmation |
+| Status | Accepted, 2026-12-16: confirmed jointly by the advisor and the observer under the owner's delegation of 14 December 2026 |
 | Date | 2026-11-21 |
 | Owner | The owner |
-| Decided by | Pending: the lead's review of S3-T26 box A5 and the owner's confirmation |
+| Decided by | The advisor and the observer jointly on 2026-12-16 under the owner's delegation of 14 December 2026 |
 | Amends | Document 08 section 6.2, the `make_area` Inputs row; document 03 section 9.2, the paragraph before the area record table. Implemented by TASKS.md S3-T26 box A5. |
 | Purpose | Let the story draw the wider context area that its `rings` directive names, from the existing BE-86 decode, without vertices in a directive and without a new route, table or read function |
 | Read first | Document 08 section 6.2 `make_area` and section 7 `site_check`; BE-86; document 10 section 3.6 Stage directives; AGENTS.md rules 8, 16, 18 and 46 |
