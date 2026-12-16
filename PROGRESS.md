@@ -70878,3 +70878,53 @@ Correction commit `d0b8ecb49a68a0cf15f4152e19803981391b1327` on the train S3-15 
   - Criteria 1 to 5 hold: the scope; committed and run by the suite; the required assertions, with none dropped; red under both non-equivalent plants; the rv1u finding closed.
   - One tool call was refused, a `git hash-object` command; the read used the files it had read and the packet manifest check.
 - **Still owed before merge:** the lead's whole test with a fresh seed on the exact new head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T12 box 3, the apportion producer's geodesic areas and shape overlap (2026-12-16)
+
+Train commits on main `ca71d9d8570e2b1c37b19d98b6c019c3e1309486` (the train base), picked with the author kept, each path's blob equal to the approved commit's blob. Each line maps the approved commit, which main does not contain, to its train commit:
+- `ba0cefa118d167558b1f6531d1f040b7b9169fd8` to `ca434fed22d18b181c01a8afee1210d71456a915`: the lead's lock base. eii-core declares geographiclib 2.1 and shapely 2.2.0; `uv lock --check` exits 0.
+- `0fa3845497670285ef9edda51da4e11e5fa0c2f1` to `b0d819d64de750fd58069a8a8ecd0d0a2a46dcd0`: the producer, Steps A and B (S3L2-T12B3PRODUCER.b2, cursor grok-4.7-high, xAI). 10 files, +1,402.
+- `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423` to `2362590e36f24003b76b79b0c607d5d56e50cc14`: the review round 1 correction, findings F1 to F13 (S3L2-T12B3PRODUCER.b3, codex gpt-6.3-astra, OpenAI).
+
+- **Personas and skills.**
+  - b2: a senior geodesy and computational-geometry engineer who writes pure, typed numeric Python. Strict reviewer persona: one who rejects a planar area, a silently dropped geography, a rounded number in the overlap module, a self-computed test reference, an equivalent plant or a changed lock.
+  - b3: the same persona with exact decimal arithmetic. Strict reviewer persona: one who rejects a finding left open without evidence, context-dependent Decimal arithmetic, an overlay before validation, a doubly counted island, a refusal turned into zero, or a red that is a harness error.
+  - Skills: project-orientation, task-standards, test-driven-development, dimensional-analysis, sanad-provenance, systematic-debugging and verification-before-completion. b3 added receiving-code-review, sharp-edges, property-based-testing and requesting-code-review.
+- **Lead checks.**
+  - T12B3LC.0632 on the b2 commit `0fa3845497670285ef9edda51da4e11e5fa0c2f1`, before the join: every step exit 0, core 2,309 passed and the new files 52 passed; the porcelain held exactly the 10 declared paths.
+  - T12B3LC.0723 on the b3 commit `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423`, before the join: the focus files 103 passed; core 2,351 passed on each of two seeds; ruff, format, mypy, docs, tree, twins and reference notes all exit 0.
+- **Reads.**
+  - S3L2-T12B3PRODRD.rv1c (codex gpt-6.3-astra, OpenAI, excluding anthropic and xai): REJECTED. Its findings became the b3 round.
+  - S3L2-T12B3PRODRD.rv2u (native Kimi k3.1-pro, Moonshot, excluding anthropic, openai and xai) on `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423`: **APPROVED**, findings none.
+- **Mutation.** None is required. Under decision 0055 items 1 and 2, no task or train waits for mutation, and the step was withdrawn. The lead check T12B3MUT.0801 had already ended with exit 1; its counts are handoff evidence only for decision 0055 item 5, not a gate. No survivor is a confirmed defect.
+- **Join.** No path overlaps PR 387. `git merge-tree --write-tree` of the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` (before its squash merge; not a member of main) and `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423` exits 0, and the joined tree differs from that head in exactly the chain's 13 paths, each with the approved blob. So this is a records-free, byte-identical join.
+- **Still owed before merge:** the lead's whole test with a fresh seed on the exact train head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T09 box 7, the FE-42 least-real fact registry and its fix round (2026-12-16)
+
+Train commits after the S3-T12 box 3 chain:
+- the carrier `df6242d9a3a2d1f054747da2f09f961f3007beeb` to `53db07eb1c8a3ab5272ed96d9780736bc8b0b532` (S3L2-T09B7FE42.b1, cursor grok-4.7-high, xAI). Author kept, 11 paths.
+- `5add84e3e8f344f5b4544918a57217e237e9bb7c`: the fix round S3L2-FE42FIX.b2 (codex gpt-6.3-astra, OpenAI), committed from its working tree byte for byte. Its diff equals the rv3u read packet's `fix.diff` (sha256 `c5b3b283679d0f37c05cae399bc9f6a51fef97fa57b80cd42e2b2a67678faea5`). 2 paths, 2 lines.
+
+- **Personas and skills.** Both rounds: a senior frontend engineer for provenance-carrying data interfaces (TypeScript, React, Vitest).
+  - Carrier's strict reviewer persona: one who rejects a check that reads the backend's answer instead of the fact's own classes, a new refusal reason or catalogue string, a weakened or skipped test, a fixture changed without its listed reason, a ticked box or a change outside its limits.
+  - Fix round's strict reviewer persona: one who rejects a change beyond the two named files, a line-45 text that is not main's, a README change beyond the two clauses, a check run without umask 022, or a record change.
+  - Skills: project-orientation, task-standards, test-driven-development (carrier), systematic-debugging (fix), sanad-provenance and verification-before-completion.
+- **Reads.**
+  - S3L2-FE42RD.rv1u (native Kimi, Moonshot) on the carrier: REJECTED on criteria 5 (fixtures) and 6 (records). Criteria 1 to 4 held.
+  - The fix round reverted `web/tests/fixtures/layer-registry.ts` line 45 to main's text and removed the two stale FE-42 clauses of `web/README.md` line 54.
+  - S3L2-FE42RD.rv2u was stopped as started on voided pins, and no return of it is used.
+  - S3L2-FE42RD.rv3u (native Kimi k3.1-pro, Moonshot, excluding openai and xai, the two builder families) on the carrier plus the fix: **APPROVED**, criteria 1 to 6. One NON-BLOCKING records note: the fix brief names `build-b1-RETURN.md`, which the packet did not carry; the reader judged the first read sufficient.
+- **Lead check FE42B2.0955** on the carrier `df6242d9a3a2d1f054747da2f09f961f3007beeb` with the fix in its working tree, before the join, after a web build: build exit 0; `npm run test:checks` exit 0, 1,060 of 1,060; aggregate exit 0.
+- **Join (CLAUDE.md rule 33).** Ten of the carrier's 11 paths keep the carrier's blob. `web/tests/unit/layers.fix2.test.ts` differs from the carrier's blob in one line, because PR 387's S3-T12 company points port changed the same line.
+  - The join keeps main's `.not.toContain('company_points')` over the carrier's `.toContain('company_points')`. On the new main, `company_points` is implemented in `web/src/stage/layers/registry.ts`.
+  - FE-42's own hunks in that file are unchanged.
+  - On the joined train commit `5add84e3e8f344f5b4544918a57217e237e9bb7c` (train only, not on main), the six FE-42 test files and `web/tests/unit/layers.test.ts` ran under Vitest: 7 files, 256 tests, 256 passed, exit 0.
+  - This forced test difference needs FE-42's own confirmation by another maker (CLAUDE.md rule 33).
+- **Confirmation of the forced line.**
+  - S3L2-FE42JOINRD.rv1u (native Kimi k3.1-pro, Moonshot, excluding openai and xai) on `5add84e3e8f344f5b4544918a57217e237e9bb7c`: REJECTED on criterion 5 only. The receipt of the joined run used Vitest's dot reporter and named no file. Criteria 1 to 4 held.
+  - The receipt was regenerated on the same commit with the verbose reporter, which prints each file and test: 7 files, 256 tests, 256 passed, exit 0, with `tests/unit/layers.fix2.test.ts` passing its 8 tests.
+  - S3L2-FE42JOINRD.rv2u (native Kimi k3.1-pro, Moonshot, excluding openai and xai) on the same commit with the new receipt: **APPROVED**, criteria 1 to 5, findings none. FE-42 stays on the train.
+- **Still owed before merge:**
+  - the lead's whole test with a fresh seed on the exact train head;
+  - green required hosted checks on that head.

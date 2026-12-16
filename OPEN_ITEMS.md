@@ -9242,3 +9242,15 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - Evidence: the lead's scripts/tests discovery of the TALENTRESHAPE b2 candidate failed this test under umask 0002, on base and candidate alike; main under umask 022 passed.
 - Done so far: every lead-check script sets `umask 022`, recorded as a prerequisite step. No test, guard or check changed.
 - Needed: an owner's choice between keeping the recorded umask prerequisite, or making the test set its own umask (a test change, with its own task and review).
+
+## PO-S3-16-T28-TIMEOUT — the S3-T28 driver-denial subprocess test exceeds its 30-second limit (proposed, 2026-12-16)
+
+- Status: PROPOSED (the lead renumbers at the join).
+- TYPE: RANDOM FAILURE (project rule 39). A green rerun does not close it.
+- CONCERNS: `scripts/tests/test_s3_t28_boundaries.py`, `Boundaries.test_all_new_tests_run_with_both_store_drivers_denied`. Its child `subprocess.run` selects only `scripts/tests/test_s3_t28_*.py` with both store drivers denied and sets `timeout=30`. The failure is `subprocess.TimeoutExpired` after 30 seconds, with no verdict from the child.
+- Sightings, five whole-test runs: WT-CHAIN26, WT-R1CAT1, WT-R1M, WT-TRAIN11 and WT-TRAIN15D (the python-guards lane of train S3-15, whose first red is kept unchanged).
+- The same timeout also appeared in the scripts discovery of the S3L1-TALENTRESHAPE.b3 build. That build changes no path under `scripts/`.
+- Timings of the test alone (one test selected, 13 deselected): T28MAIN.1017, 29.32 s, on main `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, the parent of the train base; T28BOUND.1015, 27.51 s, on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981`, before its squash merge and not a member of main. Both pass, inside a narrow margin of the 30-second limit.
+- The python-guards lane rerun WT15DGRD (the whole python-guards lane, not the test alone) on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` with the same seed passed 3,282 of 3,282, exit 0. That rerun does not close this item.
+- NEEDED: the cause, from the measured child time under whole-test load. The fix task S3L2-T28BOUND.b1k is building: it measures first, keeps `timeout=30`, and brings the child within 20 s in three runs. The test's limit changes inside no train.
+- NEEDED BY: before the S3 gate, or the next change to that test file, whichever comes first.
