@@ -71027,3 +71027,118 @@ The whole test of the merge result runs on this pull request's exact merge head 
 | Independent read S3L1-FLAKERELABELRD.rv2c (Codex B gpt-6.3-astra, OpenAI, review/high) on the repair bytes | 0 | APPROVED, seven criteria; BLOCKING none; one NON-BLOCKING citation note on the build return (the regression test's lines are 285 to 309), recorded only |
 
 The hosted checks run again on this head, and the whole test runs on its exact merge result with a fresh seed before merging.
+
+### Train S3-17 records: S3-T09 box 7 ticked, and the six approved-read rows with their blockers (2026-12-16)
+
+Lead records commit on main `d203641bfa14c9e94cedff90ff4269db0d723848`, under rulings L-6373 item 3 and L-6375. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick that its own approved read and retained proof do not carry, any byte of `TASKS.md` beyond the one mark, or an earlier records row edited.
+
+**S3-T09 box 7, the decision 0064 item 43 amendment, is ticked.** It reads: "the independent class check (FE-42) and the numeral lexicons are built, each with a planted violation".
+- **The evidence** is the table of **Train S3-16: S3-T09 box 7 evidence, FE-42 and the numeral lexicons, box not ticked (2026-12-16)**. The FE-42 code and plants were read by S3L2-FE42RD.rv3u and S3L2-FE42JOINRD.rv2u, both APPROVED. The three numeral lexicons are scanned by `web/scripts/check-answer.mjs` with their plants in `web/scripts/tests/check-answer.node-test.mjs`.
+- **The independent confirmation that train S3-16 left owing:**
+  - S3L2-T09B7RD.rv1u (native Kimi k3.1-pro, Moonshot, review/high), ruling L-6329: APPROVED, eight criteria, BLOCKED no.
+  - Its read was static, on the train S3-16 head C2 `832e4afd70058610e1ee93ab94832b404f2f5908`. Its return's SHA-256 begins `cc22b5295c09`.
+  - Criteria 1 to 7 pass: the FE-42 code, the FE-42 plants against the controls, the refusal path, the lexicon inventory, the lexicon plants, the AI-38 groups, and the guards in the whole test and hosted checks. They separate the two inventory controls, which plant nothing, from the planted cases.
+  - Criterion 8 passes with three non-blocking corrections to lane 2's crosswalk. They are applied in the crosswalk's second version (SHA-256 begins `78ea0be688bb`) with its corrections record (begins `82c2cc4b0699`). No code changed.
+- **The read covers main exactly:** `git diff 832e4afd7005 d203641bfa14` is empty, so pull request 388 merged the tree that was read. Pull request 388's required hosted checks were green on that head.
+- Only the mark of the item 43 amendment changes in `TASKS.md`. The S3-T09 status line is unchanged.
+
+**The six rows the tracker marks partial after an approved read.** Each was checked against its own box line in `TASKS.md`, counting every box line of the task's section in order. None is ticked by this commit.
+
+| Row | Box | Disposition | Blocker or next step |
+|---|---|---|---|
+| S3-T01 #2 | "each registered tool has parity" | candidate, not ticked | The train S3-14 ledger kept it open for hosted receipts on the pull request head. Pull request 386 merged with every required check green, and its web-spikes job ran three pairs: the release-load pair (pass, then the required divergence failure); the registry pair (pass, with `cases_run` 1 and a `prepare_failed_engine` field printed beside it, then the required divergence failure); and the playbook route (pass, 19 named queries on each store). Before a tick, an independent records read must settle whether these cover every registered tool key. |
+| S3-T06 #2 | Comtrade first box moved from S2-T23 (decision 0155 item 5) | blocked | No Comtrade receipt is held (S3L2-T06B2CMP.rv1, ruling L-6072). This needs the lead-shell acquisition. |
+| S3-T09 #5 | decision 0064 item 40, part B | not tickable yet | Part B is on main from train S3-11 (pull request 383). Its port read approved the port and left the box unticked. Before the lead's box decision, the proposed items under **S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247** must be disposed: the whole-suite qualification failure, the unqualified broad web checks and the random failure. |
+| S3-T22 #8 | box A8 | blocked | Clauses (a) to (g) were read on `af5dd1db` (S3L2-T22A8RD.d1, ruling L-6193). Ruling L-6193, citing L-6042, L-6047 and L-6111, holds the `make_area` part of clause (a) until the owner confirms decision 0087, which is still proposed, and the ported head has its own review. |
+| S3-T24 #1 | the red, green and red-again proof of every guard | blocked | The task status is queued and its other boxes are open. This box covers every guard of the task, so it cannot close first. |
+| S3-T26 #1 | A1 | blocked | The approved read was a read of the records, not the confirmation that PO-S3-T26-A1-01 asks for (ruling L-6219). This needs the replay reader pair, which is held behind the exact-pair admission. |
+
+### Train S3-17 records: S3-T09 box 5 ticked under the owner's option B (2026-12-16)
+
+Lead records commit on the train S3-17 records branch, under rulings L-6379, L-6381 and L-6382. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick that its approved reads and retained proof do not carry, a scope choice treated as a tick, any byte of `TASKS.md` beyond the one mark, or an earlier records row edited.
+
+**S3-T09 box 5, the decision 0064 item 40 amendment, is ticked.** It reads: "part B restores what rules 8 and 25 permit and no more: claims in the first catalogues, register-company ranks as the output of tested code over criteria the user can see and change with their rank-stability sentence, estimates beyond areas where rule 25 permits them, and inferred items that carry 'still to test' (OI-237, OI-238, OI-239, OI-247)".
+
+| Condition | Source |
+|---|---|
+| Part B is on main | Train S3-11, pull request 383, recorded under **S3-T09 box 5: port onto main (S3L1-T09B5P.b1, 2026-12-15)**. |
+| The port is read by makers other than its builder | S3L1-T09B5P.cf1 (Devin swe-2-high) and S3L1-T09B5P.rv2 (Devin kimi-k3-1-pro-high, Moonshot), both APPROVED on `508a5b45`, ruling L-5856. |
+| The scope of the four restorations | Ruling L-2113 (b): OI-237, OI-238, OI-239 and OI-247 each ruled option B. The one choice reserved to the owner, OI-237 option C (a Synthetic register-company rank over the employee count), was answered on 2026-12-16 at 18:47: the owner chose option B, so the public ranks stay for S3 and no option C is built (ruling L-6379 and the advisor's relay of the owner's reply). |
+| PO-S3-T09B5-01 | Ruled by L-6382 item 1: both sides stay and the accounting gate governs; no code change. |
+| PO-S3-T09B5-02 | Qualified by WT-TRAIN16E, seed 2754202900, exit 0, on train S3-16 head `832e4afd7005`, whose tree equals main `d203641bfa14`. |
+| PO-S3-T09B5-b5 | The code differences that remain are permitted by rulings L-2175 and L-2191. |
+| PO-S3-T09B5-03 | Pre-existing behaviour, unchanged by part B; a separately authorized fix may address it. It is not a condition of the box. |
+
+- PO-S3-T09B5-b6-check-execution and PO-S3-T09B5-b7-browser-load stay open as random failures under rule 39. A green run does not close them, and they are recorded apart from the box.
+- The owner's scope choice alone grants no tick. This tick credits only on the independent records read of this commit.
+- Only the mark of the item 40 amendment changes in `TASKS.md`; the S3-T09 status line is unchanged.
+
+### Train S3-17 records: S3-T16 box 11, the provider's price read again from its current official page, and the clause map (2026-12-16)
+
+Lead records commit on the train S3-17 records branch, under advisor notes of 2026-12-14 21:51 and 2026-12-16 18:56, ruling L-5634 item 2 and ruling L-6387. Persona: senior operations and billing-controls auditor. Strict reviewer persona: a reader who refuses a tick whose clauses are not each carried by a test or record on this head, a price reading without its page address and date, a spend or setting change, or any byte of `TASKS.md` beyond the one mark.
+
+**The price, read again.** The provider's current official pages were read on 2026-12-14 and again on 2026-12-16 by the owner's advisor; neither reading contacted the provider's tile service, and no key was used.
+- Pricing list: `https://developers.google.com/maps/billing-and-pricing/pricing`, section Photorealistic 3D Tiles, global SKU `C6E1-98B2-DBD0`: USD 6.00 per 1,000 billable events in the first paid band, after the monthly free events.
+- Usage and billing: `https://developers.google.com/maps/documentation/tile/usage-and-billing`: the billable event is the root tileset request.
+- The price is not higher than USD 6.00 per 1,000, so the limit of 3,333 billable requests is not lowered: 3,333 requests at that price stay within the owner's cap of USD 20 in total.
+- The project counts more than the provider bills: every provider success status counts, the root tileset included, and free use is never subtracted (document 08, BE-139 and OPS-74 paragraph). The count is therefore a conservative upper bound of the provider's billable events, kept apart from the provider's charges (ruling L-5634 item 2).
+- No setting, ceiling, price default or spend changes. The meter's `default_price_retrieved_on` stays the document 04 reading of 2026-11-13, whose price this reading confirms.
+
+**Clause map on this head** (tests as on main `d203641bfa14`; train S3-16 head `832e4afd7005`, the same tree, passed the lead's whole test WT-TRAIN16E, seed 2754202900, exit 0).
+
+| Clause of box 11 | Carried by |
+|---|---|
+| Price read again from the current official page; limit lowered only if the price is higher | This section, with both page addresses and both dates. |
+| Every billable request is counted project-wide; free use is ignored | `product/tests/test_map_modes.py::test_counts_every_provider_success_including_root`, `::test_limit_price_and_serialized_concurrency`; `product/tests/test_photoreal_spend_meter.py::test_each_success_is_one_forward_and_one_count`, `::test_billed_body_failure_counts_once_and_the_retry_counts_again`, `::test_unbilled_http_error_is_forwarded_and_not_counted`. |
+| Where the count is kept is settled and recorded | The fixed journal `data/photoreal-count.log`, outside releases and stores: document 08 (BE-139 and OPS-74 paragraph) and document 13 (the count journal paragraph); `scripts/tests/test_map_budget_actions.py` pins the path. |
+| No command, restart, store switch, new release or restore resets or lowers it | `product/tests/test_map_modes.py::test_meter_updates_on_requests_and_survives_restart`, `::test_new_application_and_release_roots_preserve_the_journal` (new application, new release and restored release roots), `::test_counter_damage_fails_closed`, `::test_counter_io_failure_refuses_without_forgetting`, `::test_meter_setting_can_only_lower_named_ceiling`; `product/tests/test_photoreal_native.py::test_route_indeterminate_exchange_stays_pending_after_restart`; document 13: no initialization, reset or restore command exists, and no product action creates or lowers the file. The journal is a file outside both stores, so a store switch does not reach it. |
+| A planted request at the limit is refused, the mode shown disabled with its reason, the open map kept | `product/tests/test_map_modes.py::test_meter_at_cap_keeps_total_and_refuses_without_sending` (429, nothing sent, the count unchanged, reason `cap_reached`); `product/tests/test_photoreal_spend_meter.py::test_request_past_the_ceiling_never_reaches_the_stand_in`; `web/tests/component/map-controls.test.tsx` "keeps open selected and hides satellite without its key" (photoreal `cap_reached` disabled, open map selected); `web/tests/component/photoreal-spend-meter.test.tsx` and `web/tests/component/operational-meter.test.tsx` (the `mapModes.cap_reached` reason shown in both languages). |
+
+- **Box 11 is ticked** on these sources. The tick credits only on the independent records read of this commit.
+- Decision 0063 "Consequences" also owes the pricing-page address to the meter panel, which still shows "To record" (`web/src/facts/FactChip.tsx`, `operational.toRecord`). That is a display change outside box 11's wording; it is recorded as OI-515 and is not a condition of this box.
+- Only the mark of box 11 changes in `TASKS.md`; the S3-T16 status line is unchanged.
+
+### Train S3-17 records: S3-T20 offline evidence on main, ticks held behind box 12 (2026-12-16)
+
+Lead records block on the train S3-17 records branch, under advisor notes of 2026-12-16 18:56 and 19:02 and ruling L-6389. It ticks nothing. Persona: senior release-records auditor. Strict reviewer persona: a reader who refuses a tick or a credit for post-gate work recorded before its precondition, a citation whose file or line does not hold, or an inventory repeated as new evidence.
+
+**Basis.** The lane 2 closure delta for S3-T20 was read by S3L2-T20RECRD.rv1m (MiniMax minimax-m3 through Droid, a maker other than the delta's author), APPROVED on main `ca71d9d8570e` with two non-blocking wording findings, both applied here. The test files it cites are unchanged from `ca71d9d8570e` to `d203641bfa14` (`git diff --stat` empty over `scripts/tests/test_s3_t20_*.py`, `product/tests/test_s3_t20_serving_policy.py`, `scripts/tests/test_s3_t28_controls.py` and `web/tests/unit/remote-check-decisions.test.ts`).
+
+**Precondition.** Box 12 states that S3-T20 runs only after the S3 gate approves, and the records keep S3-T20 post-gate. So no S3-T20 box is ticked before the S3 gate approves, whatever its offline proof.
+
+| Box | State on main | Carried by |
+|---|---|---|
+| 1 entry on 8088 | proved offline, tick held | `scripts/tests/test_s3_t20_entry.py`; plant `proxy_headers=False` (the S3-T20 port record) |
+| 2 host, origin and cookie | proved offline, tick held | `scripts/tests/test_s3_t20_remote.py`; `scripts/tests/test_s3_t20_entry.py` (`test_presenter_refused_on_entry_socket_with_localhost_host` and the host and origin cases) |
+| 3 presenter localhost only | proved offline, tick held | `scripts/tests/test_s3_t20_remote.py::test_presenter_rule` (corrected from the delta's earlier citation of `test_closed_body_and_recognition`); `scripts/tests/test_s3_t20_entry.py::test_presenter_refused_on_entry_socket_with_localhost_host`; `scripts/tests/test_s3_t28_controls.py` |
+| 4 assistant replays; key and paid call refused | proved offline, tick held | `scripts/tests/test_s3_t20_sources.py` |
+| 5 hosting-off sources | proved offline, tick held | `product/tests/test_s3_t20_serving_policy.py`; the `app.py` plant |
+| 6 `./eii remote-check` logic | proved offline, tick held | `scripts/tests/test_s3_t20_remote_check.py`; `web/tests/unit/remote-check-decisions.test.ts`; the product-down plant on an invented loopback host |
+| 7 lead-only tunnel run, result in the S3 gate record | rule 44 part proved (`scripts/tests/test_s3_t20_records.py`); the run is owed | the lead's live run at the gate |
+| 8 boot script, recorded run, handover | script and harness proved (`scripts/tests/test_s3_t20_boot.py`); the run and the handover record are owed | the lead-shell run on the owner's computer |
+| 9 phone-width evidence, eight sizes | owed | the owner's device and the live tunnel |
+| 10 no-login choice documented | proved offline, tick held | decision 0041; `scripts/tests/test_s3_t20_records.py`; check_docs |
+| 11 existing checks unchanged; offline suite needs no tunnel | proved offline, tick held | the S3-T20 port record's final checks; one inherited `HooksInstall` failure reproduced on main |
+| 12 S3 gate approval before this task runs | owed | the slice S3 gate |
+
+- Eight boxes (1 to 6, 10 and 11) are proved offline on main; their ticks wait for box 12. Boxes 7, 8 and 9 follow with the lead's live runs after the gate.
+- **Remaining proof gap.** The lead's whole test WT-TRAIN16E (seed 2754202900, exit 0) passed on a tree equal to main: python-guards 3,282 passed, web-unit 2,611 passed. Its logs are quiet and do not name the S3-T20 tests, so the last named S3-T20 runs are the port's of 2026-12-15. A named replay of the S3-T20 files on the head that the gate reviews is owed before their ticks; it is post-gate work and is not started now.
+- Nothing in `TASKS.md` or `OPEN_ITEMS.md` changes.
+
+### Train S3-17 records correction: S3-T09 box 5 tick withdrawn, S3-T01 box 2 ticked, and the S3-T22 #8 row clarified (2026-12-16)
+
+Correction appended under ruling L-6389, after the independent records read S3L2-T17RECRD.rv3c (OpenAI gpt-6.3-astra through Codex, a maker other than the lead) of the first two train S3-17 records commits. Nothing above is rewritten. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick whose clause is not carried, a withdrawn tick left standing, or an edit of an earlier records row.
+
+**S3-T09 box 5, the decision 0064 item 40 amendment: the tick is withdrawn; the box is open again.** The read passed box 7, the six approved-read rows and the scope, and found one blocking defect in the box 5 tick recorded in "Train S3-17 records: S3-T09 box 5 ticked under the owner's option B (2026-12-16)":
+- Item 40 lets register-company ranks appear only as the output of tested code over criteria the user can see and change, with their rank-stability sentence. `web/src/views/CompanyRankRecord.tsx` displays a supplied rank, stability, criterion and weight, and `web/tests/component/company-rank.test.tsx` injects constant values; no test shows a changed visible criterion producing the tested Public rank and its stability sentence. Both port reads (S3L1-T09B5P.cf1 and S3L1-T09B5P.rv2) keep that fixture boundary.
+- The parts the read found supported stand: both port reads APPROVED on `508a5b45`, ruling L-5856, ruling L-2113 (b) with the owner's option B, the PO-S3-T09B5-01 and PO-S3-T09B5-02 status lines, and PO-S3-T09B5-b6 and PO-S3-T09B5-b7 kept open.
+- **Outstanding:** independently read evidence that a changed visible criterion produces the tested Public rank and its rank-stability sentence, or a formal scope amendment. The box is re-ticked only on that.
+
+**S3-T01 box 2, "each registered tool has parity": ticked.**
+- `product/src/eii_product/tools/registry.py` registers eight tools (`make_area`, `resolve`, `sector_facts`, `scan_places`, `stage`, `night_lights`, `venue_busyness`, `population_age_sex`) and excludes layer descriptors, which `product/src/eii_product/api/public_layers.py` lists separately.
+- Each of the eight is run on both stores by the live Public playbook pair of the hosted `web-spikes` job of pull request 386, with each plain step exiting 0 and each changed-result step exiting 3, as recorded in the path table of "S3-T01 box 2 hosted parity checks, pending hosted evidence (2026-12-15)", with its offline test and plant per path; the hosted run of pull request 386 supplied the pending evidence (ruling L-6375).
+- The read S3L2-T17RECRD.rv3c judged the box COVERED on those sources. This tick credits only on the independent read of this correction.
+
+**The S3-T22 #8 row** of "Train S3-17 records: S3-T09 box 7 ticked, and the six approved-read rows with their blockers (2026-12-16)" names ruling L-6193 alone as holding the `make_area` part of clause (a) until the owner confirms decision 0087. Clarification: decision 0087 was confirmed jointly by the owner's advisor and observer under the owner's delegation of 2026-12-14 (ruling L-6117 item 1), and that reconciliation is still pending in the records. The row grants no A8 credit, and box A8 stays open.
+
+- In `TASKS.md` only two marks change: the item 40 amendment of S3-T09 back to `[ ]`, and S3-T01 box 2 to `[x]`. Item 43 stays ticked; no status line changes.

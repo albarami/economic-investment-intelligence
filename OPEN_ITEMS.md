@@ -9127,6 +9127,7 @@ These four updates follow the item order in the heading. The dates, pending revi
 - SCOPE: the existing inferred/observed combination only; distinct from OI-239's ruled still-to-test allowance.
 - EVIDENCE: catalogue/slots.py `_match_one` refuses only when `evidence == "inferred" and fact.evidence_status not in {"observed", "inferred", "still_to_test"}`; accounting.py `account` requires `evidence.fact.evidence_status == section` except for the explicitly ruled inferred/still-to-test pair, so the same observed basis fails Assumptions. `test_fix_l_evidence_status_by_section` protects the row `("inferred", "observed", "drawn", None)`; `test_observed_basis_mismatch_is_preserved` records both sides.
 - NEEDED: the lead settles the combination by an explicit ruling before either side or its protected expectation changes. S3-T09B5.b3 acceptance 2 (L-2126, clarified by L-2130) expressly preserves it; L-2113 (b) authorizes only the still-to-test protected-row change. The ruling draft's proposed item Observed fact in an inferred item already identifies the question.
+- STATUS 2026-12-16 (ruling L-6382 item 1) — RULED, settled with no code change. Both sides stay: the slot check admits an observed basis fact in an inferred slot as a pre-filter, and the accounting gate fails Assumptions for it, so such a brief falls back to the template writer and never reaches the screen (rule 20). `test_fix_l_evidence_status_by_section` and `test_observed_basis_mismatch_is_preserved` are unchanged. Aligning the two would loosen the gate and needs its own decision record; it is not part of S3.
 
 ## PO-S3-T09B5-02 — Whole-suite qualification in the restricted worker
 
@@ -9134,6 +9135,7 @@ These four updates follow the item order in the heading. The dates, pending revi
 - EVIDENCE: S3-T09B5.b3's one valid whole-suite invocation, seed 1731957319, reports thirty-five normalized python-guards failures. The retained tail shows absent web/dist/index.html, a child launcher refused when it tried to initialize the default uv cache outside the workspace, a hook-mode assertion mismatch, and clean-environment setup errors whose detailed causes are not in that retained tail. Core and the first custodian part passed. Final suite totals and exit are recorded in PROGRESS.md when the already running command finishes.
 - NEEDED: prepare the pinned built web bundle and the unchanged tests' documented clean-install/cache prerequisites in a permitted build environment; diagnose the hook-mode failure without changing its expected mode; then record a fresh whole run on the applied patch. No check, pin, fixture expectation or permission boundary is changed to turn these failures green. OI-253 retains ownership of the clean-install helper; this item does not amend it.
 - SCOPE: the four option-B implementation allowances remain a candidate for the lead's different-maker review. Successful scoped tests do not close this qualification failure or tick S3-T09 box 5.
+- STATUS 2026-12-16 (ruling L-6382 item 2) — QUALIFIED by a fresh whole run on the applied patch: the lead's whole test WT-TRAIN16E, `./eii test --seed 2754202900`, exit 0, on train S3-16 head `832e4afd70058610e1ee93ab94832b404f2f5908`, whose tree equals main `d203641bfa14c9e94cedff90ff4269db0d723848` and carries part B from train S3-11 (pull request 383). No check, pin, fixture expectation or permission boundary was changed. OI-253 keeps the clean-install helper.
 
 ## PO-S3-T09B5-03 — Existing malformed-section accounting path
 
@@ -9266,3 +9268,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - The python-guards lane rerun WT15DGRD (the whole python-guards lane, not the test alone) on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` with the same seed passed 3,282 of 3,282, exit 0. That rerun does not close this item.
 - NEEDED: the cause, from the measured child time under whole-test load. The fix task S3L2-T28BOUND.b1k is building: it measures first, keeps `timeout=30`, and brings the child within 20 s in three runs. The test's limit changes inside no train.
 - NEEDED BY: before the S3 gate, or the next change to that test file, whichever comes first.
+
+## OI-515 — S3-T16: the photorealistic meter panel still shows "To record" for the pricing-page address
+
+- ID: OI-515
+- TYPE: OPEN
+- NEEDED: a reviewed display change that shows the recorded pricing-page address in the operational meter panel in place of `operational.toRecord`, in both languages, with its Arabic key marked pending until the native review (decision 0063 "Consequences").
+- WHY: decision 0063 "Consequences" owes the pricing-page address and lets the panel say "To record" until it is recorded. The address and its reading of 2026-12-16 are now recorded under the PROGRESS section "Train S3-17 records: S3-T16 box 11, the provider's price read again from its current official page, and the clause map (2026-12-16)".
+- DONE SO FAR: the address is recorded; no code changed.
+- NEEDED BY: before the photorealistic mode is shown to the owner with a key.
