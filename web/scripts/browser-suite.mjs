@@ -3,8 +3,9 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { test } from 'node:test';
 
-// Twice the observed whole run inside test:checks (about 270 s), so a stalled
-// proof ends with a named reason long before the web-checks lane does.
+// Locally the opening audit took 213.2 s and the end-to-end proof took 151.1 s.
+// Hosted web-checks took 1.24× as long on PR 387 as on main. Give each proof
+// its own budget so a timeout identifies the stalled spec.
 const LIMIT_MS = 600_000;
 
 export function browserSuite(label, config, timeoutReason) {
@@ -15,7 +16,7 @@ export function browserSuite(label, config, timeoutReason) {
         path.resolve('node_modules/playwright/cli.js'),
         'test',
         '--config',
-        config,
+        ...(Array.isArray(config) ? config : [config]),
       ],
       {
         cwd: process.cwd(),
