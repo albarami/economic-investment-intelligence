@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from decimal import Decimal
+from fractions import Fraction
 
 from geographiclib.geodesic import Geodesic
 from geographiclib.polygonarea import PolygonArea
@@ -17,6 +19,7 @@ from geographiclib.polygonarea import PolygonArea
 from eii_core.shapes import EARTH_RADIUS_M
 
 CIRCLE_VERTICES = 720
+_ANTIPODAL_DISTANCE_M = math.pi * EARTH_RADIUS_M
 # Absolute latitude and longitude of the supported overlap domain. {deg}
 DOMAIN_LATITUDE = 80.0
 DOMAIN_LONGITUDE = 180.0
@@ -34,13 +37,14 @@ def circle_ring(
 def sphere_ring(
     latitude: float, longitude: float, radius_m: float, vertices: int
 ) -> tuple[tuple[float, float], ...]:
-    """Closed spherical ring. Product outlines use ``circle_ring`` (720)."""
+    """Closed spherical ring with a positive radius short of the antipode."""
     if (
         type(vertices) is not int
         or vertices < 3
         or type(radius_m) is not float
         or not math.isfinite(radius_m)
         or radius_m <= 0
+        or radius_m >= _ANTIPODAL_DISTANCE_M
         or any(
             type(value) is not float or not math.isfinite(value)
             for value in (latitude, longitude)
@@ -68,38 +72,49 @@ def polygon_area_m2(rings: Sequence[Sequence[tuple[float, float]]]) -> float:
     return area
 
 
+def _float_pair(point: tuple[float, float]) -> tuple[float, float]:
+    """Convert both ordinates before indexing or doing coordinate arithmetic."""
+    if not isinstance(point, (tuple, list)) or len(point) != 2:
+        raise ValueError(GEODESIC_DOMAIN_REFUSED)
+    if any(type(value) not in (int, float, Decimal, Fraction) for value in point):
+        raise ValueError(GEODESIC_DOMAIN_REFUSED)
+    latitude, longitude = point
+    try:
+        return float(latitude), float(longitude)
+    except (OverflowError, ValueError):
+        raise ValueError(GEODESIC_DOMAIN_REFUSED) from None
+
+
 def _floats(piece: Sequence[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
-    """Latitude then longitude, as finite floats. {deg}"""
-    return tuple((float(point[0]), float(point[1])) for point in piece)
+    """Latitude then longitude, in degrees."""
+    return tuple(_float_pair(point) for point in piece)
 
 
 def _refuse_unsupported_domain(
     points: Sequence[tuple[float, float]],
     *,
     closed: bool,
-) -> None:
-    """Refuse a coordinate outside the overlap domain, or a span of 180 degrees.
+) -> tuple[tuple[float, float], ...]:
+    """Return the converted points after checking the overlap domain.
 
     Absolute latitude above 80 degrees, absolute longitude above 180 degrees,
     and a non-finite coordinate are refused. A segment, including a ring's
     implicit closing edge, that spans 180 degrees of longitude or more is
     refused. The length cap of a clipped line is not applied.
     """
-    first: tuple[float, float] | None = None
+    checked = _floats(points)
     previous: tuple[float, float] | None = None
-    for point in points:
-        here = (float(point[0]), float(point[1]))
+    for here in checked:
         if not abs(here[0]) <= DOMAIN_LATITUDE:
             raise ValueError(GEODESIC_DOMAIN_REFUSED)
         if not abs(here[1]) <= DOMAIN_LONGITUDE:
             raise ValueError(GEODESIC_DOMAIN_REFUSED)
         if previous is not None:
             _refuse_unsupported_segment(previous, here)
-        if first is None:
-            first = here
         previous = here
-    if closed and first is not None and previous is not None and previous != first:
-        _refuse_unsupported_segment(previous, first)
+    if closed and checked and checked[-1] != checked[0]:
+        _refuse_unsupported_segment(checked[-1], checked[0])
+    return checked
 
 
 def _refuse_unsupported_segment(
@@ -130,7 +145,7 @@ def _destination(
 def _ring_area_m2(ring: Sequence[tuple[float, float]]) -> float:
     """Absolute geodesic area of one ring, in square metres."""
     polygon = PolygonArea(_GEODESIC)
-    points = list(ring)
+    points = _floats(ring)
     if points[0] == points[-1]:
         points = points[:-1]
     for latitude, longitude in points:

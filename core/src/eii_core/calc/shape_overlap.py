@@ -13,16 +13,17 @@ refused with ``polygon_area_empty``. This module does not return C18
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
+from fractions import Fraction
+from typing import cast
 
-from shapely.geometry import Polygon
+from shapely.geometry import shape as planar_shape
 from shapely.geometry.base import BaseGeometry
 
 from eii_core.calc.apportion import Lineage
 from eii_core.geodesic import (
-    _floats,
     _refuse_unsupported_domain,
     circle_ring,
     polygon_area_m2,
@@ -31,9 +32,8 @@ from eii_core.geodesic import (
 _SHAPE_EMPTY = "shape_empty"
 _SHAPE_INVALID = "shape_invalid"
 _AREA_EMPTY = "polygon_area_empty"
-_NO_AREA = frozenset(
-    {"Point", "LineString", "LinearRing", "MultiPoint", "MultiLineString"}
-)
+
+type _Rings = tuple[tuple[tuple[float, float], ...], ...]
 
 
 @dataclass(frozen=True)
@@ -49,7 +49,7 @@ class Circle:
 class PolygonShape:
     """Latitude-longitude rings. The first ring is the exterior; later rings are holes."""
 
-    rings: tuple[tuple[tuple[float, float], ...], ...]
+    rings: _Rings
 
 
 @dataclass(frozen=True)
@@ -91,187 +91,87 @@ def shape_overlap(
         ValueError: ``shape_empty``, ``shape_invalid``, ``circle_ring_invalid``,
             ``geodesic_domain_unsupported`` or ``polygon_area_empty``.
     """
-    drawn = _drawn(shape)
-    return tuple(_overlap(drawn, geography) for geography in geographies)
+    drawn = _geometry(_drawn_parts(shape), empty=_SHAPE_EMPTY, invalid=_SHAPE_INVALID)
+    # Validate the entire batch before the first overlay.
+    boundaries = tuple(
+        _geometry(g.parts, empty=_AREA_EMPTY, invalid=_AREA_EMPTY) for g in geographies
+    )
+    return tuple(
+        Overlap(
+            geography.code,
+            _area_m2(boundary),
+            _area_m2(drawn.intersection(boundary)),
+            geography.lineage,
+        )
+        for geography, boundary in zip(geographies, boundaries, strict=True)
+    )
 
 
-def _planar(latitude: float, longitude: float) -> tuple[float, float]:
-    """Shapely's planar axes are longitude, then latitude. {deg}"""
-    return (longitude, latitude)
-
-
-def _drawn(
+def _drawn_parts(
     shape: PolygonShape | MultiPolygonShape | Circle,
-) -> tuple[BaseGeometry, ...]:
+) -> tuple[PolygonShape, ...]:
     if isinstance(shape, Circle):
-        return (_circle(shape),)
+        centre = (shape.latitude, shape.longitude)
+        _refuse_unsupported_domain((centre,), closed=False)
+        ring = circle_ring(*centre, shape.radius_m)
+        return (PolygonShape((ring,)),)
     if isinstance(shape, PolygonShape):
-        return (_polygon(shape),)
+        return (shape,)
     if isinstance(shape, MultiPolygonShape):
-        if not shape.parts:
-            raise ValueError(_SHAPE_EMPTY)
-        return tuple(_polygon(part) for part in shape.parts)
+        return shape.parts
     raise ValueError(_SHAPE_INVALID)
 
 
-def _circle(shape: Circle) -> BaseGeometry:
-    centre = (shape.latitude, shape.longitude)
-    _refuse_unsupported_domain((centre,), closed=False)
-    ring = circle_ring(shape.latitude, shape.longitude, shape.radius_m)
-    _refuse_unsupported_domain(ring, closed=True)
-    return _polygon(PolygonShape((ring,)))
-
-
-def _polygon(shape: PolygonShape) -> BaseGeometry:
-    rings = _checked_rings(shape.rings)
-    polygon = _with_holes(rings)
-    if not polygon.is_valid:
-        raise ValueError(_SHAPE_INVALID)
-    return polygon
-
-
-def _with_holes(
-    rings: Sequence[Sequence[tuple[float, float]]],
+def _geometry(
+    parts: tuple[PolygonShape, ...], *, empty: str, invalid: str
 ) -> BaseGeometry:
-    """Shell minus each hole. The installed stub's Polygon takes the shell only."""
-    shell = [_planar(latitude, longitude) for latitude, longitude in rings[0]]
-    polygon: BaseGeometry = Polygon(shell)
-    for ring in rings[1:]:
-        hole = [_planar(latitude, longitude) for latitude, longitude in ring]
-        polygon = polygon.difference(Polygon(hole))
-    return polygon
+    """Validate shells, their holes and the relation between islands together."""
+    if not parts:
+        raise ValueError(empty)
+    polygons = tuple(_reverse_axes(_checked_rings(part, empty)) for part in parts)
+    if len(polygons) == 1:
+        geometry = planar_shape({"type": "Polygon", "coordinates": polygons[0]})
+    else:
+        geometry = planar_shape({"type": "MultiPolygon", "coordinates": polygons})
+    if not geometry.is_valid:
+        raise ValueError(invalid)
+    return geometry
 
 
-def _checked_rings(
-    rings: Sequence[Sequence[tuple[float, float]]],
-) -> tuple[tuple[tuple[float, float], ...], ...]:
-    if not rings or any(len(ring) < 3 for ring in rings):
-        raise ValueError(_SHAPE_EMPTY)
-    checked = tuple(_floats(ring) for ring in rings)
-    for ring in checked:
-        _refuse_unsupported_domain(ring, closed=True)
-    return checked
+def _checked_rings(part: PolygonShape, empty: str) -> _Rings:
+    if not part.rings or any(len(ring) < 3 for ring in part.rings):
+        raise ValueError(empty)
+    return tuple(_refuse_unsupported_domain(ring, closed=True) for ring in part.rings)
 
 
-def _overlap(drawn: tuple[BaseGeometry, ...], geography: Geography) -> Overlap:
-    if not geography.parts:
-        raise ValueError(_AREA_EMPTY)
-    area = Decimal(0)
-    shared = Decimal(0)
-    for part in geography.parts:
-        rings = _geography_rings(part)
-        area += Decimal.from_float(_part_area_m2(rings))
-        shared += _intersection_m2(drawn, _with_holes(rings))
-    return Overlap(geography.code, area, shared, geography.lineage)
+def _reverse_axes(rings: _Rings) -> _Rings:
+    """Exchange latitude-longitude and Shapely's longitude-latitude in degrees."""
+    return tuple(tuple((second, first) for first, second in ring) for ring in rings)
 
 
-def _geography_rings(
-    part: PolygonShape,
-) -> tuple[tuple[tuple[float, float], ...], ...]:
-    checked = tuple(_floats(ring) for ring in part.rings)
-    for ring in checked:
-        _refuse_unsupported_domain(ring, closed=True)
-    return checked
+def _area_m2(geometry: BaseGeometry) -> Decimal:
+    """Sum positive polygon measurements exactly. Empty and contact give zero."""
+    if geometry.is_empty:
+        return Decimal(0)
+    total = Fraction()
+    for polygon in _parts(geometry.__geo_interface__):
+        measured = polygon_area_m2(_reverse_axes(polygon))
+        total += Fraction.from_float(measured)
+
+    # A sum of binary floats has denominator 2**places. Multiply by 5**places
+    # to obtain the exact decimal coefficient without using the caller's context.
+    places = total.denominator.bit_length() - 1
+    coefficient = total.numerator * 5**places
+    return Decimal((0, Decimal(coefficient).as_tuple().digits, -places))
 
 
-def _part_area_m2(rings: Sequence[Sequence[tuple[float, float]]]) -> float:
-    """Geodesic area of one geography part, holes subtracted. {m2}"""
-    return polygon_area_m2(rings)
-
-
-def _intersection_m2(drawn: tuple[BaseGeometry, ...], part: BaseGeometry) -> Decimal:
-    """Geodesic area of the planar intersection. {m2}"""
-    total = Decimal(0)
-    for piece in drawn:
-        shared = piece.intersection(part)
-        for rings in _parts(shared):
-            total += Decimal.from_float(_piece_or_zero(rings))
-    return total
-
-
-def _piece_or_zero(rings: Sequence[Sequence[tuple[float, float]]]) -> float:
-    """Geodesic piece area, or zero when the piece has no positive area. {m2}"""
-    try:
-        return _intersection_piece_m2(rings)
-    except ValueError as error:
-        if error.args == (_AREA_EMPTY,):
-            return 0.0
-        raise
-
-
-def _intersection_piece_m2(
-    rings: Sequence[Sequence[tuple[float, float]]],
-) -> float:
-    """Geodesic area of one intersection polygon. {m2}"""
-    return polygon_area_m2(rings)
-
-
-def _parts(
-    geom: BaseGeometry,
-) -> tuple[tuple[tuple[tuple[float, float], ...], ...], ...]:
-    if geom.is_empty or geom.geom_type in _NO_AREA:
-        return ()
-    return _from_mapping(geom.__geo_interface__)
-
-
-def _from_mapping(
-    payload: dict[str, object],
-) -> tuple[tuple[tuple[tuple[float, float], ...], ...], ...]:
-    kind = payload.get("type")
+def _parts(mapping: dict[str, object]) -> Iterator[_Rings]:
+    """Read polygon coordinates from Shapely, ignoring point and line contacts."""
+    kind = mapping["type"]
     if kind == "Polygon":
-        rings = _coordinate_rings(payload.get("coordinates"))
-        return (rings,) if rings else ()
-    if kind == "MultiPolygon":
-        groups = payload.get("coordinates")
-        if not isinstance(groups, (list, tuple)):
-            return ()
-        return tuple(rings for group in groups if (rings := _coordinate_rings(group)))
-    if kind == "GeometryCollection":
-        items = payload.get("geometries")
-        if not isinstance(items, (list, tuple)):
-            return ()
-        return tuple(
-            rings
-            for item in items
-            if isinstance(item, dict)
-            for rings in _from_mapping(item)
-        )
-    return ()
-
-
-def _coordinate_rings(
-    value: object,
-) -> tuple[tuple[tuple[float, float], ...], ...] | None:
-    if not isinstance(value, (list, tuple)) or not value:
-        return None
-    rings: list[tuple[tuple[float, float], ...]] = []
-    for ring in value:
-        if not isinstance(ring, (list, tuple)):
-            return None
-        points: list[tuple[float, float]] = []
-        for pair in ring:
-            decoded = _pair(pair)
-            if decoded is None:
-                return None
-            points.append(decoded)
-        if len(points) >= 3:
-            rings.append(tuple(points))
-    return tuple(rings) if rings else None
-
-
-def _pair(value: object) -> tuple[float, float] | None:
-    if not isinstance(value, (list, tuple)) or len(value) < 2:
-        return None
-    x, y = value[0], value[1]
-    if isinstance(x, bool) or isinstance(y, bool):
-        return None
-    if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
-        return None
-    return _latitude_longitude(float(x), float(y))
-
-
-def _latitude_longitude(x: float, y: float) -> tuple[float, float]:
-    """Read a Shapely vertex: x is longitude and y is latitude. {deg}"""
-    longitude = x
-    latitude = y
-    return (latitude, longitude)
+        yield cast(_Rings, mapping["coordinates"])
+    elif kind == "MultiPolygon":
+        yield from cast(tuple[_Rings, ...], mapping["coordinates"])
+    elif kind == "GeometryCollection":
+        for item in cast(list[dict[str, object]], mapping["geometries"]):
+            yield from _parts(item)
