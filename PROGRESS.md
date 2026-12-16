@@ -70878,3 +70878,111 @@ Correction commit `d0b8ecb49a68a0cf15f4152e19803981391b1327` on the train S3-15 
   - Criteria 1 to 5 hold: the scope; committed and run by the suite; the required assertions, with none dropped; red under both non-equivalent plants; the rv1u finding closed.
   - One tool call was refused, a `git hash-object` command; the read used the files it had read and the packet manifest check.
 - **Still owed before merge:** the lead's whole test with a fresh seed on the exact new head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T12 box 3, the apportion producer's geodesic areas and shape overlap (2026-12-16)
+
+Train commits on main `ca71d9d8570e2b1c37b19d98b6c019c3e1309486` (the train base), picked with the author kept, each path's blob equal to the approved commit's blob. Each line maps the approved commit, which main does not contain, to its train commit:
+- `ba0cefa118d167558b1f6531d1f040b7b9169fd8` to `ca434fed22d18b181c01a8afee1210d71456a915`: the lead's lock base. eii-core declares geographiclib 2.1 and shapely 2.2.0; `uv lock --check` exits 0.
+- `0fa3845497670285ef9edda51da4e11e5fa0c2f1` to `b0d819d64de750fd58069a8a8ecd0d0a2a46dcd0`: the producer, Steps A and B (S3L2-T12B3PRODUCER.b2, cursor grok-4.7-high, xAI). 10 files, +1,402.
+- `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423` to `2362590e36f24003b76b79b0c607d5d56e50cc14`: the review round 1 correction, findings F1 to F13 (S3L2-T12B3PRODUCER.b3, codex gpt-6.3-astra, OpenAI).
+
+- **Personas and skills.**
+  - b2: a senior geodesy and computational-geometry engineer who writes pure, typed numeric Python. Strict reviewer persona: one who rejects a planar area, a silently dropped geography, a rounded number in the overlap module, a self-computed test reference, an equivalent plant or a changed lock.
+  - b3: the same persona with exact decimal arithmetic. Strict reviewer persona: one who rejects a finding left open without evidence, context-dependent Decimal arithmetic, an overlay before validation, a doubly counted island, a refusal turned into zero, or a red that is a harness error.
+  - Skills: project-orientation, task-standards, test-driven-development, dimensional-analysis, sanad-provenance, systematic-debugging and verification-before-completion. b3 added receiving-code-review, sharp-edges, property-based-testing and requesting-code-review.
+- **Lead checks.**
+  - T12B3LC.0632 on the b2 commit `0fa3845497670285ef9edda51da4e11e5fa0c2f1`, before the join: every step exit 0, core 2,309 passed and the new files 52 passed; the porcelain held exactly the 10 declared paths.
+  - T12B3LC.0723 on the b3 commit `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423`, before the join: the focus files 103 passed; core 2,351 passed on each of two seeds; ruff, format, mypy, docs, tree, twins and reference notes all exit 0.
+- **Reads.**
+  - S3L2-T12B3PRODRD.rv1c (codex gpt-6.3-astra, OpenAI, excluding anthropic and xai): REJECTED. Its findings became the b3 round.
+  - S3L2-T12B3PRODRD.rv2u (native Kimi k3.1-pro, Moonshot, excluding anthropic, openai and xai) on `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423`: **APPROVED**, findings none.
+- **Mutation.** None is required. Under decision 0055 items 1 and 2, no task or train waits for mutation, and the step was withdrawn. The lead check T12B3MUT.0801 had already ended with exit 1; its counts are handoff evidence only for decision 0055 item 5, not a gate. No survivor is a confirmed defect.
+- **Join.** No path overlaps PR 387. `git merge-tree --write-tree` of the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` (before its squash merge; not a member of main) and `4dba19a5c35dc814f1f43efb0aaf9f75ed59e423` exits 0, and the joined tree differs from that head in exactly the chain's 13 paths, each with the approved blob. So this is a records-free, byte-identical join.
+- **Still owed before merge:** the lead's whole test with a fresh seed on the exact train head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T09 box 7, the FE-42 least-real fact registry and its fix round (2026-12-16)
+
+Train commits after the S3-T12 box 3 chain:
+- the carrier `df6242d9a3a2d1f054747da2f09f961f3007beeb` to `53db07eb1c8a3ab5272ed96d9780736bc8b0b532` (S3L2-T09B7FE42.b1, cursor grok-4.7-high, xAI). Author kept, 11 paths.
+- `5add84e3e8f344f5b4544918a57217e237e9bb7c`: the fix round S3L2-FE42FIX.b2 (codex gpt-6.3-astra, OpenAI), committed from its working tree byte for byte. Its diff equals the rv3u read packet's `fix.diff` (sha256 `c5b3b283679d0f37c05cae399bc9f6a51fef97fa57b80cd42e2b2a67678faea5`). 2 paths, 2 lines.
+
+- **Personas and skills.** Both rounds: a senior frontend engineer for provenance-carrying data interfaces (TypeScript, React, Vitest).
+  - Carrier's strict reviewer persona: one who rejects a check that reads the backend's answer instead of the fact's own classes, a new refusal reason or catalogue string, a weakened or skipped test, a fixture changed without its listed reason, a ticked box or a change outside its limits.
+  - Fix round's strict reviewer persona: one who rejects a change beyond the two named files, a line-45 text that is not main's, a README change beyond the two clauses, a check run without umask 022, or a record change.
+  - Skills: project-orientation, task-standards, test-driven-development (carrier), systematic-debugging (fix), sanad-provenance and verification-before-completion.
+- **Reads.**
+  - S3L2-FE42RD.rv1u (native Kimi, Moonshot) on the carrier: REJECTED on criteria 5 (fixtures) and 6 (records). Criteria 1 to 4 held.
+  - The fix round reverted `web/tests/fixtures/layer-registry.ts` line 45 to main's text and removed the two stale FE-42 clauses of `web/README.md` line 54.
+  - S3L2-FE42RD.rv2u was stopped as started on voided pins, and no return of it is used.
+  - S3L2-FE42RD.rv3u (native Kimi k3.1-pro, Moonshot, excluding openai and xai, the two builder families) on the carrier plus the fix: **APPROVED**, criteria 1 to 6. One NON-BLOCKING records note: the fix brief names `build-b1-RETURN.md`, which the packet did not carry; the reader judged the first read sufficient.
+- **Lead check FE42B2.0955** on the carrier `df6242d9a3a2d1f054747da2f09f961f3007beeb` with the fix in its working tree, before the join, after a web build: build exit 0; `npm run test:checks` exit 0, 1,060 of 1,060; aggregate exit 0.
+- **Join (CLAUDE.md rule 33).** Ten of the carrier's 11 paths keep the carrier's blob. `web/tests/unit/layers.fix2.test.ts` differs from the carrier's blob in one line, because PR 387's S3-T12 company points port changed the same line.
+  - The join keeps main's `.not.toContain('company_points')` over the carrier's `.toContain('company_points')`. On the new main, `company_points` is implemented in `web/src/stage/layers/registry.ts`.
+  - FE-42's own hunks in that file are unchanged.
+  - On the joined train commit `5add84e3e8f344f5b4544918a57217e237e9bb7c` (train only, not on main), the six FE-42 test files and `web/tests/unit/layers.test.ts` ran under Vitest: 7 files, 256 tests, 256 passed, exit 0.
+  - This forced test difference needs FE-42's own confirmation by another maker (CLAUDE.md rule 33).
+- **Confirmation of the forced line.**
+  - S3L2-FE42JOINRD.rv1u (native Kimi k3.1-pro, Moonshot, excluding openai and xai) on `5add84e3e8f344f5b4544918a57217e237e9bb7c`: REJECTED on criterion 5 only. The receipt of the joined run used Vitest's dot reporter and named no file. Criteria 1 to 4 held.
+  - The receipt was regenerated on the same commit with the verbose reporter, which prints each file and test: 7 files, 256 tests, 256 passed, exit 0, with `tests/unit/layers.fix2.test.ts` passing its 8 tests.
+  - S3L2-FE42JOINRD.rv2u (native Kimi k3.1-pro, Moonshot, excluding openai and xai) on the same commit with the new receipt: **APPROVED**, criteria 1 to 5, findings none. FE-42 stays on the train.
+- **Still owed before merge:**
+  - the lead's whole test with a fresh seed on the exact train head;
+  - green required hosted checks on that head.
+
+### Train S3-16: the recovery of the two forced pins, S3-T12 box 3 and S3-T09 box 7 (2026-12-16)
+
+The lead's whole test WT16 on the records head `364272c8124a5179facaae1a5b00b3d6ca53a818` (seed 2455234530) ended with exit 1. Two of its causes were defects of the approved commits that neither their builds nor their reads ran:
+- `scripts/tests/test_pin_rulings.py::PinRulings::test_every_pin_has_a_ruling_and_retreat` failed with "geographiclib: expected exactly one pin ruling". The `pins.toml` row comes from `b0d819d64de750fd58069a8a8ecd0d0a2a46dcd0` (S3-T12 box 3 producer); its note had no `confirmed by use:` ruling. Its parent, the lock base `ca434fed22d18b181c01a8afee1210d71456a915`, changes only `core/pyproject.toml`, `pyproject.toml` and `uv.lock`; `git show b0d819d64de750fd58069a8a8ecd0d0a2a46dcd0 -- pins.toml` prints the added geographiclib row.
+- `scripts/tests/test_audience_origin_controls.py` failed 49 times. Exactly one pinned key, `web/tests/visual/harness.tsx`, differed. The FE-42 carrier (S3-T09 box 7) added `provenance: 'synthetic'` to one test fact in that file, and the other 48 failures cascade from that key.
+
+Train commits after the records commit `364272c8124a5179facaae1a5b00b3d6ca53a818`, each from the recovered working tree byte for byte:
+- `b91adcff32e94f55df9e01222016892674b6ecaf` (S3-T12 box 3): `pins.toml` alone. The geographiclib note gains one `confirmed by use:` ruling naming `core/tests/test_geodesic.py` and `core/tests/test_shape_overlap.py` with exit 0 and the heading **Train S3-16: S3-T12 box 3, the apportion producer's geodesic areas and shape overlap (2026-12-16)**. The rest of the row is unchanged.
+- `0057b219346fbe6fa14468c074e20e439b640500` (S3-T09 box 7): `scripts/tests/fixtures/audience_origin_control_pin.json` alone. The module's own `--write` regenerated the pin, and the pin changes in the single key `web/tests/visual/harness.tsx`.
+
+- **Personas and skills.** A senior release engineer for pin registries and test-fixture pins. Strict reviewer persona: one who rejects a pin key changed beyond `web/tests/visual/harness.tsx`, a weakened origin protection that gets pinned, a `confirmed by use:` ruling over a run that did not exit 0 or a heading that does not exist, a plant red that is a harness error, or a path changed beyond the two. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging and verification-before-completion.
+- **Build.** S3L2-T16FIX.b1k ran on native Kimi k3.1-pro (Moonshot), with anthropic excluded. It finished with launcher exit 0 and session receipt rc 3, and both receipts are kept.
+  - A slot race made the session run the brief prepared for its b2k twin. It is salvage only, and the session itself earns no credit.
+  - Its two-file working-tree diff was applied unchanged on a recovery copy at the same head, where `web/dist` was built. Only `pins.toml` and the pin JSON changed.
+- **Exit receipts.** The extraction in `.overnight/tmp/lc/exitx/` reads the `tool.call` and `tool.result` pairs of the session export: 106 calls, all matched.
+  - The red runs echo `exit=1`: the pin rulings test, and the audience controls with 49 failed.
+  - `--write` and `--in-place` echo `exit=0`.
+  - Plant A fails at the named pin-ruling assertion with the geographiclib fault, and plant B fails at `test_real_tree_matches_the_stored_pin` with the harness key alone differing. Each echoes `exit=1`.
+  - Both restore `cmp` calls record success.
+  - **The final runs:** the web build and three final test runs echo `exit=0`. The six final static checks record `Command executed successfully.` with `isError=False`. This corrects the reading of those six as echoing `exit=0`.
+- **Lead check T16REC.1341** on the recovery copy: aggregate exit 0. Pin rulings: 11 tests, OK. The three audience-origin guard modules: 423 passed, 177 subtests passed. The recovery lead check was run under the lead's ruling L-6285 item 1.
+- **Reads.**
+  - S3L2-T16RECRD.rv1c (codex gpt-6.3-astra, OpenAI, excluding moonshot): REJECTED on its evidence only. Criteria 2 and 4 had correct content, but their exits had no command-result receipt, and the session-receipt and launcher lines were not in the packet. Kept as returned.
+  - S3L2-T16RECRD.rv2c (codex gpt-6.3-astra, OpenAI, excluding moonshot) on the same delta with the exit receipts: **APPROVED**, criteria 1 to 7, each claimed exit checked against the receipt rows.
+  - It gave two non-blocking records notes, both applied here: the final-runs correction above, and the build brief's line 29, which cites the lead's ruling L-6282 item 2 for the harness and geographiclib instructions, where the right item is L-6282 item 5.
+- **Still owed before merge:** the lead's whole test with a fresh seed on the exact train head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T09 box 7 evidence, FE-42 and the numeral lexicons, box not ticked (2026-12-16)
+
+Box 7 is the decision 0064 item 43 amendment: "the independent class check (FE-42) and the numeral lexicons are built, each with a planted violation". The table row for box 7 under **S3-T09 acceptance boxes decided on the train S3-7 head (2026-12-15)** reads OPEN, with `product/assistant/lexicons/` absent. The folder's absence was true at its date; the folder is on main now, and the box stays open. That row is not edited.
+
+| Half | Code | Planted violation | Review |
+|---|---|---|---|
+| FE-42, the independent class check (document 10, FE-42) | `web/src/facts/least-real.ts` (`leastReal`) recomputes the least-real class from a fact's own `input_classes`, mirroring `core/src/eii_core/calc/facts.py`. `web/src/facts/registry.ts` lines 121 to 128 refuse the fact when that class differs from its `provenance`. | `web/tests/unit/fe42-registry.test.ts`: `refuses public provenance when the classes include synthetic`, `refuses synthetic provenance when the classes include simulated` and `refuses public provenance when the only class is user_input`, beside resolve controls. `web/tests/unit/least-real.test.ts`: the class table for every release subset and four refusal cases. | **Train S3-16: S3-T09 box 7, the FE-42 least-real fact registry and its fix round (2026-12-16)**: S3L2-FE42RD.rv3u APPROVED, and S3L2-FE42JOINRD.rv2u APPROVED on the joined commit. |
+| The numeral lexicons (AI-38, FE-40) | On main since train S3-14 (`af5dd1dbe17def7fa6a3f7376232107dcdf28982`, whose commit subject `chore(train): S3 train 14 (slice S3) (#386)` names pull request 386): `product/assistant/lexicons/numerals.en.txt`, `numerals.ar.txt` and `numerals.third.txt`. `web/scripts/check-answer.mjs` lists the three as `REQUIRED_LEXICONS` and scans both string catalogues with them. `npm run check` runs it. | `web/scripts/tests/check-answer.node-test.mjs` holds two inventory controls, three scanner term tests, an Arabic catalogue plant, an empty-lexicon plant and an additional-file term plant. The inventory controls, `the English and Arabic numeral lexicons are present, versioned and scanned` and `the English lexicon holds every AI-38 group`, plant nothing. The scanner term tests are `every English lexicon term planted in a sentence is refused`, `every Arabic lexicon term is refused bare, with clitics, endings and diacritics` and `every third-language number word is refused in either catalogue`. The Arabic catalogue plant is `a number with an attached prefix, dual and diacritics fails`, the empty-lexicon plant is `a lexicon with no term fails`, and the additional-file term plant is `a lexicon file that is not scanned is a failure`. | Built and reviewed under S3-T18, **S3-T18 audience control ported with the six choices (OI-512)**: the S3-T18 pair holds two independent APPROVED reads, S3L1-T18RD.rv1 and S3L2-T18RD.rv1u. The port onto main was read by S3L2-T18PORTRD.rv1u, APPROVED, whose file list names the three lexicon files. |
+
+Outcome: no tick. The mark of the decision 0064 item 43 amendment in `TASKS.md` stays `[ ]`, and the S3-T09 status line is unchanged. No box changes.
+- An earlier records commit of this train ticked the box. Its records read, S3L2-T16CRD.rv1c, found that the node-test wording claimed a plant in the two inventory controls, and the tick left the train.
+- The box is credited only after an independent confirmation that each guard of the amendment has its planted violation.
+- **Still owed before merge:** a records read of this commit by a maker other than its author, the lead's whole test with a fresh seed on the exact train head, and green required hosted checks on that head.
+
+### Train S3-16: S3-T12 box 3 stays open, the connecting producer still missing (2026-12-16)
+
+Box 3 reads: a Public statistic is drawn on its official geography, and a value apportioned to a drawn shape is labelled Inferred with its method and geography. It stays unticked.
+
+| Clause | Proven | Missing |
+|---|---|---|
+| A Public statistic is drawn on its official geography | Isolated evidence, unchanged: `web/tests/unit/official-geography-drawn.test.ts` under Polygon and Circle, and `core/tests/test_apportion_official_geography.py`, with their plants (**S3-T12 box 3 proved end to end (2026-12-15)**). | The connected path. No production module turns an `apportion` or `shape_overlap` result into a drawn feature. |
+| A value apportioned to a drawn shape is labelled Inferred with its method and geography | Isolated evidence, unchanged: `web/tests/component/apportion-inferred-label.test.tsx` in English and Arabic. `web/src/stage/layers/PublicLayers.tsx` renders the inferred mark, the method and the geography for a feature that carries `apportioned_from`, and `web/src/stage/layers/refuse.ts` refuses `apportioned_unlabelled`. | The same connected path, from the Python result to the rendered label. |
+| What this train adds | `core/src/eii_core/geodesic.py` and `core/src/eii_core/calc/shape_overlap.py`: geodesic areas and the shape-overlap calculation, approved (S3L2-T12B3PRODRD.rv2u). | On this head, `git grep -n "calc.apportion\|calc import apportion\|shape_overlap" -- product/src custodian/src web/src core/src` prints only `core/src/eii_core/calc/shape_overlap.py` itself, its `Lineage` import and its definition. No release-build, product read function or web module calls `shape_overlap` or `apportion`. |
+
+**The remaining condition:**
+- **A producer** in the release build or a fixed application-schema read function (rule 16). It turns an eligible `shape_overlap` or `apportion` result for a drawn shape into a map feature carrying `apportioned_from`, `method_id`, `geography_code` and the inferred status.
+- **One connected test** from a source statistic row through that producer to the rendered Inferred label, with its method and geography, in English and Arabic.
+- **Three red-first plants:** the inferred status dropped, the statistic moved off its official geography, and the method omitted.
+
+The isolated plants stay as recorded. The connecting build is released as its own task, independent of train S3-17.

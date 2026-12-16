@@ -2156,6 +2156,8 @@ areas are geodesic areas on the WGS 84 ellipsoid
 the card lists each overlapped geography with its published count and its weight
 ```
 
+The areas in that formula are the geodesic areas of the planar intersection of the boundaries, measured on the WGS 84 ellipsoid after the intersection; a circle is approximated by a ring.
+
 A share, rate, mean, median, price or index is never apportioned: the card shows each overlapped geography's value with the lowest and highest, and blends nothing, as C8 does.
 
 **Worked example (fixtures).** Area weights: G1 holds 1,000 over 100 km², of which 12.5 km² lie in the shape; G2 holds 600 over 20 km², of which 5 km² lie in it. `x_S` = 1,000 × 0.125 + 600 × 0.25 = 125 + 150 = 275. Population weights: G3 holds 20,000, and 1,000 of its grid population of 4,000 lie in the shape, so w = 0.25 and `x_S` = 5,000. Simulated: the shape covers half of unit U1 and a quarter of unit U2, with 120 workers in U1 (110 to 130) and 80 in U2 (72 to 88); the shape has 60 + 20 = 80 workers (73 to 87).

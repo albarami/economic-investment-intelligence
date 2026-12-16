@@ -139,7 +139,10 @@ function States() {
     ...completeInput(),
     facts: [
       makeBinding({
-        fact: makeFact({ input_classes: ['public', 'synthetic'] }),
+        fact: makeFact({
+          provenance: 'synthetic',
+          input_classes: ['public', 'synthetic'],
+        }),
       }),
     ],
     lineages: [

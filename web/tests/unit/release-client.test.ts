@@ -380,6 +380,7 @@ describe('mounted Public credit', () => {
     source.inputClass = 'synthetic';
     const fact = input.facts[0]!.fact;
     fact.input_classes.push('synthetic');
+    fact.provenance = 'synthetic';
     input.lineages[0]!.inputClasses.push('synthetic');
     expect(createRegistry(input).resolve(fact.fact_id).status).toBe('ready');
     Reflect.deleteProperty(source, 'termsWords');
