@@ -9256,3 +9256,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - The python-guards lane rerun WT15DGRD (the whole python-guards lane, not the test alone) on the PR 387 head `ac4dcbcf72367f95031ad2054e391abe058c2981` with the same seed passed 3,282 of 3,282, exit 0. That rerun does not close this item.
 - NEEDED: the cause, from the measured child time under whole-test load. The fix task S3L2-T28BOUND.b1k is building: it measures first, keeps `timeout=30`, and brings the child within 20 s in three runs. The test's limit changes inside no train.
 - NEEDED BY: before the S3 gate, or the next change to that test file, whichever comes first.
+
+## OI-515 — S3-T16: the photorealistic meter panel still shows "To record" for the pricing-page address
+
+- ID: OI-515
+- TYPE: OPEN
+- NEEDED: a reviewed display change that shows the recorded pricing-page address in the operational meter panel in place of `operational.toRecord`, in both languages, with its Arabic key marked pending until the native review (decision 0063 "Consequences").
+- WHY: decision 0063 "Consequences" owes the pricing-page address and lets the panel say "To record" until it is recorded. The address and its reading of 2026-12-16 are now recorded under the PROGRESS section "Train S3-17 records: S3-T16 box 11, the provider's price read again from its current official page, and the clause map (2026-12-16)".
+- DONE SO FAR: the address is recorded; no code changed.
+- NEEDED BY: before the photorealistic mode is shown to the owner with a key.
