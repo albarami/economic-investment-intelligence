@@ -71008,3 +71008,22 @@ Linux x86_64, locked Python 3.14.6, provider none, `UV_OFFLINE=1`.
 | Independent read S3L1-FLAKERELABELRD.rv1c (Codex B gpt-6.3-astra, OpenAI, review/high) on `459cef180c88` | 0 | APPROVED, criteria (a) to (e) of L-6195 item 3 each answered with file and line; BLOCKING none, NON-BLOCKING none |
 
 The whole test of the merge result runs on this pull request's exact merge head before merging, with a fresh seed.
+
+### S3 OI-514 — repair round: the boundary marker test no longer reaches the property's Hypothesis inner test, 2026-12-16
+
+2026-12-16 · S3L1-FLAKERELABEL.b2c (Cursor grok-4.7-high, xAI) · rulings L-6355, L-6367 and L-6373. Base `05691c46026e8637434c4c8cb13dba9f819eac8c` (this branch with main merged in), repair commit `cafeebabf5b18c14258cb81b7c54ff07beb367c0`. Only `custodian/tests/test_private_use_relabel_boundary.py` (+2/−2) and `custodian/tests/test_receipt_relabels.py` (+15/−10) change; `custodian/src/eii_custodian/publicdata/fetch/relabels.py` is untouched.
+
+- Cause: after the fix moved both cached loads outside the generated body, the marker test `test_bare_marker_keeps_the_unchanged_property_assertion` still called `test_any_unreviewed_receipt_licence_refuses.hypothesis.inner_test`, which no longer exists, so it failed with `AttributeError`. The hosted checks of this branch's previous head and the lead's whole test WT-PR389A (`./eii test --seed 3449681451`) both failed python-custodian-4 at that test, 2,810 passed and 1 failed in the whole test.
+- Repair: one module helper `assert_unreviewed_receipt_licence_refuses` holds the receipt, the patch, the `pytest.raises` and the exact equality; the property calls it per value and the marker test calls it with `PRIVATE_USE_MARKER`. The strategy, the 200 ms deadline, the profile, the refusal string and the slow-first-load regression test are unchanged.
+
+| Command or trial | Exit | Evidence |
+|---|---:|---|
+| Builder, Step 0 on the base: `uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py custodian/tests/test_private_use_relabel_boundary.py -q -p no:cacheprovider` | 1 | 1 failed, 102 passed; `AttributeError` at the boundary module's line 297 |
+| Builder, plants P1 (the inner-test caller back), P2 (both loads inside the generated body), P3 (the marker skipped in `relabel_receipt`) | 1 each | P1 `AttributeError` at line 297; P2 the regression test red on the deadline `FlakyFailure`; P3 10 failed, the marker test among them; each restore `cmp` exit 0 |
+| Builder, both modules after the plants, and seeds 2161503250 and 1 | 0 each | 103 passed each |
+| Builder, the marker test and the property alone, each in a fresh process | 0 each | 1 passed each |
+| Builder, `./eii test --seed 2026111201 --suite python-custodian-4` | 0 | 2,811 passed, 0 failed, 0 skipped |
+| Builder, `ruff check`, `ruff format --check`, `mypy`, the bootstrap guard, `check_docs.py`, `check_tree.py`, `cmp AGENTS.md CLAUDE.md` | 0 each | the bootstrap guard 14 OK |
+| Independent read S3L1-FLAKERELABELRD.rv2c (Codex B gpt-6.3-astra, OpenAI, review/high) on the repair bytes | 0 | APPROVED, seven criteria; BLOCKING none; one NON-BLOCKING citation note on the build return (the regression test's lines are 285 to 309), recorded only |
+
+The hosted checks run again on this head, and the whole test runs on its exact merge result with a fresh seed before merging.
