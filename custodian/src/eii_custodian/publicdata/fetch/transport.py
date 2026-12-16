@@ -580,8 +580,11 @@ def open_attempt(request: PreparedRequest) -> AttemptResult:
     try:
         with opener.open(call, timeout=HTTP_TIMEOUT_S) as response:
             body = _bounded_body(response, request.url)
+            limit = _METADATA_LIMIT.get()
+            if limit is not None and len(body) > limit:
+                raise BodyTooLarge(request.url, limit, f"more than {limit}")
     except BodyTooLarge:
-        raise OpenerFault("body_bytes") from None
+        raise _BodyLimitFault("body_bytes") from None
     except OpenerFault:
         raise
     except urllib.error.HTTPError:
@@ -652,6 +655,10 @@ class OpenerFault(Exception):
     """An opener failure whose text must not be copied into a receipt or a message."""
 
 
+class _BodyLimitFault(OpenerFault):
+    """Local read limit, independent of any message supplied by an opener."""
+
+
 Opener = Callable[[PreparedRequest], AttemptResult]
 HEADER_NAME = "Ocp-Apim-Subscription-Key"
 
@@ -697,6 +704,8 @@ def perform(
     )
     try:
         result = opener(request)
+    except _BodyLimitFault:
+        raise refusal(policy, descriptor, "body_bytes", secret) from None
     except OpenerFault:
         raise refusal(policy, descriptor, "provider_error", secret) from None
     except (OSError, ValueError, UnicodeError):

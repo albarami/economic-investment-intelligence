@@ -20,6 +20,7 @@ from custodian.tests.fixtures.comtrade.invented import (
     policy_document,
     trusted_source,
 )
+from custodian.tests.snapshot_fixture import manifest as publish_manifest
 
 from eii_custodian.publicdata.comtrade.assemble import assemble
 from eii_custodian.publicdata.comtrade.fetch import fetch_source
@@ -506,7 +507,7 @@ def test_manifest_without_a_child_or_with_a_duplicate_is_refused(
     loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
     loaded["children"].pop()
     manifest_path.write_text(json.dumps(loaded), encoding="utf-8")
-    with pytest.raises(SafeRefusal):
+    with pytest.raises(SafeRefusal) as missing:
         assemble(
             tmp_path,
             "un_comtrade",
@@ -514,6 +515,10 @@ def test_manifest_without_a_child_or_with_a_duplicate_is_refused(
             manifest_sha256=sha256_hex(manifest_path.read_bytes()),
             **trusted_source(),
         )
+    assert missing.value.check == "manifest_missing"
+    _assert_leaf_refusal(
+        folder, policy, manifest_path.read_bytes(), "manifest_incomplete"
+    )
     again = fetch_source(
         invented_entry(policy),
         tmp_path / "dup",
@@ -527,7 +532,7 @@ def test_manifest_without_a_child_or_with_a_duplicate_is_refused(
     dup = json.loads(dup_path.read_text(encoding="utf-8"))
     dup["children"].append(dup["children"][0])
     dup_path.write_text(json.dumps(dup), encoding="utf-8")
-    with pytest.raises(SafeRefusal):
+    with pytest.raises(SafeRefusal) as missing:
         assemble(
             tmp_path / "dup",
             "un_comtrade",
@@ -535,6 +540,52 @@ def test_manifest_without_a_child_or_with_a_duplicate_is_refused(
             manifest_sha256=sha256_hex(dup_path.read_bytes()),
             **trusted_source(),
         )
+    assert missing.value.check == "manifest_missing"
+    _assert_leaf_refusal(
+        dup_path.parent, policy, dup_path.read_bytes(), "duplicate_child"
+    )
+
+
+def _assert_leaf_refusal(folder, policy, body, expected):
+    digest = publish_manifest(folder, body)
+    with pytest.raises(SafeRefusal) as caught:
+        assemble(
+            folder.parent,
+            folder.name,
+            policy,
+            manifest_sha256=digest,
+            **trusted_source(),
+        )
+    assert caught.value.check == expected
+
+
+def test_parent_and_descendant_are_not_a_disjoint_cover(tmp_path):
+    from custodian.tests.test_comtrade_marker_limits import INVENTED_LIMIT, _fetch
+
+    policy = _narrow()
+    parent, _, parents = _fetch(tmp_path, policy, records=1)
+    split, _, children = _fetch(
+        tmp_path / "split", policy, records=INVENTED_LIMIT, split=True
+    )
+    for result, folder in ((parent, parents), (split, children)):
+        assert result.failure is None
+        assert assemble(
+            folder.parent,
+            folder.name,
+            policy,
+            manifest_sha256=result.digest,
+            **trusted_source(),
+        ).rows
+
+    loaded = json.loads((parents / "manifest.json").read_bytes())
+    child = json.loads((children / "manifest.json").read_bytes())["children"][0]
+    for suffix in (".json", ".meta.json"):
+        name = child["receipt_sha256"] + suffix
+        (parents / name).write_bytes((children / name).read_bytes())
+    loaded["children"].append(child)
+    _assert_leaf_refusal(
+        parents, policy, json.dumps(loaded).encode(), "manifest_incomplete"
+    )
 
 
 def test_second_subdivision_resumes_the_next_day(tmp_path: Path) -> None:

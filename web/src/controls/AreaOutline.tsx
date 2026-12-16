@@ -291,7 +291,7 @@ function closedRing(session: {
   return [...session.vertices, first];
 }
 
-function outlineRing(
+export function outlineRing(
   outline: { type: string; coordinates: unknown } | null,
 ): readonly PinInput[] | null {
   if (!outline || outline.type !== 'Polygon') return null;
@@ -310,7 +310,7 @@ function outlineRing(
   return points;
 }
 
-function toPoints(vertices: readonly PinInput[], port: MapPort): string {
+export function toPoints(vertices: readonly PinInput[], port: MapPort): string {
   return vertices
     .map((vertex) => {
       const screen = port.project(vertex);

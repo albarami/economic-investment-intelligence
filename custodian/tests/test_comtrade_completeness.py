@@ -125,6 +125,25 @@ def test_count_missing(answer: Mapping[str, object] | None) -> None:
     assert check(arguments) == "count_missing"
 
 
+@pytest.mark.parametrize("name", tuple(control()["count_selectors"]))
+@pytest.mark.parametrize("change", ["value", "presence", "type"])
+def test_every_selector_must_agree(name: str, change: str) -> None:
+    arguments = control()
+    count, data = arguments["count_selectors"], arguments["data_selectors"]
+    if change == "presence":
+        count[name] = data[name] = None
+    elif change == "type":
+        count[name] = data[name] = 1
+    assert check(arguments) == "consistent_below_cap"
+    if change == "presence":
+        del data[name]
+    elif change == "type":
+        data[name] = True
+    else:
+        data[name] += "-other"
+    assert check(arguments) == "selector_mismatch"
+
+
 def test_selector_equal_value_different_type() -> None:
     arguments = control()
     arguments["count_selectors"]["period"] = 2042

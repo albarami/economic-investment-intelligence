@@ -221,6 +221,33 @@ def test_logging_never_echoes_exception_text(tmp_path, monkeypatch):
     assert "9" * 9 not in "\n".join(build.lines)
 
 
+@pytest.mark.parametrize(
+    "name,word",
+    [
+        ("RegistryError", "selected_url"),
+        ("RegistryError", "selected_endpoint"),
+        ("RegistryError", "blocked_host"),
+        ("SafeRefusal", "body_bytes"),
+        ("SafeRefusal", "receipt_bytes"),
+        ("AssemblyError", "selected_manifest_mismatch"),
+        ("ValueError", "expansion_roles"),
+        ("ValueError", "expansion_changed"),
+        ("ValueError", "selected_manifest_mismatch"),
+        ("ValueError", "binding_measure"),
+        ("ValueError", "cause_scope"),
+    ],
+)
+def test_closed_comtrade_refusals(name, word):
+    from eii_custodian.publicdata.assembly_refusals import STAGE_WORDS, closed_reason
+
+    for stage, words in STAGE_WORDS.items():
+        assert closed_reason(stage, planted_error(name, word)) == word
+        assert word in words
+        assert closed_reason(stage, planted_error(name, word + "_other")) == (
+            stage + "_unexpected_" + name.lower()
+        )
+
+
 def test_all_policy_words_are_closed_and_known():
     from eii_custodian.publicdata.assembly_refusals import (
         STAGE_WORDS,

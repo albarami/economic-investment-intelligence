@@ -77,6 +77,7 @@ def test_query_key_is_refused_before_transport(tmp_path: Path) -> None:
     if decision.ok:
         transport(url)
     assert decision.ok is False
+    assert decision.reason == "query_key_refused"
     assert sent == []
     assert MARKER not in decision.reason
     assert MARKER not in decision.host
@@ -84,6 +85,28 @@ def test_query_key_is_refused_before_transport(tmp_path: Path) -> None:
         decision.reason + "\n" + decision.host + "\n", encoding="utf-8"
     )
     assert MARKER not in (tmp_path / "diag.txt").read_text(encoding="utf-8")
+
+
+def test_key_in_comtrade_selector_is_refused_before_send(tmp_path):
+    sent = []
+
+    def forbidden(request):
+        sent.append(request.url)
+        return _ok(request)
+
+    result = fetch_source(
+        invented_entry(invented_policy(reporter_key=MARKER)),
+        tmp_path,
+        _clock,
+        _sleep,
+        forbidden,
+        SlotSecrets(MARKER, ""),
+    )
+    assert result.failure is not None
+    assert sent == []
+    assert result.failure.check == "query_key"
+    assert MARKER not in str(result.failure)
+    assert not (tmp_path / "un_comtrade" / "manifest.json").exists()
 
 
 def test_userinfo_fragment_and_closed_query_are_refused() -> None:
@@ -234,6 +257,7 @@ def test_activation_refuses_basis_bounds_and_period_mismatches(tmp_path: Path) -
             replace(entry, licence_basis="owner_decision", decision_record="0026"),
             "licence_basis",
         ),
+        (replace(entry, decision_record="0026"), "licence_basis"),
         (replace(entry, row_count_max=(entry.row_count_max or 0) + 1), "count_bounds"),
         (replace(entry, period_last="2098"), "period_bounds"),
         (

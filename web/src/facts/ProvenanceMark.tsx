@@ -6,6 +6,8 @@ import type { EvidenceStatus } from './types';
 import type { Language } from '../i18n';
 import { text } from '../i18n';
 
+export const WITHHELD_SHAPE = 'lock';
+
 export const STATUS_SHAPE = {
   observed: 'disc',
   inferred: 'ring',
@@ -59,8 +61,8 @@ function Glyph({ shape }: { shape: string }) {
 
 export function WithheldMark({ language }: { language: Language }) {
   return (
-    <span className="mark" data-mark="withheld" data-shape="lock">
-      <Glyph shape="lock" />
+    <span className="mark" data-mark="withheld" data-shape={WITHHELD_SHAPE}>
+      <Glyph shape={WITHHELD_SHAPE} />
       <span className="mark-word">{text(language, 'chip.refused')}</span>
     </span>
   );

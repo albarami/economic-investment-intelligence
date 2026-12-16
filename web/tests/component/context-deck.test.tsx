@@ -84,3 +84,80 @@ it('selection and a language flip preserve the same returned observation identit
   if (selected.status !== 'ready') throw new Error('chain fixture');
   expect(selected.binding).toBe(input.facts[3]);
 });
+
+// S3-T26 A5 round 2 (F4): the chosen-area caption covers the area cards only.
+for (const language of ['en', 'ar'] as const) {
+  it(`the chosen-area caption sits on each area card and never on the named-place card (${language})`, () => {
+    const view = render(
+      <ContextCards
+        cards={contextPayloads}
+        registry={createRegistry(contextInput())}
+        language={language}
+        onOpen={() => undefined}
+        chosenArea
+      />,
+    );
+    const caption = (family: string) =>
+      view.container.querySelectorAll(
+        `[data-context-deck="${family}"] [data-part="chosen-area"]`,
+      );
+    expect(caption('night_lights')).toHaveLength(1);
+    expect(caption('population_age_sex')).toHaveLength(1);
+    expect(caption('venue_busyness')).toHaveLength(0);
+    expect(caption('night_lights')[0]!.textContent).toBe(
+      language === 'en'
+        ? 'This card is for the area you chose.'
+        : 'هذه البطاقة تخص المنطقة التي اخترتها.',
+    );
+  });
+}
+// S3-T26 A5 round 3 (R2-F1): a no-data area card keeps a state-neutral caption.
+for (const language of ['en', 'ar'] as const) {
+  it(`a no-data area card carries the state-neutral chosen-area caption after its card (${language})`, () => {
+    const view = render(
+      <ContextCards
+        cards={[
+          {
+            family: 'population_age_sex',
+            state: 'no_data',
+            reason: 'missing_input',
+          },
+        ]}
+        registry={createRegistry(contextInput())}
+        language={language}
+        onOpen={() => undefined}
+        chosenArea
+      />,
+    );
+    const deck = view.container.querySelector(
+      '[data-context-deck="population_age_sex"]',
+    )!;
+    const article = deck.querySelector(
+      '[data-context-family="population_age_sex"]',
+    )!;
+    expect(article.querySelector('[data-state="NO_DATA"]')).not.toBeNull();
+    const caption = deck.querySelectorAll('[data-part="chosen-area"]');
+    expect(caption).toHaveLength(1);
+    expect(caption[0]!.textContent).toBe(
+      language === 'en'
+        ? 'This card is for the area you chose.'
+        : 'هذه البطاقة تخص المنطقة التي اخترتها.',
+    );
+    expect(
+      article.compareDocumentPosition(caption[0]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(article.contains(caption[0]!)).toBe(false);
+  });
+}
+it('shows no chosen-area caption unless the story marks its cards', () => {
+  const view = render(
+    <ContextCards
+      cards={contextPayloads}
+      registry={createRegistry(contextInput())}
+      language="en"
+      onOpen={() => undefined}
+    />,
+  );
+  expect(view.container.querySelector('[data-part="chosen-area"]')).toBeNull();
+});

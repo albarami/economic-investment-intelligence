@@ -15,11 +15,14 @@ export function ContextCards({
   registry,
   language,
   onOpen,
+  chosenArea = false,
 }: {
   cards: readonly ContextPayload[];
   registry: FactRegistry;
   language: Language;
   onOpen: (id: string) => void;
+  /** The story's area cards are for the chosen area; a named-place card is not. */
+  chosenArea?: boolean;
 }) {
   const [selection, setSelection] = useState<Record<string, string>>({});
   const [active, setActive] = useState('');
@@ -120,6 +123,11 @@ export function ContextCards({
               payload={selected}
               onOpen={onOpen}
             />
+            {chosenArea && family !== 'venue_busyness' ? (
+              <p className="story-caption" data-part="chosen-area">
+                {text(language, 'story.chosenArea')}
+              </p>
+            ) : null}
           </div>
         );
       })}

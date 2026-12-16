@@ -27,6 +27,24 @@ Only `scripts/commands/build_public.py` can read the two environment names, and 
 
 A failure names `un_comtrade`, the failed check, a canonical URL built from the allow-listed host and path and the closed selectors, and an endpoint id. Provider error text, redirect targets and header echoes are not written.
 
+The offline checks below leave the source inactive.
+
+| Code | When the check refuses |
+|---|---|
+| `selected_url` | A confirmed registry policy has an empty URL. |
+| `selected_endpoint` | The keyed data template is absent or the URL differs from its canonical endpoint. |
+| `blocked_host` | The registered fetch host differs from the template host. |
+| `expansion_roles` | A selected role lacks native or reviewed input, or its source, role, flow and year inventory differs from the selection. |
+| `expansion_changed` | The canonical expansion differs from the supplied review digest. |
+| `body_bytes` | The bounded opener detects a response above the applicable byte limit. |
+| `receipt_bytes` | The stored child byte count is absent, is not an integer or differs from the verified body length. |
+| `lineage_missing` | The child source version or canonical request URL disagrees with the policy and partition. |
+| `truncation_basis_missing`, `truncation_basis_invalid` | A marker manifest or child omits the basis or changes its required wording. |
+| `snapshot_selection_invalid` | The required reviewed manifest pin is absent. |
+| `selected_manifest_mismatch` | The reviewed manifest body lacks a matching fetch digest in the ordinary build, or a selected comparison role differs from the build manifest. |
+| `binding_measure` | A monetary binding uses net weight or a row other than net weight claims the `measure_not_selected` exclusion. |
+| `cause_scope` | A classification cause lacks selected source roles, flow or two-digit chapter. Its evidence applies only to that pair, partner, year, flow and chapter. |
+
 ## Offline first read
 
 The first-read stage admits only the reviewed answer identities in `custodian/publicdata/comtrade_first_read.yaml`, while the registry stays pending. It measures the held bytes offline and keeps verified bodies, receipts and a first-read record through the existing receipt helpers. It makes no request and publishes no manifest, table, selection, coverage file or ledger; policy and response mapping await separate review.

@@ -18,6 +18,7 @@ from eii_custodian.publicdata.comtrade.partition import (
     initial_partitions,
 )
 from eii_custodian.publicdata.comtrade.policy import (
+    NOT_STATED_WORDS,
     PARSER_METHOD,
     PARSER_VERSION,
     SOURCE_ID,
@@ -25,6 +26,7 @@ from eii_custodian.publicdata.comtrade.policy import (
     Policy,
     SafeRefusal,
     policy_sha256,
+    safe_url,
     selection_sha256,
 )
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
@@ -59,6 +61,17 @@ class Assembly:
     retrieved_utc: str
     fetch_host: str
     child_retrieved_utc: tuple[tuple[str, str], ...] = ()
+
+
+def _verify_truncation_basis(
+    policy: Policy, artifact: dict[str, object], endpoint: str
+) -> None:
+    if policy.response_schema.truncation_field is not None:
+        return
+    if "truncation_basis" not in artifact:
+        raise SafeRefusal("truncation_basis_missing", _bare(policy), endpoint)
+    if artifact.get("truncation_basis") != NOT_STATED_WORDS:
+        raise SafeRefusal("truncation_basis_invalid", _bare(policy), endpoint)
 
 
 def assemble(
@@ -101,6 +114,7 @@ def assemble(
         or loaded.get("parser_version") != PARSER_VERSION
     ):
         raise SafeRefusal("parser_identity", _bare(policy), "assemble")
+    _verify_truncation_basis(policy, loaded, "assemble")
     children = loaded.get("children")
     if not isinstance(children, list) or not children:
         raise SafeRefusal("manifest_incomplete", _bare(policy), "assemble")
@@ -254,6 +268,9 @@ def verify_child(
     body_sha = sha256_hex(body)
     if loaded.get("sha256") != body_sha or loaded.get("partition_key") != child_key:
         raise SafeRefusal("child_hash", _bare(policy), child_key)
+    if type(loaded.get("bytes")) is not int or loaded["bytes"] != len(body):
+        raise SafeRefusal("receipt_bytes", _bare(policy), child_key)
+    _verify_truncation_basis(policy, loaded, child_key)
     api_class = loaded.get("api_class")
     host = loaded.get("fetch_host")
     template = (
@@ -261,6 +278,7 @@ def verify_child(
     )
     if template is None:
         raise SafeRefusal("lineage_missing", _bare(policy), child_key)
+    descriptor = _descriptor(policy, child_key, template.api_class)
     expected_host = template.host
     source_id = loaded.get("source_id")
     found_publisher = loaded.get("publisher")
@@ -277,6 +295,8 @@ def verify_child(
         or not isinstance(retrieved, str)
         or "T" not in retrieved
         or host != expected_host
+        or loaded.get("source_version") != policy.version
+        or loaded.get("fetch_url") != safe_url(policy, descriptor)
         or loaded.get("policy_sha256") != policy_sha256(policy)
     ):
         if loaded.get("policy_sha256") != policy_sha256(policy):
@@ -286,9 +306,7 @@ def verify_child(
         parsed = parse_body(
             body,
             policy,
-            _descriptor(
-                policy, child_key, api_class if isinstance(api_class, str) else ""
-            ),
+            descriptor,
             source_version=policy.version,
             receipt_sha256=receipt_sha256,
         )

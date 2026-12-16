@@ -4,6 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { catalogueParity } from './refusal-catalogue.mjs';
 
 const OFF_SCREEN = [
   'best',
@@ -156,11 +157,9 @@ function stringProblems(file) {
     if (digitsOutsidePlaceholders(value)) problems.push(`numeral:${key}`);
     if (value === 'pending-native-review')
       problems.push(`review-rendered:${key}`);
-    const classKey = key.startsWith('drawer.class.');
-    if (!classKey) {
-      for (const term of CLASS_WORDS) {
-        if (word(term, value)) problems.push(`class-word:${key}`);
-      }
+    // The withheld message is chip.refused. No drawer key needs an exemption.
+    for (const term of CLASS_WORDS) {
+      if (word(term, value)) problems.push(`class-word:${key}`);
     }
     for (const term of OFF_SCREEN) {
       if (word(term.replace(' ', '\\s+'), value))
@@ -175,29 +174,151 @@ function stringProblems(file) {
   return problems;
 }
 
-function lexiconProblems(root, catalogues) {
+/** AI-38 lexicons that must be present: both catalogues and the third-language tests. */
+export const REQUIRED_LEXICONS = [
+  'numerals.en.txt',
+  'numerals.ar.txt',
+  'numerals.third.txt',
+];
+
+/**
+ * Unit words that only the Fact chip family renders beside its value
+ * (`unitLabel` and the operational meter's price quantity in FactChip),
+ * each with the lexicon terms it may hold. The same term under any other
+ * key, or another term under these keys, still fails.
+ */
+export const UNIT_TERMS = new Map([
+  ['unit.percent', ['%']],
+  ['unit.usd_million', ['million', 'مليون']],
+  ['operational.priceUnit', ['thousand', 'ألف']],
+]);
+
+const ARABIC_SCRIPT = /[\u0600-\u06FF]/u;
+const ARABIC_PROCLITIC = '(?:[وف])?(?:(?:[بكل])?ال|لل|[بكل])?';
+// Dual and feminine nouns lose their final nun or open the ta before a pronoun.
+const ARABIC_PRONOUN = '(?:هما|كما|هم|هن|كم|كن|ها|نا|ه|ك|ي)';
+const ARABIC_ENDING = `(?:ا|ان|ين|ة|ات|(?:ا|ي|ت|تا|تي|ات)?${ARABIC_PRONOUN})?`;
+
+/** Removes Arabic diacritics and tatweel and unifies the alef forms. */
+export function normaliseArabic(value) {
+  return value
+    .replace(/[\u064B-\u065F\u0670\u0640]/gu, '')
+    .replace(/[أإآٱ]/gu, 'ا');
+}
+
+function escapeTerm(term) {
+  return term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Whole-word matcher for one lexicon term; Arabic terms take clitics. */
+export function lexiconMatcher(term) {
+  if (ARABIC_SCRIPT.test(term)) {
+    const core = escapeTerm(normaliseArabic(term)).replace(/\s+/g, '\\s+');
+    const pattern = new RegExp(
+      `(?:^|[^\\p{L}\\p{N}])${ARABIC_PROCLITIC}${core}${ARABIC_ENDING}(?=$|[^\\p{L}\\p{N}])`,
+      'u',
+    );
+    return (value) => pattern.test(normaliseArabic(value));
+  }
+  const core = escapeTerm(term).replace(/\s+/g, '\\s+');
+  const pattern = new RegExp(
+    `(?:^|[^\\p{L}\\p{N}])${core}(?=$|[^\\p{L}\\p{N}])`,
+    'iu',
+  );
+  return (value) => pattern.test(value);
+}
+
+function lines(text) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('#'));
+}
+
+/**
+ * Lexicon terms: one per line; blank lines and # comments are skipped.
+ * A line that starts with ! names a fixed compound that is not a number
+ * (for example the Arabic word for radius); it is not a term.
+ */
+export function lexiconTerms(text) {
+  return lines(text).filter((line) => !line.startsWith('!'));
+}
+
+/** The fixed compounds of a lexicon, each removed before terms match. */
+export function lexiconCompounds(text) {
+  return lines(text)
+    .filter((line) => line.startsWith('!'))
+    .map((line) => line.slice(1).trim())
+    .filter((line) => line.length > 0);
+}
+
+/** Removes each whole fixed compound, with Arabic proclitics, from a value. */
+export function withoutCompounds(value, compounds) {
+  let out = normaliseArabic(value);
+  for (const compound of compounds) {
+    const core = escapeTerm(normaliseArabic(compound)).replace(/\s+/g, '\\s+');
+    const lead = ARABIC_SCRIPT.test(compound) ? ARABIC_PROCLITIC : '';
+    const pattern = new RegExp(
+      `(^|[^\\p{L}\\p{N}])${lead}${core}(?=$|[^\\p{L}\\p{N}])`,
+      'giu',
+    );
+    out = out.replace(pattern, '$1 ');
+  }
+  return out;
+}
+
+/**
+ * Reads every lexicon of the folder and returns its problems and a scanner
+ * that lists the lexicon terms one string value holds under one key.
+ */
+export function lexiconScanner(root) {
   const present = lexiconFiles(root);
+  const problems = [];
+  for (const name of REQUIRED_LEXICONS) {
+    if (!present.some((file) => path.basename(file) === name))
+      problems.push(`lexicon-missing:${name}`);
+  }
   const scanned = [];
-  const words = [];
+  const terms = [];
+  const compounds = [];
   for (const file of present) {
-    scanned.push(file);
     const text = fs.readFileSync(file, 'utf8');
-    for (const line of text.split('\n')) {
-      const trimmed = line.trim();
-      if (trimmed.length > 0) words.push(trimmed);
+    const found = lexiconTerms(text);
+    if (found.length === 0) {
+      problems.push(`lexicon-empty:${path.basename(file)}`);
+      continue;
     }
+    compounds.push(...lexiconCompounds(text));
+    scanned.push(file);
+    for (const term of found) terms.push({ term, test: lexiconMatcher(term) });
   }
   const missed = unscannedLexicons(present, scanned);
-  const problems = missed.map(
-    (file) => `lexicon-unscanned:${path.basename(file)}`,
-  );
-  for (const term of words) {
-    for (const file of catalogues) {
-      if (!fs.existsSync(file)) continue;
-      const raw = fs.readFileSync(file, 'utf8');
-      if (raw.includes(term))
-        problems.push(`lexicon-hit:${path.basename(file)}`);
-    }
+  for (const file of missed) {
+    const name = path.basename(file);
+    if (!problems.includes(`lexicon-empty:${name}`))
+      problems.push(`lexicon-unscanned:${name}`);
+  }
+  const hits = (key, value) => {
+    const allowed = UNIT_TERMS.get(key) ?? [];
+    const cleaned = withoutCompounds(value, compounds);
+    return terms
+      .filter(({ term, test }) => !allowed.includes(term) && test(cleaned))
+      .map(({ term }) => term);
+  };
+  return { problems, terms: terms.map(({ term }) => term), hits };
+}
+
+function lexiconProblems(root, catalogues) {
+  const scanner = lexiconScanner(root);
+  const problems = [...scanner.problems];
+  for (const file of catalogues) {
+    if (!fs.existsSync(file)) continue;
+    const strings = readJson(file).strings;
+    if (!strings || typeof strings !== 'object') continue;
+    walkStrings(strings, '', (key, value) => {
+      for (const term of scanner.hits(key, value))
+        problems.push(`lexicon-hit:${path.basename(file)}:${key}:${term}`);
+    });
   }
   return problems;
 }
@@ -267,8 +388,19 @@ function licenceProblems(web, includeDist) {
   return problems;
 }
 
+function refusalCatalogueProblems(web) {
+  const files = ['en', 'ar'].map((language) =>
+    path.join(web, 'src/i18n', language + '.json'),
+  );
+  if (files.some((file) => !fs.existsSync(file)))
+    return ['refusal-catalogue-missing'];
+  const [en, ar] = files.map((file) => readJson(file).strings ?? {});
+  return catalogueParity(en, ar).map((key) => 'refusal-catalogue:' + key);
+}
+
 export function inspectAnswer({ root, web, includeDist = true }) {
   const problems = [
+    ...refusalCatalogueProblems(web),
     ...catalogueProblems(
       path.join(web, 'src', 'brief', 'catalogue.generated.json'),
     ),

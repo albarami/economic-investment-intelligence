@@ -16,6 +16,7 @@ from eii_core.calc.trade_reconciliation import (
 from eii_custodian.publicdata.baci import contracts as baci_contracts
 from eii_custodian.publicdata.benchmarks.config import digest_ok, require
 from eii_custodian.publicdata.comtrade.assemble import Assembly, assemble
+from eii_custodian.publicdata.comtrade.parse import MEASURE_QUANTITY
 from eii_custodian.publicdata.comtrade.policy import Policy
 from eii_custodian.publicdata.fetch.bounded import file_hash, publish_complete
 from eii_custodian.publicdata.fetch.registry import load_registry
@@ -118,6 +119,7 @@ class Binding:
 EXCLUSION_REASONS = frozenset(
     {
         "flow_not_selected",
+        "measure_not_selected",
         "partner_not_selected",
         "year_not_selected",
         "published_aggregate",
@@ -164,6 +166,17 @@ class Selection:
     obstacles: tuple[dict[str, Any], ...]
     deferred_inputs: tuple[DeferredInput, ...] = ()
     exclusions: tuple[Exclusion, ...] = ()
+
+    def require_comtrade_manifest(self, digest: object) -> None:
+        """Bind each available Comtrade role to the ordinary build's manifest body."""
+        require(
+            all(
+                item.selected_hash == digest
+                for item in self.inputs
+                if item.source_id == "un_comtrade" and item.selected_hash
+            ),
+            "selected_manifest_mismatch",
+        )
 
     def comparison_block_reason(self) -> str | None:
         """Selection directives are never interpreted as source-native cells."""
@@ -309,6 +322,26 @@ class Selection:
             )
         source_ids = {i.source_id for i in inputs}
         for c in data["causes"]:
+            scope_fields: set[str] = set()
+            if (
+                "un_comtrade" in source_ids
+                and isinstance(c, dict)
+                and c.get("code") == "classification"
+            ):
+                scope_fields = {"left_role", "right_role", "flow", "scope"}
+                roles = tuple((item.source_id, item.role) for item in inputs)
+                scope = c.get("scope")
+                require(
+                    (c.get("left_source"), c.get("left_role")) in roles
+                    and (c.get("right_source"), c.get("right_role")) in roles
+                    and c.get("flow") in data["flows"]
+                    and isinstance(scope, str)
+                    and scope.isascii()
+                    and scope.isdigit()
+                    and len(scope) == 2
+                    and scope in data["scopes"],
+                    "cause_scope",
+                )
             require(
                 isinstance(c, dict)
                 and set(c)
@@ -319,7 +352,8 @@ class Selection:
                     "year",
                     "code",
                     "evidence_sha256",
-                },
+                }
+                | scope_fields,
                 "cause_schema",
             )
             require(
@@ -518,12 +552,21 @@ def _materialize(
                 not (binding is not None and excluded is not None),
                 "native_row_accounting",
             )
+            weight = (
+                item.source_id == "un_comtrade"
+                and native["measure"] == MEASURE_QUANTITY
+            )
             if excluded is not None:
                 require(excluded.reason in EXCLUSION_REASONS, "exclusion_schema")
+                require(
+                    excluded.reason != "measure_not_selected" or weight,
+                    "binding_measure",
+                )
                 excluded_used.add(key)
                 continue
             require(binding is not None, "native_row_binding_missing")
             assert binding is not None
+            require(not weight, "binding_measure")
             used.add(key)
             if item.role == "baci":
                 require(
@@ -690,25 +733,26 @@ def _outputs(
         selection.flows,
         selection.scopes,
     )
-    pairs = tuple(
-        replace(
-            p,
-            known_cause_codes=tuple(
-                c["code"]
-                for c in selection.causes
-                if (c["left_source"], c["right_source"], c["partner"], c["year"])
-                == (p.left_source, p.right_source, p.partner, p.year)
-            ),
-            cause_evidence_refs=tuple(
-                c["evidence_sha256"]
-                for c in selection.causes
-                if (c["left_source"], c["right_source"], c["partner"], c["year"])
-                == (p.left_source, p.right_source, p.partner, p.year)
-            ),
+    return inputs, tuple(_with_causes(p, selection.causes) for p in pairs)
+
+
+def _with_causes(pair: PairResult, causes: tuple[dict[str, Any], ...]) -> PairResult:
+    matched = [
+        c
+        for c in causes
+        if (c["left_source"], c["right_source"], c["partner"], c["year"])
+        == (pair.left_source, pair.right_source, pair.partner, pair.year)
+        and (
+            "scope" not in c
+            or (c["left_role"], c["right_role"], c["flow"], c["scope"])
+            == (pair.left_role, pair.right_role, pair.flow, pair.scope)
         )
-        for p in pairs
+    ]
+    return replace(
+        pair,
+        known_cause_codes=tuple(c["code"] for c in matched),
+        cause_evidence_refs=tuple(c["evidence_sha256"] for c in matched),
     )
-    return inputs, pairs
 
 
 def _encoded(value: object) -> bytes:

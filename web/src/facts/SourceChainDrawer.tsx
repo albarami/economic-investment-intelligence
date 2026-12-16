@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 
-import { text, type Language, type StringKey } from '../i18n';
+import { direction, text, type Language, type StringKey } from '../i18n';
 import { FactChip } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
@@ -137,7 +137,7 @@ function ReadyChain({
   const fact = resolution.binding.fact;
   const label = language === 'ar' ? fact.label_ar : fact.label_en;
   return (
-    <div className="drawer-body">
+    <div className="drawer-body" lang={language} dir={direction(language)}>
       <div className="drawer-block">
         <p data-part="label">{label}</p>
         <div data-part="chip">

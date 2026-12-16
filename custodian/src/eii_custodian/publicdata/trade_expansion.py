@@ -10,7 +10,8 @@ from typing import Any, cast
 
 from eii_custodian.publicdata.baci import contracts as baci_contracts
 from eii_custodian.publicdata.benchmarks.config import digest_ok, require
-from eii_custodian.publicdata.comtrade.parse import TradeRow
+from eii_custodian.publicdata.comtrade.parse import MEASURE_QUANTITY, TradeRow
+from eii_custodian.publicdata.fetch.receipts import sha256_hex
 from eii_custodian.publicdata.trade_reconciliation import (
     SOURCES,
     Binding,
@@ -22,6 +23,7 @@ COUNT_NAMES = frozenset(
     {
         "outside_target",
         "flow_not_selected",
+        "measure_not_selected",
         "origin_not_attributed",
         "published_aggregate",
         "partner_not_selected",
@@ -470,6 +472,20 @@ def expanded_selection(
     selection_mapping: Mapping[str, Any], expansion: Expansion
 ) -> dict[str, Any]:
     result = dict(selection_mapping)
+    if "inputs" in result:
+        expected = {
+            (item["source_id"], item["role"], flow, year)
+            for item in result["inputs"]
+            if item["selected_hash"]
+            for flow in result["flows"]
+            for year in result["years"]
+        }
+        require(expected == set(expansion.inventories), "expansion_roles")
+    if "expansion_sha256" in result:
+        require(
+            result.pop("expansion_sha256") == sha256_hex(encode_expansion(expansion)),
+            "expansion_changed",
+        )
     for key, directive, values, reason in (
         (
             "partners",
@@ -722,6 +738,11 @@ def comtrade_bindings(
             row.product_code is not None and row.product_code.strip() != "",
             "comtrade_binding_outside_selection",
         )
+        if row.measure == MEASURE_QUANTITY:
+            exclusions.append(
+                Exclusion(row.source_id, role, str(ordinal), "measure_not_selected")
+            )
+            continue
         if flows is not None and flow not in flows:
             exclusions.append(
                 Exclusion(row.source_id, role, str(ordinal), "flow_not_selected")
@@ -878,13 +899,16 @@ def prepare_comparison(
         ),
         "comparison_input_pending_fetch",
     )
-    selected = Selection.from_mapping(dict(selection_mapping))
+    selection = dict(selection_mapping)
+    selection.pop("expansion_sha256", None)
+    selected = Selection.from_mapping(selection)
     observations = {}
     counts = {}
     for item in selected.inputs:
         if not item.selected_hash:
             continue
         key = (item.source_id, item.role)
+        require(key in native and key in reviewed, "expansion_roles")
         observations[key], counts[key] = _source_observations(
             key, native[key], reviewed[key], flows
         )

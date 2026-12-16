@@ -62,6 +62,7 @@ def _assert_finished(result: FetchResult, folder: Path, *, marker: bool):
     manifest = json.loads(raw)
     if marker:
         assert manifest["fetch_finished"] is True
+        assert manifest.get("truncation_basis") == "not stated by the publisher"
         assert "complete" not in manifest
     else:
         assert manifest["complete"] is True
@@ -81,6 +82,8 @@ def _assert_receipts(folder, manifest, *, keys, parents, records):
         raw = (folder / f"{digest}.meta.json").read_bytes()
         assert sha256_hex(raw) == digest
         receipt = json.loads(raw)
+        if "fetch_finished" in manifest:
+            assert receipt.get("truncation_basis") == "not stated by the publisher"
         assert receipt["partition_key"] == child["key"]
         assert receipt["parent_key"] == parents[child["key"]]
         assert receipt["applied_limit"] == INVENTED_LIMIT

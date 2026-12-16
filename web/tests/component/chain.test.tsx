@@ -14,6 +14,7 @@ import type { MissingLink, SourceCreditFields } from '../../src/facts/types';
 import { Pair, SourceCredit, splitSource } from '../../src/facts/SourceCredit';
 import {
   EvidenceMark,
+  WITHHELD_SHAPE,
   STATUS_SHAPE,
   markIdentified,
   shapesCollide,
@@ -335,8 +336,9 @@ describe('source chain', () => {
       expect(numeralsOutsideChips(view.container)).toEqual([]);
     },
   );
-  it('titles the drawer Source chain in both languages', () => {
-    for (const language of ['en', 'ar'] as const) {
+  it.each(['en', 'ar'] as const)(
+    'titles the drawer Source chain in both languages (%s)',
+    (language) => {
       const view = render(
         <SourceChainDrawer
           factId={factId(0)}
@@ -346,12 +348,15 @@ describe('source chain', () => {
         />,
       );
       const title = within(view.container).getByRole('heading', { level: 2 });
+      const body = view.container.querySelector('.drawer-body');
+      expect(body?.getAttribute('lang')).toBe(language);
+      expect(body?.getAttribute('dir')).toBe(language === 'ar' ? 'rtl' : 'ltr');
       expect(title.textContent).toBe('Source chain');
       expect(title.getAttribute('lang')).toBe('en');
       expect(title.getAttribute('dir')).toBe('ltr');
       view.unmount();
-    }
-  });
+    },
+  );
 
   it('lists the chain and the receipt only when an address is injected', () => {
     const registry = completeRegistry();
@@ -415,6 +420,10 @@ describe('source chain', () => {
 
   it('keeps distinct evidence-status shapes', () => {
     expect(shapesCollide(STATUS_SHAPE)).toBe(false);
+    expect(shapesCollide({ ...STATUS_SHAPE, withheld: WITHHELD_SHAPE })).toBe(
+      false,
+    );
+    expect(shapesCollide({ ...STATUS_SHAPE, withheld: 'disc' })).toBe(true);
     expect(shapesCollide({ ...STATUS_SHAPE, inferred: 'disc' })).toBe(true);
   });
 });

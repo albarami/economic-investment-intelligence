@@ -1,6 +1,7 @@
 """Invented native-reader rows: behaviour, isolated refusals and set properties."""
 
 from dataclasses import MISSING, asdict, fields, replace
+from hashlib import sha256
 from types import SimpleNamespace
 
 import pytest
@@ -380,6 +381,21 @@ def test_flow_refusals(case):
             )
 
 
+def test_other_role_flow_is_not_a_reporter_import():
+    def read(flow):
+        return te.comtrade_observations(
+            [comtrade(flow_code=flow)],
+            role="reporter",
+            target_code="X00",
+            flow_map={"M": "import"},
+            country_iso3={"X01": "FRA"},
+        )
+
+    assert read("M")[0][0].flow == "import"
+    with pytest.raises(ValueError, match=r"\Aactivation_flow\Z"):
+        read("X")
+
+
 def test_aggregates_and_empty_roles():
     rows = {
         ("cepii_baci", "baci"): tuple(
@@ -402,9 +418,8 @@ def test_aggregates_and_empty_roles():
     )
 
 
-def test_directive_form():
-    result = behaviour(expand, membership_rows())
-    selection = dict(
+def _directive_selection():
+    return dict(
         confirmed=True,
         partners=["pending:all_common_partners_per_year"],
         years=[2020, 2021],
@@ -418,6 +433,11 @@ def test_directive_form():
         causes=[],
         obstacles=[],
     )
+
+
+def test_directive_form():
+    result = behaviour(expand, membership_rows())
+    selection = _directive_selection()
     assert (
         Selection.from_mapping(selection).comparison_block_reason()
         == "comparison_scope_pending_review"
@@ -428,6 +448,34 @@ def test_directive_form():
     assert selection["partners"] == ["pending:all_common_partners_per_year"]
     assert Selection.from_mapping(expanded).comparison_block_reason() is None
     assert behaviour(te.expanded_selection, expanded, result) == expanded
+
+    missing = membership_rows()
+    del missing[("un_comtrade", "mirror")]
+    with pytest.raises(ValueError, match=r"\Aexpansion_roles\Z"):
+        te.expanded_selection(selection, expand(missing))
+
+
+def test_prepare_recomputes_reviewed_expansion():
+    mapping, native = complete_native()
+    mapping["expansion_sha256"] = "e" * 64
+    with pytest.raises(ValueError, match=r"^expansion_changed$"):
+        prepare(mapping, native)
+
+
+def test_changed_expansion_after_review():
+    selection = _directive_selection()
+    result = expand(membership_rows())
+    reviewed = dict(
+        selection, expansion_sha256=sha256(te.encode_expansion(result)).hexdigest()
+    )
+    changed = membership_rows()
+    key = ("un_comtrade", "reporter")
+    changed[key] = changed[key][:-1]
+    with pytest.raises(ValueError, match=r"\Aexpansion_changed\Z"):
+        te.expanded_selection(reviewed, expand(changed))
+    assert te.expanded_selection(reviewed, result) == te.expanded_selection(
+        selection, result
+    )
 
 
 @pytest.mark.parametrize(
@@ -601,6 +649,49 @@ def install_readers(monkeypatch, native):
         tr, "read_comtrade", lambda *a, **k: SimpleNamespace(rows=native[KEYS[1]])
     )
     monkeypatch.setattr(tr, "read_baci", lambda *a: native[KEYS[3]])
+
+
+def test_weight_is_accounted_for_without_a_monetary_binding(tmp_path, monkeypatch):
+    mapping, native = complete_native()
+    before = prepare(mapping, native)
+    rows = native[KEYS[1]]
+    native[KEYS[1]] = native[KEYS[2]] = (*rows, replace(rows[0], measure="net_weight"))
+    selected = prepare(mapping, native)
+    assert selected.bindings == before.bindings
+    assert selected.exclusions == (
+        tr.Exclusion("un_comtrade", "reporter", "2", "measure_not_selected"),
+    )
+    install_readers(monkeypatch, native)
+    digest = tr.build_reconciliation(
+        tmp_path, selected, comtrade_policy=invented_policy()
+    )
+    result = tr.read_reconciliation(tmp_path, digest, comtrade_policy=invented_policy())
+    assert result.manifest["owner_report"]["excluded_counts"] == [
+        dict(
+            source_id="un_comtrade",
+            role="reporter",
+            reason="measure_not_selected",
+            count=1,
+        )
+    ]
+
+
+def test_monetary_row_cannot_use_weight_exclusion(tmp_path, monkeypatch):
+    mapping, native = complete_native()
+    selected = prepare(mapping, native)
+    install_readers(monkeypatch, native)
+    key = tr.Exclusion("un_comtrade", "reporter", "0", "measure_not_selected")
+    selected = replace(
+        selected,
+        exclusions=(key,),
+        bindings=tuple(
+            b
+            for b in selected.bindings
+            if not (b.role == "reporter" and b.row_key == "0")
+        ),
+    )
+    with pytest.raises(ValueError, match=r"^binding_measure$"):
+        tr.build_reconciliation(tmp_path, selected, comtrade_policy=invented_policy())
 
 
 def test_complete_roundtrip(tmp_path, monkeypatch):
@@ -889,6 +980,18 @@ def test_comtrade_binding_refusals(tmp_path, monkeypatch, case, reason):
         args[key] = value
     with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
         te.comtrade_bindings(rows, **args)
+
+
+@pytest.mark.parametrize("missing", ["native", "reviewed"])
+def test_missing_role_inventory_is_refused(missing):
+    mapping, native = complete_native()
+    reviewed = reviewed_sources()
+    assert prepare(mapping, native, reviewed=reviewed)
+    del (native if missing == "native" else reviewed)[("un_comtrade", "mirror")]
+    with pytest.raises((KeyError, ValueError)) as caught:
+        prepare(mapping, native, reviewed=reviewed)
+    assert type(caught.value) is ValueError
+    assert str(caught.value) == "expansion_roles"
 
 
 def test_pending_before_adapter(tmp_path, monkeypatch):

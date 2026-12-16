@@ -27,7 +27,7 @@ from eii_custodian.publicdata.comtrade.policy import (
     PolicyError,
     SafeRefusal,
 )
-from eii_custodian.publicdata.comtrade.state import fresh, write_ledger
+from eii_custodian.publicdata.comtrade.state import fresh, read_ledger, write_ledger
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
 from eii_custodian.publicdata.fetch.transport import (
     AttemptResult,
@@ -246,22 +246,32 @@ def _complete(tmp_path: Path, name: str):
     return policy, cache, result
 
 
-def _rewrite(folder: Path, field: str, value: object) -> str:
+def _rewrite(
+    folder: Path, field: str, value: object, *, first_only: bool = False
+) -> str:
     """Change one receipt field and pin the new receipt hash."""
     ledger_path = folder / "state.json"
     ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
     pairs: list[list[str]] = []
     for key, old_receipt in ledger["child_sha256"]:
+        if first_only and pairs:
+            pairs.append([key, old_receipt])
+            continue
         side_path = folder / f"{old_receipt}.meta.json"
         body_path = folder / f"{old_receipt}.json"
         loaded = json.loads(side_path.read_text(encoding="utf-8"))
-        loaded[field] = value
+        if value is ...:
+            del loaded[field]
+        elif value is float:
+            loaded[field] = float(loaded[field])
+        else:
+            loaded[field] = value
         text = json.dumps(loaded, sort_keys=True, ensure_ascii=True) + "\n"
         new_receipt = sha256_hex(text.encode("utf-8"))
         body = body_path.read_bytes()
         (folder / f"{new_receipt}.meta.json").write_text(text, encoding="utf-8")
         (folder / f"{new_receipt}.json").write_bytes(body)
-        if new_receipt != old_receipt:
+        if not first_only and new_receipt != old_receipt:
             side_path.unlink()
             body_path.unlink()
         pairs.append([key, new_receipt])
@@ -285,6 +295,63 @@ def _rewrite(folder: Path, field: str, value: object) -> str:
     from custodian.tests.snapshot_fixture import manifest as publish_manifest
 
     return publish_manifest(folder, text.encode("utf-8"))
+
+
+@pytest.mark.parametrize(
+    "field,value,reason",
+    [
+        ("bytes", 1, "receipt_bytes"),
+        ("bytes", float, "receipt_bytes"),
+        ("source_version", "invented-other", "lineage_missing"),
+        ("fetch_url", "https://invented.example/other", "lineage_missing"),
+        ("policy_sha256", "c" * 64, "policy_changed"),
+        ("truncation_basis", ..., "truncation_basis_missing"),
+        ("truncation_basis", "other", "truncation_basis_invalid"),
+    ],
+)
+@pytest.mark.parametrize("reader", ["assembly", "resume"])
+def test_resealed_child_refuses_assembly_and_resume(
+    tmp_path, field, value, reason, reader
+):
+    from custodian.tests.test_comtrade_basis_revisions import _fetch, _policy
+
+    policy = _policy(marker=True)
+    result = _fetch(tmp_path, policy, marker=True)
+    folder = tmp_path / "un_comtrade"
+    assert assemble(
+        tmp_path,
+        folder.name,
+        policy,
+        manifest_sha256=result.digest,
+        **trusted_source(policy),
+    ).rows
+    digest = _rewrite(folder, field, value, first_only=True)
+    assert digest != result.digest
+    if reader == "assembly":
+        with pytest.raises(SafeRefusal) as caught:
+            assemble(
+                tmp_path,
+                folder.name,
+                policy,
+                manifest_sha256=digest,
+                **trusted_source(policy),
+            )
+        assert caught.value.check == reason
+        return
+
+    state = read_ledger(folder / "state.json")
+    again = fetch_source(
+        invented_entry(policy),
+        tmp_path,
+        lambda: "2099-01-01T00:00:00Z",
+        _sleep,
+        lambda _: pytest.fail("resuming a completed child sent a request"),
+        SlotSecrets(PRIMARY, ""),
+    )
+    assert again.failure is not None
+    assert again.failure.check == reason
+    assert again.digest == ""
+    assert read_ledger(folder / "state.json") == state
 
 
 def test_resume_refuses_a_tampered_count(tmp_path: Path) -> None:

@@ -229,6 +229,8 @@
     "layers.unavailable": "This map layer is unavailable.",
     "story.activityLabel": "Activity",
     "story.placeLabel": "Place",
+    "story.chosenArea": "This card is for the area you chose.",
+    "story.widerArea": "The dashed line marks the wider context area.",
     "topbar.label": "Display controls",
     "topbar.wordmark": "EII",
     "theme.label": "Theme",

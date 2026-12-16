@@ -546,7 +546,7 @@ def test_build_public_joined_comtrade(tmp_path, monkeypatch, capsys, plant):
     cache = tmp_path / "data/public_cache"
     if plant == "none":
         assert code == 1 and calls and reads
-        assert "snapshot_selection_invalid" in output
+        assert "snapshot_selection_invalid" in output.split()
         assert f"PASS {entry.key}" in output
         assert list(cache.rglob("manifest.json"))
     else:
@@ -557,7 +557,7 @@ def test_build_public_joined_comtrade(tmp_path, monkeypatch, capsys, plant):
             "secret": "provider_error",
             "opener": "transport_uninjected",
         }[plant]
-        assert reason in output
+        assert reason in output.split()
         assert not list(cache.rglob("manifest.json"))
         if plant != "secret":
             assert calls == []

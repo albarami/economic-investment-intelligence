@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactElement } from 'react';
 import { Brief } from '../brief/Brief';
 import type { AnswerDraft } from '../brief/catalogue';
 import type { FetchLike } from '../api/areas';
+import type { StoryRings } from '../api/public-opening';
 import { createSameOriginFetch } from '../api/areas';
 import type { Presented } from '../controls/present';
 import { AreaOutline } from '../controls/AreaOutline';
@@ -36,6 +37,7 @@ export function AnswerShell({
   areaClient = null,
   renderBrief,
   quiet = false,
+  rings = null,
 }: {
   language: Language;
   theme: 'dark' | 'light';
@@ -54,6 +56,8 @@ export function AnswerShell({
     clearDrawer: () => void,
   ) => ReactElement;
   quiet?: boolean;
+  /** A story's accepted rings directive with its resolved wider outline. */
+  rings?: StoryRings | null;
 }) {
   const area = useArea();
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -141,7 +145,8 @@ export function AnswerShell({
           theme={theme}
           extractUrl={extractUrl}
           paused={paused}
-          directive={draft?.directive ?? null}
+          directive={draft?.directive ?? rings?.directive ?? null}
+          contextRing={draft?.directive ? null : (rings?.outline ?? null)}
           mapStarter={mapStarter}
           inert={openId !== null}
           layerPayload={shownLayers(

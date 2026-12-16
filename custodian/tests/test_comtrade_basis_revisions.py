@@ -209,6 +209,33 @@ def test_marker_unfinished_manifest_refuses(tmp_path):
     assert caught.value.check == "manifest_incomplete"
 
 
+@pytest.mark.parametrize(
+    "value,reason",
+    [(None, "truncation_basis_missing"), ("other", "truncation_basis_invalid")],
+)
+def test_marker_manifest_requires_basis(tmp_path, value, reason):
+    from custodian.tests.snapshot_fixture import manifest as publish_manifest
+
+    policy = _policy(marker=True)
+    _fetch(tmp_path, policy, marker=True)
+    folder = tmp_path / "un_comtrade"
+    manifest = json.loads((folder / "manifest.json").read_bytes())
+    if value is None:
+        del manifest["truncation_basis"]
+    else:
+        manifest["truncation_basis"] = value
+    digest = publish_manifest(folder, json.dumps(manifest).encode())
+    with pytest.raises(SafeRefusal) as caught:
+        assemble(
+            tmp_path,
+            folder.name,
+            policy,
+            manifest_sha256=digest,
+            **trusted_source(policy),
+        )
+    assert caught.value.check == reason
+
+
 def test_marker_receipt_words(tmp_path):
     policy = _policy(marker=True)
     _fetch(tmp_path, policy, marker=True)

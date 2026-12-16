@@ -125,6 +125,24 @@ AGGREGATE_STEP = {
     **run(AGGREGATE_NAME, AGGREGATE_RUN),
     "env": {"NEEDS": "${{ toJSON(needs) }}"},
 }
+
+
+def _live_pair(name: str, script: str) -> tuple[Step, Step]:
+    """Only a detected difference may pass the second step."""
+    setup = """set -euo pipefail
+export PGPASSFILE="$RUNNER_TEMP/pgpass"
+export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
+"""
+    command = f"{UV}tests/live_{script}.py"
+    return (
+        run(name, f"{setup}{command}\n"),
+        run(
+            name + " with a planted difference",
+            f'{setup}code=0\n{command} --diverge || code=$?\ntest "$code" -eq 3\n',
+        ),
+    )
+
+
 PUBLIC_RELEASE_STEPS = (
     run(
         "Start the database service",
@@ -170,24 +188,9 @@ install -m 600 /dev/null "$RUNNER_TEMP/pgpass"
 } > "$RUNNER_TEMP/pgpass"
 """,
     ),
-    run(
-        "Load the public release",
-        """set -euo pipefail
-export PGPASSFILE="$RUNNER_TEMP/pgpass"
-export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
-uv run --locked python scripts/tests/live_public_release_load.py
-""",
-    ),
-    run(
-        "Load the public release with a planted difference",
-        """set -euo pipefail
-export PGPASSFILE="$RUNNER_TEMP/pgpass"
-export EII_DATABASE_URL="postgresql://postgres:$(cat "$RUNNER_TEMP/pg-super")@127.0.0.1:55440/postgres"
-code=0
-uv run --locked python scripts/tests/live_public_release_load.py --diverge || code=$?
-test "$code" -eq 3
-""",
-    ),
+    *_live_pair("Load the public release", "public_release_load"),
+    *_live_pair("Check the store registry", "store_registry"),
+    *_live_pair("Check the public playbook", "public_playbook"),
 )
 # The declared step sequence of each protected job, every key and value.
 JOB_STEPS: dict[str, tuple[Step, ...]] = {

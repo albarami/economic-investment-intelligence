@@ -1588,6 +1588,25 @@ copied into the result.
 
 A completed `un_comtrade` child adds, on that same sidecar, `policy_sha256`, `source_version`, `partition_key`, `parent_key`, `api_class`, `applied_limit`, `count`, `budget_period` and `daily_counts` for the primary and secondary slots. Those counts are call counts. The sidecar has no credential, no request header and no address that is not the canonical allow-listed URL. A complete manifest records the selection hash, the policy hash, the ordered child hashes, coverage and the parser method and version. The release pins that one manifest hash and keeps every child hash (PUB-10, PUB-19). Assembly refuses with `lineage_missing` when a child's `api_class` is not a string or names no `data` template in the activated policy; it never defaults the expected fetch host to an empty string.
 
+For a confirmed Comtrade policy the registry refuses an empty URL with
+`selected_url`, a missing or mismatched keyed data endpoint with
+`selected_endpoint` and a mismatched fetch host with `blocked_host`.
+`expansion_roles` identifies missing role inputs or an inconsistent inventory.
+`expansion_changed` identifies a mismatch with a supplied expansion digest.
+The bounded opener reports `body_bytes` for an oversized response. Assembly
+and resume refuse a wrong child byte count with `receipt_bytes` and a wrong
+source version or canonical URL with `lineage_missing`. Marker manifests and
+receipts require the recorded basis on readback (`truncation_basis_missing`,
+`truncation_basis_invalid`).
+
+The ordinary build requires a reviewed pin (`snapshot_selection_invalid`)
+and the same manifest body digest through fetch, assembly and each selected
+comparison role (`selected_manifest_mismatch`). A monetary comparison excludes
+net weight as `measure_not_selected`. Binding it as money or using that exclusion
+for another measure refuses with `binding_measure`. A classification cause
+requires selected roles, flow and chapter (`cause_scope`) and applies only to
+the evidenced source-role pair, partner, year, flow and chapter.
+
 ### 3.2 Investment sources and page parsers
 
 The two investment sources are pages, not portal datasets. On 2026-11-12 the owner decided to use

@@ -190,6 +190,7 @@ export function MountedPublicShell({
         sourceLayers={mounted?.payload ?? null}
         registry={registry}
         quiet={scene === 'opening'}
+        rings={currentStory?.rings ?? null}
         renderBrief={(onOpen, clearDrawer) => (
           <>
             <TopBar

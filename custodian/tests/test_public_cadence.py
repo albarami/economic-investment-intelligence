@@ -35,12 +35,18 @@ def test_unconfirmed_cannot_acquire_schedule(tmp_path, value):
 
 
 @pytest.mark.parametrize(
-    "value", [None, {}, {"value": "none"}, {"value": "monthly", "evidence": ""}]
+    "value,reason",
+    [
+        (None, "cadence_missing"),
+        ({}, "cadence_unknown"),
+        ({"value": "none"}, "cadence_reason_missing"),
+        ({"value": "monthly", "evidence": ""}, "cadence_frequency_unconfirmed"),
+    ],
 )
-def test_cadence_requires_explicit_confirmation(value):
+def test_cadence_requires_explicit_confirmation(value, reason):
     from eii_custodian.publicdata.fetch.cadence import parse_cadence
 
-    with pytest.raises(ValueError, match="cadence_"):
+    with pytest.raises(ValueError, match=rf"\A{reason}\Z"):
         parse_cadence(value)
 
 

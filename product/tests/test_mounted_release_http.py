@@ -1,6 +1,7 @@
 """Mounted invented release: HTTP contracts, loaded provenance and refusal plants."""
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -395,6 +396,33 @@ def test_card_facts_keep_envelope_and_transport_binding(mounted, tool, args):
             "release_id",
         }
         assert "value" not in body["payload"]
+    _assert_a8_g_payload_holds_no_number(body["payload"])
+
+
+def _assert_a8_g_payload_holds_no_number(
+    value: object, path: tuple[object, ...] = ()
+) -> None:
+    """A8 (g) keeps numbers in facts. These cards have no drawing geometry."""
+    if type(value) is bool:
+        return
+    assert type(value) not in (int, float, Decimal), path
+    if type(value) is dict:
+        for key, item in value.items():
+            _assert_a8_g_payload_holds_no_number(item, (*path, key))
+        return
+    if type(value) in (list, tuple):
+        for index, item in enumerate(value):
+            _assert_a8_g_payload_holds_no_number(item, (*path, index))
+
+
+def test_a8_g_rejects_number_under_geometry() -> None:
+    path = r"^\('entries', 0, 'geometry', 'count'\)"
+    for count in (3, 3.0, Decimal("3")):
+        with pytest.raises(AssertionError, match=path):
+            _assert_a8_g_payload_holds_no_number(
+                {"entries": [{"geometry": {"count": count}}]}
+            )
+    _assert_a8_g_payload_holds_no_number({"entries": ["3", None, True, False, [[]]]})
 
 
 def test_transport_projection_record(mounted):

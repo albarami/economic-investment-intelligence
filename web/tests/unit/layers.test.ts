@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { cellToChildren, getResolution } from 'h3-js';
 
 import { factId } from '../fixtures/facts';
-import { layerRegistry } from '../fixtures/layer-registry';
+import { layerRegistry, type LayerFactSpec } from '../fixtures/layer-registry';
 import {
   CHAIN_ID,
   NIGHT_PARENT,
   SAMPLE_CREDITS,
   basePayload,
   layerSource,
+  plain,
 } from '../fixtures/layers';
-import { legendLineSamples } from '../../src/stage/layers/legend';
+import {
+  legendLineSamples,
+  provenanceLinePatterns,
+} from '../../src/stage/layers/legend';
 import {
   LAYER_ENTRIES,
   labelsDrawn,
@@ -29,6 +33,7 @@ import {
   polygonRows,
 } from '../../src/stage/layers/overlay';
 
+import type { RefusalCode } from '../../src/stage/layers/codes';
 import { PLANTS } from '../fixtures/layer-plants';
 
 describe('layer refusals', () => {
@@ -65,6 +70,9 @@ describe('registry', () => {
     expect(
       LAYER_ENTRIES.find((entry) => entry.key === 'company_points')
         ?.implemented,
+    ).toBe(false);
+    expect(
+      LAYER_ENTRIES.find((entry) => entry.key === 'firm_density')?.implemented,
     ).toBe(false);
     expect(
       LAYER_ENTRIES.find((entry) => entry.key === 'presence')?.implemented,
@@ -111,8 +119,27 @@ describe('night lights geometry', () => {
 });
 
 describe('legend samples', () => {
-  it('differs by pattern while the colour stays the same', () => {
+  it('shows the withheld hatch and lock only, never an origin sample', () => {
+    // Decision 0035 items 1 and 2: no legend sample is chosen by origin.
     const samples = legendLineSamples();
+    expect(samples).toEqual([
+      {
+        stateKey: 'withheld',
+        pattern: 'hatch-lock',
+        colour: 'var(--eii-map-boundary)',
+        treatment: 'sample',
+      },
+    ]);
+  });
+
+  it('dispatches only the public legend contract', () => {
+    const result = acceptPayload(basePayload());
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.draw.lineSamples).toEqual(legendLineSamples());
+  });
+
+  it('differs by pattern while the colour stays the same', () => {
+    const samples = provenanceLinePatterns();
     expect(samples).toHaveLength(4);
     const colours = new Set(samples.map((sample) => sample.colour));
     const patterns = new Set(samples.map((sample) => sample.pattern));
@@ -460,5 +487,191 @@ describe('overlay load path', () => {
       expect(typeof data).not.toBe('string');
       expect(data !== null && typeof data === 'object').toBe(true);
     }
+  });
+});
+
+describe('company data beside a visible layer', () => {
+  const metric = 'register_company_point';
+  const table = 'pub_register_company';
+  const id = factId(9);
+  const point = {
+    feature_id: 'company_points:invented',
+    metric_key: metric,
+    provenance: 'public',
+    fact_id: id,
+    subject: 'business',
+    geometry_kind: 'point',
+    source_id: 'src_register',
+    position: [51.5, 25.3],
+  } as const;
+  const field = {
+    key: 'establishment_nationality',
+    segments: [plain('Invented nationality')],
+  };
+  const count = {
+    state: 'absent',
+    reason_key: 'protected_not_in_public_release',
+  };
+  const card = {
+    feature_id: point.feature_id,
+    row_id: 'company-invented',
+    fields: [field],
+    employee_count: count,
+  };
+  function carried(cards: unknown = [card], feature: unknown = point) {
+    const payload = basePayload();
+    payload.layers.push({
+      key: 'company_points',
+      visible: false,
+      source_chain_fact_id: id,
+      source_id: 'src_register',
+      features: [
+        feature as (typeof payload.layers)[number]['features'][number],
+      ],
+    });
+    return Object.assign(payload, { company_cards: cards }) as typeof payload;
+  }
+  function bound(spec: Partial<LayerFactSpec> = {}) {
+    return layerRegistry([
+      { id: CHAIN_ID, metric: 'place_listing', table: 'pub_place' },
+      { id, metric, table, ...spec },
+      { id: factId(10), metric, table, unit: 'calendar_year', value: '2024' },
+    ]);
+  }
+  it('does not expose a hidden point or enable a visible one', () => {
+    const payload = carried();
+    const accepted = acceptPayload(payload, bound());
+    expect(accepted.ok).toBe(true);
+    if (accepted.ok)
+      expect(accepted.draw.layers.map((l) => l.key)).toEqual(['public_places']);
+    payload.layers[1]!.visible = true;
+    expect(acceptPayload(payload, bound())).toEqual({
+      ok: false,
+      code: 'not_implemented',
+      layerKey: 'company_points',
+    });
+  });
+  function expectRefusal(
+    payload: ReturnType<typeof carried>,
+    registry: ReturnType<typeof bound> | undefined,
+    code: RefusalCode,
+  ) {
+    let result: ReturnType<typeof acceptPayload> | undefined;
+    expect(() => {
+      result = acceptPayload(payload, registry);
+    }).not.toThrow();
+    expect(result).toEqual({ ok: false, code });
+  }
+  it.each([
+    ['card list', {}],
+    ['row', [null]],
+    ['extra row property', [{ ...card, wage: 'x' }]],
+    ['feature id', [{ ...card, feature_id: {} }]],
+    ['row id', [{ ...card, row_id: {} }]],
+    ['fields', [{ ...card, fields: {} }]],
+    ['count', [{ ...card, employee_count: null }]],
+    ['count property', [{ ...card, employee_count: { ...count, wage: 'x' } }]],
+    [
+      'count state',
+      [{ ...card, employee_count: { ...count, state: 'shown' } }],
+    ],
+    [
+      'count reason',
+      [{ ...card, employee_count: { ...count, reason_key: 'other' } }],
+    ],
+  ] as const)('refuses malformed %s', (_case, cards) => {
+    expectRefusal(carried(cards), bound(), 'wage_or_synthetic_id');
+  });
+  it.each([
+    ['field', null],
+    ['extra field property', { ...field, wage: 'x' }],
+    ['field name', { ...field, key: 'wage' }],
+    ['segments', { ...field, segments: 'text' }],
+    ['empty segments', { ...field, segments: [] }],
+    [
+      'plain segment key',
+      { ...field, segments: [{ ...plain('text'), wage: 'x' }] },
+    ],
+    ['segment text', { ...field, segments: [{ kind: 'plain', text: {} }] }],
+    ['synthetic identifier', { ...field, segments: [plain('SYN-aleph')] }],
+  ] as const)('refuses a malformed company %s', (_case, entry) => {
+    expectRefusal(
+      carried([{ ...card, fields: [entry] }]),
+      bound(),
+      'wage_or_synthetic_id',
+    );
+  });
+  it.each([[null], [[]], ['point']])(
+    'refuses a non-record point %j',
+    (value) => {
+      expectRefusal(carried([card], value), bound(), 'wage_or_synthetic_id');
+    },
+  );
+  it('refuses a non-list of company points', () => {
+    const payload = carried();
+    Object.assign(payload.layers[1]!, { features: '' });
+    expectRefusal(payload, bound(), 'wage_or_synthetic_id');
+  });
+  it.each([
+    ['extra point property', { wage: 'x' }, 'wage_or_synthetic_id'],
+    ['nested point value', { source_id: {} }, 'wage_or_synthetic_id'],
+    ['coordinate type', { position: [51.5, 'x'] }, 'wage_or_synthetic_id'],
+    ['coordinate count', { position: [51.5] }, 'wage_or_synthetic_id'],
+    ['origin', { provenance: 'synthetic' }, 'not_public'],
+    ['subject', { subject: 'place' }, 'not_public'],
+    ['geometry', { geometry_kind: 'fill' }, 'not_public'],
+    ['metric', { metric_key: 'wage' }, 'not_public'],
+    ['empty id', { fact_id: '' }, 'incomplete_source_chain'],
+    ['fact', { fact_id: factId(11) }, 'incomplete_source_chain'],
+  ] as const)('refuses point %s', (_case, change, code) => {
+    expectRefusal(carried([card], { ...point, ...change }), bound(), code);
+  });
+  it.each([
+    ['unbound', { id: factId(11) }, 'incomplete_source_chain'],
+    ['non-public', { provenance: 'synthetic' }, 'not_public'],
+    ['other table', { table: 'pub_place' }, 'measure_on_named_feature'],
+    ['other metric', { metric: 'wage' }, 'measure_on_named_feature'],
+  ] as const)('refuses %s point binding', (_case, change, code) => {
+    expectRefusal(carried(), bound(change), code);
+  });
+  it('requires a registry for the point', () => {
+    expectRefusal(carried(), undefined, 'incomplete_source_chain');
+  });
+  const reference = {
+    kind: 'reference',
+    referenceKind: 'calendar_year',
+    value: '2024',
+    recordId: factId(10),
+  };
+  function segmentPayload(segment: unknown) {
+    return carried([{ ...card, fields: [{ ...field, segments: [segment] }] }]);
+  }
+  it('accepts a reference bound by both kind and value', () => {
+    expect(acceptPayload(segmentPayload(reference), bound()).ok).toBe(true);
+  });
+  it.each([
+    ['plain digit', plain('2024'), 'numeral_in_plain_segment'],
+    [
+      'unbound reference',
+      { ...reference, recordId: factId(11) },
+      'incomplete_source_chain',
+    ],
+    [
+      'other kind',
+      { ...reference, referenceKind: 'published_text' },
+      'measure_on_named_feature',
+    ],
+    [
+      'other value',
+      { ...reference, value: '2023' },
+      'measure_on_named_feature',
+    ],
+    [
+      'extra reference key',
+      { ...reference, wage: 'x' },
+      'wage_or_synthetic_id',
+    ],
+  ] as const)('refuses a company %s', (_case, segment, code) => {
+    expectRefusal(segmentPayload(segment), bound(), code);
   });
 });

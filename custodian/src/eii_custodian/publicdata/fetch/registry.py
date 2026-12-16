@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from eii_custodian.publicdata.fetch.allowlist import approve
+from eii_custodian.publicdata.fetch.allowlist import approve, canonical_https
 from eii_custodian.publicdata.fetch.cadence import Cadence, parse_cadence
 
 LICENCE_BASES = frozenset(
@@ -869,12 +869,26 @@ def _comtrade_policy(row: dict[object, object], kind: str) -> object | None:
         return None
     if "comtrade_policy" not in row:
         raise RegistryError("comtrade_api requires comtrade_policy")
-    from eii_custodian.publicdata.comtrade.policy import PolicyError, parse_policy
+    from eii_custodian.publicdata.comtrade.policy import (
+        Policy,
+        PolicyError,
+        parse_policy,
+    )
 
     try:
-        return parse_policy(row["comtrade_policy"])
+        policy = parse_policy(row["comtrade_policy"])
     except PolicyError as exc:
         raise RegistryError(exc.detail) from None
+    if isinstance(policy, Policy):
+        url = _text(row, "url")
+        if not url:
+            raise RegistryError("selected_url")
+        endpoint = policy.template("keyed", "data")
+        if endpoint is None or url != canonical_https(endpoint.host, endpoint.path, ()):
+            raise RegistryError("selected_endpoint")
+        if _text(row, "fetch_host") != endpoint.host:
+            raise RegistryError("blocked_host")
+    return policy
 
 
 def _layer(row: dict[object, object], kind: str) -> int | None:

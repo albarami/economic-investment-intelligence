@@ -8936,6 +8936,8 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - EVIDENCE: the closure section's head-revert table gave an assertion red for every guard of A2 to A6 on its base `9c27f7d6` except three: A2 closed_projection [polygon], A4 boundary [session] and the A5 metric-key binding. Those three now have guard-local assertion reds on the chain head (PROGRESS.md, "S3-T26 A1 — the three missing guard-local reds on the chain re-cut (2026-12-13)").
 - NEEDED: the remaining head reverts of the closure table re-run on the train head that carries S3-T26 (they were run on `9c27f7d6`, not on this head), each an assertion red at its guarded step and restored green; then a different maker's confirmation; then A1 may be ticked.
 - NEEDED BY: the S3 slice gate.
+- STATUS 2026-12-15 (S3L1-T26A1.b2) — OPEN on `9865e863ebdc6f045222a7603cadd6dcadc93df1`. All 14 backend reverts produced the expected assertion failures and restored green (cmp 0). The A5 browser row still lacks the card-request, stage and context assertions in `web/tests/e2e/opening.spec.ts`. A1 remains unticked pending those browser proofs and another maker's confirmation. See PROGRESS.md, “S3-T26 A1 — guard replays on the S3-7 train head (S3L1-T26A1.b2, 2026-12-15 Qatar)”.
+- STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. The missing browser row now fails at the card ID in both drive cases and at the omitted wider identification in both walk cases. All pass after byte restoration. The different-maker reader of this change is to confirm these replays together with the fourteen backend rows recorded by S3L1-T26A1.b2. Confirmation is pending.
 
 ## S3-T06 part A — gated parts of decision 0040's "public-source fact bindings" (2026-11-23)
 
@@ -9202,3 +9204,33 @@ Status: proposed, OPEN random failure (rule 39). At head `bf4ebc78ff751222539fcc
 - DONE SO FAR: The contract, the metric, the fixed read and `read_fc_company_field` are in place. The reader is not mounted. Box 2 stays unticked.
 - NEEDED BY: Before the card binds the name.
 - PENDING LEAD CHECK: the lead check of `4bd59a2a23c639d63ab531c1299812171c629a6d` and of correction S3L2-FCNAMEFIX.b1 is still pending.
+
+The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1d1172529efc5.
+
+### OI-349 — S3-T18: the size test measured the answer drawer during its slide
+
+- Status: the drawer-rest wait fixes (985b0d0c, c3059f75) and the wrong-side poll wait (b4ac8785, ruling L-1225) were confirmed by another maker. The lead's whole test of b4ac8785 (S3FX-J3.v1; seed 1322888434) passed with exit 0: 16172 passed, 0 failed, 0 skipped in 7 suites. OPEN as a recorded random failure until the next whole tests of the S3 train pass without it; a green rerun alone does not close it (rule 39).
+- Occurrence: the lead's whole test of b26c4c7b with seed 3243881894 (S3FX-J.v5) exited 1 with one failure, `S3-T18 controls hold at 3840x2160 (ar)`: `.drawer-close` had `within: false`. The same test passed in the run of the same head with seed 3753134459.
+- Cause: the drawer enters with the `drawer-in` animation (400 ms, `inset-inline-end` from minus the drawer width to zero). The test measured after `scrollIntoViewIfNeeded`, whose stability check passes when the box holds still for two frames; it does not wait for the animation to end. Planted: the unchanged test with the animation held at 10 ms reproduces the same failure (`.drawer-close`, `within: false`, at 1366x768 en and 3840x2160 ar); held at 200 ms the close control is already inside and it passes. That a loaded machine held the animation still for two frames is the lead's assumption; it was not reproduced under load.
+- Fix: the test waits for every animation of `.drawer` to finish before measuring its resting place. No size, selector, tolerance or assertion changed; a drawer that never comes to rest now fails by the test's time limit (planted: the animation paused, the fixed test fails at its 30 s limit).
+
+
+## PO-S3-T26-C3 — S3-T26 A5 round 3: confirmation CF1 findings R2-F1 and R2-F2 (proposed, 2026-11-21)
+
+- Status: PROPOSED (the lead renumbers at the join). RAISED BY: confirmation S3-T26 CF1; recorded by the A5 round-3 builder.
+- R2-F1: `story.chosenArea` now reads "This card is for the area you chose." and "هذه البطاقة تخص المنطقة التي اخترتها.", true of a ready and a no-data area card alike; the Arabic stays flagged `pending-native-review` and its native approval stays under OI-09. R2-F2: each area-mismatch negative case now starts from a passing control of its own family and state. Evidence: PROGRESS.md, "S3-T26 A5 round 3". A5 stays open on PO-S3-T26-C2.
+- STATUS 2026-12-15 (S3L1-T26A5.b1) — The ready and no-data controls and refusals pass on train 7. The wider ring in C4 addresses C2. Native review of `story.chosenArea` remains open under OI-09.
+
+## PO-S3-T26-C4 — S3-T26 A5 round 4: the wider context ring and proposed decision 0087 (proposed, 2026-11-21)
+
+- Status: PROPOSED (the lead renumbers at the join). RAISED BY: the A5 round-4 builder, answering PO-S3-T26-C2 by its first option (a contract change).
+- Change: `make_area` gains the `{area_id}` input alternative (proposed decision 0087; document 08 section 6.2 and the S3-T26 paragraph of section 7; document 03 section 9.2). The story draws the wider area as a dashed, labelled ring only when its documented role differs from the chosen area; TASKS.md S3-T26 A5 is ticked for another maker's review. Evidence: PROGRESS.md, "S3-T26 A5 round 4".
+- Needed: the lead's review and the owner's confirmation of decision 0087 (it widens a model-callable tool's closed input surface, rule 46); the S3-T24 live two-store query inventory names the new input when that box closes. Native Arabic approval of `story.widerArea` ("الخط المتقطّع يحدّد منطقة السياق الأوسع.") stays under OI-09.
+- Observation: a named place chosen with a walk preset is registered as a session shape (round 2 behaviour), so its story has no wider area and draws no ring by role; a ruling is needed if a named-place walk should keep its pin's wider drive context.
+- Observation: `product/tests/test_mounted_browser.py` needs a built `web/dist`; on a fresh checkout it fails with a locator timeout until `npm run build` runs (seen once in this pass, then exit 0 after the build).
+- STATUS 2026-12-15 (S3L1-T26A5.b1) — Proposed decision 0087 is present on train 7. Lead and owner confirmation, the S3-T24 inventory and native review of `story.widerArea` under OI-09 remain pending. A session shape has no distinct wider member. See the S3L1-T26A5.b1 evidence in PROGRESS.md.
+
+## PO-S3-T26-A5-01 — Train 7 web checks and a component timeout (2026-12-15)
+
+- STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. A clean `b618300ddaacabf15e02b09a5ef0189c1f7f5019` reproduces both nonliteral imports in `web/tests/visual/answer.spec.ts` from S3-T18/T19 and the twelve S3-T21 parity failures. The CSS reader rejects the existing landscape selector with `:is(h1, p)` in `web/src/styles/answer.css`. The added ring rules parse separately. The respective owners need to reconcile the original selectors and imports with the existing checks.
+- The first full Vitest run during browser work also timed out in the English `test_population_source_year_reaches_card_unchanged` in `web/tests/component/public-context-gaps.test.tsx`. The runner was bundling dependencies. No causal finding yet. Keep the existing limit and investigate under the original load. A separate passing execution does not close this observation.
