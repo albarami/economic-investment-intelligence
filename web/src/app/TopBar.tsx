@@ -4,6 +4,7 @@
  * and Reset. The bar follows the language's direction, so Arabic mirrors it.
  */
 import { direction, text, type Language } from '../i18n';
+import { AddressSearch } from '../controls/AddressSearch';
 
 export type Theme = 'dark' | 'light';
 
@@ -21,6 +22,8 @@ export function TopBar({
   onMotion,
   onLanguage,
   onReset,
+  onGazetteer,
+  askKey,
 }: {
   language: Language;
   theme: Theme;
@@ -29,6 +32,8 @@ export function TopBar({
   onMotion: () => void;
   onLanguage: () => void;
   onReset: () => void;
+  onGazetteer: () => void;
+  askKey: number;
 }) {
   const glyph = paused ? 'play' : 'pause';
   return (
@@ -87,6 +92,13 @@ export function TopBar({
       <button type="button" data-control="reset" onClick={onReset}>
         {text(language, 'story.reset')}
       </button>
+      <div data-part="ask-bar">
+        <AddressSearch key={askKey} language={language}>
+          <button type="button" onClick={onGazetteer}>
+            {text(language, 'draw.gazetteerOnly')}
+          </button>
+        </AddressSearch>
+      </div>
     </header>
   );
 }

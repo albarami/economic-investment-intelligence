@@ -11,6 +11,10 @@ import { createSameOriginFetch } from '../api/areas';
 import type { Presented } from '../controls/present';
 import { AreaOutline } from '../controls/AreaOutline';
 import { AreaSummary } from '../controls/AreaSummary';
+import {
+  AddressCameraContext,
+  type AddressCamera,
+} from '../controls/AddressSearch';
 import { DrawTools } from '../controls/DrawTools';
 import { SourceChainDrawer } from '../facts/SourceChainDrawer';
 import type { FactRegistry } from '../facts/registry';
@@ -60,6 +64,9 @@ export function AnswerShell({
   rings?: StoryRings | null;
 }) {
   const area = useArea();
+  const [addressCamera, setAddressCamera] = useState<AddressCamera | null>(
+    null,
+  );
   const [opener, setOpener] = useState<HTMLElement | null>(null);
   const returnFocus = useRef(false);
   // The open fact and the registry it came from: a chip of a read with its
@@ -148,6 +155,7 @@ export function AnswerShell({
           directive={draft?.directive ?? rings?.directive ?? null}
           contextRing={draft?.directive ? null : (rings?.outline ?? null)}
           mapStarter={mapStarter}
+          onAddressCamera={setAddressCamera}
           inert={openId !== null}
           layerPayload={shownLayers(
             area.presented,
@@ -221,7 +229,9 @@ export function AnswerShell({
         </button>
         <div className="brief-column">
           {renderBrief ? (
-            renderBrief(open, () => setOpenChain(null))
+            <AddressCameraContext.Provider value={addressCamera}>
+              {renderBrief(open, () => setOpenChain(null))}
+            </AddressCameraContext.Provider>
           ) : (
             <Brief
               id={briefId}

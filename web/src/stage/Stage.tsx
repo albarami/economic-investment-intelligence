@@ -15,6 +15,7 @@ import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
 import type { MapHandle, OverlayMount, CameraState } from './map-boot';
+import type { AddressCamera } from '../controls/AddressSearch';
 import { portFromHandle } from './live-port';
 import {
   publishViewRevision,
@@ -69,6 +70,7 @@ export function Stage({
   paused = false,
   directive = null,
   mapStarter,
+  onAddressCamera,
   inert = false,
   layerPayload = null,
   registry = null,
@@ -90,6 +92,7 @@ export function Stage({
   paused?: boolean;
   directive?: AnswerDirective | null;
   mapStarter?: MapStarter;
+  onAddressCamera?: (camera: AddressCamera | null) => void;
   inert?: boolean;
   layerPayload?: LayerPayload | null;
   registry?: FactRegistry | null;
@@ -228,6 +231,14 @@ export function Stage({
     : result.key === requestKey
       ? result.phase
       : 'loading';
+  // BE-135 checks the key and offline switch before the tile base. A missing
+  // tile address alone does not disable the separate BE-136 geocoder.
+  const canSearch =
+    modes.satellite.available || modes.satellite.reason === 'no_address';
+  const camera = phase === 'ready' ? result.handle?.camera : undefined;
+  useEffect(() => {
+    onAddressCamera?.(canSearch && camera ? { flyTo: camera } : null);
+  }, [canSearch, camera, onAddressCamera]);
   const accepted =
     directive !== null && directiveAccepted(directive.name, directive.fields);
   // One gate binds the ring, its legend and data-directive="rings" together:
