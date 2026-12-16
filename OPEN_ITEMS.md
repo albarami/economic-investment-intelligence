@@ -9329,3 +9329,43 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 
 - PO-S3-T26-C4 — Decision 0087. Accepted, 2026-12-16: confirmed jointly by the advisor and the observer under the owner's delegation of 14 December 2026. The S3-T24 live query inventory and native Arabic review of `story.widerArea` under OI-09 remain open.
 - PO-S3-T22-A8 — Resolved. Decision 0068 item 2 assigns `resolve` to S3-T25 on the shared route. S3-T22 retains its four tools. Decision 0087 adds an input to `make_area`. See the [A8 evidence](PROGRESS.md#s3-t22-a8-and-decision-0087).
+
+## OI-520 — Random failure: the full Vitest run timed out on worker responses under heavy load in the build sandbox
+
+- ID: OI-520
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s of the S3-T03 opening fix
+- CONCERNS: the full Vitest run in `web/`; its worker pool under machine load
+- EVIDENCE: in the Codex build sandbox, the full Vitest run exited 1 with 39 worker-response timeouts while the machine load ran from 12 to 36. The four files the fix touches or names passed alone, 238 tests. On the unchanged tree, in the lead's shell at load 4.5, the full run passed 130 files and 2,638 of 2,638 tests, exit 0 (lead rulings L-6521 item 2 and L-6529 items 1 and 3). No test, timeout or configuration was changed.
+- NEEDED: find whether the worker-response timeouts follow load alone, and whether the suite needs a bounded worker count under load (compare OI-518 and decision 0156), without lengthening a test limit to hide a failure. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-521 — The answer-browser runner's nested uv call fails inside the Codex build sandbox
+
+- ID: OI-521
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s
+- CONCERNS: `npm run test:checks`, its "answer browser specs" step and the fresh environment it gives its nested `uv` call
+- EVIDENCE: inside the Codex sandbox, the step failed because its nested `uv` call starts from a fresh environment without the clone's own uv cache variables and reaches the read-only home cache. Every other part of `test:checks` passed. In the lead's shell, on the unchanged tree, `npm run test:checks` passed 1,063 of 1,063, exit 0 (lead rulings L-6521 item 2 and L-6529 item 3). The run also left one empty uv lock file in the clone root, which lead 1 removed by its exact path (lead ruling L-6529 item 2).
+- NEEDED: decide whether the runner passes the clone's own uv cache variables to its nested call, under its own task and review, so a sandboxed build can run the whole step.
+- NEEDED BY: before the S3 gate.
+
+## OI-522 — Random failure: the hosted pull of the pinned PostGIS image was refused by the registry's pull limit
+
+- ID: OI-522
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the hosted runs of PR 398 (head `4cb15164c2dc`), job `web-spikes`, step "Start the database service"
+- CONCERNS: `.github/workflows/ci.yml`, the anonymous pull of the digest-pinned PostGIS image
+- EVIDENCE: two runs of `web-spikes` failed before any test ran: the pull of the digest-pinned image got `toomanyrequests`, exit 125. The 18 other checks were green. After a cool-down of at least an hour, one targeted rerun on the unchanged head passed, and PR 398 merged (lead rulings L-6509 and L-6536 items 1 and 2). This item is separate from OI-516. The image is pulled anonymously by digest; there is no authorised mirror, cached copy or registry sign-in, and adding one is a workflow change with its own task and review, with any registry token provided by the owner.
+- NEEDED: decide, under its own task and review, whether the hosted jobs need an authorised way to pull the pinned image, without changing the pin. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-523 — The lead's whole-test preparation reported success without the pinned PMTiles tool
+
+- ID: OI-523
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the first whole test of train S3-21
+- CONCERNS: the lead's preparation of a fresh test worktree for the whole test, and the pinned `pmtiles` tool under `data/tools/pmtiles/`
+- EVIDENCE: the first whole test of the first joined head of train S3-21 exited 94 before any suite ran. `data/tools/pmtiles/pmtiles` was missing from the test worktree, yet the preparation step that copies the engine extensions and data tools into it had reported success. This is a preparation fault, not a test result, and its result files are kept. The lead then staged the pinned tool by the worktree preparation's own method, with its checksum verified and the head and tree unchanged, and started the second whole test on the same head (lead ruling L-6541 item 4).
+- NEEDED: under its own task and review, make the preparation refuse a test worktree that lacks any pinned tool the whole test needs, `pmtiles` included, instead of reporting success.
+- NEEDED BY: before the next joined whole test on the build machine.
