@@ -232,24 +232,40 @@ def build_fixture(
     cards: bool = False,
     resolver: bool = False,
     scan_places: bool = False,
+    s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
 ) -> str:
-    """Build the fixture release. The scan extends the resolver's Public inputs."""
-    resolver = resolver or scan_places
-    return write_public_only(
-        destination,
-        _scalars(),
+    """Build the fixture release. Only the S3 opening omits the deferred C37 source."""
+    resolver = resolver or scan_places or s3_opening
+    sources = (
         _cards_sources(scan_places=scan_places)
         if cards or resolver
-        else _manifest_sources(),
+        else _manifest_sources()
+    )
+    tables = (
         _resolve_tables(scan_places=scan_places)
         if resolver
         else _cards_tables()
         if cards
         else _playbook_tables()
         if playbook
-        else fixture_tables(),
-        artefacts=artefacts,
+        else fixture_tables()
+    )
+    if s3_opening:
+        sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
+        tables = tuple(
+            TableWrite(
+                table.name,
+                table.columns,
+                tuple(r for r in table.rows if r["source_id"] != "busy_besttime"),
+            )
+            if table.name in {"source_registry", "fact_lineage"}
+            else table
+            for table in tables
+            if table.name != "pub_venue_busyness"
+        )
+    return write_public_only(
+        destination, _scalars(), sources, tables, artefacts=artefacts
     )
 
 
