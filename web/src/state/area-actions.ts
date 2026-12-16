@@ -189,7 +189,12 @@ export function dispatch(event: SessionEvent): void {
   )
     requestGeneration += 1;
   applyGesture(result.gesture, active);
-  replaceArea({ ...area, session: result.session });
+  const session = result.session;
+  replaceArea(
+    event.type === 'escape'
+      ? { session, presented: null, filtered: null, ownPin: null }
+      : { ...area, session },
+  );
 }
 
 export function restoreOnUnmount(): void {
