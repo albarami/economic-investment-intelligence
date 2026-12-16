@@ -71083,3 +71083,21 @@ Lead records block on the train S3-17 records branch, under advisor notes of 202
 - Eight boxes (1 to 6, 10 and 11) are proved offline on main; their ticks wait for box 12. Boxes 7, 8 and 9 follow with the lead's live runs after the gate.
 - **Remaining proof gap.** The lead's whole test WT-TRAIN16E (seed 2754202900, exit 0) passed on a tree equal to main: python-guards 3,282 passed, web-unit 2,611 passed. Its logs are quiet and do not name the S3-T20 tests, so the last named S3-T20 runs are the port's of 2026-12-15. A named replay of the S3-T20 files on the head that the gate reviews is owed before their ticks; it is post-gate work and is not started now.
 - Nothing in `TASKS.md` or `OPEN_ITEMS.md` changes.
+
+### Train S3-17 records correction: S3-T09 box 5 tick withdrawn, S3-T01 box 2 ticked, and the S3-T22 #8 row clarified (2026-12-16)
+
+Correction appended under ruling L-6389, after the independent records read S3L2-T17RECRD.rv3c (OpenAI gpt-6.3-astra through Codex, a maker other than the lead) of the first two train S3-17 records commits. Nothing above is rewritten. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick whose clause is not carried, a withdrawn tick left standing, or an edit of an earlier records row.
+
+**S3-T09 box 5, the decision 0064 item 40 amendment: the tick is withdrawn; the box is open again.** The read passed box 7, the six approved-read rows and the scope, and found one blocking defect in the box 5 tick recorded in "Train S3-17 records: S3-T09 box 5 ticked under the owner's option B (2026-12-16)":
+- Item 40 lets register-company ranks appear only as the output of tested code over criteria the user can see and change, with their rank-stability sentence. `web/src/views/CompanyRankRecord.tsx` displays a supplied rank, stability, criterion and weight, and `web/tests/component/company-rank.test.tsx` injects constant values; no test shows a changed visible criterion producing the tested Public rank and its stability sentence. Both port reads (S3L1-T09B5P.cf1 and S3L1-T09B5P.rv2) keep that fixture boundary.
+- The parts the read found supported stand: both port reads APPROVED on `508a5b45`, ruling L-5856, ruling L-2113 (b) with the owner's option B, the PO-S3-T09B5-01 and PO-S3-T09B5-02 status lines, and PO-S3-T09B5-b6 and PO-S3-T09B5-b7 kept open.
+- **Outstanding:** independently read evidence that a changed visible criterion produces the tested Public rank and its rank-stability sentence, or a formal scope amendment. The box is re-ticked only on that.
+
+**S3-T01 box 2, "each registered tool has parity": ticked.**
+- `product/src/eii_product/tools/registry.py` registers eight tools (`make_area`, `resolve`, `sector_facts`, `scan_places`, `stage`, `night_lights`, `venue_busyness`, `population_age_sex`) and excludes layer descriptors, which `product/src/eii_product/api/public_layers.py` lists separately.
+- Each of the eight is run on both stores by the live Public playbook pair of the hosted `web-spikes` job of pull request 386, with each plain step exiting 0 and each changed-result step exiting 3, as recorded in the path table of "S3-T01 box 2 hosted parity checks, pending hosted evidence (2026-12-15)", with its offline test and plant per path; the hosted run of pull request 386 supplied the pending evidence (ruling L-6375).
+- The read S3L2-T17RECRD.rv3c judged the box COVERED on those sources. This tick credits only on the independent read of this correction.
+
+**The S3-T22 #8 row** of "Train S3-17 records: S3-T09 box 7 ticked, and the six approved-read rows with their blockers (2026-12-16)" names ruling L-6193 alone as holding the `make_area` part of clause (a) until the owner confirms decision 0087. Clarification: decision 0087 was confirmed jointly by the owner's advisor and observer under the owner's delegation of 2026-12-14 (ruling L-6117 item 1), and that reconciliation is still pending in the records. The row grants no A8 credit, and box A8 stays open.
+
+- In `TASKS.md` only two marks change: the item 40 amendment of S3-T09 back to `[ ]`, and S3-T01 box 2 to `[x]`. Item 43 stays ticked; no status line changes.
