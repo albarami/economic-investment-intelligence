@@ -730,5 +730,5 @@
   },
   "web/tests/unit/fc-firms-payload.test.ts": "sha256:0d39d2be116342763a6421aa12b6cf3b096018ad4f7ba79ac039f7bd4cdbf264",
   "web/tests/unit/layers.test.ts": "sha256:dc8b79e5bcf0b273b0b01b8ebfc7317e8f12cac9860f838c2062784d2f2ebf1f",
-  "web/tests/visual/harness.tsx": "sha256:2095320261440c045067c42db75d4c1bcc33113567bae105cf617a8192b9bbb8"
+  "web/tests/visual/harness.tsx": "sha256:773c46d034112ca8bb22a5bb19a892a3a51edf86ffa381ed5a0e108e3bc46eed"
 }
