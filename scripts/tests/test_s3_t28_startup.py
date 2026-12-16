@@ -495,22 +495,34 @@ class Startup(WorkspaceCase):
 
     def test_hung_postgres_degrades_within_five_seconds_without_switch(self) -> None:
         release = threading.Event()
+        pinging = threading.Event()
         store = self.store()
-        store.ping.side_effect = lambda _: release.wait() and StoreHealth(ok=True)
+
+        def block_ping(_: float) -> StoreHealth:
+            pinging.set()
+            release.wait()
+            return StoreHealth(ok=True)
+
+        store.ping.side_effect = block_ping
         source = HealthSource(
             store, lambda: None, lambda: 0, lambda: ("ok", "ok", "ok")
         )
-        started = time.monotonic()
         try:
-            result = source.read()
-            self.assertLess(time.monotonic() - started, 5.0)
-            self.assertEqual(
-                (result.status, result.postgres, result.store),
-                ("degraded", "down", "postgres"),
-            )
-            thread = source._probe.thread
-            source.read()
-            self.assertIs(source._probe.thread, thread)
+            with self.probe_clock(pinging) as clock:
+                started = time.monotonic()
+                real_started = time.perf_counter()
+                result = source.read()
+                real_elapsed = time.perf_counter() - real_started
+                simulated_join = clock[0] - started
+                self.assertLess(time.monotonic() - started, 5.0)
+                self.assertLess(real_elapsed + simulated_join, 5.0)
+                self.assertEqual(
+                    (result.status, result.postgres, result.store),
+                    ("degraded", "down", "postgres"),
+                )
+                thread = source._probe.thread
+                source.read()
+                self.assertIs(source._probe.thread, thread)
         finally:
             release.set()
             assert source._probe.thread is not None

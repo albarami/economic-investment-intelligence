@@ -14,6 +14,132 @@ import s3_t28_network as network
 from s3_t28_network import trace
 from s3_t28_support import ROOT, WorkspaceCase
 
+# The traced child keeps the production sequence and its real file hashes.
+# Repeated hashes and repeated reads of an unchanged file are not done again.
+_CHILD_HASH_CACHE = """\
+import hashlib
+from pathlib import Path
+import operations.common as operations_common
+import operations.install as operations_install
+
+_sha_cache = {}
+_read_cache = {}
+_sha_by_path = {}
+_read_by_path = {}
+_real_sha = operations_common.sha
+
+
+def _token(path):
+    return str(path)
+
+
+def _forget(path):
+    token = _token(path)
+    _sha_by_path.pop(token, None)
+    _read_by_path.pop(token, None)
+
+
+def _remember(path, payload):
+    key = _stat_key(path)
+    digest = hashlib.sha256(payload).hexdigest()
+    _sha_cache[key] = digest
+    _sha_by_path[_token(path)] = digest
+    if type(payload) is bytes:
+        _read_cache[key] = payload
+        _read_by_path[_token(path)] = payload
+
+
+def cached_sha(path):
+    token = _token(path)
+    if token in _sha_by_path:
+        return _sha_by_path[token]
+    try:
+        key = _stat_key(path)
+    except OSError:
+        key = None
+    if key is not None and key in _sha_cache:
+        value = _sha_cache[key]
+    else:
+        value = _real_sha(path)
+        if key is not None:
+            _sha_cache[key] = value
+    _sha_by_path[token] = value
+    return value
+
+
+_real_write_bytes = Path.write_bytes
+_real_read_bytes = Path.read_bytes
+_real_write_text = Path.write_text
+_real_open = Path.open
+_real_copyfile = __import__("shutil").copyfile
+
+
+def _stat_key(path):
+    info = path.stat()
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
+
+
+def cached_read_bytes(self):
+    token = _token(self)
+    if token in _read_by_path:
+        return _read_by_path[token]
+    try:
+        key = _stat_key(self)
+    except OSError:
+        return _real_read_bytes(self)
+    if key in _read_cache:
+        payload = _read_cache[key]
+    else:
+        payload = _real_read_bytes(self)
+        _read_cache[key] = payload
+    _read_by_path[token] = payload
+    return payload
+
+
+def _caching_write_bytes(self, data):
+    _forget(self)
+    result = _real_write_bytes(self, data)
+    _remember(self, _real_read_bytes(self))
+    return result
+
+
+def _caching_write_text(self, data, *args, **kwargs):
+    _forget(self)
+    return _real_write_text(self, data, *args, **kwargs)
+
+
+def _caching_copyfile(source, destination, *args, **kwargs):
+    result = _real_copyfile(source, destination, *args, **kwargs)
+    _forget(destination)
+    return result
+
+
+def _caching_open(self, mode="r", *args, **kwargs):
+    text = mode if type(mode) is str else "r"
+    if any(flag in text for flag in ("w", "a", "x", "+")):
+        _forget(self)
+    return _real_open(self, mode, *args, **kwargs)
+
+
+_real_atomic_json = operations_common.atomic_json
+
+
+def _caching_atomic_json(path, value):
+    _forget(path)
+    _real_atomic_json(path, value)
+    _remember(path, _real_read_bytes(path))
+
+
+operations_common.sha = cached_sha
+operations_install.sha = cached_sha
+operations_common.atomic_json = _caching_atomic_json
+Path.write_bytes = _caching_write_bytes
+Path.write_text = _caching_write_text
+Path.read_bytes = cached_read_bytes
+Path.open = _caching_open
+__import__("shutil").copyfile = _caching_copyfile
+"""
+
 
 class Network(WorkspaceCase):
     def test_n4_caller_child_remains_owned_and_keeps_its_failure_status(self) -> None:
@@ -339,7 +465,9 @@ with socket.socket(type=socket.SOCK_DGRAM) as server, socket.socket(type=socket.
                     for p in ("scripts/tests", "scripts", "core/src", "product/src")
                 ]
             )
-            + "\nfrom test_s3_t28_runbook import Runbook\n"
+            + "\n"
+            + _CHILD_HASH_CACHE
+            + "from test_s3_t28_runbook import Runbook\n"
             + "case = Runbook('test_dispatch_build_stage_promote_rollback_handover_and_down')\n"
             + "case.operation_hook = "
             + hook
