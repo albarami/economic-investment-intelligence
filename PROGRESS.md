@@ -70986,3 +70986,28 @@ Box 3 reads: a Public statistic is drawn on its official geography, and a value 
 - **Three red-first plants:** the inferred status dropped, the statistic moved off its official geography, and the method omitted.
 
 The isolated plants stay as recorded. The connecting build is released as its own task, independent of train S3-17.
+
+### Train S3-17 records: S3-T09 box 7 ticked, and the six approved-read rows with their blockers (2026-12-16)
+
+Lead records commit on main `d203641bfa14c9e94cedff90ff4269db0d723848`, under rulings L-6373 item 3 and L-6375. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick that its own approved read and retained proof do not carry, any byte of `TASKS.md` beyond the one mark, or an earlier records row edited.
+
+**S3-T09 box 7, the decision 0064 item 43 amendment, is ticked.** It reads: "the independent class check (FE-42) and the numeral lexicons are built, each with a planted violation".
+- **The evidence** is the table of **Train S3-16: S3-T09 box 7 evidence, FE-42 and the numeral lexicons, box not ticked (2026-12-16)**. The FE-42 code and plants were read by S3L2-FE42RD.rv3u and S3L2-FE42JOINRD.rv2u, both APPROVED. The three numeral lexicons are scanned by `web/scripts/check-answer.mjs` with their plants in `web/scripts/tests/check-answer.node-test.mjs`.
+- **The independent confirmation that train S3-16 left owing:**
+  - S3L2-T09B7RD.rv1u (native Kimi k3.1-pro, Moonshot, review/high), ruling L-6329: APPROVED, eight criteria, BLOCKED no.
+  - Its read was static, on the train S3-16 head C2 `832e4afd70058610e1ee93ab94832b404f2f5908`. Its return's SHA-256 begins `cc22b5295c09`.
+  - Criteria 1 to 7 pass: the FE-42 code, the FE-42 plants against the controls, the refusal path, the lexicon inventory, the lexicon plants, the AI-38 groups, and the guards in the whole test and hosted checks. They separate the two inventory controls, which plant nothing, from the planted cases.
+  - Criterion 8 passes with three non-blocking corrections to lane 2's crosswalk. They are applied in the crosswalk's second version (SHA-256 begins `78ea0be688bb`) with its corrections record (begins `82c2cc4b0699`). No code changed.
+- **The read covers main exactly:** `git diff 832e4afd7005 d203641bfa14` is empty, so pull request 388 merged the tree that was read. Pull request 388's required hosted checks were green on that head.
+- Only the mark of the item 43 amendment changes in `TASKS.md`. The S3-T09 status line is unchanged.
+
+**The six rows the tracker marks partial after an approved read.** Each was checked against its own box line in `TASKS.md`, counting every box line of the task's section in order. None is ticked by this commit.
+
+| Row | Box | Disposition | Blocker or next step |
+|---|---|---|---|
+| S3-T01 #2 | "each registered tool has parity" | candidate, not ticked | The train S3-14 ledger kept it open for hosted receipts on the pull request head. Pull request 386 merged with every required check green, and its web-spikes job ran three pairs: the release-load pair (pass, then the required divergence failure); the registry pair (pass, with `cases_run` 1 and a `prepare_failed_engine` field printed beside it, then the required divergence failure); and the playbook route (pass, 19 named queries on each store). Before a tick, an independent records read must settle whether these cover every registered tool key. |
+| S3-T06 #2 | Comtrade first box moved from S2-T23 (decision 0155 item 5) | blocked | No Comtrade receipt is held (S3L2-T06B2CMP.rv1, ruling L-6072). This needs the lead-shell acquisition. |
+| S3-T09 #5 | decision 0064 item 40, part B | not tickable yet | Part B is on main from train S3-11 (pull request 383). Its port read approved the port and left the box unticked. Before the lead's box decision, the proposed items under **S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247** must be disposed: the whole-suite qualification failure, the unqualified broad web checks and the random failure. |
+| S3-T22 #8 | box A8 | blocked | Clauses (a) to (g) were read on `af5dd1db` (S3L2-T22A8RD.d1, ruling L-6193). Ruling L-6193, citing L-6042, L-6047 and L-6111, holds the `make_area` part of clause (a) until the owner confirms decision 0087, which is still proposed, and the ported head has its own review. |
+| S3-T24 #1 | the red, green and red-again proof of every guard | blocked | The task status is queued and its other boxes are open. This box covers every guard of the task, so it cannot close first. |
+| S3-T26 #1 | A1 | blocked | The approved read was a read of the records, not the confirmation that PO-S3-T26-A1-01 asks for (ruling L-6219). This needs the replay reader pair, which is held behind the exact-pair admission. |
