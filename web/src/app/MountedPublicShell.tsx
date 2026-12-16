@@ -43,6 +43,7 @@ export const PUBLIC_LAYERS = [
   'landmarks',
   'fdi_projects',
   'property_prices',
+  'company_points',
   'fc_firms_per_tower',
 ] as const;
 type LayerKey = PublicLayerKey | 'fc_firms_per_tower';

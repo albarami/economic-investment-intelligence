@@ -720,7 +720,10 @@ describe('firms per tower payload', () => {
       (entry) =>
         entry.implemented &&
         entry.layerTypes.includes('ScatterplotLayer') &&
-        entry.key !== 'fc_firms_per_tower',
+        entry.key !== 'fc_firms_per_tower' &&
+        // S3-T12's new establishment points carry their own pinned style
+        // (tests/component/company-points.test.tsx).
+        entry.key !== 'company_points',
     );
     expect(pointLayers.length).toBeGreaterThan(0);
     for (const entry of pointLayers) {

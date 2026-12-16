@@ -521,7 +521,7 @@ export function unimplementedReason(
   const entry = layerEntry(key);
   if (!entry || !entry.className.includes('Public'))
     return 'layers.refused.pending';
-  if (entry.key === 'company_points' || entry.key === 'firm_density') {
+  if (entry.key === 'firm_density') {
     return 'layers.refused.pending';
   }
   return 'layers.refused.writer';

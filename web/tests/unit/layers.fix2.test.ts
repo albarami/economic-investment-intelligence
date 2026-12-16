@@ -353,14 +353,22 @@ describe('fix pass 2', () => {
     const registry = createRegistry({
       facts: [
         makeBinding({
-          fact: makeFact({ fact_id: CHAIN_ID, provenance: 'synthetic' }),
+          fact: makeFact({
+            fact_id: CHAIN_ID,
+            provenance: 'synthetic',
+            input_classes: ['synthetic'],
+          }),
           metricKey: 'place_listing',
         }),
       ],
       releases: [{ releaseId: makeFact().release_id }],
       tables: [{ releaseId: makeFact().release_id, tableName: 'pub_place' }],
-      lineages: [makeLineage({ tableName: 'pub_place' })],
-      sources: [makeSource()],
+      lineages: [
+        makeLineage({ tableName: 'pub_place', inputClasses: ['synthetic'] }),
+      ],
+      sources: [
+        makeSource({ kind: 'synthetic_feed', inputClass: 'synthetic' }),
+      ],
     });
     const result = acceptPayload(basePayload(), registry as never);
     expect(result.ok).toBe(false);
@@ -551,7 +559,7 @@ describe('fix pass 2', () => {
       LAYER_ENTRIES.filter((entry) => !entry.implemented).map(
         (entry) => entry.key,
       ),
-    ).toContain('company_points');
+    ).not.toContain('company_points');
   });
 
   it('refuses a feature word that holds a digit (lead plant of the feature-word guard)', () => {

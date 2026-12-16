@@ -55,8 +55,16 @@ ALLOWED_IMPORTS = {
     "sector_economics",
 }
 REVIEWED_IMPORTS = {
+    "eii_core.calc.apportion": {"Lineage"},
     "eii_core.calc.firms_per_tower": {"CLASS_KEYS"},
+    "eii_core.geodesic": {
+        "_refuse_unsupported_domain",
+        "circle_ring",
+        "polygon_area_m2",
+    },
     "itertools": {"pairwise"},
+    "shapely.geometry": {"shape"},
+    "shapely.geometry.base": {"BaseGeometry"},
 }
 FORBIDDEN_CALLS = {
     "open",
@@ -166,6 +174,12 @@ def test_unlisted_calculation_module_is_checked(tmp_path, name, source):
     path.write_text(source)
     with pytest.raises(AssertionError):
         assert_calculation_directory(tmp_path)
+
+
+def test_only_the_reviewed_shapely_constructor_is_admitted():
+    with pytest.raises(AssertionError):
+        assert_pure("from shapely.geometry import Polygon")
+    assert_pure("from shapely.geometry import shape")
 
 
 def test_purity_guard_and_planted_io_helper():

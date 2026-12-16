@@ -313,6 +313,7 @@ def test_public_route_inventory_and_standin_refusal() -> None:
         "public_lineage_for_table",
         "sector_facts_sources",
         "layer_fdi_gazetteer",
+        "layer_company_points",
     } <= set(names)
 
     class SecondEngineStandIn:

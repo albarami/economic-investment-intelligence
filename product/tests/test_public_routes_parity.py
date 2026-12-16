@@ -205,7 +205,8 @@ def test_each_missing_query_trace_is_refused(executed, removed):
 
 @pytest.mark.parametrize(
     "group,index",
-    [("public_layers", i) for i in range(13)] + [("public_cards", i) for i in range(3)],
+    [("public_layers", i) for i in range(len(public_layer_descriptors()))]
+    + [("public_cards", i) for i in range(3)],
 )
 def test_each_missing_case_is_refused(executed, group, index):
     tools, cases, inventory, result = executed[group]

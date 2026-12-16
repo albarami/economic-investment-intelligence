@@ -515,13 +515,23 @@ describe('public layer screen', () => {
   });
 
   it('keeps the Arabic model-review marks for layer strings', () => {
+    const pendingCompanyKeys = [
+      'layers.name.company_points',
+      'layers.company.nationality',
+      'layers.company.employees_absent',
+    ] as const;
+    for (const key of pendingCompanyKeys)
+      expect(ar.review[key], key).toBe('pending-native-review');
     expect(Object.keys(ar.review).sort()).toEqual(
       Object.keys(en.strings).sort(),
     );
     for (const key of Object.keys(en.strings)) {
       if (!key.startsWith('layers.') && key !== 'unit.radiance_nw_cm2_sr')
         continue;
-      expect(ar.review[key as keyof typeof ar.review]).toBe('model-review');
+      if (pendingCompanyKeys.some((pending) => pending === key)) continue;
+      expect(ar.review[key as keyof typeof ar.review], key).toBe(
+        'model-review',
+      );
     }
   });
 });

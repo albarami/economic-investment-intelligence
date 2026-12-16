@@ -555,7 +555,7 @@
     "sentence": "sha256:fbbde2d7ed8ba263ec9633d296121a11b4d9d6468a66630199c2348f028340e0"
   },
   "web/src/stage/layers/PublicLayers.tsx": {
-    "AddressNumbers": "sha256:d5f7696987c6355f864a4d90e92f880b1ca07f3ba593e7d92096db232b13657d",
+    "AddressNumbers": "sha256:2745678341ed677ccd046b26a7b8fee59955957aca158f48593a8c5cea527739",
     "FeatureName": "sha256:bb05b77590953a8e51098cf9906fa97d3bdf6666f74c088fc9a2faa854ddf5b5",
     "LayerPlate": "sha256:aaa64d17c85d0e736aaeebe8a8d9c1d3ec4c34e7fb3992d11042ec6fc2dcddce",
     "NIGHT_CLASS": "sha256:85a5fd07440d3013bb8fd76d10e19dc6802ffee437312d08e68be4cbe16a9dda",
@@ -563,9 +563,10 @@
     "NOT_RANKED_TEXT": "sha256:3c957d8d7082c56277d3bca3e195a02b99917a7b27b04a2095403aac9a82aea2",
     "NightLegend": "sha256:40f38de22f8c5ad39e040e97ad8bcd741f12e3500664697933afff5e1397666e",
     "PlateChild": "sha256:1815d88fcce36b7c3970e7dffde73dc54f86ae0a02a759ed1484c88e5ae230cb",
-    "PublicLayers": "sha256:90e0e338114c15487a117c6b445b4df28c9d9f8ae9c53e17e87133d6a0b94182",
+    "PublicLayers": "sha256:b42d327ec94d085b6e5dc218b0206b88aee160d01795d3e55af600930fd16d71",
+    "RegisterCompanyCard": "sha256:648c893bfdbece619289d4e125355f32e6b7b6c74bd20eec2a1e2bddec6eb52b",
     "accessibleName": "sha256:59e62d3cfefd261f0cdaf9b824b678ad9ecd5a95bd81f6053a855333230c72b9",
-    "preamble": "sha256:4b293428a1cfc72b460a213a9d2f91cae945b61aa7313f079ae65f776e20a40d"
+    "preamble": "sha256:c4e03618d96b171dd43c809e0389a87e23c1c8c9fd0774c6992554e615c49d51"
   },
   "web/src/stage/layers/checks.ts": {
     "BindingCode": "sha256:2e92f6888a2dfb44817ae42d47e1a6a54d31b079368f130693e3beb5f602c23f",
@@ -611,7 +612,7 @@
     "sameSegmentList": "sha256:ec27bb29acda367f4f13eef9d989b13542d69384169a9e1999783ede5f523dce",
     "segmentsBlank": "sha256:f50a6235844b76e65cbd71a0c83bfdb286ef4e00134d6bc091966c4f2fa0593b",
     "syntheticText": "sha256:f7f67844e0980ef837ca5fa8b1d3f7ad857191713c89683ccdf4022151396ec1",
-    "unimplementedReason": "sha256:fe039398e015891178496ade8f4ba211f8848c26854daff408a7019aac716de0"
+    "unimplementedReason": "sha256:6beaeb3238bd09b91c993f041daaa49d4d623ff73373519c78f70bcd39333845"
   },
   "web/src/stage/layers/legend.ts": {
     "LineSample": "sha256:f56d11bbe760597862c78445ac70b67c98adf39b84bedbe49086ebd7c762ed23",
@@ -685,7 +686,7 @@
   "web/src/stage/layers/registry.ts": {
     "FDI": "sha256:3337840f38e3e3f76dea297fe4cc73dc5ab46ecd54fc49c7172ae62568656a9e",
     "HeroState": "sha256:fca09b0cbdc144cc65fd13d2e466726d464fc744c5c9e6610afb246f0e2945b7",
-    "LAYER_ENTRIES": "sha256:ace1c52a722895b9dcb98239e4d24f7d9c7f2a9eae47b137ac33db11415badb6",
+    "LAYER_ENTRIES": "sha256:5e775f59ce578f4dc33289f8d878faeb95e5f282f45f6dc7503c9ef344438cc5",
     "LayerEntry": "sha256:94b2f61fee98312cf38dd80d05d0a83dbe993d61ab10bd09261c6e44214e3304",
     "OUTSIDE": "sha256:06dd1f5664c766d47d4a72567c06c64f80cc249199e0097a8532d2c47e22a3ac",
     "PLACE": "sha256:74ddec8eafd741387f9670e25f1a21fa076f6d3716404871f0ce2e1d656657c5",
@@ -697,7 +698,7 @@
   "web/tests/audit/answer.spec.ts": "sha256:075f0d705f2a219707ee08e28bfec1de01a264860791cf420d0cd3ce98225c48",
   "web/tests/component/audience-origin.test.tsx": "sha256:6979cded385a0e19c23b36012782bdd766fea59a71fee6a18783dad522267853",
   "web/tests/component/chain.test.tsx": "sha256:1299dd672227e0849335d2213bf2557ffa630f15a34fc4cf917545afcfdf4d02",
-  "web/tests/component/layers.test.tsx": "sha256:ad511e5b773179a7fe44fe7cc016e6ba5446fb9ddd723051ff7dd848ff556711",
+  "web/tests/component/layers.test.tsx": "sha256:83527a2530f9b4143dd133c2772d5cc21d692282b3102fc908bf637aac107c64",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
     "DIGIT_SETS": "sha256:623fd0496de2551620d2bf79b4e700a7c9aa81d857766978feb1411e94f99143",
@@ -727,7 +728,7 @@
     "sourceText": "sha256:c889dc6550b3b1b1e1379d87b613eaf5b58bdbff55c05847fde27a4bbdcf546f",
     "textNodes": "sha256:8454d6a948b65514a68cf66b8c155eae3ecc9a49f72b935a9332500222b407a5"
   },
-  "web/tests/unit/fc-firms-payload.test.ts": "sha256:9323cc9d83fa02972a03aad2faf12b405ddcf2fd33e73b5a1e62e7dcd927fa7e",
-  "web/tests/unit/layers.test.ts": "sha256:b1435772992cdd009b01b46d96cf90106b6bcd382715665b6953c257a7820008",
-  "web/tests/visual/harness.tsx": "sha256:2095320261440c045067c42db75d4c1bcc33113567bae105cf617a8192b9bbb8"
+  "web/tests/unit/fc-firms-payload.test.ts": "sha256:0d39d2be116342763a6421aa12b6cf3b096018ad4f7ba79ac039f7bd4cdbf264",
+  "web/tests/unit/layers.test.ts": "sha256:dc8b79e5bcf0b273b0b01b8ebfc7317e8f12cac9860f838c2062784d2f2ebf1f",
+  "web/tests/visual/harness.tsx": "sha256:773c46d034112ca8bb22a5bb19a892a3a51edf86ffa381ed5a0e108e3bc46eed"
 }
