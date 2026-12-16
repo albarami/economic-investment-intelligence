@@ -1252,7 +1252,7 @@ box is changed by this verification round.
 - Delivery: hard; personas Frontend; status queued. Boxes 8 ticked from train S3-3; remaining boxes stay open.
 ### S3-T13 — Area drawing on the map
 - Goal: Let a person draw an area, set a radius or pick a walk or drive time from any point, and see the Public layers for that exact shape.
-- Acceptance criteria: [x] a drawn shape, a radius and a point-based walk or drive area reach `make_area` only as typed user inputs; [ ] the Public layers show the result for the exact shape; [x] the shape, the mode and the cut-off are shown with the answer; [x] a shape can be drawn and edited by keyboard and by touch; [x] both languages pass visual tests.
+- Acceptance criteria: [x] a drawn shape, a radius and a point-based walk or drive area reach `make_area` only as typed user inputs; [x] the Public layers show the result for the exact shape; [x] the shape, the mode and the cut-off are shown with the answer; [x] a shape can be drawn and edited by keyboard and by touch; [x] both languages pass visual tests.
 - Scope: area-drawing components and their tests under `web/`.
 - Depends: S3-T04, S3-T12.
 - Requirements: AI-23, FE-72, FE-80, PUB-81, BRF-58, BRF-73, FE-102, FE-108, DAT-146, BE-117, PRV-122.

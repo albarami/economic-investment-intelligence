@@ -71282,3 +71282,20 @@ Train base: the PR 394 head `3d730fb5d9c01bd96592025b3dc9933b078d73e9` (train S3
 - the lead's whole test with a fresh seed on the exact final merge result.
 
 A move onto a new main repeats the per-file proof.
+
+### S3-T13 box 2 tick: the Public layers show the result for the exact shape (2026-12-16)
+
+The box's records decision is by lead 1, ruling L-6460 item 1, with the advisor's evidence of 21:33. Persona: a senior acceptance auditor for map interfaces. Strict reviewer persona: a reader who refuses a tick that has no merged code, no approved read and no green whole test on the merged tree.
+
+- **Code and tests on main** `fd33703c2b50ce58e4756210e2a9acaab8172be6` (PR 394, train S3-18): the five fix blobs equal the approved carry `035c70c408d2b9e5d87813a7b7b0e6fd583b065f`:
+  - `product/tests/test_make_area_membership.py`;
+  - `web/src/state/area-actions.ts`;
+  - `web/tests/component/area-classed-filter.test.tsx`;
+  - `web/tests/component/area-round2.test.tsx`;
+  - `web/tests/component/geometry-review.test.tsx`.
+- **The closure:** the 15 closure files rehash to the decision 0110 manifest, whose sha256 prefix is `5ea5ccd6055f`.
+- **The whole test** on the exact merge tree, WT-PR393M: exit 0, seed 2602006401, 40,480 passed, 0 failed.
+- **D4 is withdrawn, not dropped** (rulings L-6121 item 3 and L-6426 item 1). Unclassed source-geography layers stay whole under L-1036 item 3, FE-108 and document 08. The PUB-29 overlap lookup is verified apart from rendering. Earlier wording that names D4 as owed is superseded by those rulings.
+- **The records read:** S3L2-T13B2REC.rv1c (Droid minimax-m3, review at normal stakes, excluding anthropic, openai and xai): APPROVED, all seven criteria, no findings.
+  - It covers the box text against the code and tests, the blobs, the closure, the D4 basis, the whole test, nothing left unmet, and no other box changed.
+- **Ticked:** S3-T13 box 2. No other box changes.
