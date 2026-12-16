@@ -20,6 +20,7 @@ dev = [
 ]
 engine = [
   "duckdb==2.0.0",
+  "geographiclib==2.1",
   "h3==4.5.0",
   "h5py==3.16.0",
   "psycopg[binary]==3.3.8",
