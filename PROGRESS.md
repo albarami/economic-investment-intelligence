@@ -70831,3 +70831,27 @@ Sites refer to the base. A is `product/src/eii_product/api/public_layers.py`. B 
 Of 86 numbered plant runs, 55 failed at the intended assertions and 31 stayed green under overlapping guards. All 89 file comparisons and all 86 restored runs passed. Repeating all 49 Python runs on the final spelling gave the same assertions, counts and exits, with another 49 byte comparisons and restored runs passing. Plants 36–41 and 74–75 changed the reason while preserving refusal. Only cases expecting that code failed. The paired controls cover point words, coordinate shape, field and segment lists, absent references, exact keys, counts and provenance. Malformed objects were allowed past their refusal without dereferencing invalid values. Full Vitest and browser runs remain with the train.
 
 Skills used — project-orientation and task-standards for scope and personas, spec-to-code-compliance and receiving-code-review for the equivalence search, sharp-edges for overlapping guards, sanad-provenance for source fields, test-driven-development and verification-before-completion for the plant proofs, strict-reviewer and muhasabah-gate for evidence checks, github-flow and requesting-code-review for the review handoff.
+
+### Train S3-15 join correction: the audience-origin control pin after the S3-T12 company points port (2026-12-16)
+
+Lead records commit on the train S3-15 head `aacc7b3345564fe38a26fa641c6fc5ef30ab3004`. Persona: senior release engineer. Strict reviewer persona: a reader who rejects a join difference that is not forced, a pin moved past a weakened protection, or a check run on a tree other than the committed one.
+
+- **Why.** The lead's whole test of the joined head (seed 3532058011) and the hosted run of pull request 387 failed only in `scripts/tests/test_audience_origin_controls.py`: 49 failures with one cause. The pin `scripts/tests/fixtures/audience_origin_control_pin.json` came with train S3-14 (`af5dd1dbe17def7fa6a3f7376232107dcdf28982`). The S3-T12 company points port `d830fc1fe` then changed pinned source in six files.
+- **The forced difference.** One file, the pin (SHA-256 `f074c9c45f6c9ad9b88191d634c921be9ec4bbde3c8ae9779dcc6b119339db13` before, `49454549fa6651c29b952e0fcbd5e0e7f7999e046679cb5378b122af75731549` after). It holds nine leaves:
+  - eight changed: `web/src/stage/layers/PublicLayers.tsx` `preamble`, `AddressNumbers` and `PublicLayers`; `web/src/stage/layers/checks.ts` `unimplementedReason`; `web/src/stage/layers/registry.ts` `LAYER_ENTRIES`; and the test files `web/tests/component/layers.test.tsx`, `web/tests/unit/fc-firms-payload.test.ts` and `web/tests/unit/layers.test.ts`;
+  - one new: `PublicLayers.tsx` `RegisterCompanyCard`.
+  - No leaf was removed, and the other 654 are unchanged.
+- **Builder.** S3L1-T12PINFIX.b1, cursor grok-4.7-high (xAI).
+  - It traced each leaf to its `d830fc1fe` hunk and read the origin protections.
+  - It regenerated the pin with the module's own `--write`.
+  - A planted sample-label literal inside `RegisterCompanyCard` failed and was restored byte-equal.
+- **Lead checks**, in its own lead-check unit, on the uncommitted result at `aacc7b3345`:
+  - `npm run build` exited 0.
+  - `uv run --locked python scripts/tests/test_audience_origin_controls.py --in-place` exited 0, with `real_tree 0` and `plants 46 mismatches 0`; every plant was red, restored and green.
+  - `uv run --locked python -m pytest scripts/tests/test_audience_origin_controls.py scripts/tests/test_audience_origin.py scripts/tests/test_decision_0035_controls.py -p no:cacheprovider -q` exited 0: 423 passed, 177 subtests.
+  - The status showed the pin only.
+- **Still owed before merge**, recorded when returned in a later records commit:
+  - an independent read of the actual origin protections by a maker other than xAI and Anthropic;
+  - the S3-T12 port's own confirmation of this forced difference by a maker other than its builder (CLAUDE.md rule 33);
+  - the lead's whole test with a fresh seed on the exact head;
+  - green required hosted checks on that head.
