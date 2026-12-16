@@ -70412,3 +70412,25 @@ The first `npm run test:checks` failed in the answer browser fixture. Its child 
 | 00:38:49–00:38:49 | `cmp AGENTS.md CLAUDE.md` | 0 | byte-equal |
 
 Project orientation and task standards fixed the scope. Test-driven development, systematic debugging, security and differential review, input checks, generated cases and source tracing covered the guards. The contract review, frontend and RTL checks, geometry unit checks, browser audit and completion review covered the joined behaviour. The lead commits the patch and new files. Final document, tree, byte and patch checks after this append are recorded in the return.
+
+## S3 OI-514 — the receipt-relabel licence property keeps its slow cached loads outside the deadline, 2026-12-16
+
+2026-12-16 · S3L1-FLAKERELABEL.b1 (Cursor grok-4.7-high, xAI) · rulings L-6192, L-6195 and L-6196. Base `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, fix commit `459cef180c88e0941366dc9d7f0099d77653408e` (tree `37f8162e6213f205ec212f655f7d05bf5a71f3b0`). Only `custodian/tests/test_receipt_relabels.py` changes, +70/−12.
+
+The builder worked as a senior Python test engineer. The strict-reviewer persona rejects a loosened deadline, a narrowed input domain, a changed refusal string or a regression test that is not red on the base. Project orientation, task standards, property-based testing, test-driven development and systematic debugging set the change.
+
+- Cause (OI-514): the `@cache` helpers `entry()` and `reviewed_rows()` were first called inside the `@given` body, so the first generated example could pay both file loads against the 200 ms profile deadline.
+- Fix: both helpers resolve before the property is defined. The regression test injects a 0.25 s first load of each and asserts that no deadline failure results; a flaky replay of anything other than a deadline overrun is re-raised.
+- The strategy, the refusal string `gis_rail: receipt licence_id mismatch`, the 200 ms deadline, the 100-example profile and every other test of the file are unchanged.
+
+Linux x86_64, locked Python 3.14.6, provider none, `UV_OFFLINE=1`.
+
+| Command or trial | Exit | Evidence |
+|---|---:|---|
+| Builder, regression test on the base property, `uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py::test_slow_cached_loads_stay_outside_the_unreviewed_licence_deadline -q -p no:cacheprovider --tb=short` | 1 | red at `custodian/tests/test_receipt_relabels.py:299`, `assert caught is None`, a `FlakyFailure` carrying the deadline overrun |
+| Builder, the same test with the fix | 0 | 1 passed |
+| Lead, FLAKELC.0650: the regression test; `ruff check .`; `ruff format --check .`; `mypy`; `check_docs.py`; `check_tree.py`; `cmp AGENTS.md CLAUDE.md` | 0 each | 1 passed; 1,561 files formatted; 766 files typed. Its two seeded runs exited 4 on the lead's own wrong plugin flags before any test ran; they are not evidence about the change |
+| Lead, FLAKELC3.0705: `PYTHONHASHSEED=N uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py -q -p no:cacheprovider --hypothesis-seed N` for N = 2161503250, 3141592653 and 1000000007 | 0 each | 48 passed each, in the project's own seed form (`scripts/run_tests_exec.py`) |
+| Independent read S3L1-FLAKERELABELRD.rv1c (Codex B gpt-6.3-astra, OpenAI, review/high) on `459cef180c88` | 0 | APPROVED, criteria (a) to (e) of L-6195 item 3 each answered with file and line; BLOCKING none, NON-BLOCKING none |
+
+The whole test of the merge result runs on this pull request's exact merge head before merging, with a fresh seed.
