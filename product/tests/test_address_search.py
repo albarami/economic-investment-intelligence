@@ -6,9 +6,12 @@ import asyncio
 import json
 import logging
 import sqlite3
+import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
+from product.tests.make_area_support import RELEASE_ID, RecordingStore
 from product.tests.sector_fixture import repository_path
 
 import eii_product.api.app
@@ -23,11 +26,18 @@ from eii_product.imagery_provider.address import (
     live_transport,
     parse_candidates,
 )
+from eii_product.ledger.local import LocalLedger, tool_entry
+from eii_product.store.registry import PACKAGED
 
 LABEL = "SYN-lane"
 KEY = "SYN-imagery-key"
 VENDOR = "SYN-vendor-said"
 NEEDLES = (LABEL, KEY, VENDOR)
+_HIT = AddressHit(LABEL, -11.3125, -22.6875)
+_RESULT = {
+    "label": LABEL,
+    "point": {"longitude": _HIT.longitude, "latitude": _HIT.latitude},
+}
 
 
 def test_config_reads_only_the_one_variable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -333,6 +343,74 @@ def test_address_result_is_not_stored(
     assert any(KEY in hit for hit in _scan(tmp_path, f"key={KEY}"))
 
 
+def _search_hit(
+    tmp_path: Path, *, ledger: LocalLedger | None = None, plant_log: bool = False
+) -> str:
+    def transport(*_args: str) -> tuple[AddressHit, ...]:
+        if plant_log:
+            eii_product.api.live_address_search._log(
+                "OK", json.dumps(_RESULT), time.monotonic()
+            )
+        return (_HIT,)
+
+    app = create_app(
+        tmp_path,
+        store=RecordingStore(PACKAGED, {}) if ledger is not None else None,
+        ledger=ledger,
+        key_reader=lambda: KEY,
+        offline_reader=lambda: False,
+        transport_factory=lambda opener: transport,
+        fc_setting_reader=lambda: None,
+    )
+    status, body, log = _invoke(app, {"text": "SYN-query", "lang": "en"})
+    assert (status, body) == (200, {"results": [_RESULT]})
+    return log
+
+
+def _scan_ledger(ledger: LocalLedger) -> list[str]:
+    return _scan_text("ledger", json.dumps(ledger.rows()))
+
+
+def test_address_search_keeps_hit_out_of_ledger(tmp_path: Path) -> None:
+    with closing(LocalLedger(tmp_path / "ledger.sqlite")) as ledger:
+        _search_hit(tmp_path, ledger=ledger)
+        assert _scan_ledger(ledger) == []
+
+
+def test_ledger_scan_detects_planted_address_hit(tmp_path: Path) -> None:
+    # A text argument preserves the entire hit through tool_entry's coordinate filter.
+    entry = tool_entry(
+        answer_id="SYN-answer",
+        tool="resolve",
+        arguments={"text": json.dumps(_RESULT)},
+        release_id=RELEASE_ID,
+        engine="embedded",
+        status="OK",
+        fact_ids=[],
+    )
+    with closing(LocalLedger(tmp_path / "ledger.sqlite")) as ledger:
+        ledger.write(entry)
+        assert _scan_ledger(ledger) == [
+            f"ledger:{LABEL}",
+            f"ledger:{_HIT.longitude}",
+            f"ledger:{_HIT.latitude}",
+        ]
+
+
+def test_address_search_keeps_hit_out_of_log(tmp_path: Path) -> None:
+    log = _search_hit(tmp_path)
+    assert _scan(tmp_path, log) == []
+
+
+def test_log_scan_detects_planted_address_hit(tmp_path: Path) -> None:
+    log = _search_hit(tmp_path, plant_log=True)
+    assert _scan(tmp_path, log) == [
+        f"log:{LABEL}",
+        f"log:{_HIT.longitude}",
+        f"log:{_HIT.latitude}",
+    ]
+
+
 class _Body:
     def __init__(self, status: int, payload: dict[str, object]) -> None:
         self.status = status
@@ -435,10 +513,12 @@ def _scan(folder: Path, log_text: str) -> list[str]:
         for needle in NEEDLES:
             if needle.encode("utf-8") in data:
                 found.append(f"{path.name}:{needle}")
-    for needle in NEEDLES:
-        if needle in log_text:
-            found.append(f"log:{needle}")
-    return found
+    return found + _scan_text("log", log_text)
+
+
+def _scan_text(sink: str, text: str) -> list[str]:
+    needles = (*NEEDLES, str(_HIT.longitude), str(_HIT.latitude))
+    return [f"{sink}:{needle}" for needle in needles if needle in text]
 
 
 class _Capture(logging.Handler):

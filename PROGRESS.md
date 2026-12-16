@@ -70500,3 +70500,46 @@ On 2026-12-16 every restore was compared afterwards, on the build's own clone at
 Result: 22 of 22 plants, P1 to P19 with P9b, P9c and P11b, over ten files, `cmp` exit 0 in both comparisons. The restore clause of box 1 is now proved by `cmp`. The box 1 outcome is unchanged.
 
 Exit status in the historical blob proofs: only `plant-P1-dispatch-hash-before.log` and `plant-P1-dispatch-hash-after.log` record the exit of each command (`HASH_EXIT:0` and `REV_EXIT:0`, and `STATUS_EXIT:0` after the restore). For the other 21 plants, both logs record the two blobs and their equality (`equal: True`), and the after log an empty status, with no exit status. No exit is inferred or added for them, and no historical log is edited. The `cmp` comparisons above, each with exit 0, are the restore proof of box 1.
+
+### S3-T03 box 4: address search storage and egress proof, non-interface part (TST-249)
+
+On 2026-12-16 Qatar, a senior backend privacy-test engineer tested a request path that must store nothing. The strict reviewer persona rejects stand-ins for a sink, duplicated coverage, missed writes, failures outside the intended assertion, unverified restores and scope changes. Independent review remains with another maker. The detached base was `a1bc929b6d5511cc39aa2611c20224291ed0c618`.
+
+| TST-249 sink | Outcome on the base | Evidence |
+|---|---|---|
+| File | tracked: product/tests/test_address_search.py:302, `test_address_result_is_not_stored` | The clean scan follows a successful search at 320–322. The file plant writes the returned label at 323–326. The ad hoc SQLite table at 327–332 also proves file detection only. |
+| PostgreSQL | needs-service | A write and readback through PostgreSQL require a running server and connection (`product/src/eii_product/store/postgres.py:95`). An invented store cannot prove persistence there. |
+| Local SQLite ledger | missing | `product/src/eii_product/ledger/local.py:139` writes the ledger. Its reader is `LocalLedger.rows` at 113. The existing plant uses a different table. |
+| Egress record | no-sink-on-base | `git grep -ni -e '[^a-z]egress' -e '^egress' -e outbound HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 4 lines and no record writer. Two reason codes accompany the empty list in `product/src/eii_product/api/answers.py:168` and its client check. |
+| Log | missing | `product/src/eii_product/api/live_address_search.py:151` emits the route log. The scan at `product/tests/test_address_search.py:333` plants a key only. The successful search at 161 checks the label but never plants a result in the logger. |
+| Browser local storage | needs-UI | Reading browser storage after using the mounted ask bar and place picker requires a browser. `web/scripts/tests/place-search.node-test.mjs:102` substitutes a storage object. |
+| Backup | no-sink-on-base | `git grep -ni -e backup -e pg_dump -e 'vacuum into' -e copyfile -e copytree HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 10 lines and no application data backup writer. Eight concern the CDSE option. The two copies in `scripts/operations/install.py:206,259` install an archive and release files. |
+| Freeze bundle | no-sink-on-base | `git grep -ni -e freeze -e 'frozen.bundle' -e 'frozen.release' HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 28 lines and no bundle writer. `scripts/commands/load_release.py:63–73` refuses a Public-only freeze or calls the placeholder. |
+| Model payload | no-sink-on-base | `git grep -ni -e 'model.payload' -e assistant_open -e 'ServingPolicy(' -e 'messages.create' -e anthropic -e eii_gateway HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 5 lines and no product payload producer. `product/src/eii_product/api/startup.py:40,66–84` defaults to no writer and refuses the opener. `scripts/operations/serve.py:218` supplies no writer. |
+
+Each new test is coverage-only and passed before any plant. The injected transport returns an invented label distinct from the query and two distinct coordinates. The ledger test mounts the app with the existing invented recording store. It reads every column through `LocalLedger.rows()`. The positive control writes the hit as text through `tool_entry` and `LocalLedger.write` so coordinate filtering preserves both values. The log control sends the serialized hit through the route's `_log` writer and reads the same `_Capture` output as the clean search. Both scans report the sink and each matching value.
+
+| New test | Plant | Red assertion in the same file | Restored result |
+|---|---|---|---|
+| `product/tests/test_address_search.py:374` `test_address_search_keeps_hit_out_of_ledger` | 1 made the mounted transport write its hit into the supplied ledger | 377, three ledger hits | 1 passed |
+| `product/tests/test_address_search.py:380` `test_ledger_scan_detects_planted_address_hit` | 2 replaced the ledger read with an empty list | 393, three missing hits | 1 passed |
+| `product/tests/test_address_search.py:400` `test_address_search_keeps_hit_out_of_log` | 3 logged the response results in the success path | 402, three log hits | 1 passed |
+| `product/tests/test_address_search.py:405` `test_log_scan_detects_planted_address_hit` | 4 removed the log scan | 407, three missing hits | 1 passed |
+
+For each plant the command was `uv run --locked python -m pytest NODE... -q -p no:cacheprovider` with each node formed from `product/tests/test_address_search.py::` and the test name above. Plants 1–4 ran the named test alone. Plants 5, 6 and 7 removed the label, longitude and latitude in turn from the shared scan. Each failed both planted-write tests at 393 and 407, then both passed. Plants 8 and 9 separately returned an empty result and the wrong HTTP status. Each failed the three route tests at 366, then all three passed. Plant 10 removed the text membership check. Both clean searches failed at 377 and 402, then both passed. All ten red commands exited 1 at their assertions. Each `cp FILE FILE.plant-saved`, `cp FILE.plant-saved FILE`, `cmp FILE.plant-saved FILE` and restored test command exited 0. Production bytes match the base.
+
+The locked local environment used invented inputs and no seed, provider, browser or database service. All checks below exited 0.
+
+| Command | Result |
+|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 2 passed |
+| `uv run --locked python -m pytest product/tests/test_address_search.py -q -p no:cacheprovider` | 13 passed, including 4 added |
+| `uv run --locked ruff check .` | 0 findings |
+| `uv run --locked ruff format --check .` | 1555 files already formatted |
+| `uv run --locked mypy` | 765 source files, 0 issues |
+| `python3 scripts/check_docs.py` | 2454 text files, 242 Markdown files |
+| `python3 scripts/check_tree.py` | 8 rules |
+
+Project-orientation and task-standards set the scope. Spec-to-code-compliance and sharp-edges distinguished the ledger and logger from the existing plants. Test-driven development, security review, differential review and verification-before-completion checked the leaks and restores. Sanad-provenance, strict-reviewer, GitHub flow and muhasabah-gate tied the evidence to the base and limited the diff.
+
+Box 4 stays open for the mounted live search and the `needs-service`, `needs-UI` and `no-sink-on-base` rows.
