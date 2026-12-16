@@ -294,8 +294,8 @@ def test_each_listed_key_passes_unchanged(tmp_path, key):
 
 
 def test_bare_marker_keeps_the_unchanged_property_assertion():
-    existing.test_any_unreviewed_receipt_licence_refuses.hypothesis.inner_test(
-        PRIVATE_USE_MARKER
+    existing.assert_unreviewed_receipt_licence_refuses(
+        existing.entry(), existing.reviewed_rows(), PRIVATE_USE_MARKER
     )
 
 

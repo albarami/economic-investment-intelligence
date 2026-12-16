@@ -233,22 +233,27 @@ def reviewed_rows():
     return api().load_receipt_relabels()
 
 
+def assert_unreviewed_receipt_licence_refuses(source, rows, value):
+    """Refuse one unreviewed licence with the exact mismatch text."""
+    receipt = dict(
+        source_id=source.source_id,
+        key=source.key,
+        licence_id=value,
+        licence_basis=source.licence_basis,
+    )
+    with patch.object(api(), "load_receipt_relabels", return_value=rows):
+        with pytest.raises(api().ReceiptRelabelError) as caught:
+            api().relabel_receipt(source, receipt)
+    assert str(caught.value) == "gis_rail: receipt licence_id mismatch"
+
+
 def test_any_unreviewed_receipt_licence_refuses():
     source = entry()
     rows = reviewed_rows()
 
     @given(st.text().filter(lambda value: value not in {"", "not_stated"}))
     def check(value):
-        receipt = dict(
-            source_id=source.source_id,
-            key=source.key,
-            licence_id=value,
-            licence_basis=source.licence_basis,
-        )
-        with patch.object(api(), "load_receipt_relabels", return_value=rows):
-            with pytest.raises(api().ReceiptRelabelError) as caught:
-                api().relabel_receipt(source, receipt)
-        assert str(caught.value) == "gis_rail: receipt licence_id mismatch"
+        assert_unreviewed_receipt_licence_refuses(source, rows, value)
 
     check()
 
