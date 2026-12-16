@@ -71142,3 +71142,153 @@ Correction appended under ruling L-6389, after the independent records read S3L2
 **The S3-T22 #8 row** of "Train S3-17 records: S3-T09 box 7 ticked, and the six approved-read rows with their blockers (2026-12-16)" names ruling L-6193 alone as holding the `make_area` part of clause (a) until the owner confirms decision 0087. Clarification: decision 0087 was confirmed jointly by the owner's advisor and observer under the owner's delegation of 2026-12-14 (ruling L-6117 item 1), and that reconciliation is still pending in the records. The row grants no A8 credit, and box A8 stays open.
 
 - In `TASKS.md` only two marks change: the item 40 amendment of S3-T09 back to `[ ]`, and S3-T01 box 2 to `[x]`. Item 43 stays ticked; no status line changes.
+
+### S3-T13 box 2: named checks for exact point membership, the clear, and the returned area id (D1, D2, D3, D5, D6)
+
+2026-12-16 Qatar. Base `a1bc929b6d5511cc39aa2611c<digits>ed0c618`, detached. The builder persona is a senior geospatial test engineer. The strict reviewer persona is an independent frontend reviewer checking boundary inclusion, stale responses and the identity of rendered points. Independent review is pending. Linux x86_64, uv 0.11.31, Python 3.14.6, Node 22.22.3, npm 10.9.8, Vitest 5.1.0. Invented inputs only, no seed supplied. No live release was exercised.
+
+D4 is not built: the recorded conflict with FE-108 and document 08 stands, and no box is ticked.
+
+**Base and fix.** The logs are under `.overnight/OUT/`. `base-run.log` retains all attempts. `red-first.log` records the base, source and test hashes, commands, times and failing assertion before any production edit. The two focused commands were
+- `uv run --locked python -m pytest product/tests/test_make_area_membership.py -q -p no:cacheprovider` from the root. All three base runs and the run after the fix exited 0 with 9 passed each.
+- `npx vitest run tests/component/area-classed-filter.test.tsx tests/component/area-round2.test.tsx tests/component/geometry-review.test.tsx` from `web/`. The first run exited 1 with 45 passed and the Escape failure. While extracting the shared fixture, I introduced an undefined key at `area-classed-filter.test.tsx:123`. That intermediate run exited 1 with 44 passed and 2 failed. The fixture error gives no product evidence. I corrected the key and ran the final tests on the base, exit 1 with 45 passed and only Escape red. The same tests after the fix exited 0 with 46 passed.
+
+The only production edit is in `web/src/state/area-actions.ts`, in `dispatch`. Escape now keeps the session returned by the gesture reducer and clears the presented result, filtered layers and pin together. Reset keeps its existing clear. The test registers points as drawing input separately from the shell background, so it can identify the area result. An unfiltered background may still show its own points.
+
+**Named checks and plants.** M is `product/tests/test_make_area_membership.py`. C, R and G are `web/tests/component/area-classed-filter.test.tsx`, `web/tests/component/area-round2.test.tsx` and `web/tests/component/geometry-review.test.tsx`. Each coverage-only case passed on the base. Each plant changed just the named site and failed at the indicated assertion. For each row the planted run exited 1, the restored bytes compared equal with `cmp` exit 0, and the same command then exited 0. The counts are failures and restored passes for the selected test. M used `uv run --locked python -m pytest FILE::NAME -q -p no:cacheprovider`. The web cases used `npx vitest run tests/component/FILE -t 'NAME'` in `web/`. Each patch is `plant-Dn-i.diff` beside its red, comparison and green logs.
+
+| Plant | File and test | Kind | Change and failing assertion | Failed / passed |
+|---|---|---|---|---|
+| D1-1 | M `test_each_public_point_layer_includes_boundary_and_drops_outside` | Coverage-only | Removing boundary acceptance in `point_in_ring` lost the edge and vertex on all five layers at M:59. | 1 / 1 |
+| D1-2 | C `shows every public point layer for one polygon membership` | Coverage-only | Returning the payload unchanged in `filterPublicToOutline` exposed the outside point at C:154. | 1 / 1 |
+| D2-1 | M `test_radius_membership_includes_the_cutoff_and_drops_beyond` | Coverage-only | A strict comparison in `within_radius` dropped the point verified by `great_circle_m` at exactly 250 metres at M:91. | 1 / 1 |
+| D2-2 | R `shows the radius membership and hides the point beyond it` | Coverage-only | Returning the payload unchanged showed the farther point at R:354. | 1 / 1 |
+| D3-1 | M `test_walk_and_drive_membership_includes_a_ring_edge` | Coverage-only | Deleting the same boundary branch lost the vertex at M:110 in both modes. The first edge midpoint survived the ray test, contrary to the audit prediction. Both identifiers are required. | 2 / 2 |
+| D3-2 | R `shows walk and drive membership and hides the outside point` | Coverage-only | The unchanged payload showed the outside point at R:394 for each five-minute preset. | 2 / 2 |
+| D5-1 | G `a shown point is gone after reset and after a replacement shape` | Behaviour test, reset and replacement coverage-only | Re-showing A after Escape makes reset independent. Removing only `clearArea()` from `resetArea` left A visible at G:306. The restored case also checks the empty filter and B alone. | 1 / 1 |
+| D5-2 | Same G test | Behaviour | Base red at G:301 with A still shown after Escape, green after the edit. Removing only the Escape clear reproduced that failure. | 1 / 1 |
+| D6-1 | R `the rendered points are the membership of the returned area id` | Coverage-only | Using the previous envelope's identifiers with the new outline in `publish` showed A for B at R:477. The restored test also delivers an invalidated replay of A. | 1 / 1 |
+
+**Other checks.** `uv run --locked python -m unittest scripts.tests.test_versions_real -v` exited 0 with 2 passed. `command -v npm`, `npm --version`, `uv cache dir` and the single create/remove probe exited 0. From `web/`, `./node_modules/.bin/prettier --write --no-editorconfig tests/component/area-classed-filter.test.tsx tests/component/area-round2.test.tsx tests/component/geometry-review.test.tsx` exited 0 during test preparation (two files formatted, one unchanged). `uv run --locked python -m pytest product/tests/test_make_area_membership.py product/tests/test_make_area_record.py product/tests/test_make_area_geometry.py core/tests/test_shapes.py -q -p no:cacheprovider` exited 0 with 38 passed. `uv run --locked ruff check .` exited 0 with no findings. `uv run --locked ruff format --check .` exited 0 with 1,555 formatted files. `uv run --locked mypy` exited 0 with 765 source files and no issues. In `web/`, `npm run typecheck`, `npm run lint` and `npm run format:check` each exited 0 without findings.
+
+**Web comparison.** `npx vitest run` initially exited 1 with 2,229 passed, 9 failed across 120 files and 20 worker termination timeouts. I used `git archive HEAD | tar -x -C .overnight/OUT/base-copy` (exit 0 with pipefail) and kept the original failures. The first archive `npx vitest run` exited 1 with 2,069 passed, 24 failed, 72 skipped and 10 files failed of 120. Its dependency link was refused by Vite and it lacked the installed Python environment. After copying the installed web dependencies and linking the supplied Python environment, the archive run exited 1 with 1,785 passed, 39 failed, 72 skipped and 34 worker errors. Only 86 files reported. The question-lab failures in these attempts involved missing Python dependencies or an interrupted child. I did not identify the specific LAB_TMP order failure.
+
+Five failures matched by name, source point and reason. The fixture-port bundle test in `fixture-port-bundle.test.ts:31` found no production assets on either tree before building. The equipped base also timed out at `buildings3d.test.ts:683`, both languages of `photoreal-spend-meter.test.tsx:303` (S3-T16), and `public-context-gaps.test.tsx:167` in English (S3-T14). Four candidate failures lacked an exact base match. Those were the waits at `clock-light.test.ts:39`, `draw-browser-locales.test.ts:6` and `public-context-gaps.test.tsx:226`, plus two matching radio elements at `photoreal-spend-meter.test.tsx:377` after the preceding timeouts. The base had different hook or test timeouts for the latter two. I did not waive these differences.
+
+In the archive `taskset -c 0-3 npm run build` and in the candidate `npm run build` both exited 0 with a large-chunk warning. With the bundles built, `taskset -c 0-3 npx vitest run` exited 0 on each, 2,232 passed on the archive and 2,238 on the candidate, all 120 files each. With default affinity, `npx vitest run tests/unit/fixture-port-bundle.test.ts tests/unit/buildings3d.test.ts tests/unit/clock-light.test.ts tests/unit/draw-browser-locales.test.ts tests/component/public-context-gaps.test.tsx tests/component/photoreal-spend-meter.test.tsx --reporter=verbose` exited 0 on each with 112 passed. Neither deadlines nor test configurations changed. These results leave the original timing failures recorded.
+
+**Browser checks.** In `web/`, `npm run test:checks` exited 1 on the candidate and on the archive. Each reported 1,020 passed, one failed and no skips. The answer-browser child initially had 145 passed, 4 failed and 9 unrun on the candidate and 148 passed, 1 failed and 9 unrun in the archive. The S3-T27 map fixture on each hit the same read-only default cache at `tests/map/answer.spec.ts:304`. The child receives HOME but loses UV_CACHE_DIR. Only the candidate also had navigation or initial visibility failures at `tests/audit/draw.spec.ts:660`, `:673` and `:718` during the heavy archive run. These remain distinct from the matching fixture failure. A separate `uv run --locked python -m unittest scripts.tests.test_versions_real -v` with the temporary browser home and offline mode exited 0, 2 passed. With `HOME` set to `.overnight/tmp/browser-home` in the clone, `npm run test:checks` exited 1 with 1,020 passed and one failed. The answer wrapper refused the occupied loopback port 41731 before starting its cases. Once the port was free, in the same temporary environment `node --test scripts/tests/answer-browser.node-test.mjs` exited 0 with one passed. `node node_modules/playwright/cli.js test --config playwright.answer.config.ts --list` exited 0 with 158 cases in 6 files. With the same temporary HOME and the port confirmed free before startup, `npm run test:checks` exited 0 with all 1,021 tests passed across 4 suites, no skips, cancellations or TODOs.
+
+After the Node checks finished, the default `npx vitest run` with the production bundle built exited 1 on the candidate (2,237 passed, one failed) and on the equipped archive (2,231 passed, one failed). Both completed 120 files. The sole failure on each was `test_population_source_year_reaches_card_unchanged (en)` at `web/tests/component/public-context-gaps.test.tsx:167:3`, “Test timed out in 5000ms.” I read both logs and compared the complete failure blocks. Their names, reasons and source points matched byte for byte without masking. This S3-T14 timeout is inherited. The unrestricted suite remains red.
+
+`python3 scripts/check_docs.py` exited 0 with 2,454 text files and 242 Markdown files checked. `python3 scripts/check_tree.py` exited 0 on 8 rules. `cmp AGENTS.md CLAUDE.md` exited 0. The command log and checksums are in the job return.
+
+**Skills applied.** project-orientation and task-standards fixed the permitted paths and evidence order. Test-driven development and systematic debugging isolated the Escape defect from fixture and environment problems. sanad-provenance and dimensional-analysis checked the invented inputs, coordinate order, metres and minutes. spec-to-code-compliance traced the five audit items to their named tests and left D4 open. webapp-testing guided the mounted DOM checks. github-flow kept the detached handoff within scope. Verification before completion and muhasabah-gate checked the restored bytes, counts and limits of the claims.
+
+
+### S3-T13 box 2: port onto main ef2ae0e260 and paired failure evidence
+
+2026-12-16 Qatar. The builder persona is a senior frontend test engineer who ports test changes across a moving main and proves failures by paired runs under one condition. The strict reviewer persona rejects a lost or weakened assertion, a swap made with git or without `cmp`, base and candidate runs under different HOME, assets, versions, CPU allocation, test set or order, a failure called inherited without its base round, a round re-run to get a green, an unfixed candidate failure in the ported paths, a plant in a test file or red for a harness reason, a rewritten earlier record, a ticked box, or any production change beyond the donor's. Independent review is pending.
+
+Base `ef2ae0e260b6049f6c2ff8ce954877b288b11f43`, tree `f64ce339b185dc09ed03e464afdac2f5bf423050`, detached. `web/tests/component/area-round2.test.tsx` had one conflict, inside `draws a returned circle boundary and no browser circle`, and only in the fetch return. Main's inline make_area body, with the id `inside`, the zoning scene and the S3-13 assertions, was kept whole. The donor tests for radius membership, walk and drive membership, and the returned area id are present whole and byte-identical to the donor. No assertion of either side was deleted or weakened.
+
+**Plants, rerun on the port.** Each plant changed one production site, failed at the named assertion, restored with `cmp` exit 0, and then passed.
+
+| Plant | Kind | Red file:line | cmp | Green |
+|---|---|---|---|---|
+| D1-1 | Coverage-only | `product/tests/test_make_area_membership.py:59` | 0 | 1 passed |
+| D1-2 | Coverage-only | `web/tests/component/area-classed-filter.test.tsx:155:7` | 0 | 1 passed |
+| D2-1 | Coverage-only | `product/tests/test_make_area_membership.py:91` | 0 | 1 passed |
+| D2-2 | Coverage-only | `web/tests/component/area-round2.test.tsx:401:64` | 0 | 1 passed |
+| D3-1 | Coverage-only | `product/tests/test_make_area_membership.py:110` (walk and drive; the edge remained and the vertex did not) | 0 | 2 passed |
+| D3-2 | Coverage-only | `web/tests/component/area-round2.test.tsx:441:67` (both modes) | 0 | 2 passed |
+| D5-1 | Behaviour test; reset and replacement coverage-only | `web/tests/component/geometry-review.test.tsx:306:21` | 0 | 1 passed |
+| D5-2 | Behaviour | `web/tests/component/geometry-review.test.tsx:301:26` | 0 | 1 passed |
+| D6-1 | Coverage-only | `web/tests/component/area-round2.test.tsx:524:21` | 0 | 1 passed |
+
+**Paired rounds.** One clone, HOME `.overnight/tmp/browser-home`, Node v22.22.3, npm 10.9.8, Vitest 5.1.0, Playwright 1.65.0, `nproc` 32, affinity 0-31. From `web/`, each round was `npm run build`, then `npx vitest run`, then `npm run test:checks`. Port 41731 was not listening before any checks run. No round was repeated.
+
+| Round | Build | Vitest | Checks |
+|---|---|---|---|
+| B1 base | exit 0, 00:33:18–00:33:23Z | exit 0, 121 files, 2,284 passed, 00:33:23–00:33:47Z | exit 0, 1,021 passed, 0 failed, 00:33:47–00:50:32Z |
+| C1 candidate | exit 0, 00:50:32–00:50:35Z | exit 0, 121 files, 2,290 passed, 00:50:35–00:50:51Z | exit 0, 1,021 passed, 0 failed, 00:50:51–01:06:41Z |
+| B2 base | exit 0, 01:06:41–01:06:45Z | exit 0, 121 files, 2,284 passed, 01:06:45–01:07:03Z | exit 0, 1,021 passed, 0 failed, 01:07:03–01:22:35Z |
+| C2 candidate | exit 0, 01:22:35–01:22:39Z | exit 0, 121 files, 2,290 passed, 01:22:39–01:22:55Z | exit 0, 1,021 passed, 0 failed, 01:22:55–01:42:10Z |
+
+No failure was seen in any round, so none is a candidate failure and none is recorded as a random or inherited failure of this run. The items below are the earlier unmatched names. Each passed in B1, C1, B2 and C2. Class: not seen in these rounds.
+
+| Item | Name | Last source point | Reason in these rounds | B1 | C1 | B2 | C2 | Class |
+|---|---|---|---|---|---|---|---|---|
+| F1 | clock light | `web/tests/unit/clock-light.test.ts:39` | no failure | pass | pass | pass | pass | not seen |
+| F1 | draw browser locales | `web/tests/unit/draw-browser-locales.test.ts:6` | no failure | pass | pass | pass | pass | not seen |
+| F1 | context family headlines | `web/tests/component/public-context-gaps.test.tsx:226` | no failure | pass | pass | pass | pass | not seen |
+| F1 | duplicate Photorealistic view radio | `web/tests/component/photoreal-spend-meter.test.tsx:377` | no failure; isolated runs also passed | pass | pass | pass | pass | not seen |
+| F2 | hero layer worker | `web/tests/unit/hero-layer.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | night cell identity worker | `web/tests/unit/night-cell-identity.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | layers fix3 unit worker | `web/tests/unit/layers.fix3.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | land use unit worker | `web/tests/unit/land-use.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | land use component worker | `web/tests/component/land-use.test.tsx` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | layers fix2 worker | `web/tests/unit/layers.fix2.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | photoreal loader worker | `web/tests/unit/photoreal-loader.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | fc firms payload worker | `web/tests/unit/fc-firms-payload.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | gestures worker | `web/tests/unit/gestures.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | layers unit worker | `web/tests/unit/layers.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | stage modes worker | `web/tests/component/stage-modes-p1a.test.tsx` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | source geometry worker | `web/tests/unit/source-geometry.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | layers fix3 component worker | `web/tests/component/layers.fix3.test.tsx` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | topbar worker | `web/tests/component/topbar.test.tsx` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | area round3 worker | `web/tests/component/area-round3.test.tsx` | no worker termination | pass | pass | pass | pass | not seen |
+| F2 | map renderer worker | `web/tests/unit/map-renderer.test.ts` | no worker termination | pass | pass | pass | pass | not seen |
+| F3 | missing circle outline | `web/tests/audit/draw.spec.ts:659` | no navigation or assertion failure | pass | pass | pass | pass | not seen |
+| F3 | accessible class words | `web/tests/audit/draw.spec.ts:672` | no navigation or assertion failure | pass | pass | pass | pass | not seen |
+| F3 | focus restoration | `web/tests/audit/draw.spec.ts:714` | no navigation or assertion failure | pass | pass | pass | pass | not seen |
+| F3 | busy loopback port | port 41731 | not listening before any checks run | pass | pass | pass | pass | not seen |
+
+Main's own whole test as the base under the whole-test runner: its terminal exit 0 seed 4162176467, with web-unit 2,284 and web-checks 1,021 passed. This job did not re-run that runner. The paired base rounds above observed the same two counts, both exit 0.
+
+Box 2 is not ticked; D4 is not built.
+
+### Train S3-19: S3-T17 box 1 c2 (ii), the whole-history data scan, item (iii) not ticked (2026-12-16)
+
+Train base: the PR 394 head `3d730fb5d9c01bd96592025b3dc9933b078d73e9` (train S3-18, decision 0039). The approved pair is carry `2dcd0dc26f29c58490ebecfb64b23a8a43190719` on `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, which main does not contain (ruling L-6437 item 1). It maps to train commit `6ca5e3a1606d8d2e815b94db97b77062ad41e2a1`, with the author kept and a conventional message replacing the carry's working title. Both paths keep the approved blobs: `scripts/ci_history_scan.py` (`e7280a683fb5`) and `scripts/tests/test_whole_history.py` (`3785e861879f`). The stable patch id is equal, `19a404ed48c57158`. 2 files, +152. Neither path changed between the task base and the train base, so the join forces no difference.
+
+- **Personas and skills.**
+  - Build S3L2-T17C2B.b1: a senior repository-security engineer for Git objects, refs, reflogs and CI history scanning. Strict reviewer persona: a repository guard reviewer checking policy bytes, isolated plants, expected assertion sites, invented inputs and the item (iii) boundary. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging, sharp-edges, property-based-testing, security-review, differential-review, sanad-provenance, verification-before-completion and muhasabah-gate.
+  - Fix S3L2-T17FIX.b1k: the brief's equivalents of project-orientation, task-standards, test-driven-development, systematic-debugging, receiving-code-review, requesting-code-review, verification-before-completion, muhasabah-gate and sanad-provenance.
+- **The build.** S3L2-T17C2B.b1 (Codex B gpt-6.3-astra, OpenAI; rc 0, 775 s; head unmoved; ruling L-6257 item 2). It changed `scripts/ci_history_scan.py` and added `scripts/tests/test_whole_history.py`, red first, with plants P1 to P8.
+- **Lead check T17C2B.1125:** aggregate rc 1, kept (rulings L-6260 item 3, L-6261 item 6, L-6270 items 2 and 3).
+  - The `focused` step is red by the lead's own command error, which named the modules in dotted form. The `scripts` discovery is the evidence: `test_whole_history` 6 of 6, `test_ci_history_scan` 17 of 17, `test_check_tree` 33 of 33 and `test_hooks_guard` 23 of 23 passed.
+  - Its other reds stay recorded in their groups. The five audience-origin failures came from an absent `web/dist` in the slot (ruling L-6283 item 2). The T28 store-driver error is the 30-second bound under S3L2-T28BOUND. The Ruff target-version failure was this build's own B911 at `scripts/ci_history_scan.py:283` (ruling L-6285 item 2), and the fix round below closes it.
+- **The first read.** S3L2-T17C2BRD.rv1u (native Kimi k3.1-pro, Moonshot, excluding openai): APPROVED, six criteria, no findings (ruling L-6264 item 1). Its ruff run at the py312 target missed the B911 (ruling L-6285 item 2).
+- **The fix round.** S3L2-T17FIX.b1k (native Kimi k3.1-pro, Moonshot; launcher exit 0, 2,443 s; ruling L-6306 item 1). The whole change is line 283: `batched(commits, 512)` becomes `batched(commits, 512, strict=False)`.
+  - Exit extraction: `tmp/lc/exitx`.
+  - Lead check T17PAIR.1348: aggregate rc 0. On the candidate: ruff test 6 passed, ruff at py314 on the file all passed, ruff and format rc 0, scan tests 17 passed, whole history 6 passed, and mypy clean on 767 source files (ruling L-6306 item 2).
+  - Lead check T17PLANTS.1358: aggregate rc 0, each exit in its own log (ruling L-6310 item 2). P1, removing `strict=False`, fails exactly `test_ruff_target_version_is_read`. P2, `strict=True`, fails 12 whole-history cases on the incomplete batch. Each restore `cmp` gives rc 0.
+- **The fix reads.**
+  - S3L2-T17FIXRD.rv1c (Codex B gpt-6.3-astra, OpenAI, excluding moonshot): REJECTED, as returned, on criterion 7 alone. The builder's logs did not keep the exits of the green runs, the plants and the two restore checks (ruling L-6310 item 1). The code change was not questioned.
+  - S3L2-T17FIXRD.rv4c (Codex B gpt-6.3-astra, OpenAI, excluding moonshot): APPROVED, criteria 1 to 7 each met, with criterion 7 checked against every row of the exit table (ruling L-6315 item 1).
+  - The read's one non-blocking finding replaces the fix return's line 120: "Longest new function: none. Only the existing `data_in_history` call to `batched` changed." (ruling L-6315 item 2).
+- **Not ticked.** Item (iii) stays with the lead, and nothing is ticked without its exact proof (ruling L-6437 item 4).
+
+### Train S3-19: S3-T03 box 4 client, the mounted address search, box stays open (2026-12-16)
+
+Train base: the PR 394 head `3d730fb5d9c01bd96592025b3dc9933b078d73e9`. The approved commit `b324e949a2f8bccdfd65ea1c48f8be16c2478383` on `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, which main does not contain (ruling L-6440 item 1), maps to train commit `c0cec1e75197eac4e97614f714d725d049616a91`, picked with the author kept. 13 files, +662/−7. The stable patch id is equal, `4eacc2fbe161145a`, so the task's change enters byte for byte.
+- Ten paths keep the approved blobs.
+- Three paths changed on main after the task base and merge with no overlap, so the join forces no difference in them: `web/src/app/MountedPublicShell.tsx`, `web/src/i18n/ar.json` and `web/src/i18n/en.json` (ruling L-6440 item 2).
+- The dependencies are present on the train base: `web/src/api/address-search.mjs`, `web/src/controls/place-search.mjs` and `web/src/facts/FactChip.tsx`.
+
+- **Personas and skills.** Build S3L1-T03B4MOUNT.b1: a frontend engineer for privacy-preserving map interfaces in React and TypeScript, bilingual right-to-left and left-to-right. Strict reviewer persona: a privacy and interface reviewer rejecting persisted hits, ineligible search, provider contact, substitute components, misplaced numerals, ineffective plants and changes to pins or records. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging, frontend-design-pro, arabic-rtl, design-audit, sharp-edges, security-review, differential-review, sanad-provenance, github-flow, strict-reviewer, verification-before-completion and muhasabah-gate.
+- **The build.** S3L1-T03B4MOUNT.b1 (Codex B gpt-6.3-astra, OpenAI, effort max; rc 0, 1,266 s; ruling L-6180 item 1). Ruling L-6193 item 2 names the builder as Cursor grok; the job's status record gives Codex gpt-6.3-astra, which this row follows. The reader's maker, Moonshot, differs from either.
+  - Red first: 21 assertion failures on the corrected receipt, then 21 passed.
+  - Plants: P1 to P4 and G01 to G23, each against production only, with its restore `cmp`.
+- **Lead check T03B4LC.0609**, on the uncommitted result at `af5dd1dbe17d`, all exit 0 (ruling L-6180 item 1):
+  - typecheck, lint, format:check and check;
+  - vitest of address-search, topbar, guided-story, strings-parity and layers, 58 passed across 5 files;
+  - `node --test` of place-search, and the web build;
+  - the audience-origin pin, 135 passed;
+  - check_docs, check_tree, and `cmp AGENTS.md CLAUDE.md`.
+  - The status showed only the 13 declared paths.
+- **The read.** S3L1-T03B4RD.rv1u (native Kimi, Moonshot, excluding anthropic and openai): APPROVED on `b324e949a2f8`, all five criteria, no findings (ruling L-6193 item 2). The criteria: mounted only when allowed; request and flight; nothing is kept; tests and plants are real; interface and scope.
+- **Box 4 stays open** (rulings L-5690 item 3 and L-6136; ruling L-6440 item 4). The mounted live search needs the live provider, which no test calls (project rule 4). The live proof is separate and needs written approval before any live action.
+
+**Still owed before the train merges:** the join confirmation by a maker other than the joiner, excluding anthropic; green required hosted checks on the exact head; and the lead's whole test with a fresh seed on the exact final merge result. A move onto a new main repeats the per-file proof.
