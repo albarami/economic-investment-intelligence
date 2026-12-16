@@ -71097,3 +71097,30 @@ Lead records commit on the train S3-17 records branch, under advisor notes of 20
 - **Box 11 is ticked** on these sources. The tick credits only on the independent records read of this commit.
 - Decision 0063 "Consequences" also owes the pricing-page address to the meter panel, which still shows "To record" (`web/src/facts/FactChip.tsx`, `operational.toRecord`). That is a display change outside box 11's wording; it is recorded as OI-515 and is not a condition of this box.
 - Only the mark of box 11 changes in `TASKS.md`; the S3-T16 status line is unchanged.
+
+### Train S3-17 records: S3-T20 offline evidence on main, ticks held behind box 12 (2026-12-16)
+
+Lead records block on the train S3-17 records branch, under advisor notes of 2026-12-16 18:56 and 19:02 and ruling L-6389. It ticks nothing. Persona: senior release-records auditor. Strict reviewer persona: a reader who refuses a tick or a credit for post-gate work recorded before its precondition, a citation whose file or line does not hold, or an inventory repeated as new evidence.
+
+**Basis.** The lane 2 closure delta for S3-T20 was read by S3L2-T20RECRD.rv1m (MiniMax minimax-m3 through Droid, a maker other than the delta's author), APPROVED on main `ca71d9d8570e` with two non-blocking wording findings, both applied here. The test files it cites are unchanged from `ca71d9d8570e` to `d203641bfa14` (`git diff --stat` empty over `scripts/tests/test_s3_t20_*.py`, `product/tests/test_s3_t20_serving_policy.py`, `scripts/tests/test_s3_t28_controls.py` and `web/tests/unit/remote-check-decisions.test.ts`).
+
+**Precondition.** Box 12 states that S3-T20 runs only after the S3 gate approves, and the records keep S3-T20 post-gate. So no S3-T20 box is ticked before the S3 gate approves, whatever its offline proof.
+
+| Box | State on main | Carried by |
+|---|---|---|
+| 1 entry on 8088 | proved offline, tick held | `scripts/tests/test_s3_t20_entry.py`; plant `proxy_headers=False` (the S3-T20 port record) |
+| 2 host, origin and cookie | proved offline, tick held | `scripts/tests/test_s3_t20_remote.py`; `scripts/tests/test_s3_t20_entry.py` (`test_presenter_refused_on_entry_socket_with_localhost_host` and the host and origin cases) |
+| 3 presenter localhost only | proved offline, tick held | `scripts/tests/test_s3_t20_remote.py::test_presenter_rule` (corrected from the delta's earlier citation of `test_closed_body_and_recognition`); `scripts/tests/test_s3_t20_entry.py::test_presenter_refused_on_entry_socket_with_localhost_host`; `scripts/tests/test_s3_t28_controls.py` |
+| 4 assistant replays; key and paid call refused | proved offline, tick held | `scripts/tests/test_s3_t20_sources.py` |
+| 5 hosting-off sources | proved offline, tick held | `product/tests/test_s3_t20_serving_policy.py`; the `app.py` plant |
+| 6 `./eii remote-check` logic | proved offline, tick held | `scripts/tests/test_s3_t20_remote_check.py`; `web/tests/unit/remote-check-decisions.test.ts`; the product-down plant on an invented loopback host |
+| 7 lead-only tunnel run, result in the S3 gate record | rule 44 part proved (`scripts/tests/test_s3_t20_records.py`); the run is owed | the lead's live run at the gate |
+| 8 boot script, recorded run, handover | script and harness proved (`scripts/tests/test_s3_t20_boot.py`); the run and the handover record are owed | the lead-shell run on the owner's computer |
+| 9 phone-width evidence, eight sizes | owed | the owner's device and the live tunnel |
+| 10 no-login choice documented | proved offline, tick held | decision 0041; `scripts/tests/test_s3_t20_records.py`; check_docs |
+| 11 existing checks unchanged; offline suite needs no tunnel | proved offline, tick held | the S3-T20 port record's final checks; one inherited `HooksInstall` failure reproduced on main |
+| 12 S3 gate approval before this task runs | owed | the slice S3 gate |
+
+- Eight boxes (1 to 6, 10 and 11) are proved offline on main; their ticks wait for box 12. Boxes 7, 8 and 9 follow with the lead's live runs after the gate.
+- **Remaining proof gap.** The lead's whole test WT-TRAIN16E (seed 2754202900, exit 0) passed on a tree equal to main: python-guards 3,282 passed, web-unit 2,611 passed. Its logs are quiet and do not name the S3-T20 tests, so the last named S3-T20 runs are the port's of 2026-12-15. A named replay of the S3-T20 files on the head that the gate reviews is owed before their ticks; it is post-gate work and is not started now.
+- Nothing in `TASKS.md` or `OPEN_ITEMS.md` changes.
