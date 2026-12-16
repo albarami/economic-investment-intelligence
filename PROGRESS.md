@@ -70986,3 +70986,44 @@ Box 3 reads: a Public statistic is drawn on its official geography, and a value 
 - **Three red-first plants:** the inferred status dropped, the statistic moved off its official geography, and the method omitted.
 
 The isolated plants stay as recorded. The connecting build is released as its own task, independent of train S3-17.
+
+## S3 OI-514 — the receipt-relabel licence property keeps its slow cached loads outside the deadline, 2026-12-16
+
+2026-12-16 · S3L1-FLAKERELABEL.b1 (Cursor grok-4.7-high, xAI) · rulings L-6192, L-6195 and L-6196. Base `af5dd1dbe17def7fa6a3f7376232107dcdf28982`, fix commit `459cef180c88e0941366dc9d7f0099d77653408e` (tree `37f8162e6213f205ec212f655f7d05bf5a71f3b0`). Only `custodian/tests/test_receipt_relabels.py` changes, +70/−12.
+
+The builder worked as a senior Python test engineer. The strict-reviewer persona rejects a loosened deadline, a narrowed input domain, a changed refusal string or a regression test that is not red on the base. Project orientation, task standards, property-based testing, test-driven development and systematic debugging set the change.
+
+- Cause (OI-514): the `@cache` helpers `entry()` and `reviewed_rows()` were first called inside the `@given` body, so the first generated example could pay both file loads against the 200 ms profile deadline.
+- Fix: both helpers resolve before the property is defined. The regression test injects a 0.25 s first load of each and asserts that no deadline failure results; a flaky replay of anything other than a deadline overrun is re-raised.
+- The strategy, the refusal string `gis_rail: receipt licence_id mismatch`, the 200 ms deadline, the 100-example profile and every other test of the file are unchanged.
+
+Linux x86_64, locked Python 3.14.6, provider none, `UV_OFFLINE=1`.
+
+| Command or trial | Exit | Evidence |
+|---|---:|---|
+| Builder, regression test on the base property, `uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py::test_slow_cached_loads_stay_outside_the_unreviewed_licence_deadline -q -p no:cacheprovider --tb=short` | 1 | red at `custodian/tests/test_receipt_relabels.py:299`, `assert caught is None`, a `FlakyFailure` carrying the deadline overrun |
+| Builder, the same test with the fix | 0 | 1 passed |
+| Lead, FLAKELC.0650: the regression test; `ruff check .`; `ruff format --check .`; `mypy`; `check_docs.py`; `check_tree.py`; `cmp AGENTS.md CLAUDE.md` | 0 each | 1 passed; 1,561 files formatted; 766 files typed. Its two seeded runs exited 4 on the lead's own wrong plugin flags before any test ran; they are not evidence about the change |
+| Lead, FLAKELC3.0705: `PYTHONHASHSEED=N uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py -q -p no:cacheprovider --hypothesis-seed N` for N = 2161503250, 3141592653 and 1000000007 | 0 each | 48 passed each, in the project's own seed form (`scripts/run_tests_exec.py`) |
+| Independent read S3L1-FLAKERELABELRD.rv1c (Codex B gpt-6.3-astra, OpenAI, review/high) on `459cef180c88` | 0 | APPROVED, criteria (a) to (e) of L-6195 item 3 each answered with file and line; BLOCKING none, NON-BLOCKING none |
+
+The whole test of the merge result runs on this pull request's exact merge head before merging, with a fresh seed.
+
+### S3 OI-514 — repair round: the boundary marker test no longer reaches the property's Hypothesis inner test, 2026-12-16
+
+2026-12-16 · S3L1-FLAKERELABEL.b2c (Cursor grok-4.7-high, xAI) · rulings L-6355, L-6367 and L-6373. Base `05691c46026e8637434c4c8cb13dba9f819eac8c` (this branch with main merged in), repair commit `cafeebabf5b18c14258cb81b7c54ff07beb367c0`. Only `custodian/tests/test_private_use_relabel_boundary.py` (+2/−2) and `custodian/tests/test_receipt_relabels.py` (+15/−10) change; `custodian/src/eii_custodian/publicdata/fetch/relabels.py` is untouched.
+
+- Cause: after the fix moved both cached loads outside the generated body, the marker test `test_bare_marker_keeps_the_unchanged_property_assertion` still called `test_any_unreviewed_receipt_licence_refuses.hypothesis.inner_test`, which no longer exists, so it failed with `AttributeError`. The hosted checks of this branch's previous head and the lead's whole test WT-PR389A (`./eii test --seed 3449681451`) both failed python-custodian-4 at that test, 2,810 passed and 1 failed in the whole test.
+- Repair: one module helper `assert_unreviewed_receipt_licence_refuses` holds the receipt, the patch, the `pytest.raises` and the exact equality; the property calls it per value and the marker test calls it with `PRIVATE_USE_MARKER`. The strategy, the 200 ms deadline, the profile, the refusal string and the slow-first-load regression test are unchanged.
+
+| Command or trial | Exit | Evidence |
+|---|---:|---|
+| Builder, Step 0 on the base: `uv run --locked python -m pytest custodian/tests/test_receipt_relabels.py custodian/tests/test_private_use_relabel_boundary.py -q -p no:cacheprovider` | 1 | 1 failed, 102 passed; `AttributeError` at the boundary module's line 297 |
+| Builder, plants P1 (the inner-test caller back), P2 (both loads inside the generated body), P3 (the marker skipped in `relabel_receipt`) | 1 each | P1 `AttributeError` at line 297; P2 the regression test red on the deadline `FlakyFailure`; P3 10 failed, the marker test among them; each restore `cmp` exit 0 |
+| Builder, both modules after the plants, and seeds 2161503250 and 1 | 0 each | 103 passed each |
+| Builder, the marker test and the property alone, each in a fresh process | 0 each | 1 passed each |
+| Builder, `./eii test --seed 2026111201 --suite python-custodian-4` | 0 | 2,811 passed, 0 failed, 0 skipped |
+| Builder, `ruff check`, `ruff format --check`, `mypy`, the bootstrap guard, `check_docs.py`, `check_tree.py`, `cmp AGENTS.md CLAUDE.md` | 0 each | the bootstrap guard 14 OK |
+| Independent read S3L1-FLAKERELABELRD.rv2c (Codex B gpt-6.3-astra, OpenAI, review/high) on the repair bytes | 0 | APPROVED, seven criteria; BLOCKING none; one NON-BLOCKING citation note on the build return (the regression test's lines are 285 to 309), recorded only |
+
+The hosted checks run again on this head, and the whole test runs on its exact merge result with a fresh seed before merging.

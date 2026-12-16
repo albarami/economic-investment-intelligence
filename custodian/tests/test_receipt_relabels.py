@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import time
 from dataclasses import asdict, replace
 from functools import cache
 from unittest.mock import patch
@@ -11,6 +12,7 @@ from custodian.tests.snapshot_fixture import update_receipt
 from custodian.tests.test_private_use_readers import _original, _publish
 from hypothesis import given
 from hypothesis import strategies as st
+from hypothesis.errors import DeadlineExceeded, FlakyFailure
 
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
@@ -231,19 +233,80 @@ def reviewed_rows():
     return api().load_receipt_relabels()
 
 
-@given(st.text().filter(lambda value: value not in {"", "not_stated"}))
-def test_any_unreviewed_receipt_licence_refuses(value):
-    source = entry()
+def assert_unreviewed_receipt_licence_refuses(source, rows, value):
+    """Refuse one unreviewed licence with the exact mismatch text."""
     receipt = dict(
         source_id=source.source_id,
         key=source.key,
         licence_id=value,
         licence_basis=source.licence_basis,
     )
-    with patch.object(api(), "load_receipt_relabels", return_value=reviewed_rows()):
+    with patch.object(api(), "load_receipt_relabels", return_value=rows):
         with pytest.raises(api().ReceiptRelabelError) as caught:
             api().relabel_receipt(source, receipt)
     assert str(caught.value) == "gis_rail: receipt licence_id mismatch"
+
+
+def test_any_unreviewed_receipt_licence_refuses():
+    source = entry()
+    rows = reviewed_rows()
+
+    @given(st.text().filter(lambda value: value not in {"", "not_stated"}))
+    def check(value):
+        assert_unreviewed_receipt_licence_refuses(source, rows, value)
+
+    check()
+
+
+_SLOW_FIRST_LOAD_SECONDS = 0.25
+
+
+def _carries_deadline(error: BaseException) -> bool:
+    """True when error is a deadline overrun or a flaky replay of one."""
+    if isinstance(error, DeadlineExceeded):
+        return True
+    if isinstance(error, FlakyFailure):
+        return any(_carries_deadline(item) for item in error.exceptions)
+    return False
+
+
+def _sleeps_on_first_call(real, seen: list[bool]):
+    """Return a wrapper that sleeps once, then calls real."""
+
+    def wrapped(*args, **kwargs):
+        if not seen:
+            seen.append(True)
+            time.sleep(_SLOW_FIRST_LOAD_SECONDS)
+        return real(*args, **kwargs)
+
+    return wrapped
+
+
+def test_slow_cached_loads_stay_outside_the_unreviewed_licence_deadline():
+    """A slow first registry and relabel load must stay outside the deadline."""
+    entry.cache_clear()
+    reviewed_rows.cache_clear()
+    registry_seen: list[bool] = []
+    relabel_seen: list[bool] = []
+    slow_registry = _sleeps_on_first_call(load_registry, registry_seen)
+    slow_relabels = _sleeps_on_first_call(api().load_receipt_relabels, relabel_seen)
+    this = importlib.import_module(__name__)
+    caught: BaseException | None = None
+    try:
+        with (
+            patch.object(this, "load_registry", slow_registry),
+            patch.object(api(), "load_receipt_relabels", slow_relabels),
+        ):
+            try:
+                test_any_unreviewed_receipt_licence_refuses()
+            except (DeadlineExceeded, FlakyFailure) as error:
+                caught = error
+    finally:
+        entry.cache_clear()
+        reviewed_rows.cache_clear()
+    if caught is not None and not _carries_deadline(caught):
+        raise caught
+    assert caught is None, caught
 
 
 def test_matching_receipt_is_unchanged_and_copied():
