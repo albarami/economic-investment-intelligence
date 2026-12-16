@@ -71052,3 +71052,23 @@ Lead records commit on main `d203641bfa14c9e94cedff90ff4269db0d723848`, under ru
 | S3-T22 #8 | box A8 | blocked | Clauses (a) to (g) were read on `af5dd1db` (S3L2-T22A8RD.d1, ruling L-6193). Ruling L-6193, citing L-6042, L-6047 and L-6111, holds the `make_area` part of clause (a) until the owner confirms decision 0087, which is still proposed, and the ported head has its own review. |
 | S3-T24 #1 | the red, green and red-again proof of every guard | blocked | The task status is queued and its other boxes are open. This box covers every guard of the task, so it cannot close first. |
 | S3-T26 #1 | A1 | blocked | The approved read was a read of the records, not the confirmation that PO-S3-T26-A1-01 asks for (ruling L-6219). This needs the replay reader pair, which is held behind the exact-pair admission. |
+
+### Train S3-17 records: S3-T09 box 5 ticked under the owner's option B (2026-12-16)
+
+Lead records commit on the train S3-17 records branch, under rulings L-6379, L-6381 and L-6382. Persona: senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick that its approved reads and retained proof do not carry, a scope choice treated as a tick, any byte of `TASKS.md` beyond the one mark, or an earlier records row edited.
+
+**S3-T09 box 5, the decision 0064 item 40 amendment, is ticked.** It reads: "part B restores what rules 8 and 25 permit and no more: claims in the first catalogues, register-company ranks as the output of tested code over criteria the user can see and change with their rank-stability sentence, estimates beyond areas where rule 25 permits them, and inferred items that carry 'still to test' (OI-237, OI-238, OI-239, OI-247)".
+
+| Condition | Source |
+|---|---|
+| Part B is on main | Train S3-11, pull request 383, recorded under **S3-T09 box 5: port onto main (S3L1-T09B5P.b1, 2026-12-15)**. |
+| The port is read by makers other than its builder | S3L1-T09B5P.cf1 (Devin swe-2-high) and S3L1-T09B5P.rv2 (Devin kimi-k3-1-pro-high, Moonshot), both APPROVED on `508a5b45`, ruling L-5856. |
+| The scope of the four restorations | Ruling L-2113 (b): OI-237, OI-238, OI-239 and OI-247 each ruled option B. The one choice reserved to the owner, OI-237 option C (a Synthetic register-company rank over the employee count), was answered on 2026-12-16 at 18:47: the owner chose option B, so the public ranks stay for S3 and no option C is built (ruling L-6379 and the advisor's relay of the owner's reply). |
+| PO-S3-T09B5-01 | Ruled by L-6382 item 1: both sides stay and the accounting gate governs; no code change. |
+| PO-S3-T09B5-02 | Qualified by WT-TRAIN16E, seed 2754202900, exit 0, on train S3-16 head `832e4afd7005`, whose tree equals main `d203641bfa14`. |
+| PO-S3-T09B5-b5 | The code differences that remain are permitted by rulings L-2175 and L-2191. |
+| PO-S3-T09B5-03 | Pre-existing behaviour, unchanged by part B; a separately authorized fix may address it. It is not a condition of the box. |
+
+- PO-S3-T09B5-b6-check-execution and PO-S3-T09B5-b7-browser-load stay open as random failures under rule 39. A green run does not close them, and they are recorded apart from the box.
+- The owner's scope choice alone grants no tick. This tick credits only on the independent records read of this commit.
+- Only the mark of the item 40 amendment changes in `TASKS.md`; the S3-T09 status line is unchanged.
