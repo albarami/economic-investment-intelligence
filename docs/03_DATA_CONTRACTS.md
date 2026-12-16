@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0021, 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0035 on 2026-11-15 |
+| Status | Draft v0.3, amended by decisions 0016, 0017 and 0019 on 2026-11-12, and by decisions 0021, 0022 and 0023 on 2026-11-13, and by decision 0026 on 2026-11-14; amended by decision 0030 on 2026-11-14 (proposed); amended by decision 0035 on 2026-11-15; amended by decision 0187 on 2026-12-17 |
 | Date | 2026-11-14 |
 | Owner | albarami |
 | Purpose | Define every schema that crosses a boundary: the five source feeds, the release, the manifest, the fact object with its subjects and the area record, the graph and the application schema, each with tests that fail loudly. |
@@ -638,8 +638,8 @@ and the dictionary code remains unique, as specified under
 | `pub_population_municipality` | Public | municipality × period × indicator | `municipality_code`, `period`, `indicator` | `publicdata` | `sector_facts`, `area_evidence` |
 | `pub_census_national` | Public | period × indicator | `period`, `indicator` | `publicdata` | `sector_facts`, `area_evidence` |
 | `pub_census_district` | Public | district × period × indicator | `district_key`, `period`, `indicator` | `publicdata` | `area_evidence` |
-| `pub_place` | Public | place | `place_id` | `publicdata` | `scan_places`, `resolve` |
-| `pub_place_verification` | Public | place × check date | `place_id`, `check_date` | `publicdata` | `scan_places`, `resolve` |
+| `pub_place` | Public | place | `place_id` | `publicdata` | `scan_places`, `resolve`; the map reader (the Public places layer, [decision 0187](decisions/0187-release-pub-49-display-context-on-pub-place.md)) |
+| `pub_place_verification` | Public | place × check date | `place_id`, `check_date` | `publicdata` | `scan_places`, `resolve`; the map reader (the Public places layer, [decision 0187](decisions/0187-release-pub-49-display-context-on-pub-place.md)) |
 | `pub_register_company` | Public | register company | `registration_number` | `publicdata` (from the register file read through `EII_REGISTER_FILE` and the financial centre's file read through `EII_FC_REGISTER_FILE`; no fetcher for the business register's site is in the repository; S2-T36 separately fetches financial-centre company-only snapshots for the name inventory, without changing these table inputs, decision 0022 item 1) | company card; the map's establishment points; firm counts and density; prospect, partner and supplier lists (D3, D4, S3); name-collision test (DAT-14) |
 | `pub_register_snapshot` | Public | register company × snapshot month | `registration_number`, `period` | `publicdata` (from the monthly snapshots of the register files, kept each month from 2026-11 beside each register file, outside the repository, and read through the same settings as `pub_register_company`; [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) items 12 and 13) | openings and closures of register companies (DAT-164, card C22); the "what changed this month" card |
 | `pub_hotel_monthly` | Public | month × star class × indicator | `period`, `star_class`, `indicator` | `publicdata` | `sector_facts` |
@@ -849,7 +849,7 @@ Unknown country labels still refuse `country_unreviewed`.
 | `pub_population_municipality` | `municipality_code`; `period`; `indicator` (`residents`, `employed`); `value` decimal(18,4); `unit` (`persons`); `source_id` |
 | `pub_census_national` | `period`; `indicator` (the audit pairs of DAT-128 plus the two C8 pairs below); `value` decimal(18,4); `unit`; `source_id` |
 | `pub_census_district` | `district_key`; `period`; `indicator`; `value` decimal(18,4); `unit`; `source_id` |
-| `pub_place` | `place_id` string (source identifier); `name` string; `name_ar` string (Y); `category` string (`basic_category`); `lon`, `lat` decimal(9,6); `cell` cell; `source_release` string; `source_provider` string; `licence` string; `confidence` decimal(5,4) (source range checked before conversion; round half to even to four decimal places); `merged_ids` string (Y, semicolon-separated reviewed source identifiers) |
+| `pub_place` | `place_id` string (source identifier); `name` string; `name_ar` string (Y); `category` string (`basic_category`); `lon`, `lat` decimal(9,6); `cell` cell; `source_release` string; `source_provider` string; `licence` string; `confidence` decimal(5,4) (source range checked before conversion; round half to even to four decimal places); `merged_ids` string (Y, semicolon-separated reviewed source identifiers); `display_context` string (Y), nullable text; closed values `absorbed`, `showcase` and `outside`; null means unproven membership (decision 0187 item 1). DAT-120 admits this added nullable field within the major version. Decision 0187 item 3 states that no existing consumer reads this new field. Required evidence, not a fact already shown: the field's method and version name the reviewed walks it is tested against, and the PUB-51 duplicate map that gives `absorbed` (condition 1) |
 | `pub_place_verification` | `place_id` string; `check_date` date; `reviewer_role` string; `verification_link` string; `status` (`verified_open`, `closed_or_moved`, `not_found`, `duplicate`); `source_id` |
 | `pub_hotel_monthly` | `period`; `star_class` string; `indicator` (`occupancy`, `adr`, `revpar`, `supply`, `demand`); `value` decimal(14,2) (`occupancy`, `adr` and `revpar` are copied unquantized; occupancy is in `percent`, the two rates in `QAR`; `supply` means available room nights of the month in `room_nights`, not a room stock at a date); `unit` |
 | `pub_price_index` | `period`; `group_code` string; `index_value` decimal(10,2) (copied unquantized); `base_period` string (`2018` through period `2026-06`; later periods refuse `price_index_base_unconfirmed`) |
@@ -3326,6 +3326,11 @@ comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
 reads geometry from `zone`; only the calculator's `ranked_unrounded` output
 admits a zone to MTH-126. Excluded zones carry no number or class.
+
+The `layer_public_places` read is bound to project `display_context`
+([decision 0187](decisions/0187-release-pub-49-display-context-on-pub-place.md)
+item 2), and to one batched read of `pub_place_verification` through
+`scan_places_verification`, with the latest check per place.
 
 The card inventory adds `night_lights_cells`, `venue_busyness_rows`,
 `venue_busyness_places`, `population_age_sex_rows` and

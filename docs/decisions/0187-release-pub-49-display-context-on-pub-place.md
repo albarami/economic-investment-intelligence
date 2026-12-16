@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Proposed |
-| Acceptance | Pending review by another maker and acceptance by the owner or the lead |
+| Status | Accepted, 2026-12-17 |
+| Acceptance | Accepted jointly by the advisor and the observer under the owner's delegation of 14 December 2026, after an independent APPROVED read by another maker, and recorded by lead 1 as ruling L-6524; the acceptance carries three conditions, recorded in this record's "Evidence still required" as required evidence. |
 | Date | 2026-12-17 |
 | Owner | The lead |
 | Scope | [TASKS.md](../../TASKS.md) S3-T12 box 1 (b), the `pub_place` points of the Public places layer |
-| Amends | Item 3 lists the amendments on acceptance. Only this record and its index row are proposed here. |
+| Amends | [Document 04](../04_PUBLIC_DATA_PACK.md) PUB-48; [document 03](../03_DATA_CONTRACTS.md) **7.2 Table catalogue**, **7.3 Columns** under DAT-120 and **Fixed Public route reads (S3-T22)**; [document 12](../12_TESTING_AND_QUALITY.md) beside TST-196; the [decision index](../README.md) row |
 | Read first | [Document 04](../04_PUBLIC_DATA_PACK.md) PUB-48 to PUB-53, [document 03](../03_DATA_CONTRACTS.md) sections 7.2 and 7.3 and [AGENTS.md](../../AGENTS.md) rules 11, 16, 17 and 46 |
 
 ## Context
@@ -77,9 +77,9 @@ history alone cannot establish membership.
    follows the emitted IDs. Include the read in `public_layer_descriptors`
    and the two-store proof's `RESOLVE_ROUTE_QUERIES`.
 
-3. **What this amends.** The [decision index](../README.md) gains one proposal
-   row now. After acceptance, a later round in the same pull request makes
-   the following amendments (ruling L-6495 item 4 and L-6504 item 3).
+3. **What this amends.** The [decision index](../README.md) holds its accepted
+   row. This round makes the following amendments (ruling L-6495 item 4 and
+   L-6504 item 3).
    - In document 04 PUB-48, extend the field list to allow `display_context`
      solely as derived display metadata from the reviewed walks and duplicate
      decisions. PUB-49 supplies the rule and stays unchanged.
@@ -146,12 +146,24 @@ fail with 0.7000 still present. Restore the guard byte for byte and require
 the retained test, mounted, area and scan tests and the lead's two-store
 parity proof to pass ([document 14](../14_IMPLEMENTATION_PLAN.md), S3-T24).
 
+The acceptance carries three conditions, recorded here as required evidence
+and not as facts already shown. [Document 12](../12_TESTING_AND_QUALITY.md)
+records the same three beside TST-196.
+
+- Condition 1. The lineage of `display_context` names the method and its
+  version for the reviewed walks, with the PUB-51 map.
+- Condition 2. The paired 0.6999 and 0.7000 plant includes an `outside`
+  point whose latest check is `closed_or_moved` at 0.7000, which is shown,
+  matching the stage's `_shown`.
+- Condition 3. The mounted test and both stores exclude an `absorbed`
+  point whose latest check is `verified_open`, before its status is read.
+
 ## Change triggers and rollback
 
 A change to membership, duplicate precedence, the display rule, the field's
 values or its consumers requires a reviewed amendment under rule 46. Apply
-DAT-121 to any incompatible contract change. To withdraw the proposal, revert
-this record and its index row together in one reviewed pull request. After
-acceptance include the matching amendments in the rollback. If deployed,
+DAT-121 to any incompatible contract change. To withdraw the accepted record,
+revert this record and its index row together in one reviewed pull request.
+Include the matching amendments in the rollback. If deployed,
 restore the previous application and its matching verified release together.
 Never rewrite an old release or default an absent column to `outside`.
