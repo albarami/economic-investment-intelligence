@@ -8,10 +8,13 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import responses from '../fixtures/public-layer-responses.json';
+import type { AreaOutline, PublicPointIds } from '../../src/api/areas';
 import { areaScene } from '../fixtures/area-source-layers';
 import { routeRegistry } from '../fixtures/public-route-registry';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import {
+  dispatch,
   registerPort,
   releasePort,
   releaseAreaClient,
@@ -29,63 +32,140 @@ afterEach(() => {
   resetUseChoice();
   vi.unstubAllGlobals();
 });
+
+function mountScene(
+  body: Parameters<typeof routeRegistry>[0],
+  outline: AreaOutline,
+  membership: PublicPointIds,
+) {
+  clearArea();
+  token = registerPort(plainPort(320, 320));
+  const posts: unknown[] = [];
+  vi.stubGlobal('fetch', async (path: string, init: { body: string }) => {
+    posts.push(JSON.parse(init.body));
+    return {
+      status: path.endsWith('/shapes') ? 201 : 200,
+      json: async () =>
+        path.endsWith('/shapes')
+          ? { shape_id: 'ab'.repeat(32) }
+          : {
+              tool: 'make_area',
+              call_id: 'INVENTED-call',
+              release_id: 'INVENTED-release',
+              engine: 'embedded',
+              status: 'OK',
+              blocks: [],
+              facts: [],
+              caveat_keys: [],
+              payload: {
+                area_id: 'INVENTED-area',
+                outline,
+                point_feature_ids: membership,
+                units: {},
+                snap_report: null,
+                record: {
+                  anchor_cell: null,
+                  traffic: 'free_flow',
+                  shape: outline.type === 'Circle' ? 'circle' : 'polygon',
+                },
+              },
+            },
+    };
+  });
+  const view = render(
+    <AnswerShell
+      language="en"
+      theme="dark"
+      extractUrl={null}
+      registry={routeRegistry(body)}
+      sourceLayers={body.payload}
+    />,
+  );
+  return { view, posts };
+}
+
+const square = [
+  [0, 0],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+  [0, 0],
+] as const;
+const polygon = { type: 'Polygon', coordinates: [square] } as const;
+
+it('shows every public point layer for one polygon membership', async () => {
+  const keys = [
+    'public_places',
+    'commercial_points',
+    'address_points',
+    'landmarks',
+    'fdi_projects',
+  ] as const;
+  const points = {
+    edge: [0.5, 1],
+    inside: [0.5, 0.5],
+    vertex: [1, 1],
+    outside: [2, 2],
+  } as const;
+  // The five invented routes share a source. Keep the project's credits.
+  const routes = keys.map(
+    (key) => responses[key] as unknown as Parameters<typeof routeRegistry>[0],
+  );
+  const body = {
+    facts: routes.flatMap((route) => route.facts),
+    payload: {
+      ...routes.find((route) => route.payload.credits)!.payload,
+      layers: routes.map(({ payload }) => {
+        const layer = payload.layers[0]!;
+        return {
+          ...layer,
+          features: Object.entries(points).map(([id, position]) => ({
+            ...layer.features[0]!,
+            feature_id: `${layer.key}-${id}`,
+            position,
+          })),
+        };
+      }),
+    },
+  };
+  const membership = Object.fromEntries(
+    keys.map((key) => [key, [`${key}-edge`, `${key}-inside`, `${key}-vertex`]]),
+  );
+  const { view, posts } = mountScene(body, polygon, membership);
+  act(() => {
+    dispatch({ type: 'select-tool', tool: 'polygon' });
+    for (const [x, y] of square)
+      dispatch({
+        type: 'pointer',
+        x: x * 320,
+        y: y * 320,
+        pointerType: 'mouse',
+      });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Use this area' }));
+  await waitFor(() => expect(getArea().filtered).not.toBeNull());
+  expect(posts).toEqual([{ geometry: polygon }, { shape_id: 'ab'.repeat(32) }]);
+  for (const key of keys) {
+    for (const id of ['edge', 'inside', 'vertex'])
+      expect(
+        view.container.querySelector(`[data-feature="${key}-${id}"]`),
+      ).not.toBeNull();
+    expect(
+      view.container.querySelector(`[data-feature="${key}-outside"]`),
+    ).toBeNull();
+  }
+});
+
 for (const key of ['land_prices', 'zone_electricity_growth', 'zoning'] as const)
   for (const empty of key === 'land_prices' ? [false, true] : [false])
     it(`keeps ${key} whole through mounted ${empty ? 'empty circle' : 'polygon'} submission`, async () => {
-      clearArea();
-      token = registerPort(plainPort(320, 320));
       const body = areaScene(key);
-      const outline = empty
+      const outline: AreaOutline = empty
         ? { type: 'Circle', coordinates: [0.7, 0.7], radius_m: 250 }
-        : {
-            type: 'Polygon',
-            coordinates: [
-              [
-                [0, 0],
-                [1, 0],
-                [1, 1],
-                [0, 1],
-                [0, 0],
-              ],
-            ],
-          };
-      vi.stubGlobal('fetch', async (path: string) => ({
-        status: path.endsWith('/shapes') ? 201 : 200,
-        json: async () =>
-          path.endsWith('/shapes')
-            ? { shape_id: 'ab'.repeat(32) }
-            : {
-                tool: 'make_area',
-                call_id: 'INVENTED-call',
-                release_id: 'INVENTED-release',
-                engine: 'embedded',
-                status: 'OK',
-                blocks: [],
-                facts: [],
-                caveat_keys: [],
-                payload: {
-                  area_id: 'INVENTED-area',
-                  outline,
-                  point_feature_ids: { public_places: empty ? [] : ['inside'] },
-                  units: {},
-                  snap_report: null,
-                  record: {
-                    anchor_cell: null,
-                    traffic: 'free_flow',
-                    shape: empty ? 'circle' : 'polygon',
-                  },
-                },
-              },
-      }));
-      const view = render(
-        <AnswerShell
-          language="en"
-          theme="dark"
-          extractUrl={null}
-          registry={routeRegistry(body)}
-          sourceLayers={body.payload}
-        />,
-      );
+        : polygon;
+      const { view } = mountScene(body, outline, {
+        public_places: empty ? [] : ['inside'],
+      });
       fireEvent.click(
         screen.getByRole('button', { name: empty ? 'Radius' : 'Polygon' }),
       );

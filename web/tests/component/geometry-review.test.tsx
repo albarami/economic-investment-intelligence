@@ -14,6 +14,7 @@ import { AnswerShell } from '../../src/shell/AnswerShell';
 import {
   dispatch,
   registerFetch,
+  registerLayers,
   registerPort,
   releasePort,
   releaseAreaClient,
@@ -23,6 +24,8 @@ import {
 import { getArea } from '../../src/state/store';
 import { plainPort } from '../fixtures/plain-port';
 import { completeRegistry } from '../fixtures/facts';
+import { sceneRegistry } from '../fixtures/layer-registry';
+import { basePayload } from '../fixtures/layers';
 import type { MapHandle } from '../../src/stage/map-boot';
 import { Stage } from '../../src/stage/Stage';
 import { text } from '../../src/i18n';
@@ -74,6 +77,7 @@ describe('accepted geometry review regressions', () => {
   });
   afterEach(() => {
     cleanup();
+    registerLayers(null);
     resetArea();
     releasePort(token);
     releaseAreaClient();
@@ -247,6 +251,63 @@ describe('accepted geometry review regressions', () => {
       expect(getArea().presented).toBeNull();
     },
   );
+
+  it('a shown point is gone after reset and after a replacement shape', async () => {
+    const layers = basePayload();
+    const places = layers.layers[0]!;
+    const point = places.features[0]!;
+    places.features = [
+      { ...point, feature_id: 'kept-a', position: [0.5, 0.5] },
+      { ...point, feature_id: 'kept-b', position: [0.75, 0.5] },
+    ];
+    // Register the input separately from the shell's background, so the
+    // nodes here can only be the result of the submitted area.
+    registerLayers(layers);
+    const { container } = render(
+      <AnswerShell
+        language="en"
+        theme="dark"
+        extractUrl={null}
+        registry={sceneRegistry()}
+      />,
+    );
+    async function show(id: 'a' | 'b') {
+      const x = id === 'a' ? 160 : 240;
+      registerFetch(async () => ({
+        status: 200,
+        json: async () => ({
+          ...OK,
+          payload: {
+            ...OK.payload,
+            area_id: `ma-shape-${id}`,
+            outline: { ...OK.payload.outline, coordinates: [x / 320, 0.5] },
+            point_feature_ids: { public_places: [`kept-${id}`] },
+          },
+        }),
+      }));
+      act(() => {
+        dispatch({ type: 'select-tool', tool: 'radius' });
+        dispatch({ type: 'pointer', x, y: 160, pointerType: 'mouse' });
+      });
+      fireEvent.click(container.querySelector('[data-preset="distance-a"]')!);
+      await act(submitArea);
+      expect(
+        container.querySelector(`[data-feature="kept-${id}"]`),
+      ).not.toBeNull();
+    }
+    const keptA = () => container.querySelector('[data-feature="kept-a"]');
+    await show('a');
+    act(() => dispatch({ type: 'escape' }));
+    expect.soft(keptA()).toBeNull();
+
+    // Reset must clear a shown answer independently of Escape.
+    await show('a');
+    act(resetArea);
+    expect(keptA()).toBeNull();
+    expect(getArea().filtered).toBeNull();
+    await show('b');
+    expect(keptA()).toBeNull();
+  });
 
   it('F6: Arabic presets and summary use Western digits with Arabic units', async () => {
     registerFetch(async () => ({ status: 200, json: async () => OK }));
