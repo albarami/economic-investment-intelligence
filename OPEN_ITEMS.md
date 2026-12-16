@@ -9302,6 +9302,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: S3-T03; `web/tests/audit/opening.spec.ts` (the opening audit, its assertion at line 53)
 - EVIDENCE: the web-checks suite had 1,062 passed and 1 failed: the opening audit at 640 by 360 failed in all four cases, English and Arabic, light and dark, each reporting `opening-outside-viewport`. Main's own whole test, WT-PR393M, passed that suite. The S3-T03 commit was the train's only web change, so S3-T03 left the train (PROGRESS, "Split from the joined train"), and S3-T17 merged alone in PR 397.
 - CORRECTION (records of S3-T03 box 4): the builder of `S3L1-T03B4MOUNT.b1` was Codex gpt-6.3-astra (OpenAI), per its status record and lead ruling L-6180 item 1, not Cursor grok as lead ruling L-6193 item 2 first said. Its reader, native Kimi (Moonshot), excluded openai, so independence holds. S3-T03's rows follow the status record when it returns to a train (lead ruling L-6441 item 5).
+- DONE SO FAR: the fix S3L2-T03OPEN.b1s (Codex gpt-6.3-astra, OpenAI) keeps the opening inside the viewport at 640 by 360 and strengthens the opening audit; S3L2-T03OPENRD.rv1 (Droid gemini-3.1-pro-preview, Google) read it APPROVED. It joins train S3-21 with S3-T03 box 4 (PROGRESS, "Train S3-21"). The item closes only with a green whole test on that train's joined head.
 - NEEDED: a reviewed S3-T03 fix that keeps the opening inside the viewport at 640 by 360 in both languages and both themes, with its own review and a green whole test on the joined head.
 - NEEDED BY: before S3-T03 returns to a train.
 
@@ -9329,3 +9330,33 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 
 - PO-S3-T26-C4 — Decision 0087. Accepted, 2026-12-16: confirmed jointly by the advisor and the observer under the owner's delegation of 14 December 2026. The S3-T24 live query inventory and native Arabic review of `story.widerArea` under OI-09 remain open.
 - PO-S3-T22-A8 — Resolved. Decision 0068 item 2 assigns `resolve` to S3-T25 on the shared route. S3-T22 retains its four tools. Decision 0087 adds an input to `make_area`. See the [A8 evidence](PROGRESS.md#s3-t22-a8-and-decision-0087).
+
+## OI-520 — Random failure: the full Vitest run timed out on worker responses under heavy load in the build sandbox
+
+- ID: OI-520
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s of the S3-T03 opening fix
+- CONCERNS: the full Vitest run in `web/`; its worker pool under machine load
+- EVIDENCE: in the Codex build sandbox, the full Vitest run exited 1 with 39 worker-response timeouts while the machine load ran from 12 to 36. The four files the fix touches or names passed alone, 238 tests. On the unchanged tree, in the lead's shell at load 4.5, the full run passed 130 files and 2,638 of 2,638 tests, exit 0 (lead rulings L-6521 item 2 and L-6529 items 1 and 3). No test, timeout or configuration was changed.
+- NEEDED: find whether the worker-response timeouts follow load alone, and whether the suite needs a bounded worker count under load (compare OI-518 and decision 0156), without lengthening a test limit to hide a failure. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-521 — The answer-browser runner's nested uv call fails inside the Codex build sandbox
+
+- ID: OI-521
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s
+- CONCERNS: `npm run test:checks`, its "answer browser specs" step and the fresh environment it gives its nested `uv` call
+- EVIDENCE: inside the Codex sandbox, the step failed because its nested `uv` call starts from a fresh environment without the clone's own uv cache variables and reaches the read-only home cache. Every other part of `test:checks` passed. In the lead's shell, on the unchanged tree, `npm run test:checks` passed 1,063 of 1,063, exit 0 (lead rulings L-6521 item 2 and L-6529 item 3). The run also left one empty uv lock file in the clone root, which lead 1 removed by its exact path (lead ruling L-6529 item 2).
+- NEEDED: decide whether the runner passes the clone's own uv cache variables to its nested call, under its own task and review, so a sandboxed build can run the whole step.
+- NEEDED BY: before the S3 gate.
+
+## OI-522 — Random failure: the hosted pull of the pinned PostGIS image was refused by the registry's pull limit
+
+- ID: OI-522
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the hosted runs of PR 398 (head `4cb15164c2dc`), job `web-spikes`, step "Start the database service"
+- CONCERNS: `.github/workflows/ci.yml`, the anonymous pull of the digest-pinned PostGIS image
+- EVIDENCE: two runs of `web-spikes` failed before any test ran: the pull of the digest-pinned image got `toomanyrequests`, exit 125. The 18 other checks were green. After a cool-down of at least an hour, one targeted rerun on the unchanged head passed, and PR 398 merged (lead rulings L-6509 and L-6536 items 1 and 2). This item is separate from OI-516. The image is pulled anonymously by digest; there is no authorised mirror, cached copy or registry sign-in, and adding one is a workflow change with its own task and review, with any registry token provided by the owner.
+- NEEDED: decide, under its own task and review, whether the hosted jobs need an authorised way to pull the pinned image, without changing the pin. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
