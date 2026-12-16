@@ -210,6 +210,9 @@ function partition(layer: DrawnLayer): {
   }));
 }
 
+/** Display radius of a register establishment point; a style, never a value. */
+export const COMPANY_POINT_RADIUS_PX = 4;
+
 export function deckLayers(
   layers: readonly DrawnLayer[],
   beforeId: string | null,
@@ -306,7 +309,15 @@ export function deckLayers(
               getFillColor: (row: DrawnPoint) => fillColor(row.classId),
               radiusUnits: 'pixels' as const,
             }
-          : {}),
+          : layer.key === 'company_points'
+            ? {
+                // One size and one neutral colour: an establishment point
+                // carries no class, figure or origin meaning (S3-T12).
+                getRadius: COMPANY_POINT_RADIUS_PX,
+                getFillColor: () => boundaryColor(),
+                radiusUnits: 'pixels' as const,
+              }
+            : {}),
       });
     }),
   ]);

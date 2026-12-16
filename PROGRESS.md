@@ -70412,3 +70412,469 @@ The first `npm run test:checks` failed in the answer browser fixture. Its child 
 | 00:38:49–00:38:49 | `cmp AGENTS.md CLAUDE.md` | 0 | byte-equal |
 
 Project orientation and task standards fixed the scope. Test-driven development, systematic debugging, security and differential review, input checks, generated cases and source tracing covered the guards. The contract review, frontend and RTL checks, geometry unit checks, browser audit and completion review covered the joined behaviour. The lead commits the patch and new files. Final document, tree, byte and patch checks after this append are recorded in the return.
+
+### S3-T25 boxes 1 to 6 decided on this head
+
+Decision on `98efdf679460f7439919c32801ac455c77dbfe25`, branch `s3/t25-box`. Every recorded plant under **Guard repair evidence** in **S3-T25 build one — offline gazetteer transport** was replayed here: green on the unchanged file, red on one source edit, then restored green with the file blob equal to `HEAD`. No attempt was discarded. The pre-implementation red of each plant stands in that section's own row. Box 7 was not decided here and stays with the two-store proof.
+
+#### Plants
+
+| Plant | File on this head | Command | Green | Red | Restored | Hash equal |
+|---|---|---|---|---|---|---|
+| P1-dispatch | `product/src/eii_product/api/tools.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k mounted_envelope` from the root | exit 0, 2 passed, 62 deselected | exit 1, 2 failed, 62 deselected; `test_resolve_http.py:121` assert 404 == 200 | exit 0, 2 passed, 62 deselected | yes, `d045f7720b6d799d6a8b3c3d0f9da4ac9b9f5dda` |
+| P2-extra-request | `product/src/eii_product/api/tools.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k 'closed_input_before_reads and body0'` from the root | exit 0, 1 passed, 63 deselected | exit 1, 1 failed, 63 deselected; `test_shapes_http.py:42` assert 200 == 422 | exit 0, 1 passed, 63 deselected | yes, same blob |
+| P3-unknown-tool | `product/src/eii_product/api/tools.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k unknown_tool` from the root | exit 0, 1 passed, 63 deselected | exit 1, 1 failed, 63 deselected; `test_shapes_http.py:42` assert 500 == 404 | exit 0, 1 passed, 63 deselected | yes, same blob |
+| P4-extra-candidate | `product/src/eii_product/api/tools.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k malformed_candidate` from the root | exit 0, 3 passed, 61 deselected | exit 1, 3 failed, 61 deselected; `test_shapes_http.py:42` assert 200 == 500 | exit 0, 3 passed, 61 deselected | yes, same blob |
+| P5-substituted-key | `product/src/eii_product/tools/resolve.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k selected_key` from the root | exit 0, 2 passed, 62 deselected | exit 1, 2 failed, 62 deselected; `test_resolve_http.py:192` substituted key | exit 0, 2 passed, 62 deselected | yes, `fababeb1e5bd1120bc3410f173cca77f04a8023f` |
+| P6-substituted-pin | `product/src/eii_product/tools/make_area.py` | same `selected_key` command | exit 0, 2 passed, 62 deselected | exit 1, 2 failed, 62 deselected; `test_resolve_http.py:208` outline coordinates differ | exit 0, 2 passed, 62 deselected | yes, `59768ca07a6f5cc336f83e819e9d1ddc3a27d57f` |
+| P7-nearest-cell | `product/src/eii_product/tools/make_area.py` | same `selected_key` command | exit 0, 2 passed, 62 deselected | exit 1, 2 failed, 62 deselected; `test_resolve_http.py:213` anchor cell is not null | exit 0, 2 passed, 62 deselected | yes, same blob |
+| P8-raw-label | `web/src/api/areas.ts` | `./node_modules/.bin/vitest run tests/unit/area-client.test.ts -t 'raw numeral label'` from `web/` | exit 0, 3 passed and 10 skipped (13) | exit 1, 3 failed and 10 skipped (13); `area-client.test.ts:80` expected refused, received envelope | exit 0, 3 passed and 10 skipped (13) | yes, `232d7bc3d72906405cbe07e7a3e5f94a02c60c0f` |
+| P9-raw-screen-numeral | `web/src/controls/AreaSummary.tsx` | `./node_modules/.bin/vitest run tests/component/named-area.test.tsx -t 'consumes a named key'` from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:138` summary text matches a numeral | exit 0, 4 passed and 2 skipped (6) | yes, `ad44328eb1aafa491719376e80538e0ffad98eba` |
+| P10-caught-provider | `product/src/eii_product/api/live_address_search.py` (the row names `product/src/eii_product/api/address_search.py`; the test posts `/api/address-search`, which this head serves from the live module) | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k address_off` from the root | exit 0, 6 passed, 58 deselected | exit 1, 6 failed, 58 deselected; `test_resolve_http.py:438` attempts equal `['transport']` | exit 0, 6 passed, 58 deselected | yes, `df4c0cb6ce1737870637f4d2d8ad9626f39b532e` |
+| P11-official-outline | `web/src/controls/present.ts` | same `consumes a named key` vitest command from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:111` presented outline is a polygon | exit 0, 4 passed and 2 skipped (6) | yes, `beb820a54848a08f1c831454c485f704d7f8cad0` |
+| P12-boundaries-absent | `web/src/stage/layers/PublicLayers.tsx` | same `consumes a named key` vitest command from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:126` boundaries text differs | exit 0, 4 passed and 2 skipped (6) | yes, `90a0655d812348d49d1ffa285962c5fb825ca485` |
+| P13-omitted-trace | `scripts/tests/live_public_playbook.py` | `uv run --locked python -m pytest scripts/tests/test_live_public_playbook.py -q --tb=line -k omitted_query` from the root | exit 0, 1 passed, 71 deselected | exit 1, 1 failed, 71 deselected; `test_live_public_playbook.py:47` DID NOT RAISE ValueError | exit 0, 1 passed, 71 deselected | yes, `67fb3be9e4066fb68ee7b40a12e374bc0343e2de` |
+| P14-consumer-key-substitution | `web/src/controls/area-request.ts` | same `consumes a named key` vitest command from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:106` place_key substituted | exit 0, 4 passed and 2 skipped (6) | yes, `1f94c82f3cb6d3968e0cdfeea03165ad98c42ba8` |
+| P9b-candidate-label-rendered | `web/src/controls/AreaSummary.tsx` | same `consumes a named key` vitest command from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:138` candidate label carries a numeral | exit 0, 4 passed and 2 skipped (6) | yes, same AreaSummary blob |
+| P9c-build-time-Fact-chip-guard | `web/src/controls/AreaSummary.tsx` | `npm run lint` from `web/` | exit 0, eslint clean | exit 1, 1 problem (1 error, 0 warnings); `AreaSummary.tsx:41` JSX text numeral | exit 0, eslint clean | yes, same AreaSummary blob |
+| P11b-labelled-official-outline | `web/src/controls/AreaSummary.tsx` | same `consumes a named key` vitest command from `web/` | exit 0, 4 passed and 2 skipped (6) | exit 1, 4 failed and 2 skipped (6); `named-area.test.tsx:141` official-outline element present | exit 0, 4 passed and 2 skipped (6) | yes, same AreaSummary blob |
+| P15-admin-backend | `product/src/eii_product/tools/make_area.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k administrative_key_from_frame` from the root | exit 0, 6 passed, 58 deselected | exit 1, 6 failed, 58 deselected; `test_resolve_http.py:374` assert 422 == 200 | exit 0, 6 passed, 58 deselected | yes, same make_area blob |
+| P16-admin-consumer | `web/src/controls/area-request.ts` | `./node_modules/.bin/vitest run tests/unit/area-request.test.ts -t 'administrative gazetteer key'` from `web/` | exit 0, 3 passed and 13 skipped (16) | exit 1, 3 failed and 13 skipped (16); `area-request.test.ts:18` null body | exit 0, 3 passed and 13 skipped (16) | yes, same area-request blob |
+| P17-forbidden-digits-backend | `product/src/eii_product/tools/make_area.py` | `uv run --locked python -m pytest product/tests/test_resolve_http.py -q --tb=line -k administrative_key_guard` from the root | exit 0, 6 passed, 58 deselected | exit 1, 2 failed, 4 passed, 58 deselected; `test_resolve_http.py:404` a gazetteer read occurred | exit 0, 6 passed, 58 deselected | yes, same make_area blob |
+| P18-forbidden-digits-consumer | `web/src/controls/area-request.ts` | `./node_modules/.bin/vitest run tests/unit/area-request.test.ts -t 'unsafe key'` from `web/` | exit 0, 5 passed and 11 skipped (16) | exit 1, 2 failed, 3 passed and 11 skipped (16); `area-request.test.ts:54` body is not null | exit 0, 5 passed and 11 skipped (16) | yes, same area-request blob |
+| P19-closed-preset | `web/src/controls/area-request.ts` | `./node_modules/.bin/vitest run tests/component/named-area.test.tsx -t 'invented preset'` from `web/` | exit 0, 1 passed and 5 skipped (6) | exit 1, 1 failed and 5 skipped (6); `named-area.test.tsx:153` a make_area post occurred | exit 0, 1 passed and 5 skipped (6) | yes, same area-request blob |
+
+Diffs: `.overnight/OUT/T25BOX-plant-<name>.diff` for each name above. Each plant edited only its named source file. After every restore, `git status --porcelain --untracked-files=all` printed no line.
+
+#### Boxes
+
+| Box | Outcome | Evidence | Plants | Proving run |
+|---|---|---|---|---|
+| 1 | TICK | Each plant row in **S3-T25 build one — offline gazetteer transport** records the pre-implementation red, the green, the replant and the restore. The same commands went red again on this head for the assertion named above, then green, with the blob equal to `HEAD`. No setup or collection error was counted. | every plant in the table above, P1 through P19 including P9b, P9c and P11b | the plant commands above |
+| 2 | TICK | `api/tools.py:65` mounts `POST /api/tools/{tool}`; `:69` keeps `make_area` and the three card models with `resolve`; `:82` parses the closed resolve input; `:44` projects candidates. `tools/resolve.py:192` accepts exactly text, lang and kind. Tests: `test_resolve_http.py:117` envelope, `:158` closed input, `:164` unknown tool, `:295` malformed candidate, `:222` statuses. The four S3-T22 tools named in the S3-T22 goal (`night_lights`, `venue_busyness`, `population_age_sex`, `make_area`) stay on that route. Their HTTP tests passed in the item 2 run: `test_tools_http.py` `test_exact_envelope_ledger_and_shape_session`, `test_closed_body_refusals`, `test_venue_full_week_missing_hour_and_unlisted`, `test_card_radius_polygon_and_month`, `test_routed_mounted_make_and_both_cards`, `test_unequal_polygon_mean_and_empty_outline`, `test_listed_public_key_can_start_with_digit`; `test_deferred_population.py` `test_population_tool_without_d29_tables_returns_no_number` and `test_population_manifest_failure_is_not_no_data`; `test_mounted_release_http.py` `test_venue_lineage_preserves_stored_row_citation` and `test_ledger_failure_does_not_admit_an_unemitted_fact`; `test_routed_areas_http.py` `test_native_routing_on_actual_tool_endpoints`. Brought by **S3-T25 build one — offline gazetteer transport** and, on this head, `c20d3e78` for `api/tools.py`. | P1, P2, P3, P4 | item 2 Python run, exit 0, 407 passed |
+| 3 | TICK | `api/tools.py:63` builds `ResolveContext`; `tools/resolve.py:168` matches through the named queries; `test_resolve_http.py:139` requires those query names and `:181` posts the selected key to `make_area` and compares the payload with `make_area`. `web/src/controls/area-request.ts:42` sends that key with a closed preset and no coordinate. `test_resolve_http.py:441` runs the route on the embedded mounted release. Brought by the same build section; `resolve.py` and `test_resolve_http.py` last changed on this head in `121933da`. | P5, P6, P14, P19 | item 2 Python run and the web vitest run |
+| 4 | TICK | `area-request.ts:36` is place key, mode and cutoff only; `present.ts:63` keeps the server outline; `named-area.test.tsx:102` posts only `/api/tools/resolve` and `/api/tools/make_area`. `areas.ts:159` refuses a numeral in a candidate label. `AreaSummary.tsx:48` renders the preset through a Fact chip, and `named-area.test.tsx:138` refuses a numeral outside that chip. The build-time guard is `eii/numerals-only-in-fact-chip`. Brought by the build section; these web files last changed on this head in `c20d3e78`. | P8, P9, P9b, P9c, P14 | item 2 web vitest run, exit 0, 35 passed; P9c lint exit 0 when restored |
+| 5 | TICK | `make_area.py:359` returns a null anchor when the point has no cell, and `:594` records that null. `test_resolve_http.py:181` covers the null-cell place and `:222` the outside-land and no-match statuses, each in English and Arabic. Brought by the build section; `make_area.py` last changed on this head in `aee8c409`. | P7 | item 2 Python run |
+| 6 | TICK | `live_address_search.py:69` returns not found before building transport when the key is absent or offline is set. `test_resolve_http.py:411` requires no transport attempt. `PublicLayers.tsx:98` keeps `layers.boundaries.absent`. `present.ts:63` keeps the server outline, and `named-area.test.tsx:141` requires no official-outline element. Brought by the build section; the live address module last changed on this head in `1dc04a84`. | P10, P11, P11b, P12 | item 2 Python run and the web vitest run |
+
+Counts: TICK 6, OPEN 0, NEEDS-DECISION 0.
+
+Box 7 was not decided here and stays with the two-store proof. The task status line is unchanged.
+
+#### Proving runs on this head
+
+- `uv run --locked python -P -m pytest` over `product/tests/test_resolve_http.py`, `product/tests/test_resolve.py`, every `product/tests/test_make_area_*.py` file, `scripts/tests/test_live_public_playbook.py`, and the card-route files `product/tests/test_deferred_population.py`, `product/tests/test_mounted_release_http.py`, `product/tests/test_routed_areas_http.py` and `product/tests/test_tools_http.py`, with `-v -p no:cacheprovider`: exit 0, 407 passed in 44.72s.
+- From `web/`, `./node_modules/.bin/vitest run tests/unit/area-client.test.ts tests/component/named-area.test.tsx tests/unit/area-request.test.ts --reporter=verbose`: exit 0, 3 files passed, 35 tests passed.
+
+### S3-T25 box 1 restores proved by cmp (2026-12-16)
+
+Correction to **S3-T25 boxes 1 to 6 decided on this head**, which is not edited. Box 1 asks that every plant's restore be proved with `cmp` exit 0. That run proved each restore by `git hash-object` equal to the `HEAD` blob and an empty `git status --porcelain --untracked-files=all`, and ran no `cmp`. No `cmp` output of that run exists, and none is claimed here.
+
+On 2026-12-16 every restore was compared afterwards, on the build's own clone at its commit `f01e71a86c98f60d84f84f3aedde0f76063ee50d`, read only, with an empty status. Two comparisons were made for each plant. The first compares the copy of the planted file that the build saved before planting with the restored file. The second compares the file's `HEAD` blob, streamed by `git cat-file blob`, with the restored file. Each file's blob on this head equals its blob on that commit. No plant was replayed and no file was changed. Every green, red and restored row above stands as recorded.
+
+| Plant | File | `cmp` saved copy, restored file | `cmp` `HEAD` blob, restored file | Saved copy's blob equals `HEAD` |
+|---|---|---|---|---|
+| P1-dispatch | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P2-extra-request | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P3-unknown-tool | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P4-extra-candidate | `product/src/eii_product/api/tools.py` | exit 0 | exit 0 | yes |
+| P5-substituted-key | `product/src/eii_product/tools/resolve.py` | exit 0 | exit 0 | yes |
+| P6-substituted-pin | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P7-nearest-cell | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P8-raw-label | `web/src/api/areas.ts` | exit 0 | exit 0 | yes |
+| P9-raw-screen-numeral | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P10-caught-provider | `product/src/eii_product/api/live_address_search.py` | exit 0 | exit 0 | yes |
+| P11-official-outline | `web/src/controls/present.ts` | exit 0 | exit 0 | yes |
+| P12-boundaries-absent | `web/src/stage/layers/PublicLayers.tsx` | exit 0 | exit 0 | yes |
+| P13-omitted-trace | `scripts/tests/live_public_playbook.py` | exit 0 | exit 0 | yes |
+| P14-consumer-key-substitution | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P9b-candidate-label-rendered | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P9c-build-time-Fact-chip-guard | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P11b-labelled-official-outline | `web/src/controls/AreaSummary.tsx` | exit 0 | exit 0 | yes |
+| P15-admin-backend | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P16-admin-consumer | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P17-forbidden-digits-backend | `product/src/eii_product/tools/make_area.py` | exit 0 | exit 0 | yes |
+| P18-forbidden-digits-consumer | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+| P19-closed-preset | `web/src/controls/area-request.ts` | exit 0 | exit 0 | yes |
+
+Result: 22 of 22 plants, P1 to P19 with P9b, P9c and P11b, over ten files, `cmp` exit 0 in both comparisons. The restore clause of box 1 is now proved by `cmp`. The box 1 outcome is unchanged.
+
+Exit status in the historical blob proofs: only `plant-P1-dispatch-hash-before.log` and `plant-P1-dispatch-hash-after.log` record the exit of each command (`HASH_EXIT:0` and `REV_EXIT:0`, and `STATUS_EXIT:0` after the restore). For the other 21 plants, both logs record the two blobs and their equality (`equal: True`), and the after log an empty status, with no exit status. No exit is inferred or added for them, and no historical log is edited. The `cmp` comparisons above, each with exit 0, are the restore proof of box 1.
+
+### S3-T03 box 4: address search storage and egress proof, non-interface part (TST-249)
+
+On 2026-12-16 Qatar, a senior backend privacy-test engineer tested a request path that must store nothing. The strict reviewer persona rejects stand-ins for a sink, duplicated coverage, missed writes, failures outside the intended assertion, unverified restores and scope changes. Independent review remains with another maker. The detached base was `a1bc929b6d5511cc39aa2611c20224291ed0c618`.
+
+| TST-249 sink | Outcome on the base | Evidence |
+|---|---|---|
+| File | tracked: product/tests/test_address_search.py:312, `test_address_result_is_not_stored` | The clean scan follows a successful search at 330–332. The file plant writes the returned label at 333–336. The ad hoc SQLite table at 337–342 also proves file detection only. |
+| PostgreSQL | needs-service | A write and readback through PostgreSQL require a running server and connection (`product/src/eii_product/store/postgres.py:95`). An invented store cannot prove persistence there. |
+| Local SQLite ledger | missing | `product/src/eii_product/ledger/local.py:139` writes the ledger. Its reader is `LocalLedger.rows` at 113. The existing plant uses a different table. |
+| Egress record | no-sink-on-base | `git grep -ni -e '[^a-z]egress' -e '^egress' -e outbound HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 4 lines and no record writer. Two reason codes accompany the empty list in `product/src/eii_product/api/answers.py:168` and its client check. |
+| Log | missing | `product/src/eii_product/api/live_address_search.py:151` emits the route log. The scan at `product/tests/test_address_search.py:343` plants a key only. The successful search at 171–190 checks the label but never plants a result in the logger. |
+| Browser local storage | needs-UI | Reading browser storage after using the mounted ask bar and place picker requires a browser. `web/scripts/tests/place-search.node-test.mjs:102` substitutes a storage object. |
+| Backup | no-sink-on-base | `git grep -ni -e backup -e pg_dump -e 'vacuum into' -e copyfile -e copytree HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 10 lines and no application data backup writer. Eight concern the CDSE option. The two copies in `scripts/operations/install.py:206,259` install an archive and release files. |
+| Freeze bundle | no-sink-on-base | `git grep -ni -e freeze -e 'frozen.bundle' -e 'frozen.release' HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 28 lines and no bundle writer. `scripts/commands/load_release.py:63–73` refuses a Public-only freeze or calls the placeholder. |
+| Model payload | no-sink-on-base | `git grep -ni -e 'model.payload' -e assistant_open -e 'ServingPolicy(' -e 'messages.create' -e anthropic -e eii_gateway HEAD -- product/src core/src scripts/commands scripts/operations web/src eii` found 5 lines and no product payload producer. `product/src/eii_product/api/startup.py:40,66–84` defaults to no writer and refuses the opener. `scripts/operations/serve.py:218` supplies no writer. |
+
+Each new test is coverage-only and passed before any plant. The injected transport returns an invented label distinct from the query and two distinct coordinates. The ledger test mounts the app with the existing invented recording store. It reads every column through `LocalLedger.rows()`. The positive control writes the hit as text through `tool_entry` and `LocalLedger.write` so coordinate filtering preserves both values. The log control sends the serialized hit through the route's `_log` writer and reads the same `_Capture` output as the clean search. Both scans report the sink and each matching value.
+
+| New test | Plant | Red assertion in the same file | Restored result |
+|---|---|---|---|
+| `product/tests/test_address_search.py:374` `test_address_search_keeps_hit_out_of_ledger` | 1 made the mounted transport write its hit into the supplied ledger | 377, three ledger hits | 1 passed |
+| `product/tests/test_address_search.py:380` `test_ledger_scan_detects_planted_address_hit` | 2 replaced the ledger read with an empty list | 393, three missing hits | 1 passed |
+| `product/tests/test_address_search.py:400` `test_address_search_keeps_hit_out_of_log` | 3 logged the response results in the success path | 402, three log hits | 1 passed |
+| `product/tests/test_address_search.py:405` `test_log_scan_detects_planted_address_hit` | 4 removed the log scan | 407, three missing hits | 1 passed |
+
+For each plant the command was `uv run --locked python -m pytest NODE... -q -p no:cacheprovider` with each node formed from `product/tests/test_address_search.py::` and the test name above. Plants 1–4 ran the named test alone. Plants 5, 6 and 7 removed the label, longitude and latitude in turn from the shared scan. Each failed both planted-write tests at 393 and 407, then both passed. Plants 8 and 9 separately returned an empty result and the wrong HTTP status. Each failed the three route tests at 366, then all three passed. Plant 10 removed the text membership check. Both clean searches failed at 377 and 402, then both passed. All ten red commands exited 1 at their assertions. Each `cp FILE FILE.plant-saved`, `cp FILE.plant-saved FILE`, `cmp FILE.plant-saved FILE` and restored test command exited 0. Production bytes match the base.
+
+The locked local environment used invented inputs and no seed, provider, browser or database service. All checks below exited 0.
+
+| Command | Result |
+|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 2 passed |
+| `uv run --locked python -m pytest product/tests/test_address_search.py -q -p no:cacheprovider` | 13 passed, including 4 added |
+| `uv run --locked ruff check .` | 0 findings |
+| `uv run --locked ruff format --check .` | 1555 files already formatted |
+| `uv run --locked mypy` | 765 source files, 0 issues |
+| `python3 scripts/check_docs.py` | 2454 text files, 242 Markdown files |
+| `python3 scripts/check_tree.py` | 8 rules |
+
+Project-orientation and task-standards set the scope. Spec-to-code-compliance and sharp-edges distinguished the ledger and logger from the existing plants. Test-driven development, security review, differential review and verification-before-completion checked the leaks and restores. Sanad-provenance, strict-reviewer, GitHub flow and muhasabah-gate tied the evidence to the base and limited the diff.
+
+Box 4 stays open for the mounted live search and the `needs-service`, `needs-UI` and `no-sink-on-base` rows.
+
+## S3-T12 company_points: port of the reviewed donor work onto main
+
+2026-12-16 Qatar. OpenAI Codex, senior full-stack map and data-contract engineer. Strict-reviewer persona for self-checks, release-boundary and bilingual UI reviewer. Independent review by another maker remains with the lead. Base `d19fc7ebb0612809b61c2f5c2956b81d182c0ccc`, donor `330886eb363f1d497705bf8e778707e1cf7d7b35`, initial carry `ff70b57fb3ca07c1c34a386b504007cd69f135cd`. Detached working tree, no candidate commit by the builder.
+
+The commerce point opens the published establishment nationality carried by the fixed read. It has an opaque key, a neutral point style and the existing source credit. The wider register field inventory remains unproved. The card gives `protected_not_in_public_release` for the unavailable count. There is no new store read. The closed tower fields stay separate. The three new Arabic strings are pending native review. The 299 earlier marks, including 233 model-reviewed keys, stayed unchanged. No Arabic approval is claimed.
+
+No box is ticked by this port; C4 stays absent under public_only.
+
+The carry used a working-tree patch for nine unchanged paths and three-way copies for ten overlaps. The seven conflicting regions in checks.ts retain the base's hidden-point, descriptor, segment, card and audience guards. The one in layers.fix2.test.ts retains the pending control. Both new suites match the donor byte for byte.
+
+| Path | Company work taken (a) | Other donor work excluded (b) | Main retained (c) | Forced adaptation |
+|---|---|---|---|---|
+| `core/src/eii_core/facts.py` | Metric already present | Unit and qualifier reordering | Calendar date and height order | None |
+| `docs/03_DATA_CONTRACTS.md` | Add the point metric and its retrieval date to strict Fact identities | District, split text, general optional reads and accidents | Trade, benchmarks, property, project, terms, venue timing, sectors and the separate FC name read | Retain the base contract around the new entry |
+| `product/src/eii_product/api/public_layers.py` | Producer, seal, manifest and carried-fact checks already present | Eager manifest, long text, ordinary and FDI validation changes | Lazy declared tables, existing text, ordinary and FDI paths | None |
+| `product/src/eii_product/tools/registry.py` | Layer descriptor already owns query and manifest | Stage and scan reordering | Main key and descriptor order | None |
+| `product/tests/test_company_points_layer.py` | Complete donor suite of HTTP, lineage, parity, absence and refusal tests | None | New file | None |
+| `product/tests/test_public_routes_parity.py` | Test all layer descriptors for missing cases | None | Queries, separate unmounted FC name read and card cases | Reach commerce beyond the fixed range |
+| `scripts/tests/public_release_fixture.py` | Register rows already present | Older parsing and smaller table set excluded | Reconciled tables, supplemental columns, receipt terms, nullability | None |
+| `scripts/tests/test_live_public_playbook.py` | Require the company query in the offline inventory | None | Base playbook and trace checks | Insert in expanded inventory |
+| `web/src/api/public-layer.ts` | PublicLayerKey member | Accidents, composition, result and refusal API | Main envelope and loader | End union after commerce |
+| `web/src/app/MountedPublicShell.tsx` | Company option before towers | Accidents, rail context, basemap, UX, story and refusal changes | Existing mount, area, busyness and tower flow | None |
+| `web/src/i18n/ar.json` | Company layer name, nationality, absent count and matching pending review states | All other additions, rewording and review changes | Existing Arabic copy, credits, comparisons, drawer, towers and review states | None |
+| `web/src/i18n/en.json` | Same three strings | Other layer, caveat, story, draw, unit and drawer changes | Existing credit, drawer, comparison, draw and layer keys | None |
+| `web/src/stage/layers/PublicLayers.tsx` | Card import, selected commerce branch and RegisterCompanyCard | Accidents, other presentation, FDI and tower changes | Credits, T18 withheld UI, inspector, tower and notices | Keep the existing selection and source treatment |
+| `web/src/stage/layers/checks.ts` | Retire the implemented key from the pending list | Unrelated FC, FDI, accident and wording edits | T18 neutral refusals, exact keys, segment checks, point geometry, metric, facts and card binding | Keep stronger base guards and avoid duplicate wrappers |
+| `web/src/stage/layers/overlay.ts` | Constant pixel radius and neutral colour | Planned stations, photoreal replacement and clock edits | Rail, towers, building layers, shadows and clock order | Restrict style branch and comment to commerce |
+| `web/src/stage/layers/payload.ts` | Company types and company_cards already on base | Accident zone and notice types | Existing payload including the T18 company member | Drop duplicate member from automatic merge |
+| `web/src/stage/layers/refuse.ts` | Company refusal already on base | Accident, presentation, optional text, caveat, rail and FC draw changes | Early T18 call, all binding and FC checks | Drop duplicate import and call |
+| `web/src/stage/layers/registry.ts` | Implement company_points with S3-T12 writer and point metric | Accident entry | Existing entries and order including S3-T17 | None |
+| `web/src/views/CompanyCard.tsx` | Published field label, shared row shape and optional count absence | None | FC fields and existing segment renderer | Keep commerce field selection separate from tower fields |
+| `web/tests/component/company-points.test.tsx` | Complete donor component, overlay, binding and refusal suite | None | New file | None |
+| `web/tests/unit/fc-firms-payload.test.ts` | Exclude only new commerce style from default-style sweep | Tower geography, link, section, cloning and planned-station changes | Existing tower cases, no_data test and rail coverage | Keep rail in the sweep |
+| `web/tests/unit/layers.fix2.test.ts` | Confirm commerce leaves the pending set | Donor provenance fixture edits | Base lineage and pending firm_density assertion | Check both keys without duplicating firm_density |
+| `web/tests/unit/layers.test.ts` | Enable commerce, bind closed points in the sweep, test order and writers | Accidents, presentation, unrelated legend and plant edits | All T18 hidden and malformed payload cases, other layers and pending keys | Check visible credit and both drawn keys, move the pending refusal to firm_density |
+| `web/tests/component/layers.test.tsx` | Separate review check authorized for the three additions | No donor change | All pre-existing marks and chain count | Require pending for exactly the three new keys |
+
+Environment was Linux x86_64, Python 3.14.6 and npm 10.9.8 with the pinned Node path, provider none and invented fixtures only. The release fixture fixes seed 15. No world seed or explicit Hypothesis seed was selected. Vitest used a worker limit of four for the whole runs. The Node checks used a workspace-local temporary home. No live store or real register was used. Independent review is outstanding.
+
+| Run | Exit | Evidence |
+|---|---:|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed. The empty cache probe and removal also exited 0. |
+| `npx vitest run tests/component/layers.test.tsx -t 'keeps the Arabic model-review marks for layer strings'` before the authorized change | 1 | One selected test failed on the blanket review mark. |
+| `uv run --locked python -m pytest product/tests/test_company_points_layer.py product/tests/test_public_routes_parity.py core/tests/test_facts_model.py -q -p no:cacheprovider` | 0 | 192 passed. |
+| `uv run --locked python -m unittest discover -s scripts/tests -p 'test_public_release_fixture.py' -v` | 0 | 8 passed. |
+| `npx vitest run tests/component/company-points.test.tsx tests/unit/layers.test.ts tests/unit/layers.fix2.test.ts tests/unit/fc-firms-payload.test.ts` | 0 | 180 passed across 4 files. |
+| `npx vitest run tests/component/layers.test.tsx tests/component/chain.test.tsx` | 0 | 70 passed across 2 files. |
+| `npx vitest run` before build | 1 | 2486 passed, 1 failed. The fixture port bundle check required a built JS file. The unchanged archived base failed the same assertion with the same error before build. |
+| `npx vitest run` after build | 0 | 2487 passed across 123 files. |
+| Offline playbook inventory and catalogue Synthetic metric refusal | 0 | 2 passed. |
+| Supplemental invented cases in scratch | 0 | 57 Python and 75 browser component cases in final runs. The first scratch web collection exited 1 on setup link resolution. Preserving scratch symlinks loaded the same modules. |
+| `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, `uv run --locked mypy` | 0 each | Clean, 1560 formatted files, 766 typed files. |
+| `npm run build`, `npm run typecheck`, `npm run lint`, `npm run format:check` | 0 each | 1841 modules, large chunk warning. No type, lint or format errors. |
+| `npm run test:checks` | 1 | 1059 passed, 1 failed of 1060. The answer server port was in use. |
+| `node --test scripts/tests/answer-browser.node-test.mjs` in web | 1, then 0 | Four geometry readiness failures with overlapping tests, 154 passed. The separate control passed the Node wrapper. |
+| Archived web controls for answer tests | 1, 1, 1 | First scratch run incomplete with linked dependencies. Overlapping launch refused an occupied port. With local dependencies the map setup timed out, 148 passed and 9 did not run. |
+| Archived Playwright answer and performance server overlap | 1 and 0 | 24 passed and 4 matching geometry failures. The 7 server tests passed. |
+| `uv run --locked python scripts/export_web_catalogue.py --check`, `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py` | 0 each | No catalogue drift, 2471 text files, 245 Markdown files and 8 tree rules in the pre-ledger check. |
+
+The web test runner owns the two browser conflicts. An occupied port on the unchanged base reproduced the same answer-browser assertion and error for loopback port 41731. The original port holder is unknown. In a separate run the four exact source geometry tests timed out on the body's data-ready assertion. Starting the performance server tests while the archived answer tests ran reproduced all four names, source locations and error messages. Vite reported using the same dependency directory. All four pages reached readiness in a separate diagnostic. The answer wrapper passed with server starts separated. The original Node suite remains recorded as failed. The fixture bundle test belongs to the web build and needs built assets. No timeout, server option, baseline or check changed.
+
+Each plant used a saved copy, an isolated change, the named test, a byte comparison after restoration and the same test again. The 105 runs include 90 planted exits of 1 and 15 exits of 0 where another check still rejected the input. The 106 file comparisons and all restored commands exited 0. Counts below include repeated selected cases. Each command, refusal, diff and log is indexed in the return.
+
+| Plants | Guard or outcome | Planted exit 1 | Planted exit 0 | Restored tests passed |
+|---|---|---:|---:|---:|
+| 1–2 | New and existing Arabic marks | 2 | 0 | 2 |
+| 3–11 | Extra keys, non-Public facts, Synthetic catalogue metric, counts, seal, route and descriptor | 9 | 0 | 62 |
+| 12–22 | Point, card, segment shape and numeral | 10 | 1 | 46 |
+| 23–29 | References and point fact identity | 7 | 0 | 22 |
+| 30–38 | Table declaration and overlapping field and reference guards | 5 | 4 | 14 |
+| 39–45 | Layer order, browser guard and point binding | 5 | 2 | 93 |
+| 46–57 | Registry, fact, table, metric, unit, value, provenance and wage | 9 | 3 | 38 |
+| 58–65 | Pending wording, absent match, field separation, count and credit | 8 | 0 | 12 |
+| 66–90 | Point, card, count, field, segment, absence and neutral style | 25 | 0 | 42 |
+| 91–97 | Overlapping segment, missing-key and manifest guards | 4 | 3 | 7 |
+| 98–100 | Arabic marks after line wrapping | 3 | 0 | 3 |
+| 101–105 | Nested words, missing registry and registry enablement | 3 | 2 | 6 |
+
+The overlapping checks cover fields and segments as lists and as individual records, manifest presence and query admission, fact presence, point binding, provenance, wage metrics and extra point words. Removing both protections failed in each pair. The first list probe stayed green because the element check refused the keys of its nonempty mapping. An empty mapping isolated the missing list check. The donor property test accepts non-finite float pairs at the server seal while the base browser requires finite numbers. This difference is recorded for separate review. The port preserves both position checks.
+
+Skills applied were project-orientation and task-standards for scope, sanad-provenance and spec-to-code-compliance for bindings and ownership, Arabic RTL for bilingual rendering, sharp-edges and property-based-testing for malformed positions and records, security and differential review for the allowed fields, test-driven development for the marks, github-flow for the isolated change and strict-reviewer, verification-before-completion and muhasabah-gate for evidence and limits.
+
+## S3-T12 company points port: audit citation correction (C1, C3, C5, C6, C8)
+
+2026-12-16 Qatar. Base `38df7976caf675bcfbec52c5f101e1d2ce743d80`. Builder persona — senior frontend and data-contract engineer for Public map layers and their refusal codes. Strict reviewer persona — reject duplicate coverage, a generic refusal, an ineffective plant, a harness failure counted as a red, an unverified restoration, any change to an old test or expectation, any production delta or an edited ledger row. Independent review remains with another maker.
+
+The port’s earlier audit rows cited scratch cases X and Y, which are absent from the repository. This subsection replaces those citations without changing the earlier rows.
+
+X denotes Python and Y denotes web. The search matched the single offending input and its exact refusal code, or the same display for the same input. Four unit cases test the same company guard before visibility filtering and use the equality assertion in `web/tests/unit/layers.test.ts:610`. The tower check supplies a row carrying a count while omitting the count prop. The older tower fixture lacks that row property. The two extra-fact tests first seal a valid further fact, then change its provenance alone. All 63 additions are coverage only. C2, C4 and C7 retain their evidence. No Protected count, wider field inventory, language approval or slice approval is claimed.
+
+| Clause | Case | Tracked test and parameter row where applicable | Exact outcome | Red plants |
+|---|---|---|---|---|
+| C1 | X `test_source_credit` | New `product/tests/test_company_points_layer.py:680` `test_source_credit` | dataset, licence and basis, terms and read date, retrieval date, plain publisher and attribution | 1 |
+| C3, C5 | X `personal_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[personal_field]` (row 752) | `detail_on_card` | 2, 37, 81 |
+| C5, C6 | X `simulated_fact_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_fact_only]` (row 765) | `not_public` | 3, 7, 38, 82 |
+| C5, C6 | X `simulated_point_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_point_only]` (row 767) | `not_public` | 4, 6, 38, 83 |
+| C5 | X `extra_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[extra_point]` (row 773) | `detail_on_point` | 8, 10, 36 |
+| C5 | X `extra_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[extra_card]` (row 739) | `detail_on_card` | 16, 37 |
+| C5 | X `synthetic_input_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_input_only]` (row 769) | `not_public` | 5, 7, 38 |
+| C5 | X `point_metric` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_metric]` (row 763) | `not_public` | 6, 38 |
+| C5 | X `point_subject` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_subject]` (row 764) | `not_public` | 6, 38 |
+| C5 | X `point_geometry` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[point_geometry]` (row 762) | `not_public` | 6, 38 |
+| C5 | X `wrong_reason` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wrong_reason]` (row 785) | `employee_count_not_released` | 22, 39 |
+| C5 | X `wrong_state` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wrong_state]` (row 786) | `employee_count_not_released` | 22, 39 |
+| C5 | X `count_value` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[count_value]` (row 783) | `employee_count_not_released` | 22, 39 |
+| C5 | X `row_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[row_shape]` (row 754) | `detail_on_card` | 16, 37 |
+| C5 | X `field_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[field_shape]` (row 740) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `segment_shape` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[segment_shape]` (row 755) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `digit_plain_ar` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[digit_plain_ar]` (row 790) | `numeral_in_plain_segment` | 28, 40 |
+| C5 | X `wage_on_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wage_on_card]` (row 759) | `detail_on_card` | 2, 37 |
+| C5 | X `wage_bill_on_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[wage_bill_on_point]` (row 780) | `detail_on_point` | 10, 36 |
+| C5 | X `occupation_on_card` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[occupation_on_card]` (row 751) | `detail_on_card` | 2, 37 |
+| C5 | X `residence_on_label` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[residence_on_label]` (row 779) | `detail_on_point` | 8, 10, 36 |
+| C5 | X `home_municipality_on_point` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[home_municipality_on_point]` (row 774) | `detail_on_point` | 10, 36 |
+| C5 | X `simulated_figure` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[simulated_figure]` (row 766) | `not_public` | 3, 7, 38 |
+| C5 | X `synthetic_other_than_employee_count` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_other_than_employee_count]` (row 770) | `not_public` | 3, 7, 38 |
+| C5 | X `synthetic_feature_provenance` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[synthetic_feature_provenance]` (row 768) | `not_public` | 4, 6, 38 |
+| C5 | X `released_count_in_public_only` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[released_count_in_public_only]` (row 784) | `employee_count_not_released` | 22, 39 |
+| C5 | X `zero_for_absent_count` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[zero_for_absent_count]` (row 787) | `employee_count_not_released` | 22, 39 |
+| C5 | X `nested_wage_key_in_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_wage_key_in_field]` (row 749) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `nested_unknown_key_in_field` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_unknown_key_in_field]` (row 747) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `nested_wage_key_in_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_wage_key_in_segment]` (row 750) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_unknown_key_in_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_unknown_key_in_segment]` (row 748) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_segment_text` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_segment_text]` (row 746) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `nested_object_as_row_id` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_row_id]` (row 744) | `detail_on_card` | 17, 37 |
+| C5 | X `nested_object_as_feature_id` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_feature_id]` (row 743) | `detail_on_card` | 17, 37 |
+| C5 | X `text_beside_segments` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[text_beside_segments]` (row 757) | `detail_on_card` | 20, 21, 37 |
+| C5 | X `segments_not_a_list` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[segments_not_a_list]` (row 756) | `detail_on_card` | 25, 37 |
+| C5 | X `field_without_segments` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[field_without_segments]` (row 741) | `detail_on_card` | 23, 25, 37 |
+| C5 | X `fields_not_a_list` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[fields_not_a_list]` (row 742) | `detail_on_card` | 20, 37 |
+| C5 | X `unknown_segment_kind` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[unknown_segment_kind]` (row 758) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_segment_kind` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_segment_kind]` (row 745) | `detail_on_card` | 25, 26, 37 |
+| C5 | X `numeral_in_plain_segment` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[numeral_in_plain_segment]` (row 791) | `numeral_in_plain_segment` | 28, 40 |
+| C5 | X `reference_with_absent_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_with_absent_fact]` (row 797) | `card_reference_unbound` | 31, 41 |
+| C5 | X `reference_to_the_feature_not_a_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_to_the_feature_not_a_fact]` (row 795) | `card_reference_unbound` | 31, 41 |
+| C5 | X `reference_value_differs_from_its_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_value_differs_from_its_fact]` (row 796) | `card_reference_unbound` | 29, 31, 41 |
+| C5 | X `reference_kind_differs_from_its_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_kind_differs_from_its_fact]` (row 794) | `card_reference_unbound` | 29, 31, 41 |
+| C5 | X `reference_with_nested_wage_key` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[reference_with_nested_wage_key]` (row 753) | `detail_on_card` | 27, 37 |
+| C5 | X `nested_object_as_point_source` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_source]` (row 777) | `detail_on_point` | 14, 15, 36 |
+| C5 | X `nested_object_as_point_fact` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_fact]` (row 775) | `detail_on_point` | 14, 35, 36 |
+| C5 | X `nested_object_in_point_position` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_in_point_position]` (row 778) | `detail_on_point` | 13, 14, 36, 79 |
+| C5 | X `nested_object_as_point_position` | New `product/tests/test_company_points_layer.py:810` `test_exact_refusal[nested_object_as_point_position]` (row 776) | `detail_on_point` | 13, 14, 36 |
+| C1 | Y `shows the published source credit in en` | New `web/tests/component/company-points.test.tsx:560` `shows the published source credit in en` | data-source src_register, data-retrieved 2024-03-14, Sample register credit and Sample Publisher | 42 |
+| C1 | Y `shows the published source credit in ar` | New `web/tests/component/company-points.test.tsx:560` `shows the published source credit in ar` | data-source src_register, data-retrieved 2024-03-14, Sample register credit and Sample Publisher | 43 |
+| C3 | Y `missing match withholds the card` | New `web/tests/component/company-points.test.tsx:575` `missing match withholds the card` | no company-card | 44 |
+| C3 | Y `separates the two field lists` | New `web/tests/component/company-points.test.tsx:584` `separates the two field lists` | only nationality for commerce, only trade_name and no count for tower | 45, 46, 47 |
+| C8 | Y `keeps tower cards free of a commerce count` | New `web/tests/component/company-points.test.tsx:612` `keeps tower cards free of a commerce count` | no employee_count element | 46, 86 |
+| C5 | Y `wage_on_card` | Existing `web/tests/unit/layers.test.ts:635` `refuses a malformed company field name` | `wage_or_synthetic_id` | Existing |
+| C5 | Y `wage_bill_word_on_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for wage_bill_word_on_point` (row 536) | `wage_or_synthetic_id` | 50, 75 |
+| C5 | Y `wage_metric_on_point` | Existing `web/tests/unit/layers.test.ts:670` `refuses point metric` | `not_public` | Existing |
+| C5 | Y `occupation_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for occupation_on_card` (row 537) | `wage_or_synthetic_id` | 52, 75 |
+| C5 | Y `residence_label_on_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for residence_label_on_point` (row 538) | `wage_or_synthetic_id` | 48, 50, 75 |
+| C5 | Y `simulated_point` | New `web/tests/component/company-points.test.tsx:544` `specific reason for simulated_point` (row 539) | `not_public` | 71, 74 |
+| C5 | Y `simulated_fact_bound` | New `web/tests/component/company-points.test.tsx:544` `specific reason for simulated_fact_bound` (row 540) | `not_public` | 73, 74 |
+| C5 | Y `synthetic_fact_other_than_employee_count` | Existing `web/tests/unit/layers.test.ts:678` `refuses non-public point binding` | `not_public` | Existing |
+| C5 | Y `synthetic_point` | Existing `web/tests/unit/layers.test.ts:667` `refuses point origin` | `not_public` | Existing |
+| C5 | Y `employee_count_figure_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for employee_count_figure_on_card` (row 541) | `wage_or_synthetic_id` | 54, 75 |
+| C5 | Y `zero_beside_absent_count` | New `web/tests/component/company-points.test.tsx:544` `specific reason for zero_beside_absent_count` (row 542) | `wage_or_synthetic_id` | 54, 57, 58, 62, 63, 75 |
+| C5 | Y `attached_detail_on_card` | New `web/tests/component/company-points.test.tsx:544` `specific reason for attached_detail_on_card` (row 543) | `wage_or_synthetic_id` | 53, 57, 75 |
+
+**Checks.** Linux x86_64, Python 3.14.6, Node v22.22.3, npm 10.9.8, provider none. Invented inputs only. The release fixture fixes seed 15. The pytest profile selects a seed at startup and the quiet runs omit it. The individual verbose logs record the seeds. No world seed was selected. Web commands run from `web/`, the rest from the root.
+
+| Command | Exit | Result |
+|---|---|---|
+| `uv run --locked python -m unittest scripts.tests.test_versions_real -v` | 0 | 2 passed |
+| `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider` | 0 each | 73 before, 123 after, including 50 new. 123 on each restored and corrected run. |
+| `npx vitest run tests/component/company-points.test.tsx` | 0 each | 57 before, 70 after, including 13 new. 70 again after restoration. |
+| `npx vitest run tests/unit/layers.test.ts --reporter=verbose -t 'company data beside a visible layer > (refuses a malformed company field name\|refuses point metric\|refuses point origin\|refuses non-public point binding)$'` | 0 | 4 equivalent cases passed, 57 outside selection |
+| `uv run --locked ruff check .` | 1, then 0 | One RUF001 on the new Arabic-Indic seven. Its Unicode escape has the same parsed value. Zero errors after correction. |
+| `uv run --locked ruff format --check .` | 0 | 1560 formatted files |
+| `uv run --locked mypy` | 0 | 766 source files, zero issues |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | 0 each | Zero type or lint errors, all matched files formatted |
+| `python3 scripts/check_docs.py`, `python3 scripts/check_tree.py` | 0 each | 2471 text files, 245 Markdown files, 8 tree rules |
+| `cmp AGENTS.md CLAUDE.md` | 0 | Identical |
+
+**Plant evidence.** Each command below ran against a temporary production edit and again after restoration. P selects from 123 Python tests and W from 70 component tests. The restored pass count is the selected count. All other tests were outside that selector. The assertion column names the line in the corresponding new test file. Each plant used `cp FILE FILE.plant-saved`, then `cp FILE.plant-saved FILE` and `cmp FILE.plant-saved FILE` after the run. Every copy, comparison and removal of a saved file exited 0.
+
+- P1 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_source_credit or test_exact_refusal'`
+- P2 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (fields_not_a_list)'`
+- P3 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (segments_not_a_list)'`
+- P4 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (wage_bill_on_point or home_municipality_on_point)'`
+- P5 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (reference_to_the_feature_not_a_fact or reference_with_absent_fact)'`
+- W6 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (shows the published source credit in en)$'`
+- W7 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (shows the published source credit in ar)$'`
+- W8 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards'`
+- W9 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (specific reason for wage_bill_word_on_point)$'`
+- W10 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (specific reason for employee_count_figure_on_card)$'`
+- P11 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (nested_object_as_point_position or nested_object_in_point_position)'`
+- P12 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (nested_object_as_point_position)'`
+- P13 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (simulated_fact_only)'`
+- P14 `uv run --locked python -m pytest product/tests/test_company_points_layer.py -q -p no:cacheprovider --tb=short -vv -k 'test_exact_refusal and (simulated_point_only)'`
+- W15 `npx vitest run tests/component/company-points.test.tsx --reporter=verbose -t 'specific commerce guards > (keeps tower cards free of a commerce count)$'`
+
+Sites refer to the base. A is `product/src/eii_product/api/public_layers.py`. B is `web/src/stage/layers/checks.ts`. R is `web/src/stage/layers/refuse.ts`. V is `web/src/stage/layers/PublicLayers.tsx`. D is `web/src/views/CompanyCard.tsx`.
+
+| Plant | Site | Temporary change | Command | Exit, failed/passed | Assertion | cmp | Restored exit, passed |
+|---:|---|---|---|---|---|---|---|
+| 1 | A:340 | Omit publisher segments on the wire | P1 | 1, 1/49 | 696 | 0 | 0, 50 |
+| 2 | A:1198–1199 | Drop field-name membership | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 3 | A:1131 | Drop fact provenance alone | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 4 | A:1159–1160 | Drop point provenance alone | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 5 | A:1131 | Drop fact input classes alone | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 6 | A:1158–1164 | Delete the point origin, metric, subject and geometry guard | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 7 | A:1130–1132 | Delete the fact class guard | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 8 | A:1141–1142 | Delete extra point key check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 9 | A:1148 | Omit string check for extra keys | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 10 | A:1141–1142, A:1148 | Drop both point word checks | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 11 | A:1150–1151 | Remove coordinate type checks only | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 12 | A:1154–1157 | Remove pair unpack only | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 13 | A:1150–1151, A:1154–1157 | Remove coordinate and pair checks | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 14 | A:1153 | Keep point type refusal, substitute its code | P1 | 1, 4/46 | 815 | 0 | 0, 50 |
+| 15 | A:1148 | Drop point string check for source | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 16 | A:1167 | Allow a malformed row past its refusal | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 17 | A:1168–1171 | Delete card ID type check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 18 | A:1172–1173 | Delete field list check | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 19 | A:1197 | Drop malformed field rejection only | P2 | 0, 0/1 | control | 0 | 0, 1 |
+| 20 | A:1172–1173, A:1197 | Remove both field list defences | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 21 | A:1197 | Omit field shape rejection and exit field | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 22 | A:1176–1180 | Delete count envelope check | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 23 | A:1201–1202 | Delete segment list check | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 24 | A:1207 | Omit segment leaf rejection only | P3 | 0, 0/1 | control | 0 | 0, 1 |
+| 25 | A:1201–1202, A:1207 | Remove both segment list defences | P1 | 1, 5/45 | 813 | 0 | 0, 50 |
+| 26 | A:1207 | Omit the malformed segment refusal | P1 | 1, 3/47 | 813 | 0 | 0, 50 |
+| 27 | A:1210 | Omit rejection of unknown segment kind or keys | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 28 | A:1212–1213 | Drop plain numeral check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 29 | A:1218–1223 | Remove first reference check | P1 | 1, 2/48 | 813 | 0 | 0, 50 |
+| 30 | A:1224–1225 | Remove shared reference binding check | P1 | 0, 0/50 | control | 0 | 0, 50 |
+| 31 | A:1218–1223, A:1224–1225 | Delete both reference checks | P1 | 1, 4/46 | 813 | 0 | 0, 50 |
+| 32 | A:1141–1142 | Point words without key guard | P4 | 0, 0/2 | control | 0 | 0, 2 |
+| 33 | A:1201–1202 | Segments mapping without list guard | P3 | 0, 0/1 | control | 0 | 0, 1 |
+| 34 | A:1218–1223 | Absent references without first check | P5 | 0, 0/2 | control | 0 | 0, 2 |
+| 35 | A:1153 | Omit type refusal for a non-string fact ID before lookup | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 36 | A:1142, A:1153, A:1157 | Substitute detail_on_point with point_fact_unbound | P1 | 1, 8/42 | 815 | 0 | 0, 50 |
+| 37 | A:1167, A:1171, A:1173, A:1197, A:1199, A:1202, A:1207, A:1210 | Substitute detail_on_card with point_fact_unbound | P1 | 1, 21/29 | 815 | 0 | 0, 50 |
+| 38 | A:1132, A:1164 | Substitute not_public with point_fact_unbound | P1 | 1, 9/41 | 815 | 0 | 0, 50 |
+| 39 | A:1180 | Substitute employee_count_not_released with point_fact_unbound | P1 | 1, 5/45 | 815 | 0 | 0, 50 |
+| 40 | A:1213 | Substitute numeral_in_plain_segment with point_fact_unbound | P1 | 1, 2/48 | 815 | 0 | 0, 50 |
+| 41 | A:1223, A:1225 | Substitute card_reference_unbound with point_fact_unbound | P1 | 1, 4/46 | 815 | 0 | 0, 50 |
+| 42 | V:128 | Remove credit source ID for the English check | W6 | 1, 1/0 | 565 | 0 | 0, 1 |
+| 43 | V:129 | Remove retrieval date for the Arabic check | W7 | 1, 1/0 | 566 | 0 | 0, 1 |
+| 44 | V:670–672 | Use the first card regardless of the point ID | W8 | 1, 1/12 | 581 | 0 | 0, 13 |
+| 45 | D:36 | Use the tower field set in both modes | W8 | 1, 1/12 | 602 | 0 | 0, 13 |
+| 46 | D:63 | Emit a count element when the count prop is absent | W8 | 1, 2/11 | 609, 617 | 0 | 0, 13 |
+| 47 | D:36 | Use commerce fields for tower rows too | W8 | 1, 1/12 | 607 | 0 | 0, 13 |
+| 48 | B:254–257 | Remove point key guard only | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 49 | B:259 | Remove point value guard only | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 50 | B:254–257, B:259 | Remove both point guards | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 51 | B:254–257 | Remove point key guard for words alone | W9 | 0, 0/1 | control | 0 | 0, 1 |
+| 52 | B:295 | Remove the commerce field-name check | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 53 | B:277 | Remove the row key check | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 54 | B:284–290 | Delete the count guard | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 55 | B:171 | Remove exact-key length requirement | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 56 | B:171 | Remove key allow-list, keep length | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 57 | B:171 | Drop both exact-key checks | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 58 | B:286 | Drop count key check, keep state and reason | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 59 | B:287 | Drop count state alone | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 60 | B:287–288 | Drop count reason alone | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 61 | B:286–288 | Drop count state and reason, keep keys | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 62 | B:286–287 | Drop keys and state, keep reason | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 63 | B:286–288 | Drop keys and reason, keep state | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 64 | B:286 | Drop keys only for released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 65 | B:261 | Drop point provenance in commerce | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 66 | R:174 | Drop visible feature provenance | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 67 | B:594–595 | Drop feature and fact agreement | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 68 | B:261, R:174 | Drop both point provenance checks | W8 | 0, 0/13 | control | 0 × 2 | 0, 13 |
+| 69 | B:261, B:594–595 | Keep only visible feature provenance on the point | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 70 | R:174, B:594–595 | Keep only commerce provenance on the point | W8 | 0, 0/13 | control | 0 × 2 | 0, 13 |
+| 71 | B:261, R:174, B:594–595 | Remove all three point provenance checks | W8 | 1, 1/12 | 545 | 0 × 2 | 0, 13 |
+| 72 | B:206 | Drop bound fact provenance | W8 | 0, 0/13 | control | 0 | 0, 13 |
+| 73 | B:206, B:594–595 | Drop bound fact provenance and feature agreement | W8 | 1, 1/12 | 545 | 0 | 0, 13 |
+| 74 | B:206, B:266 | Substitute not_public with incomplete_source_chain | W8 | 1, 2/11 | 545 | 0 | 0, 13 |
+| 75 | B:258, B:282, B:290, B:300, B:259 | Substitute wage_or_synthetic_id with incomplete_source_chain | W8 | 1, 6/7 | 545 | 0 | 0, 13 |
+| 76 | A:1150 | Omit coordinate list type only | P11 | 0, 0/2 | control | 0 | 0, 2 |
+| 77 | A:1151 | Omit coordinate item type only | P11 | 0, 0/2 | control | 0 | 0, 2 |
+| 78 | A:1150, A:1154–1157 | Keep only coordinate item type for the mapping | P12 | 0, 0/1 | control | 0 | 0, 1 |
+| 79 | A:1151, A:1154–1157 | Keep only coordinate list type | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 80 | A:1151, A:1154–1157 | Keep list type alone for the mapping | P12 | 0, 0/1 | control | 0 | 0, 1 |
+| 81 | A:1198 | Keep field names closed except person_name | P1 | 1, 1/49 | 813 | 0 | 0, 50 |
+| 82 | A:1131 | Isolate the fact-only simulation probe | P13 | 1, 1/0 | 813 | 0 | 0, 1 |
+| 83 | A:1159–1160 | Isolate the point-only simulation probe | P14 | 1, 1/0 | 813 | 0 | 0, 1 |
+| 84 | B:286–287 | Drop count keys and state for the released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 85 | B:286–288 | Drop count keys and reason for the released count | W10 | 0, 0/1 | control | 0 | 0, 1 |
+| 86 | D:63 | Isolate the count omission on a tower card | W15 | 1, 1/0 | 617 | 0 | 0, 1 |
+
+Of 86 numbered plant runs, 55 failed at the intended assertions and 31 stayed green under overlapping guards. All 89 file comparisons and all 86 restored runs passed. Repeating all 49 Python runs on the final spelling gave the same assertions, counts and exits, with another 49 byte comparisons and restored runs passing. Plants 36–41 and 74–75 changed the reason while preserving refusal. Only cases expecting that code failed. The paired controls cover point words, coordinate shape, field and segment lists, absent references, exact keys, counts and provenance. Malformed objects were allowed past their refusal without dereferencing invalid values. Full Vitest and browser runs remain with the train.
+
+Skills used — project-orientation and task-standards for scope and personas, spec-to-code-compliance and receiving-code-review for the equivalence search, sharp-edges for overlapping guards, sanad-provenance for source fields, test-driven-development and verification-before-completion for the plant proofs, strict-reviewer and muhasabah-gate for evidence checks, github-flow and requesting-code-review for the review handoff.
+
+### Train S3-15 join correction: the audience-origin control pin after the S3-T12 company points port (2026-12-16)
+
+Lead records commit on the train S3-15 head `aacc7b3345564fe38a26fa641c6fc5ef30ab3004`. Persona: senior release engineer. Strict reviewer persona: a reader who rejects a join difference that is not forced, a pin moved past a weakened protection, or a check run on a tree other than the committed one.
+
+- **Why.** The lead's whole test of the joined head (seed 3532058011) and the hosted run of pull request 387 failed only in `scripts/tests/test_audience_origin_controls.py`: 49 failures with one cause. The pin `scripts/tests/fixtures/audience_origin_control_pin.json` came with train S3-14 (`af5dd1dbe17def7fa6a3f7376232107dcdf28982`). The S3-T12 company points port `d830fc1fe` then changed pinned source in six files.
+- **The forced difference.** One file, the pin (SHA-256 `f074c9c45f6c9ad9b88191d634c921be9ec4bbde3c8ae9779dcc6b119339db13` before, `49454549fa6651c29b952e0fcbd5e0e7f7999e046679cb5378b122af75731549` after). It holds nine leaves:
+  - eight changed: `web/src/stage/layers/PublicLayers.tsx` `preamble`, `AddressNumbers` and `PublicLayers`; `web/src/stage/layers/checks.ts` `unimplementedReason`; `web/src/stage/layers/registry.ts` `LAYER_ENTRIES`; and the test files `web/tests/component/layers.test.tsx`, `web/tests/unit/fc-firms-payload.test.ts` and `web/tests/unit/layers.test.ts`;
+  - one new: `PublicLayers.tsx` `RegisterCompanyCard`.
+  - No leaf was removed, and the other 654 are unchanged.
+- **Builder.** S3L1-T12PINFIX.b1, cursor grok-4.7-high (xAI).
+  - It traced each leaf to its `d830fc1fe` hunk and read the origin protections.
+  - It regenerated the pin with the module's own `--write`.
+  - A planted sample-label literal inside `RegisterCompanyCard` failed and was restored byte-equal.
+- **Lead checks**, in its own lead-check unit, on the uncommitted result at `aacc7b3345`:
+  - `npm run build` exited 0.
+  - `uv run --locked python scripts/tests/test_audience_origin_controls.py --in-place` exited 0, with `real_tree 0` and `plants 46 mismatches 0`; every plant was red, restored and green.
+  - `uv run --locked python -m pytest scripts/tests/test_audience_origin_controls.py scripts/tests/test_audience_origin.py scripts/tests/test_decision_0035_controls.py -p no:cacheprovider -q` exited 0: 423 passed, 177 subtests.
+  - The status showed the pin only.
+- **Still owed before merge**, recorded when returned in a later records commit:
+  - an independent read of the actual origin protections by a maker other than xAI and Anthropic;
+  - the S3-T12 port's own confirmation of this forced difference by a maker other than its builder (CLAUDE.md rule 33);
+  - the lead's whole test with a fresh seed on the exact head;
+  - green required hosted checks on that head.
+
+### Train S3-15 correction: the opening proof split's regression guard (OPEN96FIX.b2, 2026-12-16)
+
+Correction commit `d0b8ecb49a68a0cf15f4152e19803981391b1327` on the train S3-15 head `97b538c461716be326e3327a46b29c422bfa955a` (tree `eee0b7cc8c6f36f070d329f22eaaf2c56dec9e01`). Persona: a senior Node.js test engineer for `node:test` suites that guard child-process runners. Strict reviewer persona: a reader who rejects a changed budget, case, selector, assertion or tolerance of the opening proofs, a guard that depends on an untracked file, a plant that is red only by harness error, or a change to an unnamed file. Skills: project-orientation, task-standards, test-driven-development, systematic-debugging, verification-before-completion and strict-reviewer.
+
+- **Why.** The read of the split commit `97b538c461` (S3L2-OPEN96RD.rv1u, criterion 7) asked for a committed, suite-collected equivalent of its proof check: the two ordered invocations and the two distinct timeout reasons, red under each fault.
+- **Change.** Two new files, 62 lines added, no other file changed:
+  - `web/scripts/tests/opening-browser-contract.node-test.mjs` (54 lines): with every browser launch stubbed to time out, it asserts exactly two ordered launches, audit then end-to-end, each with `playwright.opening.config.ts`, its own spec and a limit of `600_000` ms, and the two exact reasons `opening_audit_proof_timeout: no result within 600000 ms` and `opening_e2e_proof_timeout: no result within 600000 ms`;
+  - `web/scripts/tests/fixtures/opening-timeout-stub.mjs` (8 lines): the stub, which records each launch and returns `ETIMEDOUT`.
+  - `web/package.json` already collects `scripts/tests/*.node-test.mjs` in `npm run test:checks`.
+- **Builder.** S3L1-OPEN96FIX.b2, droid gpt-6-astra (OpenAI), exit 0. Both tests are coverage-only: the base already holds the split and the reasons.
+  - P1, the split reverted to one invocation: base green; planted red at both assertions (`ERR_ASSERTION`); restored with `cmp` 0; green.
+  - P2, both reasons collapsed to one: base green; planted red at the reason assertion, the launch test green; restored with `cmp` 0; green.
+- **Lead check OPEN96.0837**, in its own lead-check unit, on the candidate slot (train head `97b538c461` with the two new files). Each step's exit is read from its own line:
+  - the new tests: exit 0, 2 tests, 2 passed;
+  - `npm run typecheck`, `npm run lint` and `npm run format:check`: exit 0 each;
+  - `python3 scripts/check_docs.py` exit 0 (2,478 text files, 245 Markdown files); `python3 scripts/check_tree.py` exit 0 (8 rules); `cmp AGENTS.md CLAUDE.md` exit 0;
+  - `npm run test:checks`: exit 0, 1,063 tests, 1,063 passed, 0 failed, 0 cancelled, 0 skipped.
+  - The committed tree equals the pinned candidate tree.
+- **Read.** S3L2-OPEN96RD.rv2u, native Kimi k3.1-pro (Moonshot), a maker other than the builder's and the lead's, on `d0b8ecb49a68`: **APPROVED**, findings none.
+  - Criteria 1 to 5 hold: the scope; committed and run by the suite; the required assertions, with none dropped; red under both non-equivalent plants; the rv1u finding closed.
+  - One tool call was refused, a `git hash-object` command; the read used the files it had read and the packet manifest check.
+- **Still owed before merge:** the lead's whole test with a fresh seed on the exact new head, and green required hosted checks on that head.

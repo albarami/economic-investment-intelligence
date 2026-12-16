@@ -551,7 +551,7 @@ describe('fix pass 2', () => {
       LAYER_ENTRIES.filter((entry) => !entry.implemented).map(
         (entry) => entry.key,
       ),
-    ).toContain('company_points');
+    ).not.toContain('company_points');
   });
 
   it('refuses a feature word that holds a digit (lead plant of the feature-word guard)', () => {

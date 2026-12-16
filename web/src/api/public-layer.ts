@@ -20,7 +20,8 @@ export type PublicLayerKey =
   | 'address_points'
   | 'landmarks'
   | 'fdi_projects'
-  | 'property_prices';
+  | 'property_prices'
+  | 'company_points';
 
 export async function loadPublicLayer(
   key: PublicLayerKey | 'fc_firms_per_tower',
