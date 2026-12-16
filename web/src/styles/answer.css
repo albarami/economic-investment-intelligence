@@ -877,6 +877,27 @@ body {
 .topbar .segmented {
   display: inline-flex;
 }
+.topbar [data-part='ask-bar'] {
+  flex-basis: 100%;
+  min-inline-size: 0;
+}
+.address-search,
+.address-search form {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--eii-space-2);
+}
+.address-search form {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.address-search label,
+.address-search .picker-results {
+  grid-column: 1 / -1;
+}
+.address-search .chip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .topbar [aria-pressed='true'] {
   border-color: var(--eii-accent);
 }

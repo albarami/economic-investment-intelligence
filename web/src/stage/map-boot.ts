@@ -16,6 +16,7 @@ import rtlPluginUrl from '../../node_modules/@mapbox/mapbox-gl-rtl-text/dist/map
 import { PMTiles, Protocol } from 'pmtiles';
 import type { AreaOutline } from '../api/areas';
 import { circleBoundary } from './layers/area-filter';
+import { motionPaused } from '../state/motion';
 import type { MapMode, ModeFailureReason, SpendMeter } from './map-modes';
 import { modeRenderer } from './mode-renderer';
 import { overlayFor } from './layers/overlay';
@@ -56,7 +57,7 @@ export interface DrawingEvent {
 
 export interface MapHandle {
   focusArea?(outline: AreaOutline): void;
-  camera?(command: CameraCommand): void;
+  camera?(command: CameraCommand | MapLngLat): void;
   cameraState?(): CameraState;
   restoreCamera?(view: CameraState): void;
   onModeError?(
@@ -244,6 +245,13 @@ export async function startMap(
         map.fitBounds(bounds, { duration: 0, padding: 64, maxZoom: 16 });
     },
     camera(command) {
+      if (typeof command !== 'string') {
+        map.flyTo({
+          center: [command.longitude, command.latitude],
+          animate: !motionPaused(),
+        });
+        return;
+      }
       if (command === 'recentre') {
         map.jumpTo(home);
         return;
