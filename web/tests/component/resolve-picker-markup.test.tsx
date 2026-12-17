@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  within,
+} from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { AddressCameraContext } from '../../src/controls/AddressSearch';
+import { text, type Language } from '../../src/i18n';
+import { ResolvePicker } from '../../src/journeys/ResolvePicker';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function mount(kind: 'place' | 'activity', language: Language) {
+  return render(
+    <AddressCameraContext.Provider value={{ flyTo: vi.fn() }}>
+      <ResolvePicker kind={kind} language={language} onSelect={vi.fn()} />
+    </AddressCameraContext.Provider>,
+  );
+}
+
+const languages = ['en', 'ar'] as const;
+
+it.each(languages)('submits the marked activity form (%s)', async (lang) => {
+  const transport = vi.fn(async () =>
+    Response.json({
+      tool: 'resolve',
+      status: 'NO_DATA',
+      call_id: 'SYN-call',
+      engine: 'embedded',
+      release_id: 'SYN-release',
+      blocks: [],
+      facts: [],
+      caveat_keys: [],
+      payload: null,
+    }),
+  );
+  vi.stubGlobal('fetch', transport);
+  const { container } = mount('activity', lang);
+  const form = container.querySelector('[data-picker="activity"]')!;
+  expect(form).toBeInstanceOf(HTMLFormElement);
+  const query = 'SYN-craft';
+  fireEvent.change(form.querySelector('input')!, { target: { value: query } });
+  await act(async () => {
+    fireEvent.submit(form);
+  });
+  expect(transport).toHaveBeenCalledExactlyOnceWith(
+    '/api/tools/resolve',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ text: query, lang, kind: 'activity' }),
+    }),
+  );
+});
+
+it.each(languages)('keeps the named place input first (%s)', (lang) => {
+  const { container, getByLabelText } = mount('place', lang);
+  const input = getByLabelText(text(lang, 'draw.namedPlace'));
+  expect(container.querySelector('[data-picker="place"] input')).toBe(input);
+  const form = container.querySelector('[data-picker="place"] form');
+  expect(form).toBeInstanceOf(HTMLFormElement);
+  expect(input.closest('form')).toBe(form);
+});
+
+it.each(languages)('keeps live search beside the place form (%s)', (lang) => {
+  const { container } = mount('place', lang);
+  const place = within(
+    container.querySelector<HTMLElement>('[data-picker="place"]')!,
+  );
+  const name = text(lang, 'draw.liveAddress');
+  const toggle = place.getByRole('button', { name });
+  expect(toggle.closest('form')).toBeNull();
+  fireEvent.click(toggle);
+  const search = place.getByRole('search');
+  expect(search.parentElement!.closest('form')).toBeNull();
+  expect(place.getByRole('searchbox', { name }).closest('form')).toBe(search);
+  expect(container.querySelector('[data-picker="place"] input')).toBe(
+    place.getByLabelText(text(lang, 'draw.namedPlace')),
+  );
+});
+
+it.each(languages)('omits live search from activity (%s)', (lang) => {
+  const { queryByText } = mount('activity', lang);
+  expect(queryByText(text(lang, 'draw.liveAddress'))).toBeNull();
+});

@@ -27,6 +27,7 @@ export function ResolvePicker({
   const resolver = (
     <form
       className="resolve-picker"
+      data-picker={kind === 'activity' ? kind : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         const token = ++generation.current;
@@ -96,7 +97,7 @@ export function ResolvePicker({
     </form>
   );
   return (
-    <div data-picker={kind}>
+    <div data-picker={kind === 'place' ? kind : undefined}>
       {resolver}
       {kind === 'place' ? (
         <AddressSearch language={language}>
