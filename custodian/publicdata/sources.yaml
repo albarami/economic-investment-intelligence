@@ -27638,34 +27638,36 @@ sources:
       type: string
     - name: academic_degree
       type: string
-    - name: academic_degree_ar
+    - name: ldrj_l_kdymy
       type: string
     - name: academic_program
       type: string
-    - name: academic_program_ar
+    - name: lbrnmj_l_kdymy
       type: string
     - name: educational_institution
       type: string
-    - name: educational_institution_ar
+    - name: lmw_ss_lt_lymy
       type: string
-    - name: qataris_males
-      type: integer
-    - name: qataris_females
-      type: integer
-    - name: non_qataris_males
-      type: integer
-    - name: non_qataris_females
+    - name: nationality
+      type: string
+    - name: ljnsy
+      type: string
+    - name: gender
+      type: string
+    - name: lnw
+      type: string
+    - name: number_of_graduates
       type: integer
     reconciliation: none
     skip_reason: ''
     extension: json
     licence_url: https://creativecommons.org/licenses/by/4.0/
-    row_count_min: 635
-    row_count_max: 635
+    row_count_min: 2540
+    row_count_max: 2540
     period_first: 2011/2012
     period_last: 2023/2024
     period_field: "sit=row;form=published_label;field=academic_year"
-    basis_note: 'School years with a slash.'
+    basis_note: "School years with a slash. Publisher metadata reading 2026-12-16 at 07:47 Qatar time (L-6201 item 3): twelve native long-form fields; text maps to string and int to integer; records_count 2540; data_processed 2026-12-14T11:53:38.887000+00:00. Sealed metadata SHA-256 0992c291abef7a6d8570ea3004d9b4a1bd770c189536cd30bca658def0fc5969. Nationality and gender keep the publisher's categories; no pivot or join. Period bounds not re-measured."
   - key: talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-educational
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: talent_ext

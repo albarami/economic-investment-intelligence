@@ -1,0 +1,66 @@
+  - key: talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: talent_ext
+    slug: education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree
+    kind: portal_dataset
+    title_en: Number of Graduates of Public Colleges and Universities by Academic Degree, Academic Program, Educational
+      Institution, Nationality, and Gender
+    publisher: National Planning Council
+    licence_id: CC-BY-4.0
+    licence_basis: dataset
+    decision_record: ''
+    fetch_host: www.data.gov.qa
+    url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree/exports/json
+    terms_url: https://www.data.gov.qa/pages/terms-of-use
+    terms_words: 'The Open Data License outlines the terms and conditions governing the use, reuse, and sharing of
+      datasets published through the State of Qatar''s Open Data Platform.
+
+      The license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing users
+      to access, download, analyze, modify, and reuse open data for both commercial and non-commercial purposes, provided
+      that proper attribution to the data source is maintained.
+
+      Except as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded, posted,
+      transmitted or otherwise distributed in any way, without the prior written permission of National Planning Council.'
+    terms_read_on: '2026-11-15'
+    landing_url: https://www.data.gov.qa/explore/dataset/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree/
+    nightly_live_fetch: true
+    public_splits:
+    - nationality
+    - sex
+    commit_allowed: false
+    release_tables:
+    - pub_talent_ext
+    caveat_keys: []
+    columns:
+    - name: academic_year
+      type: string
+    - name: academic_degree
+      type: string
+    - name: academic_degree_ar
+      type: string
+    - name: academic_program
+      type: string
+    - name: academic_program_ar
+      type: string
+    - name: educational_institution
+      type: string
+    - name: educational_institution_ar
+      type: string
+    - name: qataris_males
+      type: integer
+    - name: qataris_females
+      type: integer
+    - name: non_qataris_males
+      type: integer
+    - name: non_qataris_females
+      type: integer
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    row_count_min: 635
+    row_count_max: 635
+    period_first: 2011/2012
+    period_last: 2023/2024
+    period_field: "sit=row;form=published_label;field=academic_year"
+    basis_note: 'School years with a slash.'

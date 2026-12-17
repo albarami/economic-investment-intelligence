@@ -9393,3 +9393,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - `web/tests/question_lab/answers.spec.ts` was not run. It is outside `test:checks` and runs only under the question-lab command of rule 44, with its pinned assets and approved baselines. The build has no approved baseline, and none was invented. The return read its selectors (activity input, submit and candidate) against the new markup, and the independent read S3L1-T03PICKRD.rv1 checked that reading and returned APPROVED (lead rulings L-6555 item 3 and L-6565 item 1).
 - NEEDED: run the question-lab command over the picker's answer specs once approved baselines exist, and record its result here; settle the sandbox's `uv` home cache with OI-521.
 - NEEDED BY: before the S3 gate.
+
+## PO-S3-TALMOVE-PRECHECK — the acquisition precheck refused the reshaped `talent_ext` source (proposed, 2026-12-17)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN.
+- CONCERNS: the `talent_ext` key of `custodian/publicdata/sources.yaml` (the National Planning Council's graduates of public colleges and universities by academic degree, CC BY 4.0); the portal sweep at the precheck stage of the BPMAIN-ACQ33 acquisition run (lead ruling L-6200 item 1).
+- EVIDENCE: the acquisition run BPMAIN-ACQ33 exited 3 at its precheck. Its sweep found the key reshaped at the publisher on 2026-12-14, from a wide table of 635 rows to a long table of 2,540 rows with twelve native fields. The precheck refused as designed, and no exception was added (lead rulings L-6200 and L-6201).
+- DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
+- NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
+- NEEDED BY: before the rebuilt Public release.
