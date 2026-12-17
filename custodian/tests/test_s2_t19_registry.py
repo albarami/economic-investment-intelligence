@@ -12,6 +12,7 @@ from custodian.tests.support.fetch_build import run_build
 
 from eii_custodian.publicdata.fetch.allowlist import ALLOWED_HOSTS, approve
 from eii_custodian.publicdata.fetch.build import fetch_entry
+from eii_custodian.publicdata.fetch.checks import schema_failure
 from eii_custodian.publicdata.fetch.registry import (
     COLLECTED_FAMILIES,
     RegistryError,
@@ -824,8 +825,8 @@ PORTAL_DECLARATIONS = {
     ),
     "education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree": (
         "National Planning Council",
-        635,
-        "academic_year:string academic_degree:string academic_degree_ar:string academic_program:string academic_program_ar:string educational_institution:string educational_institution_ar:string qataris_males:integer qataris_females:integer non_qataris_males:integer non_qataris_females:integer",
+        2540,
+        "academic_year:string academic_degree:string ldrj_l_kdymy:string academic_program:string lbrnmj_l_kdymy:string educational_institution:string lmw_ss_lt_lymy:string nationality:string ljnsy:string gender:string lnw:string number_of_graduates:integer",
     ),
     "education-statistics-number-of-graduates-of-public-colleges-and-universities-by-educational": (
         "National Planning Council",
@@ -1075,6 +1076,98 @@ PORTAL_DECLARATIONS = {
         "year:string municipality:string lbldy:string water_supply_coverage:number",
     ),
 }
+
+
+TALENT_RESHAPE_KEY = "talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree"
+TALENT_BASE_SCHEMA = (
+    "academic_year:string academic_degree:string academic_degree_ar:string "
+    "academic_program:string academic_program_ar:string educational_institution:string "
+    "educational_institution_ar:string qataris_males:integer qataris_females:integer "
+    "non_qataris_males:integer non_qataris_females:integer"
+)
+TALENT_RESHAPE_NOTE = (
+    "School years with a slash. Publisher metadata reading 2026-12-16 at 07:47 "
+    "Qatar time (L-6201 item 3): twelve native long-form fields; text maps to "
+    "string and int to integer; records_count 2540; data_processed "
+    "2026-12-14T11:53:38.887000+00:00. Sealed metadata SHA-256 "
+    "0992c291abef7a6d8570ea3004d9b4a1bd770c189536cd30bca658def0fc5969. "
+    "Nationality and gender keep the publisher's categories; no pivot or join. "
+    "Period bounds not re-measured."
+)
+
+
+@pytest.fixture
+def talent_reshape_entry():
+    return next(entry for entry in load_registry() if entry.key == TALENT_RESHAPE_KEY)
+
+
+@pytest.fixture
+def talent_reshape_rows():
+    return [
+        {
+            "academic_year": "2023/2024",
+            "academic_degree": "SYN degree",
+            "ldrj_l_kdymy": "درجة اختبار",
+            "academic_program": "SYN program",
+            "lbrnmj_l_kdymy": "برنامج اختبار",
+            "educational_institution": "SYN college",
+            "lmw_ss_lt_lymy": "كلية اختبار",
+            "nationality": nationality,
+            "ljnsy": nationality_ar,
+            "gender": gender,
+            "lnw": gender_ar,
+            "number_of_graduates": 7,
+        }
+        for nationality, nationality_ar in (
+            ("Qataris", "قطريون"),
+            ("Non Qataris", "غير قطريين"),
+        )
+        for gender, gender_ar in (("Male", "ذكر"), ("Female", "أنثى"))
+    ]
+
+
+def test_talent_native_long_form_passes_fetch_schema(
+    talent_reshape_entry, talent_reshape_rows
+):
+    assert (
+        schema_failure(
+            talent_reshape_entry,
+            talent_reshape_rows,
+            "https://syn.example.invalid/export",
+        )
+        is None
+    )
+
+
+def test_talent_missing_graduate_count_is_refused(
+    talent_reshape_entry, talent_reshape_rows
+):
+    del talent_reshape_rows[0]["number_of_graduates"]
+    failure = schema_failure(
+        talent_reshape_entry, talent_reshape_rows, "https://syn.example.invalid/export"
+    )
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "schema_missing",
+        "number_of_graduates",
+        "missing",
+    )
+
+
+def test_talent_old_wide_form_is_refused(talent_reshape_entry):
+    row = {
+        name: "SYN label" if kind == "string" else 7
+        for name, kind in (field.split(":") for field in TALENT_BASE_SCHEMA.split())
+    }
+    failure = schema_failure(
+        talent_reshape_entry, [row], "https://syn.example.invalid/export"
+    )
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "schema_missing",
+        "ldrj_l_kdymy",
+        "missing",
+    )
 
 
 def test_portal_declarations_match_lead_reading():

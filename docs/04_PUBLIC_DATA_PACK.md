@@ -1189,6 +1189,29 @@ source for `pub_district_cooling` is `design-cooling-capacity-by-status-municipa
 only. Bank credit uses `year` (2012 to 2022); its publisher metadata says National Planning
 Council. Credit is national, not an area figure.
 
+Source-shape addendum, 2026-12-16 (L-6201 item 3): the lead's publisher
+metadata reading at 07:47 Qatar time supersedes the earlier shape and row count
+above for
+`talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree`
+only. National Planning Council, CC BY 4.0, now declares 2540 rows and these
+twelve fields in order: `academic_year`, `academic_degree`, `ldrj_l_kdymy`,
+`academic_program`, `lbrnmj_l_kdymy`, `educational_institution`,
+`lmw_ss_lt_lymy`, `nationality`, `ljnsy`, `gender`, `lnw`,
+`number_of_graduates`. The first eleven are publisher `text` (registry
+`string`); the last is publisher `int` (registry `integer`).
+The metadata's `data_processed` is `2026-12-14T11:53:38.887000+00:00`;
+the sealed metadata SHA-256 is
+`0992c291abef7a6d8570ea3004d9b4a1bd770c189536cd30bca658def0fc5969`.
+The publisher's group-by reading has four categories, Qataris and Non Qataris
+by Male and Female, with 635 rows each; its sealed SHA-256 is
+`4c67bb4f454f0f0cc4342c884c046aecbe1d75a6f6a6441c2c81c938470c1956`.
+The Arabic labels stay in their native fields. Neither categories nor rows
+are pivoted, mapped or joined. `pub_talent_ext` retains its registry slug ×
+row × declared field contract (document 03, **7.3 Columns**).
+The period bounds and terms-reading date were not re-measured; the historical
+reading above and the S2-T19 confirmation record remain unchanged.
+This declaration correction is not evidence of a new live fetch or release.
+
 Tender structure, read by the lead on 2026-11-15 (PUB-93, PUB-108): the host is
 `monaqasat.mof.gov.qa`. The six paths, each with a final page number starting at 1, are
 `/TendersOnlineServices/AvailableMinistriesTenders/<n>`, `/TendersOnlineServices/ClosedTenders/<n>`,
