@@ -62,6 +62,13 @@ PROP_RESI_PERIOD_LAST = "2026-11-26"
 PROP_RESI_APPROVED_ROW_SHA256 = (
     "8af699c5b8c71993695c5a6cf1556ae5c6885807e3b5e14909f1055ea1e90426"
 )
+GRADUATES = "talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree"
+GRADUATES_BASE_FIXTURE_SHA256 = (
+    "fdbf022d587660cac2605730f3995ac16463f47cf7a451a8dacdaf3ad70d7056"
+)
+GRADUATES_APPROVED_ROW_SHA256 = (
+    "84d7e20db966612ebd3852e258bdf4cce289bc1952ae469a9b0e245d1e3bebcc"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -198,6 +205,11 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "prop_resi_units_row_before_period_repin.yaml",
             PROP_RESI_BASE_FIXTURE_SHA256,
         ),
+        (
+            GRADUATES,
+            "talent_ext_row_before_long_form.yaml",
+            GRADUATES_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -248,6 +260,17 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             row = {**row, "caveat_keys": before["caveat_keys"]}
         elif row["key"] == PROP_RESI:
             row = _restore_prop_resi(row, before)
+        elif row["key"] == GRADUATES:
+            assert digest(row) == GRADUATES_APPROVED_ROW_SHA256, (
+                f"{GRADUATES}: approved row sha256 differs"
+            )
+            row = {
+                **row,
+                "columns": before["columns"],
+                "row_count_min": before["row_count_min"],
+                "row_count_max": before["row_count_max"],
+                "basis_note": before["basis_note"],
+            }
         assert row == before
 
 
