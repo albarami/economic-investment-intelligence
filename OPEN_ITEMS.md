@@ -9302,6 +9302,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: S3-T03; `web/tests/audit/opening.spec.ts` (the opening audit, its assertion at line 53)
 - EVIDENCE: the web-checks suite had 1,062 passed and 1 failed: the opening audit at 640 by 360 failed in all four cases, English and Arabic, light and dark, each reporting `opening-outside-viewport`. Main's own whole test, WT-PR393M, passed that suite. The S3-T03 commit was the train's only web change, so S3-T03 left the train (PROGRESS, "Split from the joined train"), and S3-T17 merged alone in PR 397.
 - CORRECTION (records of S3-T03 box 4): the builder of `S3L1-T03B4MOUNT.b1` was Codex gpt-6.3-astra (OpenAI), per its status record and lead ruling L-6180 item 1, not Cursor grok as lead ruling L-6193 item 2 first said. Its reader, native Kimi (Moonshot), excluded openai, so independence holds. S3-T03's rows follow the status record when it returns to a train (lead ruling L-6441 item 5).
+- DONE SO FAR: the fix S3L2-T03OPEN.b1s (Codex gpt-6.3-astra, OpenAI) keeps the opening inside the viewport at 640 by 360 and strengthens the opening audit. S3L2-T03OPENRD.rv1 (Droid gemini-3.1-pro-preview, Google) read it APPROVED. It joins the re-join of train S3-21 as `eb1e09ef03ba`, with S3-T03 box 4 and the picker markup fix (PROGRESS, "Train S3-21"). The item closes only with a green whole test on that train's joined head.
 - NEEDED: a reviewed S3-T03 fix that keeps the opening inside the viewport at 640 by 360 in both languages and both themes, with its own review and a green whole test on the joined head.
 - NEEDED BY: before S3-T03 returns to a train.
 
@@ -9369,3 +9370,25 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the first whole test of the first joined head of train S3-21 exited 94 before any suite ran. `data/tools/pmtiles/pmtiles` was missing from the test worktree, yet the preparation step that copies the engine extensions and data tools into it had reported success. This is a preparation fault, not a test result, and its result files are kept. The lead then staged the pinned tool by the worktree preparation's own method, with its checksum verified and the head and tree unchanged, and started the second whole test on the same head (lead ruling L-6541 item 4).
 - NEEDED: under its own task and review, make the preparation refuse a test worktree that lacks any pinned tool the whole test needs, `pmtiles` included, instead of reporting success.
 - NEEDED BY: before the next joined whole test on the build machine.
+
+## OI-524 — Random failure: a late response read after its test ended failed the opening end-to-end spec on the hosted web checks
+
+- ID: OI-524
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the hosted web checks of PR 400 (train S3-21's first head `b8cd2df5ed74`)
+- CONCERNS: `web/tests/e2e/opening.spec.ts`, its watch helper's response listener; S3-T10's `selectArea` with places
+- EVIDENCE: on head `b8cd2df5ed74`, the hosted web checks passed 1,062 and failed 1: "single-pointer distance preserves its story request (ar)". The listener called `response.json()` after its test had ended. S3-T10 changed `selectArea` so that, with places, it loads the public places layer and waits for its features before drawing. That adds layer responses, which the un-awaited listener could read late. Lane WT-T21D's web checks on the same head exited 0, so the failure is intermittent (lead ruling L-6550 item 1). The fix, S3L1-T10LATE.b2, keeps every listener promise and awaits them all before each test ends. Its deterministic delayed-response reproduction was red on both earlier helpers and green after, and its read is APPROVED (lead rulings L-6566 and L-6573; PROGRESS, "Train S3-21"). No assertion was weakened, and no retry or longer timeout was added.
+- NEEDED: green hosted web checks and a green whole test on the re-joined head, and every further sighting recorded here.
+- NEEDED BY: before train S3-21 merges.
+
+## OI-525 — S3-T03 picker round: an interrupted first `test:checks` run and an unrun question-lab spec
+
+- ID: OI-525
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the build S3L1-T03PICK.b1
+- CONCERNS: `npm run test:checks` inside the Codex build sandbox; `web/tests/question_lab/answers.spec.ts`
+- EVIDENCE:
+  - The build's first `npm run test:checks` run stopped with status 143 and no exit. A child `uv` call could not create its default home cache on a read-only filesystem, which is a setup fault of the build sandbox, not a product result (compare OI-521). The rerun with a local home exited 0, with 1,063 passed, 0 failed and 0 skipped (lead ruling L-6555 item 2).
+  - `web/tests/question_lab/answers.spec.ts` was not run. It is outside `test:checks` and runs only under the question-lab command of rule 44, with its pinned assets and approved baselines. The build has no approved baseline, and none was invented. The return read its selectors (activity input, submit and candidate) against the new markup, and the independent read S3L1-T03PICKRD.rv1 checked that reading and returned APPROVED (lead rulings L-6555 item 3 and L-6565 item 1).
+- NEEDED: run the question-lab command over the picker's answer specs once approved baselines exist, and record its result here; settle the sandbox's `uv` home cache with OI-521.
+- NEEDED BY: before the S3 gate.
