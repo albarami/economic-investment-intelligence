@@ -67,6 +67,7 @@ BUSINESS = (
 METALS = "manufacture-of-basic-metals"
 TEXTILES = "manufacture-of-textiles"
 PHARMA = "manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations"
+APPAREL = "manufacture-of-wearing-apparel"
 COMPUTER = "manufacture-of-computer-electronic-and-optical-products"
 WOOD = (
     "manufacture-of-manufacture-of-wood-and-of-products-of-wood-"
@@ -771,7 +772,7 @@ def test_textiles_labour_may_be_fractional_and_uses_the_a2_investment_field() ->
 def test_schema_b_has_no_arabic_licence_field_and_computer_has_one_licence() -> None:
     """Schema B does not invent an Arabic field. Computer does not invent a second licence."""
     parsed = parse_manufacturing(
-        _entry("mfg_industry", PHARMA),
+        _entry("mfg_industry", APPAREL),
         [
             {
                 "year": "2022",
@@ -788,7 +789,7 @@ def test_schema_b_has_no_arabic_licence_field_and_computer_has_one_licence() -> 
     assert len(parsed.rows) == 3
     with pytest.raises(AdditionError) as extra:
         parse_manufacturing(
-            _entry("mfg_industry", PHARMA),
+            _entry("mfg_industry", APPAREL),
             [
                 {
                     "year": "2022",

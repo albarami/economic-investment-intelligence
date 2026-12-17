@@ -1123,6 +1123,54 @@ rows:
         kept: [year]
       row_count: {from: "2..2", to: "12..12"}
     disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations
+    mismatch: 7
+    shape: "publisher catalogue: keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    metadata_sha256: 6d3c718757ef553889be2476d5b9318987332fc5cb5e53bb17a42089866d77f2
+    categories_sha256: f915be383c4c95c34641d7650292753a67ff56ef762063c1651f22d6969fef5e
+    years_sha256: dfb1d63a3b1dfa462f9d051a3a003c4b12cb07b2b22c063853c7d1ed7095db6f
+    year_export_sha256: ac2f86fe98970bad8bc8948be14ba50c8892fc3971d665dab196305817a5ff67
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Laborers"]
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment
+    mismatch: 7
+    shape: "publisher catalogue: keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    metadata_sha256: eb6ad497ca4fb549fe0ccd91fcc23333f63814846a14ca1b266c6c7f27aeda08
+    categories_sha256: f915be383c4c95c34641d7650292753a67ff56ef762063c1651f22d6969fef5e
+    years_sha256: dfb1d63a3b1dfa462f9d051a3a003c4b12cb07b2b22c063853c7d1ed7095db6f
+    year_export_sha256: ac2f86fe98970bad8bc8948be14ba50c8892fc3971d665dab196305817a5ff67
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Laborers"]
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-other-non-metallic-mineral-products
+    mismatch: 7
+    shape: "publisher catalogue: keys year, license_type, nw_ltrkhys, indicator, lbyn, value (names only)"
+    metadata_sha256: 8bfca78ec33ce035395697fa6d1074d20d9d0638246cf960ee98c93678ffff9b
+    categories_sha256: f915be383c4c95c34641d7650292753a67ff56ef762063c1651f22d6969fef5e
+    years_sha256: dfb1d63a3b1dfa462f9d051a3a003c4b12cb07b2b22c063853c7d1ed7095db6f
+    year_export_sha256: ac2f86fe98970bad8bc8948be14ba50c8892fc3971d665dab196305817a5ff67
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lbyn, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Laborers"]
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
 
 # S2-PROPPIN.b1: a new count-only reading, not a replacement of the shape review.
 weekly_property_count_review:

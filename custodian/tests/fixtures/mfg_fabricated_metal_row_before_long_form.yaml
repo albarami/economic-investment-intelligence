@@ -1,0 +1,41 @@
+  - key: "mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment"
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: "mfg_industry"
+    slug: "manufacture-of-fabricated-metal-products-except-machinery-and-equipment"
+    kind: "portal_dataset"
+    title_en: "Manufacturing industries and main manufacturing products"
+    publisher: "Ministry of Commerce and Industry"
+    licence_id: "CC-BY-4.0"
+    licence_basis: "dataset"
+    licence_url: "https://www.data.gov.qa/pages/license/annexes"
+    decision_record: ""
+    fetch_host: "www.data.gov.qa"
+    url: "https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/manufacture-of-fabricated-metal-products-except-machinery-and-equipment/exports/json"
+    terms_url: "https://creativecommons.org/licenses/by/4.0/"
+    terms_words: "\"CC BY\" [...] \"You must give appropriate credit, provide a link to the license, and indicate if changes were made.\""
+    terms_read_on: "2026-11-19"
+    landing_url: "https://www.data.gov.qa/explore/dataset/manufacture-of-fabricated-metal-products-except-machinery-and-equipment/"
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables: ["pub_manufacturing"]
+    caveat_keys: []
+    columns:
+      - name: "year"
+        type: "string"
+      - name: "license_type"
+        type: "string"
+      - name: "no_of_firms"
+        type: "integer"
+      - name: "investment_qar_mil"
+        type: "number"
+      - name: "no_of_labour"
+        type: "integer"
+    period_field: "sit=row;form=year_text;field=year"
+    period_first: "2019"
+    period_last: "2025"
+    row_count_min: 14
+    row_count_max: 14
+    reconciliation: "none"
+    skip_reason: ""
+    extension: "json"

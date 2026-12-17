@@ -77,9 +77,24 @@ MFG_ELECTRICAL = "mfg_industry/manufacture-of-electrical-equipment"
 MFG_ELECTRICAL_BASE_FIXTURE_SHA256 = (
     "f3a3cc59dd41ca0f095e8101531f2b1fc2d888fdfbb5b4ba254bc055245f2bba"
 )
+MFG_PHARMA = "mfg_industry/manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations"
+MFG_PHARMA_BASE_FIXTURE_SHA256 = (
+    "1ecab649dd2a7d05fbc09a5369384c8347b6749bf8624dc3b1f9d3cb04c8d849"
+)
+MFG_FABRICATED_METAL = "mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment"
+MFG_FABRICATED_METAL_BASE_FIXTURE_SHA256 = (
+    "063bc141c826ed60cdc3406da5d5531aec964f5a544fc0608c07818cf5a2de33"
+)
+MFG_NON_METALLIC = "mfg_industry/manufacture-of-other-non-metallic-mineral-products"
+MFG_NON_METALLIC_BASE_FIXTURE_SHA256 = (
+    "81d8cd6ab392afb2a639558c852ae4fe45d96fe3d819be85d2fd7a54bbbe7cb9"
+)
 MFG_APPROVED_ROW_SHA256 = {
     MFG_CHEMICALS: "1a66090d3c4bfd87f1f3e34f989b294c09a698031f0f0dea102436a8a1a8fe68",
     MFG_ELECTRICAL: "e2b453c14305c5ee0a8c7ff6cb01f032756a5fdcac18b7b3163ac5b34131815c",
+    MFG_PHARMA: "5ac5b6fd31f9c7a4af2fb8bfb68c7ac05ebbbfe4ee77ff5fb94c046907e69799",
+    MFG_FABRICATED_METAL: "ebb99b12835806dbdb4e06b2b5342eda4c1183522276150e9c5c67e2853cf614",
+    MFG_NON_METALLIC: "5f38d8f185e26384b209362a42a7dc427df0f9abfa9de86a55f71141359077fb",
 }
 SECTORAL = "utilities_ext/sectoral-electricity-consumption-mwh"
 SECTORAL_BASE_FIXTURE_SHA256 = (
@@ -243,6 +258,21 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             SECTORAL,
             "utilities_ext_sectoral_row_before_long_form.yaml",
             SECTORAL_BASE_FIXTURE_SHA256,
+        ),
+        (
+            MFG_PHARMA,
+            "mfg_pharma_row_before_long_form.yaml",
+            MFG_PHARMA_BASE_FIXTURE_SHA256,
+        ),
+        (
+            MFG_FABRICATED_METAL,
+            "mfg_fabricated_metal_row_before_long_form.yaml",
+            MFG_FABRICATED_METAL_BASE_FIXTURE_SHA256,
+        ),
+        (
+            MFG_NON_METALLIC,
+            "mfg_non_metallic_row_before_long_form.yaml",
+            MFG_NON_METALLIC_BASE_FIXTURE_SHA256,
         ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
