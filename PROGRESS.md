@@ -71692,3 +71692,7 @@ WT-R1J on `a197d23387d8`, in the join build's clone with tracked status empty, s
 - the lead's whole test with a fresh seed on the exact final merge result.
 
 After the merge, the build-public sweep and then the release rebuild of the Public layers run from the lead's shell. No live change is made without the owner's written approval.
+
+#### Correction to the train R1 entry (2026-12-17)
+
+The "Why" paragraph of "Train R1: the long-form repairs R1 A and R1 B (2026-12-17)" says that R1 B declares `utilities_ext/total-electricity-consumption-by-sectors`. That is wrong, and that line stays as written. R1 B declares `utilities_ext/sectoral-electricity-consumption-mwh` in the long form. In `git show a197d23387d8`, every changed line of `custodian/publicdata/sources.yaml` lies in that entry, and the other key appears only as unchanged context: the next registry entry and one test tuple. Found by the train confirmation S3L2-R1TRAINCF.k1 (native Kimi k3.1-pro, Moonshot), which returned REJECTED; that verdict stands (lead rulings L-6769 item 2 and L-6770 items 1 and 2). No code or test byte changes.
