@@ -71648,3 +71648,47 @@ Lead 1 moved the two approved changes onto main `51f172e8b920`, as two commits, 
 - the lead's whole test with a fresh seed on the exact final merge result.
 
 After the merge: the lead-shell acquisition precheck (lead ruling L-6574 item 3(c)). No live change is made without the owner's written approval.
+
+### Train R1: the long-form repairs R1 A and R1 B (2026-12-17)
+
+Train base: main `214554a8ddc20dbc65e368f808cfd50df32b6970` (PR 405). The train holds two task commits and this records commit:
+
+- `61f09a924e2b60416fdd72e4f22ead4eb9acaeaf`, R1 A, two manufacturing datasets declared in the long form, twelve files;
+- `a197d23387d84ee7760b209660166be7f7ecb1e1`, R1 B, the sectoral electricity dataset declared in the long form, nine files;
+- the records commit, which changes `PROGRESS.md` only.
+
+Why: the publisher reshaped these three datasets to the long form, so the build-public sweep on merged main refused them (lead rulings L-6706 and L-6708). The sweep blocks the release rebuild that repairs the four Public layers of S3-T12 now answering HTTP 500 live (lead ruling L-6737 item 2). R1 A declares `mfg_industry/manufacture-of-chemicals-and-chemical-products` and `mfg_industry/manufacture-of-electrical-equipment`, families of S2-T11 ("Portal additions of decision 0017"). R1 B declares `utilities_ext/total-electricity-consumption-by-sectors`, a family registered under S2-T19 and decision 0023 item A10, for the S3-T12 repair it serves (lead ruling L-6737 items 1 and 2). Every row change is an `ApprovedRowChange` with its base fixture and digests, and the document 04 addenda append and rewrite no line.
+
+#### R1 A (S3L2-R1MFG.b1)
+
+- **Build.** S3L2-R1MFG.b1 (Codex gpt-6.3-astra, OpenAI, build at high stakes, excluding anthropic; rc 0, 7,179 s; tree changed, head unmoved) kept its candidate `6203792b91d52a9df82637aa71530102494736a0` and returned BLOCKED on 11 reds of the clean-environment module in scripts discovery (lead ruling L-6725).
+- **Attribution.** The lead check R1MFGCE, run 2, ran that module green on the unchanged candidate with the equipped run cache, so the 11 reds belong to the job's unprovisioned private cache, not to the candidate; the run cache was proved unchanged (lead rulings L-6727 and L-6732).
+- **Read.** S3L2-R1MFGRD.rv1k (native Kimi k3.1-pro, Moonshot, review at high stakes, outside the builder's family; rc 0, 821 s; answer `d806c99041df`) returned APPROVED-WITH-SMALL-FIXES under decision 0110 with one non-blocking finding: a static count of 54 cases in the unchanged `custodian/tests/test_portal_field_update.py` against the 53 reported. The build's own log says 53 passed, exit 0, with no skip or deselect, and the lead check R1MFGCOUNT, a collect-only run of the unchanged module (sha256 `925c4dfb75e5`) on the candidate, collected 53, exit 0. The finding is closed with no change, by the script `R1MFGCOUNT.sh` (lead ruling L-6744 item 3).
+
+#### R1 B (S3L2-R1ELEC.b1)
+
+- **Build.** S3L2-R1ELEC.b1 (Codex gpt-6.3-astra, OpenAI, build at high stakes, excluding anthropic; rc 0, 8,270 s; tree changed, head unmoved) kept its candidate `e0ffb120d5946f42ce9a22722ab085b0f8641652` and returned BLOCKED on the same 11 clean-environment reds (lead ruling L-6728).
+- **Attribution.** The lead check R1ELECCE, run 2, ran that module green on the unchanged candidate with the equipped run cache, so the reds belong to the job's private cache (lead ruling L-6733).
+- **Read.** S3L2-R1ELECRD.rv1k (native Kimi k3.1-pro, Moonshot, review at high stakes, outside the builder's family; rc 0, 750 s; answer `dc2bc86a029e`) returned APPROVED (lead ruling L-6744 item 2).
+
+#### The join (decision 0032)
+
+- **Trial.** Both candidates have parent `214554a8ddc2`. R1 A picks cleanly; R1 B then stops with 11 conflict hunks in six files shared with R1 A: the source review, the census, establishment-census, PHCC and citation guard tests, and document 04. `sources.yaml` merges with no conflict (lead ruling L-6746 item 1).
+- **Resolution.** S3L1-R1JOIN.b1 (Codex gpt-6.3-astra, OpenAI, build at high stakes, excluding anthropic; rc 0, 955 s; tree unchanged) returned DONE (lead ruling L-6751 item 3). It resolved only the 11 hunks so that both tasks' approved additions stand together, by splicing saved lines, with an independent byte-exact replay of A followed by B for each file and for the registry. It reports no forced difference beyond the file-by-file interleaving: no departure from either task's approved lines and no extra line. The 491 focused tests of ten files passed, with one existing deprecation warning; each of the eight registration-deletion proofs failed at its digest assertion and went green on the restored file; ruff check, ruff format, mypy (769 source files), `check_docs.py`, `check_tree.py` and `cmp AGENTS.md CLAUDE.md` all exited 0. The one failure of 22 in the period-year-text file at its step 3 was on the unresolved checkout; on the joined files that file passed 22.
+- **The joined head, checked by script.** `61f09a924e2b`'s tree equals R1 A's candidate tree. At `a197d23387d8`, every path of the two tasks holds its approved blob except the seven shared paths: `sources.yaml` equals git's clean three-way merge of the two candidates on their parent, and each of the six conflicted files has the sha256 of the join build's receipt.
+- **Confirmation of the join.** S3L2-R1JOINCF.rv1g (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding anthropic, moonshot and openai; rc 0, 601 s) returned APPROVED, FINDINGS none, on eight criteria; its one observation, that the join check's kept-line counts do not see order while its byte-exact replay does, is non-blocking. The second check, S3L2-R1JOINCF.k1 (Droid kimi-k3, Moonshot, review at normal stakes, excluding anthropic, google and openai; rc 0, 616 s), a full read of the same evidence, returned APPROVED, FINDINGS none, and agrees with the first on criteria 1 to 8, the observation included (lead rulings L-6757 item 1 and L-6761 item 2).
+
+#### Whole test on the joined head
+
+WT-R1J on `a197d23387d8`, in the join build's clone with tracked status empty, seed 2486386304: exit 0; 13 suites; 40,556 passed, 0 failed, 0 skipped; wall 3,334 s; the slowest suite, python-guards, used 46.3% of its limit; every lane rc 0 (lead ruling L-6767 item 1).
+
+- **Not ticked.** No box of S2-T11, S2-T19 or S3-T12 changes here (lead ruling L-6737 item 2).
+
+**Still owed before this train merges** (lead ruling L-6767 items 2 and 4):
+- lead 1's check of this records commit, file by file;
+- the push of branch `fix/s3-r1-long-form-train` and the pull request opened;
+- green required hosted checks on the exact head;
+- one train confirmation by a maker other than the one that joined;
+- the lead's whole test with a fresh seed on the exact final merge result.
+
+After the merge, the build-public sweep and then the release rebuild of the Public layers run from the lead's shell. No live change is made without the owner's written approval.
