@@ -69,6 +69,25 @@ GRADUATES_BASE_FIXTURE_SHA256 = (
 GRADUATES_APPROVED_ROW_SHA256 = (
     "84d7e20db966612ebd3852e258bdf4cce289bc1952ae469a9b0e245d1e3bebcc"
 )
+MFG_CHEMICALS = "mfg_industry/manufacture-of-chemicals-and-chemical-products"
+MFG_CHEMICALS_BASE_FIXTURE_SHA256 = (
+    "294498ada464549254b8d4467ae29b668ea236b3482d0db6ee8abe549c8e010c"
+)
+MFG_ELECTRICAL = "mfg_industry/manufacture-of-electrical-equipment"
+MFG_ELECTRICAL_BASE_FIXTURE_SHA256 = (
+    "f3a3cc59dd41ca0f095e8101531f2b1fc2d888fdfbb5b4ba254bc055245f2bba"
+)
+MFG_APPROVED_ROW_SHA256 = {
+    MFG_CHEMICALS: "1a66090d3c4bfd87f1f3e34f989b294c09a698031f0f0dea102436a8a1a8fe68",
+    MFG_ELECTRICAL: "e2b453c14305c5ee0a8c7ff6cb01f032756a5fdcac18b7b3163ac5b34131815c",
+}
+SECTORAL = "utilities_ext/sectoral-electricity-consumption-mwh"
+SECTORAL_BASE_FIXTURE_SHA256 = (
+    "eedf8cf4e339ed2e5ae5bdf2206e1e734b309e32f5e9fc704c3188237af8743c"
+)
+SECTORAL_APPROVED_ROW_SHA256 = (
+    "f0b25a108e0c1d3f1d47bb317acc8dea525e44342b06bfa0febb9182afcee82b"
+)
 BASE_REGISTRY_ROWS_SHA256 = (
     "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
 )
@@ -210,6 +229,21 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             "talent_ext_row_before_long_form.yaml",
             GRADUATES_BASE_FIXTURE_SHA256,
         ),
+        (
+            MFG_CHEMICALS,
+            "mfg_chemicals_row_before_long_form.yaml",
+            MFG_CHEMICALS_BASE_FIXTURE_SHA256,
+        ),
+        (
+            MFG_ELECTRICAL,
+            "mfg_electrical_row_before_long_form.yaml",
+            MFG_ELECTRICAL_BASE_FIXTURE_SHA256,
+        ),
+        (
+            SECTORAL,
+            "utilities_ext_sectoral_row_before_long_form.yaml",
+            SECTORAL_BASE_FIXTURE_SHA256,
+        ),
     ):
         base_bytes = (Path(__file__).parent / "fixtures" / fixture).read_bytes()
         assert hashlib.sha256(base_bytes).hexdigest() == fixture_sha256, (
@@ -263,6 +297,28 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
         elif row["key"] == GRADUATES:
             assert digest(row) == GRADUATES_APPROVED_ROW_SHA256, (
                 f"{GRADUATES}: approved row sha256 differs"
+            )
+            row = {
+                **row,
+                "columns": before["columns"],
+                "row_count_min": before["row_count_min"],
+                "row_count_max": before["row_count_max"],
+                "basis_note": before["basis_note"],
+            }
+        elif row["key"] in MFG_APPROVED_ROW_SHA256:
+            assert digest(row) == MFG_APPROVED_ROW_SHA256[row["key"]], (
+                f"{row['key']}: approved row sha256 differs"
+            )
+            row = {
+                **row,
+                "columns": before["columns"],
+                "row_count_min": before["row_count_min"],
+                "row_count_max": before["row_count_max"],
+            }
+            del row["basis_note"]
+        elif row["key"] == SECTORAL:
+            assert digest(row) == SECTORAL_APPROVED_ROW_SHA256, (
+                f"{SECTORAL}: approved row sha256 differs"
             )
             row = {
                 **row,

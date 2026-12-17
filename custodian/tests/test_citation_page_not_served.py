@@ -19,6 +19,8 @@ from custodian.tests.test_registry_terms_record import (
 )
 from custodian.tests.test_s2_t19_registry import (
     PORTAL_DECLARATIONS,
+    SECTORAL_BASE_SCHEMA,
+    SECTORAL_RESHAPE_KEY,
     TALENT_BASE_SCHEMA,
     TALENT_RESHAPE_KEY,
     TALENT_RESHAPE_NOTE,
@@ -271,6 +273,64 @@ def _restore_talent_reshape(rows):
         row_count_min=635,
         row_count_max=635,
         basis_note="School years with a slash.",
+    )
+
+
+def _restore_manufacturing_reshape(rows):
+    for key, approved in (
+        (
+            "mfg_industry/manufacture-of-chemicals-and-chemical-products",
+            "f41c6384549607949616ab02d87ee2c49b3dcee12842a9e731db26d7b1cffd50",
+        ),
+        (
+            "mfg_industry/manufacture-of-electrical-equipment",
+            "135bf426c9d90254012adb462dc16c7816f9369cfb1eeb09814d7b9f819c1f99",
+        ),
+    ):
+        matches = [row for row in rows if row["key"] == key]
+        assert len(matches) == 1
+        assert _canonical_rows(matches) == approved, f"{key}: approved row differs"
+        row = matches[0]
+        row.update(
+            columns=[
+                {"name": "year", "type": "string"},
+                {"name": "license_type", "type": "string"},
+                {"name": "no_of_firms", "type": "integer"},
+                {"name": "investment_qar_mil", "type": "number"},
+                {"name": "no_of_labour", "type": "integer"},
+            ],
+            row_count_min=14,
+            row_count_max=14,
+        )
+        del row["basis_note"]
+
+
+def _restore_sectoral_reshape(rows):
+    matches = [row for row in rows if row["key"] == SECTORAL_RESHAPE_KEY]
+    assert len(matches) == 1
+    row = matches[0]
+    _, count, schema = PORTAL_DECLARATIONS[row["slug"]]
+    assert row["row_count_min"] == row["row_count_max"] == count
+    assert row["columns"] == [
+        {"name": name, "type": kind}
+        for name, kind in (field.split(":") for field in schema.split())
+    ]
+    assert sha256(row["basis_note"].encode()).hexdigest() == (
+        "2460802c673ef7f302ae800ad6b581a3dda2cfeab38d5d9acd57a3dbf4949322"
+    )
+    base_fields = SECTORAL_BASE_SCHEMA.split()
+    row.update(
+        columns=[
+            {"name": name, "type": kind}
+            for name, kind in (field.split(":") for field in base_fields)
+        ],
+        row_count_min=2,
+        row_count_max=2,
+        basis_note=(
+            "Period rule year_text: every exported year value is "
+            "four-digit text (S2-T08 part B source review, mismatch 2; "
+            "custodian/publicdata/review/s2_t08_source_review.yaml)."
+        ),
     )
 
 
@@ -1111,6 +1171,8 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     del national["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
     _restore_talent_reshape(rows)
+    _restore_manufacturing_reshape(rows)
+    _restore_sectoral_reshape(rows)
     _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")

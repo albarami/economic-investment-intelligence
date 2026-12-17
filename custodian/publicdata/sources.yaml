@@ -2949,17 +2949,20 @@ sources:
         type: "string"
       - name: "license_type"
         type: "string"
-      - name: "no_of_firms"
-        type: "integer"
-      - name: "investment_qar_mil"
-        type: "number"
-      - name: "no_of_labour"
+      - name: "nw_ltrkhys"
+        type: "string"
+      - name: "indicator"
+        type: "string"
+      - name: "lmw_shr"
+        type: "string"
+      - name: "value"
         type: "integer"
     period_field: "sit=row;form=year_text;field=year"
     period_first: "2019"
     period_last: "2025"
-    row_count_min: 14
-    row_count_max: 14
+    row_count_min: 42
+    row_count_max: 42
+    basis_note: "Publisher catalogue reading 2026-12-17. Six native long-form fields in order are year, license_type, nw_ltrkhys, indicator, lmw_shr, value. The catalogue declares year as date. The year-only export gives a JSON string (registry string), so year_text holds. Publisher text maps to string and int to integer. records_count 42, data_processed 2026-12-17T10:06:18.241000+00:00. Sealed metadata SHA-256 21c1ed21a29281ed8da164d7fdee4563abcbc39795fe46b80a5d3231218b38a8. Licence and indicator keep the publisher's categories; no pivot or join beyond the reviewed long schema. Period bounds not re-measured."
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
@@ -3076,17 +3079,20 @@ sources:
         type: "string"
       - name: "license_type"
         type: "string"
-      - name: "no_of_firms"
-        type: "integer"
-      - name: "investment_qar_mil"
-        type: "number"
-      - name: "no_of_labour"
+      - name: "nw_ltrkhys"
+        type: "string"
+      - name: "indicator"
+        type: "string"
+      - name: "lmw_shr"
+        type: "string"
+      - name: "value"
         type: "integer"
     period_field: "sit=row;form=year_text;field=year"
     period_first: "2019"
     period_last: "2025"
-    row_count_min: 14
-    row_count_max: 14
+    row_count_min: 42
+    row_count_max: 42
+    basis_note: "Publisher catalogue reading 2026-12-17. Six native long-form fields in order are year, license_type, nw_ltrkhys, indicator, lmw_shr, value. The catalogue declares year as date. The year-only export gives a JSON string (registry string), so year_text holds. Publisher text maps to string and int to integer. records_count 42, data_processed 2026-12-17T10:12:51.883000+00:00. Sealed metadata SHA-256 bbd250ed34f4053b9376b7a9f4df44bb434f858377f006f87f7bb5ed9ee94de3. Licence and indicator keep the publisher's categories; no pivot or join beyond the reviewed long schema. Period bounds not re-measured."
     reconciliation: "none"
     skip_reason: ""
     extension: "json"
@@ -28299,28 +28305,22 @@ sources:
     columns:
     - name: year
       type: string
-    - name: bulk_industrial
-      type: integer
-    - name: domestic
-      type: integer
-    - name: auxiliary
-      type: integer
-    - name: transmission_and_distribution_losses
-      type: integer
-    - name: total_injected_generation
-      type: integer
-    - name: total_electricity_generation
+    - name: indicator
+      type: string
+    - name: lbyn
+      type: string
+    - name: electricity_in_megawatt_hours
       type: integer
     reconciliation: none
     skip_reason: ''
     extension: json
     licence_url: https://creativecommons.org/licenses/by/4.0/
-    row_count_min: 2
-    row_count_max: 2
+    row_count_min: 12
+    row_count_max: 12
     period_first: '2023'
     period_last: '2024'
     period_field: "sit=row;form=year_text;field=year"
-    basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
+    basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml). Publisher catalogue reading 2026-12-17 records four long-form fields. The catalogue types year as date, but the year-only export gives a JSON string, so year remains string under year_text. The text fields indicator and lbyn map to string and the int field electricity_in_megawatt_hours maps to integer. The catalogue gives records_count 12 and data_processed 2026-12-17T09:54:39.263000+00:00. Sealed metadata SHA-256 1c15c3f98439b0b6f0c8dccdd08593c6dbf93c77cf6f780fa8f02ef8022b077b. Indicators keep the publisher's categories; no pivot or join. Period bounds not re-measured."
   - key: utilities_ext/total-electricity-consumption-by-sectors
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: utilities_ext
