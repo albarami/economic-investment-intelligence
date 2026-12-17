@@ -9380,6 +9380,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: on head `b8cd2df5ed74`, the hosted web checks passed 1,062 and failed 1: "single-pointer distance preserves its story request (ar)". The listener called `response.json()` after its test had ended. S3-T10 changed `selectArea` so that, with places, it loads the public places layer and waits for its features before drawing. That adds layer responses, which the un-awaited listener could read late. Lane WT-T21D's web checks on the same head exited 0, so the failure is intermittent (lead ruling L-6550 item 1). The fix, S3L1-T10LATE.b2, keeps every listener promise and awaits them all before each test ends. Its deterministic delayed-response reproduction was red on both earlier helpers and green after, and its read is APPROVED (lead rulings L-6566 and L-6573; PROGRESS, "Train S3-21"). No assertion was weakened, and no retry or longer timeout was added.
 - NEEDED: green hosted web checks and a green whole test on the re-joined head, and every further sighting recorded here.
 - NEEDED BY: before train S3-21 merges.
+- CORRECTION 2026-12-17 (lead ruling L-6582): `b8cd2df5ed74` is PR 400's head and train S3-21's first confirmed head; an earlier train head, `0762aa272a13`, preceded it.
 
 ## OI-525 — S3-T03 picker round: an interrupted first `test:checks` run and an unrun question-lab spec
 

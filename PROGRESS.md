@@ -71570,3 +71570,37 @@ The correction round of the split (lead ruling L-6544 item 3) ran on main `51f17
 - a push under a new branch name; the pull request opened, and PR 400 closed unmerged;
 - green required hosted checks on the exact head;
 - the lead's whole test with a fresh seed on the exact final merge result.
+
+#### Correction to the train S3-21 re-join records (lead ruling L-6582), 2026-12-17
+
+The train confirmation S3L2-T21JOINRD.rv3c (Codex gpt-6.3-astra, OpenAI, review at high stakes, excluding anthropic; rc 0, 500 s) returned REJECTED on criterion 5 alone, with findings F1 to F8 against the text of the re-join records above. It confirmed the four patch-ids and the conflict-free join, so no task commit changes (lead ruling L-6582 item 1). These corrections are appended, and no earlier line is rewritten (project rule 38).
+
+- **F1, "Differences forced by the re-join: none".** That sentence means that every approved added and removed line is unchanged. It does not mean whole-file equality. Three paths of S3-T03 box 4's commit `c3141254f731` hold a different result blob from the approved commit `b324e949a2f8`, because main changed their bases after the approval. In each, every approved change is kept, and no main change is reverted:
+  - `web/src/app/MountedPublicShell.tsx`: approved result `492211b49809`, train result `1040c61cd9b8`. Main's `company_points` line and S3-T10's `pub_venue_busyness` table condition are kept, and four hunk headers move by one line.
+  - `web/src/i18n/ar.json`: approved result `3b4ad6a50e48`, train result `8b9427014a72`. Main's three company strings and their three pending-native-review entries are kept, and one hunk header moves by three lines.
+  - `web/src/i18n/en.json`: approved result `c2cff73f8676`, train result `e13de722a27c`. Main's three company strings are kept, and the hunk header is unchanged.
+
+  The statement that `web/src/app/MountedPublicShell.tsx` merged with no conflict stands.
+- **F2, the first head.** `b8cd2df5ed74` is PR 400's head and train S3-21's first confirmed head. An earlier train head, `0762aa272a13`, preceded it. The same correction is appended to OI-524.
+- **F3, two hashes of one spec.** For the late-response fix, `4b3d5fb73c99` is the Git blob of `web/tests/e2e/opening.spec.ts` at the read head, and `94eb16df51b3` is the prefix of that file's SHA-256. Where the entries above say "spec blob `94eb16df51b3`" or "candidate spec `94eb16df51b3`", read "file SHA-256 prefix `94eb16df51b3`, Git blob `4b3d5fb73c99`".
+- **F4, effort.** "Effort max" for S3L1-T10LATE.b1, S3L1-T10LATE.b2, S3L1-T03PICK.b1 and S3L1-T03B4MOUNT.b1 rests on each Codex session's own header, which reads `model: gpt-6.3-astra`, `provider: openai` and `reasoning effort: max`. The four header excerpts are attached to the confirmation packet.
+- **F5, personas and skills.** The builder personas in these entries are the ones each build's brief assigned (S3L1-T10LATE.b1 and b2, S3L1-T03B4MOUNT.b1, S3L2-T03OPEN.b1s and S3L1-T03PICK.b1). The skill lists named as each build's are the brief's assigned skills; the skills applied are the ones each build's return names in its Skills line. Both excerpts are attached to the confirmation packet. S3-T03 box 4's build:
+  - assigned skills: project-orientation, task-standards, test-driven-development, frontend-design-pro, arabic-rtl, design-audit, sharp-edges, systematic-debugging and verification-before-completion;
+  - applied, per its return: those nine, plus security-review, differential-review, sanad-provenance, github-flow and strict-reviewer.
+- **F6, the lead check S3L2-T10LATE-chk.** Its step logs and exit table are attached to the confirmation packet. Every step exits 0 except the planned comparison of the two fix diffs, which exits 1:
+  - lint, typecheck, format check and the web check ("checked 112 files: OK");
+  - the Python opening suite, 12 passed;
+  - check_docs ("checked 2489 text files, 245 Markdown files: OK") and check_tree ("checked 8 rules: OK");
+  - the rules-file compare;
+  - the end hash against the build's receipt;
+  - the comparison of the two fix diffs (`12e-b1-compare.log`), exit 1, showing the different spec index line and the line 295 declaration.
+- **F7, S3-T03 box 4's red first and plants.** The build's corrected receipt `red-first.txt` records `vitest run tests/component/address-search.test.tsx` exiting 1 with 21 assertion failures on the clean production base, then 21 passed on the unchanged test file. The plant table of the build's return is attached to the confirmation packet:
+  - P1 to P4, G01 to G10 and G15 to G23 each failed at their named assertion against production, with a restore `cmp` of 0;
+  - G11 and G12, each dropping one of two checks alone, stayed green and are recorded as held;
+  - the paired G13, dropping both, failed;
+  - G14b replaced the incomplete G14 experiment, which failed to parse with zero tests and is excluded from the evidence.
+
+  "Plants P1 to P4 and G01 to G23, each against production only" is corrected to this list.
+- **F8, the provider prohibition.** "No test calls the live provider" rests on S3-T03's amendment under decision 0023 item A7 and on TST-249 of document 12, not on project rule 4, which governs mobility and traffic.
+
+**Still owed before merge:** the confirmation again, as S3L2-T21JOINRD.rv4c on the corrected head, outside anthropic, with the sources attached; then everything listed as owed above (lead ruling L-6582 item 3).
