@@ -1236,6 +1236,27 @@ categories with no pivot or join beyond the reviewed long schema.
 The period bounds were not re-measured.
 This declaration correction is not evidence of a new live fetch or release.
 
+Source-shape addendum, 2026-12-17. The data.gov.qa catalogue reading for
+`utilities_ext/sectoral-electricity-consumption-mwh` supersedes the earlier
+shape and count for this key only. KAHRAMAA (CC BY 4.0) now publishes 12 rows
+with four fields in order. The catalogue types `year` as `date`. The year-only
+JSON export gives a string, so the registry keeps `string` and the `year_text`
+rule. Both `indicator` and `lbyn` are `text` (registry `string`).
+The publisher describes `electricity_in_megawatt_hours` as an amount in
+megawatt hours and types it as `int` (registry `integer`).
+The catalogue gives `data_processed` as `2026-12-17T09:54:39.263000+00:00`.
+The SHA-256 of `meta.json` is
+`1c15c3f98439b0b6f0c8dccdd08593c6dbf93c77cf6f780fa8f02ef8022b077b`.
+The six indicators are Auxiliary (الاستهلاك المساعد), Bulk Industrial
+(الصناعي (بالجملة)), Domestic (المنزلي), Total Electricity Generation
+(إجمالي توليد الكهرباء), Total Injected Generation (إجمالي التوليد المحقون)
+and Transmission and Distribution Losses (فواقد النقل والتوزيع).
+Each bilingual pair has two rows. The publisher reports six rows each for
+2023 and 2024. Neither categories nor rows are pivoted, mapped or joined.
+`pub_utilities_ext` retains its registry slug × row × declared field contract
+(document 03, **7.3 Columns**). The period bounds remain unchanged.
+This declaration correction is not evidence of a new live fetch or release.
+
 Tender structure, read by the lead on 2026-11-15 (PUB-93, PUB-108): the host is
 `monaqasat.mof.gov.qa`. The six paths, each with a final page number starting at 1, are
 `/TendersOnlineServices/AvailableMinistriesTenders/<n>`, `/TendersOnlineServices/ClosedTenders/<n>`,

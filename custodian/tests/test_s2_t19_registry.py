@@ -1002,8 +1002,8 @@ PORTAL_DECLARATIONS = {
     ),
     "sectoral-electricity-consumption-mwh": (
         "KAHRAMAA",
-        2,
-        "year:string bulk_industrial:integer domestic:integer auxiliary:integer transmission_and_distribution_losses:integer total_injected_generation:integer total_electricity_generation:integer",
+        12,
+        "year:string indicator:string lbyn:string electricity_in_megawatt_hours:integer",
     ),
     "total-electricity-consumption-by-sectors": (
         "KAHRAMAA",
@@ -1168,6 +1168,94 @@ def test_talent_old_wide_form_is_refused(talent_reshape_entry):
         "ldrj_l_kdymy",
         "missing",
     )
+
+
+SECTORAL_RESHAPE_KEY = "utilities_ext/sectoral-electricity-consumption-mwh"
+SECTORAL_BASE_SCHEMA = (
+    "year:string bulk_industrial:integer domestic:integer auxiliary:integer "
+    "transmission_and_distribution_losses:integer "
+    "total_injected_generation:integer total_electricity_generation:integer"
+)
+
+
+@pytest.fixture
+def sectoral_reshape_entry():
+    return next(entry for entry in load_registry() if entry.key == SECTORAL_RESHAPE_KEY)
+
+
+@pytest.fixture
+def sectoral_reshape_rows():
+    return [
+        {
+            "year": year,
+            "indicator": indicator,
+            "lbyn": lbyn,
+            "electricity_in_megawatt_hours": 7,
+        }
+        for year in ("2023", "2024")
+        for indicator, lbyn in (
+            ("Auxiliary", "الاستهلاك المساعد"),
+            ("Bulk Industrial", "الصناعي (بالجملة)"),
+            ("Domestic", "المنزلي"),
+            ("Total Electricity Generation", "إجمالي توليد الكهرباء"),
+            ("Total Injected Generation", "إجمالي التوليد المحقون"),
+            ("Transmission and Distribution Losses", "فواقد النقل والتوزيع"),
+        )
+    ]
+
+
+def test_sectoral_native_long_form_passes_fetch_checks(
+    sectoral_reshape_entry, sectoral_reshape_rows
+):
+    from eii_custodian.publicdata.fetch.checks import count_failure, period_failure
+
+    url = "https://syn.example.invalid/export"
+    assert schema_failure(sectoral_reshape_entry, sectoral_reshape_rows, url) is None
+    assert count_failure(sectoral_reshape_entry, sectoral_reshape_rows, url) is None
+    assert period_failure(sectoral_reshape_entry, sectoral_reshape_rows, url) is None
+
+
+def test_sectoral_missing_measure_is_refused(
+    sectoral_reshape_entry, sectoral_reshape_rows
+):
+    del sectoral_reshape_rows[0]["electricity_in_megawatt_hours"]
+    failure = schema_failure(
+        sectoral_reshape_entry,
+        sectoral_reshape_rows,
+        "https://syn.example.invalid/export",
+    )
+    actual = failure and (failure.check, failure.expected, failure.observed)
+    assert actual == ("schema_missing", "electricity_in_megawatt_hours", "missing")
+
+
+def test_sectoral_old_wide_form_is_refused(sectoral_reshape_entry):
+    row = {
+        name: "2023" if kind == "string" else 7
+        for name, kind in (field.split(":") for field in SECTORAL_BASE_SCHEMA.split())
+    }
+    failure = schema_failure(
+        sectoral_reshape_entry, [row], "https://syn.example.invalid/export"
+    )
+    assert failure is not None
+    assert (failure.check, failure.expected, failure.observed) == (
+        "schema_missing",
+        "indicator",
+        "missing",
+    )
+
+
+@pytest.mark.parametrize("count", [2, 11, 13])
+def test_sectoral_wrong_row_count_is_refused(
+    sectoral_reshape_entry, sectoral_reshape_rows, count
+):
+    from eii_custodian.publicdata.fetch.checks import count_failure
+
+    rows = [*sectoral_reshape_rows, sectoral_reshape_rows[0]][:count]
+    failure = count_failure(
+        sectoral_reshape_entry, rows, "https://syn.example.invalid/export"
+    )
+    actual = failure and (failure.check, failure.expected, failure.observed)
+    assert actual == ("row_count", "12..12", str(count))
 
 
 def test_portal_declarations_match_lead_reading():

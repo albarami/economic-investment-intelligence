@@ -1108,6 +1108,21 @@ rows:
       row_count: {from: "14..14", to: "42..42"}
       labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Workers"]
     disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: utilities_ext/sectoral-electricity-consumption-mwh
+    mismatch: 7
+    shape: "publisher catalogue fields (names only) year, indicator, lbyn, electricity_in_megawatt_hours"
+    metadata_sha256: 1c15c3f98439b0b6f0c8dccdd08593c6dbf93c77cf6f780fa8f02ef8022b077b
+    categories_sha256: 3d9c2b5129a36288827c1e44b0af9c5bb3eaafb6b306aad8cfed57f454e79103
+    years_sha256: d25c95c0f5467c8446642adf6f7f0fe79ce65ed211dd401a3192cc31116c1080
+    year_export_sha256: ae46b3eba28b4f1614a38f56a37034d1d2f4b133395013a84edafe8dc5bcd964
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [bulk_industrial, domestic, auxiliary, transmission_and_distribution_losses, total_injected_generation, total_electricity_generation]
+        added: [indicator, lbyn, electricity_in_megawatt_hours]
+        kept: [year]
+      row_count: {from: "2..2", to: "12..12"}
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
 
 # S2-PROPPIN.b1: a new count-only reading, not a replacement of the shape review.
 weekly_property_count_review:

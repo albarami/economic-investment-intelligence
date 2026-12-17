@@ -1,0 +1,55 @@
+  - key: utilities_ext/sectoral-electricity-consumption-mwh
+    refetch: {value: none, reason: frequency_unconfirmed}
+    source_id: utilities_ext
+    slug: sectoral-electricity-consumption-mwh
+    kind: portal_dataset
+    title_en: Sectoral Electricity Consumption (MWh)
+    publisher: KAHRAMAA
+    licence_id: CC-BY-4.0
+    licence_basis: dataset
+    decision_record: ''
+    fetch_host: www.data.gov.qa
+    url: https://www.data.gov.qa/api/explore/v2.1/catalog/datasets/sectoral-electricity-consumption-mwh/exports/json
+    terms_url: https://www.data.gov.qa/pages/terms-of-use
+    terms_words: 'The Open Data License outlines the terms and conditions governing the use, reuse, and sharing of
+      datasets published through the State of Qatar''s Open Data Platform.
+
+      The license is based on the Creative Commons Attribution 4.0 International (CC BY 4.0) license, allowing users
+      to access, download, analyze, modify, and reuse open data for both commercial and non-commercial purposes, provided
+      that proper attribution to the data source is maintained.
+
+      Except as otherwise provided, the contents of this website shall not be reproduced, republished, uploaded, posted,
+      transmitted or otherwise distributed in any way, without the prior written permission of National Planning Council.'
+    terms_read_on: '2026-11-15'
+    landing_url: https://www.data.gov.qa/explore/dataset/sectoral-electricity-consumption-mwh/
+    nightly_live_fetch: true
+    public_splits: []
+    commit_allowed: false
+    release_tables:
+    - pub_utilities_ext
+    caveat_keys: []
+    columns:
+    - name: year
+      type: string
+    - name: bulk_industrial
+      type: integer
+    - name: domestic
+      type: integer
+    - name: auxiliary
+      type: integer
+    - name: transmission_and_distribution_losses
+      type: integer
+    - name: total_injected_generation
+      type: integer
+    - name: total_electricity_generation
+      type: integer
+    reconciliation: none
+    skip_reason: ''
+    extension: json
+    licence_url: https://creativecommons.org/licenses/by/4.0/
+    row_count_min: 2
+    row_count_max: 2
+    period_first: '2023'
+    period_last: '2024'
+    period_field: "sit=row;form=year_text;field=year"
+    basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."

@@ -28305,28 +28305,22 @@ sources:
     columns:
     - name: year
       type: string
-    - name: bulk_industrial
-      type: integer
-    - name: domestic
-      type: integer
-    - name: auxiliary
-      type: integer
-    - name: transmission_and_distribution_losses
-      type: integer
-    - name: total_injected_generation
-      type: integer
-    - name: total_electricity_generation
+    - name: indicator
+      type: string
+    - name: lbyn
+      type: string
+    - name: electricity_in_megawatt_hours
       type: integer
     reconciliation: none
     skip_reason: ''
     extension: json
     licence_url: https://creativecommons.org/licenses/by/4.0/
-    row_count_min: 2
-    row_count_max: 2
+    row_count_min: 12
+    row_count_max: 12
     period_first: '2023'
     period_last: '2024'
     period_field: "sit=row;form=year_text;field=year"
-    basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml)."
+    basis_note: "Period rule year_text: every exported year value is four-digit text (S2-T08 part B source review, mismatch 2; custodian/publicdata/review/s2_t08_source_review.yaml). Publisher catalogue reading 2026-12-17 records four long-form fields. The catalogue types year as date, but the year-only export gives a JSON string, so year remains string under year_text. The text fields indicator and lbyn map to string and the int field electricity_in_megawatt_hours maps to integer. The catalogue gives records_count 12 and data_processed 2026-12-17T09:54:39.263000+00:00. Sealed metadata SHA-256 1c15c3f98439b0b6f0c8dccdd08593c6dbf93c77cf6f780fa8f02ef8022b077b. Indicators keep the publisher's categories; no pivot or join. Period bounds not re-measured."
   - key: utilities_ext/total-electricity-consumption-by-sectors
     refetch: {value: none, reason: frequency_unconfirmed}
     source_id: utilities_ext

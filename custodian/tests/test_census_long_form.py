@@ -172,6 +172,14 @@ APPROVED_ROW_CHANGES = (
         "Reviewed electrical equipment indicators in the publisher's long form",
         "mfg_electrical_row_before_long_form.yaml",
     ),
+    ApprovedRowChange(
+        "utilities_ext/sectoral-electricity-consumption-mwh",
+        "fe30cf255765696a5f426ee1e39a3591509317fe03b2724232dac0231f2c4287",
+        "f0b25a108e0c1d3f1d47bb317acc8dea525e44342b06bfa0febb9182afcee82b",
+        "eedf8cf4e339ed2e5ae5bdf2206e1e734b309e32f5e9fc704c3188237af8743c",
+        "Reviewed sectoral electricity consumption in the publisher's long form",
+        "utilities_ext_sectoral_row_before_long_form.yaml",
+    ),
 )
 
 BASE_CENSUS_REST_SHA256 = (
