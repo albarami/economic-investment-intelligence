@@ -71604,3 +71604,5 @@ The train confirmation S3L2-T21JOINRD.rv3c (Codex gpt-6.3-astra, OpenAI, review 
 - **F8, the provider prohibition.** "No test calls the live provider" rests on S3-T03's amendment under decision 0023 item A7 and on TST-249 of document 12, not on project rule 4, which governs mobility and traffic.
 
 **Still owed before merge:** the confirmation again, as S3L2-T21JOINRD.rv4c on the corrected head, outside anthropic, with the sources attached; then everything listed as owed above (lead ruling L-6582 item 3).
+
+Correction to F5 above (lead ruling L-6587 item 4, after the confirmation S3L2-T21JOINRD.rv4c): the return of S3L1-T03B4MOUNT.b1 also names muhasabah-gate among the skills it applied, so its applied list is the nine assigned skills plus security-review, differential-review, sanad-provenance, github-flow, strict-reviewer and muhasabah-gate.
