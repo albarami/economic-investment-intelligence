@@ -1,5 +1,5 @@
 import { test, expect } from './opening-fixture';
-import type { Page } from '@playwright/test';
+import type { Page, Response } from '@playwright/test';
 import { readStoryFrames } from '../../src/api/public-opening';
 import { fragmentField } from '../../src/brief/catalogue';
 import { text } from '../../src/i18n';
@@ -212,7 +212,7 @@ function watch(page: Page, origin: string) {
       routes.add(url.pathname);
     }
   });
-  page.on('response', async (response) => {
+  async function checkResponse(response: Response) {
     const url = new URL(response.url());
     if (url.pathname.startsWith('/fonts/'))
       fonts.set(url.pathname, response.status());
@@ -236,9 +236,91 @@ function watch(page: Page, origin: string) {
       }
       chainIds.add(chain.fact_id);
     }
-  });
-  return { forbidden, facts, chainIds, routes, fonts };
+  }
+  // Observe rejections immediately, even if the test is still driving the page.
+  const pending: Promise<[PromiseSettledResult<void>]>[] = [];
+  function onResponse(response: Response) {
+    pending.push(Promise.allSettled([checkResponse(response)]));
+  }
+  page.on('response', onResponse);
+  async function drain(final = true) {
+    const results = [];
+    // Array iteration includes checks appended while an earlier read awaits.
+    for (const check of pending) results.push(...(await check));
+    pending.length = 0;
+    if (final) page.off('response', onResponse);
+    for (const result of results)
+      if (result.status === 'rejected') throw result.reason;
+  }
+  return { forbidden, facts, chainIds, routes, fonts, drain };
 }
+
+test.describe(() => {
+  // Observe a late body error in this test's teardown, even if watch
+  // abandoned its listener. This cannot keep the context open.
+  let read: Promise<unknown> | undefined;
+  test.afterEach(async () => {
+    await read;
+  });
+
+  test('late listener read is awaited before the test ends', async ({
+    page,
+  }) => {
+    const origin = 'http://127.0.0.1';
+    const id = 'INVENTED-late';
+    const tool = origin + '/api/tools/' + id;
+    const chain = origin + '/api/facts/' + id;
+    await page.route(tool, (route) =>
+      route.fulfill({
+        json: {
+          facts: [
+            { fact_id: id, provenance: 'public', input_classes: ['public'] },
+          ],
+        },
+      }),
+    );
+    await page.route(chain, (route) =>
+      route.fulfill({
+        json: {
+          fact_id: id,
+          lineage: { method: 'INVENTED', methodVersion: 'v1' },
+          sources: [],
+        },
+      }),
+    );
+
+    // Hold the real body read until the last turn of the test. Without a
+    // drain, teardown starts in that turn and the read follows context close.
+    const gate = Promise.withResolvers<void>();
+    let closing = Promise.resolve();
+    read = undefined;
+    page.once('response', (response) => {
+      const json = response.json.bind(response);
+      async function heldBody() {
+        await gate.promise;
+        await closing;
+        const body = await json();
+        // A second response arrives while the first check is still pending.
+        await page.goto(chain);
+        return body;
+      }
+      response.json = () => (read = heldBody());
+    });
+    const seen = watch(page, origin);
+    await page.goto(tool);
+    expect(read).toBeDefined();
+    expect(seen.facts.size).toBe(0);
+    gate.resolve();
+    await seen.drain().then(() => {
+      expect(seen.facts.has(id)).toBe(true);
+      expect(seen.chainIds.has(id)).toBe(true);
+      expect(seen.routes.has(new URL(chain).pathname)).toBe(true);
+      expect(seen.forbidden).toEqual([]);
+    });
+    closing = page.context().close();
+    await closing;
+  });
+});
 
 for (const lang of ['en', 'ar'] as const) {
   test(`Public opening to selected-area evidence and reset (${lang})`, async ({
@@ -293,6 +375,7 @@ for (const lang of ['en', 'ar'] as const) {
     await expect(chip).toHaveAttribute('data-fact-id', id!);
     await expect(chip.locator('.chip-num')).toHaveText(digits);
     await expect(page.locator('.stage')).toHaveAttribute('dir', 'ltr');
+    await seen.drain(false); // Keep watching through reset and the egress plant.
     expect(seen.chainIds.has(id!)).toBe(true);
     for (const route of [
       '/api/tools/resolve',
@@ -319,6 +402,7 @@ for (const lang of ['en', 'ar'] as const) {
     await page.evaluate(
       "fetch('/api/ask', { method: 'POST' }).catch(() => undefined)",
     );
+    await seen.drain();
     expect(seen.forbidden).toHaveLength(1);
   });
 }
@@ -396,6 +480,7 @@ for (const lang of ['en', 'ar'] as const) {
         { exact: true },
       ),
     ).toHaveCount(0);
+    await seen.drain();
     expect(seen.forbidden).toEqual([]);
     expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
   });
@@ -553,6 +638,7 @@ for (const lang of ['en', 'ar'] as const)
         .selectOption('zone_electricity_growth');
       await expect(page.locator('[data-part="chosen-area"]')).toHaveCount(0);
       await expectNoRing(page);
+      await seen.drain();
       expect(seen.routes.has('/api/tools/venue_busyness')).toBe(false);
     });
   }
