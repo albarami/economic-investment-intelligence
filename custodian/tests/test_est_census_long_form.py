@@ -50,6 +50,14 @@ APPROVED_ROW_CHANGES = (
         "Weekly residential units bulletin period_last re-pinned to its selected receipt",
         "prop_resi_units_row_before_period_repin.yaml",
     ),
+    ApprovedRowChange(
+        "talent_ext/education-statistics-number-of-graduates-of-public-colleges-and-universities-by-academic-degree",
+        "855aeefc69c0b0d245db9e68491b0d9eca4d20672631136881b330e3ec64e78b",
+        "84d7e20db966612ebd3852e258bdf4cce289bc1952ae469a9b0e245d1e3bebcc",
+        "fdbf022d587660cac2605730f3995ac16463f47cf7a451a8dacdaf3ad70d7056",
+        "Reviewed graduates by academic degree read in the publisher's long form",
+        "talent_ext_row_before_long_form.yaml",
+    ),
 )
 COLUMNS = (
     ("year", "string"),
