@@ -9324,3 +9324,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
 - NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
 - NEEDED BY: before S3-T12 box 1 (b) is ticked.
+
+## PO-S3-TALMOVE-PRECHECK — the acquisition precheck refused the reshaped `talent_ext` source (proposed, 2026-12-17)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN.
+- CONCERNS: the `talent_ext` key of `custodian/publicdata/sources.yaml` (the National Planning Council's graduates of public colleges and universities by academic degree, CC BY 4.0); the portal sweep at the precheck stage of the BPMAIN-ACQ33 acquisition run (lead ruling L-6200 item 1).
+- EVIDENCE: the acquisition run BPMAIN-ACQ33 exited 3 at its precheck. Its sweep found the key reshaped at the publisher on 2026-12-14, from a wide table of 635 rows to a long table of 2,540 rows with twelve native fields. The precheck refused as designed, and no exception was added (lead rulings L-6200 and L-6201).
+- DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
+- NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
+- NEEDED BY: before the rebuilt Public release.
