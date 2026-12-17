@@ -320,6 +320,12 @@ def _licence_long(
 ) -> FamilyParse:
     """Pivot the reviewed indicator labels without changing their units."""
     allowed = _string_set(spec.get("fields"))
+    licence_ar = _name(spec, "licence_ar")
+    indicator_ar = _name(spec, "indicator_ar")
+    if licence_ar not in allowed or indicator_ar not in allowed:
+        raise AdditionError("field_map_unreadable")
+    if licence_ar == indicator_ar:
+        raise AdditionError("field_map_unreadable")
     licences = _string_set(spec.get("licence_types"))
     measures = {_name_of(item, "field"): item for item in _measures(spec)}
     groups: dict[tuple[str, str], dict[str, object]] = {}
@@ -329,8 +335,8 @@ def _licence_long(
         licence = require_closed(
             _text(source, "license_type"), licences, "unknown_licence_type"
         )
-        _text(source, "nw_ltrkhys", "arabic_twin_missing")
-        _text(source, "lbyn", "arabic_twin_missing")
+        _text(source, licence_ar, "arabic_twin_missing")
+        _text(source, indicator_ar, "arabic_twin_missing")
         label = _text(source, "indicator", "indicator_unknown")
         if label not in measures:
             raise AdditionError("indicator_unknown")
@@ -345,6 +351,7 @@ def _licence_long(
         wide.append(dict(values, year=period, license_type=licence))
     wide_spec = dict(spec, fields=["year", "license_type", *measures])
     wide_spec.pop("licence_ar", None)
+    wide_spec.pop("indicator_ar", None)
     parsed = _licence(entry, wide, receipt, wide_spec)
     return _finish(
         entry,

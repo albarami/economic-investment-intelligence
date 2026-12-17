@@ -274,6 +274,35 @@ def _restore_talent_reshape(rows):
     )
 
 
+def _restore_manufacturing_reshape(rows):
+    for key, approved in (
+        (
+            "mfg_industry/manufacture-of-chemicals-and-chemical-products",
+            "f41c6384549607949616ab02d87ee2c49b3dcee12842a9e731db26d7b1cffd50",
+        ),
+        (
+            "mfg_industry/manufacture-of-electrical-equipment",
+            "135bf426c9d90254012adb462dc16c7816f9369cfb1eeb09814d7b9f819c1f99",
+        ),
+    ):
+        matches = [row for row in rows if row["key"] == key]
+        assert len(matches) == 1
+        assert _canonical_rows(matches) == approved, f"{key}: approved row differs"
+        row = matches[0]
+        row.update(
+            columns=[
+                {"name": "year", "type": "string"},
+                {"name": "license_type", "type": "string"},
+                {"name": "no_of_firms", "type": "integer"},
+                {"name": "investment_qar_mil", "type": "number"},
+                {"name": "no_of_labour", "type": "integer"},
+            ],
+            row_count_min=14,
+            row_count_max=14,
+        )
+        del row["basis_note"]
+
+
 def _restore_property_resi_period(rows):
     matches = [
         row
@@ -1111,6 +1140,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     del national["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
     _restore_talent_reshape(rows)
+    _restore_manufacturing_reshape(rows)
     _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")

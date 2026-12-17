@@ -1212,6 +1212,30 @@ The period bounds and terms-reading date were not re-measured; the historical
 reading above and the S2-T19 confirmation record remain unchanged.
 This declaration correction is not evidence of a new live fetch or release.
 
+Source-shape addendum, 2026-12-17. The Ministry of Commerce and Industry
+catalogue on data.gov.qa (CC BY 4.0) supersedes the earlier shape and row
+count for `mfg_industry/manufacture-of-chemicals-and-chemical-products`
+and `mfg_industry/manufacture-of-electrical-equipment` only. Each dataset
+now declares 42 rows. In field order, `year` is a catalogue `date` exported
+as a JSON string, so the registry keeps `string` and `year_text`.
+The next four fields, `license_type`, `nw_ltrkhys`, `indicator` and `lmw_shr`,
+are `text` (registry `string`). The last field, `value`, is `int` (registry
+`integer`). For chemicals, `data_processed` is `2026-12-17T10:06:18.241000+00:00`
+and the `meta.json` SHA-256 is
+`21c1ed21a29281ed8da164d7fdee4563abcbc39795fe46b80a5d3231218b38a8`.
+For electrical equipment, `data_processed` is `2026-12-17T10:12:51.883000+00:00`
+and the `meta.json` SHA-256 is
+`bbd250ed34f4053b9376b7a9f4df44bb434f858377f006f87f7bb5ed9ee94de3`.
+Industrial License (ترخيص صناعي) and Industrial Registration (تسجيل صناعي)
+each have seven rows per published indicator. The indicators are
+Investment in Million Qatari Riyals (الاستثمار بالمليون ريال قطري),
+Number of Firms (عدد المنشآت) and Number of Workers (عدد العمال).
+Only the investment label specifies a unit. The year groups have six
+rows each from 2019 to 2025. The declaration keeps the publisher's
+categories with no pivot or join beyond the reviewed long schema.
+The period bounds were not re-measured.
+This declaration correction is not evidence of a new live fetch or release.
+
 Tender structure, read by the lead on 2026-11-15 (PUB-93, PUB-108): the host is
 `monaqasat.mof.gov.qa`. The six paths, each with a final page number starting at 1, are
 `/TendersOnlineServices/AvailableMinistriesTenders/<n>`, `/TendersOnlineServices/ClosedTenders/<n>`,

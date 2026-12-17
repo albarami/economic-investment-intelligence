@@ -1076,6 +1076,38 @@ rows:
       labels: ["Investment (Qatari Riyals)", "Number of Firms", "Number of Labour"]
       investment_unit: {from: qar_million, to: qar}
     disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-chemicals-and-chemical-products
+    mismatch: 7
+    shape: "publisher catalogue: keys year, license_type, nw_ltrkhys, indicator, lmw_shr, value (names only)"
+    metadata_sha256: 21c1ed21a29281ed8da164d7fdee4563abcbc39795fe46b80a5d3231218b38a8
+    categories_sha256: 76f343fa77f8718bba5013e0bf6b1cb2288e83e777648a2ce808142596a8eef2
+    years_sha256: dfb1d63a3b1dfa462f9d051a3a003c4b12cb07b2b22c063853c7d1ed7095db6f
+    year_export_sha256: ae46b3eba28b4f1614a38f56a37034d1d2f4b133395013a84edafe8dc5bcd964
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lmw_shr, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Workers"]
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
+  - key: mfg_industry/manufacture-of-electrical-equipment
+    mismatch: 7
+    shape: "publisher catalogue: keys year, license_type, nw_ltrkhys, indicator, lmw_shr, value (names only)"
+    metadata_sha256: bbd250ed34f4053b9376b7a9f4df44bb434f858377f006f87f7bb5ed9ee94de3
+    categories_sha256: 76f343fa77f8718bba5013e0bf6b1cb2288e83e777648a2ce808142596a8eef2
+    years_sha256: dfb1d63a3b1dfa462f9d051a3a003c4b12cb07b2b22c063853c7d1ed7095db6f
+    year_export_sha256: ae46b3eba28b4f1614a38f56a37034d1d2f4b133395013a84edafe8dc5bcd964
+    shape_date: '2026-12-17'
+    change:
+      columns:
+        removed: [no_of_firms, investment_qar_mil, no_of_labour]
+        added: [nw_ltrkhys, indicator, lmw_shr, value]
+        kept: [year, license_type]
+      row_count: {from: "14..14", to: "42..42"}
+      labels: ["Investment in Million Qatari Riyals", "Number of Firms", "Number of Workers"]
+    disposition: "registry corrected to the observed long form with the exact reviewed count; any later count change refuses and needs a new source review"
 
 # S2-PROPPIN.b1: a new count-only reading, not a replacement of the shape review.
 weekly_property_count_review:

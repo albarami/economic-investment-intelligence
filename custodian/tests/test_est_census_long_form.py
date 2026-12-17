@@ -58,6 +58,22 @@ APPROVED_ROW_CHANGES = (
         "Reviewed graduates by academic degree read in the publisher's long form",
         "talent_ext_row_before_long_form.yaml",
     ),
+    ApprovedRowChange(
+        "mfg_industry/manufacture-of-chemicals-and-chemical-products",
+        "59d95993eba917f8377fd96fbba19141c26276366e3f9ef8ef9ec06dee2f02c0",
+        "1a66090d3c4bfd87f1f3e34f989b294c09a698031f0f0dea102436a8a1a8fe68",
+        "294498ada464549254b8d4467ae29b668ea236b3482d0db6ee8abe549c8e010c",
+        "Reviewed chemicals indicators in the publisher's long form",
+        "mfg_chemicals_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        "mfg_industry/manufacture-of-electrical-equipment",
+        "56cb0986dd3cbedae5077dabe5f563a1684e861df382457963821cc907ca3671",
+        "e2b453c14305c5ee0a8c7ff6cb01f032756a5fdcac18b7b3163ac5b34131815c",
+        "f3a3cc59dd41ca0f095e8101531f2b1fc2d888fdfbb5b4ba254bc055245f2bba",
+        "Reviewed electrical equipment indicators in the publisher's long form",
+        "mfg_electrical_row_before_long_form.yaml",
+    ),
 )
 COLUMNS = (
     ("year", "string"),

@@ -418,6 +418,7 @@ schemas:
     layout: licence_long
     licence_field: license_type
     licence_ar: nw_ltrkhys
+    indicator_ar: lbyn
     licence_types:
       - "Industrial License"
       - "Industrial Registration"
@@ -439,6 +440,7 @@ schemas:
     layout: licence_long
     licence_field: license_type
     licence_ar: nw_ltrkhys
+    indicator_ar: lbyn
     licence_types:
       - "Industrial License"
       - "Industrial Registration"
@@ -453,6 +455,28 @@ schemas:
         integral: true
         unit: to_be_confirmed
       - field: "Number of Labour"
+        indicator: labour
+        integral: true
+        unit: to_be_confirmed
+  long_lmw:
+    layout: licence_long
+    licence_field: license_type
+    licence_ar: nw_ltrkhys
+    indicator_ar: lmw_shr
+    licence_types:
+      - "Industrial License"
+      - "Industrial Registration"
+    fields: [year, license_type, nw_ltrkhys, indicator, lmw_shr, value]
+    measures:
+      - field: "Investment in Million Qatari Riyals"
+        indicator: investment
+        integral: false
+        unit: qar_million
+      - field: "Number of Firms"
+        indicator: firms
+        integral: true
+        unit: to_be_confirmed
+      - field: "Number of Workers"
         indicator: labour
         integral: true
         unit: to_be_confirmed
@@ -627,13 +651,13 @@ slugs:
     schema: b
   manufacture-of-chemicals-and-chemical-products:
     family: mfg_industry
-    schema: b
+    schema: long_lmw
   manufacture-of-coke-and-refined-petroleum-products:
     family: mfg_industry
     schema: c
   manufacture-of-electrical-equipment:
     family: mfg_industry
-    schema: b
+    schema: long_lmw
   manufacture-of-fabricated-metal-products-except-machinery-and-equipment:
     family: mfg_industry
     schema: b
