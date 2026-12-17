@@ -17,6 +17,12 @@ from custodian.tests.test_registry_terms_record import (
     GIS_TERMS_KEYS,
     _assert_gis_terms_reading,
 )
+from custodian.tests.test_s2_t19_registry import (
+    PORTAL_DECLARATIONS,
+    TALENT_BASE_SCHEMA,
+    TALENT_RESHAPE_KEY,
+    TALENT_RESHAPE_NOTE,
+)
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -244,6 +250,28 @@ PROPERTY_RESI_PERIOD_NOTE = (
     "44d86eb8e4ae); period_first and the row count agree with that receipt "
     "unchanged."
 )
+
+
+def _restore_talent_reshape(rows):
+    matches = [row for row in rows if row["key"] == TALENT_RESHAPE_KEY]
+    assert len(matches) == 1
+    row = matches[0]
+    _, count, schema = PORTAL_DECLARATIONS[row["slug"]]
+    assert row["row_count_min"] == row["row_count_max"] == count
+    assert row["columns"] == [
+        {"name": name, "type": kind}
+        for name, kind in (field.split(":") for field in schema.split())
+    ]
+    assert row["basis_note"] == TALENT_RESHAPE_NOTE
+    row.update(
+        columns=[
+            {"name": name, "type": kind}
+            for name, kind in (field.split(":") for field in TALENT_BASE_SCHEMA.split())
+        ],
+        row_count_min=635,
+        row_count_max=635,
+        basis_note="School years with a slash.",
+    )
 
 
 def _restore_property_resi_period(rows):
@@ -1082,6 +1110,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     )
     del national["basis_note"]
     # Keep the historical digest: only the exact reviewed pins and notes move.
+    _restore_talent_reshape(rows)
     _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
