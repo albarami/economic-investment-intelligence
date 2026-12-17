@@ -64,6 +64,8 @@ export function MountedPublicShell({
   );
   const [paused, setPaused] = useState(systemReducesMotion);
   const [scene, setScene] = useState<'opening' | 'area'>('opening');
+  const [askKey, setAskKey] = useState(0);
+  const focusPlace = useRef(false);
   /** The Guided story's step; null on the question entry's own path. */
   const [guided, setGuided] = useState<number | null>(null);
   const [layer, setLayer] = useState<LayerKey>('zone_electricity_growth');
@@ -92,6 +94,12 @@ export function MountedPublicShell({
     if (guided !== null && app.current)
       showGuidedStep(app.current, GUIDED_STEPS[guided]!.key);
   }, [guided]);
+  useEffect(() => {
+    if (focusPlace.current && app.current) {
+      focusPlace.current = false;
+      showGuidedStep(app.current, 'place');
+    }
+  }, [askKey]);
   useEffect(
     () => () => {
       clearTimeout(themeFade.current);
@@ -134,6 +142,7 @@ export function MountedPublicShell({
   const registry = useMemo(() => createRegistry(input), [input]);
   function reset() {
     generation.current += 1;
+    setAskKey((key) => key + 1);
     resetArea();
     setStory(null);
     setBusyness(null);
@@ -196,6 +205,12 @@ export function MountedPublicShell({
           <>
             <TopBar
               language={language}
+              askKey={askKey}
+              onGazetteer={() => {
+                focusPlace.current = true;
+                setAskKey((key) => key + 1);
+                setScene('area');
+              }}
               theme={theme}
               paused={paused}
               onTheme={switchTheme}
@@ -267,7 +282,10 @@ export function MountedPublicShell({
                   <p role="alert">{text(language, 'layers.unavailable')}</p>
                 ) : null}
                 {mounted?.payload.layers.flatMap((row) =>
-                  row.key === 'public_places'
+                  row.key === 'public_places' &&
+                  mounted.input.tables.some(
+                    (table) => table.tableName === 'pub_venue_busyness',
+                  )
                     ? row.features
                         .filter((feature) => listedPlaceKey(feature, registry))
                         .map((feature) => (

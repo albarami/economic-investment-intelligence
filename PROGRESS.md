@@ -71417,3 +71417,192 @@ All rounds ran on `af5dd1dbe17def7fa6a3f7376232107dcdf28982` or on carries of it
   - OI-196, a dated note; it stays open;
   - OI-397, a dated note; it stays open, because the guided-story answers do not exist yet.
 - **Still open, with no closure line:** OI-202, OI-218 and OI-302, which each need lead-shell evidence. No box is ticked by this round.
+
+### S3-T22 A8 and decision 0087
+
+| Date, base and repository checks | A8 finding | Offline Python checks (Python 3.14.6) | Web checks in `web/` (Node 22.22.3, npm 10.9.8) |
+|---|---|---|---|
+| 2026-12-17 · `3f61b700423bca4b390c937a8edabab74a8a3821`<br>`sha256sum -c MANIFEST.sha256` verified six inputs, exit 0.<br>`python3 scripts/check_docs.py` checked 2,487 text files including 245 Markdown files, exit 0.<br>`python3 scripts/check_tree.py` checked eight rules, exit 0. | The route serves `make_area`, `night_lights`, `population_age_sex` and `venue_busyness` under S3-T22. Decision 0068 item 2 assigns `resolve` to S3-T25. Under decision 0087, `make_area` also accepts a returned `area_id` string alone. The client sends it unchanged and requires a matching OK payload.<br>Against port `7e8f2c43214f614c8466766acca5137fe19e5260`, 17 files matched and reversing 45 additions in five files reproduced their earlier hashes. Only the population extra-field case adds A8 coverage. None of the five changes touched a guard for the six refusals in decision 0087 item 2. In the port, each planted violation failed an assertion (exit 1) and each byte comparison and restored test passed (exit 0). | `uv run --locked --offline python -m unittest scripts.tests.test_versions_real -v` — 2 passed, exit 0.<br>`uv run --locked --offline python -m pytest product/tests/test_make_area_by_id.py product/tests/test_tools_http.py -vv -p no:cacheprovider` — 43 passed, seed `1797458459`, exit 0.<br>`uv run --locked --offline python -m pytest product/tests/test_results.py product/tests/test_make_area_result.py product/tests/test_make_area_schema.py product/tests/test_mounted_release_http.py::test_card_facts_keep_envelope_and_transport_binding product/tests/test_mounted_release_http.py::test_a8_g_rejects_number_under_geometry product/tests/test_mounted_release_http.py::test_ledger_failure_does_not_admit_an_unemitted_fact product/tests/test_resolve_http.py::test_resolve_mounted_envelope_and_read_once product/tests/test_resolve_http.py::test_resolve_unknown_tool_and_http_refusals -vv -p no:cacheprovider` — 40 passed, seed `1797458489`, exit 0.<br>`uv run --locked --offline python -m pytest product/tests/test_selected_area_playbook.py::test_selected_outline_cards_stage_and_repeat product/tests/test_selected_area_playbook.py::test_selected_shape_boundary_refuses_atomically product/tests/test_selected_area_playbook.py::test_selected_shape_session_cookie_refuses_with_the_owner_seat -vv -p no:cacheprovider` — 14 passed, seed `1797458596`, exit 0.<br>`uv run --locked --offline python -` checked the dispatch list and the four governed statuses. Each valid request returned the exact Public envelope. Adding only an unknown field gave the BE-91 error `INVALID_ARGUMENT` without a ledger write, exit 0. This isolates the extra field from the malformed ID in the existing night-lights case. | `npx vitest run tests/unit/public-opening.test.ts tests/unit/area-outline-decode.test.ts tests/component/context-ring.test.tsx tests/component/context-deck.test.tsx` — 134 passed, exit 0.<br>`npm run typecheck` — exit 0. |
+### Train S3-21: S3-T10 box 5 and S3-T14 box 7 clause C37, and the S3-T22 A8 records (2026-12-17)
+
+Train base: main `51f172e8b92052aea6b281a2ab9ffe90d2819d42` (PR 398). The train holds two task commits and this records commit:
+
+- `7587ad95fa16b4455b81c16a37d7d842b6d54e09`, S3-T10 box 5 and S3-T14 box 7 clause C37, six files, +222/−39;
+- `712fbd30ab7418f956a1f62a8392ecd489012e68`, the S3-T22 A8 records, five files;
+- the records commit, which changes `PROGRESS.md` and `OPEN_ITEMS.md` only.
+
+Split from the S3-21 candidates (lead ruling L-6540): the S3-T12 group (its carry, S3L2-T12PLANTS.b3, S3L2-T12F6FIX.b2 and S3L2-T12B10G.b2) holds red-first tests that stay red until their production fixes land, for box 1 (b) and box 10 (g). It waits intact for a later train, every approved byte kept, and nothing of it is in this train.
+
+Split after the first joined head (lead ruling L-6544): the first join of this train also held S3-T03 box 4 client and the S3-T03 opening fix, on head `0762aa272a13` (draft PR 399). Its hosted web-unit run failed, 2,642 passed and 2 failed. The test `web/tests/component/area-classed-filter-a20h.test.tsx`, which train S3-20 put on main after S3-T03 box 4 was reviewed on its older base, selects `[data-picker="activity"]` as a form and submits it. S3-T03 box 4 moved `data-picker` in `web/src/journeys/ResolvePicker.tsx` from the form to a wrapper, so the submit never reaches the form. This is a real regression of the join, not a random failure, and no rerun fixes it. Under AGENTS.md rule 33 the failing head was split: S3-T03 left the train, and its whole test on that head was stopped. PR 399 is closed with its failure recorded.
+
+Join and persona of the train: lane 2's lead (Anthropic) re-joined it in a new full clone of the repository, without shared objects, by `git merge-tree --write-tree` against each approved commit's own parent and `git commit-tree`, with the author of each approved commit kept and its message bytes kept, except the conventional message of the S3-T10 carry. The slot-only A8 commit came in from the first join clone, checked by its id and its parent. Persona: a senior release engineer for joined trains. Strict reviewer persona: a reader who refuses any byte the approved commits do not hold, unless it is named below with its reason.
+
+#### Differences forced by the join
+
+- **`OPEN_ITEMS.md` and `PROGRESS.md`** in the A8 commit: train S3-20's records had appended to both after the A8 base. The A8 commit's lines are insertions only, placed after the join side's, which is kept whole. **`TASKS.md`** merged by `merge-tree` with no conflict. These are records differences.
+- Every other path of the two task commits holds the approved blob, `web/src/app/MountedPublicShell.tsx` included. Without S3-T03, the S3-T10 commit keeps its approved blob, so no forced code difference remains, and S3-T10 needs no separate confirmation of a forced merge (lead ruling L-6544 item 2).
+
+#### S3-T10 box 5 and S3-T14 box 7 clause C37 (decision 0183 items 1 and 2)
+
+The approved carry runs from `d203641bfa14c9e94cedff90ff4269db0d723848` to `e6e718d9e9b568196747fb9b46fa0b0d35103f0f`, three carry commits, and maps to the one task commit `7587ad95fa16b4455b81c16a37d7d842b6d54e09` with a conventional message in place of the carry's working titles. The six paths are `web/src/app/MountedPublicShell.tsx` (the C37 table gate, production), `web/tests/component/mounted-busyness.test.tsx` (new), `web/tests/e2e/opening.spec.ts`, `web/tests/map/answer.spec.ts`, `product/tests/public_opening_server.py` and `scripts/tests/public_release_fixture.py`. Each path's blob on this base equals its blob on `d203641bfa14`, and all six hold the carry's blobs.
+
+- **Personas and skills.** Build S3L1-T10C37ABS: a senior bilingual front-end engineer (React shells over a mounted data release, Playwright end-to-end proofs on a built bundle and a real API, map proofs, Arabic right-to-left journeys, absence proofs that cannot pass vacuously). The read: an independent reviewer applying the strict-reviewer, code-review, spec-to-code-compliance, sanad-provenance and verification-before-completion rules.
+- **The rounds.** b1c was BLOCKED, and its test-side patch was carried into round two. S3L1-T10C37ABS.b2c (Codex gpt-6.3-astra) was BLOCKED at step 7 with the C37 fix green; the stop came from the brief's own over-strict S3-T27 control, the alert and no-scene assertions, which no pack document requires (ruling L-6404).
+- **The final round.** S3L1-T10C37ABS.b3c (Codex gpt-6.3-astra, OpenAI, test-only, build at high stakes, effort max, excluding anthropic; rc 0, 1,636 s; ruling L-6427 item 2). It removed exactly those two assertions from `web/tests/map/answer.spec.ts` (0 added, 2 removed). P1 to P5 were red at their named assertions and restored. The opening and map suites passed. Lint, typecheck, format, web check, ruff, mypy (768 files), check_docs, check_tree and the AGENTS/CLAUDE `cmp` each exit 0. No S3-T27 box 4 credit is claimed.
+- **The read.** The first reads lapsed or were refused at freshness before binding (rulings L-6507, L-6510, L-6512 and L-6513). S3L2-T10C37ABSRD.rv2t (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding anthropic and openai; rc 0, 325 s) covered the whole carry from `d203641bfa14`: APPROVED, FINDINGS none (ruling L-6517 item 1). The read remarked that an absent list causes a runtime error. Lead 1's intake check found that `tables` is a required typed array, so an absent list cannot reach the condition; no finding.
+- **Not ticked.** No box changes here.
+
+#### S3-T22 A8 and decision 0087
+
+The candidate `521284b66bca` on `3f61b700423bca4b390c937a8edabab74a8a3821` maps to `712fbd30ab7418f956a1f62a8392ecd489012e68`. Its own evidence rows are the section "S3-T22 A8 and decision 0087" above. `docs/README.md` and decision 0087 hold the candidate's blobs; the three records files are the records differences named above.
+
+- **Personas and skills.** Build S3L1-A8REC.b2: a senior Python and TypeScript API reviewer who also keeps decision records. Skills: project-orientation, task-standards, sanad-provenance, verification-before-completion and muhasabah-gate. The read: a senior records and decision-register editor; strict reviewer persona: an acceptance auditor who refuses a records line without its log, a rewritten earlier row, a file outside the five, acceptance words that differ from the brief's, or a records change made before the checks held.
+- **The build.** S3L1-A8REC.b2 (Codex gpt-6.3-astra, OpenAI, excluding anthropic; rc 0, 700 s; ruling L-6531 item 1). Its first round, b1, was spent at the role check without running (ruling L-6525). The read-only git metadata refused the worker's commit, so lead 1 committed the patch unchanged as the candidate (ruling L-6531 item 2).
+- **The read.** S3L2-A8RECRD.rv1 (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding anthropic and openai; rc 0, 285 s): APPROVED, FINDINGS none, criteria 1 to 10, with seven CONFIRMED lines under item 10 (ruling L-6535 item 1).
+- **Ticked.** S3-T22 box A8, in the candidate's own `TASKS.md` line; it counts only when this train merges (ruling L-6535 item 2).
+
+**Owed, not in this train:** S3-T03 box 4 client (`42574c06bb8e`) and the S3-T03 opening fix (`0681c6bacad0`), with their own rows, reads and the OI-517 progress, which are recorded when S3-T03 rejoins a later train. First comes one scoped correction round, S3L1-T03PICK.b1, by S3-T03 box 4's own builder family on main `51f172e8b920`, with both approved commits carried. It must keep the activity form selectable and submittable through `[data-picker="activity"]` while the place search stays outside the form, and keep both the A20 clause (h) assertions and S3-T03's own. Every consumer of `data-picker` must fail on the failing join and pass after, and a fresh confirmation read by another maker follows (lead ruling L-6544 item 3).
+
+**Still owed before this train merges:** the per-file proof of the join, checked by lead 1; the join confirmation by a maker other than the joiner, excluding anthropic; green required hosted checks on the exact head; and the lead's whole test with a fresh seed on the exact final merge result.
+
+**Owed after the split, now in the re-join:** S3-T03 box 4 client (`42574c06bb8e`) and the S3-T03 opening fix (`0681c6bacad0`) were owed after the split, with their own rows, reads and the OI-517 progress. They first needed one scoped correction round, S3L1-T03PICK.b1, by S3-T03 box 4's own builder family on main `51f172e8b920`, with both approved commits carried (lead ruling L-6544 item 3). That round is approved, and so is S3-T10's late-response fix. All four join this train in the re-join below (lead rulings L-6565 item 2, L-6572 and L-6573).
+
+#### Re-join on PR 400's head (lead rulings L-6550 item 3, L-6572 and L-6573)
+
+PR 400's hosted web checks on head `b8cd2df5ed74` failed once in the opening end-to-end spec (OI-524), so PR 400 does not merge as it stands (lead ruling L-6550). Lead 1 re-joined the train in its own worktree from PR 400's head, `b8cd2df5ed74d3fb2c3209790a0ddbbf63d28bc4`. It added four task commits with no conflict, and `git diff --check` against main exits 0. Each task commit's patch-id equals its approved change (lead ruling L-6572 item 2):
+
+- `7999632ed084af8bd4a889b2bacb2d2085e3d0a4`, S3-T10's late-response fix: one file, `web/tests/e2e/opening.spec.ts`, +90/−4. Patch-id `5dc33099a280`, equal to the approved change from `7587ad95fa16` to the read head `39e4a467214a` (spec blob `94eb16df51b3`).
+- `c3141254f731d4d6508c2a7a208310a31014bfd6`, S3-T03 box 4 client: 13 files. Patch-id `4eacc2fbe161`, equal to the approved commit `b324e949a2f8`.
+- `eb1e09ef03ba097af3a249b3173ee55ff49f9f9e`, the S3-T03 opening fix: two files. Patch-id `5632de22831b`, equal to the approved candidate `0681c6bacad0`.
+- `81e9f8ebb877b39bd8676d0543109d384ad0e5e4`, the S3-T03 picker markup: two files. Patch-id `3be0563fa495`, equal to the approved change from `1d6e2771c227` to the read head `91e599273e7a`.
+- This second records commit, which changes `PROGRESS.md` and `OPEN_ITEMS.md` only. `TASKS.md` is unchanged, because none of these reads ticks a box.
+
+**Differences forced by the re-join:** none. The patch-ids above are equal, so no task commit holds a byte its read did not see. `web/src/app/MountedPublicShell.tsx`, which both S3-T10's C37 commit and S3-T03 box 4 change, merged with no conflict.
+
+#### S3-T10 late-response race in the opening spec (OI-524)
+
+The cause (lead ruling L-6550 item 1): S3-T10 changed `selectArea` so that, with places, it loads the public places layer and waits for its features before drawing. That adds layer responses, which the watch helper's un-awaited response listener could read after its test had ended. On PR 400's head, the hosted web checks failed once, in "single-pointer distance preserves its story request (ar)". Lane WT-T21D's web checks on the same head exited 0.
+
+- **Personas and skills.**
+  - Build S3L1-T10LATE.b1 and .b2: a senior test-infrastructure engineer for Playwright end-to-end suites, who closes asynchronous races without hiding failures. Strict reviewer persona: a reader who rejects a listener promise dropped or ignored, a late provenance or lineage failure that no longer fails its test, an added retry, raised timeout or skip, a weakened or removed assertion, a reproduction red only sometimes, a production file changed, a plant restored without its comparison exit, or a command without its exit in its own log. Skills: systematic-debugging, test-driven-development, webapp-testing and verification-before-completion.
+  - The read: a senior frontend test engineer for browser end-to-end suites (Playwright listeners, test teardown, deterministic races) in a bilingual Arabic and English map interface. Strict reviewer persona: an acceptance auditor who refuses any change beyond the ruled scope, a listener left unawaited, an assertion weaker than S3-T10's, a red that is a harness error, a final run before the receipt, or a return statement the logs do not bear out. Skills: project-orientation, task-standards, strict-reviewer, code-review and verification-before-completion.
+- **The first round.** S3L1-T10LATE.b1 (Codex gpt-6.3-astra, OpenAI, effort max, excluding anthropic; rc 0, 1,245 s) returned BLOCKED on one prefer-const lint finding near line 295 of its own edit. Its browser proof ran on the bytes before that fix (lead ruling L-6556 and its correction). The scope was then fixed: the watch helper, its four drain calls (one intermediate and three final) and the one lint fix (lead ruling L-6557).
+- **The second round.** S3L1-T10LATE.b2 (Codex gpt-6.3-astra, OpenAI, effort max, excluding anthropic; rc 0, 926 s). Its candidate spec `94eb16df51b3` differs from the first round's candidate only at line 295, which reads `let closing = Promise.resolve();`. The results:
+  - Lint exits 0.
+  - The delayed-response reproduction was red on both main's and S3-T10's helper, and green after the fix. The hosted case passed, 10 tests.
+  - Plants P1 to P3 were red at the listener and restored.
+  - The teardown proof passed 44 tests. Its bite, with the await removed, failed 1 and was restored.
+  - The final opening run passed 44, exit 0. There are 275 exit rows, none missing.
+
+  It stopped at step 10 on the brief's own wording, which asked that every assertion of main's spec survive. Main to S3-T10 had already removed six C37 visibility assertions in S3-T10's own approved round. Lead 1 counted the blobs: main `bb99d9ce2cb8` holds 130 expect lines, S3-T10's `ee3326b28ace` 135 and the candidate 141. Every expect line of S3-T10's blob survives in the candidate, in order. Step 10 is met, with no finding against the build (lead ruling L-6566 items 1 and 2).
+- **Lead check S3L2-T10LATE-chk** (steps 11 and 12, lead ruling L-6566 item 3). It ran in a fresh check clone at `7587ad95fa16` holding the candidate's bytes, and every command below exits 0:
+  - lint, typecheck, format check, and the web check (112 files);
+  - the Python opening suite, 12 passed;
+  - `python3 scripts/check_docs.py` (2,489 text files, including 245 Markdown files) and `python3 scripts/check_tree.py` (eight rules);
+  - `cmp AGENTS.md CLAUDE.md`.
+
+  `fix.diff` is `bfba524b1926`. Its comparison with the first round's `fix.diff` exits 1, as expected for two different files: they differ only in the line 295 declaration and in the spec's resulting blob name. The end hash equals the build's receipt (`cmp` exit 0).
+- **The read.** S3L1-T10LATERD.rv1 (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding openai; rc 0, 226 s): APPROVED, FINDINGS none, answers 1 to 12, with ten CONFIRMED lines under item 12. Its answer 7 accounts for the six main-only assertions as S3-T10's approved C37 round (lead ruling L-6573 item 1).
+- **Not ticked.** No box changes here. OI-524 stays open until the hosted web checks and a whole test pass on the joined head.
+
+#### S3-T03 box 4 client: the mounted address search, box stays open
+
+The approved commit `b324e949a2f8bccdfd65ea1c48f8be16c2478383` on `af5dd1dbe17def7fa6a3f7376232107dcdf28982` mapped to `42574c06bb8e797f95cc3bec4c2f99a3e9f40d18` in train S3-19, which did not merge with it (OI-517). Here it maps to `c3141254f731d4d6508c2a7a208310a31014bfd6`, 13 paths, its patch-id `4eacc2fbe161` equal to the approved commit's (lead ruling L-6572 item 2).
+
+- **Personas and skills.** Build S3L1-T03B4MOUNT.b1: a frontend engineer for privacy-preserving map interfaces in React and TypeScript, bilingual right-to-left and left-to-right. Strict reviewer persona: a privacy and interface reviewer rejecting persisted hits, ineligible search, provider contact, substitute components, misplaced numerals, ineffective plants and changes to pins or records.
+- **The build.** S3L1-T03B4MOUNT.b1 (Codex gpt-6.3-astra, OpenAI, effort max; rc 0, 1,266 s; ruling L-6180 item 1). The builder follows the status record (OI-517, correction). Red first: 21 assertion failures on the corrected receipt, then 21 passed. Plants P1 to P4 and G01 to G23, each against production only, with its restore `cmp`.
+- **Lead check T03B4LC.0609,** on the uncommitted result at `af5dd1dbe17d`, all exit 0: typecheck, lint, format:check and check; vitest of five files, 58 passed; `node --test` of place-search; the web build; the audience-origin pin, 135 passed; check_docs, check_tree and `cmp AGENTS.md CLAUDE.md`.
+- **The read.** S3L1-T03B4RD.rv1u (native Kimi, Moonshot, excluding anthropic and openai): APPROVED on `b324e949a2f8`, all five criteria, no findings (ruling L-6193 item 2).
+- **Box 4 stays open** (rulings L-5690 item 3, L-6136 and L-6440 item 4). The mounted live search needs the live provider, which no test calls (project rule 4).
+
+#### S3-T03 opening: landscape phone layout and a stronger opening audit (OI-517)
+
+The candidate `0681c6bacad0ef35d1f8b66799bfd5b7ec8ec0fd` on `42574c06bb8e` maps to `eb1e09ef03ba097af3a249b3173ee55ff49f9f9e`, its patch-id `5632de22831b` equal to the candidate's (lead ruling L-6572 item 2). Its two paths: `web/src/styles/answer.css` (+22) and `web/tests/audit/opening.spec.ts` (+57), additions only.
+
+- **Personas and skills.** Build S3L2-T03OPEN.b1s: a senior frontend engineer for responsive, bilingual map interfaces, who fixes layout at small and short viewports with measured boxes and keeps every control reachable. The read: a senior frontend reviewer for bilingual map interfaces, holding the design-audit rules; strict reviewer persona: a reader who refuses a fix that removes, hides or disables the address search at any size, a weakened or edited existing assertion, a plant red for a harness reason, or an exit claimed without its log. Skills: strict-reviewer, design-audit, arabic-rtl and frontend-design-pro.
+- **The rounds.** S3L2-T03OPEN.b1 was refused at its freshness check with nothing launched, and b1r at a verdict word in its sealed state line (rulings L-6495, L-6497 and L-6498). Each was resealed one for one, with the same task, base and body.
+- **The build.** S3L2-T03OPEN.b1s (Codex gpt-6.3-astra, OpenAI, excluding anthropic; rc 0, 2,617 s) returned BLOCKED on two suites, not on its change (ruling L-6521). Typecheck, lint, format, check, the build, the host check, check_docs and check_tree all exit 0, and the opening audit and opening end-to-end checks pass. The return discloses a second opening on an invented same-origin map-mode response, to exercise the toggle.
+- **Lead-shell run T03OPENLC.0043** on the unchanged two-file tree, with the pinned Node v22.22.3 (ruling L-6529 item 1): the full Vitest run passed 130 files and 2,638 of 2,638 tests, exit 0; `npm run test:checks` passed 1,063 of 1,063, exit 0. Lead 1 then committed the two files unchanged as the candidate (ruling L-6529 item 2).
+- **The read.** S3L2-T03OPENRD.rv1 (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding anthropic and openai; rc 0, 455 s): APPROVED, FINDINGS none, criteria 1 to 10, criterion 5 sound on the disclosed second opening (ruling L-6534 item 1). Its criterion 10 cites the bounds comparison file for the 37 px and 11 px clearances, whose figures are in the build return. That is a citation slip, kept on record, and it does not change the verdict (ruling L-6534 item 2).
+- **Not ticked.** OI-517 needs a green whole test on the joined head; no box is ticked here.
+
+#### S3-T03 picker markup: one marker per picker kind (lead rulings L-6544 item 3, L-6555 and L-6565)
+
+The correction round of the split (lead ruling L-6544 item 3) ran on main `51f172e8b920`, with both approved S3-T03 commits carried. The approved change, from `1d6e2771c227` to the read head `91e599273e7a`, maps to `81e9f8ebb877b39bd8676d0543109d384ad0e5e4`. Its patch-id `3be0563fa495` is equal (lead ruling L-6572 item 2). It changes two paths: `web/src/journeys/ResolvePicker.tsx` (+2/−1) and the new `web/tests/component/resolve-picker-markup.test.tsx` (+90).
+
+- **Personas and skills.**
+  - Build S3L1-T03PICK.b1: a senior frontend engineer for bilingual (Arabic and English) map interfaces, who keeps markup contracts that tests and scripts select by attribute, and proves each change with a failing test first. Strict reviewer persona: a reader who rejects any of these:
+    - a changed A20h test, or any changed existing assertion, selector or test file;
+    - a place search inside a form, removed or hidden;
+    - an activity picker whose `[data-picker="activity"]` is not the submittable form;
+    - a consumer left unrun without being listed;
+    - a plant that is a harness error, or a restore without its comparison exit;
+    - a final run that started before the last edit receipt;
+    - a command without its exit in its own log.
+
+    Skills: project-orientation, task-standards, frontend-design-pro, design-audit, arabic-rtl, systematic-debugging, test-driven-development and verification-before-completion.
+  - The read: the same frontend expertise. Strict reviewer persona: an acceptance auditor who refuses any of these:
+    - any change beyond the two paths;
+    - an activity marker that is not the submittable form;
+    - a place search inside a form, removed or hidden;
+    - a consumer that resolves differently;
+    - a red that is a harness error, or an unproved restore;
+    - a final run before the receipt;
+    - a return statement the logs do not bear out.
+
+    Skills: project-orientation, task-standards, strict-reviewer, code-review, design-audit, arabic-rtl and verification-before-completion.
+- **The build.** S3L1-T03PICK.b1 (Codex gpt-6.3-astra, OpenAI, effort max, excluding anthropic; rc 0, 1,926 s; head unmoved) returned DONE. The form carries `data-picker` only for the activity kind, and the wrapper only for the place kind, so each picker kind keeps exactly one marker.
+  - Red first on the base: the A20h case and the new markup test both failed. Both were green after.
+  - Three plants each failed their named assertions and were restored.
+  - Final checks, all exit 0: typecheck, lint, format check, check, build, `check:hosts:dist`, full Vitest (132 files, 2,648 passed), check_docs and check_tree.
+  - Lead 1 verified the result (lead ruling L-6555 item 1).
+- **Two limits, recorded in OI-525** (lead ruling L-6555 items 2 and 3):
+  - The first `npm run test:checks` run stopped with status 143: a child uv call could not create its default home cache on a read-only filesystem. That is an environment fault of the build sandbox, not a product result. The rerun with a local home exited 0, with 1,063 passed, 0 failed and 0 skipped.
+  - `web/tests/question_lab/answers.spec.ts` was not run. It runs only under the question-lab command of rule 44, and no approved baseline exists. Its selectors were read against the new markup instead.
+- **The read.** S3L1-T03PICKRD.rv1 (Droid gemini-3.1-pro-preview, Google, review at high stakes, excluding anthropic and openai; rc 0, 525 s; tree and head unmoved) returned APPROVED with no findings (lead ruling L-6565 item 1).
+- **Not ticked.** No box changes here.
+
+**Still owed before the re-joined train merges** (lead rulings L-6572 item 3 and L-6573 item 4):
+- lead 1's check, by script, of this records diff;
+- the exact hosted-check forms, run locally on the joined head;
+- the lead's whole test with a fresh seed on the joined head;
+- one train confirmation by a maker other than the joiners, excluding anthropic;
+- a push under a new branch name; the pull request opened, and PR 400 closed unmerged;
+- green required hosted checks on the exact head;
+- the lead's whole test with a fresh seed on the exact final merge result.
+
+#### Correction to the train S3-21 re-join records (lead ruling L-6582), 2026-12-17
+
+The train confirmation S3L2-T21JOINRD.rv3c (Codex gpt-6.3-astra, OpenAI, review at high stakes, excluding anthropic; rc 0, 500 s) returned REJECTED on criterion 5 alone, with findings F1 to F8 against the text of the re-join records above. It confirmed the four patch-ids and the conflict-free join, so no task commit changes (lead ruling L-6582 item 1). These corrections are appended, and no earlier line is rewritten (project rule 38).
+
+- **F1, "Differences forced by the re-join: none".** That sentence means that every approved added and removed line is unchanged. It does not mean whole-file equality. Three paths of S3-T03 box 4's commit `c3141254f731` hold a different result blob from the approved commit `b324e949a2f8`, because main changed their bases after the approval. In each, every approved change is kept, and no main change is reverted:
+  - `web/src/app/MountedPublicShell.tsx`: approved result `492211b49809`, train result `1040c61cd9b8`. Main's `company_points` line and S3-T10's `pub_venue_busyness` table condition are kept, and four hunk headers move by one line.
+  - `web/src/i18n/ar.json`: approved result `3b4ad6a50e48`, train result `8b9427014a72`. Main's three company strings and their three pending-native-review entries are kept, and one hunk header moves by three lines.
+  - `web/src/i18n/en.json`: approved result `c2cff73f8676`, train result `e13de722a27c`. Main's three company strings are kept, and the hunk header is unchanged.
+
+  The statement that `web/src/app/MountedPublicShell.tsx` merged with no conflict stands.
+- **F2, the first head.** `b8cd2df5ed74` is PR 400's head and train S3-21's first confirmed head. An earlier train head, `0762aa272a13`, preceded it. The same correction is appended to OI-524.
+- **F3, two hashes of one spec.** For the late-response fix, `4b3d5fb73c99` is the Git blob of `web/tests/e2e/opening.spec.ts` at the read head, and `94eb16df51b3` is the prefix of that file's SHA-256. Where the entries above say "spec blob `94eb16df51b3`" or "candidate spec `94eb16df51b3`", read "file SHA-256 prefix `94eb16df51b3`, Git blob `4b3d5fb73c99`".
+- **F4, effort.** "Effort max" for S3L1-T10LATE.b1, S3L1-T10LATE.b2, S3L1-T03PICK.b1 and S3L1-T03B4MOUNT.b1 rests on each Codex session's own header, which reads `model: gpt-6.3-astra`, `provider: openai` and `reasoning effort: max`. The four header excerpts are attached to the confirmation packet.
+- **F5, personas and skills.** The builder personas in these entries are the ones each build's brief assigned (S3L1-T10LATE.b1 and b2, S3L1-T03B4MOUNT.b1, S3L2-T03OPEN.b1s and S3L1-T03PICK.b1). The skill lists named as each build's are the brief's assigned skills; the skills applied are the ones each build's return names in its Skills line. Both excerpts are attached to the confirmation packet. S3-T03 box 4's build:
+  - assigned skills: project-orientation, task-standards, test-driven-development, frontend-design-pro, arabic-rtl, design-audit, sharp-edges, systematic-debugging and verification-before-completion;
+  - applied, per its return: those nine, plus security-review, differential-review, sanad-provenance, github-flow and strict-reviewer.
+- **F6, the lead check S3L2-T10LATE-chk.** Its step logs and exit table are attached to the confirmation packet. Every step exits 0 except the planned comparison of the two fix diffs, which exits 1:
+  - lint, typecheck, format check and the web check ("checked 112 files: OK");
+  - the Python opening suite, 12 passed;
+  - check_docs ("checked 2489 text files, 245 Markdown files: OK") and check_tree ("checked 8 rules: OK");
+  - the rules-file compare;
+  - the end hash against the build's receipt;
+  - the comparison of the two fix diffs (`12e-b1-compare.log`), exit 1, showing the different spec index line and the line 295 declaration.
+- **F7, S3-T03 box 4's red first and plants.** The build's corrected receipt `red-first.txt` records `vitest run tests/component/address-search.test.tsx` exiting 1 with 21 assertion failures on the clean production base, then 21 passed on the unchanged test file. The plant table of the build's return is attached to the confirmation packet:
+  - P1 to P4, G01 to G10 and G15 to G23 each failed at their named assertion against production, with a restore `cmp` of 0;
+  - G11 and G12, each dropping one of two checks alone, stayed green and are recorded as held;
+  - the paired G13, dropping both, failed;
+  - G14b replaced the incomplete G14 experiment, which failed to parse with zero tests and is excluded from the evidence.
+
+  "Plants P1 to P4 and G01 to G23, each against production only" is corrected to this list.
+- **F8, the provider prohibition.** "No test calls the live provider" rests on S3-T03's amendment under decision 0023 item A7 and on TST-249 of document 12, not on project rule 4, which governs mobility and traffic.
+
+**Still owed before merge:** the confirmation again, as S3L2-T21JOINRD.rv4c on the corrected head, outside anthropic, with the sources attached; then everything listed as owed above (lead ruling L-6582 item 3).
+
+Correction to F5 above (lead ruling L-6587 item 4, after the confirmation S3L2-T21JOINRD.rv4c): the return of S3L1-T03B4MOUNT.b1 also names muhasabah-gate among the skills it applied, so its applied list is the nine assigned skills plus security-review, differential-review, sanad-provenance, github-flow, strict-reviewer and muhasabah-gate.

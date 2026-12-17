@@ -189,6 +189,7 @@
     "story.unavailable": "The evidence is unavailable. Read the sources or choose another area.",
     "story.busyness": "Read relative busyness at",
     "draw.namedPlace": "Choose a named place",
+    "draw.liveAddress": "Search live addresses",
     "draw.activity": "Choose an activity",
     "draw.find": "Find",
     "draw.gazetteerOnly": "Search the offline place list",

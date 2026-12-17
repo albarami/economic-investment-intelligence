@@ -44,6 +44,7 @@ interface AssetRoot {
 type InspectedMap = Pick<MapLibreMap, 'queryRenderedFeatures' | 'getStyle'>;
 
 let BASE = '';
+let NO_EXTRACT_BASE = '';
 let BROKEN_BASE = '';
 let FOREIGN_BASE = '';
 let foreignServer: Server | undefined;
@@ -339,6 +340,10 @@ test.beforeAll(async () => {
     },
     web,
   );
+  NO_EXTRACT_BASE = await serve(
+    { tiles: path.join(work, 'empty-tiles'), fonts },
+    web,
+  );
   FOREIGN_BASE = await serveForeignOrigin();
 });
 
@@ -406,6 +411,36 @@ test('a planted missing glyph file fails the arabic proof', async ({
   } finally {
     renameSync(held, missing);
   }
+});
+
+test('a missing extract with valid fonts fails the map proof', async ({
+  page,
+}) => {
+  const glyph = await page.request.get(
+    `${NO_EXTRACT_BASE}${FONT_URL}/1536-1791.pbf`,
+  );
+  expect(glyph.status()).toBe(200);
+
+  // Keep every response. A later refusal must not mask a successful range.
+  const extracts: number[] = [];
+  const glyphs: number[] = [];
+  page.on('response', (response) => {
+    const url = response.url();
+    if (url === NO_EXTRACT_BASE + EXTRACT) extracts.push(response.status());
+    if (url.startsWith(`${NO_EXTRACT_BASE}/fonts/`))
+      glyphs.push(response.status());
+  });
+  await page.goto(`${NO_EXTRACT_BASE}/?lang=ar&theme=dark`, {
+    waitUntil: 'networkidle',
+  });
+  expect(glyphs).toContain(200);
+  expect(glyphs.filter((status) => status >= 400 && status < 500)).toEqual([]);
+  expect(extracts).toContain(404);
+  expect(extracts).not.toContain(206);
+  const features = (await renderedFeatures(page)) ?? [];
+  expect(features.some((feature) => feature.sourceLayer === 'earth')).toBe(
+    false,
+  );
 });
 
 test('a planted wrong-type file and a symlink escape are refused', async ({

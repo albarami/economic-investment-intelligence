@@ -5,8 +5,9 @@ import {
   type ResolveCandidate,
 } from '../api/areas';
 import { text, type Language } from '../i18n';
+import { AddressSearch } from '../controls/AddressSearch';
 
-/** Offline gazetteer/activity picker. Candidates are typed; labels cannot contain numerals. */
+/** Only offline gazetteer/activity candidates can be selected for a story. */
 export function ResolvePicker({
   language,
   kind,
@@ -23,10 +24,10 @@ export function ResolvePicker({
     'idle',
   );
   const generation = useRef(0);
-  return (
+  const resolver = (
     <form
       className="resolve-picker"
-      data-picker={kind}
+      data-picker={kind === 'activity' ? kind : undefined}
       onSubmit={(event) => {
         event.preventDefault();
         const token = ++generation.current;
@@ -71,7 +72,6 @@ export function ResolvePicker({
       <button type="submit" disabled={!query.trim() || state === 'loading'}>
         {text(language, 'draw.find')}
       </button>
-      {kind === 'place' ? <p>{text(language, 'draw.gazetteerOnly')}</p> : null}
       {state === 'no_data' ? (
         <p role="status">{text(language, 'draw.noMatch')}</p>
       ) : null}
@@ -95,5 +95,15 @@ export function ResolvePicker({
         ))}
       </div>
     </form>
+  );
+  return (
+    <div data-picker={kind === 'place' ? kind : undefined}>
+      {resolver}
+      {kind === 'place' ? (
+        <AddressSearch language={language}>
+          <p>{text(language, 'draw.gazetteerOnly')}</p>
+        </AddressSearch>
+      ) : null}
+    </div>
   );
 }

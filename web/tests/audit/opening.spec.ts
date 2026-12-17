@@ -65,6 +65,28 @@ for (const [width, height] of SIZES)
             `opening-${width}x${height}-${lang}-${theme}.png`,
           ),
         });
+
+        const checkControl = async (control: typeof language) => {
+          await expect(control).toBeVisible();
+          await expect(control).toBeEnabled();
+          await expect(control).toBeInViewport({ ratio: 1 });
+          const box = await control.evaluate((node) => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+              x + width / 2,
+              y + height / 2,
+            );
+            return { width, height, reachable: node.contains(hit) };
+          });
+          expect(box.reachable, control.toString()).toBe(true);
+          expect(box.width).toBeGreaterThanOrEqual(24);
+          expect(box.height).toBeGreaterThanOrEqual(24);
+        };
+        await checkControl(
+          page.locator('.topbar [data-part="ask-bar"] > button'),
+        );
+        await checkControl(language);
+
         await page.locator('[data-action="guided-story"]').click();
         await expect(page.locator('[data-scene="area"]')).toBeVisible();
         expect(await openingProblems(page)).toEqual([]);
@@ -177,6 +199,41 @@ for (const [width, height] of SIZES)
         });
         await page.keyboard.press('Escape');
         await expect(chip).toBeFocused();
+
+        // The keyless opening above offers the offline place list. On a fresh
+        // opening, exercise the address control with only its capability stubbed.
+        await page.route(`${mounted.origin}/api/map-modes`, (route) =>
+          route.fulfill({
+            json: {
+              open: { available: true, reason: null },
+              satellite: { available: false, reason: 'no_address' },
+              photoreal: { available: false, reason: 'no_key', meter: null },
+            },
+          }),
+        );
+        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+        await page.locator('.stage[data-state="ready"]').waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const toggle = page.locator(
+          '.topbar .address-search > button[aria-expanded]',
+        );
+        await checkControl(toggle);
+        await checkControl(language);
+        expect(await openingProblems(page)).toEqual([]);
+        await toggle.click();
+        const input = page.locator(
+          '.topbar .address-search input[type="search"]',
+        );
+        await expect(input).toBeVisible();
+        await expect(input).toBeInViewport({ ratio: 1 });
+        await expect(input).toBeFocused();
+        await page.keyboard.type('INVENTED-Street');
+        await expect(input).toHaveValue('INVENTED-Street');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('.topbar .address-search form')).toBeHidden();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(toggle).toBeFocused();
+        expect(await openingProblems(page)).toEqual([]);
       });
     }
 

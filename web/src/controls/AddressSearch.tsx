@@ -1,0 +1,166 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
+import { postAddressSearch } from '../api/address-search.mjs';
+import { onGlobe } from '../api/areas';
+import { FactChip } from '../facts/FactChip';
+import { text, type Language } from '../i18n';
+import type { MapLngLat } from '../stage/map-boot';
+import { createPlaceSearch } from './place-search.mjs';
+
+export interface AddressCamera {
+  flyTo(point: MapLngLat): void;
+}
+export const AddressCameraContext = createContext<AddressCamera | null>(null);
+type AddressHit = { label: string; point: MapLngLat };
+type SearchProps = { language: Language; children: ReactElement };
+
+/** Validate the whole BE-136 response before offering any camera target. */
+function usableHits(value: unknown): value is AddressHit[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length <= 5 &&
+    value.every(
+      (hit) =>
+        typeof hit?.label === 'string' &&
+        /\S/u.test(hit.label) &&
+        onGlobe([hit.point?.longitude, hit.point?.latitude]),
+    )
+  );
+}
+
+export function AddressSearch(props: SearchProps) {
+  const camera = useContext(AddressCameraContext);
+  return camera ? (
+    <LiveSearch key={props.language} camera={camera} {...props} />
+  ) : (
+    props.children
+  );
+}
+
+function LiveSearch(props: SearchProps & { camera: AddressCamera }) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const panel = toggle.current?.closest('details');
+    function onToggle() {
+      if (!panel?.open) setOpen(false);
+    }
+    panel?.addEventListener('toggle', onToggle);
+    return () => panel?.removeEventListener('toggle', onToggle);
+  }, []);
+  return (
+    <div
+      className="address-search"
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        ref={toggle}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {text(props.language, open ? 'drawer.close' : 'draw.liveAddress')}
+      </button>
+      {open ? <AddressForm {...props} /> : null}
+    </div>
+  );
+}
+
+/** Closing unmounts this form. A late reply cannot populate a reopened one. */
+function AddressForm({
+  language,
+  camera,
+  children,
+}: SearchProps & { camera: AddressCamera }) {
+  const id = useId();
+  const [query, setQuery] = useState('');
+  const [outcome, setOutcome] = useState<
+    'idle' | 'loading' | 'gazetteer_only' | AddressHit[]
+  >('idle');
+
+  async function find() {
+    setOutcome('loading');
+    const search = createPlaceSearch(postAddressSearch);
+    try {
+      await search.search(query, language);
+      const hits = search.results;
+      setOutcome(usableHits(hits) ? hits : 'gazetteer_only');
+    } catch {
+      setOutcome('gazetteer_only');
+    } finally {
+      search.close();
+    }
+  }
+
+  if (outcome === 'gazetteer_only') {
+    return (
+      <>
+        <p role="status">{text(language, 'draw.noMatch')}</p>
+        {children}
+      </>
+    );
+  }
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void find();
+      }}
+    >
+      <label htmlFor={id}>{text(language, 'draw.liveAddress')}</label>
+      <input
+        id={id}
+        type="search"
+        dir="auto"
+        autoComplete="off"
+        autoFocus
+        spellCheck={false}
+        maxLength={200}
+        value={query}
+        readOnly={outcome === 'loading'}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOutcome('idle');
+        }}
+      />
+      <button type="submit" disabled={!query.trim() || outcome === 'loading'}>
+        {text(language, 'draw.find')}
+      </button>
+      {Array.isArray(outcome) ? (
+        <div className="picker-results">
+          {outcome.map((hit, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => camera.flyTo(hit.point)}
+            >
+              <FactChip
+                variant="reference"
+                kind="published_text"
+                language={language}
+                value={hit.label}
+                recordId="address-search"
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </form>
+  );
+}

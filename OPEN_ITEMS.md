@@ -9302,6 +9302,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: S3-T03; `web/tests/audit/opening.spec.ts` (the opening audit, its assertion at line 53)
 - EVIDENCE: the web-checks suite had 1,062 passed and 1 failed: the opening audit at 640 by 360 failed in all four cases, English and Arabic, light and dark, each reporting `opening-outside-viewport`. Main's own whole test, WT-PR393M, passed that suite. The S3-T03 commit was the train's only web change, so S3-T03 left the train (PROGRESS, "Split from the joined train"), and S3-T17 merged alone in PR 397.
 - CORRECTION (records of S3-T03 box 4): the builder of `S3L1-T03B4MOUNT.b1` was Codex gpt-6.3-astra (OpenAI), per its status record and lead ruling L-6180 item 1, not Cursor grok as lead ruling L-6193 item 2 first said. Its reader, native Kimi (Moonshot), excluded openai, so independence holds. S3-T03's rows follow the status record when it returns to a train (lead ruling L-6441 item 5).
+- DONE SO FAR: the fix S3L2-T03OPEN.b1s (Codex gpt-6.3-astra, OpenAI) keeps the opening inside the viewport at 640 by 360 and strengthens the opening audit. S3L2-T03OPENRD.rv1 (Droid gemini-3.1-pro-preview, Google) read it APPROVED. It joins the re-join of train S3-21 as `eb1e09ef03ba`, with S3-T03 box 4 and the picker markup fix (PROGRESS, "Train S3-21"). The item closes only with a green whole test on that train's joined head.
 - NEEDED: a reviewed S3-T03 fix that keeps the opening inside the viewport at 640 by 360 in both languages and both themes, with its own review and a green whole test on the joined head.
 - NEEDED BY: before S3-T03 returns to a train.
 
@@ -9324,3 +9325,71 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the plan chooses a served guard in the `ordinary` path of `public_layers.py` on a shared core predicate, with the confidence minimum moving to `eii_core.calc`, and a new nullable `pub_place.display_context` release column. A new release column changes the data contracts, so it needs a decision record ("Release PUB-49 display context on pub_place") before the build. The plan's independent read, S3L2-T12B1BPLANRD.rv1, is running.
 - NEEDED: the plan's read; then the decision record, accepted; then the build with its own review.
 - NEEDED BY: before S3-T12 box 1 (b) is ticked.
+
+## S3-T22 A8 and decision 0087 (2026-12-17)
+
+- PO-S3-T26-C4 — Decision 0087. Accepted, 2026-12-16: confirmed jointly by the advisor and the observer under the owner's delegation of 14 December 2026. The S3-T24 live query inventory and native Arabic review of `story.widerArea` under OI-09 remain open.
+- PO-S3-T22-A8 — Resolved. Decision 0068 item 2 assigns `resolve` to S3-T25 on the shared route. S3-T22 retains its four tools. Decision 0087 adds an input to `make_area`. See the [A8 evidence](PROGRESS.md#s3-t22-a8-and-decision-0087).
+
+## OI-520 — Random failure: the full Vitest run timed out on worker responses under heavy load in the build sandbox
+
+- ID: OI-520
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s of the S3-T03 opening fix
+- CONCERNS: the full Vitest run in `web/`; its worker pool under machine load
+- EVIDENCE: in the Codex build sandbox, the full Vitest run exited 1 with 39 worker-response timeouts while the machine load ran from 12 to 36. The four files the fix touches or names passed alone, 238 tests. On the unchanged tree, in the lead's shell at load 4.5, the full run passed 130 files and 2,638 of 2,638 tests, exit 0 (lead rulings L-6521 item 2 and L-6529 items 1 and 3). No test, timeout or configuration was changed.
+- NEEDED: find whether the worker-response timeouts follow load alone, and whether the suite needs a bounded worker count under load (compare OI-518 and decision 0156), without lengthening a test limit to hide a failure. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-521 — The answer-browser runner's nested uv call fails inside the Codex build sandbox
+
+- ID: OI-521
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the build S3L2-T03OPEN.b1s
+- CONCERNS: `npm run test:checks`, its "answer browser specs" step and the fresh environment it gives its nested `uv` call
+- EVIDENCE: inside the Codex sandbox, the step failed because its nested `uv` call starts from a fresh environment without the clone's own uv cache variables and reaches the read-only home cache. Every other part of `test:checks` passed. In the lead's shell, on the unchanged tree, `npm run test:checks` passed 1,063 of 1,063, exit 0 (lead rulings L-6521 item 2 and L-6529 item 3). The run also left one empty uv lock file in the clone root, which lead 1 removed by its exact path (lead ruling L-6529 item 2).
+- NEEDED: decide whether the runner passes the clone's own uv cache variables to its nested call, under its own task and review, so a sandboxed build can run the whole step.
+- NEEDED BY: before the S3 gate.
+
+## OI-522 — Random failure: the hosted pull of the pinned PostGIS image was refused by the registry's pull limit
+
+- ID: OI-522
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the hosted runs of PR 398 (head `4cb15164c2dc`), job `web-spikes`, step "Start the database service"
+- CONCERNS: `.github/workflows/ci.yml`, the anonymous pull of the digest-pinned PostGIS image
+- EVIDENCE: two runs of `web-spikes` failed before any test ran: the pull of the digest-pinned image got `toomanyrequests`, exit 125. The 18 other checks were green. After a cool-down of at least an hour, one targeted rerun on the unchanged head passed, and PR 398 merged (lead rulings L-6509 and L-6536 items 1 and 2). This item is separate from OI-516. The image is pulled anonymously by digest; there is no authorised mirror, cached copy or registry sign-in, and adding one is a workflow change with its own task and review, with any registry token provided by the owner.
+- NEEDED: decide, under its own task and review, whether the hosted jobs need an authorised way to pull the pinned image, without changing the pin. Record each further sighting here.
+- NEEDED BY: before the S3 gate.
+
+## OI-523 — The lead's whole-test preparation reported success without the pinned PMTiles tool
+
+- ID: OI-523
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the first whole test of train S3-21
+- CONCERNS: the lead's preparation of a fresh test worktree for the whole test, and the pinned `pmtiles` tool under `data/tools/pmtiles/`
+- EVIDENCE: the first whole test of the first joined head of train S3-21 exited 94 before any suite ran. `data/tools/pmtiles/pmtiles` was missing from the test worktree, yet the preparation step that copies the engine extensions and data tools into it had reported success. This is a preparation fault, not a test result, and its result files are kept. The lead then staged the pinned tool by the worktree preparation's own method, with its checksum verified and the head and tree unchanged, and started the second whole test on the same head (lead ruling L-6541 item 4).
+- NEEDED: under its own task and review, make the preparation refuse a test worktree that lacks any pinned tool the whole test needs, `pmtiles` included, instead of reporting success.
+- NEEDED BY: before the next joined whole test on the build machine.
+
+## OI-524 — Random failure: a late response read after its test ended failed the opening end-to-end spec on the hosted web checks
+
+- ID: OI-524
+- TYPE: RANDOM FAILURE (a green re-run does not close it, AGENTS.md rule 39)
+- RAISED BY: the lead, 2026-12-17, from the hosted web checks of PR 400 (train S3-21's first head `b8cd2df5ed74`)
+- CONCERNS: `web/tests/e2e/opening.spec.ts`, its watch helper's response listener; S3-T10's `selectArea` with places
+- EVIDENCE: on head `b8cd2df5ed74`, the hosted web checks passed 1,062 and failed 1: "single-pointer distance preserves its story request (ar)". The listener called `response.json()` after its test had ended. S3-T10 changed `selectArea` so that, with places, it loads the public places layer and waits for its features before drawing. That adds layer responses, which the un-awaited listener could read late. Lane WT-T21D's web checks on the same head exited 0, so the failure is intermittent (lead ruling L-6550 item 1). The fix, S3L1-T10LATE.b2, keeps every listener promise and awaits them all before each test ends. Its deterministic delayed-response reproduction was red on both earlier helpers and green after, and its read is APPROVED (lead rulings L-6566 and L-6573; PROGRESS, "Train S3-21"). No assertion was weakened, and no retry or longer timeout was added.
+- NEEDED: green hosted web checks and a green whole test on the re-joined head, and every further sighting recorded here.
+- NEEDED BY: before train S3-21 merges.
+- CORRECTION 2026-12-17 (lead ruling L-6582): `b8cd2df5ed74` is PR 400's head and train S3-21's first confirmed head; an earlier train head, `0762aa272a13`, preceded it.
+
+## OI-525 — S3-T03 picker round: an interrupted first `test:checks` run and an unrun question-lab spec
+
+- ID: OI-525
+- TYPE: OPEN
+- RAISED BY: the lead, 2026-12-17, from the build S3L1-T03PICK.b1
+- CONCERNS: `npm run test:checks` inside the Codex build sandbox; `web/tests/question_lab/answers.spec.ts`
+- EVIDENCE:
+  - The build's first `npm run test:checks` run stopped with status 143 and no exit. A child `uv` call could not create its default home cache on a read-only filesystem, which is a setup fault of the build sandbox, not a product result (compare OI-521). The rerun with a local home exited 0, with 1,063 passed, 0 failed and 0 skipped (lead ruling L-6555 item 2).
+  - `web/tests/question_lab/answers.spec.ts` was not run. It is outside `test:checks` and runs only under the question-lab command of rule 44, with its pinned assets and approved baselines. The build has no approved baseline, and none was invented. The return read its selectors (activity input, submit and candidate) against the new markup, and the independent read S3L1-T03PICKRD.rv1 checked that reading and returned APPROVED (lead rulings L-6555 item 3 and L-6565 item 1).
+- NEEDED: run the question-lab command over the picker's answer specs once approved baselines exist, and record its result here; settle the sandbox's `uv` home cache with OI-521.
+- NEEDED BY: before the S3 gate.

@@ -287,7 +287,7 @@ export async function decodeAreaOutline(
 }
 
 /** A finite position on the globe: exactly a longitude and a latitude. */
-function onGlobe(position: unknown): boolean {
+export function onGlobe(position: unknown): boolean {
   if (!Array.isArray(position) || position.length !== 2) return false;
   const [longitude, latitude] = position as unknown[];
   return (
