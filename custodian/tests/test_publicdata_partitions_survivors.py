@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 from custodian.tests.test_publicdata_behaviour import _ok
 from custodian.tests.test_publicdata_unblocked_round2 import accident_fixture
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eii_custodian.publicdata.fetch import allowlist, partitions
 from eii_custodian.publicdata.fetch.checks import AttemptFailure
@@ -125,17 +127,68 @@ def test_transport_failure_empty_bytes(monkeypatch, failed_url, expected_url):
     )
 
 
+def test_live_catalogue_shape(monkeypatch):
+    entry, bodies = fixture(monkeypatch)
+    meta = json.loads(bodies[BASE])
+    assert "records_count" not in meta
+    default = meta["metas"]["default"]
+    assert default["publisher"] == entry.publisher
+    assert default["license"] == "CC BY"
+    assert default["records_count"] == 2
+    default["modified"] = "2003-01-01T00:00:00Z"
+    bodies[BASE] = json.dumps(meta).encode()
+
+    body, receipts, failure = exported(entry, bodies)
+    assert failure is None
+    assert json.loads(body) == [{"accident_year": "2001"}, {"accident_year": "2002"}]
+    assert [r["row_count"] for r in receipts] == [2, 2, 1, 1]
+
+
+def test_top_level_only_catalogue_count(monkeypatch):
+    entry, bodies = fixture(monkeypatch)
+    bodies[BASE] = b'{"records_count":2}'
+    refused(exported(entry, bodies), PLAN, "partition_plan")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(b"{", id="invalid-json"),
+        pytest.param(b"[]", id="non-object"),
+        pytest.param(b"{}", id="missing-metas"),
+        pytest.param(b'{"metas":[]}', id="non-dict-metas"),
+        pytest.param(b'{"metas":{}}', id="missing-default"),
+        pytest.param(b'{"metas":{"default":[]}}', id="non-dict-default"),
+        pytest.param(b'{"metas":{"default":{}}}', id="missing-count"),
+        pytest.param(b'{"metas":{"default":{}},"records_count":2}', id="misplaced"),
+    ],
+)
+def test_malformed_catalogue(monkeypatch, body):
+    entry, bodies = fixture(monkeypatch)
+    bodies[BASE] = body
+    refused(exported(entry, bodies), PLAN, "partition_plan")
+
+
+def catalogue(count):
+    return json.dumps({"metas": {"default": {"records_count": count}}}).encode()
+
+
+@given(st.integers(min_value=0))
+def test_catalogue_count_round_trip(count):
+    assert partitions._total(catalogue(count)) == count
+
+
 @pytest.mark.parametrize("count", [-1, True, 2.0, "2"])
 def test_invalid_catalogue_count(monkeypatch, count):
     entry, bodies = fixture(monkeypatch)
-    bodies[BASE] = json.dumps({"records_count": count}).encode()
+    bodies[BASE] = catalogue(count)
     refused(exported(entry, bodies), PLAN, "partition_plan")
 
 
 def test_zero_catalogue_total(monkeypatch):
     # Zero is a valid catalogue total, so a nonempty plan is refused by its sum.
     entry, bodies = fixture(monkeypatch)
-    bodies[BASE] = b'{"records_count":0}'
+    bodies[BASE] = catalogue(0)
     refused(exported(entry, bodies), PLAN, "partition_total")
 
 
@@ -174,7 +227,7 @@ def test_inclusive_year_bounds(monkeypatch, year):
 def test_fifty_groups_and_fifty_one_refusal(monkeypatch):
     entry, bodies = fixture(monkeypatch)
     groups = [{"year(accident_year)": year, "n": 1} for year in range(2001, 2051)]
-    bodies[BASE] = b'{"records_count":50}'
+    bodies[BASE] = catalogue(50)
     bodies[PLAN] = json.dumps({"results": groups, "total_count": 50}).encode()
     for year in range(2001, 2051):
         bodies[BASE + f"/exports/json?where=year%28accident_year%29%3D{year}"] = (
@@ -185,7 +238,7 @@ def test_fifty_groups_and_fifty_one_refusal(monkeypatch):
     assert len(json.loads(body)) == 50
     assert len(receipts) == 52
     groups.append({"year(accident_year)": 2051, "n": 1})
-    bodies[BASE] = b'{"records_count":51}'
+    bodies[BASE] = catalogue(51)
     bodies[PLAN] = json.dumps({"results": groups, "total_count": 51}).encode()
     refused(exported(entry, bodies), PLAN, "partition_plan")
 
