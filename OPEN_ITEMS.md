@@ -9440,3 +9440,18 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - a plant showing that a case refused at an earlier reason now goes red.
   - No other refusal, reason or check changes.
 - NEEDED BY: the S3 slice gate.
+
+## PO-S3-ACQ38-RETAINED-RULE44 — the ACQ38 retained-receipt assembly command waits for its decision record (proposed, 2026-12-18)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a merged script whose command is not yet authorised).
+- RAISED BY: the builder of S3L2-ACQ38RET.b2, in its proposal and alert; confirmed by its independent read S3L2-ACQ38RETRD.k3 (APPROVED).
+- CONCERNS: `scripts/acq38_retained.py`, the offline assembly of the interrupted ACQ38 run from its retained, verified receipts.
+- EVIDENCE:
+  - The change adds the script and its tests only. Rule 44 names no such command, so nobody runs it yet; no test opens a real evidence file, and no acquisition, resume, refetch or assembly took place.
+  - At this head, `accident_start.py` requires a complete journal, and the retained route leaves the ACQ38 journal interrupted by design. The builder's alert asks that this prerequisite be checked on merged main before any release, and that the journal never be rewritten nor the check weakened.
+- NEEDED:
+  - a decision record that limits the exception to the interrupted ACQ38 run and its exact failed selections, with the exact rule 44 text inserted in both byte-identical instruction files;
+  - before any use, on the merged main: the comparison of the original acquisition code and registered inputs under L-6884 item 2, stopping on any difference, and the accident precheck against the merged implementation;
+  - the separate admission record of the release (S3L2-ACQ38ADMIT.p1) and the disposition of the other incomplete entries;
+  - no change to any existing archive, production, accident, audit or release check.
+- NEEDED BY: the first Public release (R1).
