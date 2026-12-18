@@ -72296,7 +72296,7 @@ These rows supersede two statements of the drafts on the joining base only (move
 - MOUNTTESTREC's "OI-<next free number in OPEN_ITEMS.md on the records commit's base>" becomes `OI-527`: `OI-525` is the highest numbered item on `618e12be`, and `OI-526` is kept by the open PR 415, which adds it.
 - OI-527's text is written from `MOUNTTEST/rd2/OI-candidate.md`, which S3L2-MOUNTTESTRD.k2 accepted, in the file's item form.
 
-**The rule 33 confirmation.** `TRAIN1/confirm.py` version 2 (SHA-256 `ccfd44c86706b9b3eec824eed36aca31612278826355a238505575f15e482899`) is run by the lead on the joined head, as `python3 -I confirm.py REPO 618e12be HEAD S3-T26=2458f6f9@spec-S3-T26.json S3-T12-T14=031848e0@spec-S3-T12-T14.json S3-T16=@spec-S3-T16.json TRAIN1=@spec-TRAIN1.json`. It checks:
+**The rule 33 confirmation.** `TRAIN1/confirm.py` version 2 (SHA-256 `ccfd44c86706b9b3eec824eed36aca31612278826355a238505575f15e482899`) is run by the lead on the joined head, as `python3 -I confirm.py REPO 618e12be HEAD S3-T26=2458f6f9@./spec-S3-T26.json S3-T12-T14=031848e0@./spec-S3-T12-T14.json S3-T16=@./spec-S3-T16.json TRAIN1=@./spec-TRAIN1.json`. It checks:
 - for each carry, file by file: the full tree entry at the carry's parent equals the base's, so there is no forced difference; and the joined head's full entry (mode, type, object) equals the carry's;
 - that no path is changed by two tasks;
 - that every other changed path is `TASKS.md`, `PROGRESS.md` or `OPEN_ITEMS.md`, with its mode unchanged;
