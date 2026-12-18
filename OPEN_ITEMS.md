@@ -8645,6 +8645,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - OBSERVED: the Ministry of Justice catalogue readings of 2026-12-06 record `update_frequency: WEEKLY`, with `records_count` equal to records `total_count`: 30527 for `prop_sales` and 1685 for `prop_resi_units/weekly-residential-units-sales-bulletin`. The retained readings and response hashes are in `custodian/publicdata/review/s2_t08_source_review.yaml`, `weekly_property_count_review`.
 - OWNER ROLE: task lead.
 - NEEDED: decide the future bound policy for these weekly publisher bulletins. Both rows retain exact closed counts here; a later bulletin with a different count will refuse again at `fetch/checks.py::count_value_failure`. No range, null bound, tolerance or refusal changes in this task, and the residential family still requires a closed pin in `fetch/registry.py::require_addition_completion`.
+- UPDATE (S3L2-PROPPIN2.b1, 2026-12-18): the live fetch run of 2026-12-18 refused `prop_sales` at 30564 against 30527, as this item foresaw; both pins were re-pinned exactly to the publisher readings of 2026-12-18 (30564 and 1717), retained in `weekly_property_count_review_2026_12_18`; the item stays OPEN; and the candidate durable policy, a lower bound at the last reviewed count plus equality with the publisher's same-fetch catalogue count, loosens the upper bound, so it needs its own decision record and an independent read before it is built.
 
 ## S2-PROPTYPE.b1 — fractional weekly residential property measures remain a lead decision
 

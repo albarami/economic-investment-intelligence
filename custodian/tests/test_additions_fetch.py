@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import yaml
 from custodian.tests.support.fetch_build import run_build
 
 from eii_custodian.publicdata.additions.build import build_additions
@@ -89,7 +90,7 @@ def test_addition_rows_declare_columns_periods_and_splits() -> None:
     assert property_row.columns == PROPERTY_COLUMNS
     assert property_row.period_first == "2025-08-24"
     assert property_row.period_last == "2026-11-26"
-    assert property_row.row_count_min == 1685
+    assert property_row.row_count_min == 1717
     museum = next(entry for entry in found if entry.source_id == "visits_museum")
     assert museum.columns[-1] == ("number", "string")
     assert museum.period_first == "2013-01"
@@ -446,8 +447,8 @@ def test_a_later_pass_without_a_parser_is_pending(
 @pytest.mark.parametrize(
     ("key", "count"),
     (
-        ("prop_sales", 30527),
-        ("prop_resi_units/weekly-residential-units-sales-bulletin", 1685),
+        ("prop_sales", 30564),
+        ("prop_resi_units/weekly-residential-units-sales-bulletin", 1717),
     ),
 )
 def test_weekly_property_publisher_counts_are_closed(key: str, count: int) -> None:
@@ -456,18 +457,69 @@ def test_weekly_property_publisher_counts_are_closed(key: str, count: int) -> No
     assert (entry.row_count_min, entry.row_count_max) == (count, count)
 
 
-@pytest.mark.parametrize("count", (1684, 1685, 1686))
+@pytest.mark.parametrize("count", (1716, 1717, 1718))
 def test_weekly_residential_count_gate(count: int) -> None:
     """Only the closed count passes; either neighbour names row_count (N2)."""
     entry = replace(_family("prop_resi_units"), url=_EXPORT)
     rows: list[object] = [_museum_row() for _ in range(count)]
     failure = count_failure(entry, rows, entry.url)
-    if count == 1685:
+    if count == 1717:
         assert failure is None
     else:
         assert failure == AttemptFailure(
-            1, _EXPORT, "row_count", "1685..1685", str(count)
+            1, _EXPORT, "row_count", "1717..1717", str(count)
         )
+
+
+SALES_READING_2026_12_18 = (
+    "Publisher catalogue reading 2026-12-18: records_count 30564 equals "
+    "records total_count 30564; update_frequency WEEKLY; modified "
+    "2026-12-16T05:33:55.882000+00:00; catalogue response SHA-256 "
+    "8d15f048b7c7825974e0841778fb97d526b32c4b1abb92871f09555de112567a "
+    "(review/s2_t08_source_review.yaml, weekly_property_count_review_2026_12_18). "
+    "The live fetch refusal of 2026-12-18 observed the same 30564 rows; "
+    "row_count re-pinned from 30527; period not re-measured."
+)
+RESI_READING_2026_12_18 = (
+    "Publisher catalogue reading 2026-12-18: records_count 1717 equals "
+    "records total_count 1717; update_frequency WEEKLY; modified "
+    "2026-12-16T05:47:39.461000+00:00; catalogue response SHA-256 "
+    "05addb7aab91c1f69f2606cebc8ad031cdce9c6f9df4832d8231ccc067eec44d "
+    "(review/s2_t08_source_review.yaml, weekly_property_count_review_2026_12_18); "
+    "row_count re-pinned from 1685; period not re-measured."
+)
+
+
+def test_weekly_property_count_review_2026_12_18_matches_pins() -> None:
+    """The 2026-12-18 review block agrees with both closed registry pins (N3)."""
+    review = (
+        Path(__file__).resolve().parents[1]
+        / "publicdata"
+        / "review"
+        / "s2_t08_source_review.yaml"
+    )
+    document = yaml.safe_load(review.read_text(encoding="utf-8"))
+    assert "weekly_property_count_review_2026_12_18" in document
+    block = document["weekly_property_count_review_2026_12_18"]
+    assert block["read_on"] == "2026-12-18"
+    by_key = {row["key"]: row for row in block["rows"]}
+    entries = {entry.key: entry for entry in load_registry()}
+    expected = {
+        "prop_sales": SALES_READING_2026_12_18,
+        "prop_resi_units/weekly-residential-units-sales-bulletin": (
+            RESI_READING_2026_12_18
+        ),
+    }
+    for key, sentence in expected.items():
+        row = by_key[key]
+        entry = entries[key]
+        assert (
+            row["records_count"]
+            == row["total_count"]
+            == entry.row_count_min
+            == entry.row_count_max
+        )
+        assert entry.basis_note.endswith(sentence)
 
 
 def _closed(

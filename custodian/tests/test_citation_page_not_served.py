@@ -12,6 +12,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
+from custodian.tests.test_census_long_form import (
+    restore_weekly_property_counts_2026_12_18,
+)
 from custodian.tests.test_production_adapters import context
 from custodian.tests.test_registry_terms_record import (
     GIS_TERMS_KEYS,
@@ -1185,6 +1188,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     _restore_talent_reshape(rows)
     _restore_manufacturing_reshape(rows)
     _restore_sectoral_reshape(rows)
+    restore_weekly_property_counts_2026_12_18(rows)
     _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")
