@@ -71052,6 +71052,7 @@ Lead records commit on main `d203641bfa14c9e94cedff90ff4269db0d723848`, under ru
 | S3-T22 #8 | box A8 | blocked | Clauses (a) to (g) were read on `af5dd1db` (S3L2-T22A8RD.d1, ruling L-6193). Ruling L-6193, citing L-6042, L-6047 and L-6111, holds the `make_area` part of clause (a) until the owner confirms decision 0087, which is still proposed, and the ported head has its own review. |
 | S3-T24 #1 | the red, green and red-again proof of every guard | blocked | The task status is queued and its other boxes are open. This box covers every guard of the task, so it cannot close first. |
 | S3-T26 #1 | A1 | blocked | The approved read was a read of the records, not the confirmation that PO-S3-T26-A1-01 asks for (ruling L-6219). This needs the replay reader pair, which is held behind the exact-pair admission. |
+| S3-T26 #1 | A1 | correction (2026-12-18) | A1: settled by S3L2-T26REPLAY.b1k with S3L2-T26REPLAYRD.rvD1 and .lens2 APPROVED (L-6219 item 3; L-6692 item 5); ticked in this train. |
 
 ### Train S3-17 records: S3-T09 box 5 ticked under the owner's option B (2026-12-16)
 
@@ -71712,3 +71713,232 @@ The "Why" paragraph of "Train R1: the long-form repairs R1 A and R1 B (2026-12-1
 
 - Evidence row (2026-12-18): base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`, detached, status empty before the change. Publisher catalogue and zero-row totals of 2026-12-18, hashes checked against `E1-retrievals.txt`: `prop_sales` records_count 30564 equals total_count 30564, modified 2026-12-16T05:33:55.882000+00:00, WEEKLY, catalogue SHA-256 `8d15f048b7c7825974e0841778fb97d526b32c4b1abb92871f09555de112567a`; residential records_count 1717 equals total_count 1717, modified 2026-12-16T05:47:39.461000+00:00, WEEKLY, catalogue SHA-256 `05addb7aab91c1f69f2606cebc8ad031cdce9c6f9df4832d8231ccc067eec44d`. Both pins re-pinned closed to those counts; the 2026-12-06 review block left byte for byte; `weekly_property_count_review_2026_12_18` appended. Red first, before `sources.yaml` and the review file changed: `uv run --locked python -m pytest -p no:cacheprovider --tb=short` on N1, N2 and N3, 2026-12-18T07:34:38Z to 2026-12-18T07:34:40Z, exit 1, 6 failed in 1.33s; test file SHA-256 `c03c6403f6049d346f253f0e7698bafa38c9637e8133de432249d9aaeee5cc91`; red at `custodian/tests/test_additions_fetch.py:457` (both keys), `:467` (count 1717), `:469` (counts 1716 and 1718) and `:502` (review block absent). After the pin change the same three tests are in the focused green run, 14 passed, exit 0, 2026-12-18T07:36:24Z to 2026-12-18T07:36:38Z. Plants P1 to P3 red for the planted reason in `.overnight/tmp/plants` with `cmp` 0 and a green rerun; P4 (one hex digit of the 2026-12-18 sales catalogue digest in the review file only) stayed green, so no new check was added. Final: changed-file pytest 290 passed, exit 0, 157.79s, 2026-12-18T07:39:36Z to 2026-12-18T07:42:14Z; registry-reading set 3014 passed (base 3013), 192 warnings, exit 0, 993.55s, 2026-12-18T07:42:32Z to 2026-12-18T07:59:07Z; ruff check exit 0; ruff format check exit 0 (1570 files); mypy exit 0 (769 files); `check_docs.py` exit 0; `check_tree.py` exit 0; `cmp AGENTS.md CLAUDE.md` exit 0. No live fetch, database or network command.
 - **Correction for S3L2-PROPPIN2.b2 (2026-12-18).** The b1 logs did not establish that the review file was unchanged before the six failures or that the plant restores passed `cmp` with exit 0. The b2 replay from `8b1dfaa16d37a68484cfaffa8c2a0469ec846088` supplies that evidence in `.overnight/OUT/`. Before either YAML edit, `red-first-n1-n3.log` records both base hashes, the five test hashes and `git diff --exit-code -- custodian/publicdata/sources.yaml custodian/publicdata/review/s2_t08_source_review.yaml` exiting 0. On Python 3.14.6, `uv run --locked python -m pytest -p no:cacheprovider --tb=short` on N1 to N3 reproduced all six failures at the same assertions (seed `1797583923`, exit 1). After the exact re-pin, `green-focused.log` records 14 passes (exit 0). The list helper now verifies both closed counts and both exact note endings before restoring either row. Document 04’s `prop_resi_units` limitations cell now says 1717 rows. In `plant-P1.log` through `plant-P5.log`, the planted pytest exits in numeric order were 1, 1, 1, 0 and 1. P4’s review-only digest change still passed N3. P5 failed at the residential note assertion before restoration. All five logs record the saved copy and hash, restore command, `cmp` against the final file and restored pytest run. Each restore, comparison and restored run exited 0.
+
+### S3-T26 boxes A1 to A6: the fresh guard replay, its two different-maker reads and its one test carried onto main (2026-12-18)
+
+Lead records block under ruling L-6692 items 1, 2, 3 and 5, with L-6219 items 3 and 4, L-6221 item 2 and L-6719 item 2. Drafted by lane 2's lead (Anthropic) on lead 1's 0819 ASSIGN note, item 1(a). It is a draft for the records commit of a train, not a commit. It ticks nothing by itself.
+
+**The carry onto current main.** `refs/keep/S3L2-T26MAIN-b1-cedcd516` is `f5bbcc9455461d2d22d3c4bae2f565e4d120f964`, with tree `7b7dbd929b208c9bc3ea339adb3e0d962d04821a`. Its parent is main `cedcd5162b753dc46bbed9475d493e272a00c26d`, its author is `eii lane 2 carry`, and its message is that of the build carry.
+- It was made in the build slot through a temporary index: main was read into the index by a `file://` fetch of the main clone's `refs/heads/main`, kept as `refs/keep/main-cedcd516`, and the one blob was set in.
+- The slot's HEAD and working tree did not move.
+- **The file-by-file proof:**
+  - It changes one path, `product/tests/test_selected_area_playbook.py`, mode 100644.
+  - The blob is `19dc064b15ad14433431567b58b6ee210c369e3d`. That blob is the same in all three places: the build carry `refs/keep/S3L2-T26MAIN-b1` (`09ed873d78fb039db3b7de445699829127431448`, on `3c3d4204`), the replay's carry `refs/keep/t26replay/b1k` (`ec3b07cc03029e679476aea2f4fbc3f7373fd4b2`, on `af5dd1db`), and the replay's own after-file as read (rvD1 criterion 1: index `b049e35..19dc064`).
+  - The base blob `b049e35ecf63cb6060763f525626734b9bd5165d` is the same at `af5dd1db`, `3c3d4204` and `cedcd516`.
+  - `git diff cedcd516 f5bbcc94` is byte-identical to `git diff 3c3d4204 09ed873d`, by `diff` exit 0.
+  - Main's step from `3c3d4204` to `cedcd516` (PR 413) changes only `OPEN_ITEMS.md`, `PROGRESS.md` and `custodian/publicdata/review/activity_spine_refusals.json`.
+  - So the move forces no code or test difference, and no repeat review is needed (lead 1 0819 item 1(a)).
+- **The guarded files on current main.** The 16 paths of `guard-files-equal.txt` (L-6719 item 3) have the same blob at `214554a8ddc2`, the main the read judged, and at `cedcd516`: 16 of 16 equal.
+  - The ten planted production paths have, at `af5dd1db` and at `cedcd516`, exactly the base SHA-256 the replay's return lists under "Planted paths and final hashes": 10 of 10, recomputed from the lead shell with `git show … | sha256sum`.
+
+**Personas and skills.**
+- **Replay S3L2-T26REPLAY.b1k:** a senior test engineer for guard-revert evidence (pytest and Playwright, isolated plants, byte restoration). The strict reviewer persona is that of its brief. Its skills are on its return's "Skills" line.
+- **Carry S3L2-T26MAIN.b1:** the same senior persona; skills as on its return.
+- **Reads:** as in each read's return, whose "Skills" line names each skill applied.
+- **This block:** a senior acceptance-evidence auditor. Strict reviewer persona: a reader who refuses a tick that its approved reads and retained proof do not carry, a byte of `TASKS.md` beyond the box marks, or an earlier records row edited.
+
+**The rounds.**
+
+| Job | Route | Maker | Excluded | Result |
+|---|---|---|---|---|
+| S3L2-T26REPLAY.b1k | native Kimi k3.1-pro, build, on `af5dd1db` | Moonshot AI | anthropic, openai (L-6219 item 3) | DONE, rc 0, 2,985 s |
+| S3L2-T26REPLAYRD.rvD1 | Claude D, Fable 5.2, effort max, review | Anthropic | moonshot, openai (L-6241 item 2) | APPROVED, rc 0, 1,678 s, finished 17 Dec 19:08:01: criteria 1 to 7 PASS, six non-blocking findings |
+| S3L2-T26REPLAYRD.lens2 | Droid Gemini 3.1 pro, review | Google | anthropic, moonshot, openai | APPROVED, rc 0, 175 s, finished 17 Dec 19:35:10, no findings |
+| S3L2-T26MAIN.b1 | Cursor grok-4.7-high, build, on `3c3d4204` | xAI | anthropic, openai, moonshot | DONE, rc 0, 516 s |
+| S3L2-T26MAINRD.k1 | Droid Gemini 3.1 pro, review | Google | anthropic, xai, moonshot, openai | APPROVED, rc 0, 151 s, finished 18 Dec 06:41:48, no findings |
+
+**Why each box may be ticked.** The replay ran on main `af5dd1db`, from a maker other than OpenAI and Anthropic, as L-6219 item 3 orders. A third maker read it: rvD1, and also the lens.
+
+| Box | Rows replayed (the replay's "Summary") | Condition met |
+|---|---|---|
+| A1 (box 1) | every row below: a red at an assertion, restored byte for byte (`cmp` 0), then green | PO-S3-T26-A1-01 "NEEDED": the head reverts on the head that carries S3-T26, then a different maker's confirmation. rvD1 criterion 4 confirms every red is a real red, and criterion 5 that the guard map is true to the clone. |
+| A2 (box 2) | A2-pin, A2-shape, A2-conflict, and A2-cutoff as a separate invalid cut-off plant | L-6219 item 3 (A2, point b) |
+| A3 (box 3) | A3-headline, the forced default-walk substitution | L-6221 item 2 (L-6219 item 6 folded in) |
+| A4 (box 4) | A4-seat, A4-cookie, A4-routing, A4-absent, and A4-release at the new direct test | L-6219 item 3 (A4 on this head, point c). The A4-release deciding test is the one carried test above; T26MAIN.b1 replays its plant on `3c3d4204`. |
+| A5 (box 5) | A5-card, A5-metric, A5-browser-card and A5-browser-identification, both browser rows EN and AR | L-6719 item 2. rvD1 "Main shift": both browser rows are "confirmed on main by anchors", and neither needs a replay on main. |
+| A6 (box 6) | A6-hold, A6-coords, A6-rollback; A6-entry excluded as the deciding persistence red, and A6-write a green control | L-6221 item 2 |
+
+- **T26MAIN.b1 on `3c3d4204`:**
+  - The base module was green: 57 passed.
+  - `git apply` of `carry.diff` (`ac0ebed70599…e042`) exited 0, and the new test was green: 1 passed.
+  - The plant deleted lines 79 and 80 of `engine.py`. The new test went red with exit 1 at `test_selected_area_playbook.py:229`, inside `pytest.raises(ArgumentError, match="INVALID_ARGUMENT")` at `:228`. The `boundary and release` control stayed green under the plant.
+  - The restore had `cmp` 0 against HEAD and the same SHA-256 (`3c427c23…ccdb9`).
+  - At the final runs, under umask 022: 58 passed; ruff check and ruff format --check exit 0; mypy, no issues in 769 source files. The tree held only the one test file, +29/−0.
+- **A7 (box 7) is not ticked.** It stays with S3-T24's live two-store run and the S3-T10 EN/AR story (L-6219 item 5, L-6692 item 4).
+
+**rvD1's six non-blocking findings.**
+1. The plant logs hold labels, not the literal planted bytes: **no_change_needed** for this replay. It is a form rule for any later replay.
+2. Mistyped abbreviated hashes in the return's lines 76 to 78, 81 and 83: **no_change_needed**. The logs and the return's full-hash table, which rvD1 checked, hold the right values. The return is not edited.
+3. The A4-release red was described as an assertion at `:229`; the read gives `pytest.raises` at `:228`, the frame at `:229`, and `AreaIdError` escaping from `areas.py:69`: **no_change_needed**. rvD1 criterion 4 still counts it as a real red. This block uses the read's wording.
+4. The ContextRing range should be `44-60`, and the A5 return names no line: **no_change_needed**. This block cites `44-60` (rvD1 "Main shift").
+5. The log format (a class column, literal command echoes, times on restore logs, two empty setup logs): **no_change_needed** for this replay. It is a form rule for any later replay.
+6. The read could not recompute the ten planted files' SHA-256: **fixed** by this block. Lead shell, 18 Dec: for each of the ten paths, `git show af5dd1db:PATH | sha256sum` equals the return's listed base value, and `git show cedcd516:PATH | sha256sum` equals it too: 10 of 10.
+
+**Records to apply, in the train's records commit on its base.**
+- In `TASKS.md`, S3-T26, the acceptance-criteria line: the first six `[ ]` marks become `[x]`, with no other byte changed. The seventh (A7) stays `[ ]`.
+- A PROGRESS.md section under this heading, with this block's facts. Also an appended correction row to the "S3-T26 #1 | A1 | blocked" row of the partial-rows table, which is left unedited: "A1: settled by S3L2-T26REPLAY.b1k with S3L2-T26REPLAYRD.rvD1 and .lens2 APPROVED (L-6219 item 3; L-6692 item 5); ticked in this train."
+- OPEN_ITEMS.md, PO-S3-T26-A1-01: an appended line, "STATUS 2026-12-18 — CLOSED. The head reverts were re-run on main `af5dd1db` by S3L2-T26REPLAY.b1k (every backend row of its "Summary" and both A5 browser rows: each deciding row an assertion red, every row restored with `cmp` 0 and green; A6-entry and A6-write are recorded there as an excluded red and a control) and confirmed by S3L2-T26REPLAYRD.rvD1 (Anthropic Fable, APPROVED) and its lens .lens2 (Google, APPROVED). The 16 guarded files are blob-equal on `cedcd516`. A1 is ticked in the train holding `f5bbcc94`." The item's earlier lines are not edited.
+- The STATUS line of the S3-T26 task: the six boxes A1 to A6 are done, and A7 waits for S3-T24's live parity and the S3-T10 EN/AR story. The task stays open.
+
+**Not claimed.** No slice gate, and no A7 evidence. No live step ran for this block. Lane 2 does not decide the tick: lead 1 applies or refuses it in the records commit.
+
+### S3-T16 box 12: no per-view tile budget, the carry on main (2026-12-18)
+
+Lead records block under ruling L-6851 item 1, L-6852 item 1 and L-6853 item 1. Persona: senior operations and billing-controls auditor. Strict reviewer persona: a reader who refuses a tick that a clause on main does not carry, by test and planted violation.
+
+**Basis.** Decision 0063 removed the per-view tile budget; document 08 (BE-139 and OPS-74 paragraph), TST-255 and OPS-74 say so on main `3c3d4204`.
+
+**The two runs.** Both are lead-checks on fresh equipped slots, offline, with the web steps under `NO_COLOR=1`.
+
+| Run | Head and tree | Clauses | Steps | Slot status before and after |
+|---|---|---|---|---|
+| T16B12RUN3 (kit T16B12CARRY, run.sh `b357657aa933`) | `3c3d4204` / `fbc8db3c` | C6, C7 | `rc.txt`: base, c6-red, c6-green, c7-red, c7-green and end, each rc 0, 06:09:02 to 06:09:12 | git exit 0, empty both times |
+| T16B12CARRY2RUN (kit T16B12CARRY2, run.sh `a5367886ab76`) | `cedcd516` / `600273a5` | C1 to C5, C8, C9 | `rc.txt`: base, then red and green for c1 to c5, c8 and c9, then end, each rc 0, 07:04:02 to 07:04:28 | git exit 0, empty both times |
+
+The eight pinned source and test files of the second run are blob-equal at `3c3d4204` and `cedcd516` (PR 413 changed none of them). Base of the first run: 17 of 17 web tests. Base of the second: `117 passed` in the three Python modules, with no failure, error or skip, and `Tests 6 passed (6)` in the web file.
+
+**Clause by clause.** "Red" is the planted violation's failing run: exit, then the counts of its own failure line, its anchor and its planted reason. "Restore" is `cmp` 0 against the committed bytes, with the restored file's SHA-256 equal to its pin. Every log is under `tmp/lc/T16B12CARRY2-logs/` or `tmp/lc/T16B12RUN3-logs/`, and their hashes are in `logs.sha256`.
+
+| Clause of box 12 | Test on main (unchanged since `a1bc929b`) | Red (anchor) | Restore (pin) | Green |
+|---|---|---|---|---|
+| C1 a view past the former per-view allowance is served below the ceiling | `product/tests/test_map_modes.py::test_view_above_six_hundred_and_restart_forgets_view` | CARRY2 c1: exit 1, own 1, anchor 1, reason 1 (`test_map_modes.py:349`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+| C2 the only stop is `SPEND_CEILING_USD` | `::test_named_spend_ceiling_controls_the_billable_limit` | CARRY2 c2: exit 1, own 1, anchor 1, reason 1 (`:359`) | cmp 0, limit.py `8065221b6668` | `1 passed` |
+| C3 warned before at `WARNING_FRACTION` | `::test_meter_warning_below_at_and_above_fraction` (7, 8, 9) | CARRY2 c3: exit 1, own 1, anchor 2, reason 1 (`:401`; `2 failed, 1 passed`) | cmp 0, limit.py `8065221b6668` | `3 passed` |
+| C4 a view expires 10,800 s after it starts (security bound) | `product/tests/test_photoreal_native.py::test_view_expiry_is_measured_from_start` | CARRY2 c4: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_native.py:90`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C5 one view's tile set refused above 10,000 aliases (security bound) | `::test_alias_bound_accepts_ten_thousand_and_refuses_one_more_atomically` | CARRY2 c5: exit 1, own 1, anchor 1, reason 1 (`:71`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C6 never mixed with another basemap in one view | `web/tests/unit/map-renderer.test.ts` "replaces every base on the shared overlay and disposes the view on exit" | RUN3 c6: exit 1, own 1, line 125 1 (`map-renderer.test.ts:125`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C7 shows the attribution its tiles carry | same file, "mounted Stage restores open after a child refusal …" | RUN3 c7: exit 1, false 1, true 1, line 468 1, syn 3 (`map-renderer.test.ts:468`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C8 no tile cached by the page | `web/tests/unit/photoreal-session.test.ts` "keeps one view and no-store for descendants and cancels on disposal" | CARRY2 c8: exit 1, own 1, anchor 1, reason 2 (`photoreal-session.test.ts:63`, expected 'default' to be 'no-store') | cmp 0, photoreal-session.ts `601f44ff7707` | `Tests 1 passed \| 5 skipped (6)` |
+| C9 no tile stored by the server; a planted stored tile fails | `product/tests/test_photoreal_stored_tile.py::test_photoreal_route_stores_no_tile` | CARRY2 c9: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_stored_tile.py:89`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+
+**The kits and their reads.**
+- **The C6 and C7 carry:** lane 2's T16B12CARRY kit with its tree pin only updated (run.sh `b357657aa933`). It was read by native Kimi; that read's F1 was closed as the seal's mask, by script. It was approved on the unmasked bytes by a separate maker.
+- **The C1 to C5, C8 and C9 carry:** lane 2's T16B12CARRY2 kit (run.sh `a5367886ab76`, plant2.py `c02a3553ea5c`, b2-run_plants.py `f93b7c4c7eac`, RECOVERY.md `aff2972cc1f0`). Its plants are b2's (S3L2-T16B12EV.b2), and their pins are unchanged. S3L2-T16B12CARRY2RD.k1 (Abacus KIMI_K3_1_PRO, Moonshot) read it as a delta from the approved kit: APPROVED, no findings. Lead 1 ran it from a byte copy of the kit (kit.sha256 OK).
+
+**Tick.** The box is ticked only when an independent records read approves this block. Both carries are green.
+
+### S3-T12 box 7 and S3-T14 box 10: the mounted-release browser proof of every layer's own chain, every source, its retrieval date and the visible credits (2026-12-18)
+
+Lead records block under ruling L-6839 items 1 and 2. Drafted by lane 2's lead (Anthropic) on lead 1's 0720 note; it is a draft for the train's records commit, not a commit.
+
+**The carry.** `fd5dc45b6e75fc3ac7cc65c50121f65d79a47af0`, author `eii lane 2 carry`, parent main `3c3d4204257091076f6f4c45595e2b41c26bbbf4`, at `refs/keep/S3L2-MOUNTTEST-b1` in the build slot. It changes four test files, +268/−6:
+
+| Path | Lines | SHA-256 at the carry (equal to the return's) |
+|---|---|---|
+| `product/tests/test_mounted_browser.py` | +2/−0 | `f21b55b44ce54d171c635a0e2ab0209f4147bbcb0c587794c7004d0acbd2ef38` |
+| `product/tests/test_mounted_release_http.py` | +1/−1 | `327f464fa3c46ffeed286f12682fe5463b54fee13bdad18cfe64212778d12c5c` |
+| `scripts/tests/public_release_fixture.py` | +15/−3 | `017ee9d001ae17e3913a2fedf428bcc84211c55cda6578e3731a123a69fb4416` |
+| `web/tests/audit/mounted-release.mjs` | +250/−2 | as in the return's "Changed paths and sha256" section; the blob at the carry is equal |
+
+Its patch, `.overnight/OUT/S3L2-MOUNTTEST.b1.patch`, has SHA-256 `a4ef9a43fc1cf65f2a13507d88083cd0ef145fb7d39da329588012a2baea6954`, equal to the slot's pin. No source file changes: everything under `web/src/`, `product/src/`, `custodian/` and `core/` is byte-identical to the base.
+
+**Onto current main.** Main moved from `3c3d4204` to `cedcd516` (PR 413), which changes three files, none of the carry's four (`git diff --name-only 3c3d4204 cedcd516 --` over the four paths is empty, exit 0). The carry therefore joins a train on `cedcd516` with every blob unchanged and no forced difference.
+
+**Personas and skills.**
+- Build S3L2-MOUNTTEST.b1: a senior browser-test engineer for provenance-bearing interfaces (Playwright, same-origin mounted servers, bilingual right-to-left rendering). Strict reviewer persona as in its brief. Skills: project-orientation, task-standards, test-driven-development, webapp-testing, sanad-provenance, arabic-rtl and verification-before-completion.
+- Reads: as in each read's return, whose "Skills" line names each one applied.
+
+**The rounds.**
+
+| Job | Route | Maker | Excluded | Result |
+|---|---|---|---|---|
+| S3L2-MOUNTTEST.b1 | Cursor grok-4.7-high, build | xAI | anthropic | DONE, rc 0, 2,167 s |
+| S3L2-MOUNTTESTRD.k1 | native Kimi k3.1-pro, review | Moonshot AI | anthropic, xai | REJECTED, rc 0, 1,104 s: criteria 1 to 7 PASS; criterion 8 FAIL, two failing logs were replaced by their reruns |
+| S3L2-MOUNTTESTRD.k2 | Abacus KIMI_K3_1_PRO, review | Moonshot AI | anthropic, xai | APPROVED, rc 0, 199 s, no findings: the correction meets criterion 8 as far as it can be met |
+
+k1's criteria 1 to 7 cover the scope (four files), M1 every layer's own chain, M2 every source, M3 the credits, M4 the API-minus-browser gap pinned as exactly `{accidents}`, M5 and the fixture, and the plants. Those, with k2's criterion 8, make one independent APPROVED by a maker other than the builder.
+
+**Plants.** P1 to P7, each red with exit 1 at its own assertion lines and restored with `cmp` 0 (`plants-summary.log`, 06:22:21 to 06:23:37, EXIT 0).
+
+**Final runs, under `umask 022`, 06:25:10 to 06:25:43.** Each run has its own log in `.overnight/OUT/`:
+- the mounted browser module: 1 passed;
+- the mounted HTTP module: 64 passed;
+- the mounted credit module: 36 passed;
+- `npm run lint`, `npm run format:check` and `npm run typecheck`: exit 0;
+- `ruff check`: all passed;
+- `ruff format --check`: 1,570 files formatted;
+- `mypy`: no issues in 769 source files;
+- `check_docs.py`: 2,501 text files and 245 Markdown files;
+- `check_tree.py`: 8 rules.
+
+The four other modules that import the shared `loaded` fixture also ran, at 06:29:03 to 06:30:01.
+
+**The correction.** The return's lines 7 and 56 said that two failing outputs had been replaced by their reruns:
+- step 0's first versions test, run without the Node 22 path;
+- the early mounted-browser runs that failed in the harness date helper, `language` against `lang`.
+
+Lane 2's search (`originals-search.md`) found no surviving original. `RETURN-CORRECTION-1.md`, which is appended and leaves the return unchanged, records what is known and what is lost. k2 approved it: nothing unrecoverable is presented as recovered, and the harness fix weakens no assertion.
+
+**Open item OI-527 (rule 38).** The two lost failing outputs, as in `OI-candidate.md`. k2's acceptance is the condition that candidate names for treating the correction as the record. The item itself records the loss, so it is filed open with a dated note: builders keep every failing log unedited (rule 36), and a rerun does not replace one.
+
+**Not ticked.**
+- No box changes here. The accidents layer part of the every-layer proof waits for its separate browser layer (L-6839 item 1). The proof pins that gap as exactly `{accidents}` (M4) and does not cover it.
+- Box 7 and box 10 are not ticked while the `{accidents}` gap is pinned: under L-6839 item 2 nothing is ticked before the joined proof, and the accidents layer waits for B11 (lead 1, 0726).
+
+### TRAIN1: three S3 records blocks and two test carries, joined on main `618e12be` (2026-12-18)
+
+Cover record under decision 0032 and rule 33. Drafted by lane 2's lead (Anthropic). It is a draft for the train's records commit, not a commit, and it ticks nothing by itself. Persona: a senior release-records auditor. Strict reviewer persona: a reader who refuses a joined head that differs from the approved carries and records by a byte, a mode or a line. Version 2 answered the three blocking findings of S3L2-RECTRAIN1RD.k1 (Moonshot AI, REJECTED; criteria 1 to 4 passed). Version 3 is the records-only move of that version onto main `618e12be` (PR 417): the base, the two carry ids, the new item's number and the hashes that follow from them change, and no code or test difference is forced.
+
+**The train.** Base main `618e12be6cd563cd6580ec4d28fb4f87c9aae490`, tree `83db411444507cae7470f1684ffab18422655547` (PR 417). Three records blocks, each named by the SHA-256 of its draft file:
+
+| Task block | Draft (SHA-256) | Code or test change | Ticks it asks for |
+|---|---|---|---|
+| S3-T26 boxes A1 to A6 | `T26MAIN/RECORDS.md` `4a36a53014671de2fa94b1dcc9667513dfe48eec3c5ccbe05421e07bc4f15c8a` | one test, `product/tests/test_selected_area_playbook.py` | A1 to A6; A7 is kept open |
+| S3-T16 box 12 | `T16B12REC/RECORDS.md` `d87dd70068e39afdf853335e1069622d19293b751c8f086f6228e5534ef1ca15` (approved byte for byte by S3L2-T16B12RECRD.k2) | none: its tests are on main | box 12 |
+| S3-T12 box 7 and S3-T14 box 10 | `MOUNTTESTREC/RECORDS.md` `1697d6e9f5bede3795eb3dd1f957fccab63739fb771b2db02f6cc29ce1868fb0` | four test files (S3L2-MOUNTTEST.b1) | none: both boxes stay open (L-6839 item 2) |
+
+**The carries on `8b1dfaa1` (move 2).** Main moved from `cedcd516` to `8b1dfaa1` (PR 414), which changes `AGENTS.md`, `CLAUDE.md` and `docs/decisions/0188-lead-shell-history-scan-of-the-geocoded-register-file.md` only. Each carry was re-parented by `TRAIN1/move.sh` version 2 (SHA-256 `a893273cfb072c6649a61ce61c80760bae7fa4c92fd945a51c13ae0351b8dffe`), through a temporary index and `git commit-tree`, so no slot's HEAD or working tree moved. Each was then re-verified, read only, by `TRAIN1/verify_moves.sh` (SHA-256 `c7dc35c277129154d7b7b5a9400a466297b229db4ae5549c24a58cd45528d263`).
+
+| Carry | Before | On `8b1dfaa1` | Retained run evidence |
+|---|---|---|---|
+| S3-T26 A4's one test | `f5bbcc9455461d2d22d3c4bae2f565e4d120f964` (parent `cedcd516`) | `18062ccb1d7c64852fb6003cc8b2ec1b63f68299`, tree `bfbc3f090588c8a1ac68fff73357fe3416b2e38a`, parent `8b1dfaa1`, `refs/keep/S3L2-T26MAIN-b1-8b1dfaa1-m2` in the slot S3L2-T26MAIN-b1 | `move-run-S3L2-T26MAIN-b1.out` (the move's own output) and `move-T26.out` (the verification, `VERIFY PASS`, exit 0) |
+| MOUNTTEST's four tests | `fd5dc45b6e75fc3ac7cc65c50121f65d79a47af0` (parent `3c3d4204`) | `44c091dd84a4299d0c7685676dfa856bc22266d0`, tree `b9f62f48cff3442a5318fc22e4703948a9b0f597`, parent `8b1dfaa1`, `refs/keep/S3L2-MOUNTTEST-b1-8b1dfaa1-m2` in the slot S3L2-MOUNTTEST-b1 | `move-run-S3L2-MOUNTTEST-b1.out` and `move-MOUNTTEST.out` (`VERIFY PASS`, exit 0) |
+
+Each verification checks: the new commit's one parent is the new base; the slot's HEAD is its build base (`3c3d4204` in both slots), unchanged; the raw commit message is byte-identical to the approved carry's; author and committer are the lane 2 carry identity; `git diff` of the move is byte-identical to the approved carry's (`cmp` 0); the changed paths are the same; each path's full tree entry (mode, type, object) is equal in the old and new carry; each path's base entry is equal at the old parent and at the new base; and the new tree is main's plus only those paths.
+
+**The carries on `618e12be` (move 3).** Main moved from `8b1dfaa1` to `618e12be` (PR 417). PR 417 changes neither carry's paths: each path's base entry is equal at `8b1dfaa1` and at `618e12be`. Each carry of move 2 was re-parented again by `TRAIN1/move2.sh` (SHA-256 `04fbd5ebdfbb154ab1342a07fee00d5ca7625e2d242f1d42b1e76fee69aec3a5`), the same temporary-index form with full tree entries, and re-verified, read only, by `TRAIN1/verify_moves2.sh` (SHA-256 `3987418228477547ba6323c71c8794a8e09b77adf24a66f7685bdfb32a02a88b`), which is `verify_moves.sh` with the new base as its sixth argument.
+
+| Carry | Before (move 2) | On `618e12be` | Retained run evidence |
+|---|---|---|---|
+| S3-T26 A4's one test | `18062ccb1d7c64852fb6003cc8b2ec1b63f68299` (parent `8b1dfaa1`) | `2458f6f90eb93a4cbbdc558c50301ee4dedce6e4`, tree `7442271a6abf040bb9430a943247f719cc3c3e0c`, parent `618e12be`, `refs/keep/S3L2-T26MAIN-b1-618e12be6cd5-m3` in the slot S3L2-T26MAIN-b1 | `m3/move-T26.out` (the move's own output) and `m3/verify-S3L2-T26MAIN-b1.out` (`VERIFY PASS`, exit 0) |
+| MOUNTTEST's four tests | `44c091dd84a4299d0c7685676dfa856bc22266d0` (parent `8b1dfaa1`) | `031848e0ca03e0533ec8e7170dd39f0ec383a84e`, tree `f30935daedc53af45ef0f2f9ef09e6dc5f106705`, parent `618e12be`, `refs/keep/S3L2-MOUNTTEST-b1-618e12be6cd5-m3` in the slot S3L2-MOUNTTEST-b1 | `m3/move-MOUNTTEST.out` and `m3/verify-S3L2-MOUNTTEST-b1.out` (`VERIFY PASS`, exit 0) |
+
+**A correction (rule 38).** Version 1 of `move.sh` made `985781ef8fb76cb3b3bcd0e4a475292c8ebbea14` and `9b8a815f484608b2630e7f62548a44a3928c1505` (the first cover's rows). The verification found their commit messages one trailing newline longer than the approved carries' (the message was taken through `git log --format=%B`). Their trees are the same as the new carries' (`bfbc3f09`, `b9f62f48`), so no file differed. Version 2 copies the raw message, and the two carries above replace them. The first verification run, which shows the failure, is kept as `aside-m1/`.
+
+These rows supersede two statements of the drafts on the joining base only (move 3's rows supersede move 2's): T26MAIN's "the carry onto current main" (`f5bbcc94` on `cedcd516`) and MOUNTTESTREC's "onto current main" (`cedcd516`). The drafts' evidence is unchanged. Neither change has a forced code or test difference, so neither task needs a new confirmation of its code.
+
+**The records, exactly.** `TRAIN1/m3/build_records.py` (SHA-256 `c2b34b5dd53d37096b8c1fd4bcf98ca0d49cff0f5879d9fef7cf9c138d7c2edd`; version 3 of `TRAIN1/build_records.py`, which differs from it only in the base named in its docstring, the draft folder path, the T26 carry id of the STATUS line and the new item's number) composes the three records files on the base from the drafts, by counted anchors, and writes one records spec per task: each replaced line with its new text, and each added line. The specs:
+
+| Task | Spec (SHA-256) | `TASKS.md` | `PROGRESS.md` | `OPEN_ITEMS.md` |
+|---|---|---|---|---|
+| S3-T26 | `spec-S3-T26.json` `bd70e28522d6b9a1fc5ef46646c068681d9b321061de371f2297fc365ab19e80` | 2 replaced: the six A1 to A6 marks of the criteria line; the Delivery line's "status queued." | 69 added: its block, and the correction row after the partial-rows table's S3-T26 row | 1 added: the STATUS line after PO-S3-T26-A1-01's last line |
+| S3-T16 | `spec-S3-T16.json` `c55152999b5e219cf8bb28c52674135420b711351019ab92dbfe6edad8af4f1d` | 1 replaced: the box 12 mark | 35 added: its block | none |
+| S3-T12-T14 | `spec-S3-T12-T14.json` `5a9d6779ed0da3af465d3cbfad2f9cdb14df5a67a341ae19a75c7c5ebcbed4d9` | none | 58 added: its block | 10 added: OI-527 |
+| TRAIN1 | `spec-TRAIN1.json` | none | this cover record | none |
+
+**Join-forced records differences.** Each is a difference from an approved draft's bytes, forced by the join:
+- S3-T26's OPEN_ITEMS STATUS line names the A4 test carry on the joining base, `2458f6f9`, where the draft names `f5bbcc94`, and it takes the item's list form `- `.
+- MOUNTTESTREC's "OI-<next free number in OPEN_ITEMS.md on the records commit's base>" becomes `OI-527`: `OI-525` is the highest numbered item on `618e12be`, and `OI-526` is kept by the open PR 415, which adds it.
+- OI-527's text is written from `MOUNTTEST/rd2/OI-candidate.md`, which S3L2-MOUNTTESTRD.k2 accepted, in the file's item form.
+
+**The rule 33 confirmation.** `TRAIN1/confirm.py` version 2 (SHA-256 `ccfd44c86706b9b3eec824eed36aca31612278826355a238505575f15e482899`) is run by the lead on the joined head, as `python3 -I confirm.py REPO 618e12be HEAD S3-T26=2458f6f9@spec-S3-T26.json S3-T12-T14=031848e0@spec-S3-T12-T14.json S3-T16=@spec-S3-T16.json TRAIN1=@spec-TRAIN1.json`. It checks:
+- for each carry, file by file: the full tree entry at the carry's parent equals the base's, so there is no forced difference; and the joined head's full entry (mode, type, object) equals the carry's;
+- that no path is changed by two tasks;
+- that every other changed path is `TASKS.md`, `PROGRESS.md` or `OPEN_ITEMS.md`, with its mode unchanged;
+- for each records file, that the line diff from base to head is exactly the union of the tasks' specs: every removed base line is a declared old line, replaced inside its hunk by its declared new line; every other added line is declared; and nothing declared is missing.
+
+It exits 0 on PASS and 1 on FAIL. Its proof ran again on `618e12be`, on a candidate join made by lane 2 (`TRAIN1/m3/proof3.sh`), as commits absent from the reader’s clone, with the final candidate kept in the T26 slot at `refs/keep/train1-cand-J3m3`: the T26 carry, then the MOUNTTEST carry's four blobs on it, then the records commit of `build_records.py`'s files. The outputs are `m3/proof3-*.out` (move 2's `proof2-*.out` are kept); each plant changes one thing on a copy of the good head and must fail at its own line:
+- the good join passes (exit 0);
+- a mode-only change of a carry file (100644 to 100755) fails;
+- S3-T16's box 12 mark left unticked (an absent records line) fails;
+- S3-T16's box 12 line ticked with one other byte changed (an altered line) fails;
+- an added `PROGRESS.md` line no task declares fails;
+- one byte of `web/tests/audit/mounted-release.mjs` changed fails;
+- a removed `PROGRESS.md` base line fails;
+- a stray `README.md` change fails.
+
+**Records lines.** The joined head adds only the lines of the four specs above. No earlier row is edited; the two `TASKS.md` mark lines and the S3-T26 Delivery line are the only replaced lines.
+
+**What version 3 asks.** Under rule 33 and decision 0039 item 2, a records-only move keeps the records read's approval with its diff attached: `TRAIN1/m3/records_move_proof.py` proves that the records of version 3 differ from version 2's only by PR 417's base lines, the two carry ids, the item number and the cover's own lines.
+
+**What the records read must confirm.** Criteria 5 and 6 of S3L2-RECTRAIN1RD.k1, as a delta (S3L2-RECTRAIN1RD.k2): `confirm.py` version 2 closes findings 1 and 2, with its plants red for their own reason; and the cover's run facts are carried by the retained move and verification outputs (finding 3).
