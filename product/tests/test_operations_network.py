@@ -5,12 +5,32 @@ runs its real sandbox/writer, archive/dependency closure, entry and owned-child
 interfaces on invented inputs. PostgreSQL server proof remains lead-owned.
 """
 
+import importlib.util
 import sys
 from pathlib import Path
 
 from s3_t28_network import trace
 
 ROOT = Path(__file__).resolve().parents[2]
+EXPECTED_OUTPUT = [
+    "native component: assembly",
+    "native component: archive",
+    "native component: entry",
+    "native component: child",
+]
+
+
+def _load_verify_child_record():
+    path = Path(__file__).resolve().parent / "verify_child_record.py"
+    spec = importlib.util.spec_from_file_location("verify_child_record", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("verify_child_record_unreadable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+verify_child_record = _load_verify_child_record()
 
 
 def test_native_operations_components_have_zero_outbound_attempts(tmp_path):
@@ -19,7 +39,16 @@ import importlib.util
 import sys
 from pathlib import Path
 root, scratch = Path(sys.argv[1]), Path(sys.argv[2])
-sys.path[:0] = [str(root / p) for p in ("scripts/tests", "scripts", "core/src", "custodian/src", "product/src")]
+sys.path[:0] = [str(root / p) for p in (
+    "scripts/tests",
+    "scripts",
+    "core/src",
+    "custodian/src",
+    "product/src",
+    "product/tests",
+)]
+import verify_child_record
+verify_child_record.install(scratch / verify_child_record.RECORD_FILENAME)
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, root / path)
     module = importlib.util.module_from_spec(spec)
@@ -43,11 +72,9 @@ for name, function in (
         (sys.executable, "-I", "-B", "-c", program, str(ROOT), str(tmp_path)),
         tmp_path,
     )
-    assert code == 0, (attempts, output)
-    assert output.splitlines() == [
-        "native component: assembly",
-        "native component: archive",
-        "native component: entry",
-        "native component: child",
-    ]
-    assert attempts == []
+    record_path = tmp_path / verify_child_record.RECORD_FILENAME
+    failed = not (
+        code == 0 and output.splitlines() == EXPECTED_OUTPUT and attempts == []
+    )
+    message = verify_child_record.emit_failure(record_path) if failed else ""
+    assert (code, output.splitlines(), attempts) == (0, EXPECTED_OUTPUT, []), message

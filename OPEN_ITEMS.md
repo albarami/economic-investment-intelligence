@@ -9404,3 +9404,17 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
 - NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
 - NEEDED BY: before the rebuilt Public release.
+
+## OI-526 — Random failure, load-sensitive, recurring: the native components network test reports `offline_install_verification_failed` with zero outbound attempts
+
+- ID: OI-526
+- TYPE: OPEN (random failure; rule 39)
+- RAISED BY: lead 1, 2026-12-18 (rulings L-6842 item 2 and L-6863 item 4; first required by L-6289 item 3)
+- CONCERNS: `product/tests/test_operations_network.py::test_native_operations_components_have_zero_outbound_attempts` under whole-test load.
+- EVIDENCE:
+  - First seen in WT16 (the S3-16 head; rulings L-6263 and L-6289): ten isolated paired runs passed on base and candidate; the `serve.py --verify-runtime` child took about 1.1 to 1.2 s against its five-second bound.
+  - Second seen in WT-PR411 on 2026-12-18 (tree `fbc8db3c`, pull request 411, which changes no installer, network or operations file): `install.py:188`, `OSError` or `TimeoutExpired`, the class not recoverable.
+  - Third, 2026-12-18 (ruling L-6863): WT-MOVE409M5, seed 1657489461, head `07f6aa20`, `python-product-1` at about 07:02 to 07:08, 1,989 passed and 1 failed, in the native component assembly; outbound list empty; the child's stderr lost to pytest's assertion truncation, so `OSError`, timeout or nonzero exit is unknown; no memory-guard event; load 21.17 at 07:08:49; tracked inputs identical to the green WT-PR408M4.
+  - The verify child is now recorded on each run (PROGRESS.md, **OI-OPSNET: the verify child of the native components network test is recorded, and a failure now shows every compared value (2026-12-18)**).
+- NEEDED: the next occurrence's child record, read to name the cause; then a fix of that cause with its own plant. The bound is not loosened, and a green rerun does not close this item.
+- NEEDED BY: the S3 slice gate.
