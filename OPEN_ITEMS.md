@@ -9440,3 +9440,12 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - a plant showing that a case refused at an earlier reason now goes red.
   - No other refusal, reason or check changes.
 - NEEDED BY: the S3 slice gate.
+
+## PO-S3-MAPCHECK — Make the shared map checker a repository command after go-live (proposed, 2026-12-18)
+
+- Status: PROPOSED. TYPE: OPEN.
+- RAISED BY: Lead ruling L-6922 item 2.
+- CONCERNS: S3L2-MAPCHECK.b1 and the three sets of pins for the S3-T10 opening and audit maps and the S3-T24 consumer map.
+- EVIDENCE: The S3-T10 and S3-T24 map train in [PROGRESS.md](PROGRESS.md) records the checker and pin hashes and each independent comparison. The checker remains evidence only.
+- NEEDED: Give the command its own task and decision record. Add its authorised form to rule 44 in both `AGENTS.md` and `CLAUDE.md`, keeping those files byte-identical.
+- NEEDED BY: After go-live. This item adds no condition to the S3 gate.
