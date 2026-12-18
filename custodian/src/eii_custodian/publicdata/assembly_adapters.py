@@ -1368,9 +1368,20 @@ class Production:
             **output,
         }
 
+    def accident_zones(self) -> dict[str, str]:
+        from .accident_producer import build_accident_zones
+
+        return build_accident_zones(self)
+
     def final_audit(self) -> dict[str, str]:
         from .assembly_reports import gather_audit
         from .stage import run_stage
+
+        declared = next(
+            (entry for entry in self.entries if entry.key == "accident"), None
+        )
+        if declared is not None and "pub_accident_zone" in declared.release_tables:
+            self.accident_zones()
 
         bound_files(self.cache, self.files)
         bound_files(self.cache.parent, self.data_files)

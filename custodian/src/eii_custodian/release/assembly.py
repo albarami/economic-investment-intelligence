@@ -74,8 +74,34 @@ def decode(value: object, column: ColumnSpec) -> object:
     return value
 
 
+def _block_accident_start(cache: Path, document: dict[str, Any]) -> None:
+    """Refuse a selected accident snapshot before its table is decoded."""
+    tables = document.get("tables")
+    if not isinstance(tables, list) or not any(
+        isinstance(item, dict) and item.get("name") == "pub_accident_zone"
+        for item in tables
+    ):
+        return
+    from eii_custodian.publicdata.accident_producer import binding_agrees
+    from eii_custodian.publicdata.accident_start import accident_start_check
+    from eii_custodian.publicdata.fetch.snapshots import (
+        SnapshotError,
+        reviewed_selections,
+    )
+
+    try:
+        selected = reviewed_selections(cache)
+    except SnapshotError:
+        accident_start_check(cache)
+        return
+    if "accident" not in selected:
+        return
+    binding_agrees(cache, accident_start_check(cache))
+
+
 def build(cache: Path, destination: Path) -> str:
     document = read_assembly(cache)
+    _block_accident_start(cache, document)
     tables = []
     try:
         for item in document["tables"]:
