@@ -25,7 +25,7 @@ from eii_product.store.release_check import check_release, manifest_rows
 @pytest.fixture(scope="module")
 def loaded(tmp_path_factory):
     folder = tmp_path_factory.mktemp("mounted-public")
-    identity = build_fixture(folder, cards=True)
+    identity = build_fixture(folder, cards=True, parcel_contributor=True)
     yield load_cards(folder, identity)
 
 

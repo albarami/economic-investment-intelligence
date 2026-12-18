@@ -12,6 +12,7 @@ from product.tests.test_mounted_release_http import loaded as loaded
 from uvicorn import Config, Server
 
 from eii_product.api.app import create_app
+from eii_product.api.public_layers import PUBLIC_LAYER_KEYS
 from eii_product.api.startup import ServingPolicy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
@@ -58,6 +59,7 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
             env={
                 **os.environ,
                 "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}",
+                "EII_TEST_API_LAYER_KEYS": ",".join(PUBLIC_LAYER_KEYS),
                 "PLAYWRIGHT_BROWSERS_PATH": str(
                     Path("data/tools/playwright").resolve()
                 ),
