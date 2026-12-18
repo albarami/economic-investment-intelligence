@@ -405,7 +405,7 @@ def judge(
 
 
 def public_query_names(*, scan_places: bool = False) -> tuple[str, ...]:
-    """Mounted reads alone for the cards fixture, plus the scan for live evidence."""
+    """Mounted reads for cards alone, or every phase of the live fixture."""
     from eii_product.tools.registry import (
         public_card_descriptors,
         public_layer_descriptors,
@@ -422,6 +422,8 @@ def public_query_names(*, scan_places: bool = False) -> tuple[str, ...]:
     }
     if scan_places:
         names.update(SCAN_QUERIES)
+        names.update(RESOLVE_ROUTE_QUERIES)
+        names.update(SELECTED_QUERIES)
     return tuple(sorted(names | set(public_transport_queries())))
 
 
@@ -560,6 +562,77 @@ def _scan_projection(
     return descriptor, case, envelope
 
 
+def _resolve_proof(
+    stores: tuple[PostgresStore, EmbeddedStore], ledger: LocalLedger
+) -> dict[str, tuple[str, ...]]:
+    """Require the exact route trace before joining it to other reads."""
+    route_results = []
+    route_traces: dict[str, tuple[str, ...]] = {}
+    for store in stores:
+        route_result, route_trace = resolve_route_cases(store, ledger)
+        route_results.append(route_result)
+        route_traces[store.engine] = route_trace
+    require_resolve_coverage(route_traces)
+    require_identical(route_results[0], route_results[1])
+    print(
+        "PASS resolve-route: "
+        + json.dumps(
+            {
+                "release_id": stores[0].release_id,
+                "executed_queries": {
+                    engine: sorted(set(trace)) for engine, trace in route_traces.items()
+                },
+            },
+            sort_keys=True,
+        )
+    )
+    return route_traces
+
+
+def _selected_proof(
+    stores: tuple[PostgresStore, EmbeddedStore], ledger: LocalLedger, diverge: bool
+) -> dict[str, list[str]]:
+    """Keep the selected cases, comparisons and traces independent of the scan."""
+    catalogue = load_catalogue(catalogue_directory())
+    if not isinstance(catalogue, Catalogue):
+        raise ValueError("catalogue_invalid")
+    definition = load_playbook("site_check", catalogue)
+    traces: dict[str, list[str]] = {"postgres": [], "embedded": []}
+    runs = []
+    executed: set[tuple[str, str]] = set()
+    for store in stores:
+        results = selected_runs(
+            TracingStore(store, traces[store.engine]),
+            definition,
+            catalogue,
+            ledger,
+        )
+        executed.update((store.engine, case) for case, _lang, _repeat in results)
+        runs.append(results)
+    require_selected_cases(executed)
+    require_selected_queries(traces)
+    for key, (bundle_wire, rendered) in runs[0].items():
+        right, right_brief = runs[1][key]
+        require_identical(bundle_wire, right)
+        require_identical(rendered, right_brief)
+        case, lang, _repeat = key
+        baseline, brief = runs[0][(case, lang, "a")]
+        require_identical(baseline, bundle_wire)
+        require_identical(brief, rendered)
+    if diverge:
+        baseline, brief = next(iter(runs[0].values()))
+        right, right_brief = next(iter(runs[1].values()))
+        changed = deepcopy(right)
+        changed["steps"].reverse()
+        if judge(baseline, changed, brief, right_brief, True) != 3:
+            raise ValueError("divergence_not_detected")
+    print("selected-cases: " + ",".join(SELECTED_CASES))
+    print("selected-release: " + stores[0].release_id)
+    for engine, names in traces.items():
+        print(engine + " executed-queries: " + ",".join(sorted(set(names))))
+    return traces
+
+
 def public_routes_proof(
     postgres: PostgresStore,
     embedded: EmbeddedStore,
@@ -575,28 +648,39 @@ def public_routes_proof(
         public_layer_descriptors,
     )
 
-    del ledger
     if type(postgres) is not PostgresStore or type(embedded) is not EmbeddedStore:
         raise ValueError("actual_stores_required")
-    traces: dict[str, tuple[str, ...]] = {}
+    stores = (postgres, embedded)
+    resolved = _resolve_proof(stores, ledger)
+    selected = _selected_proof(stores, ledger, diverge)
+    projections: dict[str, tuple[str, ...]] = {}
     outputs = []
-    for store in (postgres, embedded):
+    for store in stores:
         output, trace, (context, area_id) = public_projection(store, folder)
         found = list(trace)
         scan, case, envelope = _scan_projection(
             TracingStore(store, found), context, area_id
         )
         output.append(envelope)
-        traces[store.engine] = tuple(found)
+        projections[store.engine] = tuple(found)
         outputs.append(output)
     tools = (*public_layer_descriptors(), *public_card_descriptors(context))
-    cover(
-        tools=(*tools, scan),
-        cases=(*[ParityCase(t.key, ()) for t in tools], case),
-        traces=traces,
-        identities={s.engine: s.release_id for s in (postgres, embedded)},
-        query_names=public_query_names(scan_places=True),
-    )
+    traces = {
+        engine: (*resolved[engine], *selected[engine], *projection)
+        for engine, projection in projections.items()
+    }
+    # A shared read elsewhere must not mask a missing layer, card or scan read.
+    for executions, names in (
+        (projections, (*public_query_names(), *SCAN_QUERIES)),
+        (traces, public_query_names(scan_places=True)),
+    ):
+        cover(
+            tools=(*tools, scan),
+            cases=(*[ParityCase(t.key, ()) for t in tools], case),
+            traces=executions,
+            identities={s.engine: s.release_id for s in stores},
+            query_names=names,
+        )
     require_identical(outputs[0], outputs[1])
     if diverge:
         changed = deepcopy(outputs[1])
@@ -647,66 +731,9 @@ def _run(environ: Mapping[str, str], diverge: bool) -> int:
                 stack.callback(embedded.close)
                 ledger = LocalLedger(Path(temporary) / "ledger.sqlite")
                 stack.callback(ledger.close)
-                catalogue = load_catalogue(catalogue_directory())
-                if not isinstance(catalogue, Catalogue):
-                    raise ValueError("catalogue_invalid")
-                definition = load_playbook("site_check", catalogue)
-                route_results = []
-                route_traces: dict[str, tuple[str, ...]] = {}
-                for store in (postgres, embedded):
-                    route_result, route_trace = resolve_route_cases(store, ledger)
-                    route_results.append(route_result)
-                    route_traces[store.engine] = route_trace
-                require_resolve_coverage(route_traces)
-                require_identical(route_results[0], route_results[1])
-                print(
-                    "PASS resolve-route: "
-                    + json.dumps(
-                        {
-                            "release_id": identity,
-                            "executed_queries": {
-                                engine: sorted(set(trace))
-                                for engine, trace in route_traces.items()
-                            },
-                        },
-                        sort_keys=True,
-                    )
-                )
-                traces: dict[str, list[str]] = {"postgres": [], "embedded": []}
-                runs = []
-                executed: set[tuple[str, str]] = set()
-                for store in (postgres, embedded):
-                    results = selected_runs(
-                        TracingStore(store, traces[store.engine]),
-                        definition,
-                        catalogue,
-                        ledger,
-                    )
-                    executed.update(
-                        (store.engine, case) for case, _lang, _repeat in results
-                    )
-                    runs.append(results)
-                require_selected_cases(executed)
-                require_selected_queries(traces)
-                for key, (bundle_wire, rendered) in runs[0].items():
-                    right, right_brief = runs[1][key]
-                    require_identical(bundle_wire, right)
-                    require_identical(rendered, right_brief)
-                    case, lang, _repeat = key
-                    baseline, brief = runs[0][(case, lang, "a")]
-                    require_identical(baseline, bundle_wire)
-                    require_identical(brief, rendered)
-                baseline, brief = next(iter(runs[0].values()))
-                right, right_brief = next(iter(runs[1].values()))
                 public_routes_proof(postgres, embedded, folder, ledger, diverge=diverge)
-                changed = deepcopy(right)
-                if diverge:
-                    changed["steps"].reverse()
-                print("selected-cases: " + ",".join(SELECTED_CASES))
-                print("selected-release: " + identity)
-                for engine, names in traces.items():
-                    print(engine + " executed-queries: " + ",".join(sorted(set(names))))
-                return judge(baseline, changed, brief, right_brief, diverge)
+                # Both injected differences must have been detected before returning.
+                return 3 if diverge else 0
         finally:
             try:
                 if created:
