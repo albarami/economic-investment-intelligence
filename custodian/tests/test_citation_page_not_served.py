@@ -286,6 +286,18 @@ def _restore_manufacturing_reshape(rows):
             "mfg_industry/manufacture-of-electrical-equipment",
             "135bf426c9d90254012adb462dc16c7816f9369cfb1eeb09814d7b9f819c1f99",
         ),
+        (
+            "mfg_industry/manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations",
+            "6dfbfcfb0e5a84c383165031afa87a2b7929ac9231c250f0c68e9b444f3cea24",
+        ),
+        (
+            "mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment",
+            "899f27031fe95966e47b43c7c8a2ffa263175631a071b7965889e19ea48f3530",
+        ),
+        (
+            "mfg_industry/manufacture-of-other-non-metallic-mineral-products",
+            "d671a6a5a4e998d6a4053bafb536da3fb65530d9c1c093c2686686ef0e15cbc0",
+        ),
     ):
         matches = [row for row in rows if row["key"] == key]
         assert len(matches) == 1

@@ -1257,6 +1257,34 @@ Each bilingual pair has two rows. The publisher reports six rows each for
 (document 03, **7.3 Columns**). The period bounds remain unchanged.
 This declaration correction is not evidence of a new live fetch or release.
 
+Source-shape addendum, 2026-12-17. The Ministry of Commerce and Industry
+catalogue on data.gov.qa (CC BY 4.0) now lists 42 rows each for
+`mfg_industry/manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations`,
+`mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment`
+and `mfg_industry/manufacture-of-other-non-metallic-mineral-products`.
+The first field, `year`, is a catalogue `date` exported as a JSON string,
+so the registry keeps `string` and `year_text`. The next four fields,
+`license_type`, `nw_ltrkhys`, `indicator` and `lbyn`, are `text` (registry
+`string`). The last field, `value`, is `int` (registry `integer`).
+For pharmaceuticals, `data_processed` is `2026-12-17T16:57:01.794000+00:00`
+and the `meta.json` SHA-256 is
+`6d3c718757ef553889be2476d5b9318987332fc5cb5e53bb17a42089866d77f2`.
+For fabricated metal products, `data_processed` is `2026-12-17T17:04:29.201000+00:00`
+and the `meta.json` SHA-256 is
+`eb6ad497ca4fb549fe0ccd91fcc23333f63814846a14ca1b266c6c7f27aeda08`.
+For other non-metallic mineral products, `data_processed` is
+`2026-12-17T17:01:35.831000+00:00` and the `meta.json` SHA-256 is
+`8bfca78ec33ce035395697fa6d1074d20d9d0638246cf960ee98c93678ffff9b`.
+Industrial License (رخصة صناعية) and Industrial Registration (تسجيل صناعي)
+each have seven rows per indicator. Each year from 2019 to 2025 has six rows.
+The indicators are Investment in Million Qatari Riyals (الاستثمار بالمليون ريال قطري),
+Number of Firms (عدد المنشآت) and Number of Laborers (عدد العمال).
+Only the investment label specifies a unit. The six null values for Number
+of Laborers in the pharmaceutical dataset remain missing measures.
+The declaration keeps the publisher's categories with no pivot or join
+beyond the reviewed long schema. The period bounds were not re-measured.
+This declaration correction is not evidence of a new live fetch or release.
+
 Tender structure, read by the lead on 2026-11-15 (PUB-93, PUB-108): the host is
 `monaqasat.mof.gov.qa`. The six paths, each with a final page number starting at 1, are
 `/TendersOnlineServices/AvailableMinistriesTenders/<n>`, `/TendersOnlineServices/ClosedTenders/<n>`,
