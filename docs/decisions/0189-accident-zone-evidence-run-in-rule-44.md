@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-18. Not accepted; nothing under it runs before the owner accepts it |
+| Status | Accepted, 2026-12-18. The owner accepted the proposal as written in PR 412. |
 | Date | 2026-12-18 |
 | Scope | AGENTS.md and CLAUDE.md rule 44; [TASKS.md](../../TASKS.md) S3-T12 (the decision 0047 item A29 amendment) and S2-T29 box 11; [document 03](../03_DATA_CONTRACTS.md) `pub_accident_zone` |
 | Amends | AGENTS.md and CLAUDE.md rule 44 and their Status row, on acceptance |
@@ -20,7 +20,7 @@ No existing reviewed output gives the lead what that review needs:
 
 Nothing exposes the set of source zone numbers or any evidence for the measure. A worker may not read the real snapshot (rule 13). Guessing a crosswalk from zone numbers is forbidden (rule 8). So the lead needs one more lead-shell form. A change to rule 44 needs a decision record (rule 46).
 
-## Proposed decision
+## Decision
 
 1. **The command.** From the repository root, in the lead's own shell:
 
