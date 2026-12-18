@@ -77,6 +77,4 @@ for name, function in (
         code == 0 and output.splitlines() == EXPECTED_OUTPUT and attempts == []
     )
     message = verify_child_record.emit_failure(record_path) if failed else ""
-    assert code == 0, message
-    assert output.splitlines() == EXPECTED_OUTPUT, message
-    assert attempts == [], message
+    assert (code, output.splitlines(), attempts) == (0, EXPECTED_OUTPUT, []), message
