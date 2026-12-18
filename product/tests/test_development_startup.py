@@ -2,12 +2,15 @@
 
 import asyncio
 import builtins
+import hashlib
 import json
 import shutil
 
 import pytest
 from product.tests.test_playbook_http import http_request
+from product.tests.test_tiles_range import _request, _serve
 
+from eii_product.store.startup import StartupRefusal
 from operations.development import serve_embedded
 
 _FONT_NAME = "INVENTED-face.woff2"
@@ -90,7 +93,8 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
 
         response = Client(app).get("/api/release")
         assert response.status_code == 200
-        assert response.json()["release_id"] == identity
+        payload = response.json()
+        assert payload["release_id"] == identity
         messages = asyncio.run(http_request(app, "GET", "/health"))
         body = b"".join(
             message.get("body", b"")
@@ -102,19 +106,76 @@ def test_explicit_embedded_serves_checked_release_without_postgres(
             message for message in messages if message["type"] == "http.response.start"
         )
         assert started["status"] == 200
+        basemap_url = payload["basemap_url"]
+        assert basemap_url == "/tiles/basemap.pmtiles"
+        expected_archive = (target / "artefacts/tiles/basemap.pmtiles").read_bytes()
+        digest = hashlib.sha256(expected_archive).hexdigest()
+        assert [
+            row
+            for row in payload["artefacts"]
+            if row["path"] == "artefacts/tiles/basemap.pmtiles"
+        ] == [
+            {
+                "releaseId": identity,
+                "path": "artefacts/tiles/basemap.pmtiles",
+                "sha256": digest,
+            }
+        ]
+        with _serve(app) as port:
+            status, headers, served = _request(port, "GET", basemap_url)
+            assert status == 200
+            assert headers.get("content-type", "").startswith(
+                "application/octet-stream"
+            )
+            assert headers.get("content-length") == str(len(expected_archive))
+            assert headers.get("accept-ranges") == "bytes"
+            assert served == expected_archive
+            assert hashlib.sha256(served).hexdigest() == digest
+            status, headers, served = _request(
+                port, "GET", basemap_url, headers={"Range": "bytes=0-9"}
+            )
+            assert status == 206
+            assert headers.get("content-range") == f"bytes 0-9/{len(expected_archive)}"
+            assert headers.get("content-length") == "10"
+            assert served == expected_archive[:10]
+            status, headers, served = _request(
+                port,
+                "GET",
+                basemap_url,
+                headers={"Range": f"bytes={len(expected_archive)}-"},
+            )
+            assert status == 416
+            assert headers.get("content-range") == f"bytes */{len(expected_archive)}"
+            assert served == b""
+            status, _, served = _request(port, "GET", basemap_url)
+            assert status == 200
+            assert served == expected_archive
 
-    serve_embedded(
-        tmp_path,
-        dict(
-            EII_ENVIRONMENT="development",
-            EII_RELEASE_DIR=str(target),
-            EII_STATE_DIR=str(home / "state"),
-        ),
-        server=server,
-    )
+    settings = {
+        "EII_ENVIRONMENT": "development",
+        "EII_RELEASE_DIR": str(target),
+        "EII_STATE_DIR": str(home / "state"),
+    }
+    serve_embedded(tmp_path, settings, server=server)
     assert calls == [
         dict(host="127.0.0.1", port=8000, access_log=False, log_config=None)
     ]
     assert attempts == []
     assert (home / "state/local-ledger.sqlite").is_file()
     assert not (home / "state/photoreal-count.log").exists()
+    archive = target / "artefacts/tiles/basemap.pmtiles"
+    kept_bytes = archive.read_bytes()
+    reached: list[dict[str, object]] = []
+
+    def fail_if_reached(app, **options):
+        reached.append(options)
+
+    try:
+        flipped = bytearray(kept_bytes)
+        flipped[0] ^= 0xFF
+        archive.write_bytes(flipped)
+        with pytest.raises(StartupRefusal, match=r"^startup_artefact_mismatch$"):
+            serve_embedded(tmp_path, settings, server=fail_if_reached)
+        assert reached == []
+    finally:
+        archive.write_bytes(kept_bytes)

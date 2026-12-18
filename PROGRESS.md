@@ -71712,3 +71712,372 @@ The "Why" paragraph of "Train R1: the long-form repairs R1 A and R1 B (2026-12-1
 
 - Evidence row (2026-12-18): base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`, detached, status empty before the change. Publisher catalogue and zero-row totals of 2026-12-18, hashes checked against `E1-retrievals.txt`: `prop_sales` records_count 30564 equals total_count 30564, modified 2026-12-16T05:33:55.882000+00:00, WEEKLY, catalogue SHA-256 `8d15f048b7c7825974e0841778fb97d526b32c4b1abb92871f09555de112567a`; residential records_count 1717 equals total_count 1717, modified 2026-12-16T05:47:39.461000+00:00, WEEKLY, catalogue SHA-256 `05addb7aab91c1f69f2606cebc8ad031cdce9c6f9df4832d8231ccc067eec44d`. Both pins re-pinned closed to those counts; the 2026-12-06 review block left byte for byte; `weekly_property_count_review_2026_12_18` appended. Red first, before `sources.yaml` and the review file changed: `uv run --locked python -m pytest -p no:cacheprovider --tb=short` on N1, N2 and N3, 2026-12-18T07:34:38Z to 2026-12-18T07:34:40Z, exit 1, 6 failed in 1.33s; test file SHA-256 `c03c6403f6049d346f253f0e7698bafa38c9637e8133de432249d9aaeee5cc91`; red at `custodian/tests/test_additions_fetch.py:457` (both keys), `:467` (count 1717), `:469` (counts 1716 and 1718) and `:502` (review block absent). After the pin change the same three tests are in the focused green run, 14 passed, exit 0, 2026-12-18T07:36:24Z to 2026-12-18T07:36:38Z. Plants P1 to P3 red for the planted reason in `.overnight/tmp/plants` with `cmp` 0 and a green rerun; P4 (one hex digit of the 2026-12-18 sales catalogue digest in the review file only) stayed green, so no new check was added. Final: changed-file pytest 290 passed, exit 0, 157.79s, 2026-12-18T07:39:36Z to 2026-12-18T07:42:14Z; registry-reading set 3014 passed (base 3013), 192 warnings, exit 0, 993.55s, 2026-12-18T07:42:32Z to 2026-12-18T07:59:07Z; ruff check exit 0; ruff format check exit 0 (1570 files); mypy exit 0 (769 files); `check_docs.py` exit 0; `check_tree.py` exit 0; `cmp AGENTS.md CLAUDE.md` exit 0. No live fetch, database or network command.
 - **Correction for S3L2-PROPPIN2.b2 (2026-12-18).** The b1 logs did not establish that the review file was unchanged before the six failures or that the plant restores passed `cmp` with exit 0. The b2 replay from `8b1dfaa16d37a68484cfaffa8c2a0469ec846088` supplies that evidence in `.overnight/OUT/`. Before either YAML edit, `red-first-n1-n3.log` records both base hashes, the five test hashes and `git diff --exit-code -- custodian/publicdata/sources.yaml custodian/publicdata/review/s2_t08_source_review.yaml` exiting 0. On Python 3.14.6, `uv run --locked python -m pytest -p no:cacheprovider --tb=short` on N1 to N3 reproduced all six failures at the same assertions (seed `1797583923`, exit 1). After the exact re-pin, `green-focused.log` records 14 passes (exit 0). The list helper now verifies both closed counts and both exact note endings before restoring either row. Document 04’s `prop_resi_units` limitations cell now says 1717 rows. In `plant-P1.log` through `plant-P5.log`, the planted pytest exits in numeric order were 1, 1, 1, 0 and 1. P4’s review-only digest change still passed N3. P5 failed at the residential note assertion before restoration. All five logs record the saved copy and hash, restore command, `cmp` against the final file and restored pytest run. Each restore, comparison and restored run exited 0.
+
+### S3-T27 box 2 clause (b): verified mounted PMTiles bytes through the embedded release (S3L2-T27B2P.b1, 2026-12-18)
+
+This row supplies box 2's clause (b): verified mounted PMTiles served through the release-derived tile mount, with full, range and invalid-range bytes. The box's tick is a lead's records decision. `TASKS.md` and `OPEN_ITEMS.md` are unchanged.
+
+Base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`, detached, clean before the test edit. Linux, Python 3.14.6, pytest 9.2.0, umask 0022, offline, no provider. Persona: a senior local-map HTTP and static-route test engineer. Strict reviewer persona: a reader who rejects a request that does not go through the release-derived mount, a byte compared with anything other than the archive the release lists, a plant that is not the named production line, and a change outside these two files.
+
+`product/tests/test_development_startup.py` SHA-256 `6c63f528bb0222a0aa3ddbad8c83a8dcaa49ddd35b7ba8ae50f35470a3b533ff`. The extended test is `test_explicit_embedded_serves_checked_release_without_postgres`. The `/api/release` fields read are `release_id`, `basemap_url` and `artefacts`, and each artefact's `releaseId`, `path` and `sha256`. The basemap URL must be `/tiles/basemap.pmtiles`. The row `artefacts/tiles/basemap.pmtiles` must carry the release identity and the SHA-256 of that archive in the loaded release. Full GET, `Range: bytes=0-9`, the unsatisfiable range and a following full GET use `_serve` and `_request` from `product/tests/test_tiles_range.py` on the application `serve_embedded` passes. One flipped archive byte must raise `StartupRefusal` matching `startup_artefact_mismatch` before the callback runs, and `finally` restores the original bytes.
+
+Control on unchanged production code: `uv run --locked python -P -m pytest product/tests/test_development_startup.py::test_explicit_embedded_serves_checked_release_without_postgres -vv -p no:cacheprovider`, 2026-12-18T07:51:26Z–07:51:45Z, exit 0, 1 passed (`.overnight/OUT/control-extended-test-2.log`). A draft of the same test exited 1 at 2026-12-18T07:50:32Z–07:50:52Z with `TypeError: 'bytes' object is not callable` inside the import guard (`.overnight/OUT/control-extended-test.log`), because the archive variable reused the guard's name `original`. That was a harness error. The bytes were renamed `kept_bytes` and the control above is the rerun. No production file was edited for it.
+
+The scratch tree is `git archive HEAD` extracted under `.overnight/tmp/s3l2-t27b2p-b1-plant`, with this test overlaid. Overlay SHA-256 matched and `cmp` exited 0 at 2026-12-18T07:52:21Z (`.overnight/OUT/plant-scratch-create.log`). Plant pytest ran with cwd the scratch and `uv run --locked --no-sync --offline --project` this clone, so the equipped environment was reused and the scratch's own sources were imported.
+
+| Plant | Edit on the scratch copy | Red | cmp | Green |
+|---|---|---|---|---|
+| tile directory | `scripts/operations/development.py` `create_app` argument `assets.tile_dir` replaced by `env.release` | exit 1, 1 failed, `product/tests/test_development_startup.py:126`, `assert 404 == 200`, 2026-12-18T07:52:47Z–07:53:04Z, `.overnight/OUT/plant-tile-dir-red.log` | exit 0 at 2026-12-18T07:53:18Z, `.overnight/OUT/plant-tile-dir-restore.log` | exit 0, 1 passed, 2026-12-18T07:53:18Z–07:53:36Z, `.overnight/OUT/plant-tile-dir-green.log` |
+| digest | `product/src/eii_product/store/startup.py:104`, the digest-mismatch `raise StartupRefusal("startup_artefact_mismatch")`, replaced by `pass` | exit 1, 1 failed, `product/tests/test_development_startup.py:177`, `Failed: DID NOT RAISE StartupRefusal`, 2026-12-18T07:53:49Z–07:54:11Z, `.overnight/OUT/plant-digest-red.log` | exit 0 at 2026-12-18T07:55:04Z, `.overnight/OUT/plant-digest-restore.log` | exit 0, 1 passed, 2026-12-18T07:55:04Z–07:55:22Z, `.overnight/OUT/plant-digest-green.log` |
+
+The path refusal at `startup.py:100` and the OSError refusal at `startup.py:106` stayed. After each restore the scratch file compared equal to the workspace file. The workspace production files were not edited.
+
+Final runs from the workspace root, umask 0022, each exit 0, before this paragraph:
+
+- `uv run --locked python -P -m pytest product/tests/test_development_startup.py::test_explicit_embedded_serves_checked_release_without_postgres -vv -p no:cacheprovider`, 2026-12-18T07:55:37Z–07:55:54Z, 1 passed, `.overnight/OUT/final-embedded-test.log`
+- `uv run --locked python -P -m pytest product/tests/test_development_startup.py product/tests/test_tiles_range.py product/tests/test_tiles_status.py product/tests/test_mounted_release_http.py -q -p no:cacheprovider`, 2026-12-18T07:55:54Z–07:56:34Z, 81 passed, `.overnight/OUT/final-tile-suites.log`
+- `uv run --locked python -m unittest discover -s scripts/tests -p 'test_import_boundary_*.py'`, 2026-12-18T07:56:34Z–07:56:50Z, 41 tests OK, `.overnight/OUT/final-import-boundary.log`
+- `uv run --locked ruff check .`, 2026-12-18T07:56:55Z–07:56:55Z, all checks passed, `.overnight/OUT/final-ruff-check.log`
+- `uv run --locked ruff format --check .`, 2026-12-18T07:56:55Z–07:56:55Z, 1570 files already formatted, `.overnight/OUT/final-ruff-format.log`
+- `uv run --locked mypy`, 2026-12-18T07:56:55Z–07:57:05Z, no issues in 769 source files, `.overnight/OUT/final-mypy.log`
+- `python3 scripts/check_docs.py`, 2026-12-18T07:57:28Z–07:57:31Z, 2502 text files and 246 Markdown files OK, `.overnight/OUT/final-check-docs.log`
+- `python3 scripts/check_tree.py`, 2026-12-18T07:57:31Z–07:57:31Z, 8 rules OK, `.overnight/OUT/final-check-tree.log`
+
+## S3L2-T27B5P.b1 — S3-T27 box 5 owed plants (2026-12-18)
+
+Base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`, detached. Invented fixtures only. Each plant was one edit on a clean tree, then restored from the saved copy. The box's tick is a lead's records decision. `TASKS.md` and `OPEN_ITEMS.md` were not edited.
+
+Commands, from `web/` unless noted:
+
+- P1 and its control and its green rerun: `./node_modules/.bin/vitest run tests/unit/basemap-labels.test.ts tests/unit/basemap.test.ts --reporter=verbose`
+- P2 and its control and its green rerun: `./node_modules/.bin/vitest run tests/component/map-controls.test.tsx tests/component/map-controls-p1a.test.tsx --reporter=verbose`
+- P3, P4, their control, their green reruns, and the final browser run: `(export HOME="$PWD/.overnight/tmp/answer-home" && cd web && npm run test:checks)`
+
+Control, clean tree:
+
+- P1 vitest, 2026-12-18T07:48:55Z to 2026-12-18T07:48:57Z, exit 0, 2 files, 32 passed. Log `.overnight/OUT/control-p1-vitest.log`.
+- P2 vitest, 2026-12-18T07:49:00Z to 2026-12-18T07:49:02Z, exit 0, 2 files, 13 passed. Log `.overnight/OUT/control-p2-vitest.log`.
+- `npm run test:checks`, 2026-12-18T07:49:22Z to 2026-12-18T08:07:41Z, exit 0, 1063 passed, 0 failed, 0 skipped. Log `.overnight/OUT/control-test-checks.log`.
+
+SHA-256 of the saved pre-plant files:
+
+- `web/src/stage/basemap.ts` `18a67966c1c71b3b7ab51895b510037eaa93b27017b3bf5e29c6e57486848db2`
+- `web/src/stage/Stage.tsx` `2a0e760826b695148e749f248c5dac26f470d357cb06f42fe1536161eb3eb141` (same bytes before P2 and before P4)
+- `web/src/stage/map-boot.ts` `e5ff69816abf762f5eeab49d829e7da6cff0b102e19a40b48dd7879a0c79a239`
+
+SHA-256 of every test file the commands run, taken before the plants, from `.overnight/OUT/test-file-sha256.log`:
+
+```
+8be0d62985990ef1436c17b1ce9b03423638412d44095be4b0fe5b0b41387a31  web/tests/unit/basemap-labels.test.ts
+5184e29ab4b04c9de97f24d636adac72bb4e67c756f6d5c29d0c16e599b420f2  web/tests/unit/basemap.test.ts
+f4e54fdf994845238b0fc9dc717240ad13c5d4096d745e3d445ae0272bd9a2a8  web/tests/component/map-controls.test.tsx
+c26c782c607c73104ce75606dedfb7dd42c44c505ea98932e8feeb0763b11d7c  web/tests/component/map-controls-p1a.test.tsx
+d106d8310e8e5dbd311c25dff8b231007781f0bbd07094a83bb31d467339b585  web/tests/map/answer.spec.ts
+f5aeef2da1a944f9e03ba3893e9d3df1d5ef20dd19aafbe8f574ccfeb75186ef  web/scripts/tests/map-browser.node-test.mjs
+8aa90f4f1fa0ee209ce70cb2cfe1651c87f9725bc0f643ea27c53e60a1c9e4f1  web/spikes/performance/tests/run.node-test.mjs
+fd4a5c4610fe49c87102fe3d855e2e46e276a336508726a3fdfc54d3470280a3  web/scripts/tests/answer-browser.node-test.mjs
+6e6f28b3924ac65e918c475fc4bedddd41632296d2dd2aaf509b33a7ed6289dd  web/scripts/tests/check-answer.node-test.mjs
+e9ddea1a665ff2d5e8d5970679b3e7d66741c98aa8d7861f0a11a77eb65e7813  web/scripts/tests/check-dev-server-fake.node-test.mjs
+575327c0f732c00c8e94b40fd9542450185b27bfc36f625a46e3ddad997cdc33  web/scripts/tests/check-dev-server-surroundings.node-test.mjs
+ff443e914313ca17bc4433320b877506a40ac2f2e6bfa767c0a605d43b893c40  web/scripts/tests/check-dev-server.node-test.mjs
+069a891229511c786402abe82ac2bf11a3a6f15c233aafb1acd480d312f262bc  web/scripts/tests/check-exact-versions-lock.node-test.mjs
+aac45098db96898ef9166d1b4b7c47852a59adb8c76b5572450d280021f3503f  web/scripts/tests/check-exact-versions.node-test.mjs
+19a5baa04dce03a2e824f53c958903f58ae4ead3c83eba474890449453f563aa  web/scripts/tests/check-host-boundaries.node-test.mjs
+be037469ac46a6aa713262b4c6f2b882e44db32a0f1f8fbd92c49fdabc89403c  web/scripts/tests/check-import-boundary-forms.node-test.mjs
+44fa53aa592c331d8f93e61175f16bc37f85a71a4b1187182d33236677359d3f  web/scripts/tests/check-import-boundary-links.node-test.mjs
+c0377e4fa3f72790e66ccbbb6c99f24780fb4e6157d4fd43af9637dcea3a71ce  web/scripts/tests/check-import-boundary.node-test.mjs
+28998997b7411545da699f38745ecda69d8d371f91abdd8f4e0754f78805ffa3  web/scripts/tests/check-import-form-guards.node-test.mjs
+42abde2e8123108c826005f6b2075deb2b22c19401e5d5cb5754353327248bca  web/scripts/tests/check-layout.node-test.mjs
+49a4ed09d6db57431ee0092caf4e990a2600d595eab895a41f04c6e253d29aa0  web/scripts/tests/check-no-third-party-hosts-forms.node-test.mjs
+13f6974701502e720ff5f156d519568da6bb5fdd4ab3758adb196546106c9060  web/scripts/tests/check-no-third-party-hosts-inert.node-test.mjs
+ec759db9cb27a39bde236c71edfa7b22464cb75b8fe6c93f37cf6210bdd369b4  web/scripts/tests/check-no-third-party-hosts.node-test.mjs
+6e3002dbaedf9ae081cd5c3d0716446e3c59d063b18183a0cc030622c00260d0  web/scripts/tests/check-stop-child.node-test.mjs
+fc6719b9b4d53faa5f3e886c2fdc4182969f861f14e36f55c8aa313a63e7b84e  web/scripts/tests/check-tsconfig-types.node-test.mjs
+63cb5fcfefe493c7e03351f274362080988fab857b31db9e4ba1f2473f21af79  web/scripts/tests/count-reporter.node-test.mjs
+30773e56bb9acaba2549987c6c0a448eb816d358790b24e7e3bf61717ccfa45d  web/scripts/tests/extract-audience.node-test.mjs
+812863ea48f7cd115c2691f191824ed654a5c2d5d56cd6f93d12384fab0d9e09  web/scripts/tests/format.node-test.mjs
+47cdbacdcc44e67452bd718fa8ae90600cf750e44e166e9fa7201325a0c9fd15  web/scripts/tests/lint-fe11.node-test.mjs
+7ed73cf81692a57d2a2b3198c0307c451fcfbd22033699e16f648e7be8af2c1d  web/scripts/tests/lint-rules.node-test.mjs
+f5aeef2da1a944f9e03ba3893e9d3df1d5ef20dd19aafbe8f574ccfeb75186ef  web/scripts/tests/map-browser.node-test.mjs
+c46f7a20e4552f57bb5eb380dc35659c346088980ba0983d0c38aaf377316af3  web/scripts/tests/map-options.node-test.mjs
+d3dcfe5c1a4591d3010ea5c450f06c82d93b49a84bf348638c63a638f6b78ee2  web/scripts/tests/mounted-transport.node-test.mjs
+4efdd6628ae57555e7e024ec2a10fccf318b3c9626432a01cbe66222aaead03c  web/scripts/tests/numerals-rule.node-test.mjs
+7d02aadd037343d57c8058c9da7356c7031b3441602109c497cf910c71a902ff  web/scripts/tests/opening-browser-contract.node-test.mjs
+ee5dbe64cdda1b06381f0a41c48444ce8152c6590490d47f6ba987a81a4965b7  web/scripts/tests/opening-browser.node-test.mjs
+f6523c1dff82ae824e4ff69661d1a840aadc3e70212d1027e04d25cb93b5f963  web/scripts/tests/operational-contract.node-test.mjs
+6f2211f6746fab7a9cd2333525d89d48a4aaea97d91c74be98c0b341896ac1f7  web/scripts/tests/photoreal-assets.node-test.mjs
+515a015cbcf6d7673a1bb8a24a3a994898da0fe1b0cb1f5a90a002215035b083  web/scripts/tests/photoreal-browser.node-test.mjs
+eee322718c21d60d3e2f54105f6ff928ddf90f346597da4f52fd683e9f4ec2de  web/scripts/tests/place-search.node-test.mjs
+ef5f7b4061e01f466770a5f76c4e6346055fe827da286c4e9a5ed54a5e3ea156  web/scripts/tests/remote-check-browser.node-test.mjs
+0dd46968ea644232710ffd81bd8d6b65adc8b3ecb1c6f6db2cd132a7bf48f0a6  web/scripts/tests/scripts-use-only-node-builtins.node-test.mjs
+b36a0d95fb892b4095e17f70cb465c04e3d76fa1aab03aec090df75840d06d9d  web/scripts/tests/shell-document.node-test.mjs
+8c3e73a3ae9d75a8c0c0d9d3b00d3c8156326e95560c06e4f92221b570fc92e7  web/scripts/tests/typecheck.node-test.mjs
+c453706298393b3840e7390c4be199576810d50e630c30809c6d9c3bff6a1b3e  web/tests/credit-place/credit-place-properties.node-test.mjs
+7c279d66bce1bd804c2baa64c8627d5b07a402819754eaf1933d38e3ca1e6e57  web/tests/credit-place/credit-place-scan.node-test.mjs
+ea27ac702347084b5828be1a7964f96de6cd7d0c430e031862da1406f19dcf89  web/spikes/glyphs/tests/evidence.node-test.mjs
+b25fcd9e6f5a97c759085ecbcb33f4a20070eba333f9580608a10d8ebfb35ba3  web/spikes/glyphs/tests/guards.node-test.mjs
+fba4ab6d880a1cefe15aa885bda623b5ca54eb040e5820073c0c384ab4dbe58b  web/spikes/glyphs/tests/hold-files.node-test.mjs
+1bbacaf644c35be3b7d6016c2a8aeba23d5a4c22ed234f582d3e4a64d5168819  web/spikes/glyphs/tests/install-browser.node-test.mjs
+5ee2e66b87211dfffbbf134f1bde1dcb470ee11e1f1fe3da527d35e408cf7b7a  web/spikes/glyphs/tests/run.node-test.mjs
+d03ad253be97bd4c704d5e459de600c4426436a035944007c1b54771bd09395d  web/spikes/glyphs/tests/typecheck.node-test.mjs
+09a8fdbda1a9188a90499ecf59d7123d4c1c0dba9cc0ae3cf9b2bed560aed191  web/spikes/performance/tests/buildings-shadows.node-test.mjs
+eda988d6b021676e2d24d86f41b4687752fefaebac2434f2cb25ec1fb9f65056  web/spikes/performance/tests/environment.node-test.mjs
+c0e8c6d58059e2ed28558ae56089019c0cf9713497330c80f4771f265e1c084b  web/spikes/performance/tests/foreign-request.node-test.mjs
+63f5601ef8fc0d694466ce8fe3d03293733c83ced6fe0ceaeee041c8c6d92757  web/spikes/performance/tests/geometry.node-test.mjs
+11f63563b78ad0fd8045bc2ee05348842b38488aeaaa619ecac70c2ac45e96c2  web/spikes/performance/tests/isolation.node-test.mjs
+5ee48a72de6c46ec79380da04f4636d6a18a01912d48cff2473be9bbc935af45  web/spikes/performance/tests/layers.node-test.mjs
+e41c69dbe79ae9576a39e0ba8ae59e1cd7400893183dcdcab96a2eda539000d2  web/spikes/performance/tests/lifecycle.node-test.mjs
+98fcfcc7f4563beda0e58a630813af35cb107331f434a3501d28b078a020bf89  web/spikes/performance/tests/mutation-evidence.node-test.mjs
+127a499fe3702cfdf44922c19f4b902784557c6efc3138246ce39c537c6d00cf  web/spikes/performance/tests/mutation-geometry.node-test.mjs
+a32f4ec5a6eec4b1b5a9ee254bc1bfa502ed742c40962dfda2dc53b8009bf453  web/spikes/performance/tests/mutation-page.node-test.mjs
+16f49348bc868ea09e8fea7fb7a568973011772e67baae93f84dc25da542ba68  web/spikes/performance/tests/mutation-server.node-test.mjs
+2b53009d13bb9b1c071c0884f2049ce0cc97a8dfca237aa263231dec000f879c  web/spikes/performance/tests/mutation-trace.node-test.mjs
+611ef4c3b7c0edb6065f2bbad0888b1c89eaf3e5628d4e08ef7854602f8fb1e7  web/spikes/performance/tests/notices.node-test.mjs
+258af952c131ee1d18c86c8eb597b36c119ae0faa6dda759d9e70cc9d8a67367  web/spikes/performance/tests/page.node-test.mjs
+1f6d168dd9d08300e2ce3199193fb00b30901265de71cb9df7d4a8db66568593  web/spikes/performance/tests/production.node-test.mjs
+e2b8a41e8a82b110293ab091b20c86fb73eab431c2a793f1fa358f95a10d2ffd  web/spikes/performance/tests/road-playback.node-test.mjs
+ed2a94fb7340f1e1e1d6d0d4233f914f8fc07564bdffa3e9532c62af5d811db2  web/spikes/performance/tests/road-trace.node-test.mjs
+0b917095196d8d11a1715d07f6b4b86e4e6a6d1de6e7fb844abbf828c2ae66b5  web/spikes/performance/tests/roads.node-test.mjs
+8aa90f4f1fa0ee209ce70cb2cfe1651c87f9725bc0f643ea27c53e60a1c9e4f1  web/spikes/performance/tests/run.node-test.mjs
+fc32436641dc990ee0f1790840488602a74a31a7414f3410a11f24dced56ccb6  web/spikes/performance/tests/scene-size.node-test.mjs
+b6c2d55896098a7a96ee4b571f269342fba707f475b86802db7c275f784dc2a5  web/spikes/performance/tests/trace.node-test.mjs
+74bf68fb638dafd0d04a46342c1cbea08868558f32e316568341a311f67550d4  web/spikes/performance/tests/typecheck.node-test.mjs
+138c99c73b07e5ae0d2a8b3fd21938a377233705e3fa82dbf2005e6b589d3977  web/spikes/performance/tests/vite-server.node-test.mjs
+```
+
+### P1, reachable forbidden label, clause (f)
+
+Edit at `web/src/stage/basemap.ts` line 213: `'text-field': nameField(language),` became `'text-field': ['get', 'synthetic_field'],`. Diff in `.overnight/OUT/p1-red.log`.
+
+Red, 2026-12-18T08:08:27Z to 2026-12-18T08:08:27Z, exit 1, 14 failed and 18 passed (32). Log `.overnight/OUT/p1-red.log`.
+
+Named reds:
+
+- `web/tests/unit/basemap-labels.test.ts:210` — expected `[]` to deeply equal `['roads_labels_major', 'places_subplace', 'places_locality']`.
+- `web/tests/unit/basemap.test.ts:47` — expected false to be true (`places_locality` absent), reached from the tests at lines 60 and 69.
+
+The direct helper at `web/tests/unit/basemap-labels.test.ts:244-252` stayed green (`refuses forbidden and non-string fields in label expressions`).
+
+Further reds of the same plant, because `keep()` then drops every symbol layer:
+
+- `basemap-labels.test.ts:162` — expected 0 to be greater than 0.
+- `basemap-labels.test.ts:269` — `layer roads_labels_major is absent` (throw at line 91).
+- `basemap-labels.test.ts:317` — `layer places_subplace is absent`.
+- `basemap-labels.test.ts:391` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:494` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:530` — four scale tests, `layer places_locality is absent`.
+- `basemap-labels.test.ts:551` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:564` — `layer places_locality is absent`.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:09:01Z. Green rerun 2026-12-18T08:09:01Z to 2026-12-18T08:09:02Z, exit 0, 32 passed. Logs `.overnight/OUT/p1-restore.log` and `.overnight/OUT/p1-green.log`.
+
+### P2, collapsed credit, part of clause (e)
+
+Edit at `web/src/stage/Stage.tsx` line 668: `<details>` became `<details open>`. Diff in `.overnight/OUT/p2-red.log`.
+
+Red, 2026-12-18T08:09:14Z to 2026-12-18T08:09:16Z, exit 1, 2 failed and 11 passed (13). Log `.overnight/OUT/p2-red.log`.
+
+- Named red: `web/tests/component/map-controls.test.tsx:90` — expected true to be false (`details?.open`).
+- The named red at `web/tests/component/map-controls-p1a.test.tsx:102` did not run. The same test failed first at line 93: `pageCreditPlace(...).inside` expected 1, received 0. The rendered details carried `open=""`. `web/tests/credit-place/credit-place-dom.mjs` treats an open details as not a collapsed credit, so the inside count stays 0. The plant was not changed.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:10:55Z. Green rerun 2026-12-18T08:10:55Z to 2026-12-18T08:10:56Z, exit 0, 13 passed. Logs `.overnight/OUT/p2-restore.log` and `.overnight/OUT/p2-green.log`.
+
+### P3, active RTL plugin, clause (d) and integrated (g)
+
+`web/src/stage/map-boot.ts` has one call, line 181, besides the import on line 11. Deleted only `bootReady = setRTLTextPlugin(rtlPluginUrl, true);`. Diff in `.overnight/OUT/p3-red.log`.
+
+Red, 2026-12-18T08:11:27Z to 2026-12-18T08:28:31Z, exit 1, 1048 passed, 15 failed, 0 skipped. Log `.overnight/OUT/p3-red.log`.
+
+Named reds:
+
+- `web/scripts/tests/map-browser.node-test.mjs:26` — the source did not match `/setRTLTextPlugin\(rtlPluginUrl, true\)/`.
+- Both Arabic `offline invented basemap` cases (`ar/dark`, `ar/light`) at `web/tests/map/answer.spec.ts:281` — `retained rtl plugin was never loaded`, expected true, received false. The same two failures are also inside the answer-browser run (`web/scripts/tests/answer-browser.node-test.mjs:48`, `1 !== 0`). English matrix cases stayed green.
+
+Further reds of the same deletion, because the import and `rtlPluginUrl` are then unused and `bootReady` is never reassigned:
+
+- lint: `lint-fe11.node-test.mjs:269` unexpected `@typescript-eslint/no-unused-vars` at `src/stage/map-boot.ts` line 11; the sibling subtests at lines 276 and 290 report `1 !== 0`; `lint-rules.node-test.mjs:178` unexpected lint message for `src/stage/map-boot.ts`; the clean-copy subtest at line 170 reports `1 !== 0`; warnings, jsx, unlisted extensions and ignores report `4 !== 1` or `1 !== 0`. The eslint record names unused `setRTLTextPlugin` (line 11), unused `rtlPluginUrl` (line 15) and `prefer-const` on `bootReady` (line 117).
+- typecheck: `typecheck.node-test.mjs:136` — `TS6133` on `setRTLTextPlugin` and `rtlPluginUrl`; the teeth subtest at line 157 expects those two diagnostics not to be present.
+- `spikes/performance/tests/production.node-test.mjs:68` — the same two `TS6133` lines, `2 !== 0`.
+
+The import was left in place because the plant deletes only line 181.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:29:22Z. Green rerun 2026-12-18T08:29:22Z to 2026-12-18T08:46:04Z, exit 0, 1063 passed, 0 failed. Logs `.overnight/OUT/p3-restore.log` and `.overnight/OUT/p3-green.log`.
+
+### P4, active open-map credit, clauses (e) and (h)
+
+Edit at `web/src/stage/Stage.tsx` line 651: `{text(language, 'stage.attribution')}` became `{null}`. Diff in `.overnight/OUT/p4-red.log`.
+
+Red, 2026-12-18T08:46:35Z to 2026-12-18T09:03:52Z, exit 1, 1061 passed, 2 failed. Log `.overnight/OUT/p4-red.log`. The two node failures are the answer-browser wrapper and the map-browser wrapper of the same map spec.
+
+Named reds, each with received `['missing osm credit', 'missing protomaps credit']` instead of `[]`:
+
+- `web/tests/map/answer.spec.ts:296` for `en/dark`, `en/light`, `ar/dark` and `ar/light`.
+- `web/tests/map/answer.spec.ts:511`, `a removed attribution fails the credit guard`, before the DOM-removal step at lines 512 to 514.
+
+One further red of the same missing text: `web/tests/audit/answer.spec.ts:202`, `map attribution is visible in both directions`, expected substring `OpenStreetMap`, received `""`, timeout 5000ms. Tile-route cases in the map spec stayed green and are not box 2 evidence.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T09:04:40Z. Green rerun 2026-12-18T09:04:40Z to 2026-12-18T09:21:38Z, exit 0, 1063 passed, 0 failed. Logs `.overnight/OUT/p4-restore.log` and `.overnight/OUT/p4-green.log`.
+
+### Final runs after the last restore, umask 022
+
+- `npm run typecheck`, 2026-12-18T09:22:04Z to 2026-12-18T09:22:06Z, exit 0. Log `.overnight/OUT/final-typecheck.log`.
+- `npm run lint`, 2026-12-18T09:22:06Z to 2026-12-18T09:22:13Z, exit 0. Log `.overnight/OUT/final-lint.log`.
+- `npm run format:check`, 2026-12-18T09:22:13Z to 2026-12-18T09:22:16Z, exit 0, all matched files use Prettier. Log `.overnight/OUT/final-format-check.log`.
+- P1 vitest, 2026-12-18T09:22:16Z to 2026-12-18T09:22:17Z, exit 0, 32 passed. Log `.overnight/OUT/final-p1-vitest.log`.
+- P2 vitest, 2026-12-18T09:22:17Z to 2026-12-18T09:22:18Z, exit 0, 13 passed. Log `.overnight/OUT/final-p2-vitest.log`.
+- `python3 scripts/check_docs.py`, 2026-12-18T09:22:18Z to 2026-12-18T09:22:21Z, exit 0, 2502 text files, 246 Markdown files. Log `.overnight/OUT/final-check-docs.log`.
+- `python3 scripts/check_tree.py`, 2026-12-18T09:22:21Z to 2026-12-18T09:22:21Z, exit 0, 8 rules. Log `.overnight/OUT/final-check-tree.log`.
+- `npm run test:checks`, 2026-12-18T09:30:09Z to 2026-12-18T09:47:48Z, exit 1, 1062 passed, 1 failed. The failure is `answer browser specs`: four cases in `web/tests/visual/source-geometry.spec.ts:5` timed out at 5000ms waiting for `body[data-ready=true]` (received null). Log `.overnight/OUT/final-test-checks.log`. That exit is not rewritten.
+- Alone rerun of those four cases, 2026-12-18T09:48:33Z to 2026-12-18T09:48:36Z, exit 0, 4 passed. Log `.overnight/OUT/final-test-checks-timing-rerun.log`. It does not replace the exit 1 log.
+
+Not ticked. The named red at `map-controls-p1a.test.tsx:102` did not occur, and the final `npm run test:checks` exited 1. Both are for the lead's records decision.
+
+## S3L2-T27B5P.b2 — S3-T27 box 5, collapsed satellite credit and one full browser run (2026-12-18)
+
+Base `161a216ab6039420b33fe1e048fdbc3dc557b8ab` (detached, carrying b1). Codex B (OpenAI) worked as a senior React and browser-test engineer for bilingual maps. The strict reviewer checks the first failing assertion, the byte restoration and the single browser receipt. Independent review is pending. The box's tick is a lead's records decision. This row leaves b1, `TASKS.md` and `OPEN_ITEMS.md` unchanged.
+
+All times below are UTC on 2026-12-18. Runs used invented inputs, Node 22.22.3, npm 10.9.8 and umask 022. Logs are under `.overnight/OUT/`. The SHA-256 manifest `test-file-manifest.sha256` (digest `b9a0dbc1cc9b71e456d3f29fc734fdd2d8b1d6a8ec4ae3eeee954aa7a85b5de4`) includes the test files and supporting files. The two component test hashes are `f4e54fdf994845238b0fc9dc717240ad13c5d4096d745e3d445ae0272bd9a2a8` (map-controls) and `c26c782c607c73104ce75606dedfb7dd42c44c505ea98932e8feeb0763b11d7c` (map-controls-p1a).
+
+For P2, each focused run from `web/` used `./node_modules/.bin/vitest run tests/component/map-controls.test.tsx tests/component/map-controls-p1a.test.tsx --reporter=verbose`.
+
+- The clean control at 10:08:04–10:08:06 exited 0 with 13 passes in two files (`control-p2-vitest.log`).
+- At 10:08:34 the saved `web/src/stage/Stage.tsx` had SHA-256 `2a0e760826b695148e749f248c5dac26f470d357cb06f42fe1536161eb3eb141`. The sole temporary edit at lines 668–679 wrapped the satellite disclosure in `<details><summary><button type="button">`, set the disclosure to `<details open>`, changed the chip's `<p dir="auto">` to `<button type="button" dir="auto">` and matched the closing tags. The diff and prediction preceded the run (`p2-diff.log`, `p2-analysis.log`).
+- With a plain open disclosure, `allowedText` in `web/tests/credit-place/credit-place-dom.mjs` rejects the credit at the first snapshot scan, so p1a line 93 sees zero inside. In this plant the mode switch is unchanged. React mounts the one chip inside an expanded disclosure in the visible first summary of the outer disclosure. When `pageCreditPlace` reparses the HTML, the second button implicitly closes the first and pops the open disclosure before the chip. Both scans therefore find the credit inside the closed outer disclosure under attribution. Lines 93, 97 and 98 pass with one inside and zero outside. The live lookup finds the single credit and its nearest disclosure exists at line 101. No timing change or test edit was needed.
+- At 10:08:37–10:08:38 the plant exited 1 with 2 failures and 11 passes (`p2-red.log`). The first and only assertion failure in the mounted test was `web/tests/component/map-controls-p1a.test.tsx:102:25`. The other was `web/tests/component/map-controls.test.tsx:90:25`. Both reported `AssertionError: expected true to be false // Object.is equality` on `expect(details?.open).toBe(false)`. React also warned about the deliberately nested buttons.
+- At 10:08:42 the restore, `cmp` against the saved copy and `git diff --quiet` each exited 0 (`p2-restore.log`, `p2-cmp.log`, `p2-clean.log`). The restored run at 10:08:42–10:08:43 exited 0 with 13 passes in two files (`p2-green.log`).
+- Final checks in `web/` each exited 0. `npm run typecheck` at 10:08:49–10:08:52 and `npm run lint` at 10:08:52–10:09:02 reported no diagnostics. `npm run format:check` at 10:09:02–10:09:06 found all matched files formatted. The focused run at 10:09:06–10:09:07 passed all 13 tests in two files (`final-typecheck.log`, `final-lint.log`, `final-format-check.log`, `final-p2-vitest.log`).
+- Project orientation and task standards kept the work to P2 and the final checks. Receiving review, systematic debugging and spec-to-code compliance traced the two DOMs. Test-driven development paired the planted failure with restoration. Sanad provenance, verification before completion and the muhasabah gate require the original logs, hashes and single final result for the review handoff.
+- After the row was started, `python3 scripts/check_docs.py` at 10:09:48–10:09:52 checked 2,502 text files and 246 Markdown files, and `python3 scripts/check_tree.py` at 10:09:52 checked 8 rules. Both exited 0 (`final-check-docs.log`, `final-check-tree.log`).
+- The process check found only its own wrappers (`pre-browser-processes.log`). The one foreground run from the slot root used `(export HOME="$PWD/.overnight/tmp/answer-home" && cd web && npm run test:checks)`. Its single receipt in `final-test-checks.log` records START 2026-12-18T10:10:16Z, UMASK 0022, EXIT 0 and END 2026-12-18T10:29:06Z. All 1,063 tests passed across 4 suites, with zero failures, cancellations, skips or todos. There was no retry. This result leaves the earlier timeout open for investigation.
+
+### Train S3-22: S3-T27 box 2 clause (b), the S3-T27 box 5 plants, S3-T24 box 5's offline query inventory, and S3-T12 box 11 kit 1 (2026-12-18)
+
+Train base: main `618e12be6cd563cd6580ec4d28fb4f87c9aae490` (PR 417). The train holds five task commits and this records commit:
+
+- `1fb2bdc569ecedee7ec80465a3ea8220cb0d5655`, S3-T27 box 2 clause (b), the verified mounted PMTiles through the release-derived tile mount: two files, `product/tests/test_development_startup.py` (+72 −11) and `PROGRESS.md` (+30). It is the approved commit `15c3ca4c445bdbe094a4b89a0070c8ae04eb4393`, moved from `8b1dfaa16d37`.
+- `886a0d2fa4468ee81858893e06de546a6140b69d` and `c96b2a7e029b8d6f08e3c3a45a3a59266ab6725c`, the S3-T27 box 5 plants: `PROGRESS.md` only (+189 and +18). They are the approved commits `161a216ab6039420b33fe1e048fdbc3dc557b8ab` (round b1, on `8b1dfaa16d37`) and `f6790fcc3950bf921e3c6fd8f1e0327933dad325` (round b2, on round b1), moved in that order.
+- `2b587a2b3af1c48c5271da1db20b16c87e5eb327`, S3-T24 box 5, the full scoped Public query inventory in the offline playbook proof: `scripts/tests/live_public_playbook.py` (+98 −71) and `scripts/tests/test_live_public_playbook.py` (+98 −7). It is the approved commit `e8a33d133529c21962688ff9b9b48f5aeeef5b7f`, moved from `8b1dfaa16d37`.
+- `ccb9da04df3c39d5381cf011d68a2fefb855f275`, S3-T12 box 11 kit 1 (F1 and F2, with J1): the blocking accident start check wired into the Public release build and the `pub_accident_zone` producer, six files. It is lane 2's carry `8d81f0132b5bc762a794cfe3aa30ecb8cacc1c67` on `8b1dfaa16d37`, whose patch is byte-equal to the approved carry `23c3290633833a6bc9b929afe9df1c9bd91469f4` on `3c3d4204`, moved here. Its dependency, the property bulletin counts (S3L2-PROPPIN2.b1), merged as PR 417, the train's base.
+- this records commit, which changes `PROGRESS.md`, `TASKS.md` and `OPEN_ITEMS.md` only.
+
+Left out of the train: the S3-T24 credit-column divergence test (S3L2-T24CRDIV.b2), approved by S3L2-T24CRDIVRD.rvD1 under L-6721 item 3, waits for a later train.
+
+Join and persona of the train: lane 2's lead (Anthropic) joined it in a full clone of the repository, detached at the base. Each approved commit was moved with its author and message bytes kept, by a temporary index and `git commit-tree`. The record files took an append-only merge, and any other file that overlaps main is refused. A proof file by file compared each moved commit with its approved tip: lane 2's `TRAIN22/j1-t27b2p.out`, `j2-t27b5p.out`, `j3-t24b5.out` and `whole.out`, each RESULT PASS. S3-T12 box 11 kit 1 was moved after S3-T24 box 5 in the same way, with its proof in `TRAIN22/j4-b11.out` (RESULT PASS, each of the six files equal to the approved blob). It shares no file with the other tasks of the train. Persona: a senior release engineer for joined trains, who proves every moved byte against its approved commit.
+
+#### Differences forced by the join
+
+- **`PROGRESS.md`:** main had appended rows after the approved commits' base `8b1dfaa16d37`. Each task's appended rows are kept byte for byte after main's own, with S3-T27 box 2's first and S3-T27 box 5's next. These are records differences.
+- **Every other path** holds the approved blob:
+  - `product/tests/test_development_startup.py` `dea70ac6c4ed`;
+  - `scripts/tests/live_public_playbook.py` and `scripts/tests/test_live_public_playbook.py` as approved;
+  - the six S3-T12 box 11 files, among them `custodian/src/eii_custodian/release/assembly.py` `6748f55991c8` and `product/tests/test_accident_served_period.py` `332fd3415d12`, as approved.
+- No forced code or test difference remains. The joined head's changed-file set over main equals the union of the approved sets.
+
+#### S3-T27 box 2 clause (b): verified mounted PMTiles through the release-derived mount
+
+The evidence rows are the section **S3-T27 box 2 clause (b): verified mounted PMTiles bytes through the embedded release (S3L2-T27B2P.b1, 2026-12-18)** above.
+
+- **Personas and skills.**
+  - The build: a senior local-map HTTP and static-route test engineer (PMTiles serving, byte ranges, release verification).
+  - The read: the same domain, held to a strict reviewer who refuses a request outside the release-derived mount, a byte compared with anything but the archive the release lists, a plant that is not the named production line, and a red that is a harness error.
+  - Skills, the build: project-orientation, task-standards, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
+  - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, differential-review, security-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
+- **The build.** S3L2-T27B2P.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 1,010 s; tree changed, head unmoved) returned DONE.
+  - The two plants were each red at their named assertion: the tile directory at `test_development_startup.py:126`, and the digest refusal at `:177`.
+  - Each was restored with `cmp` 0 and then green.
+  - The finals exited 0.
+- **The read.** S3L2-T27B2PRD.k1 (native Kimi k3.1-pro, Moonshot AI, review at high stakes, excluding anthropic, openai and xai; rc 0, 757 s) returned APPROVED: criteria 1 to 8 PASS, FINDINGS none, BLOCKED no.
+- **Not ticked.** Box 2 has other clauses still open, so its mark is unchanged.
+
+#### S3-T27 box 5: the plants P1 to P4 and the paired credit red
+
+The evidence rows are the sections **S3L2-T27B5P.b1 — S3-T27 box 5 owed plants (2026-12-18)** and **S3L2-T27B5P.b2 — S3-T27 box 5, collapsed satellite credit and one full browser run (2026-12-18)** above.
+
+- **Personas and skills.**
+  - Round b1: a senior bilingual map front-end test engineer (MapLibre styles, the RTL text plugin, attribution, browser tests).
+  - Round b2: a senior React and browser-test engineer for bilingual map interfaces (credits in collapsed details, testing-library, vitest, Playwright).
+  - The read: the same, with disclosure semantics, DOM reparsing and credit placement.
+  - Skills, round b1: project-orientation, task-standards, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate. Round b2 adds systematic-debugging.
+  - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, receiving-code-review, requesting-code-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
+- **Round b1.** S3L2-T27B5P.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 7,645 s) returned BLOCKED, and the verdict stands (lead ruling L-6879 item 1).
+  - The authoritative final is the single receipt from 09:30:09Z to 09:47:48Z: 1,063 tests, 1 failed. The failure is the `answer browser specs` wrapper, with all four source-geometry cases at spec line 5, where `data-ready` was still null after 5,000 ms.
+  - The isolated replay (exit 0, 4 passed) is kept beside it and does not replace the red. The timeout is recorded below as PO-S3-SRCGEOM-TIMEOUT (item 2 of that ruling).
+  - P2's paired red was not proved as named: in the p1a test, line 93 failed first, so line 102 never ran (item 3).
+- **Round b2.** S3L2-T27B5P.b2 (Codex gpt-6.3-astra, OpenAI, build; rc 0, 1,566 s) returned DONE (scope of item 4).
+  - P2's plant went red first at its named assertion, `map-controls-p1a.test.tsx:102:25`, with every earlier assertion of that test passing. It was restored with `cmp` 0 and then green.
+  - One fresh full `test:checks` gave a single receipt from 10:10:16Z to 10:29:06Z, exit 0, with 1,063 passed.
+- **The read.** S3L2-T27B5PRD.k1 (native Kimi k3.1-pro, Moonshot AI, review at high stakes, excluding anthropic, openai and xai; rc 0, 756 s) read rounds b1 and b2 together. It returned APPROVED: criteria 1 to 6 PASS, FINDINGS none, BLOCKED no.
+- **Not ticked.** Nothing of box 5 is ticked (lead ruling L-6879 item 5).
+
+#### S3-T24 box 5: the full scoped Public query inventory in the offline playbook proof
+
+- **Personas and skills.**
+  - The build and the read: a senior backend and database test engineer for two-store parity (named-query inventories, recording connections, planted removals).
+  - The strict reviewer rejects:
+    - an inventory row without its source line;
+    - a name the base executes that the inventory omits;
+    - a change outside the two files;
+    - a moved block whose assertions are not all kept;
+    - a red that is a harness error;
+    - any live run.
+  - Skills, the build: project-orientation, task-standards, test-driven-development, sanad-provenance and verification-before-completion.
+  - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
+- **The build.** S3L2-T24B5.b1 (Codex gpt-6.3-astra, OpenAI, build; rc 0, 1,120 s; tree changed, head unmoved) returned DONE.
+- **Inventory.** It lists 49 distinct names, with their declarations, call sites and coverage. Ten were missing from the base's direct proof: seven resolver-only names and three selected-area account reads. The proof now runs them on both engines, and removing any one query's run from one engine fails.
+- **Red first.** The focused selection gave exit 1 with 13 assertion failures (seed 1797578264) before the first production edit at 07:19:00Z. The same 52 tests then passed (seed 1797578340).
+- **Plants.** Nine plants each went red on their planted bytes, were restored with `cmp` 0 and went green: p1, p1b, p2, p3a to p3e, and the catalogue guard.
+- **Finals.** All exited 0:
+  - the offline playbook tests, 154 passed;
+  - the three product route files, 198 passed;
+  - ruff;
+  - the format check, 1,570 files;
+  - mypy, 769 source files;
+  - `check_docs.py`;
+  - `check_tree.py`.
+- **The read.** S3L2-T24B5RD.k1 (native Kimi k3.1-pro, Moonshot AI, review at high stakes, excluding anthropic, openai and xai; rc 0, 430 s) returned APPROVED: criteria 1 to 8 PASS, FINDINGS none, BLOCKED no.
+- **Owed, not run.** The live runs on both stores come from the lead's shell under rule 44, on the joined commit:
+  - `uv run --locked python scripts/tests/live_public_playbook.py`, then the same command with `--diverge`;
+  - they need exits 0 and 3, the release identity, and each engine's executed-query list covering all 49 names, under the builder's RECORDS-READY handoff.
+  - They wait for the isolated proof-database decision and have not been run. Until they are, box 5's live evidence is pending (criterion 7) and box 5 stays unticked.
+
+#### S3-T12 box 11 kit 1: the accident start check in the Public release build and the `pub_accident_zone` producer (F1 and F2, with J1)
+
+The scope is lead rulings L-6835 and L-6837: kit 1 is accepted for seal, and it wires the gate and the producer with the accident review as an explicit input. Under L-6850, it also takes J1: one product test module of the accidents layer's period on the mounted invented release, with one planted temporary edit. The six files are:
+- `custodian/src/eii_custodian/publicdata/accident_producer.py` (new);
+- `custodian/src/eii_custodian/publicdata/assembly_adapters.py`;
+- `custodian/src/eii_custodian/release/assembly.py`;
+- `custodian/tests/test_accident_producer.py` and `custodian/tests/test_accident_producer_refusals.py` (new);
+- `product/tests/test_accident_served_period.py` (new).
+
+- **Personas and skills.**
+  - Round b1: a senior data-pipeline engineer for audited public statistics (content-addressed snapshots, reviewed crosswalks, blocking handoff checks, lineage binding).
+  - Round b2: a senior verification engineer for release pipelines.
+  - Rounds b3 to b5: a senior verification engineer for test-first evidence.
+  - The reads k3 to k5: a senior test-evidence auditor for data pipelines (red-first discipline, plants, reproducible receipts). Read k2: a senior provenance and release-build engineer.
+  - Skills, the builds: project-orientation, task-standards, test-driven-development, sanad-provenance and verification-before-completion. Round b1 adds systematic-debugging and spec-to-code-compliance.
+  - Skills, the approving read: project-orientation, task-standards, strict-reviewer, code-review, receiving-code-review, requesting-code-review, spec-to-code-compliance, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
+- **The build.** S3L2-B11FIX.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 2,732 s) returned DONE with the six files on `3c3d4204`.
+  - The approved carry differs from b1's only in `custodian/tests/test_accident_producer.py`: round b4 replaced the helper's invalid date with the valid invented date, producing blob `333f662e617b`.
+  - Every other file is b1's blob.
+- **The evidence rounds and their reads.** Reads k2, k3 and k5 are native Kimi k3.1-pro, Moonshot AI. Read k4's governed launcher receipt and its status row also report native Kimi k3.1-pro (tool=kimi, model=kimi-code/k3.1-pro), while its answer text calls its reviewer Google (Gemini). A model's self-label does not override the launcher receipt, and it is not proof that another provider ran. Read k4 is not relied on for approval; read k5 is the code approval. All four reads are review at high stakes, excluding anthropic, openai and xai.
+  - **Round b2.** S3L2-B11FIX.b2 (Codex gpt-6.3-astra, OpenAI; rc 0, 1,201 s), DONE. It replayed the eight plants with restoration evidence and reran the finals, with no code change.
+  - **Read k2.** S3L2-B11FIXRD.k2 (rc 0, 472 s), REJECTED. The red-first receipt had no SHA-256 for the test files as run on the base, and only a three-case sample.
+  - **Round b3.** S3L2-B11FIX.b3 (Cursor grok-4.7-high, xAI; rc 0, 1,261 s), DONE. It gave the red-first receipt on the pristine base `3c3d4204`, with the carry's test files only, then the unchanged carry green.
+  - **Read k3.** S3L2-B11FIXRD.k3 (rc 0, 313 s), REJECTED. All 31 refusal-path base reds were funnelled through the helper's invalid date into one generic refusal, not the case's own reason.
+  - **Round b4.** S3L2-B11FIX.b4 (Cursor grok-4.7-high, xAI; rc 0, 1,497 s), DONE. It made k3's fix and repeated the pristine-base red and unchanged-carry green, in the shape of lead ruling L-6871.
+  - **Read k4.** S3L2-B11FIXRD.k4 (rc 0, 554 s), REJECTED. Only `body_invalid` had a plant of its own; 30 refusal cases had none. It also had one non-blocking index-path correction.
+  - **Round b5.** S3L2-B11FIX.b5 (Codex gpt-6.3-astra, OpenAI; rc 0, 805 s) made the 30 per-case plants on the unchanged carry, each restored with `cmp` 0 and green, and the index correction.
+    - It returned BLOCKED on one point. In 25 rows the red is a downstream production refusal escaping `pytest.raises`, not the case's own reason assertion.
+    - Lead ruling L-6875 rules that those rows count as the case's own red.
+- **The approving read.** S3L2-B11FIXRD.k5 (rc 0, 531 s) read round b5 under L-6875 and returned APPROVED: criteria 1 to 5 PASS, FINDINGS none, BLOCKED no.
+  - All 30 planted runs exited 1 at their named test, with no harness error: five reason assertions, 23 downstream `AssemblyError("accident_binding_disagreement")` refusals and two downstream `WriterRefusal("column_mismatch")` refusals.
+  - All 46 variants were restored with `cmp` 0 and then green, and the L-2359 sets are complete.
+- **Not ticked.** Box 11 stays open: kit 1 is F1 and F2 with J1 only. The real review file is box 11's dependency, a separate lead-shell step (lead ruling L-6835 item 2), and no kit ticks a box (L-6837 item 4).
+
+**Still owed before this train merges:**
+- the per-file proof of the join, checked by lead 1;
+- the train confirmation by a maker other than the joiner (S3L2-TRAIN22CF.k1);
+- green required hosted checks on the exact head;
+- the lead's whole test with a fresh seed on the exact final merge result (decision 0032).
+
+PR 418's merge comes first, and the train is brought onto the new main before it pushes.

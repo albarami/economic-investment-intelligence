@@ -9405,3 +9405,19 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
 - NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
 - NEEDED BY: before the rebuilt Public release.
+
+## PO-S3-SRCGEOM-TIMEOUT — Random failure: the four source-geometry browser cases timed out waiting for `data-ready` in a full `test:checks` run (proposed, 2026-12-18)
+
+- Status: PROPOSED. Lead 1 gives it its OI number at the merge. TYPE: OPEN (random failure; rule 39).
+- RAISED BY: lane 2, at the post-check of S3L2-T27B5P.b1 at 12:53 on 2026-12-18. It is recorded under lead ruling L-6879 item 2.
+- CONCERNS: `web/tests/visual/source-geometry.spec.ts`. All four cases (Point, LineString, Polygon and MultiPolygon) run under `playwright.answer.config.ts` inside `npm run test:checks`, through `web/scripts/tests/answer-browser.node-test.mjs`.
+- EVIDENCE:
+  - S3L2-T27B5P.b1's final `npm run test:checks` on base `8b1dfaa16d37`, with only `PROGRESS.md` changed, ran from 09:30:09Z to 09:47:48Z on 2026-12-18 and exited 1: 1,063 tests, 1,062 passed and 1 failed. The failure is the `answer browser specs` wrapper. Its four cases each failed at `source-geometry.spec.ts:5`: `expect(locator('body')).toHaveAttribute('data-ready', 'true')` timed out after 5,000 ms.
+  - The same command passed with exit 0 (1,063 passed) three times earlier in the same job and clone: the control and the P3 and P4 greens, each on a clean tree, and the job changed no file under `web/`.
+  - A single rerun of the spec file alone, from 09:48:33Z to 09:48:36Z, exited 0 with 4 passed. As recorded in its own log, it does not replace the exit 1.
+  - No load reading at 09:30–09:48Z is in the supplied job record.
+- NEEDED:
+  - the next occurrence read to name the cause: whether the page's `data-ready` path is slow under load or never completes;
+  - then a fix of that cause with its own plant.
+  - The 5,000 ms bound is not loosened. A green rerun does not close this item.
+- NEEDED BY: the S3 slice gate.

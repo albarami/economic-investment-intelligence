@@ -1,6 +1,8 @@
 """Offline checks of the live companion's command contract."""
 
+import json
 from collections.abc import Iterator, Mapping
+from contextlib import closing
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -34,7 +36,7 @@ from eii_product.ledger.local import LocalLedger
 from eii_product.store import parity
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.postgres import PostgresStore
-from eii_product.store.protocol import ReleaseStore
+from eii_product.store.protocol import ReleaseStore, StoreRefusal
 from eii_product.store.registry import PACKAGED
 from eii_product.tools import public_context_tools, registry
 from eii_product.tools.scan_places import PLACE_QUERIES, scan_places
@@ -72,14 +74,22 @@ def site_check() -> tuple[Catalogue, Definition]:
     return catalogue, load_playbook("site_check", catalogue)
 
 
+@pytest.fixture
+def proof_ledger(tmp_path: Path) -> Iterator[LocalLedger]:
+    with closing(LocalLedger(tmp_path / "proof.sqlite")) as ledger:
+        yield ledger
+
+
 def test_scan_places_live_case_and_coverage(
-    offline_pair: Pair, site_check: tuple[Catalogue, Definition]
+    offline_pair: Pair,
+    site_check: tuple[Catalogue, Definition],
+    proof_ledger: LocalLedger,
 ) -> None:
     with (
         patch.object(parity, "cover", wraps=parity.cover) as cover,
         patch.object(live, "require_identical", wraps=require_identical) as compare,
     ):
-        traces = live.public_routes_proof(*offline_pair, cast(Any, None), diverge=True)
+        traces = live.public_routes_proof(*offline_pair, proof_ledger, diverge=True)
     proof = cover.call_args.kwargs
     assert set(SCAN_QUERIES) <= set(proof["query_names"])
     assert all(set(trace) == set(proof["query_names"]) for trace in traces.values())
@@ -89,7 +99,13 @@ def test_scan_places_live_case_and_coverage(
         str(dict(case.inputs)["area_id"])
     )
     _, definition = site_check
-    left, right = compare.call_args_list[0].args
+    (projection_call,) = [
+        call
+        for call in compare.call_args_list
+        if isinstance(call.args[0], list)
+        and all(side[-1].get("tool") == "scan_places" for side in call.args)
+    ]
+    left, right = projection_call.args
     for projection in (left, right):
         cards = {entry["tool"]: entry for entry in projection if "tool" in entry}
         assert set(cards) | {c.tool for c in definition.calls} == set(
@@ -148,7 +164,7 @@ def test_each_store_refuses_empty_card(
     ),
 )
 def test_scan_places_rejects_incomplete_envelope(
-    offline_pair: Pair, plant: str, reason: str
+    offline_pair: Pair, plant: str, reason: str, proof_ledger: LocalLedger
 ) -> None:
 
     def change(*args: Any) -> Any:
@@ -173,7 +189,7 @@ def test_scan_places_rejects_incomplete_envelope(
         patch.object(registry, "scan_places", change),
         pytest.raises(ValueError, match=f"^{reason}$"),
     ):
-        live.public_routes_proof(*offline_pair, cast(Any, None))
+        live.public_routes_proof(*offline_pair, proof_ledger)
 
 
 @pytest.mark.parametrize(
@@ -242,6 +258,57 @@ def _complete_record() -> dict[str, Any]:
         exits=[0, 3],
         queries={engine: list(required) for engine in ("postgres", "embedded")},
     )
+
+
+def test_full_proof_query_names() -> None:
+    required = _complete_record()["queries"]["postgres"]
+    assert set(public_query_names(scan_places=True)) == set(required)
+
+
+def test_full_proof_completed_fetches(
+    offline_pair: Pair, proof_ledger: LocalLedger, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The printed record must match both adapters' reads, including repeats."""
+    postgres, embedded, _ = offline_pair
+    with (
+        patch.object(postgres, "fetch", wraps=postgres.fetch) as remote,
+        patch.object(embedded, "fetch", wraps=embedded.fetch) as local,
+    ):
+        traces = live.public_routes_proof(*offline_pair, proof_ledger)
+    record = _complete_record()
+    observed = {
+        engine: [call.args[0].name for call in fetch.call_args_list]
+        for engine, fetch in (("postgres", remote), ("embedded", local))
+    }
+    assert {k: set(v) for k, v in observed.items()} == {
+        k: set(v) for k, v in record["queries"].items()
+    }
+    assert {k: list(v) for k, v in traces.items()} == observed
+    (report,) = [
+        json.loads(line)
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("{")
+    ]
+    assert report == {"release_id": postgres.release_id, "queries": observed}
+    record.update(report)
+    assert live.evidence_complete(record, postgres.release_id, record["commit"])
+
+
+def test_selected_divergence_must_be_detected(
+    offline_pair: Pair, proof_ledger: LocalLedger
+) -> None:
+    judge = live.judge
+
+    def unchanged(left: Any, right: Any, a: Any, b: Any, diverge: bool) -> int:
+        if isinstance(left, dict) and "steps" in left:
+            right = left
+        return judge(left, right, a, b, diverge)
+
+    with (
+        patch.object(live, "judge", unchanged),
+        pytest.raises(ValueError, match=r"^divergence_not_detected$"),
+    ):
+        live.public_routes_proof(*offline_pair, proof_ledger, diverge=True)
 
 
 @pytest.mark.parametrize("omitted", PLACE_QUERIES)
@@ -388,7 +455,6 @@ def test_evidence_gate_covers_every_route_name(data: st.DataObject) -> None:
 @pytest.mark.parametrize("removed", public_query_names())
 def test_every_omitted_actual_query_trace_refuses(removed: str) -> None:
     from eii_product.store.parity import ParityCase, cover
-    from eii_product.store.protocol import StoreRefusal
     from eii_product.tools.registry import (
         public_card_descriptors,
         public_layer_descriptors,
@@ -407,6 +473,31 @@ def test_every_omitted_actual_query_trace_refuses(removed: str) -> None:
             identities={"postgres": "ab" * 32, "embedded": "ab" * 32},
             query_names=names,
         )
+
+
+@pytest.fixture(scope="module")
+def full_coverage(
+    offline_pair: Pair, tmp_path_factory: pytest.TempPathFactory
+) -> dict[str, Any]:
+    path = tmp_path_factory.mktemp("invented-coverage") / "ledger.sqlite"
+    with (
+        closing(LocalLedger(path)) as ledger,
+        patch.object(parity, "cover", wraps=parity.cover) as cover,
+    ):
+        live.public_routes_proof(*offline_pair, ledger)
+    return dict(cover.call_args.kwargs)
+
+
+@pytest.mark.parametrize("removed", _complete_record()["queries"]["postgres"])
+def test_full_proof_requires_each_execution(
+    full_coverage: dict[str, Any], removed: str
+) -> None:
+    for engine in ("postgres", "embedded"):
+        traces = full_coverage["traces"].copy()
+        assert removed in set(traces[engine]), (engine, removed)
+        traces[engine] = tuple(q for q in traces[engine] if q != removed)
+        with pytest.raises(StoreRefusal, match=r"^query not executed$"):
+            parity.cover(**{**full_coverage, "traces": traces})
 
 
 @pytest.mark.parametrize("omitted", ["polygon", "distance", "walk", "drive", "default"])
