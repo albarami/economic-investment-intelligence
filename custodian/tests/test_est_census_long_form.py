@@ -82,6 +82,30 @@ APPROVED_ROW_CHANGES = (
         "Reviewed sectoral electricity consumption in the publisher's long form",
         "utilities_ext_sectoral_row_before_long_form.yaml",
     ),
+    ApprovedRowChange(
+        "mfg_industry/manufacture-of-basic-pharmaceutical-products-and-pharmaceutical-preparations",
+        "9acef826320909bd59a6b9499322c5649d78fb505efc44c4c88cefe3eb50a3df",
+        "5ac5b6fd31f9c7a4af2fb8bfb68c7ac05ebbbfe4ee77ff5fb94c046907e69799",
+        "1ecab649dd2a7d05fbc09a5369384c8347b6749bf8624dc3b1f9d3cb04c8d849",
+        "Reviewed basic pharmaceutical indicators in the publisher's long form",
+        "mfg_pharma_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        "mfg_industry/manufacture-of-fabricated-metal-products-except-machinery-and-equipment",
+        "7476bf27288a0602884301ecfad106ecbaaac109cff2123a8d20a52d78dc0126",
+        "ebb99b12835806dbdb4e06b2b5342eda4c1183522276150e9c5c67e2853cf614",
+        "063bc141c826ed60cdc3406da5d5531aec964f5a544fc0608c07818cf5a2de33",
+        "Reviewed fabricated metal indicators in the publisher's long form",
+        "mfg_fabricated_metal_row_before_long_form.yaml",
+    ),
+    ApprovedRowChange(
+        "mfg_industry/manufacture-of-other-non-metallic-mineral-products",
+        "6976e80200897774ea78abc2274fb9a4f74d770d4e53e553bdceb1275df13d1f",
+        "5f38d8f185e26384b209362a42a7dc427df0f9abfa9de86a55f71141359077fb",
+        "81d8cd6ab392afb2a639558c852ae4fe45d96fe3d819be85d2fd7a54bbbe7cb9",
+        "Reviewed other non-metallic mineral indicators in the publisher's long form",
+        "mfg_non_metallic_row_before_long_form.yaml",
+    ),
 )
 COLUMNS = (
     ("year", "string"),
