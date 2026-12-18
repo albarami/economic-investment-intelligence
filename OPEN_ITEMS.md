@@ -9482,3 +9482,17 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: in the worker's disposable copy the three tests stop at `sandbox_enforcement_failed` (`scripts/operations/build.py:115`), the same way on a fresh base control without the production patch and on the candidate, with matching tracebacks. The worker's environment cannot run the generator sandbox, so these runs prove neither a pass nor a regression; no fallback was attempted. The logs identify the refusal, not which sandbox prerequisite failed.
 - NEEDED: the lead's whole test with a fresh seed on the exact merge result of this change, on the build machine, with these three tests passing and their result recorded here; no sandbox fallback.
 - NEEDED BY: before this change merges.
+## PO-S3-ACQ38-RETAINED-RULE44 — the ACQ38 retained-receipt assembly command waits for its decision record (proposed, 2026-12-18)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a merged script whose command is not yet authorised).
+- RAISED BY: the builder of S3L2-ACQ38RET.b2, in its proposal and alert; confirmed by its independent read S3L2-ACQ38RETRD.k3 (APPROVED).
+- CONCERNS: `scripts/acq38_retained.py`, the offline assembly of the interrupted ACQ38 run from its retained, verified receipts.
+- EVIDENCE:
+  - The change adds the script and its tests only. Rule 44 names no such command, so nobody runs it yet; no test opens a real evidence file, and no acquisition, resume, refetch or assembly took place.
+  - At this head, `accident_start.py` requires a complete journal, and the retained route leaves the ACQ38 journal interrupted by design. The builder's alert asks that this prerequisite be checked on merged main before any release, and that the journal never be rewritten nor the check weakened.
+- NEEDED:
+  - a decision record that limits the exception to the interrupted ACQ38 run and its exact failed selections, with the exact rule 44 text inserted in both byte-identical instruction files;
+  - before any use, on the merged main: the comparison of the original acquisition code and registered inputs under L-6884 item 2, stopping on any difference, and the accident precheck against the merged implementation;
+  - the separate admission record of the release (S3L2-ACQ38ADMIT.p1) and the disposition of the other incomplete entries;
+  - no change to any existing archive, production, accident, audit or release check.
+- NEEDED BY: the first Public release (R1).
