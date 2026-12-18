@@ -92,7 +92,13 @@ def _total(body: bytes) -> int | None:
         return None
     if not isinstance(value, dict):
         return None
-    count = value.get("records_count")
+    metas = value.get("metas")
+    if not isinstance(metas, dict):
+        return None
+    default = metas.get("default")
+    if not isinstance(default, dict):
+        return None
+    count = default.get("records_count")
     return count if type(count) is int and count >= 0 else None
 
 

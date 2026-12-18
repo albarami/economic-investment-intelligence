@@ -103,7 +103,7 @@ def test_s5_build_uses_committed_spans(tmp_path: Path) -> None:
         requested = []
         page_url = EXPORT + str(year)
         meta = _portal_meta(entry.publisher)
-        meta["records_count"] = 1
+        meta["metas"]["default"]["records_count"] = 1
         plan = {
             "total_count": 1,
             "results": [{"year(accident_year)": year, "n": 1}],
