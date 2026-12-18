@@ -9405,3 +9405,22 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - DONE SO FAR: the key is redeclared to the publisher's native long form, and the row change is registered in the three long-form guards: TALENTRESHAPE and TALFU, read APPROVED (lead rulings L-6266 and L-6580).
 - NEEDED: after the merge, the acquisition precheck rerun from the lead's shell, passing on this key with no exception (lead ruling L-6574 item 3(c)); then the acquisition run from a new pin.
 - NEEDED BY: before the rebuilt Public release.
+
+## PO-S3-ACCREFUSE-REASON — the accident partition refusal test accepts any of four reasons (proposed, 2026-12-18)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a weak existing assertion; not fixed in this round).
+- RAISED BY: the builder of S3L2-ACCMETA.b1, in its alert; ruled out of scope by the independent read S3L2-ACCMETARD.k1 (criterion 8, ruling (b)).
+- CONCERNS: `test_accident_partition_refuses` in `custodian/tests/test_publicdata_unblocked_round2.py`. Its assertion on `failure.check` accepts any of `partition_count`, `partition_duplicate`, `partition_plan` and `partition_total`, for each of its seven cases.
+- EVIDENCE:
+  - On S3L2-ACCMETA.b1's red-first run (base `8b1dfaa16d37`, with the fixtures moved to the nested catalogue count and the decoder not yet changed), every accident export was refused early with `partition_plan`. All seven cases of this test still passed.
+  - The same run's `test_refusal_details` cases, which compare the whole failure, failed at their expected reasons. The read found that this round's evidence rests on those exact tests and on the new live-shape, malformed-input and plant tests, not on this one.
+- NEEDED:
+  - each case asserts the one reason its plant reaches:
+    - `short` and `long`: `partition_count`;
+    - `duplicate_hash` and `duplicate_year`: `partition_duplicate`;
+    - `total`: `partition_total`;
+    - `noninteger_year` and `truncated_plan`: `partition_plan`.
+    (Lane 2 checked this mapping against `partition_export` and `_plan` on the base.)
+  - a plant showing that a case refused at an earlier reason now goes red.
+  - No other refusal, reason or check changes.
+- NEEDED BY: the S3 slice gate.

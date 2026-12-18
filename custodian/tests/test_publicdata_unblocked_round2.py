@@ -131,7 +131,7 @@ def accident_fixture():
         extension="json",
     )
     meta = _portal_meta(entry.publisher)
-    meta["records_count"] = 2
+    meta["metas"]["default"]["records_count"] = 2
     plan = {
         "total_count": 2,
         "results": [
