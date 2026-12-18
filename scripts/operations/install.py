@@ -182,7 +182,7 @@ def verify_runtime(folder: Path) -> None:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             check=False,
-            timeout=5,
+            timeout=15,  # Wall time includes import scheduling on the verification runner.
         )
     except (OSError, subprocess.TimeoutExpired):
         raise Refusal("offline_install_verification_failed") from None
