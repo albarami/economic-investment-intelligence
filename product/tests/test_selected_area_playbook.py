@@ -1,5 +1,6 @@
 """S3-T26 selected-area contract, transport, accounting and boundary plants."""
 
+import dataclasses
 import json
 from decimal import Decimal
 from types import SimpleNamespace
@@ -16,6 +17,8 @@ from eii_product.api.playbooks import Inputs
 from eii_product.assistant.playbooks.engine import execute, require_identical
 from eii_product.assistant.playbooks.registry import load_playbook
 from eii_product.assistant.templates.writer import compose
+from eii_product.tools.make_area import ArgumentError
+from eii_product.tools.make_area import make_area as real_make_area
 
 BASE = {"activity": "INVENTED-activity", "lang": "en"}
 PIN = {"lat": 1, "lon": 1}
@@ -214,6 +217,32 @@ def test_selected_outline_cards_stage_and_repeat(capture, selection, lang):
     assert "latitude" not in json.dumps(ledger.rows())
     assert "coordinates" not in json.dumps(ledger.rows())
     assert expected["area_id"] not in json.dumps(ledger.rows())
+
+
+def test_execute_release_mismatch_refused_before_make_area(capture):
+    client, ledger, store, _routing, _bundles = capture
+    context = client.app.state.area_contexts.for_playbook("site_check")
+    with patch(
+        "eii_product.assistant.playbooks.engine.make_area", wraps=real_make_area
+    ) as make_area:
+        with pytest.raises(ArgumentError, match="INVALID_ARGUMENT"):
+            execute(
+                store,
+                load_playbook("site_check", catalogue()),
+                {
+                    "activity": "INVENTED-activity",
+                    "lang": "en",
+                    "pin": {"lat": 1, "lon": 1},
+                    "mode": "walk",
+                    "cutoff": 5,
+                },
+                catalogue(),
+                ledger,
+                "INVENTED-release-mismatch",
+                area_context=dataclasses.replace(context, release_id="cd" * 32),
+            )
+    make_area.assert_not_called()
+    assert ledger.rows() == []
 
 
 @pytest.mark.parametrize("boundary", ["session", "seat", "release"])

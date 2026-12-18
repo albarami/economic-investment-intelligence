@@ -230,12 +230,17 @@ def build_fixture(
     *,
     playbook: bool = False,
     cards: bool = False,
+    parcel_contributor: bool = False,
     resolver: bool = False,
     scan_places: bool = False,
     s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
 ) -> str:
-    """Build the fixture release. Only the S3 opening omits the deferred C37 source."""
+    """Build the fixture release. Only the S3 opening omits the deferred C37 source.
+
+    ``parcel_contributor`` appends one invented second source on the parcel
+    chain. It defaults off, so every other caller keeps the single-source chain.
+    """
     resolver = resolver or scan_places or s3_opening
     sources = (
         _cards_sources(scan_places=scan_places)
@@ -245,7 +250,7 @@ def build_fixture(
     tables = (
         _resolve_tables(scan_places=scan_places)
         if resolver
-        else _cards_tables()
+        else _cards_tables(parcel_contributor=parcel_contributor)
         if cards
         else _playbook_tables()
         if playbook
@@ -950,7 +955,9 @@ def _scan_rows(
     return rows
 
 
-def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
+def _cards_tables(
+    *, scan_places: bool = False, parcel_contributor: bool = False
+) -> tuple[TableWrite, ...]:
     """S3-T22 invented card/layer inputs; opt-in, never a real source read."""
     from shapely.geometry import Polygon
 
@@ -1001,6 +1008,11 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                     transform=LINEAGE_TRANSFORM,
                 )
             )
+            if parcel_contributor:
+                parcel = next(
+                    item for item in rows if item["table_name"] == "pub_parcel"
+                )
+                rows.append(dict(parcel, source_id="ntl_blackmarble"))
         elif table.name == "gazetteer":
             rows = [
                 row(
