@@ -20,7 +20,11 @@ from custodian.tests.test_additions_property_venues import (
     _venues,
 )
 from custodian.tests.test_additions_splits import _comp_row
-from custodian.tests.test_census_long_form import digest
+from custodian.tests.test_census_long_form import (
+    digest,
+    restore_weekly_property_count_2026_12_18,
+    restore_weekly_property_counts_2026_12_18,
+)
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -221,6 +225,8 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
     path = "custodian/publicdata/sources.yaml"
     current = _raw_rows(path)
     old = deepcopy(current)
+    restore_weekly_property_counts_2026_12_18(current)
+    restore_weekly_property_counts_2026_12_18(old)
     for key, fixture, fixture_sha256 in (
         (PHCC, "visits_phcc_row_before_long_form.yaml", PHCC_BASE_FIXTURE_SHA256),
         (COMP, "comp_nat_act_row_before_activity_code.yaml", COMP_BASE_FIXTURE_SHA256),
@@ -392,12 +398,14 @@ def _prop_resi_rows() -> tuple[dict[str, object], dict[str, object]]:
 
 def test_n1_prop_resi_approved_row_restores_to_base() -> None:
     row, before = _prop_resi_rows()
+    restore_weekly_property_count_2026_12_18(row)
     assert _restore_prop_resi(row, before) == before
 
 
 @pytest.mark.parametrize("plant", ["suffix_missing", "suffix_changed"])
 def test_n1_prop_resi_note_suffix_is_exact(plant: str) -> None:
     row, before = _prop_resi_rows()
+    restore_weekly_property_count_2026_12_18(row)
     note = str(row["basis_note"])
     assert len(note) > len(str(before["basis_note"]))
     planted = {

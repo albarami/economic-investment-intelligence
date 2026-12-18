@@ -9,6 +9,10 @@ from typing import NamedTuple
 
 import pytest
 import yaml
+from custodian.tests.test_additions_fetch import (
+    RESI_READING_2026_12_18,
+    SALES_READING_2026_12_18,
+)
 from custodian.tests.test_additions_municipal import (
     CENSUS,
     RECEIPT,
@@ -475,8 +479,36 @@ def digest(value):
     ).hexdigest()
 
 
+def restore_weekly_property_count_2026_12_18(row: dict) -> dict:
+    """Assert one 2026-12-18 pin, then put its 2026-12-06 pin and note back."""
+    if row["key"] == "prop_sales":
+        new_count, old_count, sentence = (30564, 30527, SALES_READING_2026_12_18)
+    else:
+        new_count, old_count, sentence = (1717, 1685, RESI_READING_2026_12_18)
+    assert (row["row_count_min"], row["row_count_max"]) == (new_count, new_count)
+    suffix = " " + sentence
+    assert str(row["basis_note"]).endswith(suffix)
+    row["row_count_min"] = old_count
+    row["row_count_max"] = old_count
+    row["basis_note"] = str(row["basis_note"]).removesuffix(suffix)
+    return row
+
+
+def restore_weekly_property_counts_2026_12_18(rows) -> None:
+    """Assert both 2026-12-18 pins, then restore the 2026-12-06 values."""
+    keys = (
+        "prop_sales",
+        "prop_resi_units/weekly-residential-units-sales-bulletin",
+    )
+    for key in keys:
+        matches = [row for row in rows if row["key"] == key]
+        assert len(matches) == 1, key
+        restore_weekly_property_count_2026_12_18(matches[0])
+
+
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
     rows = yaml.safe_load(registry_path().read_text())["sources"]
+    restore_weekly_property_counts_2026_12_18(rows)
     for change in APPROVED_FIELD_CHANGES:
         label = f"{change.row_key}.{change.field}"
         matches = [row for row in rows if row["key"] == change.row_key]
