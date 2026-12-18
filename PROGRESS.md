@@ -71742,3 +71742,192 @@ Final runs from the workspace root, umask 0022, each exit 0, before this paragra
 - `uv run --locked mypy`, 2026-12-18T07:56:55Z–07:57:05Z, no issues in 769 source files, `.overnight/OUT/final-mypy.log`
 - `python3 scripts/check_docs.py`, 2026-12-18T07:57:28Z–07:57:31Z, 2502 text files and 246 Markdown files OK, `.overnight/OUT/final-check-docs.log`
 - `python3 scripts/check_tree.py`, 2026-12-18T07:57:31Z–07:57:31Z, 8 rules OK, `.overnight/OUT/final-check-tree.log`
+
+## S3L2-T27B5P.b1 — S3-T27 box 5 owed plants (2026-12-18)
+
+Base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`, detached. Invented fixtures only. Each plant was one edit on a clean tree, then restored from the saved copy. The box's tick is a lead's records decision. `TASKS.md` and `OPEN_ITEMS.md` were not edited.
+
+Commands, from `web/` unless noted:
+
+- P1 and its control and its green rerun: `./node_modules/.bin/vitest run tests/unit/basemap-labels.test.ts tests/unit/basemap.test.ts --reporter=verbose`
+- P2 and its control and its green rerun: `./node_modules/.bin/vitest run tests/component/map-controls.test.tsx tests/component/map-controls-p1a.test.tsx --reporter=verbose`
+- P3, P4, their control, their green reruns, and the final browser run: `(export HOME="$PWD/.overnight/tmp/answer-home" && cd web && npm run test:checks)`
+
+Control, clean tree:
+
+- P1 vitest, 2026-12-18T07:48:55Z to 2026-12-18T07:48:57Z, exit 0, 2 files, 32 passed. Log `.overnight/OUT/control-p1-vitest.log`.
+- P2 vitest, 2026-12-18T07:49:00Z to 2026-12-18T07:49:02Z, exit 0, 2 files, 13 passed. Log `.overnight/OUT/control-p2-vitest.log`.
+- `npm run test:checks`, 2026-12-18T07:49:22Z to 2026-12-18T08:07:41Z, exit 0, 1063 passed, 0 failed, 0 skipped. Log `.overnight/OUT/control-test-checks.log`.
+
+SHA-256 of the saved pre-plant files:
+
+- `web/src/stage/basemap.ts` `18a67966c1c71b3b7ab51895b510037eaa93b27017b3bf5e29c6e57486848db2`
+- `web/src/stage/Stage.tsx` `2a0e760826b695148e749f248c5dac26f470d357cb06f42fe1536161eb3eb141` (same bytes before P2 and before P4)
+- `web/src/stage/map-boot.ts` `e5ff69816abf762f5eeab49d829e7da6cff0b102e19a40b48dd7879a0c79a239`
+
+SHA-256 of every test file the commands run, taken before the plants, from `.overnight/OUT/test-file-sha256.log`:
+
+```
+8be0d62985990ef1436c17b1ce9b03423638412d44095be4b0fe5b0b41387a31  web/tests/unit/basemap-labels.test.ts
+5184e29ab4b04c9de97f24d636adac72bb4e67c756f6d5c29d0c16e599b420f2  web/tests/unit/basemap.test.ts
+f4e54fdf994845238b0fc9dc717240ad13c5d4096d745e3d445ae0272bd9a2a8  web/tests/component/map-controls.test.tsx
+c26c782c607c73104ce75606dedfb7dd42c44c505ea98932e8feeb0763b11d7c  web/tests/component/map-controls-p1a.test.tsx
+d106d8310e8e5dbd311c25dff8b231007781f0bbd07094a83bb31d467339b585  web/tests/map/answer.spec.ts
+f5aeef2da1a944f9e03ba3893e9d3df1d5ef20dd19aafbe8f574ccfeb75186ef  web/scripts/tests/map-browser.node-test.mjs
+8aa90f4f1fa0ee209ce70cb2cfe1651c87f9725bc0f643ea27c53e60a1c9e4f1  web/spikes/performance/tests/run.node-test.mjs
+fd4a5c4610fe49c87102fe3d855e2e46e276a336508726a3fdfc54d3470280a3  web/scripts/tests/answer-browser.node-test.mjs
+6e6f28b3924ac65e918c475fc4bedddd41632296d2dd2aaf509b33a7ed6289dd  web/scripts/tests/check-answer.node-test.mjs
+e9ddea1a665ff2d5e8d5970679b3e7d66741c98aa8d7861f0a11a77eb65e7813  web/scripts/tests/check-dev-server-fake.node-test.mjs
+575327c0f732c00c8e94b40fd9542450185b27bfc36f625a46e3ddad997cdc33  web/scripts/tests/check-dev-server-surroundings.node-test.mjs
+ff443e914313ca17bc4433320b877506a40ac2f2e6bfa767c0a605d43b893c40  web/scripts/tests/check-dev-server.node-test.mjs
+069a891229511c786402abe82ac2bf11a3a6f15c233aafb1acd480d312f262bc  web/scripts/tests/check-exact-versions-lock.node-test.mjs
+aac45098db96898ef9166d1b4b7c47852a59adb8c76b5572450d280021f3503f  web/scripts/tests/check-exact-versions.node-test.mjs
+19a5baa04dce03a2e824f53c958903f58ae4ead3c83eba474890449453f563aa  web/scripts/tests/check-host-boundaries.node-test.mjs
+be037469ac46a6aa713262b4c6f2b882e44db32a0f1f8fbd92c49fdabc89403c  web/scripts/tests/check-import-boundary-forms.node-test.mjs
+44fa53aa592c331d8f93e61175f16bc37f85a71a4b1187182d33236677359d3f  web/scripts/tests/check-import-boundary-links.node-test.mjs
+c0377e4fa3f72790e66ccbbb6c99f24780fb4e6157d4fd43af9637dcea3a71ce  web/scripts/tests/check-import-boundary.node-test.mjs
+28998997b7411545da699f38745ecda69d8d371f91abdd8f4e0754f78805ffa3  web/scripts/tests/check-import-form-guards.node-test.mjs
+42abde2e8123108c826005f6b2075deb2b22c19401e5d5cb5754353327248bca  web/scripts/tests/check-layout.node-test.mjs
+49a4ed09d6db57431ee0092caf4e990a2600d595eab895a41f04c6e253d29aa0  web/scripts/tests/check-no-third-party-hosts-forms.node-test.mjs
+13f6974701502e720ff5f156d519568da6bb5fdd4ab3758adb196546106c9060  web/scripts/tests/check-no-third-party-hosts-inert.node-test.mjs
+ec759db9cb27a39bde236c71edfa7b22464cb75b8fe6c93f37cf6210bdd369b4  web/scripts/tests/check-no-third-party-hosts.node-test.mjs
+6e3002dbaedf9ae081cd5c3d0716446e3c59d063b18183a0cc030622c00260d0  web/scripts/tests/check-stop-child.node-test.mjs
+fc6719b9b4d53faa5f3e886c2fdc4182969f861f14e36f55c8aa313a63e7b84e  web/scripts/tests/check-tsconfig-types.node-test.mjs
+63cb5fcfefe493c7e03351f274362080988fab857b31db9e4ba1f2473f21af79  web/scripts/tests/count-reporter.node-test.mjs
+30773e56bb9acaba2549987c6c0a448eb816d358790b24e7e3bf61717ccfa45d  web/scripts/tests/extract-audience.node-test.mjs
+812863ea48f7cd115c2691f191824ed654a5c2d5d56cd6f93d12384fab0d9e09  web/scripts/tests/format.node-test.mjs
+47cdbacdcc44e67452bd718fa8ae90600cf750e44e166e9fa7201325a0c9fd15  web/scripts/tests/lint-fe11.node-test.mjs
+7ed73cf81692a57d2a2b3198c0307c451fcfbd22033699e16f648e7be8af2c1d  web/scripts/tests/lint-rules.node-test.mjs
+f5aeef2da1a944f9e03ba3893e9d3df1d5ef20dd19aafbe8f574ccfeb75186ef  web/scripts/tests/map-browser.node-test.mjs
+c46f7a20e4552f57bb5eb380dc35659c346088980ba0983d0c38aaf377316af3  web/scripts/tests/map-options.node-test.mjs
+d3dcfe5c1a4591d3010ea5c450f06c82d93b49a84bf348638c63a638f6b78ee2  web/scripts/tests/mounted-transport.node-test.mjs
+4efdd6628ae57555e7e024ec2a10fccf318b3c9626432a01cbe66222aaead03c  web/scripts/tests/numerals-rule.node-test.mjs
+7d02aadd037343d57c8058c9da7356c7031b3441602109c497cf910c71a902ff  web/scripts/tests/opening-browser-contract.node-test.mjs
+ee5dbe64cdda1b06381f0a41c48444ce8152c6590490d47f6ba987a81a4965b7  web/scripts/tests/opening-browser.node-test.mjs
+f6523c1dff82ae824e4ff69661d1a840aadc3e70212d1027e04d25cb93b5f963  web/scripts/tests/operational-contract.node-test.mjs
+6f2211f6746fab7a9cd2333525d89d48a4aaea97d91c74be98c0b341896ac1f7  web/scripts/tests/photoreal-assets.node-test.mjs
+515a015cbcf6d7673a1bb8a24a3a994898da0fe1b0cb1f5a90a002215035b083  web/scripts/tests/photoreal-browser.node-test.mjs
+eee322718c21d60d3e2f54105f6ff928ddf90f346597da4f52fd683e9f4ec2de  web/scripts/tests/place-search.node-test.mjs
+ef5f7b4061e01f466770a5f76c4e6346055fe827da286c4e9a5ed54a5e3ea156  web/scripts/tests/remote-check-browser.node-test.mjs
+0dd46968ea644232710ffd81bd8d6b65adc8b3ecb1c6f6db2cd132a7bf48f0a6  web/scripts/tests/scripts-use-only-node-builtins.node-test.mjs
+b36a0d95fb892b4095e17f70cb465c04e3d76fa1aab03aec090df75840d06d9d  web/scripts/tests/shell-document.node-test.mjs
+8c3e73a3ae9d75a8c0c0d9d3b00d3c8156326e95560c06e4f92221b570fc92e7  web/scripts/tests/typecheck.node-test.mjs
+c453706298393b3840e7390c4be199576810d50e630c30809c6d9c3bff6a1b3e  web/tests/credit-place/credit-place-properties.node-test.mjs
+7c279d66bce1bd804c2baa64c8627d5b07a402819754eaf1933d38e3ca1e6e57  web/tests/credit-place/credit-place-scan.node-test.mjs
+ea27ac702347084b5828be1a7964f96de6cd7d0c430e031862da1406f19dcf89  web/spikes/glyphs/tests/evidence.node-test.mjs
+b25fcd9e6f5a97c759085ecbcb33f4a20070eba333f9580608a10d8ebfb35ba3  web/spikes/glyphs/tests/guards.node-test.mjs
+fba4ab6d880a1cefe15aa885bda623b5ca54eb040e5820073c0c384ab4dbe58b  web/spikes/glyphs/tests/hold-files.node-test.mjs
+1bbacaf644c35be3b7d6016c2a8aeba23d5a4c22ed234f582d3e4a64d5168819  web/spikes/glyphs/tests/install-browser.node-test.mjs
+5ee2e66b87211dfffbbf134f1bde1dcb470ee11e1f1fe3da527d35e408cf7b7a  web/spikes/glyphs/tests/run.node-test.mjs
+d03ad253be97bd4c704d5e459de600c4426436a035944007c1b54771bd09395d  web/spikes/glyphs/tests/typecheck.node-test.mjs
+09a8fdbda1a9188a90499ecf59d7123d4c1c0dba9cc0ae3cf9b2bed560aed191  web/spikes/performance/tests/buildings-shadows.node-test.mjs
+eda988d6b021676e2d24d86f41b4687752fefaebac2434f2cb25ec1fb9f65056  web/spikes/performance/tests/environment.node-test.mjs
+c0e8c6d58059e2ed28558ae56089019c0cf9713497330c80f4771f265e1c084b  web/spikes/performance/tests/foreign-request.node-test.mjs
+63f5601ef8fc0d694466ce8fe3d03293733c83ced6fe0ceaeee041c8c6d92757  web/spikes/performance/tests/geometry.node-test.mjs
+11f63563b78ad0fd8045bc2ee05348842b38488aeaaa619ecac70c2ac45e96c2  web/spikes/performance/tests/isolation.node-test.mjs
+5ee48a72de6c46ec79380da04f4636d6a18a01912d48cff2473be9bbc935af45  web/spikes/performance/tests/layers.node-test.mjs
+e41c69dbe79ae9576a39e0ba8ae59e1cd7400893183dcdcab96a2eda539000d2  web/spikes/performance/tests/lifecycle.node-test.mjs
+98fcfcc7f4563beda0e58a630813af35cb107331f434a3501d28b078a020bf89  web/spikes/performance/tests/mutation-evidence.node-test.mjs
+127a499fe3702cfdf44922c19f4b902784557c6efc3138246ce39c537c6d00cf  web/spikes/performance/tests/mutation-geometry.node-test.mjs
+a32f4ec5a6eec4b1b5a9ee254bc1bfa502ed742c40962dfda2dc53b8009bf453  web/spikes/performance/tests/mutation-page.node-test.mjs
+16f49348bc868ea09e8fea7fb7a568973011772e67baae93f84dc25da542ba68  web/spikes/performance/tests/mutation-server.node-test.mjs
+2b53009d13bb9b1c071c0884f2049ce0cc97a8dfca237aa263231dec000f879c  web/spikes/performance/tests/mutation-trace.node-test.mjs
+611ef4c3b7c0edb6065f2bbad0888b1c89eaf3e5628d4e08ef7854602f8fb1e7  web/spikes/performance/tests/notices.node-test.mjs
+258af952c131ee1d18c86c8eb597b36c119ae0faa6dda759d9e70cc9d8a67367  web/spikes/performance/tests/page.node-test.mjs
+1f6d168dd9d08300e2ce3199193fb00b30901265de71cb9df7d4a8db66568593  web/spikes/performance/tests/production.node-test.mjs
+e2b8a41e8a82b110293ab091b20c86fb73eab431c2a793f1fa358f95a10d2ffd  web/spikes/performance/tests/road-playback.node-test.mjs
+ed2a94fb7340f1e1e1d6d0d4233f914f8fc07564bdffa3e9532c62af5d811db2  web/spikes/performance/tests/road-trace.node-test.mjs
+0b917095196d8d11a1715d07f6b4b86e4e6a6d1de6e7fb844abbf828c2ae66b5  web/spikes/performance/tests/roads.node-test.mjs
+8aa90f4f1fa0ee209ce70cb2cfe1651c87f9725bc0f643ea27c53e60a1c9e4f1  web/spikes/performance/tests/run.node-test.mjs
+fc32436641dc990ee0f1790840488602a74a31a7414f3410a11f24dced56ccb6  web/spikes/performance/tests/scene-size.node-test.mjs
+b6c2d55896098a7a96ee4b571f269342fba707f475b86802db7c275f784dc2a5  web/spikes/performance/tests/trace.node-test.mjs
+74bf68fb638dafd0d04a46342c1cbea08868558f32e316568341a311f67550d4  web/spikes/performance/tests/typecheck.node-test.mjs
+138c99c73b07e5ae0d2a8b3fd21938a377233705e3fa82dbf2005e6b589d3977  web/spikes/performance/tests/vite-server.node-test.mjs
+```
+
+### P1, reachable forbidden label, clause (f)
+
+Edit at `web/src/stage/basemap.ts` line 213: `'text-field': nameField(language),` became `'text-field': ['get', 'synthetic_field'],`. Diff in `.overnight/OUT/p1-red.log`.
+
+Red, 2026-12-18T08:08:27Z to 2026-12-18T08:08:27Z, exit 1, 14 failed and 18 passed (32). Log `.overnight/OUT/p1-red.log`.
+
+Named reds:
+
+- `web/tests/unit/basemap-labels.test.ts:210` — expected `[]` to deeply equal `['roads_labels_major', 'places_subplace', 'places_locality']`.
+- `web/tests/unit/basemap.test.ts:47` — expected false to be true (`places_locality` absent), reached from the tests at lines 60 and 69.
+
+The direct helper at `web/tests/unit/basemap-labels.test.ts:244-252` stayed green (`refuses forbidden and non-string fields in label expressions`).
+
+Further reds of the same plant, because `keep()` then drops every symbol layer:
+
+- `basemap-labels.test.ts:162` — expected 0 to be greater than 0.
+- `basemap-labels.test.ts:269` — `layer roads_labels_major is absent` (throw at line 91).
+- `basemap-labels.test.ts:317` — `layer places_subplace is absent`.
+- `basemap-labels.test.ts:391` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:494` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:530` — four scale tests, `layer places_locality is absent`.
+- `basemap-labels.test.ts:551` — `layer places_locality is absent`.
+- `basemap-labels.test.ts:564` — `layer places_locality is absent`.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:09:01Z. Green rerun 2026-12-18T08:09:01Z to 2026-12-18T08:09:02Z, exit 0, 32 passed. Logs `.overnight/OUT/p1-restore.log` and `.overnight/OUT/p1-green.log`.
+
+### P2, collapsed credit, part of clause (e)
+
+Edit at `web/src/stage/Stage.tsx` line 668: `<details>` became `<details open>`. Diff in `.overnight/OUT/p2-red.log`.
+
+Red, 2026-12-18T08:09:14Z to 2026-12-18T08:09:16Z, exit 1, 2 failed and 11 passed (13). Log `.overnight/OUT/p2-red.log`.
+
+- Named red: `web/tests/component/map-controls.test.tsx:90` — expected true to be false (`details?.open`).
+- The named red at `web/tests/component/map-controls-p1a.test.tsx:102` did not run. The same test failed first at line 93: `pageCreditPlace(...).inside` expected 1, received 0. The rendered details carried `open=""`. `web/tests/credit-place/credit-place-dom.mjs` treats an open details as not a collapsed credit, so the inside count stays 0. The plant was not changed.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:10:55Z. Green rerun 2026-12-18T08:10:55Z to 2026-12-18T08:10:56Z, exit 0, 13 passed. Logs `.overnight/OUT/p2-restore.log` and `.overnight/OUT/p2-green.log`.
+
+### P3, active RTL plugin, clause (d) and integrated (g)
+
+`web/src/stage/map-boot.ts` has one call, line 181, besides the import on line 11. Deleted only `bootReady = setRTLTextPlugin(rtlPluginUrl, true);`. Diff in `.overnight/OUT/p3-red.log`.
+
+Red, 2026-12-18T08:11:27Z to 2026-12-18T08:28:31Z, exit 1, 1048 passed, 15 failed, 0 skipped. Log `.overnight/OUT/p3-red.log`.
+
+Named reds:
+
+- `web/scripts/tests/map-browser.node-test.mjs:26` — the source did not match `/setRTLTextPlugin\(rtlPluginUrl, true\)/`.
+- Both Arabic `offline invented basemap` cases (`ar/dark`, `ar/light`) at `web/tests/map/answer.spec.ts:281` — `retained rtl plugin was never loaded`, expected true, received false. The same two failures are also inside the answer-browser run (`web/scripts/tests/answer-browser.node-test.mjs:48`, `1 !== 0`). English matrix cases stayed green.
+
+Further reds of the same deletion, because the import and `rtlPluginUrl` are then unused and `bootReady` is never reassigned:
+
+- lint: `lint-fe11.node-test.mjs:269` unexpected `@typescript-eslint/no-unused-vars` at `src/stage/map-boot.ts` line 11; the sibling subtests at lines 276 and 290 report `1 !== 0`; `lint-rules.node-test.mjs:178` unexpected lint message for `src/stage/map-boot.ts`; the clean-copy subtest at line 170 reports `1 !== 0`; warnings, jsx, unlisted extensions and ignores report `4 !== 1` or `1 !== 0`. The eslint record names unused `setRTLTextPlugin` (line 11), unused `rtlPluginUrl` (line 15) and `prefer-const` on `bootReady` (line 117).
+- typecheck: `typecheck.node-test.mjs:136` — `TS6133` on `setRTLTextPlugin` and `rtlPluginUrl`; the teeth subtest at line 157 expects those two diagnostics not to be present.
+- `spikes/performance/tests/production.node-test.mjs:68` — the same two `TS6133` lines, `2 !== 0`.
+
+The import was left in place because the plant deletes only line 181.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T08:29:22Z. Green rerun 2026-12-18T08:29:22Z to 2026-12-18T08:46:04Z, exit 0, 1063 passed, 0 failed. Logs `.overnight/OUT/p3-restore.log` and `.overnight/OUT/p3-green.log`.
+
+### P4, active open-map credit, clauses (e) and (h)
+
+Edit at `web/src/stage/Stage.tsx` line 651: `{text(language, 'stage.attribution')}` became `{null}`. Diff in `.overnight/OUT/p4-red.log`.
+
+Red, 2026-12-18T08:46:35Z to 2026-12-18T09:03:52Z, exit 1, 1061 passed, 2 failed. Log `.overnight/OUT/p4-red.log`. The two node failures are the answer-browser wrapper and the map-browser wrapper of the same map spec.
+
+Named reds, each with received `['missing osm credit', 'missing protomaps credit']` instead of `[]`:
+
+- `web/tests/map/answer.spec.ts:296` for `en/dark`, `en/light`, `ar/dark` and `ar/light`.
+- `web/tests/map/answer.spec.ts:511`, `a removed attribution fails the credit guard`, before the DOM-removal step at lines 512 to 514.
+
+One further red of the same missing text: `web/tests/audit/answer.spec.ts:202`, `map attribution is visible in both directions`, expected substring `OpenStreetMap`, received `""`, timeout 5000ms. Tile-route cases in the map spec stayed green and are not box 2 evidence.
+
+Restore: `cmp` exit 0, `git diff --quiet` exit 0, 2026-12-18T09:04:40Z. Green rerun 2026-12-18T09:04:40Z to 2026-12-18T09:21:38Z, exit 0, 1063 passed, 0 failed. Logs `.overnight/OUT/p4-restore.log` and `.overnight/OUT/p4-green.log`.
+
+### Final runs after the last restore, umask 022
+
+- `npm run typecheck`, 2026-12-18T09:22:04Z to 2026-12-18T09:22:06Z, exit 0. Log `.overnight/OUT/final-typecheck.log`.
+- `npm run lint`, 2026-12-18T09:22:06Z to 2026-12-18T09:22:13Z, exit 0. Log `.overnight/OUT/final-lint.log`.
+- `npm run format:check`, 2026-12-18T09:22:13Z to 2026-12-18T09:22:16Z, exit 0, all matched files use Prettier. Log `.overnight/OUT/final-format-check.log`.
+- P1 vitest, 2026-12-18T09:22:16Z to 2026-12-18T09:22:17Z, exit 0, 32 passed. Log `.overnight/OUT/final-p1-vitest.log`.
+- P2 vitest, 2026-12-18T09:22:17Z to 2026-12-18T09:22:18Z, exit 0, 13 passed. Log `.overnight/OUT/final-p2-vitest.log`.
+- `python3 scripts/check_docs.py`, 2026-12-18T09:22:18Z to 2026-12-18T09:22:21Z, exit 0, 2502 text files, 246 Markdown files. Log `.overnight/OUT/final-check-docs.log`.
+- `python3 scripts/check_tree.py`, 2026-12-18T09:22:21Z to 2026-12-18T09:22:21Z, exit 0, 8 rules. Log `.overnight/OUT/final-check-tree.log`.
+- `npm run test:checks`, 2026-12-18T09:30:09Z to 2026-12-18T09:47:48Z, exit 1, 1062 passed, 1 failed. The failure is `answer browser specs`: four cases in `web/tests/visual/source-geometry.spec.ts:5` timed out at 5000ms waiting for `body[data-ready=true]` (received null). Log `.overnight/OUT/final-test-checks.log`. That exit is not rewritten.
+- Alone rerun of those four cases, 2026-12-18T09:48:33Z to 2026-12-18T09:48:36Z, exit 0, 4 passed. Log `.overnight/OUT/final-test-checks-timing-rerun.log`. It does not replace the exit 1 log.
+
+Not ticked. The named red at `map-controls-p1a.test.tsx:102` did not occur, and the final `npm run test:checks` exited 1. Both are for the lead's records decision.
