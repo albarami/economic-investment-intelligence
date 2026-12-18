@@ -500,10 +500,20 @@ def restore_weekly_property_counts_2026_12_18(rows) -> None:
         "prop_sales",
         "prop_resi_units/weekly-residential-units-sales-bulletin",
     )
+    selected = []
     for key in keys:
         matches = [row for row in rows if row["key"] == key]
         assert len(matches) == 1, key
-        restore_weekly_property_count_2026_12_18(matches[0])
+        selected.append(matches[0])
+
+    sales, residential = selected
+    assert sales["row_count_min"] == sales["row_count_max"] == 30564
+    assert sales["basis_note"].endswith(" " + SALES_READING_2026_12_18)
+    assert residential["row_count_min"] == residential["row_count_max"] == 1717
+    assert residential["basis_note"].endswith(" " + RESI_READING_2026_12_18)
+
+    for row in selected:
+        restore_weekly_property_count_2026_12_18(row)
 
 
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
