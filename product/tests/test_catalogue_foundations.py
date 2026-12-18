@@ -7,6 +7,8 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 FILES = ("claims.yaml", "components.yaml", "fragments.yaml", "questions.yaml")
 SHIPPED = Path(__file__).resolve().parents[1] / "assistant" / "catalogue"
 FACT_A = "f_" + ("a1b2c3d4" * 4)
@@ -295,6 +297,101 @@ def test_four_catalogue_files_load(public_context_catalogue: Path) -> None:
     assert loaded.version == module.catalogue_version(public_context_catalogue)
     assert module.catalogue_directory().resolve() == SHIPPED.resolve()
     assert module.check_brief(loaded, _brief(loaded.version), {}) is None
+
+
+def test_shipped_public_context_catalogue() -> None:
+    """C36 and C38 ship together without the deferred C37 fixture."""
+    from eii_product.assistant.catalogue.schema import Component, FieldSpec, Slot
+
+    module = _api()
+    shipped = module.load_catalogue(SHIPPED)
+    assert isinstance(shipped, module.Catalogue), shipped
+    assert shipped.find_claim("venue_busyness") is None
+    assert shipped.find_component("venue_busyness") is None
+    assert shipped.find_fragment("venue_busyness") is None
+
+    for family, slot, caveat, en, ar in (
+        (
+            "night_lights",
+            Slot(
+                "value",
+                "night_lights_radiance",
+                "radiance_nw_cm2_sr",
+                "area_shape",
+                "calendar_month",
+                ("public",),
+                "none",
+            ),
+            "night_lights_not_activity",
+            "Night-time radiance",
+            "الإشعاع الضوئي الليلي",
+        ),
+        (
+            "population_age_sex",
+            Slot(
+                "value",
+                "population_grid_people",
+                "count",
+                "area_shape",
+                "calendar_year",
+                ("public",),
+                "sex",
+            ),
+            "grid_cells_summed",
+            "Population by age and sex",
+            "السكان حسب العمر والجنس",
+        ),
+    ):
+        claim = shipped.find_claim(family)
+        assert claim is not None, family
+        assert (claim.section, claim.subject) == ("observed", "area")
+        assert claim.slots == (slot,)
+        assert claim.required_caveat_keys == (caveat,)
+        assert shipped.find_component(family) == Component(
+            family, 1, (FieldSpec("value", "fact_id"),)
+        )
+        headline = shipped.find_fragment(family)
+        assert headline is not None and headline.kind == "headline", family
+        assert dict(headline.fields) == {"template_en": en, "template_ar": ar}
+        notice = shipped.find_fragment(caveat)
+        assert notice is not None and notice.kind == "headline", caveat
+        text = dict(notice.fields)
+        assert text["template_en"].strip() and text["template_ar"].strip()
+
+
+@pytest.mark.parametrize(
+    ("family", "caveat", "path"),
+    [
+        ("night_lights", "night_lights_not_activity", "claims[0].slots"),
+        ("population_age_sex", "grid_cells_summed", "claims[1].slots"),
+    ],
+)
+@pytest.mark.parametrize("field", ["claim_key", "required_caveat_keys"])
+def test_unknown_context_claim_or_caveat(
+    tmp_path: Path, family: str, caveat: str, path: str, field: str
+) -> None:
+    module = _api()
+    claims = (SHIPPED / "claims.yaml").read_text(encoding="utf-8")
+    if field == "claim_key":
+        planted = _replace(claims, f"claim_key: {family}", "claim_key: unknown_family")
+    else:
+        planted = _replace(claims, f"[{caveat}]", "[unknown_caveat]")
+    folder = _copy(tmp_path, **{"claims.yaml": planted})
+    assert module.load_catalogue(folder) == module.Refusal("SLOT_METRIC", path)
+
+
+@pytest.mark.parametrize("family", ["night_lights", "population_age_sex"])
+def test_renamed_context_component(tmp_path: Path, family: str) -> None:
+    module = _api()
+    components = (SHIPPED / "components.yaml").read_text(encoding="utf-8")
+    planted = _replace(
+        components, f"component_key: {family}", "component_key: renamed_component"
+    )
+    folder = _copy(tmp_path, **{"components.yaml": planted})
+    loaded = module.load_catalogue(folder)
+    assert isinstance(loaded, module.Catalogue), loaded
+    assert loaded.find_component(family) is None
+    assert loaded.find_component("renamed_component") is not None
 
 
 def test_source_credit_selection_takes_no_assistant_credit_fields() -> None:
