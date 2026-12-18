@@ -71960,7 +71960,7 @@ Train base: main `618e12be6cd563cd6580ec4d28fb4f87c9aae490` (PR 417). The train 
 - `ccb9da04df3c39d5381cf011d68a2fefb855f275`, S3-T12 box 11 kit 1 (F1 and F2, with J1): the blocking accident start check wired into the Public release build and the `pub_accident_zone` producer, six files. It is lane 2's carry `8d81f0132b5bc762a794cfe3aa30ecb8cacc1c67` on `8b1dfaa16d37`, whose patch is byte-equal to the approved carry `23c3290633833a6bc9b929afe9df1c9bd91469f4` on `3c3d4204`, moved here. Its dependency, the property bulletin counts (S3L2-PROPPIN2.b1), merged as PR 417, the train's base.
 - this records commit, which changes `PROGRESS.md`, `TASKS.md` and `OPEN_ITEMS.md` only.
 
-Left out of the train: the S3-T24 credit-column divergence test (S3L2-T24CRDIV.b2, approved by S3L2-T24CRDIVRD.rvD1). Its two owed runs on the carry, the parity file and the S3-T12 box 4 files, are not yet done. Its carry onto this main, `5c57eb83cd5a39774f011a9e65c027df096ab572`, waits for those runs (S3L2-T24CRDIVRUN.b1) and a later train.
+Left out of the train: the S3-T24 credit-column divergence test (S3L2-T24CRDIV.b2), approved by S3L2-T24CRDIVRD.rvD1 under L-6721 item 3, waits for a later train.
 
 Join and persona of the train: lane 2's lead (Anthropic) joined it in a full clone of the repository, detached at the base. Each approved commit was moved with its author and message bytes kept, by a temporary index and `git commit-tree`. The record files took an append-only merge, and any other file that overlaps main is refused. A proof file by file compared each moved commit with its approved tip: lane 2's `TRAIN22/j1-t27b2p.out`, `j2-t27b5p.out`, `j3-t24b5.out` and `whole.out`, each RESULT PASS. S3-T12 box 11 kit 1 was moved after S3-T24 box 5 in the same way, with its proof in `TRAIN22/j4-b11.out` (RESULT PASS, each of the six files equal to the approved blob). It shares no file with the other tasks of the train. Persona: a senior release engineer for joined trains, who proves every moved byte against its approved commit.
 
@@ -71982,7 +71982,7 @@ The evidence rows are the section **S3-T27 box 2 clause (b): verified mounted PM
   - The read: the same domain, held to a strict reviewer who refuses a request outside the release-derived mount, a byte compared with anything but the archive the release lists, a plant that is not the named production line, and a red that is a harness error.
   - Skills, the build: project-orientation, task-standards, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
   - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, differential-review, security-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
-- **The build.** S3L2-T27B2P.b1 (Cursor grok-4.7-high, xAI, build at high stakes, excluding anthropic and moonshot; rc 0, 1,010 s; tree changed, head unmoved) returned DONE.
+- **The build.** S3L2-T27B2P.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 1,010 s; tree changed, head unmoved) returned DONE.
   - The two plants were each red at their named assertion: the tile directory at `test_development_startup.py:126`, and the digest refusal at `:177`.
   - Each was restored with `cmp` 0 and then green.
   - The finals exited 0.
@@ -71999,11 +71999,11 @@ The evidence rows are the sections **S3L2-T27B5P.b1 — S3-T27 box 5 owed plants
   - The read: the same, with disclosure semantics, DOM reparsing and credit placement.
   - Skills, round b1: project-orientation, task-standards, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate. Round b2 adds systematic-debugging.
   - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, receiving-code-review, requesting-code-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
-- **Round b1.** S3L2-T27B5P.b1 (Cursor grok-4.7-high, xAI, build at high stakes, excluding anthropic and moonshot; rc 0, 7,645 s) returned BLOCKED, and the verdict stands (lead ruling L-6879 item 1).
+- **Round b1.** S3L2-T27B5P.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 7,645 s) returned BLOCKED, and the verdict stands (lead ruling L-6879 item 1).
   - The authoritative final is the single receipt from 09:30:09Z to 09:47:48Z: 1,063 tests, 1 failed. The failure is the `answer browser specs` wrapper, with all four source-geometry cases at spec line 5, where `data-ready` was still null after 5,000 ms.
   - The isolated replay (exit 0, 4 passed) is kept beside it and does not replace the red. The timeout is recorded below as PO-S3-SRCGEOM-TIMEOUT (item 2 of that ruling).
   - P2's paired red was not proved as named: in the p1a test, line 93 failed first, so line 102 never ran (item 3).
-- **Round b2.** S3L2-T27B5P.b2 (Codex gpt-6.3-astra, OpenAI, build at high stakes, excluding anthropic, moonshot and xai; rc 0, 1,566 s) returned DONE (scope of item 4).
+- **Round b2.** S3L2-T27B5P.b2 (Codex gpt-6.3-astra, OpenAI, build; rc 0, 1,566 s) returned DONE (scope of item 4).
   - P2's plant went red first at its named assertion, `map-controls-p1a.test.tsx:102:25`, with every earlier assertion of that test passing. It was restored with `cmp` 0 and then green.
   - One fresh full `test:checks` gave a single receipt from 10:10:16Z to 10:29:06Z, exit 0, with 1,063 passed.
 - **The read.** S3L2-T27B5PRD.k1 (native Kimi k3.1-pro, Moonshot AI, review at high stakes, excluding anthropic, openai and xai; rc 0, 756 s) read rounds b1 and b2 together. It returned APPROVED: criteria 1 to 6 PASS, FINDINGS none, BLOCKED no.
@@ -72022,7 +72022,7 @@ The evidence rows are the sections **S3L2-T27B5P.b1 — S3-T27 box 5 owed plants
     - any live run.
   - Skills, the build: project-orientation, task-standards, test-driven-development, sanad-provenance and verification-before-completion.
   - Skills, the read: project-orientation, task-standards, spec-to-code-compliance, strict-reviewer, code-review, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
-- **The build.** S3L2-T24B5.b1 (Codex gpt-6.3-astra, OpenAI, build at high stakes, excluding anthropic and moonshot; rc 0, 1,120 s; tree changed, head unmoved) returned DONE.
+- **The build.** S3L2-T24B5.b1 (Codex gpt-6.3-astra, OpenAI, build; rc 0, 1,120 s; tree changed, head unmoved) returned DONE.
 - **Inventory.** It lists 49 distinct names, with their declarations, call sites and coverage. Ten were missing from the base's direct proof: seven resolver-only names and three selected-area account reads. The proof now runs them on both engines, and removing any one query's run from one engine fails.
 - **Red first.** The focused selection gave exit 1 with 13 assertion failures (seed 1797578264) before the first production edit at 07:19:00Z. The same 52 tests then passed (seed 1797578340).
 - **Plants.** Nine plants each went red on their planted bytes, were restored with `cmp` 0 and went green: p1, p1b, p2, p3a to p3e, and the catalogue guard.
@@ -72056,17 +72056,17 @@ The scope is lead rulings L-6835 and L-6837: kit 1 is accepted for seal, and it 
   - The reads k3 to k5: a senior test-evidence auditor for data pipelines (red-first discipline, plants, reproducible receipts). Read k2: a senior provenance and release-build engineer.
   - Skills, the builds: project-orientation, task-standards, test-driven-development, sanad-provenance and verification-before-completion. Round b1 adds systematic-debugging and spec-to-code-compliance.
   - Skills, the approving read: project-orientation, task-standards, strict-reviewer, code-review, receiving-code-review, requesting-code-review, spec-to-code-compliance, test-driven-development, sanad-provenance, verification-before-completion and muhasabah-gate.
-- **The build.** S3L2-B11FIX.b1 (Cursor grok-4.7-high, xAI, build at high stakes, excluding anthropic; rc 0, 2,732 s) returned DONE with the six files on `3c3d4204`.
-  - The approved carry differs from b1's only in `custodian/tests/test_accident_producer.py`: blob `8adc0356d87f` became `333f662e617b`, read k3's one-token helper fix made in round b4.
+- **The build.** S3L2-B11FIX.b1 (Cursor grok-4.7-high, xAI, build; rc 0, 2,732 s) returned DONE with the six files on `3c3d4204`.
+  - The approved carry differs from b1's only in `custodian/tests/test_accident_producer.py`: round b4 replaced the helper's invalid date with the valid invented date, producing blob `333f662e617b`.
   - Every other file is b1's blob.
-- **The evidence rounds and their reads.** All reads are native Kimi k3.1-pro, Moonshot AI, review at high stakes, excluding anthropic, openai and xai.
-  - **Round b2.** S3L2-B11FIX.b2 (Codex gpt-6.3-astra, OpenAI, excluding anthropic and xai; rc 0, 1,201 s), DONE. It replayed the eight plants with restoration evidence and reran the finals, with no code change.
+- **The evidence rounds and their reads.** Reads k2, k3 and k5 are native Kimi k3.1-pro, Moonshot AI. Read k4's governed launcher receipt and its status row also report native Kimi k3.1-pro (tool=kimi, model=kimi-code/k3.1-pro), while its answer text calls its reviewer Google (Gemini). A model's self-label does not override the launcher receipt, and it is not proof that another provider ran. Read k4 is not relied on for approval; read k5 is the code approval. All four reads are review at high stakes, excluding anthropic, openai and xai.
+  - **Round b2.** S3L2-B11FIX.b2 (Codex gpt-6.3-astra, OpenAI; rc 0, 1,201 s), DONE. It replayed the eight plants with restoration evidence and reran the finals, with no code change.
   - **Read k2.** S3L2-B11FIXRD.k2 (rc 0, 472 s), REJECTED. The red-first receipt had no SHA-256 for the test files as run on the base, and only a three-case sample.
-  - **Round b3.** S3L2-B11FIX.b3 (Cursor grok-4.7-high, xAI, excluding anthropic and moonshot; rc 0, 1,261 s), DONE. It gave the red-first receipt on the pristine base `3c3d4204`, with the carry's test files only, then the unchanged carry green.
+  - **Round b3.** S3L2-B11FIX.b3 (Cursor grok-4.7-high, xAI; rc 0, 1,261 s), DONE. It gave the red-first receipt on the pristine base `3c3d4204`, with the carry's test files only, then the unchanged carry green.
   - **Read k3.** S3L2-B11FIXRD.k3 (rc 0, 313 s), REJECTED. All 31 refusal-path base reds were funnelled through the helper's invalid date into one generic refusal, not the case's own reason.
-  - **Round b4.** S3L2-B11FIX.b4 (Cursor grok-4.7-high, xAI, excluding anthropic and moonshot; rc 0, 1,497 s), DONE. It made k3's fix and repeated the pristine-base red and unchanged-carry green, in the shape of lead ruling L-6871.
+  - **Round b4.** S3L2-B11FIX.b4 (Cursor grok-4.7-high, xAI; rc 0, 1,497 s), DONE. It made k3's fix and repeated the pristine-base red and unchanged-carry green, in the shape of lead ruling L-6871.
   - **Read k4.** S3L2-B11FIXRD.k4 (rc 0, 554 s), REJECTED. Only `body_invalid` had a plant of its own; 30 refusal cases had none. It also had one non-blocking index-path correction.
-  - **Round b5.** S3L2-B11FIX.b5 (Codex gpt-6.3-astra, OpenAI, excluding anthropic and moonshot; rc 0, 805 s) made the 30 per-case plants on the unchanged carry, each restored with `cmp` 0 and green, and the index correction.
+  - **Round b5.** S3L2-B11FIX.b5 (Codex gpt-6.3-astra, OpenAI; rc 0, 805 s) made the 30 per-case plants on the unchanged carry, each restored with `cmp` 0 and green, and the index correction.
     - It returned BLOCKED on one point. In 25 rows the red is a downstream production refusal escaping `pytest.raises`, not the case's own reason assertion.
     - Lead ruling L-6875 rules that those rows count as the case's own red.
 - **The approving read.** S3L2-B11FIXRD.k5 (rc 0, 531 s) read round b5 under L-6875 and returned APPROVED: criteria 1 to 5 PASS, FINDINGS none, BLOCKED no.
