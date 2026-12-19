@@ -7,12 +7,12 @@ from importlib import import_module
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import custodian_tests_support  # noqa: F401 - expose invented fixtures under -P
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 import acq38_retained as reader
-import custodian_tests_support  # noqa: F401 - expose invented fixtures under -P
 from eii_custodian.publicdata import assembly_adapters, release_profile
 from eii_custodian.publicdata.benchmarks import config
 from eii_custodian.publicdata.benchmarks.contracts import TABLES
@@ -20,7 +20,7 @@ from eii_custodian.publicdata.benchmarks.fetch import CAPTURE_BEFORE_SKIP
 from eii_custodian.publicdata.fetch import build, certificate_pins
 from eii_custodian.publicdata.fetch.certificate_pins import Pin
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
-from eii_custodian.publicdata.fetch.registry import Entry
+from eii_custodian.publicdata.fetch.registry import Entry, load_registry
 from eii_custodian.publicdata.fetch.report import skip_line
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 
@@ -132,7 +132,7 @@ def plain(tmp_path: Path) -> str:
 
 def test_unctad_plain_stays_refused(plain: str) -> None:
     entry = _entry(NONMEMBER)
-    with pytest.raises(reader.RetainedError, match="^retained_log_skip$"):
+    with pytest.raises(reader.RetainedError, match=r"^retained_log_skip$"):
         _inner(entry, plain)
     assert _probe(entry, plain, {"pins": {}, "held": {}}) == REFUSED
 
@@ -200,13 +200,13 @@ def test_capture_members_require_writer_route(
         line = skip_line(key, PENDING, capture_route=other)
         assert _inner(entry, line).lines == (line,)
     if case != "swapped":
-        with pytest.raises(reader.RetainedError, match="^retained_log_skip$"):
+        with pytest.raises(reader.RetainedError, match=r"^retained_log_skip$"):
             _inner(entry, line)
     assert _probe(entry, line, inputs) == REFUSED
 
 
 def test_unknown_route() -> None:
-    with pytest.raises(ValueError, match="^unsafe_report$"):
+    with pytest.raises(ValueError, match=r"^unsafe_report$"):
         skip_line("wb_wdi", PENDING, capture_route=NO_PIN + "x")
 
 
@@ -339,7 +339,7 @@ def test_no_unbound_historical_exception(plain: str, field: str, case: str) -> N
         record[field] = "SYN other"
     check = getattr(getattr(reader, "skip_admission", None), "check_binding", None)
     assert callable(check), "missing independent historical comparison"
-    with pytest.raises(ValueError, match="^admission_skip_unbound$"):
+    with pytest.raises(ValueError, match=r"^admission_skip_unbound$"):
         check(record, expected)
 
 
@@ -361,7 +361,7 @@ def test_invalid_even_if_equal(plain: str, field: str, bad: object) -> None:
     record[field] = bad
     admission = getattr(reader, "skip_admission", None)
     assert admission is not None, "missing independent historical comparison"
-    with pytest.raises(ValueError, match="^admission_skip_unbound$"):
+    with pytest.raises(ValueError, match=r"^admission_skip_unbound$"):
         admission.check_binding(record, record.copy())
 
 
@@ -371,7 +371,7 @@ def test_historical_hold(plain: str) -> None:
     assert admission is not None, "missing independent historical comparison"
     assert admission.check_binding(expected.copy(), expected) is None
     assert _probe(_entry(NONMEMBER), plain, {"pins": {}, "held": {}}) == REFUSED
-    with pytest.raises(reader.RetainedError, match="^retained_log_skip$"):
+    with pytest.raises(reader.RetainedError, match=r"^retained_log_skip$"):
         _inner(_entry(NONMEMBER), plain)
 
 
@@ -469,7 +469,9 @@ def test_layered_refusal(
         monkeypatch.setattr(reader, "_skip", lambda *_args: True)
     if layer == "outer_bypassed":
         monkeypatch.setattr(admission, "_matches", lambda *_args: True)
-    with pytest.raises((reader.RetainedError, ValueError), match="^retained_log_skip$"):
+    with pytest.raises(
+        (reader.RetainedError, ValueError), match=r"^retained_log_skip$"
+    ):
         outcome = _inner(entry, line)
         admission.admit_skips((entry,), outcome, {"pins": {}, "held": {}})
 
@@ -479,7 +481,7 @@ def test_original_archive_is_not_admission(
 ) -> None:
     from test_acq38_retained import _invent, _records, _tree
 
-    entries, declarations = _invent(reader.load_registry())
+    entries, declarations = _invent(load_registry())
     cache = tmp_path / "cache"
     cache.mkdir()
     world = _records(cache, entries, "full")

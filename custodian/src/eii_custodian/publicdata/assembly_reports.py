@@ -692,7 +692,8 @@ def _needs_phase(build: Production) -> bool:
     return (
         (build.fetcher is not None and bool(build.stamp))
         or (
-            build.fetched is not None and any(e.key == "accident" for e in build.entries)
+            build.fetched is not None
+            and any(e.key == "accident" for e in build.entries)
         )
         or {"assembly/fetch_archive.json", "assembly/frame.json"} <= build.files.keys()
         or "accident" in build.selected

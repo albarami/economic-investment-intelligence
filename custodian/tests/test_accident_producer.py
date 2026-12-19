@@ -94,6 +94,10 @@ def _ready(
         "eii_custodian.publicdata.accident_start.load_partition_spans",
         lambda: partition_spans(spans),
     )
+    monkeypatch.setattr(
+        "eii_custodian.publicdata.fetch.partitions.load_partition_spans",
+        lambda: partition_spans(spans),
+    )
     if active:
         body, side = _active_export(entry)
     else:

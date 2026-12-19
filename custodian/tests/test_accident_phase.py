@@ -412,7 +412,7 @@ def test_late_audit_once(tmp_path, monkeypatch):
     state.draw()
     assert len(state.reports()) == 7
     # The other sources are incomplete. The phase grants no gate credit.
-    with pytest.raises(AssemblyError, match="^assembly_gate_pending$"):
+    with pytest.raises(AssemblyError, match=r"^assembly_gate_pending$"):
         reports.require_complete(audit)
 
 
@@ -443,7 +443,7 @@ def test_regression_precedes_accident(tmp_path, monkeypatch, figure, kind):
 
     state = _pending(tmp_path, monkeypatch)
     _plant(state.cache, figure, kind)
-    with pytest.raises(AssemblyError, match="^assembly_regression_refused$"):
+    with pytest.raises(AssemblyError, match=r"^assembly_regression_refused$"):
         state.final_audit()
     assert _TABLE not in state.tables and not (state.cache / _FILE).exists()
     assert not (state.cache / "assembly/final_audit.json").exists()
@@ -494,7 +494,7 @@ def test_phase_required_before_call(tmp_path, monkeypatch):
         (replace(row, derived_release_tables=()),),
     ):
         with patch.object(phase, "POST_FETCH_PHASES", plan):
-            with pytest.raises(AssemblyError, match="^phase_manifest_invalid$"):
+            with pytest.raises(AssemblyError, match=r"^phase_manifest_invalid$"):
                 state.final_audit()
         assert _TABLE not in state.tables and not (state.cache / _FILE).exists()
 
@@ -507,7 +507,7 @@ def test_output_is_closed(suffix):
     plan = (replace(row, output=_FILE + suffix),)
     with patch.object(phase, "POST_FETCH_PHASES", plan):
         if suffix:
-            with pytest.raises(AssemblyError, match="^phase_manifest_invalid$"):
+            with pytest.raises(AssemblyError, match=r"^phase_manifest_invalid$"):
                 phase.declaration()
         else:
             assert phase.declaration() == row
@@ -698,7 +698,7 @@ def test_draw_requires_proof(tmp_path, monkeypatch, missing):
         (state.cache / _FILE).unlink()
     else:
         del state.tables[_TABLE]
-    with pytest.raises(AssemblyError, match="^phase_draw_missing$"):
+    with pytest.raises(AssemblyError, match=r"^phase_draw_missing$"):
         reports.draw_tables(state)
 
 
@@ -757,7 +757,7 @@ def test_second_dispatch_refused(tmp_path, monkeypatch):
     state.final_audit()
     assert len(calls) == 1
     before = (state.cache / _FILE).read_bytes()
-    with pytest.raises(AssemblyError, match="^phase_already_dispatched$"):
+    with pytest.raises(AssemblyError, match=r"^phase_already_dispatched$"):
         dispatch(*calls[0])
     assert (state.cache / _FILE).read_bytes() == before
 
@@ -776,7 +776,7 @@ def test_draw_still_refuses_unknown_number(tmp_path, monkeypatch):
 
     with (
         patch.object(reports, "_draw_row_sources", at_classifier),
-        pytest.raises(AssemblyError, match="^assembly_draw_field_unknown$"),
+        pytest.raises(AssemblyError, match=r"^assembly_draw_field_unknown$"),
     ):
         reports.draw_tables(state)
 
@@ -787,7 +787,7 @@ def test_persisted_selection_date_is_independent(tmp_path, monkeypatch):
     evidence = read_object(state.cache, path)
     evidence["source_chain"]["accident"]["retrieved_utc"] = "2031-05-07T07:08:09Z"
     state.files[path] = dump(state.cache / path, evidence)
-    with pytest.raises(AssemblyError, match="^accident_binding_disagreement$"):
+    with pytest.raises(AssemblyError, match=r"^accident_binding_disagreement$"):
         state.final_audit()
     assert not (state.cache / _FILE).exists()
 
@@ -798,7 +798,7 @@ def test_rebound_descriptor_is_checked_at_draw(tmp_path, monkeypatch):
     proof = state.audit["derived_phases"][_PHASE]
     proof["descriptor_sha256"] = "d" * 64
     state.record("final_audit", state.audit)
-    with pytest.raises(AssemblyError, match="^phase_draw_missing$"):
+    with pytest.raises(AssemblyError, match=r"^phase_draw_missing$"):
         reports.draw_tables(state)
 
 
@@ -811,7 +811,7 @@ def test_no_signals_cannot_cancel_full_scope(tmp_path):
     state.fetcher = lambda: BuildOutcome((), None)
     state.stamp = state.clock()
     state.fetch_archive()
-    with pytest.raises(AssemblyError, match="^phase_source_invalid$"):
+    with pytest.raises(AssemblyError, match=r"^phase_source_invalid$"):
         state.final_audit()
     assert not (tmp_path / "assembly/final_audit.json").exists()
 
@@ -820,7 +820,7 @@ def test_diagnostic_cannot_pass_without_phase():
     check = getattr(reports, "_require_failed_diagnostic", None)
     assert check is not None
     row = {"id": "accident", "state": "in use", "reason": ""}
-    with pytest.raises(AssemblyError, match="^phase_dependency_missing$"):
+    with pytest.raises(AssemblyError, match=r"^phase_dependency_missing$"):
         check([row])
 
 
@@ -829,7 +829,7 @@ def test_source_is_unique():
     assert phase is not None
     entry = next(e for e in phase.load_registry() if e.key == "accident")
     assert phase._source((entry,)) == entry
-    with pytest.raises(AssemblyError, match="^phase_source_invalid$"):
+    with pytest.raises(AssemblyError, match=r"^phase_source_invalid$"):
         phase._source((entry, entry))
 
 
@@ -840,5 +840,5 @@ def test_pin_alone_activates_scope(tmp_path):
     assert not reports._needs_phase(state)
     dump(state.cache / "snapshot_pins.json", {"accident": "d" * 64})
     assert reports._needs_phase(state)
-    with pytest.raises(AssemblyError, match="^phase_source_invalid$"):
+    with pytest.raises(AssemblyError, match=r"^phase_source_invalid$"):
         state.final_audit()

@@ -26,6 +26,7 @@ from .accidents import AccidentReview, _year, accident_zone_rows
 from .assembly import AssemblyError
 from .assembly_inventory import INVENTORY
 from .assembly_io import bound_files, local, read_object, record_encoder
+from .fetch import partitions
 from .fetch.bounded import file_hash
 from .fetch.fingerprint import closed_encode
 from .fetch.private_use import released_licence_id
@@ -255,7 +256,7 @@ def _inputs(build: Production, identity: str) -> dict[str, Any]:
         "phase_sha256": file_hash(Path(__file__)),
         "producer_sha256": file_hash(Path(producer.__file__)),
         "spans_sha256": _digest(
-            {str(k): v for k, v in start.load_partition_spans().items()}
+            {str(k): v for k, v in partitions.load_partition_spans().items()}
         ),
     }
 
@@ -271,7 +272,7 @@ class Pending:
 
 def preflight(build: Production, phase: Phase, draw: tuple[str, ...]) -> Pending:
     entry = _source(build.entries)
-    spans = start.load_partition_spans()
+    spans = partitions.load_partition_spans()
     _dependencies(build, spans)
     bound_files(build.cache, {k: build.files[k] for k in (_FETCH, _FRAME, _SELECTIONS)})
     identity = reviewed_selections(build.cache).get(_KEY)
