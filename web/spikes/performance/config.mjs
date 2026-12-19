@@ -4,17 +4,19 @@ import roadData from './road-data.json' with { type: 'json' };
 export const CONTRACT = 'eii.performance-trace';
 export const CONTRACT_VERSION = 1;
 export const PROVENANCE = 'Synthetic';
-export const SEED = 1;
+export {
+  CAP_LABEL,
+  CAP_VALUE,
+  PERFORMANCE_SEED as SEED,
+  WALL_CSS_HEIGHT,
+  WALL_CSS_WIDTH,
+} from '../../src/stage/frame-budget.ts';
 export const LAYER_SET_HEXAGONS_PARTICLES = 'hexagons-particles';
 export const PROFILE_GATE = 'gate';
 export const PROFILE_SMOKE = 'smoke';
 export const HEXAGON_COUNT = 110000;
 export const PARTICLE_COUNT = 50000;
 export const HEXAGON_RESOLUTION = 8;
-export const WALL_CSS_WIDTH = 1920;
-export const WALL_CSS_HEIGHT = 1080;
-export const CAP_VALUE = 1;
-export const CAP_LABEL = 'ASSUMPTION';
 export const FRAME_BUDGET_MS = 16.7;
 export const SHARE_MINIMUM = 0.95;
 export const ORBIT_MS = 30000;

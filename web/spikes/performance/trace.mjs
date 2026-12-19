@@ -6,9 +6,8 @@ import roadData from './road-data.json' with { type: 'json' };
 import {
   BUILDINGS_LAYER_SET,
   BUILDINGS_STEP_KEYS,
-  BUILDINGS_TRACE_KEYS,
-  BUILDINGS_TRACE_VERSION,
   NATIVE_CAPTURE_KEYS,
+  buildingHeaderRefusal,
   capFromTrace,
   closedObjectRefusal,
   nativeCaptureRefusal,
@@ -195,24 +194,10 @@ function shapeOf(value) {
 }
 
 function judgeBuildings(value) {
-  const root = closed(value, BUILDINGS_TRACE_KEYS);
-  if (root) return fail(root);
-  if (value.contract !== CONTRACT) return fail('wrong-contract');
-  if (value.version !== BUILDINGS_TRACE_VERSION) return fail('wrong-version');
-  if (value.provenance !== PROVENANCE) return fail('wrong-provenance');
-  if (value.layerSet !== BUILDINGS_LAYER_SET) return fail('unknown-layer-set');
-  if (value.seed !== SEED) return fail('wrong-seed');
+  const header = buildingHeaderRefusal(value);
+  if (header) return fail(header);
   if (value.profile !== PROFILE_GATE && value.profile !== PROFILE_SMOKE) {
     return fail('unknown-profile');
-  }
-  if (typeof value.codeCommit !== 'string' || value.codeCommit === '') {
-    return fail('missing-commit');
-  }
-  if (
-    typeof value.lockSha256 !== 'string' ||
-    !/^sha256:[0-9a-f]{64}$/.test(value.lockSha256)
-  ) {
-    return fail('missing-lock');
   }
   if (typeof value.userAgent !== 'string' || value.userAgent === '') {
     return fail('missing-field');

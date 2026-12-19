@@ -17,6 +17,9 @@ export async function runBuildingsPage(input: {
   webglRenderer: string;
   container: HTMLElement;
   cap: number;
+  capLabel: string;
+  devicePixelRatio: number;
+  textPixelRatio: number;
   codeCommit: string;
   lockSha256: string;
   post: (
@@ -27,7 +30,15 @@ export async function runBuildingsPage(input: {
   const map = mountExtentMap(input.container, input.cap);
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
   await whenIdle(map, () => map.addControl(overlay));
+  const canvas = map.getCanvas();
   const trace = await measureBuildings({
+    display: {
+      canvas: { cssWidth: canvas.clientWidth, cssHeight: canvas.clientHeight },
+      drawingBuffer: { width: canvas.width, height: canvas.height },
+      cap: { value: input.cap, label: input.capLabel },
+      devicePixelRatio: input.devicePixelRatio,
+      textPixelRatio: input.textPixelRatio,
+    },
     inventoryCount: input.inventoryCount,
     profile: input.profile,
     userAgent: input.userAgent,

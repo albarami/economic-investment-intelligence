@@ -21,7 +21,11 @@ import {
   profileDuration,
 } from './config.mjs';
 import { runBuildingsPage } from './buildings-page';
-import { BUILDINGS_LAYER_SET, readInventoryCount } from './buildings';
+import {
+  BUILDINGS_LAYER_SET,
+  FULL_RATIO_LABEL,
+  readInventoryCount,
+} from './buildings';
 import { generateHexagons, generateParticles } from './geometry.mjs';
 import { mountScene, webglFailure } from './layers';
 import notices from './notices.json' with { type: 'json' };
@@ -309,7 +313,18 @@ async function start(): Promise<void> {
   spike.profile = readProfile(params, plant);
   spike.layerSet = params.get('layers') ?? LAYER_SET_HEXAGONS_PARTICLES;
   let buildingsCount: number | null = null;
+  let fullRatio = false;
   if (spike.layerSet === BUILDINGS_LAYER_SET) {
+    const ratios = params.getAll('pixelRatio');
+    if (
+      ratios.length > 1 ||
+      (ratios.length === 1 && ratios[0] !== 'full') ||
+      plant === 'ignore-cap'
+    ) {
+      refuse('pixel_ratio_invalid');
+      return;
+    }
+    fullRatio = ratios.length === 1;
     const read = readInventoryCount(params);
     if (!read.ok) {
       refuse(read.reason);
@@ -362,7 +377,8 @@ async function start(): Promise<void> {
     show('#map-failure', spike.failure);
     return;
   }
-  const cap = plant === 'ignore-cap' ? window.devicePixelRatio : CAP_VALUE;
+  const cap =
+    fullRatio || plant === 'ignore-cap' ? spike.devicePixelRatio : CAP_VALUE;
   spike.cap = cap;
   let environmentShown = false;
   if (environmentGate(spike.profile, plant)) {
@@ -406,6 +422,9 @@ async function start(): Promise<void> {
         webglRenderer: spike.webglRenderer,
         container: buildingMap,
         cap,
+        capLabel: fullRatio ? FULL_RATIO_LABEL : CAP_LABEL,
+        devicePixelRatio: spike.devicePixelRatio,
+        textPixelRatio: spike.textPixelRatio,
         codeCommit: 'page',
         lockSha256: LOCK_PLACEHOLDER,
         post: async (payload) => {

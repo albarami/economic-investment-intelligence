@@ -6,15 +6,19 @@ import { test } from 'node:test';
 import { LightingEffect } from '@deck.gl/core';
 import { SolidPolygonLayer } from '@deck.gl/layers';
 import {
+  CAP_LABEL,
+  CAP_VALUE,
   EMPTY_CANVAS_PROBE_MS,
   ORBIT_MS,
   ROAD_EXTENT,
   SCENE_CENTER,
   SEED,
+  WALL_CSS_HEIGHT,
+  WALL_CSS_WIDTH,
 } from '../config.mjs';
 import { startStaticServer } from '../server.mjs';
 import { judgeSubmission, validateGate } from '../trace.mjs';
-import { ladderFromInventory } from '../../../src/stage/frame-budget.ts';
+import * as budget from '../../../src/stage/frame-budget.ts';
 import { pageHarness } from './page-harness.mjs';
 import { temporaryFolder } from './temporary-folder.mjs';
 import { ask } from './trace-request.mjs';
@@ -27,6 +31,7 @@ import {
 } from '../buildings.ts';
 
 const CONTRACT = 'eii.performance-trace';
+const { ladderFromInventory } = budget;
 const LOCK = `sha256:${'ab'.repeat(32)}`;
 const NATIVE_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -59,12 +64,26 @@ function passingTimestamps() {
   return stamps;
 }
 
+function display(devicePixelRatio = 2, full = true) {
+  const value = full ? devicePixelRatio : CAP_VALUE;
+  return {
+    canvas: { cssWidth: WALL_CSS_WIDTH, cssHeight: WALL_CSS_HEIGHT },
+    drawingBuffer: budget.buildingBufferSize?.(value) ?? {
+      width: WALL_CSS_WIDTH * value,
+      height: WALL_CSS_HEIGHT * value,
+    },
+    devicePixelRatio,
+    cap: { value, label: full ? 'FULL' : CAP_LABEL },
+    textPixelRatio: devicePixelRatio,
+  };
+}
+
 function passingBuildingsTrace(overrides = {}) {
   const inventoryCount = 1;
   const ladder = ladderFromInventory(inventoryCount);
   return {
     contract: CONTRACT,
-    version: BUILDINGS_TRACE_VERSION,
+    version: 3,
     provenance: 'Synthetic',
     seed: SEED,
     layerSet: BUILDINGS_LAYER_SET,
@@ -73,6 +92,7 @@ function passingBuildingsTrace(overrides = {}) {
     lockSha256: LOCK,
     userAgent: NATIVE_AGENT,
     webglRenderer: HARDWARE_RENDERER,
+    ...display(),
     inventoryCount,
     steps: ladder.map((buildingCount) => ({
       buildingCount,
@@ -81,6 +101,99 @@ function passingBuildingsTrace(overrides = {}) {
     })),
     ...overrides,
   };
+}
+
+function gate(trace) {
+  return validateGate(trace, BUILDINGS_LAYER_SET, OWNER_CAPTURE);
+}
+
+test('v3 contract: accepts a full wall at the display ratio', () => {
+  const trace = passingBuildingsTrace();
+  assert.deepEqual(gate(trace), { ok: true });
+  assert.deepEqual(trace.drawingBuffer, { width: 3840, height: 2160 });
+  assert.deepEqual(judgeSubmission(trace), { ok: true });
+});
+
+test('v3 contract: version alone still lacks the display fields', () => {
+  const trace = passingBuildingsTrace();
+  for (const key of Object.keys(display())) delete trace[key];
+  assert.deepEqual(gate(trace), { ok: false, failure: 'missing-field' });
+});
+
+test('v3 contract: capped and full walls scale independently of text', () => {
+  for (let eighths = 8; eighths <= 24; eighths += 1) {
+    for (const full of [false, true]) {
+      const trace = passingBuildingsTrace(display(eighths / 8, full));
+      assert.deepEqual(gate(trace), { ok: true });
+      assert.deepEqual(trace.drawingBuffer, {
+        width: full ? 240 * eighths : 1920,
+        height: full ? 135 * eighths : 1080,
+      });
+    }
+  }
+});
+
+for (const [name, change, failure] of [
+  ['map below display', { cap: { value: 1, label: 'FULL' } }, 'wrong-cap'],
+  ['unknown label', { cap: { value: 2, label: 'other' } }, 'wrong-cap'],
+  ['baseline value', { cap: { value: 2, label: CAP_LABEL } }, 'wrong-cap'],
+  ['zero ratio', { devicePixelRatio: 0 }, 'missing-ratio'],
+  ['nonfinite ratio', { devicePixelRatio: Infinity }, 'missing-ratio'],
+  ['string ratio', { devicePixelRatio: '2' }, 'missing-ratio'],
+  ['text ratio', { textPixelRatio: 1 }, 'text-ratio-mismatch'],
+  [
+    'CSS width',
+    { canvas: { cssWidth: 1919, cssHeight: 1080 } },
+    'wrong-viewport',
+  ],
+  [
+    'CSS height',
+    { canvas: { cssWidth: 1920, cssHeight: 1079 } },
+    'wrong-viewport',
+  ],
+  [
+    'buffer width',
+    { drawingBuffer: { width: 3839, height: 2160 } },
+    'dimension-mismatch',
+  ],
+  [
+    'buffer height',
+    { drawingBuffer: { width: 3840, height: 2159 } },
+    'dimension-mismatch',
+  ],
+  ['unrepresentable buffer', display(Number.MAX_VALUE), 'dimension-mismatch'],
+  ['zero buffer', display(Number.MIN_VALUE), 'dimension-mismatch'],
+]) {
+  test(`v3 contract: ${name} gives ${failure}`, () => {
+    const trace = passingBuildingsTrace(change);
+    assert.deepEqual(gate(trace), { ok: false, failure });
+    assert.deepEqual(judgeSubmission(trace), { ok: false, failure });
+  });
+}
+
+for (const key of Object.keys(display())) {
+  test(`v3 contract: missing ${key} gives missing-field`, () => {
+    const trace = passingBuildingsTrace();
+    const inherited = { [key]: trace[key] };
+    delete trace[key];
+    const refused = { ok: false, failure: 'missing-field' };
+    assert.deepEqual(gate(trace), refused);
+    assert.deepEqual(judgeSubmission(trace), refused);
+    assert.deepEqual(gate(Object.setPrototypeOf(trace, inherited)), refused);
+  });
+}
+
+for (const key of ['canvas', 'drawingBuffer', 'cap']) {
+  test(`v3 contract: ${key} is closed`, () => {
+    const trace = passingBuildingsTrace();
+    assert.deepEqual(gate(trace), { ok: true });
+    trace[key].unexpected = true;
+    assert.deepEqual(gate(trace), { ok: false, failure: 'unknown-field' });
+    for (const bad of [null, [], {}]) {
+      trace[key] = bad;
+      assert.deepEqual(gate(trace), { ok: false, failure: 'missing-field' });
+    }
+  });
 }
 
 /** {ms} One recorded frame. Under the 16.7 ms gate budget. */
@@ -126,6 +239,7 @@ function injectedProbeTicks(originMs) {
 
 function measurement(overrides = {}) {
   return {
+    display: display(),
     inventoryCount: 8,
     profile: 'gate',
     userAgent: 'Synthetic',
