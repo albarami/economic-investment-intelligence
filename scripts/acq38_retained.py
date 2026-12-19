@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from os import PathLike
 from pathlib import Path
 from typing import Any, NoReturn, Self
 
+import acq38_skip as skip_admission
 from eii_custodian.publicdata import release_profile
 from eii_custodian.publicdata.assembly_adapters import Production
 from eii_custodian.publicdata.assembly_io import local
@@ -742,14 +743,29 @@ def _forbidden_transport(_request: object) -> NoReturn:
     raise RetainedError("retained_network_refused")
 
 
-def run(cache: Path, evidence: Path, expected: str) -> int:
+def run(
+    cache: Path,
+    evidence: Path,
+    expected: str,
+    *,
+    captures: skip_admission.CaptureInputs | None = None,
+) -> int:
     root = Path(__file__).resolve().parents[1]
     prepared = _prepare(cache, evidence, expected)
     with _boundary("config_refused"):
         configuration = load_generation_config(root)
+
+    # Production.run binds its adapters before creating or clearing any output.
+    # Check the same frozen outcome supplied to fetch_archive below.
+    class RetainedProduction(Production):
+        def adapters(self) -> dict[str, Callable[[], Mapping[str, str]]]:
+            with _boundary("log_skip"):
+                skip_admission.admit_skips(prepared.entries, prepared.outcome, captures)
+            return super().adapters()
+
     try:
         with _boundary("assembly_refused"):
-            build = Production(
+            build = RetainedProduction(
                 prepared.entries,
                 prepared.cache,
                 root / "custodian/publicdata/review",
