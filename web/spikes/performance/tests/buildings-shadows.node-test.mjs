@@ -161,11 +161,7 @@ for (const [name, change, failure] of [
     { drawingBuffer: { width: 3840, height: 2159 } },
     'dimension-mismatch',
   ],
-  [
-    'unrepresentable buffer',
-    display(Number.MAX_VALUE),
-    'dimension-mismatch',
-  ],
+  ['unrepresentable buffer', display(Number.MAX_VALUE), 'dimension-mismatch'],
   ['zero buffer', display(Number.MIN_VALUE), 'dimension-mismatch'],
 ]) {
   test(`v3 contract: ${name} gives ${failure}`, () => {

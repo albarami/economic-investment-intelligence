@@ -1037,13 +1037,16 @@ describe('showing configuration', () => {
       'lock-mismatch',
       { ...showingTrace(false), lockSha256: `sha256:${'ac'.repeat(32)}` },
     ],
-  ] as const)('rejects %s between two qualifying captures', (failure, trace) => {
-    const base = captured(trace);
-    const full = captured(showingTrace(true));
-    expect(qualify(base.trace, base.capture)).toBe(base.trace.inventoryCount);
-    expect(qualify(full.trace, full.capture)).toBe(full.trace.inventoryCount);
-    expectUnchanged(base, full, failure);
-  });
+  ] as const)(
+    'rejects %s between two qualifying captures',
+    (failure, trace) => {
+      const base = captured(trace);
+      const full = captured(showingTrace(true));
+      expect(qualify(base.trace, base.capture)).toBe(base.trace.inventoryCount);
+      expect(qualify(full.trace, full.capture)).toBe(full.trace.inventoryCount);
+      expectUnchanged(base, full, failure);
+    },
+  );
 });
 
 describe('scaledCap (behaviour)', () => {

@@ -442,8 +442,7 @@ function assertShowingPair(baseline: ShowingRun, full: ShowingRun): void {
     throw new Error('inventory-mismatch');
   if (a.devicePixelRatio !== b.devicePixelRatio)
     throw new Error('device-ratio-mismatch');
-  if (a.webglRenderer !== b.webglRenderer)
-    throw new Error('renderer-mismatch');
+  if (a.webglRenderer !== b.webglRenderer) throw new Error('renderer-mismatch');
   if (baseline.capture.browser !== full.capture.browser)
     throw new Error('browser-mismatch');
   if (a.codeCommit !== b.codeCommit) throw new Error('commit-mismatch');
