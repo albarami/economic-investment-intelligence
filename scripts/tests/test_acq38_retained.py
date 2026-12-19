@@ -91,6 +91,7 @@ def _page_before() -> Row:
     rows = yaml.safe_load(body)
     assert isinstance(rows, list) and len(rows) == 1
     before = rows[0]
+    assert isinstance(before, dict)
     assert before["source_id"] == PAGE and before["skip_reason"] == ""
     return before
 
