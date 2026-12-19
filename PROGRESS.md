@@ -72170,3 +72170,45 @@ The web tree at b1, the PR 419 squash `b43bca9535ee799e8ca737ec3df3fc3228e3c5ef`
 Codex B worked as a senior bilingual map-label and attribution acceptance engineer. The strict evidence reviewer checked the live assertion lines, recorded failures and run heads. Project orientation and task standards bounded the read, spec-to-code compliance and sanad provenance traced the clauses, and test-driven development, verification before completion and the muhasabah gate separated replay from original evidence. This record grants no approval.
 
 **Addition, 2026-12-19: the read and the tick of box 5.** The different-maker read S3L2-T27B5RECRD.k1 (Moonshot Kimi k3.1-pro, review, high; result `c7dfdb2d96fe`) returned APPROVED with no findings on main `d1bc10e09d6a20d1fd0b1c22dbfd098537dfd6be`. Under ruling L-6942 item 1 (option (a)) it ran the b2 comparison itself: `git diff --exit-code 161a216ab6039420b33fe1e048fdbc3dc557b8ab d1bc10e09d6a20d1fd0b1c22dbfd098537dfd6be -- web product/src core/src product/tests/map_assets.py product/tests/map_assets_server.py scripts/operations pins.toml uv.lock pyproject.toml` exited 0, and the two tree listings of b2 and main compared equal, 813 entries each, exit 0. The comparison the check above left due is therefore proved. The chronology of the preserved guards belongs to box 1 under the same item and does not block box 5. Box 5 is ticked on these records; boxes 1, 3, 4, 6 and 7 stay open.
+
+## S3L2-T16IMPL.b1c and S3L2-T16IMPL2.b2c — S3-T16 boxes 20 and 21, the showing-machine code path and its tests (2026-12-19, both boxes unticked)
+
+These two builds carry the code and tests for decision 0064 items 47 and 48. Item 47 is the building cap of the shadows, set from the frame rate measured on the owner's showing machine. Item 48 is the full pixel ratio on the owner's showing screen when the measured frame rate allows it (OI-121). Neither box is ticked. No cap, frame rate or showing configuration is claimed, and a native trace from the owner's showing machine is still owed for both boxes.
+
+**Part 1, S3L2-T16IMPL.b1c (Codex B, OpenAI; 1,019 s; DONE).**
+- It wrote the implementation diff in a disposable copy of main `b061607912881600a2ac9d8e5efbb0f0ba15bc9b`. The diff is 11 files under `web/spikes/performance/`, plus `web/src/stage/frame-budget.ts` and `web/tests/unit/frame-budget.test.ts`.
+- Trace and query:
+  - The buildings trace moves to version 3, with the canvas, drawing-buffer, device-pixel-ratio, cap and text-ratio fields.
+  - The buildings-only query accepts absence or one exact `pixelRatio=full`.
+  - The new cap label `FULL` marks the full condition.
+- The selector checks two verified trace and capture pairs before it chooses a map ratio and building count.
+- Results:
+
+| Run | Node v3 contract | Vitest frame budget | Typecheck | Lint |
+|---|---|---|---|---|
+| Tests alone | 24 failed, exit 1 | 52 failed and 85 passed, exit 1 | not run | not run |
+| With the diff | 24 passed | 137 passed | exit 0 | exit 0 |
+
+- Its `PLANTS.tsv` has 33 guard rows. Each is red at its matching assertion, then `cmp` 0 and green after the restore.
+- The Google read S3L2-T16IMPLRD2.rv1g returned APPROVED with no findings.
+
+**Part 2, S3L2-T16IMPL2.b2c (Codex B, OpenAI; 5,360 s; DONE).**
+- It ran on main `368510454adc03fdeac497de6875b3b00f85dfaa`. It applied part 1's diff (SHA-256 `6eeaa291f284cfa5aae688a91da191daf4904dd773739be67137db81ff017267`) unchanged. `cmp` with the approved diff exited 0 after the apply and again after the last plant.
+- With the diff, the following all exited 0:
+  - the buildings Node tests: 46 passed, 0 failed;
+  - the scene-size tests: 10 passed;
+  - `npm run test:spike:performance`: 188 passed, 0 failed;
+  - the frame-budget Vitest file: 137 passed;
+  - the typecheck and the lint.
+- `red.tsv` has 125 rows on the tests alone. 32 are red at their own assertions and 24 already passed against the old code.
+- **The 69 browser cases are not reds.** They stop at collection, because `performance.spec.ts:26` imports `buildingBufferSize`, which the diff adds. They are disclosed under the brief's stated exception and counted neither red nor green.
+- Three page guards were each deleted alone and each went red at `web/spikes/performance/tests/performance.spec.ts:694`:
+  - the repeated `pixelRatio` refusal (`main.ts:320`);
+  - the closed-value refusal, empty value included (`main.ts:321`);
+  - the `ignore-cap` refusal (`main.ts:321-322`).
+- Each guard was then restored with `cmp` 0 and went green with exit 0. Part 1 had already planted the five version-3 trace fields.
+- The Google read S3L2-T16IMPL2RD.rv2g returned APPROVED with no findings. Its red table matches `red.tsv` name for name.
+
+Both builders worked as senior front-end performance-contract engineers, with a strict reviewer persona that checked assertion lines, refusal reasons, byte restoration and scope. They used project-orientation, task-standards, test-driven-development, systematic-debugging, sanad-provenance, strict-reviewer, verification-before-completion and muhasabah-gate. No seed applies. No network, provider, native capture or whole test was used.
+
+This commit carries part 1's diff exactly as approved: a temporary index with the diff applied gives the committed tree. The whole test on this head waits for the whole-test slot.
