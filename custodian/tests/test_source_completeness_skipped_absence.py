@@ -79,6 +79,11 @@ _ABSENT = (
         "page_not_served",
         "citation_page_not_served",
     ),
+    (
+        "landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4",
+        "page_not_served",
+        "citation_page_not_served",
+    ),
 )
 
 

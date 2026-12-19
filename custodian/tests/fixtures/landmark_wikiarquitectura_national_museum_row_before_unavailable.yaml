@@ -1,0 +1,39 @@
+- key: landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4
+  refetch:
+    value: none
+    reason: frequency_unconfirmed
+    evidence: Document 04 S2-P53 landmark hand-list placement and citation snapshots;
+      decision 0093 item 3
+  source_id: landmark_wikiarquitectura
+  slug: ''
+  kind: public_page
+  title_en: Landmark citation page
+  publisher: WikiArquitectura
+  licence_id: not_stated
+  licence_basis: owner_decision
+  licence_url: ''
+  decision_record: '0026'
+  fetch_host: en.wikiarquitectura.com
+  url: https://en.wikiarquitectura.com/building/national-museum-qatar/
+  landing_url: https://en.wikiarquitectura.com/building/national-museum-qatar/
+  terms_url: https://en.wikiarquitectura.com/disclaimer/
+  terms_words: being specially forbiden any reproduction, communication, distribution
+    and processing of except those protected by the express consent OWNER.
+  terms_read_on: '2026-11-22'
+  basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots;
+    decision 0093 item 3. Exact fragment, including the publisher's spelling; no permission
+    inferred.
+  nightly_live_fetch: false
+  public_splits: []
+  commit_allowed: false
+  release_tables: []
+  caveat_keys: []
+  columns: []
+  row_count_min: null
+  row_count_max: null
+  period_first: ''
+  period_last: ''
+  period_field: ''
+  reconciliation: none
+  skip_reason: ''
+  extension: html
