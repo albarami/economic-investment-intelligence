@@ -7,15 +7,18 @@ import io
 import json
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from importlib.util import find_spec
 from pathlib import Path
+from typing import Any, TypedDict
 
 import pytest
-from custodian.tests.test_build_resume import entry
 
+from eii_custodian.publicdata.fetch.cadence import Cadence
 from eii_custodian.publicdata.fetch.fingerprint import SCHEMA, _canonical, closed_encode
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
+from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.snapshots import reviewed_selections
 
 _KEYS = (
@@ -37,19 +40,66 @@ _FILES = {
 }
 _PIN = {"SYN-file": sha256_hex(b"SYN selected bytes")}
 
+type _Events = list[tuple[str, str]]
+type _Boundary = tuple[Path, _Events]
+type _Sealed = tuple[bytes, str]
+type _Records = dict[str, dict[str, Any]]
 
-def _change_byte(value):
+
+class _Inventory(TypedDict):
+    keys: list[str]
+    raw: str
+    files: dict[str, str]
+    records: _Records
+
+
+def _entry(key: str) -> Entry:
+    return Entry(
+        refetch=Cadence("none", "frequency_unconfirmed", ""),
+        key=key,
+        source_id=key,
+        slug="",
+        kind="https_file",
+        title_en="SYN invented source",
+        publisher="SYN invented publisher",
+        licence_id="CC-BY-4.0",
+        licence_basis="dataset",
+        decision_record="",
+        fetch_host="www.data.gov.qa",
+        url=f"https://www.data.gov.qa/SYN/{key}.bin",
+        terms_url="",
+        nightly_live_fetch=False,
+        public_splits=(),
+        commit_allowed=False,
+        release_tables=(),
+        caveat_keys=(),
+        columns=(),
+        row_count_min=None,
+        row_count_max=None,
+        period_first="",
+        period_last="",
+        period_field="",
+        reconciliation="none",
+        skip_reason="",
+        extension="bin",
+        landing_url="",
+        terms_words="SYN invented terms",
+        terms_read_on="2026-11-21",
+    )
+
+
+def _change_byte(value: str) -> str:
     changed = value[:-1] + ("b" if value[-1] != "b" else "a")
     assert len(changed.encode()) == len(value.encode()) and changed != value
     return changed
 
 
-def _records(entries, files):
+def _records(entries: list[Entry], files: dict[str, str]) -> _Records:
     """Invented ordinary comparison records. No journal or stored proof."""
     loaded, code, data, lock, launcher = (
         sha256_hex(value.encode()) for value in files.values()
     )
-    records = {}
+    records: _Records = {}
     for row in entries:
         record = dict(
             schema=SCHEMA,
@@ -83,8 +133,8 @@ def _records(entries, files):
     return records
 
 
-def _inventory(change=""):
-    entries = [entry(key) for key in _KEYS]
+def _inventory(change: str = "") -> _Inventory:
+    entries = [_entry(key) for key in _KEYS]
     entries[1] = replace(entries[1], kind="citation_only")
     entries[3] = replace(entries[3], kind="besttime")
     entries[4] = replace(entries[4], kind="paged_cards", source_id="tenders_pub")
@@ -133,15 +183,25 @@ def _inventory(change=""):
     return dict(keys=keys, raw=raw, files=files, records=records)
 
 
-def _sealed(inventory):
+def _sealed(inventory: _Inventory) -> _Sealed:
     body = _canonical(inventory).encode()
     return body, sha256_hex(body)
 
 
-def _watch(monkeypatch, root, events, module, name):
-    original = getattr(module, name)
+def _watch(
+    monkeypatch: pytest.MonkeyPatch,
+    root: Path,
+    events: _Events,
+    module: object,
+    name: str,
+) -> None:
+    original: Callable[..., object] = getattr(module, name)
 
-    def observed(path=".", *args, **kwargs):
+    def observed(
+        path: str | bytes | os.PathLike[str] | os.PathLike[bytes] | int = ".",
+        *args: object,
+        **kwargs: object,
+    ) -> object:
         if not isinstance(path, int):
             target = Path(os.path.abspath(os.fsdecode(path)))
             if target.is_relative_to(root):
@@ -152,11 +212,11 @@ def _watch(monkeypatch, root, events, module, name):
 
 
 @pytest.fixture
-def boundary(tmp_path, monkeypatch):
+def boundary(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _Boundary:
     root = tmp_path / "SYN-retained"
     root.mkdir()
     (root / "snapshot_pins.json").write_text(json.dumps(_PIN))
-    events = []
+    events: _Events = []
     for name in ("stat", "lstat", "access", "readlink", "listdir", "scandir", "open"):
         _watch(monkeypatch, root, events, os, name)
     for module in (builtins, io):
@@ -166,7 +226,7 @@ def boundary(tmp_path, monkeypatch):
     return root, events
 
 
-def test_access_witness_detects_early_operations(boundary):
+def test_access_witness_detects_early_operations(boundary: _Boundary) -> None:
     root, events = boundary
     for name in ("index", "receipt", "inputs", "body", "journal"):
         (root / name).exists()
@@ -179,7 +239,9 @@ def test_access_witness_detects_early_operations(boundary):
     assert ("open", "snapshot_pins.json") in events
 
 
-def _observe(boundary, stage, original, merged):
+def _observe(
+    boundary: _Boundary, stage: str, original: _Sealed, merged: _Sealed
+) -> str | None:
     """Probe the existing first reader. Only an actual verifier may record parity."""
     root, events = boundary
     for body, digest in (original, merged):
@@ -212,7 +274,9 @@ def _observe(boundary, stage, original, merged):
         "replace",
     ],
 )
-def test_declared_source_before_read(boundary, stage, change):
+def test_declared_source_before_read(
+    boundary: _Boundary, stage: str, change: str
+) -> None:
     original, merged = _inventory(), _inventory(change)
     if change == "raw":
         assert json.loads(original["raw"]) == json.loads(merged["raw"])
@@ -246,7 +310,7 @@ def test_declared_source_before_read(boundary, stage, change):
         "intake",
     ],
 )
-def test_fingerprint_before_read(boundary, stage, change):
+def test_fingerprint_before_read(boundary: _Boundary, stage: str, change: str) -> None:
     original, merged = _inventory(), _inventory(change)
     assert original["raw"] == merged["raw"] and original["keys"] == merged["keys"]
     assert original["records"] != merged["records"]
@@ -264,7 +328,7 @@ def test_fingerprint_before_read(boundary, stage, change):
 
 
 @pytest.mark.parametrize("stage", ["initial", "step_b"])
-def test_exact_candidate_control(boundary, stage):
+def test_exact_candidate_control(boundary: _Boundary, stage: str) -> None:
     original, merged = _sealed(_inventory()), _sealed(_inventory())
     assert original == merged
     assert _observe(boundary, stage, original, merged) is None
@@ -273,7 +337,7 @@ def test_exact_candidate_control(boundary, stage):
     assert ("open", "snapshot_pins.json") in events[1:]
 
 
-def test_exact_fixture_reaches_first_read_after_comparison(boundary):
+def test_exact_fixture_reaches_first_read_after_comparison(boundary: _Boundary) -> None:
     """Witness calibration only. The real gate owes its own event above."""
     root, events = boundary
     original, merged = _sealed(_inventory()), _sealed(_inventory())

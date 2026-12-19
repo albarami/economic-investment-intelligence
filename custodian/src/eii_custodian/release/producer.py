@@ -54,7 +54,7 @@ SPEC = "review/release_spec.json"
 APPROVAL = "review/release_approval.json"
 
 
-class _AutomaticPhases(tuple):
+class _AutomaticPhases(tuple[str, ...]):
     """Legacy owners plus selected post-fetch phases discovered at read time."""
 
 
