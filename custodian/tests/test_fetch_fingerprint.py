@@ -1830,7 +1830,6 @@ def test_old_file_same_size_same_mtime_edit_is_seen(tmp_path: Path) -> None:
 
 
 _ADAPTER = "custodian/src/eii_custodian/publicdata/assembly_adapters.py"
-_FETCH_HEAD = "b929c2577b3b761007090f173b682dada4903f9f"
 _FETCH_ADAPTER_SHA256 = (
     "d91155add0bc4e9883be9cae4ee7936dee498073aff52a46" + "402207cc6b716799"
 )
@@ -1841,12 +1840,8 @@ def _adapter_tree(tmp_path: Path) -> Path:
     root = _tracked_copy(tmp_path)
     path = root / _ADAPTER
     if _sha256(path) != _FETCH_ADAPTER_SHA256:
-        path.write_bytes(
-            subprocess.check_output(
-                ["git", "show", f"{_FETCH_HEAD}:{_ADAPTER}"],
-                cwd=default_roots().code_root,
-            )
-        )
+        fixture = Path(__file__).resolve().with_name("fetch_adapter_historical.bin")
+        path.write_bytes(fixture.read_bytes())
     assert _sha256(path, fresh=True) == _FETCH_ADAPTER_SHA256
     return root
 
