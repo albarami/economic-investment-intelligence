@@ -1839,9 +1839,6 @@ def _adapter_tree(tmp_path: Path) -> Path:
     """Use the whole historical file, including its unexecuted methods."""
     root = _tracked_copy(tmp_path)
     path = root / _ADAPTER
-    if _sha256(path) != _FETCH_ADAPTER_SHA256:
-        fixture = Path(__file__).resolve().with_name("fetch_adapter_historical.bin")
-        path.write_bytes(fixture.read_bytes())
     assert _sha256(path, fresh=True) == _FETCH_ADAPTER_SHA256
     return root
 
@@ -1867,6 +1864,9 @@ def _adapter_observation(root: Path, folder: Path, action: str) -> dict[str, Any
     assert Path(assembly_adapters.__file__).resolve() == path
     first, later = entry("SYN-first"), entry("SYN-later")
     checking = action == "reuse"
+    moment, _, module = action.partition(":")
+    if moment == "before":
+        importlib.import_module("eii_custodian.publicdata." + module)
     # Record the actual static union. Independent closure_files calls would
     # rescan shared machinery without its scope exclusions on each branch.
     static: set[Path] = set()
@@ -1913,8 +1913,17 @@ def _adapter_observation(root: Path, folder: Path, action: str) -> dict[str, Any
         state = asdict(_Fetched(_sha256(file), first.fetch_host, START, "", ""))
         if action == "drift":
             _change_comment(path)
+        if moment == "during":
+            importlib.import_module("eii_custodian.publicdata." + module)
         result.update(intact=scan.closure_intact(), unexpected=scan.unexpected_loaded())
         run.fetched(first, state)
+    if moment == "after":
+        proof = (folder / resume.RUN_NAME).read_bytes()
+        importlib.import_module("eii_custodian.publicdata." + module)
+        result.update(
+            unchanged=proof == (folder / resume.RUN_NAME).read_bytes(),
+            detected=scan.unexpected_loaded(),
+        )
     saved = json.loads((folder / resume.RUN_NAME).read_bytes())
     return dict(result, item=saved["entries"][first.key])
 
@@ -1988,3 +1997,40 @@ def test_exact_adapter_verifies_and_reuses(tmp_path: Path) -> None:
     assert len(after["lines"]) == 1
     assert after["lines"][0].startswith("REUSE SYN-first ")
     assert after["item"] == before["item"]
+
+
+def test_on_disk_adapter_matches_fetch(tmp_path: Path) -> None:
+    """A changed checkout must fail before any interrupted proof is read."""
+    root = _tracked_copy(tmp_path)
+    path = root / _ADAPTER
+    candidate = path.read_bytes()
+    reference = Path(__file__).with_name("fetch_adapter_historical.bin").read_bytes()
+    folder = tmp_path / "SYN-fetch"
+    path.write_bytes(reference)
+    before = _probe_adapter(root, folder, "store")
+    assert before["item"]["proofs"]
+    path.write_bytes(candidate)
+    after = _probe_adapter(root, folder, "reuse")
+    assert after["matches"] and after["reads"] > 0, (after["reads"], after["lines"])
+    assert candidate == reference
+    assert _sha256(path, fresh=True) == _FETCH_ADAPTER_SHA256
+
+
+@pytest.mark.parametrize("module", ["accident_phase", "assembly_reports"])
+def test_new_module_load_window(tmp_path: Path, module: str) -> None:
+    root = default_roots().code_root
+    phase = Path(_ADAPTER).with_name("accident_phase.py")
+    assert (root / phase).is_file()
+    target = phase.with_name(module + ".py").as_posix()
+    late = _probe_adapter(root, tmp_path / "SYN-after", "after:" + module)
+    assert target not in late["bound"]
+    assert late["unexpected"] is False, late["item"].get("reuse_unavailable")
+    assert late["item"]["fingerprint"] == late["record"] and late["item"]["proofs"]
+    assert late["unchanged"] and late["detected"]
+    early = _probe_adapter(root, tmp_path / "SYN-during", "during:" + module)
+    assert early["intact"] and early["unexpected"]
+    assert early["item"]["reuse_unavailable"] == "resume_fingerprint_unproven"
+    assert "fingerprint" not in early["item"]
+    preload = _probe_adapter(root, tmp_path / "SYN-before", "before:" + module)
+    assert target in preload["baseline"]
+    assert preload["record"]["loaded"] != late["record"]["loaded"]

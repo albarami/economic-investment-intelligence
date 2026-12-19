@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from functools import partial
@@ -667,7 +668,98 @@ def t19_evidence(
     )
 
 
+DRAW_PHASES = (
+    "reviewed_selections",
+    "frame",
+    "register_tables",
+    "gis_property_singles",
+    "fsq",
+    "series_stage",
+    "additions",
+    "busyness",
+    "accident_zones",
+)
+
+
+def _needs_phase(build: Production) -> bool:
+    """A started assembly has an obligation independent of any accident claim.
+
+    Standalone source diagnostics can inspect an incomplete inventory without
+    a fetch. Such a report cannot pass the full source gate.
+    """
+    from .fetch.snapshots import reviewed_selections
+
+    return (
+        (build.fetcher is not None and bool(build.stamp))
+        or (
+            build.fetched is not None
+            and any(e.key == "accident" for e in build.entries)
+        )
+        or {"assembly/fetch_archive.json", "assembly/frame.json"} <= build.files.keys()
+        or "accident" in build.selected
+        or "accident" in build.selection_reads
+        or "accident" in build.source_tables
+        or "pub_accident_zone" in build.tables
+        or "pub_accident_zone" in build.table_sources
+        or "derived_phases" in build.audit
+        or local(build.cache, "assembly/accident_zones.json").exists()
+        or "accident" in reviewed_selections(build.cache)
+    )
+
+
+def _require_draw_phase(build: Production) -> None:
+    """Do not let a missing file disappear through optional phase discovery."""
+    from eii_core.manifest import canonical_json
+
+    from .fetch.receipts import sha256_hex
+
+    name = "assembly/accident_zones.json"
+    phases = build.audit.get("derived_phases")
+    proof = phases.get("accident_zones") if isinstance(phases, dict) else None
+    audit = "assembly/final_audit.json"
+    if (
+        not isinstance(phases, dict)
+        or not isinstance(proof, dict)
+        or set(phases) != {"accident_zones"}
+        or proof.get("executions") != 1
+        or not isinstance(proof.get("descriptor"), dict)
+        or proof.get("descriptor_sha256")
+        != sha256_hex(canonical_json(proof["descriptor"]).encode())
+        or not isinstance(proof.get("inputs"), dict)
+        or proof.get("input_sha256")
+        != sha256_hex(canonical_json(proof["inputs"]).encode())
+        or proof.get("output") != name
+        or proof.get("output_sha256") != build.files.get(name)
+        or audit not in build.files
+        or name not in build.held_phases
+        or build.held_phases[name].sha256 != build.files.get(name)
+        or not local(build.cache, name).is_file()
+        or not build.tables.get("pub_accident_zone")
+        or build.table_sources.get("pub_accident_zone") != {"accident"}
+        or build.source_tables.get("accident") != ["pub_accident_zone"]
+        or build.selected.get("accident") != proof.get("identity")
+        or DRAW_PHASES.count("accident_zones") != 1
+        or read_object(build.cache, audit).get("derived_phases")
+        != json.loads(record_encoder().encode(phases))
+    ):
+        raise AssemblyError("phase_draw_missing")
+    bound_files(build.cache, {audit: build.files[audit]})
+
+
+def _require_failed_diagnostic(complete: list[dict[str, str]]) -> None:
+    if not any(row["state"] == "failed" for row in complete):
+        raise AssemblyError("phase_dependency_missing")
+
+
 def gather_audit(build: Production) -> dict[str, Any]:
+    from . import accident_phase
+
+    phase = accident_phase.declaration()
+    pending = (
+        accident_phase.preflight(build, phase, DRAW_PHASES)
+        if _needs_phase(build)
+        else None
+    )
     from . import completeness as c
     from .confirm_s2_t13 import load_confirmation
     from .fetch.forecast_series import load_forecast_series
@@ -798,7 +890,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
     )
     # Merely fetching a raw source never credits a release output.
     periods = observed_periods(build)
-    complete = c.check(
+    evidence_inputs: dict[str, Any] = dict(
         entries=completeness_entries,
         pack=pack,
         inventory=inventory,
@@ -812,6 +904,10 @@ def gather_audit(build: Production) -> dict[str, Any]:
         observed_periods=periods,
         omitted=source_units(build.omitted),
     )
+    # Freeze the actual maps after held-source adjustments and before derivation.
+    frozen = deepcopy(evidence_inputs) if pending else {}
+    complete = c.check(**evidence_inputs)
+    checked = complete.copy()
     present = {row.source_id for row in build.entries}
     for source in sorted(c.REGISTER_IDS - present):
         complete.append(
@@ -1030,7 +1126,7 @@ def gather_audit(build: Production) -> dict[str, Any]:
         if build.profile is not Profile.FULL
         else {}
     )
-    return {
+    audit: dict[str, Any] = {
         **scoped,
         "completeness": complete,
         "terms": terms_rows,
@@ -1051,6 +1147,13 @@ def gather_audit(build: Production) -> dict[str, Any]:
             for key in ("missing", "mismatch")
         },
     }
+    if pending is not None:
+        audit["derived_phases"] = accident_phase.dispatch(
+            build, pending, frozen, checked
+        )
+    else:
+        _require_failed_diagnostic(complete)
+    return audit
 
 
 def _draw_row_sources(
@@ -1211,6 +1314,10 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     field in ADMIN_FIELDS
                     or field in TEXT_FIELDS
                     or (table == "pub_investqa_record" and field == "heading")
+                    or (
+                        table == "pub_accident_zone"
+                        and field in {"source_zone", "coverage_key"}
+                    )
                     or value is None
                     or isinstance(value, (bool, dict, list))
                 ):
@@ -1236,7 +1343,9 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
                     and row.get("unit") in {"percent", "percentage", "ratio"}
                 ):
                     kind = "ratio"
-                elif field in COUNT_FIELDS:
+                elif field in COUNT_FIELDS or (
+                    table == "pub_accident_zone" and field == "accident_count"
+                ):
                     kind = "count"
                 else:
                     if isinstance(value, (int, float, Decimal)) or (
@@ -1285,16 +1394,9 @@ def draw_tables(build: Production) -> dict[str, Callable[[], Sequence[Figure]]]:
     figures: dict[str, EligibleFigures] = {}
     exclusions: dict[str, dict[str, Any]] = {}
     previous_gazetteer: list[str] = []
-    for phase in (
-        "reviewed_selections",
-        "frame",
-        "register_tables",
-        "gis_property_singles",
-        "fsq",
-        "series_stage",
-        "additions",
-        "busyness",
-    ):
+    if _needs_phase(build):
+        _require_draw_phase(build)
+    for phase in DRAW_PHASES:
         name = "assembly/" + phase + ".json"
         if not local(build.cache, name).is_file():
             if phase == "gis_property_singles":
