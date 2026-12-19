@@ -31,8 +31,14 @@ export const SHADOW_FRAME_RATE_FLOOR_PER_SECOND = 30;
 
 export const PERFORMANCE_CONTRACT = 'eii.performance-trace';
 export const PERFORMANCE_PROVENANCE = 'Synthetic';
-export const BUILDINGS_TRACE_VERSION = 2;
+export const BUILDINGS_TRACE_VERSION = 3;
 export const BUILDINGS_LAYER_SET = 'buildings-shadows';
+export const PERFORMANCE_SEED = 1;
+export const WALL_CSS_WIDTH = 1920;
+export const WALL_CSS_HEIGHT = 1080;
+export const CAP_VALUE = 1;
+export const CAP_LABEL = 'ASSUMPTION';
+export const FULL_RATIO_LABEL = 'FULL';
 
 export const BUILDINGS_TRACE_KEYS = [
   'contract',
@@ -45,6 +51,11 @@ export const BUILDINGS_TRACE_KEYS = [
   'lockSha256',
   'userAgent',
   'webglRenderer',
+  'canvas',
+  'drawingBuffer',
+  'devicePixelRatio',
+  'cap',
+  'textPixelRatio',
   'inventoryCount',
   'steps',
 ] as const;
@@ -61,10 +72,22 @@ export type BuildingStepTrace = {
   timestamps: number[];
 };
 
-export type BuildingCapTrace = {
+export type BuildingDisplay = {
+  canvas: { cssWidth: number; cssHeight: number };
+  drawingBuffer: { width: number; height: number };
+  /** {device px/CSS px} The display and text ratios stay independent of the map. */
+  devicePixelRatio: number;
+  cap: { value: number; label: string };
+  textPixelRatio: number;
+};
+
+export type BuildingCapTrace = BuildingDisplay & {
   contract: string;
   version: number;
   provenance: string;
+  seed: number;
+  codeCommit: string;
+  lockSha256: string;
   layerSet: string;
   profile: string;
   userAgent: string;
@@ -139,6 +162,65 @@ export function closedObjectRefusal(
     if (!Object.hasOwn(record, key)) return 'missing-field';
   }
   return '';
+}
+
+/** {device px} Whole pixels in the wall buffer at the selected map ratio. */
+export function buildingBufferSize(pixelRatio: number) {
+  return {
+    width: Math.floor(WALL_CSS_WIDTH * pixelRatio),
+    height: Math.floor(WALL_CSS_HEIGHT * pixelRatio),
+  };
+}
+
+function displayRefusal(trace: BuildingDisplay): string {
+  const { canvas, drawingBuffer, cap, devicePixelRatio } = trace;
+  const shape =
+    closedObjectRefusal(canvas, ['cssWidth', 'cssHeight']) ||
+    closedObjectRefusal(drawingBuffer, ['width', 'height']) ||
+    closedObjectRefusal(cap, ['value', 'label']);
+  if (shape) return shape;
+  if (
+    canvas.cssWidth !== WALL_CSS_WIDTH ||
+    canvas.cssHeight !== WALL_CSS_HEIGHT
+  ) {
+    return 'wrong-viewport';
+  }
+  if (!Number.isFinite(devicePixelRatio) || devicePixelRatio <= 0)
+    return 'missing-ratio';
+  if (trace.textPixelRatio !== devicePixelRatio) return 'text-ratio-mismatch';
+  if (cap.label !== CAP_LABEL && cap.label !== FULL_RATIO_LABEL)
+    return 'wrong-cap';
+  if (cap.value !== (cap.label === CAP_LABEL ? CAP_VALUE : devicePixelRatio))
+    return 'wrong-cap';
+  const { width, height } = buildingBufferSize(cap.value);
+  if (
+    !positiveInteger(width) ||
+    !positiveInteger(height) ||
+    drawingBuffer.width !== width ||
+    drawingBuffer.height !== height
+  )
+    return 'dimension-mismatch';
+  return '';
+}
+
+/** Shared by submission, qualification and the two showing runs. */
+export function buildingHeaderRefusal(trace: BuildingCapTrace): string {
+  const shape = closedObjectRefusal(trace, BUILDINGS_TRACE_KEYS);
+  if (shape) return shape;
+  if (trace.contract !== PERFORMANCE_CONTRACT) return 'wrong-contract';
+  if (trace.version !== BUILDINGS_TRACE_VERSION) return 'wrong-version';
+  if (trace.provenance !== PERFORMANCE_PROVENANCE) return 'wrong-provenance';
+  if (trace.layerSet !== BUILDINGS_LAYER_SET) return 'unknown-layer-set';
+  if (trace.seed !== PERFORMANCE_SEED) return 'wrong-seed';
+  if (typeof trace.codeCommit !== 'string' || trace.codeCommit === '')
+    return 'missing-commit';
+  if (
+    typeof trace.lockSha256 !== 'string' ||
+    !SHA256_FIELD.test(trace.lockSha256)
+  ) {
+    return 'missing-lock';
+  }
+  return displayRefusal(trace);
 }
 
 /** Same refusal names as the spike's renderer qualification. Empty means the renderer is accepted. */
@@ -255,13 +337,18 @@ function meetsGate(measured: { durationMs: number; share: number }): boolean {
   );
 }
 
+function checkedOrbit(step: BuildingStepTrace) {
+  const measured = measureOrbit(step.timestamps);
+  if (!measured.ok) throw new Error(measured.reason);
+  return measured;
+}
+
 function readSteps(steps: unknown): BuildingStepTrace[] {
   if (!Array.isArray(steps) || steps.length === 0)
     throw new Error('missing-step');
   return steps.map((step) => {
-    if (step === null || typeof step !== 'object' || Array.isArray(step)) {
-      throw new Error('missing-field');
-    }
+    const shape = closedObjectRefusal(step, BUILDINGS_STEP_KEYS);
+    if (shape) throw new Error(shape);
     const row = step as BuildingStepTrace;
     if (typeof row.shadowsOn !== 'boolean') throw new Error('missing-field');
     if (!Array.isArray(row.timestamps)) throw new Error('missing-field');
@@ -289,18 +376,9 @@ function assertCompleteLadder(
   }
 }
 
-export function capFromTrace(
-  trace: BuildingCapTrace,
-  capture: unknown,
-): number {
-  if (trace.contract !== PERFORMANCE_CONTRACT)
-    throw new Error('wrong-contract');
-  if (trace.version !== BUILDINGS_TRACE_VERSION)
-    throw new Error('wrong-version');
-  if (trace.provenance !== PERFORMANCE_PROVENANCE)
-    throw new Error('wrong-provenance');
-  if (trace.layerSet !== BUILDINGS_LAYER_SET)
-    throw new Error('unknown-layer-set');
+function assertNativeTrace(trace: BuildingCapTrace, capture: unknown): void {
+  const header = buildingHeaderRefusal(trace);
+  if (header) throw new Error(header);
   if (trace.profile === 'smoke') throw new Error('smoke-profile');
   if (trace.profile !== 'gate') throw new Error('unknown-profile');
   const renderer = rendererRefusal(trace.webglRenderer);
@@ -309,6 +387,13 @@ export function capFromTrace(
   if (planted) throw new Error(planted);
   const native = nativeCaptureRefusal(capture, trace.userAgent);
   if (native) throw new Error(native);
+}
+
+export function capFromTrace(
+  trace: BuildingCapTrace,
+  capture: unknown,
+): number {
+  assertNativeTrace(trace, capture);
   if (!positiveInteger(trace.inventoryCount)) {
     throw new Error('inventory_count_invalid');
   }
@@ -321,13 +406,80 @@ export function capFromTrace(
   assertCompleteLadder(trace.inventoryCount, counts);
   let best: number | null = null;
   for (const step of steps) {
-    const measured = measureOrbit(step.timestamps);
-    if (!measured.ok) throw new Error(measured.reason);
+    const measured = checkedOrbit(step);
     if (!meetsGate(measured)) continue;
     if (best === null || step.buildingCount > best) best = step.buildingCount;
   }
   if (best === null) throw new Error('frame-rate');
   return best;
+}
+
+type ShowingRun = {
+  trace: BuildingCapTrace;
+  capture: Record<(typeof NATIVE_CAPTURE_KEYS)[number], string>;
+};
+
+type ShowingConfiguration = {
+  /** {device px/CSS px} Selected map ratio. */
+  pixelRatio: number;
+  /** {building} Largest passing rung for this ratio. */
+  cap: number;
+};
+
+function assertShowingPair(baseline: ShowingRun, full: ShowingRun): void {
+  for (const { trace, capture } of [baseline, full]) {
+    assertNativeTrace(trace, capture);
+    for (const step of readSteps(trace.steps)) {
+      if (checkedOrbit(step).durationMs < GATE_ORBIT_MS)
+        throw new Error('short-orbit');
+    }
+  }
+  const a = baseline.trace;
+  const b = full.trace;
+  if (a.cap.label !== CAP_LABEL || b.cap.label !== FULL_RATIO_LABEL)
+    throw new Error('wrong-cap');
+  if (a.inventoryCount !== b.inventoryCount)
+    throw new Error('inventory-mismatch');
+  if (a.devicePixelRatio !== b.devicePixelRatio)
+    throw new Error('device-ratio-mismatch');
+  if (a.webglRenderer !== b.webglRenderer)
+    throw new Error('renderer-mismatch');
+  if (baseline.capture.browser !== full.capture.browser)
+    throw new Error('browser-mismatch');
+  if (a.codeCommit !== b.codeCommit) throw new Error('commit-mismatch');
+  if (a.lockSha256 !== b.lockSha256) throw new Error('lock-mismatch');
+}
+
+/** The caller verifies each committed trace and its capture digest separately. */
+export function selectShowingConfiguration(
+  baseline: ShowingRun,
+  full: ShowingRun,
+  current: ShowingConfiguration,
+):
+  | { ok: true; configuration: ShowingConfiguration }
+  | { ok: false; failure: string; configuration: ShowingConfiguration } {
+  try {
+    assertShowingPair(baseline, full);
+    const baselineCap = capFromTrace(baseline.trace, baseline.capture);
+    try {
+      const cap = capFromTrace(full.trace, full.capture);
+      return {
+        ok: true,
+        configuration: { pixelRatio: full.trace.devicePixelRatio, cap },
+      };
+    } catch (error) {
+      if (!(error instanceof Error && error.message === 'frame-rate'))
+        throw error;
+      return {
+        ok: true,
+        configuration: { pixelRatio: CAP_VALUE, cap: baselineCap },
+      };
+    }
+  } catch (error) {
+    const failure =
+      error instanceof Error ? error.message : 'malformed-payload';
+    return { ok: false, failure, configuration: current };
+  }
 }
 
 /** {ms} Frame time at the shadow floor. Compared only with other frame times. */

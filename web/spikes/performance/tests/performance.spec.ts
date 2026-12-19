@@ -23,6 +23,8 @@ import {
 } from './foreign-request.mjs';
 import { clickPause } from './pause-click';
 import { prepareCanvas } from './small-map';
+import { buildingBufferSize } from '../../../src/stage/frame-budget.ts';
+import type { BuildingsTrace } from '../buildings';
 
 const HEXAGONS = 110000;
 const PARTICLES = 50000;
@@ -1203,25 +1205,21 @@ test('roads full street load draws every link and carries the Simulated mark', a
   ]);
 });
 
-test('buildings-shadows smoke posts the contract for the supplied inventory', async ({
-  page,
-}) => {
-  type BuildingsPost = {
-    contract?: unknown;
-    version?: unknown;
-    provenance?: unknown;
-    layerSet?: unknown;
-    inventoryCount?: unknown;
-    profile?: unknown;
-    steps?: { buildingCount?: unknown; shadowsOn?: unknown }[];
-  };
-  const posted: { body: BuildingsPost | null } = { body: null };
+function watchBuildingsPost(page: Page) {
+  const posted: { body: BuildingsTrace | null } = { body: null };
   page.on('request', (request) => {
     if (new URL(request.url()).pathname !== '/__perf/trace') return;
     const raw = request.postData();
     if (raw === null) return;
-    posted.body = JSON.parse(raw) as BuildingsPost;
+    posted.body = JSON.parse(raw) as BuildingsTrace;
   });
+  return posted;
+}
+
+test('buildings-shadows smoke posts the contract for the supplied inventory', async ({
+  page,
+}) => {
+  const posted = watchBuildingsPost(page);
   const spike = await open(
     page,
     '/en/_perf?profile=smoke&layers=buildings-shadows&inventory=1',
@@ -1230,7 +1228,19 @@ test('buildings-shadows smoke posts the contract for the supplied inventory', as
   expect(spike.failure).toBe('');
   expect(posted.body).not.toBeNull();
   expect(posted.body?.contract).toBe('eii.performance-trace');
-  expect(posted.body?.version).toBe(2);
+  expect(posted.body?.version).toBe(3);
+  expect(posted.body?.canvas).toEqual({
+    cssWidth: WALL_WIDTH,
+    cssHeight: WALL_HEIGHT,
+  });
+  expect(posted.body?.cap).toEqual({ value: 1, label: 'ASSUMPTION' });
+  expect(spike.cap).toBe(1);
+  expect(posted.body?.devicePixelRatio).toBe(2);
+  expect(posted.body?.textPixelRatio).toBe(2);
+  expect(posted.body?.drawingBuffer).toEqual({
+    width: WALL_WIDTH,
+    height: WALL_HEIGHT,
+  });
   expect(posted.body?.provenance).toBe('Synthetic');
   expect(posted.body?.layerSet).toBe('buildings-shadows');
   expect(posted.body?.inventoryCount).toBe(1);
@@ -1242,6 +1252,50 @@ test('buildings-shadows smoke posts the contract for the supplied inventory', as
   expect(spike).not.toHaveProperty('framesPerSecond');
   expect(spike.qualification).toBe('smoke-profile');
 });
+
+test('buildings-shadows smoke records the full display ratio', async ({
+  page,
+}) => {
+  const posted = watchBuildingsPost(page);
+  const spike = await open(
+    page,
+    '/en/_perf?profile=smoke&layers=buildings-shadows&inventory=1&pixelRatio=full',
+  );
+  expect(spike.phase).toBe('done');
+  expect(spike.failure).toBe('');
+  expect(spike.cap).toBe(2);
+  expect(posted.body?.version).toBe(3);
+  expect(posted.body?.canvas).toEqual({
+    cssWidth: WALL_WIDTH,
+    cssHeight: WALL_HEIGHT,
+  });
+  expect(posted.body?.cap).toEqual({ value: 2, label: 'FULL' });
+  expect(posted.body?.devicePixelRatio).toBe(2);
+  expect(posted.body?.textPixelRatio).toBe(2);
+  expect(posted.body?.drawingBuffer).toEqual(buildingBufferSize(2));
+  expect(spike.qualification).toBe('smoke-profile');
+});
+
+for (const query of [
+  'pixelRatio=full&pixelRatio=full',
+  'pixelRatio=',
+  'pixelRatio=fuller',
+  'plant=ignore-cap',
+]) {
+  test(`buildings-shadows refuses ${query} before drawing`, async ({
+    page,
+  }) => {
+    await expectEarlyRefusal(
+      page,
+      `/en/_perf?layers=buildings-shadows&inventory=1&${query}`,
+      'refused: pixel_ratio_invalid',
+      '',
+    );
+    expect(await page.evaluate(() => window.__spike?.failure)).toBe(
+      'pixel_ratio_invalid',
+    );
+  });
+}
 
 test('a planted software renderer on buildings-shadows cannot qualify', async ({
   page,

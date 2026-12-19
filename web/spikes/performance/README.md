@@ -10,7 +10,7 @@ A development page that draws 110,000 synthetic hexagons and 50,000 synthetic pa
 
 The notices and provenance words live in `notices.json`. The page reads them from that file. A model does not change the mark to approved.
 
-The map canvas is 1920 by 1080 CSS pixels. Its pixel ratio is capped at 1 device pixel per CSS pixel. That cap is an assumption: it is held constant, recorded on the trace, and never searched. Text on the page stays at the display's own pixel ratio.
+The map canvas is 1920 by 1080 CSS pixels. Its default cap is 1 device pixel per CSS pixel. This assumption is recorded on the trace and never searched. Only the buildings set offers the full display ratio as a second condition. Text stays at the display's own pixel ratio.
 
 ## Commands
 
@@ -20,7 +20,31 @@ From the repository root, with Node 22 first on `PATH`. The headless shell is th
 - `npm --prefix web run test:spike:performance` runs the Node tests. The browser tests build the page into a temporary folder, assert the layer counts (two, or three with roads) and the recorder contract, and do not assert a frame rate.
 - `npm --prefix web run spike:performance:serve` starts a loopback server and prints three addresses (original set, first road load, full street load; see Road trace hand-off). Open the first in Windows Chrome or Edge on the host. When the page does not refuse the environment, it runs a 30-second orbit itself, shows the result, and posts the trace. The server writes the file under `web/spikes/performance/evidence/`.
 - `npm --prefix web run spike:performance:verify-evidence` checks a committed native trace. The S1-T12 traces are committed; a missing capture still fails with `missing-native-trace` and writes nothing.
-- The buildings set is `buildings-shadows`. The serve command prints one more address whose query is `layers=buildings-shadows&inventory=COUNT`. Replace `COUNT` with the building inventory count at run time. There is no default count. Without `inventory` the page refuses with `inventory_count_required` and draws nothing. The same count may be put on the page address directly: `{origin}/en/_perf?layers=buildings-shadows&inventory=COUNT`. The page builds the ladder with `ladderFromInventory`, runs the slice S1 gate profile for each step, and keeps shadows on through deck.gl's lighting effect and sun light. The trace is contract `eii.performance-trace` version 2, provenance Synthetic, and it records `inventoryCount`, the count supplied at run time. Qualification of that trace uses the same native-capture note and renderer check as the other sets; the ladder is derived from `inventoryCount`, not from whichever step remains. Three plants keep the real renderer and the real empty-canvas times on this set: `capped-frame-rate`, `slow-scene` and `coarse-clock`. Two renderer substitutions still replace the renderer and then refuse: `software-renderer` becomes the basic render driver and refuses as `software-renderer`, and `remote-renderer` becomes the remote display adapter and refuses as `remote-renderer`. The planted passing adapter is refused as `synthetic-renderer`. A failed buildings probe shows only the refusal name, with no measured rate. A smoke buildings trace is qualified as `smoke-profile` before the renderer check. `npm --prefix web run spike:performance:verify-evidence -- buildings-shadows` names `missing-native-trace` until the owner's native trace and its capture note exist. The committed version 1 traces stay on the command with no argument.
+- The buildings set is `buildings-shadows`. The serve command prints one more address whose query is `layers=buildings-shadows&inventory=COUNT`. Replace `COUNT` with the building inventory count at run time. There is no default count. Without `inventory` the page refuses with `inventory_count_required` and draws nothing. The same count may be put on the page address directly: `{origin}/en/_perf?layers=buildings-shadows&inventory=COUNT`. The page builds the ladder with `ladderFromInventory`, runs the slice S1 gate profile for each step, and keeps shadows on through deck.gl's lighting effect and sun light. The buildings trace uses `eii.performance-trace` version 3 with Synthetic provenance.
+
+### Buildings display conditions
+
+The baseline keeps `cap` at `{value: 1, label: 'ASSUMPTION'}`. Append
+`&pixelRatio=full` for a second run with the same inventory. Its `cap` has
+label `FULL` and value equal to the device pixel ratio. An empty, repeated
+or unknown value and the `ignore-cap` plant refuse before drawing with
+`refused: pixel_ratio_invalid`.
+
+Both conditions record `inventoryCount`, the CSS `canvas`, actual
+`drawingBuffer`, `devicePixelRatio`, `cap` and `textPixelRatio`. The buffer
+must match the wall dimensions scaled to whole pixels at the map ratio.
+The text ratio must equal the positive device ratio.
+
+After verifying each committed trace and capture digest separately, pass
+both trace/capture pairs and the existing configuration to
+`selectShowingConfiguration`. Inventory, device ratio, renderer, browser,
+code commit and lock must match. Every rung must cover the entire orbit.
+A qualifying baseline is required. The selector returns the full ratio and
+its largest passing building count when available. Only a complete full run
+with a `frame-rate` miss uses the baseline ratio and its measured count.
+Other refusals, including `short-orbit`, leave the configuration unchanged.
+
+Qualification of that trace uses the same native-capture note and renderer check as the other sets; the ladder is derived from `inventoryCount`, not from whichever step remains. Three plants keep the real renderer and the real empty-canvas times on this set: `capped-frame-rate`, `slow-scene` and `coarse-clock`. Two renderer substitutions still replace the renderer and then refuse: `software-renderer` becomes the basic render driver and refuses as `software-renderer`, and `remote-renderer` becomes the remote display adapter and refuses as `remote-renderer`. The planted passing adapter is refused as `synthetic-renderer`. A failed buildings probe shows only the refusal name, with no measured rate. A smoke buildings trace is qualified as `smoke-profile` before the renderer check. `npm --prefix web run spike:performance:verify-evidence -- buildings-shadows` names `missing-native-trace` until the owner's native trace and its capture note exist. The committed version 1 traces stay on the command with no argument.
 
 The development server and the static server used by the tests send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on the document, its scripts, styles, worker scripts and data files, and on the answers of the trace routes. Without those two headers the browser is not cross-origin isolated and reports `performance.now()` in steps of 0.1 ms, so an on-time 16.667 ms frame is read as 16.6 or 16.7 and the gate, which counts only intervals strictly under 16.7 ms, can miss the share. The lead's measurement of that effect was made in a headless browser and says nothing yet about the native screen.
 

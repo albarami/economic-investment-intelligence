@@ -132,6 +132,13 @@ export const FULL_SITES = [
     'buildings shadows contract',
     'buildings-shadows smoke posts the contract for the supplied inventory',
   ),
+  site(
+    'open',
+    'FULL',
+    "'/en/_perf?profile=smoke&layers=buildings-shadows&inventory=1&pixelRatio=full'",
+    'buildings shadows full display ratio',
+    'buildings-shadows smoke records the full display ratio',
+  ),
 ];
 
 export const SMALL_SITES = [

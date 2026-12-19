@@ -7,15 +7,18 @@ import { SolidPolygonLayer } from '@deck.gl/layers';
 import {
   BUILDINGS_LAYER_SET,
   BUILDINGS_TRACE_VERSION,
+  FULL_RATIO_LABEL,
   PERFORMANCE_CONTRACT,
   PERFORMANCE_PROVENANCE,
   ladderFromInventory,
+  type BuildingCapTrace,
+  type BuildingDisplay,
   type BuildingStepTrace,
 } from '../../src/stage/frame-budget.ts';
 import { profileDuration, ROAD_EXTENT, SCENE_CENTER, SEED } from './config.mjs';
 import { recordOrbit } from './recorder.ts';
 
-export { BUILDINGS_LAYER_SET, BUILDINGS_TRACE_VERSION };
+export { BUILDINGS_LAYER_SET, BUILDINGS_TRACE_VERSION, FULL_RATIO_LABEL };
 
 const INVENTORY_QUERY = 'inventory';
 /** Shadows stay on for this set. The plant that clears this flag fails the contract test. */
@@ -34,20 +37,7 @@ export type BuildingsDraw = {
   shadowsOn: boolean;
 };
 
-export type BuildingsTrace = {
-  contract: string;
-  version: number;
-  provenance: string;
-  seed: number;
-  layerSet: string;
-  profile: string;
-  codeCommit: string;
-  lockSha256: string;
-  userAgent: string;
-  webglRenderer: string;
-  inventoryCount: number;
-  steps: BuildingStepTrace[];
-};
+export type BuildingsTrace = BuildingCapTrace;
 
 type Read =
   | { ok: true; count: number }
@@ -141,6 +131,7 @@ function takeOrbit(
 }
 
 export async function measureBuildings(input: {
+  display: BuildingDisplay;
   inventoryCount: number;
   profile: string;
   userAgent: string;
@@ -172,6 +163,7 @@ export async function measureBuildings(input: {
     });
   }
   return {
+    ...input.display,
     contract: PERFORMANCE_CONTRACT,
     version: BUILDINGS_TRACE_VERSION,
     provenance: PERFORMANCE_PROVENANCE,

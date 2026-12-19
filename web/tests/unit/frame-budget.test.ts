@@ -1,6 +1,8 @@
 /** Behaviour tests for the building-cap ladder, the native-trace cap and the device scaler. */
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
+import * as budget from '../../src/stage/frame-budget';
 import {
   BUILDINGS_LAYER_SET,
   BUILDINGS_TRACE_VERSION,
@@ -99,6 +101,14 @@ function gateTrace(
     contract: CONTRACT,
     version: BUILDINGS_TRACE_VERSION,
     provenance: 'Synthetic',
+    seed: 1,
+    codeCommit: 'ab'.repeat(20),
+    lockSha256: `sha256:${'ef'.repeat(32)}`,
+    canvas: { cssWidth: 1920, cssHeight: 1080 },
+    drawingBuffer: { width: 1920, height: 1080 },
+    devicePixelRatio: 2,
+    cap: { value: 1, label: 'ASSUMPTION' },
+    textPixelRatio: 2,
     layerSet: BUILDINGS_LAYER_SET,
     profile: 'gate',
     userAgent: NATIVE_AGENT,
@@ -180,7 +190,7 @@ describe('capFromTrace (behaviour)', () => {
     expect(GATE_FRAME_SHARE_MINIMUM).toBe(0.95);
     expect(GATE_FRAME_BUDGET_MS).toBe(16.7);
     expect(GATE_ORBIT_MS).toBe(30000);
-    expect(BUILDINGS_TRACE_VERSION).toBe(2);
+    expect(BUILDINGS_TRACE_VERSION).toBe(3);
     expect(BUILDINGS_LAYER_SET).toBe('buildings-shadows');
   });
 
@@ -808,6 +818,231 @@ describe('capFromTrace (behaviour)', () => {
         ),
       ),
     ).toBe(1);
+  });
+});
+
+const displayFields = [
+  'canvas',
+  'drawingBuffer',
+  'devicePixelRatio',
+  'cap',
+  'textPixelRatio',
+] as const;
+
+function showingTrace(full: boolean, count = 8, ratio = 2): BuildingCapTrace {
+  const steps = stepsFor(ladderFromInventory(count), fastOrbit);
+  return gateTrace(steps, {
+    devicePixelRatio: ratio,
+    textPixelRatio: ratio,
+    ...(full && {
+      cap: { value: ratio, label: 'FULL' },
+      drawingBuffer: { width: 1920 * ratio, height: 1080 * ratio },
+    }),
+  });
+}
+
+function captured(trace: BuildingCapTrace) {
+  const hash = createHash('sha256').update(`${JSON.stringify(trace)}\n`);
+  const capture = {
+    ...OWNER_CAPTURE,
+    browser: trace.userAgent === EDGE_AGENT ? 'edge' : 'chrome',
+    tracePath: `web/spikes/performance/evidence/${trace.cap?.label}.json`,
+    sha256: `sha256:${hash.digest('hex')}`,
+  };
+  return { trace, capture };
+}
+
+const current = Object.freeze({ pixelRatio: 1, cap: 3 });
+const select =
+  budget.selectShowingConfiguration ??
+  (() => ({ ok: false, failure: 'unimplemented', configuration: current }));
+
+function expectUnchanged(
+  baseline: ReturnType<typeof captured>,
+  full: ReturnType<typeof captured>,
+  failure: string,
+) {
+  expect(select(baseline, full, current)).toStrictEqual({
+    ok: false,
+    failure,
+    configuration: { pixelRatio: 1, cap: 3 },
+  });
+}
+
+describe('showing configuration', () => {
+  it('refuses a version-only upgrade without display fields', () => {
+    const trace = showingTrace(false);
+    trace.version = 3;
+    for (const key of displayFields) {
+      delete (trace as Partial<BuildingCapTrace>)[key];
+    }
+    expect(reasonOf(() => qualify(trace))).toBe('missing-field');
+  });
+
+  it('chooses full at exactly the gate share and its largest passing rung', () => {
+    const full = showingTrace(true);
+    full.steps[2]!.timestamps = shareOrbit(1900, 100);
+    full.steps[3]!.timestamps = shareOrbit(1899, 101);
+    const base = captured(showingTrace(false));
+    expect(select(base, captured(full), current)).toStrictEqual({
+      ok: true,
+      configuration: { pixelRatio: 2, cap: 4 },
+    });
+  });
+
+  it.each([1, 1.125, 1.5])('selects the actual full ratio %s', (ratio) => {
+    const base = captured(showingTrace(false, 8, ratio));
+    const full = captured(showingTrace(true, 8, ratio));
+    expect(select(base, full, current)).toStrictEqual({
+      ok: true,
+      configuration: { pixelRatio: ratio, cap: 8 },
+    });
+  });
+
+  it('uses the measured baseline only for a complete full frame-rate miss', () => {
+    const base = showingTrace(false);
+    base.steps[2]!.timestamps = slowOrbit();
+    base.steps[3]!.timestamps = slowOrbit();
+    const full = showingTrace(true);
+    for (const step of full.steps) step.timestamps = shareOrbit(1899, 101);
+    expect(select(captured(base), captured(full), current)).toStrictEqual({
+      ok: true,
+      configuration: { pixelRatio: 1, cap: 2 },
+    });
+  });
+
+  it('refuses a baseline frame-rate miss even with a passing full ladder', () => {
+    const base = showingTrace(false);
+    for (const step of base.steps) step.timestamps = slowOrbit();
+    expectUnchanged(captured(base), captured(showingTrace(true)), 'frame-rate');
+  });
+
+  it('does not fall back on a full shadows-off refusal', () => {
+    const full = showingTrace(true);
+    full.steps[1]!.shadowsOn = false;
+    const base = captured(showingTrace(false));
+    expectUnchanged(base, captured(full), 'shadows-off');
+  });
+
+  it('refuses a short full orbit even when all other rungs miss', () => {
+    const full = showingTrace(true);
+    for (const step of full.steps) step.timestamps = slowOrbit();
+    full.steps[2]!.timestamps = fastOrbit().slice(1);
+    const base = captured(showingTrace(false));
+    expectUnchanged(base, captured(full), 'short-orbit');
+  });
+
+  it('does not accept a full run in the baseline slot', () => {
+    const full = captured(showingTrace(true));
+    expectUnchanged(full, full, 'wrong-cap');
+  });
+
+  it('does not accept a capped run in the full slot', () => {
+    const base = captured(showingTrace(false));
+    expectUnchanged(base, base, 'wrong-cap');
+  });
+
+  for (const side of ['baseline', 'full'] as const) {
+    function reject(
+      failure: string,
+      edit: (trace: BuildingCapTrace) => void,
+      host = OWNER_CAPTURE.host,
+    ) {
+      const trace = showingTrace(side === 'full');
+      edit(trace);
+      const run = captured(trace);
+      run.capture.host = host;
+      const base = side === 'baseline' ? run : captured(showingTrace(false));
+      const full = side === 'full' ? run : captured(showingTrace(true));
+      expectUnchanged(base, full, failure);
+    }
+
+    it.each([
+      ['wrong-version', { version: 2 }],
+      ['wrong-seed', { seed: 0 }],
+      ['missing-commit', { codeCommit: '' }],
+      ['missing-lock', { lockSha256: 'invalid' }],
+    ] as const)(`${side} refuses %s`, (failure, patch) => {
+      reject(failure, (trace) => Object.assign(trace, patch));
+    });
+
+    it(`${side} refuses an unexpected step field`, () => {
+      reject('unknown-field', (trace) => {
+        Object.assign(trace.steps[0]!, { extra: true });
+      });
+    });
+
+    it(`${side} refuses a wrong map ratio`, () => {
+      reject('wrong-cap', (trace) => {
+        trace.cap.value = 1.5;
+      });
+    });
+
+    it(`${side} refuses an unknown cap label`, () => {
+      reject('wrong-cap', (trace) => {
+        trace.cap.label = 'other';
+      });
+    });
+
+    it(`${side} refuses mismatched text`, () => {
+      reject('text-ratio-mismatch', (trace) => {
+        trace.textPixelRatio = 1;
+      });
+    });
+
+    it(`${side} refuses non-native capture`, () => {
+      reject('non-native', () => {}, 'wsl');
+    });
+
+    it(`${side} refuses software-renderer`, () => {
+      reject('software-renderer', (trace) => {
+        trace.webglRenderer = 'llvmpipe';
+      });
+    });
+
+    it(`${side} refuses short-orbit at every rung despite passing peers`, () => {
+      for (const index of ladderFromInventory(8).keys()) {
+        reject('short-orbit', (trace) => {
+          trace.steps[index]!.timestamps = fastOrbit().slice(1);
+        });
+      }
+    });
+
+    it(`${side} refuses invalid timestamps`, () => {
+      reject('non-increasing-timestamps', (trace) => {
+        trace.steps[1]!.timestamps[1] = 0;
+      });
+    });
+
+    it.each(displayFields)(`${side} missing %s gives missing-field`, (key) => {
+      reject('missing-field', (trace) => {
+        delete (trace as Partial<BuildingCapTrace>)[key];
+      });
+    });
+  }
+
+  it.each([
+    ['inventory-mismatch', showingTrace(false, 16)],
+    ['device-ratio-mismatch', showingTrace(false, 8, 1.5)],
+    [
+      'renderer-mismatch',
+      { ...showingTrace(false), webglRenderer: 'Synthetic GPU B' },
+    ],
+    ['browser-mismatch', { ...showingTrace(false), userAgent: EDGE_AGENT }],
+    [
+      'commit-mismatch',
+      { ...showingTrace(false), codeCommit: 'bc'.repeat(20) },
+    ],
+    [
+      'lock-mismatch',
+      { ...showingTrace(false), lockSha256: `sha256:${'ac'.repeat(32)}` },
+    ],
+  ] as const)('rejects %s between two qualifying captures', (failure, trace) => {
+    const base = captured(trace);
+    const full = captured(showingTrace(true));
+    expect(qualify(base.trace, base.capture)).toBe(base.trace.inventoryCount);
+    expect(qualify(full.trace, full.capture)).toBe(full.trace.inventoryCount);
+    expectUnchanged(base, full, failure);
   });
 });
 
