@@ -11,6 +11,8 @@ import json
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
 
 import pytest
 from custodian.tests.singles_entries import _loaded
@@ -27,6 +29,7 @@ from custodian.tests.test_operations_assembly import envelope
 from custodian.tests.test_production_adapters import context
 
 from eii_core.manifest import canonical_json
+from eii_custodian.publicdata.accident_producer import build_accident_zones
 from eii_custodian.publicdata.accident_start import AccidentStartRefused
 from eii_custodian.publicdata.accidents import (
     COVERAGE_KEYS,
@@ -36,9 +39,13 @@ from eii_custodian.publicdata.accidents import (
 from eii_custodian.publicdata.assembly import AssemblyError
 from eii_custodian.publicdata.assembly_adapters import Production
 from eii_custodian.publicdata.assembly_io import write_record
-from eii_custodian.publicdata.fetch.partitions import partition_spans
+from eii_custodian.publicdata.fetch.checks import schema_failure
+from eii_custodian.publicdata.fetch.partitions import partition_spans, request_receipt
+from eii_custodian.publicdata.fetch.receipts import sha256_hex, sidecar_for
+from eii_custodian.publicdata.fetch.registry import Entry
 from eii_custodian.publicdata.fetch.resume import RUN_NAME as RUN_RECORD
 from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
+from eii_custodian.publicdata.fetch.transport import Response
 from eii_custodian.release.assembly import build
 
 # read_assembly already refuses these, so the start check cannot be the reason.
@@ -76,21 +83,28 @@ def _ready(
     review: dict[str, object] | None = None,
     write_review: bool = True,
     body: bytes | None = None,
+    active: bool = False,
 ) -> tuple[Production, object, Path]:
-    entry = replace(_loaded("accident"), release_tables=("pub_accident_zone",))
+    entry = _loaded("accident")
+    if not active:
+        entry = replace(entry, release_tables=("pub_accident_zone",))
+    spans = {2031: [1, 4096], 2032: [1, 4096]} if active else SPANS
     monkeypatch.setattr(
         "eii_custodian.publicdata.accident_start.load_partition_spans",
-        lambda: partition_spans(SPANS),
+        lambda: partition_spans(spans),
     )
-    if body is None:
-        body = json.dumps(_rows() if rows is None else rows).encode()
-    side = {
-        "source_id": "accident",
-        "key": "accident",
-        "retrieved_utc": STAMP,
-        "source_modified": "",
-        "requests": _requests(),
-    }
+    if active:
+        body, side = _active_export(entry)
+    else:
+        if body is None:
+            body = json.dumps(_rows() if rows is None else rows).encode()
+        side = {
+            "source_id": "accident",
+            "key": "accident",
+            "retrieved_utc": STAMP,
+            "source_modified": "",
+            "requests": _requests(),
+        }
     cache = tmp_path / "cache"
     snapshot = publish_snapshot(cache / "accident", "json", body, side)
     write_record(cache, "snapshot_pins.json", {"accident": snapshot.sha256})
@@ -443,3 +457,78 @@ def test_crosswalk_outside_the_zone_table_refuses(
     with pytest.raises(AccidentRefusal, match=r"^accident_crosswalk_invalid$"):
         _producer(state)
     assert "pub_accident_zone" not in state.tables
+
+
+def _active_export(entry: Entry) -> tuple[bytes, dict[str, Any]]:
+    """Make all request counts and hashes from the same invented year slices."""
+    assert entry.release_tables == ()
+    fields = {name: 0 if kind == "integer" else "SYN" for name, kind in entry.columns}
+    rows = [{**fields, **row} for row in _rows()]
+    assert schema_failure(entry, rows, entry.url) is None
+    groups = []
+    pages = []
+    for year in (2031, 2032):
+        batch = [row for row in rows if row["accident_year"] == str(year)]
+        groups.append({"year(accident_year)": year, "n": len(batch)})
+        query = urlencode({"where": f"year(accident_year)={year}"})
+        pages.append(
+            request_receipt(
+                Response(entry.url + "?" + query, json.dumps(batch).encode(), ()),
+                len(batch),
+            )
+        )
+    base = entry.url.removesuffix("/exports/json")
+    meta = {"metas": {"default": {"records_count": len(rows)}}}
+    plan = {"total_count": len(groups), "results": groups}
+    query = urlencode(
+        {"select": "count(*) as n", "group_by": "year(accident_year)", "limit": "50"}
+    )
+    body = json.dumps(rows, sort_keys=True).encode()
+    side = sidecar_for(
+        entry,
+        digest=sha256_hex(body),
+        nbytes=len(body),
+        fetch_url=entry.url,
+        fetch_host=entry.fetch_host,
+        retrieved_utc=STAMP,
+        publisher=entry.publisher,
+        source_modified="",
+        row_count=len(rows),
+        terms_sha256="",
+    )
+    side["requests"] = [
+        request_receipt(Response(base, json.dumps(meta).encode(), ()), len(rows)),
+        request_receipt(
+            Response(base + "/records?" + query, json.dumps(plan).encode(), ()),
+            len(groups),
+        ),
+        *pages,
+    ]
+    return body, side
+
+
+def selected_phase(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    from eii_custodian.publicdata.accident_start import accident_start_check
+
+    state, snapshot, cache = _ready(tmp_path, monkeypatch, active=True)
+    state.record("reviewed_selections", {"selected": state.selected, "tables": {}})
+    result = build_accident_zones(state)
+    phase = "assembly/accident_zones.json"
+    assert result == {phase: sha256_hex((cache / phase).read_bytes())}
+    assert state.tables["pub_accident_zone"] == _expected(date(2031, 5, 6))
+    assert state.table_sources["pub_accident_zone"] == {"accident"}
+    assert accident_start_check(cache) == {
+        "state": "start_allowed",
+        "years": [2031, 2032],
+        "identity": snapshot.sha256,
+        "sha256": snapshot.sha256,
+        "retrieved_utc": STAMP,
+    }
+    return state, snapshot
+
+
+def test_active_declaration_produces_selected_rows(tmp_path, monkeypatch):
+    state, snapshot = selected_phase(tmp_path, monkeypatch)
+    assert snapshot.sidecar["release_tables"] == []
+    assert state.selection_reads["accident"] == (snapshot.sha256, snapshot.sha256)
+    assert state.source_tables["accident"] == ["pub_accident_zone"]
