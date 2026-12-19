@@ -36,7 +36,16 @@ from eii_custodian.publicdata.series.section10 import pub73
 
 KEY = "est_census"
 LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
+LANDMARK_CITATION_UNAVAILABLE = "landmark_wikiarquitectura/page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a"
 APPROVED_ROW_CHANGES = (
+    ApprovedRowChange(
+        LANDMARK_CITATION_UNAVAILABLE,
+        "c84c3e38b9d2cdb9308cc4b2c4c5c47a5b8197dd4aa4e853b0ca30cf0327a9d1",
+        "2231b6ba53f3a94ebd89ae743f9376e82818f27d8330c2ff1123e5492caca46b",
+        "11c70dc73981c8b03f75e1b351eb2abc72f5d12975aa02f866915020ced2fef8",
+        "ACQ39 Museum of Islamic Art citation recorded as page_not_served",
+        "landmark_wikiarquitectura_museum_row_before_unavailable.yaml",
+    ),
     ApprovedRowChange(
         LANDMARK,
         "b1e64f7d5fff91be829309249669d68149fbaf51fcabbbb4ac90b3e2809fb32b",
