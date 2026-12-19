@@ -12,6 +12,7 @@ import { loadRegistryInput } from '../../src/api/release';
 import { createRegistry } from '../../src/facts/registry';
 import type { Fact, RegistryInput } from '../../src/facts/types';
 import { FactChip } from '../../src/facts/FactChip';
+import { formatFactValue } from '../../src/facts/formatters';
 import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import type { LayerPayload } from '../../src/stage/layers/payload';
@@ -67,7 +68,8 @@ for (const language of ['en', 'ar'] as const) {
   for (const theme of ['dark', 'light'] as const) {
     it(`passes actual HTTP projections into chips, layer acceptance and drawer in ${language}/${theme}`, () => {
       const registry = createRegistry(input);
-      const factId = response.body.facts[0]!.fact_id;
+      const fact = response.body.facts[0]!;
+      const factId = fact.fact_id;
       expect(acceptPayload(response.body.payload, registry).ok).toBe(true);
       const opened: string[] = [];
       const view = render(
@@ -100,6 +102,17 @@ for (const language of ['en', 'ar'] as const) {
           .querySelector('[role="dialog"]')
           ?.getAttribute('data-fact-id'),
       ).toBe(factId);
+      const otherId = response.body.facts[1]!.fact_id;
+      expect(otherId).not.toBe(factId);
+      for (const id of [factId, otherId])
+        expect(response.chains[id]).toMatchObject({ fact_id: id });
+      const result = registry.resolve(factId);
+      expect(result.status === 'ready' && result.binding.fact).toEqual(fact);
+      const formatted = formatFactValue(fact.value, fact.unit, language);
+      expect(formatted.ok).toBe(true);
+      expect(chip.querySelector('bdi.chip-num')?.textContent).toBe(
+        formatted.ok && formatted.text,
+      );
       const clone = view.container.cloneNode(true) as HTMLElement;
       clone
         .querySelectorAll('[data-fact-chip]')

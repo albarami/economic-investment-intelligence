@@ -3,7 +3,12 @@ import { loadRegistryInput, sourceRow } from '../../src/api/release';
 import { createRegistry } from '../../src/facts/registry';
 import { readBuildingHeights } from '../../src/stage/buildings3d';
 import { heightsBody } from '../fixtures/building-heights';
-import { completeInput, makeSource, twoSourceInput } from '../fixtures/facts';
+import {
+  completeInput,
+  factId,
+  makeSource,
+  twoSourceInput,
+} from '../fixtures/facts';
 
 function transport() {
   const input = completeInput();
@@ -59,6 +64,31 @@ describe('mounted registry transport', () => {
       '/api/facts/' + fact.fact_id + '/lineage',
     ]);
     vi.unstubAllGlobals();
+  });
+  it('refuses a chain carrying the ID of another emitted fact', async () => {
+    const { fact, chain, release } = transport();
+    const second = { ...fact, fact_id: factId(1) };
+    const facts = [fact, second];
+    const otherChain = { ...chain, fact_id: second.fact_id };
+    const emitted: string[] = [];
+    vi.stubGlobal('fetch', async (path: string) => ({
+      ok: true,
+      json: async () => {
+        if (path === '/api/release') return release;
+        const row = path.includes(second.fact_id) ? otherChain : chain;
+        emitted.push(row.fact_id);
+        return row;
+      },
+    }));
+    try {
+      expect(fact.fact_id).not.toBe(second.fact_id);
+      await loadRegistryInput(facts);
+      expect(emitted).toEqual([fact.fact_id, second.fact_id]);
+      otherChain.fact_id = fact.fact_id;
+      await expect(loadRegistryInput(facts)).rejects.toThrow(/^chain_refused$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it.each([
     'unknown',
@@ -152,7 +182,9 @@ it.each(['lineage', 'source'] as const)(
         json: async () => (path === '/api/release' ? release : next),
       };
     });
-    await expect(loadRegistryInput([fact, second])).rejects.toThrow();
+    await expect(loadRegistryInput([fact, second])).rejects.toThrow(
+      /^chain_refused$/,
+    );
     vi.unstubAllGlobals();
   },
 );
