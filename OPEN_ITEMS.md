@@ -9440,3 +9440,30 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - a plant showing that a case refused at an earlier reason now goes red.
   - No other refusal, reason or check changes.
 - NEEDED BY: the S3 slice gate.
+
+## PO-S3-ACQ38-PHASE-OWNER — the phase-owner refusal is told apart by the tuple's type (proposed, 2026-12-19)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live hardening comment of an approved read).
+- RAISED BY: the check build S3L2-ACQ38S2PCHK.b1c in its alert; recorded as a comment by its read S3L2-ACQ38STAGE2PRD.rv1g (APPROVED, no findings).
+- CONCERNS: `_effective_phases` and `_AutomaticPhases` in `custodian/src/eii_custodian/release/producer.py`; `test_both_discovery_paths_require_owner` in `custodian/tests/test_accident_phase.py`.
+- EVIDENCE: `_effective_phases` recognises the automatic phase list by its type (`isinstance(phases, _AutomaticPhases)`) and appends the owner phase only for that type; a plain tuple with the same names raises `phase_owner_missing`. The test substitutes a plain tuple, so it shows the refusal but not that the consumer loop detects an owner omitted from the resulting phases. The read judged this sufficient for the stage and a hardening point, not a blocker.
+- NEEDED: a consumer-side check, with its own red-first test, that the owner phase was actually processed.
+- NEEDED BY: after go-live.
+
+## PO-S3-ACQ38-INVENTORY-SHAPE — the parity comparator checks the inventory keys, not their contents (proposed, 2026-12-19)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live hardening comment of an approved read).
+- RAISED BY: the check build S3L2-ACQ38S2PCHK.b1c in its alert; recorded as a comment by its read S3L2-ACQ38STAGE2PRD.rv1g (APPROVED, no findings).
+- CONCERNS: `_inventory` and `verify_scope` in `scripts/acq38_run.py`; `_observe` in `scripts/tests/test_acq38_assembly.py`.
+- EVIDENCE: `_inventory` checks the digest and the presence of the four keys `keys`, `raw`, `files` and `records`, not their types or completeness, so two equally malformed inventories with those keys compare equal. The test's `_observe` calls the comparator and performs the first read itself, so its success does not establish a connected admission check for any retained access. The read judged this permitted by the stage's limit of no retained read or staging (L-6943 item 2).
+- NEEDED: validation of the inventory contents and a connected admission check for retained access, each with red-first tests, at the stage that first admits a retained input.
+- NEEDED BY: before stage 3 of the parity sequence reads any retained input.
+
+## PO-S3-ACQ38-SANDBOX-WHOLE-TEST — three release tests are proven only by the whole test on the build machine (proposed, 2026-12-19)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN.
+- RAISED BY: the check build S3L2-ACQ38S2PCHK.b1c, in its regression record.
+- CONCERNS: `test_real_sandbox_writes_verified_public_export_and_removes_vault` in `custodian/tests/test_operations_assembly.py`; `test_producer_reader_and_native_build_release_end_to_end` and `test_native_build_release_command_returns_success_and_verified_export` in `custodian/tests/test_release_producer.py`.
+- EVIDENCE: in the worker's disposable copy the three tests stop at `sandbox_enforcement_failed` (`scripts/operations/build.py:115`), the same way on a fresh base control without the production patch and on the candidate, with matching tracebacks. The worker's environment cannot run the generator sandbox, so these runs prove neither a pass nor a regression; no fallback was attempted. The logs identify the refusal, not which sandbox prerequisite failed.
+- NEEDED: the lead's whole test with a fresh seed on the exact merge result of this change, on the build machine, with these three tests passing and their result recorded here; no sandbox fallback.
+- NEEDED BY: before this change merges.

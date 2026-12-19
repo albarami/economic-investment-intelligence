@@ -1827,3 +1827,169 @@ def test_old_file_same_size_same_mtime_edit_is_seen(tmp_path: Path) -> None:
     path.write_text("B = 2\n", "utf-8")
     os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
     assert _sha256(path) != first
+
+
+_ADAPTER = "custodian/src/eii_custodian/publicdata/assembly_adapters.py"
+_FETCH_HEAD = "b929c2577b3b761007090f173b682dada4903f9f"
+_FETCH_ADAPTER_SHA256 = (
+    "d91155add0bc4e9883be9cae4ee7936dee498073aff52a46" + "402207cc6b716799"
+)
+
+
+def _adapter_tree(tmp_path: Path) -> Path:
+    """Use the whole historical file, including its unexecuted methods."""
+    root = _tracked_copy(tmp_path)
+    path = root / _ADAPTER
+    if _sha256(path) != _FETCH_ADAPTER_SHA256:
+        path.write_bytes(
+            subprocess.check_output(
+                ["git", "show", f"{_FETCH_HEAD}:{_ADAPTER}"],
+                cwd=default_roots().code_root,
+            )
+        )
+    assert _sha256(path, fresh=True) == _FETCH_ADAPTER_SHA256
+    return root
+
+
+def _change_comment(path: Path) -> None:
+    original = path.read_bytes()
+    changed = original.replace(b"# The selection", b"# the selection", 1)
+    assert len(original) == len(changed) and changed != original
+    path.write_bytes(changed)
+
+
+def _adapter_observation(root: Path, folder: Path, action: str) -> dict[str, Any]:
+    """Isolated child. Stop at storage or the reuse decision, without transport."""
+    from dataclasses import asdict
+
+    from eii_custodian.publicdata import assembly_adapters
+    from eii_custodian.publicdata.fetch import resume
+    from eii_custodian.publicdata.fetch.build import _Fetched
+    from eii_custodian.publicdata.fetch.fingerprint import _canonical, _Closure
+    from eii_custodian.publicdata.review.cache_fixture import write_cached
+
+    path = root / _ADAPTER
+    assert Path(assembly_adapters.__file__).resolve() == path
+    first, later = entry("SYN-first"), entry("SYN-later")
+    checking = action == "reuse"
+    # Record the actual static union. Independent closure_files calls would
+    # rescan shared machinery without its scope exclusions on each branch.
+    static: set[Path] = set()
+    reach = _Closure.reach
+
+    def observed(closure, seeds, scoped):
+        files = reach(closure, seeds, scoped)
+        static.update(files)
+        return files
+
+    with patch.object(_Closure, "reach", observed):
+        run = resume.RunRecord.begin(
+            folder, (first, later), 17, LATER if checking else START, resume=checking
+        )
+    scan = run.scan
+    assert scan is not None and scan.roots.code_root == root
+    assert static and path not in static and path in scan.baseline
+    assert scan.union == static | scan.baseline
+    assert scan.hashes[path] == _sha256(path, fresh=True)
+    current = scan.records[first.key]
+    assert current is not None
+    result = dict(
+        record=current,
+        bound={str(p.relative_to(root)): h for p, h in scan.hashes.items()},
+        baseline=sorted(str(p.relative_to(root)) for p in scan.baseline),
+    )
+    if checking:
+        item = run.row["entries"][first.key]
+        assert run.row["state"] == "interrupted" and item["completed"]
+        assert not run.row["entries"][later.key]["completed"]
+        lines: list[str] = []
+        matches = run._fingerprint_matches(first, item)
+        with patch.object(resume, "read_snapshot", wraps=resume.read_snapshot) as reads:
+            reused = run.reuse(first, lines)
+        result.update(
+            equal=_canonical(item["fingerprint"]) == _canonical(current),
+            matches=matches,
+            reads=reads.call_count,
+            reused=reused,
+            lines=lines,
+        )
+    else:
+        file = write_cached(folder, first, b"SYN adapter input", retrieved_utc=START)
+        state = asdict(_Fetched(_sha256(file), first.fetch_host, START, "", ""))
+        if action == "drift":
+            _change_comment(path)
+        result.update(intact=scan.closure_intact(), unexpected=scan.unexpected_loaded())
+        run.fetched(first, state)
+    saved = json.loads((folder / resume.RUN_NAME).read_bytes())
+    return dict(result, item=saved["entries"][first.key])
+
+
+def _probe_adapter(root: Path, folder: Path, action: str) -> dict[str, Any]:
+    code = textwrap.dedent(
+        """
+        import json, sys
+        from pathlib import Path
+        root, folder, action = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+        sys.path[:0] = [str(root / d) for d in (
+            "scripts", "scripts/tests", "custodian/src", "core/src", "product/src",
+            "gateway/src", ".")]
+        import commands.main
+        from custodian.tests.test_fetch_fingerprint import _adapter_observation
+        print(json.dumps(_adapter_observation(root, folder, action)))
+        """
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-B", "-c", code, str(root), str(folder), action],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+def test_preloaded_adapter_refuses_reuse(tmp_path: Path) -> None:
+    root = _adapter_tree(tmp_path)
+    folder = tmp_path / "SYN-interrupted"
+    before = _probe_adapter(root, folder, "store")
+    item = before["item"]
+    assert item["fingerprint"] == before["record"] and item["proofs"]
+    _change_comment(root / _ADAPTER)
+    changed = _probe_adapter(root, folder, "reuse")
+    assert changed["baseline"] == before["baseline"]
+    assert changed["bound"] == {
+        **before["bound"],
+        _ADAPTER: _sha256(root / _ADAPTER, fresh=True),
+    }
+    assert changed["record"] == {
+        **before["record"],
+        "loaded": changed["record"]["loaded"],
+    }
+    assert changed["record"]["loaded"] != before["record"]["loaded"]
+    assert changed["equal"] is False
+    assert changed["reused"] is None
+    assert changed["matches"] is False and changed["reads"] == 0
+    assert changed["lines"] == ["REFETCH SYN-first resume_input_unproven"]
+    assert changed["item"] == {"completed": False}
+
+
+def test_adapter_drift_at_store(tmp_path: Path) -> None:
+    root = _adapter_tree(tmp_path)
+    drift = _probe_adapter(root, tmp_path / "SYN-drift", "drift")
+    assert drift["intact"] is False and drift["unexpected"] is False
+    assert drift["item"].get("reuse_unavailable") == "resume_fingerprint_unproven"
+    assert "fingerprint" not in drift["item"]
+
+
+def test_exact_adapter_verifies_and_reuses(tmp_path: Path) -> None:
+    root = _adapter_tree(tmp_path)
+    folder = tmp_path / "SYN-control"
+    before = _probe_adapter(root, folder, "store")
+    assert before["intact"] is True and before["unexpected"] is False
+    assert before["item"]["fingerprint"] == before["record"]
+    after = _probe_adapter(root, folder, "reuse")
+    assert after["equal"] is True and after["matches"] is True
+    assert after["reads"] > 0 and after["reused"] == before["item"]["fetch"]
+    assert len(after["lines"]) == 1
+    assert after["lines"][0].startswith("REUSE SYN-first ")
+    assert after["item"] == before["item"]
