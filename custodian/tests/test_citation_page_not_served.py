@@ -42,6 +42,14 @@ ROW = (
     "landmark_skyscraperpage_com/"
     "page-a4474c164d99fd530665e2e45c1419e2e7872e9ba8cefe248e372243c595d794"
 )
+ACQ39_ROW = (
+    "landmark_wikiarquitectura/"
+    "page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a"
+)
+ACQ39_ABSENCE_NOTE = (
+    " ACQ39 observed HTTP 403 on 2026-12-19; this citation is recorded as "
+    "unavailable pending an approved publisher refresh."
+)
 # SHA-256 of the canonical JSON of every committed registry row at base
 # 1dba941bcf; this row's two changed fields are restored before hashing, and
 # only the reviewed per-row byte ceiling added later by S2-P84
@@ -914,6 +922,15 @@ T26_BASE_FIELDS = {
 
 def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     rows = registry.read_yaml(registry.registry_path())["sources"]
+    acq39 = next(row for row in rows if row["key"] == ACQ39_ROW)
+    assert acq39["skip_reason"] == WORD
+    assert acq39["caveat_keys"] == ["citation_page_not_served"]
+    assert acq39["basis_note"].endswith(ACQ39_ABSENCE_NOTE)
+    acq39.update(
+        skip_reason="",
+        caveat_keys=[],
+        basis_note=acq39["basis_note"].removesuffix(ACQ39_ABSENCE_NOTE),
+    )
     # Decision 0168 adds only this absence caveat; preserve the historical pin.
     deferred = next(
         row
@@ -1488,7 +1505,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         VENUE_ROWS
     )
     landmark = [e for e in entries if e.source_id.startswith("landmark_")]
-    assert [e.key for e in landmark if e.skip_reason] == [ROW]
+    assert [e.key for e in landmark if e.skip_reason] == [ROW, ACQ39_ROW]
 
 
 def test_committed_row_is_reported_skip_without_a_request(tmp_path):
