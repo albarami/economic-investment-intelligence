@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -68,9 +67,11 @@ def _rows() -> list[dict[str, object]]:
 
 
 def _producer(build_state: Production) -> dict[str, str]:
-    method = getattr(build_state, "accident_zones", None)
-    assert method is not None
-    result = method()
+    from eii_custodian.publicdata.accident_phase import declaration
+
+    method = declaration().dispatch
+    assert method is build_accident_zones
+    result = method(build_state)
     assert isinstance(result, dict)
     return result
 
@@ -84,10 +85,10 @@ def _ready(
     write_review: bool = True,
     body: bytes | None = None,
     active: bool = False,
+    completed: bool = True,
 ) -> tuple[Production, object, Path]:
     entry = _loaded("accident")
-    if not active:
-        entry = replace(entry, release_tables=("pub_accident_zone",))
+    assert entry.release_tables == ()
     spans = {2031: [1, 4096], 2032: [1, 4096]} if active else SPANS
     monkeypatch.setattr(
         "eii_custodian.publicdata.accident_start.load_partition_spans",
@@ -108,13 +109,14 @@ def _ready(
     cache = tmp_path / "cache"
     snapshot = publish_snapshot(cache / "accident", "json", body, side)
     write_record(cache, "snapshot_pins.json", {"accident": snapshot.sha256})
-    write_record(
-        cache,
-        "assembly/reviewed_selections.json",
-        {"selected": {"accident": snapshot.sha256}},
-    )
-    write_record(cache, "assembly/final_audit.json", _audit())
-    write_record(cache, RUN_NAME, {"state": "complete"})
+    if completed:
+        write_record(
+            cache,
+            "assembly/reviewed_selections.json",
+            {"selected": {"accident": snapshot.sha256}},
+        )
+        write_record(cache, "assembly/final_audit.json", _audit())
+        write_record(cache, RUN_NAME, {"state": "complete"})
     review_dir = tmp_path / "review"
     review_dir.mkdir()
     if write_review:
