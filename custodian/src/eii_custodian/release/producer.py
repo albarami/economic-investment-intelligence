@@ -34,7 +34,11 @@ from eii_custodian.publicdata.fetch.relabels import (
     ReceiptRelabelError,
     relabel_receipt,
 )
-from eii_custodian.publicdata.fetch.snapshots import utc
+from eii_custodian.publicdata.fetch.snapshots import (
+    SnapshotError,
+    reviewed_selections,
+    utc,
+)
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
 from eii_custodian.release import phase_stream, pinned
 from eii_custodian.release.approval import approval_reason
@@ -48,18 +52,28 @@ from eii_custodian.release.public_only import (
 
 SPEC = "review/release_spec.json"
 APPROVAL = "review/release_approval.json"
-PHASES = (
-    "reviewed_selections",
-    "frame",
-    "spine_graph",
-    "gis_property_singles",
-    "fsq",
-    "series_stage",
-    "additions",
-    "busyness",
-    "artefacts",
-    "routing",
+
+
+class _AutomaticPhases(tuple):
+    """Legacy owners plus selected post-fetch phases discovered at read time."""
+
+
+PHASES = _AutomaticPhases(
+    (
+        "reviewed_selections",
+        "frame",
+        "spine_graph",
+        "gis_property_singles",
+        "fsq",
+        "series_stage",
+        "additions",
+        "busyness",
+        "artefacts",
+        "routing",
+    )
 )
+_ACCIDENT_PHASE = "accident_zones"
+_ACCIDENT_TABLE = "pub_accident_zone"
 _HASH = re.compile(r"[a-f0-9]{64}\Z")
 _COMMIT = re.compile(r"[a-f0-9]{40}\Z")
 _TERMS_DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
@@ -451,6 +465,23 @@ def _lineage(name: str, keys: list[str], transform: str) -> list[dict[str, Any]]
     ]
 
 
+def _accident_selected(cache: Path) -> bool:
+    try:
+        return reviewed_selections(cache).get("accident") is not None
+    except SnapshotError:
+        return False
+
+
+def _effective_phases(cache: Path, phases: tuple[str, ...]) -> tuple[str, ...]:
+    if not _accident_selected(cache):
+        return tuple(phases)
+    if not isinstance(phases, _AutomaticPhases) and _ACCIDENT_PHASE not in phases:
+        raise ValueError("phase_owner_missing")
+    if _ACCIDENT_PHASE in phases:
+        return tuple(phases)
+    return (*phases, _ACCIDENT_PHASE)
+
+
 def _phase(
     cache: Path,
     name: str,
@@ -471,18 +502,28 @@ def _phase(
             pinned.stream(leaf) as stream,
         ):
             if stream is None:
+                if name == _ACCIDENT_PHASE and _accident_selected(cache):
+                    raise ValueError("phase_output_missing")
                 return None
             data, digest, dropped = phase_stream.read(
                 stream,
                 frozenset() if deferred is None else _DEFERRED.get(name, frozenset()),
             )
     except FileNotFoundError:
+        if name == _ACCIDENT_PHASE and _accident_selected(cache):
+            raise ValueError("phase_output_missing") from None
         return None
     except OSError as error:
         if error.errno in (errno.ELOOP, errno.ENOTDIR):
             raise ValueError("producer_path_refused") from None
         raise ValueError("producer_receipt_missing") from None
     files[relative] = digest
+    if name == _ACCIDENT_PHASE and _accident_selected(cache):
+        rows = data.get("tables", {}).get(_ACCIDENT_TABLE)
+        if rows is None:
+            raise ValueError("phase_table_missing")
+        if not rows:
+            raise ValueError("phase_table_empty")
     for table, count in dropped.items():
         deferred[table] = (name, count)  # type: ignore[index]
     if name == "artefacts":
@@ -626,7 +667,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
         registry[key], receipts[key] = _source(cache, key, ref, files)
     phases = {}
     deferred: dict[str, tuple[str, int]] = {}
-    for phase in PHASES:
+    for phase in _effective_phases(cache, PHASES):
         data = _phase(cache, phase, files, deferred)
         if data is not None:
             phases[phase] = data
@@ -785,16 +826,15 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 {column.name: _value(row[column.name], column) for column in columns}
             )
         tables.append(_table(name, columns, rows))
-        lineage.extend(
-            _lineage(
-                name,
-                sorted(keys),
-                "eii_custodian.publicdata.assembly_adapters.Production."
-                + phase
-                + "@"
-                + data["method_version"],
-            )
+        transform = (
+            "eii_custodian.publicdata.accident_producer.build_accident_zones@1"
+            if phase == _ACCIDENT_PHASE
+            else "eii_custodian.publicdata.assembly_adapters.Production."
+            + phase
+            + "@"
+            + data["method_version"]
         )
+        lineage.extend(_lineage(name, sorted(keys), transform))
         used.add(name)
     # An omitted phase table cannot disappear merely by omitting its spec entry.
     actual = {name for data in phases.values() for name in data.get("tables", {})}
