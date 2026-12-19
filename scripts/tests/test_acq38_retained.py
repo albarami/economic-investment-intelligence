@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -46,6 +47,18 @@ FDI = "fdi_projects"
 ABSENT = "landmark_nabk_mast_climber_rental_qatar"
 SYN = sha256_hex(b"SYN other digest")
 ZERO = "0" * 64
+# The historical ACQ38 world replays the page row as it was recorded before
+# PR 445 marked it unavailable: PR 445's checked before-row fixture supplies
+# the two fields that changed, so the live guard's refusal of a skipped row
+# stays exercised elsewhere and is never relaxed here.
+PAGE_BEFORE_FIXTURE = (
+    Path(__file__).resolve().parents[2]
+    / "custodian/tests/fixtures"
+    / "landmark_wikiarquitectura_museum_row_before_unavailable.yaml"
+)
+PAGE_BEFORE_FIXTURE_SHA256 = (
+    "11c70dc73981c8b03f75e1b351eb2abc72f5d12975aa02f866915020ced2fef8"
+)
 
 
 def _write(path: Path, value: object) -> str:
@@ -72,10 +85,28 @@ def catalog() -> tuple[Entry, ...]:
     return load_registry()
 
 
+def _page_before() -> Row:
+    body = PAGE_BEFORE_FIXTURE.read_bytes()
+    assert sha256_hex(body) == PAGE_BEFORE_FIXTURE_SHA256
+    rows = yaml.safe_load(body)
+    assert isinstance(rows, list) and len(rows) == 1
+    before = rows[0]
+    assert before["source_id"] == PAGE and before["skip_reason"] == ""
+    return before
+
+
 def _invent(entries: tuple[Entry, ...]) -> tuple[tuple[Entry, ...], Row]:
     invented = []
     declarations = {}
+    before = _page_before()
+    assert sum(row.key == before["key"] for row in entries) == 1
     for n, row in enumerate(entries):
+        if row.key == before["key"]:
+            row = replace(
+                row,
+                skip_reason=before["skip_reason"],
+                caveat_keys=tuple(before["caveat_keys"]),
+            )
         key = row.key
         url = f"https://{row.fetch_host}/SYN-{n}"
         terms = f"https://{row.fetch_host}/SYN-terms" if row.terms_url else ""
