@@ -56,11 +56,20 @@ def test_the_read_opens_only_the_path_the_setting_names(tmp_path: Path) -> None:
     assert bundle.rows[0].row_id == "row-aleph-one"
 
 
-def test_a_planted_read_of_another_path_is_refused(tmp_path: Path) -> None:
+def test_a_planted_read_of_another_path_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     copy = _copy(tmp_path)
     other = tmp_path / "other.json"
     other.write_text("[]", encoding="utf-8")
-    with pytest.raises(RegisterRefusal, match="path_refused") as caught:
+
+    def unexpected_read(_path: str) -> bytes:
+        pytest.fail("wrong-path plant reached read_register_bytes")
+
+    monkeypatch.setattr(
+        "eii_product.register_file.read_register_bytes", unexpected_read
+    )
+    with pytest.raises(RegisterRefusal, match=r"^path_refused$") as caught:
         read_fc_register_rows(
             str(copy), listed_sha256=listed(str(copy)), asked_path=str(other)
         )
