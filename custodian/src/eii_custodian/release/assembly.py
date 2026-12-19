@@ -76,13 +76,11 @@ def decode(value: object, column: ColumnSpec) -> object:
 
 def _block_accident_start(cache: Path, document: dict[str, Any]) -> None:
     """Refuse a selected accident snapshot before its table is decoded."""
-    tables = document.get("tables")
-    if not isinstance(tables, list) or not any(
-        isinstance(item, dict) and item.get("name") == "pub_accident_zone"
-        for item in tables
-    ):
-        return
-    from eii_custodian.publicdata.accident_producer import binding_agrees
+    from eii_custodian.publicdata.accident_producer import (
+        PHASE_RECORD,
+        TABLE_NAME,
+        binding_agrees,
+    )
     from eii_custodian.publicdata.accident_start import accident_start_check
     from eii_custodian.publicdata.fetch.snapshots import (
         SnapshotError,
@@ -96,7 +94,22 @@ def _block_accident_start(cache: Path, document: dict[str, Any]) -> None:
         return
     if "accident" not in selected:
         return
-    binding_agrees(cache, accident_start_check(cache))
+    started = accident_start_check(cache)
+    binding_agrees(cache, started)
+    if PHASE_RECORD not in document.get("files", {}):
+        raise ValueError("phase_output_missing")
+    tables = document.get("tables")
+    if not isinstance(tables, list):
+        raise ValueError("phase_table_shape")
+    owned = [
+        item
+        for item in tables
+        if isinstance(item, dict) and item.get("name") == TABLE_NAME
+    ]
+    if not owned:
+        raise ValueError("phase_table_missing")
+    if len(owned) != 1:
+        raise ValueError("phase_table_shape")
 
 
 def build(cache: Path, destination: Path) -> str:
