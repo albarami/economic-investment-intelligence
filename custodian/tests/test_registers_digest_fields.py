@@ -21,7 +21,7 @@ from custodian.tests.test_registers_input_only_scan import (
     _scan,
     _tables,
 )
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from eii_custodian.publicdata.registers.build import build
@@ -307,9 +307,19 @@ _PLANTS = {
     st.sampled_from(sorted(_PLANTS)),
     st.sampled_from(["released", "licence", "withheld"]),
 )
+@example(
+    drawn=("256", "256" + "a" * 61),
+    plant="digest_field",
+    role="withheld",
+)
+@example(
+    drawn=("123", "123" + "a" * 61),
+    plant="digest_field",
+    role="withheld",
+)
 def test_register_digest_shaped_ordinary_value_property(drawn, plant, role):
-    """Oracle: only a named digest field is exempt. Other fields meet the
-    row's own licences and all withheld keys; unkeyed rows have no licences."""
+    """The digest exception covers the value. An ordinary column name is
+    still scanned for withheld keys, including the number in sha256."""
     number, value = drawn
     if number in {"54321", "65432"}:
         return  # a key slot itself or a cross-source key, tested elsewhere
@@ -327,7 +337,10 @@ def test_register_digest_shaped_ordinary_value_property(drawn, plant, role):
     refuses = role == "withheld" or (
         role == "licence" and table == "pub_register_company"
     )
-    if refuses and plant != "digest_field":
+    column_name_conflict = (
+        plant == "digest_field" and role == "withheld" and number == "256"
+    )
+    if column_name_conflict or (refuses and plant != "digest_field"):
         with pytest.raises(RegisterError, match=r"^registration_egress$"):
             _scan(tables, **sets)
     else:

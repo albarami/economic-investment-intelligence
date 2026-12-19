@@ -9440,3 +9440,18 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - a plant showing that a case refused at an earlier reason now goes red.
   - No other refusal, reason or check changes.
 - NEEDED BY: the S3 slice gate.
+
+## PO-S3-DIGEST256-ORACLE — Random failure: the register digest property drew a withheld key that collides with the `sha256` column name (proposed, 2026-12-19)
+
+- Status: PROPOSED. Lead 1 gives it its OI number at the merge. TYPE: OPEN (random failure; rule 39).
+- RAISED BY: lane 2, from WT-PR430M's `python-custodian-4` lane, under lead ruling L-6952 item 1.
+- CONCERNS: `custodian/tests/test_registers_digest_fields.py::test_register_digest_shaped_ordinary_value_property` and the token scan it exercises in `custodian/src/eii_custodian/publicdata/registers/validate.py`.
+- EVIDENCE:
+  - WT-PR430M, seed 3657941721: 2,811 passed and 1 failed, on test and scan bytes unchanged from main. The minimised case is the number `256`, the plant `digest_field` and the role `withheld`.
+  - The scan's refusal is correct: the column name `sha256` holds the withheld token `256`. The test oracle was wrong, so the fix changes the oracle only.
+  - The fix's red, greens, two plants and restores are recorded under S3L2-REGDIGESTFIX.b1k in PROGRESS.md.
+- NEEDED:
+  - this pull request's merge, after the high read that L-6952 item 1 requires;
+  - then a lead whole test with `python-custodian-4` passing this test.
+  - A green rerun alone does not close this item. The scan, its exemptions and the generator are not changed.
+- NEEDED BY: the S3 slice gate.
