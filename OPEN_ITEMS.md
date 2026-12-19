@@ -8522,6 +8522,7 @@ The WDI growth series `NY.GDP.MKTP.KD.ZG` and the WDI inflation series `FP.CPI.T
 - OWNER: lead 1.
 - NEEDED: after K1, the registry `columns`, row bounds and period first and last for `wb_wdi`; the lift of `benchmark_metadata_unconfirmed`; an ordinary build-public receipt; and the lead's real-export measurement of time and memory for the full-cell check. NEEDED BY: the slice S2 gate.
 - UPDATE 2026-12-05 (S2-T26WDI.b5, L-4061): the page and body-hash pair is recorded; this round supplied registry columns, row bounds and period ends aligned with the tracked policy. OI-483 stays OPEN: the G8 closing access-tier reading (decision 0159 item 2), the later confirmation round that lifts `benchmark_metadata_unconfirmed`, the ordinary build receipt after confirmation and the lead's real-export measurement of time and memory remain needed; box 1 stays unticked.
+- UPDATE 2026-12-19 (G8, proposed decision 0190). OI-483 stays OPEN. The November note records the database update. No tracked reading identifies the Help Desk download article or holds its words on unregistered users. The API article cannot establish access to the selected ZIP. The lead still needs the exact page identity before a separate rule 44 proposal for a bounded, evidence-only read of that page with a receipt and no cache access. No request or new closing page is authorised. Decision 0165 points 1, 2 and 6(a) and the outstanding confirmation, ordinary receipt and measurement still apply.
 
 ## PO-S2-T29N16-02 — Request-row binder: usage header omits the containment form
 
