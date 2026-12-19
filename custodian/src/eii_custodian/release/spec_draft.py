@@ -29,6 +29,7 @@ from eii_custodian.release.producer import (
     _STORED_MAPS,
     _STORED_ONLY,
     PHASES,
+    _effective_phases,
     _phase,
     _read,
     _recorded_artefacts,
@@ -197,7 +198,7 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
     tables: dict[str, dict[str, Any]] = {}
     omitted_empty_tables: dict[str, dict[str, Any]] = {}
     chain: dict[str, Any] = {}
-    for phase in PHASES:
+    for phase in _effective_phases(cache, PHASES):
         data = _phase(cache, phase, files)
         if data is None:
             continue
