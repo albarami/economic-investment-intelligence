@@ -3435,13 +3435,13 @@ validation. The four filters carry source category keys and typed label
 segments; every reference resolves through the Fact registry before display.
 
 The fixed `layer_fdi_gazetteer` read binds the published `place_key` to the
-released gazetteer point. The landmarks layer also calls `layer_fdi_gazetteer`, only to reserve the identities of occupied candidate tokens. Its successful keys enter `gazetteer_points`, never
+released gazetteer point. Its successful keys enter `gazetteer_points`, never
 keys inferred from location text. Source coordinates are preserved when given;
 a reviewed gazetteer binding supplies geometry otherwise. A direct source point
 is eligible without a gazetteer key only when its coordinates equal the two
 verified `fdi_location` facts. This is an acceptance check, not a displayed
 calculation. A project without supported placement remains listed. No address
-or coordinate is invented.
+or coordinate is invented. The landmarks layer displays only gazetteer rows of kind `landmark`, and calls `layer_fdi_gazetteer` and `layer_fdi_projects` for identity reservation only.
 
 The nullable `announced` and `project_year` columns leave a year-policy gap with
 FE-116. An undated record keeps its absent year and the browser's existing

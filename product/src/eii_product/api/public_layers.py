@@ -312,6 +312,17 @@ def _fdi_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[st
     return keys
 
 
+def _union_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """Landmark keys, FDI place keys, and gazetteer occupants of candidates."""
+    union_rows = list(rows)
+    if ctx.key == "landmarks":
+        union_rows.extend(
+            ("fdi_projects", row)
+            for row in ctx.rows("fdi_projects", "layer_fdi_projects")
+        )
+    return _fdi_place_keys(ctx, union_rows)
+
+
 def announced_kind(value: str) -> str:
     """Copy the source precision; do not invent a missing month or day."""
     patterns = (
@@ -896,9 +907,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     place_identities: dict[str, str] = {}
     if key == "fdi_projects":
         identities = _identity_map([str(row["project_key"]) for _, row in rows])
-        place_identities = _identity_map(_fdi_place_keys(ctx, rows))
+        place_identities = _identity_map(_union_place_keys(ctx, rows))
     elif key == "landmarks":
-        identities = _identity_map(_fdi_place_keys(ctx, rows))
+        identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
         identifier = (
             row["project_key"]

@@ -882,3 +882,331 @@ def test_landmark_key_character_refusal_still_fails_closed(service):
     response = client.get("/api/layers/landmarks")
     assert response.status_code == 500
     assert response.json()["error"]["message_key"] == "operation_failed"
+
+
+def test_unresolved_fdi_place_keeps_one_landmark_identity(service):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    gazetteer = store.tables["gazetteer"][0]
+    refused_key = "INVENTED-" + "y" * 200 + "2"
+    token = public_layers._opaque_identity(refused_key)
+    expected = token + "-a"
+    store.tables["gazetteer"] = [
+        {
+            **gazetteer,
+            "place_key": refused_key,
+            "kind": "landmark",
+            "name_en": "INVENTED Refused Landmark 2",
+        },
+    ]
+    store.tables["fdi_projects"] = [
+        {
+            **original,
+            "project_key": "INVENTED-project-refused-place",
+            "company": "INVENTED Refused Place Co",
+            "place_key": refused_key,
+            "lat": None,
+            "lng": None,
+        },
+        {
+            **original,
+            "project_key": "INVENTED-project-token-place",
+            "company": "INVENTED Token Place Co",
+            "place_key": token,
+            "lat": None,
+            "lng": None,
+        },
+    ]
+    previous = store.fetch
+
+    def fetch(query, params):
+        result = previous(query, params)
+        if query.name != "layer_landmarks":
+            return result
+        return _landmark_rows(result)
+
+    store.fetch = fetch
+    try:
+        landmarks = client.get("/api/layers/landmarks")
+        projects = client.get("/api/layers/fdi_projects")
+    finally:
+        store.fetch = previous
+    assert landmarks.status_code == 200, landmarks.text
+    assert projects.status_code == 200, projects.text
+    _assert_key_absent(landmarks, refused_key)
+    _assert_key_absent(projects, refused_key)
+    landmark_body = landmarks.json()
+    project_body = projects.json()
+    landmark = landmark_body["payload"]["layers"][0]["features"][0]
+    facts = {fact["fact_id"]: fact for fact in landmark_body["facts"]}
+    placed = {
+        feature["feature_id"]: feature
+        for feature in project_body["payload"]["layers"][0]["features"]
+    }
+    refused_project = placed["INVENTED-project-refused-place"]
+    token_project = placed["INVENTED-project-token-place"]
+    landmark_identity = landmark["feature_id"].removeprefix("landmarks:")
+    fdi_identity = refused_project["place_key"]
+    assert landmark_identity == fdi_identity
+    assert landmark_identity == expected
+    assert fdi_identity == expected
+    assert facts[landmark["fact_id"]]["geography"]["public_code"] == (
+        "place:" + expected
+    )
+    assert token_project["place_key"] == token
+    assert expected != token
+    gazetteer_points = project_body["payload"]["gazetteer_points"]
+    assert expected in gazetteer_points
+    assert token not in gazetteer_points
+    assert set(gazetteer_points) == {expected}
+    refused_lon, refused_lat = landmark["position"]
+    assert landmark["feature_id"] in _area_ids(
+        client, refused_lon, refused_lat, "landmarks"
+    )
+    project_lon, project_lat = refused_project["position"]
+    assert refused_project["feature_id"] in _area_ids(
+        client, project_lon, project_lat, "fdi_projects"
+    )
+
+
+def _union_place(gazetteer, place_key, kind, name, shift):
+    delta = Decimal(shift)
+    return {
+        **gazetteer,
+        "place_key": place_key,
+        "kind": kind,
+        "name_en": name,
+        "lon": gazetteer["lon"] + delta,
+        "lat": gazetteer["lat"] + delta,
+    }
+
+
+def _union_project(original, project_key, company, place_key):
+    return {
+        **original,
+        "project_key": project_key,
+        "company": company,
+        "place_key": place_key,
+        "lat": None,
+        "lng": None,
+    }
+
+
+def _union_cases():
+    refused = {
+        "two": "INVENTED-" + "y" * 200 + "2",
+        "three": "INVENTED-" + "y" * 200 + "3",
+        "four": "INVENTED-" + "y" * 200 + "4",
+        "five": "INVENTED-" + "y" * 200 + "5",
+        "six": "INVENTED-" + "y" * 200 + "6",
+    }
+    token = {name: public_layers._opaque_identity(key) for name, key in refused.items()}
+    return (
+        {
+            "id": "accepted_shared_resolved",
+            "places": (("INVENTED-union-shared", "landmark", "INVENTED Union Shared"),),
+            "projects": (
+                (
+                    "INVENTED-project-shared",
+                    "INVENTED Shared Co",
+                    "INVENTED-union-shared",
+                ),
+            ),
+            "landmark_ids": {"INVENTED Union Shared": "INVENTED-union-shared"},
+            "project_places": {"INVENTED-project-shared": "INVENTED-union-shared"},
+            "gazetteer_points": {"INVENTED-union-shared"},
+        },
+        {
+            "id": "accepted_landmark_and_unresolved_fdi",
+            "places": (("INVENTED-union-land", "landmark", "INVENTED Union Land"),),
+            "projects": (
+                (
+                    "INVENTED-project-unresolved",
+                    "INVENTED Unresolved Co",
+                    "INVENTED-union-unresolved",
+                ),
+            ),
+            "landmark_ids": {"INVENTED Union Land": "INVENTED-union-land"},
+            "project_places": {
+                "INVENTED-project-unresolved": "INVENTED-union-unresolved"
+            },
+            "gazetteer_points": set(),
+        },
+        {
+            "id": "refused_landmark_token_free",
+            "places": ((refused["three"], "landmark", "INVENTED Union Refused Free"),),
+            "projects": (
+                (
+                    "INVENTED-project-free",
+                    "INVENTED Free Co",
+                    refused["three"],
+                ),
+            ),
+            "landmark_ids": {"INVENTED Union Refused Free": token["three"]},
+            "project_places": {"INVENTED-project-free": token["three"]},
+            "gazetteer_points": {token["three"]},
+            "refused": (refused["three"],),
+        },
+        {
+            "id": "refused_token_occupied_unresolved_fdi",
+            "places": (
+                (refused["two"], "landmark", "INVENTED Union Refused Occupied"),
+            ),
+            "projects": (
+                ("INVENTED-project-occ-k", "INVENTED Occupied K Co", refused["two"]),
+                ("INVENTED-project-occ-t", "INVENTED Occupied T Co", token["two"]),
+            ),
+            "landmark_ids": {"INVENTED Union Refused Occupied": token["two"] + "-a"},
+            "project_places": {
+                "INVENTED-project-occ-k": token["two"] + "-a",
+                "INVENTED-project-occ-t": token["two"],
+            },
+            "gazetteer_points": {token["two"] + "-a"},
+            "refused": (refused["two"],),
+        },
+        {
+            "id": "refused_token_occupied_building",
+            "places": (
+                (refused["four"], "landmark", "INVENTED Union Refused Building"),
+                (token["four"], "building", "INVENTED Union Building"),
+            ),
+            "projects": (
+                ("INVENTED-project-bld-k", "INVENTED Building K Co", refused["four"]),
+                ("INVENTED-project-bld-t", "INVENTED Building T Co", token["four"]),
+            ),
+            "landmark_ids": {"INVENTED Union Refused Building": token["four"] + "-a"},
+            "project_places": {
+                "INVENTED-project-bld-k": token["four"] + "-a",
+                "INVENTED-project-bld-t": token["four"],
+            },
+            "gazetteer_points": {token["four"] + "-a", token["four"]},
+            "refused": (refused["four"],),
+        },
+        {
+            "id": "landmark_token_is_unresolved_fdi",
+            "places": ((refused["five"], "landmark", "INVENTED Union Landmark Only"),),
+            "projects": (
+                (
+                    "INVENTED-project-token-only",
+                    "INVENTED Token Only Co",
+                    token["five"],
+                ),
+            ),
+            "landmark_ids": {"INVENTED Union Landmark Only": token["five"] + "-a"},
+            "project_places": {"INVENTED-project-token-only": token["five"]},
+            "gazetteer_points": set(),
+            "refused": (refused["five"],),
+        },
+        {
+            "id": "refused_unresolved_fdi_token_is_landmark",
+            "places": ((token["six"], "landmark", "INVENTED Union Token Landmark"),),
+            "projects": (
+                (
+                    "INVENTED-project-unresolved-k",
+                    "INVENTED Unresolved K Co",
+                    refused["six"],
+                ),
+            ),
+            "landmark_ids": {"INVENTED Union Token Landmark": token["six"]},
+            "project_places": {"INVENTED-project-unresolved-k": token["six"] + "-a"},
+            "gazetteer_points": set(),
+            "refused": (refused["six"],),
+        },
+        {
+            "id": "two_accepted_landmarks",
+            "places": (
+                ("INVENTED-union-one", "landmark", "INVENTED Union One"),
+                ("INVENTED-union-two", "landmark", "INVENTED Union Two"),
+            ),
+            "projects": (
+                ("INVENTED-project-one", "INVENTED One Co", "INVENTED-union-one"),
+                ("INVENTED-project-two", "INVENTED Two Co", "INVENTED-union-two"),
+            ),
+            "landmark_ids": {
+                "INVENTED Union One": "INVENTED-union-one",
+                "INVENTED Union Two": "INVENTED-union-two",
+            },
+            "project_places": {
+                "INVENTED-project-one": "INVENTED-union-one",
+                "INVENTED-project-two": "INVENTED-union-two",
+            },
+            "gazetteer_points": {"INVENTED-union-one", "INVENTED-union-two"},
+        },
+    )
+
+
+UNION_CASES = _union_cases()
+
+
+@pytest.mark.parametrize("case", UNION_CASES, ids=[case["id"] for case in UNION_CASES])
+@pytest.mark.parametrize("accepted_first", [True, False])
+def test_union_place_keys_keep_one_identity(service, case, accepted_first):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    gazetteer = store.tables["gazetteer"][0]
+    store.tables["gazetteer"] = [
+        _union_place(gazetteer, place_key, kind, name, "0.0" + str(index + 1))
+        for index, (place_key, kind, name) in enumerate(case["places"])
+    ]
+    store.tables["fdi_projects"] = [
+        _union_project(original, project_key, company, place_key)
+        for project_key, company, place_key in case["projects"]
+    ]
+    landmark_keys = tuple(
+        place_key for place_key, kind, _name in case["places"] if kind == "landmark"
+    )
+    order_keys = landmark_keys if accepted_first else tuple(reversed(landmark_keys))
+    delivered = []
+    previous = _install_landmark_fetch(store, order_keys, delivered)
+    try:
+        landmarks = client.get("/api/layers/landmarks")
+        projects = client.get("/api/layers/fdi_projects")
+    finally:
+        store.fetch = previous
+    assert landmarks.status_code == 200, landmarks.text
+    assert projects.status_code == 200, projects.text
+    assert delivered
+    assert delivered[0] == order_keys
+    for refused_key in case.get("refused", ()):
+        _assert_key_absent(landmarks, refused_key)
+        _assert_key_absent(projects, refused_key)
+    landmark_body = landmarks.json()
+    project_body = projects.json()
+    landmark_features = {
+        feature["name_segments"][0].get("text")
+        or feature["name_segments"][0].get("value"): feature
+        for feature in landmark_body["payload"]["layers"][0]["features"]
+    }
+    project_features = {
+        feature["feature_id"]: feature
+        for feature in project_body["payload"]["layers"][0]["features"]
+    }
+    landmark_identities = {
+        name: feature["feature_id"].removeprefix("landmarks:")
+        for name, feature in landmark_features.items()
+    }
+    project_identities = {
+        project_key: project_features[project_key]["place_key"]
+        for project_key in case["project_places"]
+    }
+    assert landmark_identities == case["landmark_ids"]
+    assert project_identities == case["project_places"]
+    raw_to_identity = {}
+    for place_key, kind, name in case["places"]:
+        if kind == "landmark":
+            raw_to_identity[place_key] = landmark_identities[name]
+    for project_key, _company, place_key in case["projects"]:
+        mapped = project_identities[project_key]
+        if place_key in raw_to_identity:
+            assert raw_to_identity[place_key] == mapped
+        raw_to_identity[place_key] = mapped
+    identities = list(raw_to_identity.values())
+    assert len(identities) == len(set(identities))
+    for raw, mapped in raw_to_identity.items():
+        if public_layers._key_published_text_refusal(raw) is None:
+            assert mapped == raw
+        else:
+            assert mapped != raw
+    assert set(project_body["payload"]["gazetteer_points"]) == case["gazetteer_points"]
