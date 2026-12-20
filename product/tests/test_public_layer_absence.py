@@ -657,6 +657,47 @@ def _install_landmark_fetch(store, order_keys, delivered):
     return original
 
 
+def _union_requested_orders(landmark_keys, fdi_keys, reverse):
+    """Forward sequences, or their reverses when reverse is true."""
+    landmark_order = tuple(reversed(landmark_keys)) if reverse else tuple(landmark_keys)
+    if reverse and len(fdi_keys) > 1:
+        fdi_order = tuple(reversed(fdi_keys))
+    else:
+        fdi_order = tuple(fdi_keys)
+    return landmark_order, fdi_order
+
+
+def _install_union_order_fetch(
+    store, landmark_keys, fdi_keys, reverse, delivered, current_request
+):
+    """Order landmark and FDI rows as requested and record each delivery."""
+    landmark_order, fdi_order = _union_requested_orders(
+        landmark_keys, fdi_keys, reverse
+    )
+    original = store.fetch
+
+    def fetch(query, params):
+        result = original(query, params)
+        request = current_request["layer"]
+        if query.name == "layer_landmarks":
+            result = _landmark_rows(result)
+            key_at = result.columns.index("place_key")
+            by_key = {row[key_at]: row for row in result.rows}
+            rows = tuple(by_key[key] for key in landmark_order)
+            delivered.append((request, query.name, tuple(row[key_at] for row in rows)))
+            return QueryResult(result.columns, rows)
+        if query.name == "layer_fdi_projects":
+            key_at = result.columns.index("project_key")
+            by_key = {row[key_at]: row for row in result.rows}
+            rows = tuple(by_key[key] for key in fdi_order)
+            delivered.append((request, query.name, tuple(row[key_at] for row in rows)))
+            return QueryResult(result.columns, rows)
+        return result
+
+    store.fetch = fetch
+    return original
+
+
 def _collision_identities(client, store, accepted_first):
     original = store.tables["fdi_projects"][0]
     gazetteer = store.tables["gazetteer"][0]
@@ -1005,7 +1046,14 @@ def _union_cases():
     return (
         {
             "id": "accepted_shared_resolved",
-            "places": (("INVENTED-union-shared", "landmark", "INVENTED Union Shared"),),
+            "places": (
+                ("INVENTED-union-shared", "landmark", "INVENTED Union Shared"),
+                (
+                    "INVENTED-union-ctrl-shared",
+                    "landmark",
+                    "INVENTED Union Ctrl Shared",
+                ),
+            ),
             "projects": (
                 (
                     "INVENTED-project-shared",
@@ -1013,13 +1061,19 @@ def _union_cases():
                     "INVENTED-union-shared",
                 ),
             ),
-            "landmark_ids": {"INVENTED Union Shared": "INVENTED-union-shared"},
+            "landmark_ids": {
+                "INVENTED Union Shared": "INVENTED-union-shared",
+                "INVENTED Union Ctrl Shared": "INVENTED-union-ctrl-shared",
+            },
             "project_places": {"INVENTED-project-shared": "INVENTED-union-shared"},
             "gazetteer_points": {"INVENTED-union-shared"},
         },
         {
             "id": "accepted_landmark_and_unresolved_fdi",
-            "places": (("INVENTED-union-land", "landmark", "INVENTED Union Land"),),
+            "places": (
+                ("INVENTED-union-land", "landmark", "INVENTED Union Land"),
+                ("INVENTED-union-ctrl-land", "landmark", "INVENTED Union Ctrl Land"),
+            ),
             "projects": (
                 (
                     "INVENTED-project-unresolved",
@@ -1027,7 +1081,10 @@ def _union_cases():
                     "INVENTED-union-unresolved",
                 ),
             ),
-            "landmark_ids": {"INVENTED Union Land": "INVENTED-union-land"},
+            "landmark_ids": {
+                "INVENTED Union Land": "INVENTED-union-land",
+                "INVENTED Union Ctrl Land": "INVENTED-union-ctrl-land",
+            },
             "project_places": {
                 "INVENTED-project-unresolved": "INVENTED-union-unresolved"
             },
@@ -1035,7 +1092,10 @@ def _union_cases():
         },
         {
             "id": "refused_landmark_token_free",
-            "places": ((refused["three"], "landmark", "INVENTED Union Refused Free"),),
+            "places": (
+                (refused["three"], "landmark", "INVENTED Union Refused Free"),
+                ("INVENTED-union-ctrl-free", "landmark", "INVENTED Union Ctrl Free"),
+            ),
             "projects": (
                 (
                     "INVENTED-project-free",
@@ -1043,7 +1103,10 @@ def _union_cases():
                     refused["three"],
                 ),
             ),
-            "landmark_ids": {"INVENTED Union Refused Free": token["three"]},
+            "landmark_ids": {
+                "INVENTED Union Refused Free": token["three"],
+                "INVENTED Union Ctrl Free": "INVENTED-union-ctrl-free",
+            },
             "project_places": {"INVENTED-project-free": token["three"]},
             "gazetteer_points": {token["three"]},
             "refused": (refused["three"],),
@@ -1052,12 +1115,16 @@ def _union_cases():
             "id": "refused_token_occupied_unresolved_fdi",
             "places": (
                 (refused["two"], "landmark", "INVENTED Union Refused Occupied"),
+                ("INVENTED-union-ctrl-occ", "landmark", "INVENTED Union Ctrl Occ"),
             ),
             "projects": (
                 ("INVENTED-project-occ-k", "INVENTED Occupied K Co", refused["two"]),
                 ("INVENTED-project-occ-t", "INVENTED Occupied T Co", token["two"]),
             ),
-            "landmark_ids": {"INVENTED Union Refused Occupied": token["two"] + "-a"},
+            "landmark_ids": {
+                "INVENTED Union Refused Occupied": token["two"] + "-a",
+                "INVENTED Union Ctrl Occ": "INVENTED-union-ctrl-occ",
+            },
             "project_places": {
                 "INVENTED-project-occ-k": token["two"] + "-a",
                 "INVENTED-project-occ-t": token["two"],
@@ -1070,12 +1137,16 @@ def _union_cases():
             "places": (
                 (refused["four"], "landmark", "INVENTED Union Refused Building"),
                 (token["four"], "building", "INVENTED Union Building"),
+                ("INVENTED-union-ctrl-bld", "landmark", "INVENTED Union Ctrl Bld"),
             ),
             "projects": (
                 ("INVENTED-project-bld-k", "INVENTED Building K Co", refused["four"]),
                 ("INVENTED-project-bld-t", "INVENTED Building T Co", token["four"]),
             ),
-            "landmark_ids": {"INVENTED Union Refused Building": token["four"] + "-a"},
+            "landmark_ids": {
+                "INVENTED Union Refused Building": token["four"] + "-a",
+                "INVENTED Union Ctrl Bld": "INVENTED-union-ctrl-bld",
+            },
             "project_places": {
                 "INVENTED-project-bld-k": token["four"] + "-a",
                 "INVENTED-project-bld-t": token["four"],
@@ -1085,7 +1156,10 @@ def _union_cases():
         },
         {
             "id": "landmark_token_is_unresolved_fdi",
-            "places": ((refused["five"], "landmark", "INVENTED Union Landmark Only"),),
+            "places": (
+                (refused["five"], "landmark", "INVENTED Union Landmark Only"),
+                ("INVENTED-union-ctrl-lmk", "landmark", "INVENTED Union Ctrl Lmk"),
+            ),
             "projects": (
                 (
                     "INVENTED-project-token-only",
@@ -1093,14 +1167,20 @@ def _union_cases():
                     token["five"],
                 ),
             ),
-            "landmark_ids": {"INVENTED Union Landmark Only": token["five"] + "-a"},
+            "landmark_ids": {
+                "INVENTED Union Landmark Only": token["five"] + "-a",
+                "INVENTED Union Ctrl Lmk": "INVENTED-union-ctrl-lmk",
+            },
             "project_places": {"INVENTED-project-token-only": token["five"]},
             "gazetteer_points": set(),
             "refused": (refused["five"],),
         },
         {
             "id": "refused_unresolved_fdi_token_is_landmark",
-            "places": ((token["six"], "landmark", "INVENTED Union Token Landmark"),),
+            "places": (
+                (token["six"], "landmark", "INVENTED Union Token Landmark"),
+                ("INVENTED-union-ctrl-tok", "landmark", "INVENTED Union Ctrl Tok"),
+            ),
             "projects": (
                 (
                     "INVENTED-project-unresolved-k",
@@ -1108,7 +1188,10 @@ def _union_cases():
                     refused["six"],
                 ),
             ),
-            "landmark_ids": {"INVENTED Union Token Landmark": token["six"]},
+            "landmark_ids": {
+                "INVENTED Union Token Landmark": token["six"],
+                "INVENTED Union Ctrl Tok": "INVENTED-union-ctrl-tok",
+            },
             "project_places": {"INVENTED-project-unresolved-k": token["six"] + "-a"},
             "gazetteer_points": set(),
             "refused": (refused["six"],),
@@ -1157,18 +1240,74 @@ def test_union_place_keys_keep_one_identity(service, case, accepted_first):
     landmark_keys = tuple(
         place_key for place_key, kind, _name in case["places"] if kind == "landmark"
     )
-    order_keys = landmark_keys if accepted_first else tuple(reversed(landmark_keys))
+    fdi_keys = tuple(project_key for project_key, _company, _place in case["projects"])
+    reverse = not accepted_first
+    landmark_order, fdi_order = _union_requested_orders(
+        landmark_keys, fdi_keys, reverse
+    )
+    forward_landmarks, forward_fdi = _union_requested_orders(
+        landmark_keys, fdi_keys, False
+    )
+    reverse_landmarks, reverse_fdi = _union_requested_orders(
+        landmark_keys, fdi_keys, True
+    )
+    assert forward_landmarks != reverse_landmarks, (
+        case["id"] + " landmark sequences must differ"
+    )
+    if len(fdi_keys) > 1:
+        assert forward_fdi != reverse_fdi, case["id"] + " FDI sequences must differ"
     delivered = []
-    previous = _install_landmark_fetch(store, order_keys, delivered)
+    current_request = {"layer": ""}
+    previous = _install_union_order_fetch(
+        store, landmark_keys, fdi_keys, reverse, delivered, current_request
+    )
     try:
+        current_request["layer"] = "landmarks"
         landmarks = client.get("/api/layers/landmarks")
+        current_request["layer"] = "fdi_projects"
         projects = client.get("/api/layers/fdi_projects")
     finally:
         store.fetch = previous
     assert landmarks.status_code == 200, landmarks.text
     assert projects.status_code == 200, projects.text
-    assert delivered
-    assert delivered[0] == order_keys
+    landmark_delivered = [
+        sequence
+        for _request, query, sequence in delivered
+        if query == "layer_landmarks"
+    ]
+    assert landmark_delivered
+    assert landmark_delivered[0] == landmark_order, (
+        case["id"]
+        + " landmarks layer_landmarks delivered "
+        + repr(landmark_delivered[0])
+        + " not "
+        + repr(landmark_order)
+    )
+    required_reads = [
+        ("landmarks", "layer_landmarks", landmark_order),
+        ("fdi_projects", "layer_fdi_projects", fdi_order),
+    ]
+    if hasattr(public_layers, "_union_place_keys"):
+        required_reads.append(("landmarks", "layer_fdi_projects", fdi_order))
+    for request, query, expected in required_reads:
+        received = [
+            sequence
+            for seen_request, seen_query, sequence in delivered
+            if seen_request == request and seen_query == query
+        ]
+        assert received, case["id"] + " " + request + " never received " + query
+        for sequence in received:
+            assert sequence == expected, (
+                case["id"]
+                + " "
+                + request
+                + " "
+                + query
+                + " delivered "
+                + repr(sequence)
+                + " not "
+                + repr(expected)
+            )
     for refused_key in case.get("refused", ()):
         _assert_key_absent(landmarks, refused_key)
         _assert_key_absent(projects, refused_key)
