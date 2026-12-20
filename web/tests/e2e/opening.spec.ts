@@ -3,7 +3,7 @@ import type { Page, Response } from '@playwright/test';
 import { readStoryFrames } from '../../src/api/public-opening';
 import { fragmentField } from '../../src/brief/catalogue';
 import { text } from '../../src/i18n';
-import { openingProblems } from '../audit/opening-audit';
+import { auditReport, openingProblems } from '../audit/opening-audit';
 
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
   await page
@@ -966,3 +966,202 @@ for (const lang of ['en', 'ar'] as const) {
     expect(await view()).toEqual(home);
   });
 }
+
+// Exercise the actual scroll port, including the mounted (non-draft) answer.
+const phones = [
+  [640, 360],
+  [360, 640],
+  [390, 844],
+  [844, 390],
+] as const;
+
+async function namedAnswer(
+  page: Page,
+  origin: string,
+  lang: 'en' | 'ar',
+  width: number,
+  height: number,
+) {
+  await page.setViewportSize({ width, height });
+  await page.goto(origin + '/?lang=' + lang + '&theme=light');
+  await page.locator('[data-action="guided-story"]').click();
+  await page.locator('.stage[data-state="ready"]').waitFor();
+  await chooseActivity(page, lang);
+  await choosePlace(page, lang);
+  await page.locator('[data-action="story-next"]').click();
+  const card = page.locator('[data-context-family="night_lights"]');
+  await card.waitFor();
+  return card;
+}
+
+async function checkAnswer(page: Page, heading: boolean) {
+  const card = '[data-context-family="night_lights"]';
+  const answer = card + ' [data-context-level="answer"]';
+  const label = answer + ' > button';
+  const value = answer + ' [data-fact-chip="value"]';
+  const period = answer + ' [data-kind="calendar_month"]';
+  const parts = [label, value, period];
+  if (heading) parts.push(card + ' h2');
+  for (const selector of parts)
+    expect(await page.locator(selector).count()).toBe(1);
+  const report = await auditReport(page, {
+    name: 'answer-group',
+    critical: parts.join(','),
+    clipped: [label, period, value + ' .chip-unit'].join(','),
+    contrast: label,
+    controls: [label, value, '.sheet-toggle'].join(','),
+    inside: parts.map((part) => [part, '.brief-column']),
+    apart: parts.map((part) => [part, '.sheet-toggle']),
+  });
+  expect(report.problems).toEqual([]);
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`Mounted layout header and drawn reset (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await selectArea(page, mounted.origin, lang, 'polygon', 'light');
+    await page.locator('[data-action="story-next"]').click();
+    await page.locator('[data-context-family="night_lights"]').waitFor();
+    const reset = page.locator('[data-control="reset"]');
+    const brief = page.locator('.brief-column');
+    for (const width of [1440, 1366]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
+      const offset = await brief.evaluate((node) => {
+        node.scrollTop = node.scrollHeight;
+        return node.scrollTop;
+      });
+      expect(offset).toBeGreaterThan(0);
+      const box = (await reset.boundingBox())!;
+      const header = (await page.locator('.topbar').boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(header.height).toBe(56);
+      expect(lang === 'ar' ? box.x : width - box.x - box.width).toBe(32);
+      for (const panel of [brief, page.locator('.stage')])
+        expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(
+          header.height,
+        );
+    }
+    await expect(page.locator('[data-part="outline"]')).toBeVisible();
+    // No seat picker on this fixture. Check that Reset preserves host state.
+    await page.evaluate(() => history.replaceState({ seat: 'INVENTED' }, ''));
+    await page.locator('.map-control-panel > summary').click();
+    await reset.click();
+    await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+    await expect(
+      page.locator('[data-part="outline"],[data-context-family],details[open]'),
+    ).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => history.state.seat)).toBe('INVENTED');
+  });
+
+  test(`Mounted layout sheet spans tablet and phone (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.goto(mounted.origin + '/?lang=' + lang);
+    await page.locator('.stage[data-state="ready"]').waitFor();
+    const toggle = page.locator('.sheet-toggle');
+    const sheet = page.locator('.answer-sheet');
+    for (const [width, height] of [
+      [768, 1024],
+      [1024, 768],
+      ...phones,
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const box = await sheet.boundingBox();
+      expect(box?.width).toBe(width);
+      expect(box!.y + box!.height).toBe(height);
+      const header = (await page.locator('.topbar').boundingBox())!;
+      expect(box!.y - header.height).toBeGreaterThan(height / 3);
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      const target = (await toggle.boundingBox())!;
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+      await toggle.click();
+      expect((await sheet.boundingBox())!.height).toBeGreaterThan(box!.height);
+      await toggle.press('Escape');
+      expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+      await expect(toggle).toBeFocused();
+    }
+    const display = page.locator('.display-toggle');
+    await display.click();
+    await expect(page.locator('[data-control="motion"]')).toBeInViewport();
+    await display.press('Escape');
+    await expect(display).toBeFocused();
+    await expect(page.locator('[data-control="motion"]')).toBeHidden();
+    await page.locator('[data-action="guided-story"]').click();
+    await toggle.click();
+    await page.locator('[data-control="reset"]').click();
+    await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+    expect(await toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test(`Mounted layout answer label, value and period (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const [width, height] of phones) {
+      const card = await namedAnswer(page, mounted.origin, lang, width, height);
+      const chip = card.locator('[data-fact-chip="value"]');
+      await chip.scrollIntoViewIfNeeded();
+      await checkAnswer(page, true);
+      await chip.evaluate((node) => node.scrollIntoView({ block: 'start' }));
+      await chip.focus();
+      await expect(chip).toBeFocused();
+      await checkAnswer(page, false);
+    }
+  });
+
+  test(`Mounted layout outline above the phone sheet (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const [width, height] of phones) {
+      const card = await namedAnswer(page, mounted.origin, lang, width, height);
+      await card.locator('[data-fact-chip="value"]').scrollIntoViewIfNeeded();
+      const line = page.locator('[data-part="outline"] .area-line-accent');
+      const box = (await line.boundingBox())!;
+      const stage = (await page.locator('.stage').boundingBox())!;
+      const sheet = (await page.locator('.answer-sheet').boundingBox())!;
+      const credits = (await page.locator('.stage-credits').boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThan(0);
+      expect(box.y).toBeGreaterThan(stage.y);
+      expect(box.y + box.height).toBeLessThan(sheet.y);
+      expect(box.y + box.height).toBeLessThan(credits.y);
+    }
+  });
+}
+
+test('Standalone opening roots keep their tablet grid without a header', async ({
+  page,
+  mounted,
+}) => {
+  const width = 768;
+  const height = 1024;
+  await page.setViewportSize({ width, height });
+  await page.goto(mounted.origin);
+  const layout = await page.locator('.shell').evaluate((shell) => {
+    // The drawing page shares the area scene but has no header row.
+    const root = document.createElement('div');
+    root.className = 'opening-app';
+    root.dataset.openingScene = 'area';
+    root.append(shell.cloneNode(true));
+    root.querySelector('.topbar')?.remove();
+    document.body.append(root);
+    const rows = getComputedStyle(root).gridTemplateRows;
+    const stage = root.querySelector('.stage')!.getBoundingClientRect();
+
+    // The isolated credits scene puts the Brief directly in the second cell.
+    delete root.dataset.openingScene;
+    const brief = root.querySelector('.brief-column')!;
+    root.querySelector('.answer-sheet')!.replaceWith(brief);
+    const column = brief.getBoundingClientRect().width;
+    root.remove();
+    return { rows, stageHeight: stage.height, column };
+  });
+  expect(layout.rows, JSON.stringify(layout)).toBe('none');
+  expect(layout.stageHeight).toBe(height);
+  expect(layout.column).toBeCloseTo(width * 0.45, 1);
+});
