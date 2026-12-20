@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import s3_t28_support as support
 
@@ -72,6 +74,10 @@ EXPECTED_REASONS = {
         "published_text_identifier": 1,
     },
 }
+
+
+def _drivers_denied() -> bool:
+    return any(getattr(hook, "s3_t28_tripwire", False) for hook in sys.meta_path)
 
 
 def valid_record() -> dict[str, Any]:
@@ -266,21 +272,41 @@ class WithholdingRecord(unittest.TestCase):
             install.withholding_rollback_required(tuple(mismatched), equal, IDENTITY)
 
     def test_legacy_pre_report_install_keeps_bytes(self) -> None:
-        import public_release_fixture as fixture
-
-        from eii_custodian.release.public_only import write_public_only
         from operations.install import file_inventory, install_release
 
-        tables = fixture._cards_tables()
-        held = Path(self.scratch.name) / "INVENTED-held"
-        release_id = write_public_only(
-            held,
-            dict(fixture._scalars(), code_version="cd" * 20),
-            fixture._cards_sources(),
-            tables,
-        )
-        source = Path(self.scratch.name) / release_id
-        held.rename(source)
+        if _drivers_denied():
+            from test_s3_t28_identity_binding import (
+                _unchecked_release,
+                _write_manifest_only,
+            )
+
+            release_id = IDENTITY
+            source = Path(self.scratch.name) / "exports" / release_id
+            _write_manifest_only(source, release_id, "cd" * 20)
+            self.assertEqual(set(file_inventory(source)), {"manifest.json"})
+            self.enterContext(
+                patch(
+                    "eii_product.store.release_check.check_release",
+                    _unchecked_release,
+                )
+            )
+        else:
+            import public_release_fixture as fixture
+
+            from eii_custodian.release.public_only import write_public_only
+
+            tables = fixture._cards_tables()
+            held = Path(self.scratch.name) / "INVENTED-held"
+            release_id = write_public_only(
+                held,
+                dict(fixture._scalars(), code_version="cd" * 20),
+                fixture._cards_sources(),
+                tables,
+            )
+            source = Path(self.scratch.name) / release_id
+            held.rename(source)
+            self.assertTrue(any((source / "tables").glob("*.parquet")))
+
         self.assertFalse((source / PATH).exists())
         original = file_inventory(source)
         env = Environment(
@@ -292,8 +318,8 @@ class WithholdingRecord(unittest.TestCase):
         )
         application = Path(self.scratch.name) / "INVENTED-application"
         install_release(source, env, application)
-        self.assertEqual(file_inventory(env.release), original)
         self.assertFalse((env.release / PATH).exists())
+        self.assertEqual(file_inventory(env.release), original)
 
 
 if __name__ == "__main__":
