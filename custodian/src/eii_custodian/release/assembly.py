@@ -16,6 +16,11 @@ from typing import Any
 from eii_core.manifest import ColumnSpec, canonical_json
 from eii_core.reasons import reason
 from eii_custodian.release.approval import approval_reason
+from eii_custodian.release.layer_withholding import PATH as WITHHOLDING_PATH
+from eii_custodian.release.layer_withholding import (
+    has_layer_coverage,
+    record_bytes,
+)
 from eii_custodian.release.public_only import TableWrite, write_public_only
 
 
@@ -112,6 +117,23 @@ def _block_accident_start(cache: Path, document: dict[str, Any]) -> None:
         raise ValueError("phase_table_shape")
 
 
+def _check_layer_withholding(
+    cache: Path, document: dict[str, Any], tables: list[TableWrite]
+) -> None:
+    refs = [item for item in document["artefacts"] if item["path"] == WITHHOLDING_PATH]
+    if not refs and not has_layer_coverage(tables):
+        return
+    if len(refs) != 1:
+        raise ValueError("assembly_input_refused")
+    try:
+        expected = record_bytes(tables)
+        actual = (cache / WITHHOLDING_PATH).read_bytes()
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ValueError("assembly_input_refused") from None
+    if actual != expected:
+        raise ValueError("assembly_input_refused")
+
+
 def build(cache: Path, destination: Path) -> str:
     document = read_assembly(cache)
     _block_accident_start(cache, document)
@@ -132,6 +154,7 @@ def build(cache: Path, destination: Path) -> str:
             tables.append(TableWrite(item["name"], columns, rows))
     except (ValueError, KeyError, TypeError) as error:
         raise ValueError(reason(error, "assembly_input_refused")) from None
+    _check_layer_withholding(cache, document, tables)
     identity = write_public_only(
         destination,
         document["scalars"],

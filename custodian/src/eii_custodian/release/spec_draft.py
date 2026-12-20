@@ -22,21 +22,35 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from eii_core.manifest import by_name
+from eii_core.manifest import ColumnSpec, by_name
 from eii_custodian.publicdata.fetch.registry import CITATION_PARENTS
+from eii_custodian.release.assembly import decode
 from eii_custodian.release.heights_artefacts import stage_heights
+from eii_custodian.release.layer_withholding import (
+    PLACE_TABLES,
+    PRIMARY_TABLES,
+    PROJECTION_TABLES,
+    stage_withholding,
+)
 from eii_custodian.release.producer import (
+    _LINEAGE_COLUMNS,
+    _PRIMARY_SOURCE,
+    _REGISTRY_COLUMNS,
     _STORED_MAPS,
     _STORED_ONLY,
     PHASES,
     _effective_phases,
+    _lineage,
     _phase,
     _read,
     _recorded_artefacts,
     _source,
+    _source_key,
+    _value,
     _write,
 )
-from eii_custodian.release.public_only import _SRID, _embedded_srid
+from eii_custodian.release.producer import _columns as _producer_columns
+from eii_custodian.release.public_only import _SRID, TableWrite, _embedded_srid
 
 DRAFT = "review/release_spec.draft.json"
 _TYPES = {bool: "bool", int: "int", str: "string"}
@@ -193,9 +207,67 @@ def draft(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
     return document
 
 
+def _projection_tables(
+    cache: Path, projections: Mapping[str, Any], sources: Mapping[str, Any]
+) -> list[TableWrite]:
+    if not all(name in projections for name in PRIMARY_TABLES) or not any(
+        name in projections for name in PLACE_TABLES
+    ):
+        return []
+    files: dict[str, str] = {}
+    registry: dict[str, dict[str, Any]] = {}
+    for key, ref in sorted(sources.items()):
+        registry[key], _receipt = _source(cache, key, ref, files)
+    result = []
+    lineage = []
+    for name, item in projections.items():
+        columns = _producer_columns(item["columns"])
+        if all(column.name != "source_id" for column in columns):
+            columns += (ColumnSpec("source_id", "string", False),)
+        keys = item["source_keys"]
+        stored = item["row_sources"].get(name)
+        rows = []
+        for index, original in enumerate(item["rows"]):
+            row = dict(original)
+            for key in _STORED_ONLY | _STORED_MAPS:
+                if key not in {column.name for column in columns}:
+                    row.pop(key, None)
+            tag = row.get("source_key") or row.get("source_id")
+            if not tag and stored is not None:
+                tag = stored[index]
+            if not tag and name in _PRIMARY_SOURCE:
+                tag = _PRIMARY_SOURCE[name]
+            row["source_id"] = _source_key(tag, keys, registry)
+            if set(row) != {column.name for column in columns}:
+                raise ValueError("producer_schema_refused")
+            rows.append(
+                {
+                    column.name: decode(_value(row[column.name], column), column)
+                    for column in columns
+                }
+            )
+        result.append(TableWrite(name, columns, tuple(rows)))
+        transform = (
+            "eii_custodian.publicdata.assembly_adapters.Production."
+            + item["phase"]
+            + "@1"
+        )
+        lineage.extend(_lineage(name, sorted(keys), transform))
+    result.append(
+        TableWrite(
+            "source_registry",
+            _REGISTRY_COLUMNS,
+            tuple(registry[key] for key in sorted(registry)),
+        )
+    )
+    result.append(TableWrite("fact_lineage", _LINEAGE_COLUMNS, tuple(lineage)))
+    return result
+
+
 def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
     files: dict[str, str] = {}
     tables: dict[str, dict[str, Any]] = {}
+    projections: dict[str, dict[str, Any]] = {}
     omitted_empty_tables: dict[str, dict[str, Any]] = {}
     chain: dict[str, Any] = {}
     for phase in _effective_phases(cache, PHASES):
@@ -220,12 +292,22 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
                 continue
             omitted_empty_tables.pop(name, None)
             # A later phase that extends a table (the GIS gazetteer) owns it.
+            columns = _columns(rows)
+            keys = _keys(name, data)
             tables[name] = dict(
                 name=name,
                 phase=phase,
-                columns=_columns(rows),
-                source_keys=_keys(name, data),
+                columns=columns,
+                source_keys=keys,
             )
+            if name in PROJECTION_TABLES:
+                projections[name] = dict(
+                    rows=rows,
+                    columns=columns,
+                    source_keys=keys,
+                    phase=phase,
+                    row_sources=data.get("row_sources", {}),
+                )
     if not tables and not omitted_empty_tables:
         raise ValueError("producer_chain_incomplete")
     sources = _sources(cache, listing, chain)
@@ -238,6 +320,7 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
     # Only after the draft's own checks: the recorded heights asset is placed
     # by the single artefact writer, then the record is read again (S3-T16).
     stage_heights(cache)
+    stage_withholding(cache, _projection_tables(cache, projections, sources))
     placed = _phase(cache, "artefacts", {})
     return dict(
         version=1,
