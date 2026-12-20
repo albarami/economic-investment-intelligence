@@ -2,16 +2,170 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
+function expectCreditText(actual, expected, sourceId, field) {
+  assert.equal(actual, expected, `${sourceId}.${field}`);
+}
+
+function expectClosedCredit(sourceRow, wire) {
+  const label = `${wire.sourceId}.extraCredit`;
+  assert.deepEqual({ ...sourceRow(wire) }, wire, `${label} valid source`);
+  assert.throws(
+    () => sourceRow({ ...wire, extraCredit: 'INVENTED' }),
+    { name: 'Error', message: 'chain_refused' },
+    `${label} chain_refused`,
+  );
+}
+
+async function expectMissingCredit(row, sourceId) {
+  const missing = row.locator(':scope > [data-missing="credit"]');
+  const label = `${sourceId}.extraCredit data-missing="credit"`;
+  assert.equal(await missing.count(), 1, label);
+  assert.ok(await missing.isVisible(), `${label} visible`);
+  const credit = row.locator(':scope > [data-component="source_credit"]');
+  assert.equal(await credit.count(), 0, `${label} withheld`);
+}
+
 const origin = process.env.EII_TEST_ORIGIN;
 assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
+const creditChip =
+  '[data-component="source_credit"] [data-fact-chip="reference"]';
+const fields = ['publisher', 'licenceBasis', 'termsWords', 'termsReadOn'];
+const dates = {
+  '2026-04-05': { en: 'April 5, 2026', ar: '5 أبريل 2026' },
+  '2025-04-13': { en: 'April 13, 2025', ar: '13 أبريل 2025' },
+};
+
+// The control mounts after the app has consumed this selection's GETs. Read
+// their bodies here so no async listener can outlive the selection or page.
+async function readSelection(responses) {
+  const chains = new Map();
+  const layers = new Map();
+  const emitted = new Set();
+  let summary;
+  for (const response of responses.splice(0)) {
+    const path = new URL(response.url()).pathname;
+    if (path === '/api/release') summary = await response.json();
+    if (path.startsWith('/api/layers/')) {
+      const body = await response.json();
+      layers.set(path.slice('/api/layers/'.length), body);
+      for (const fact of body.facts) emitted.add(fact.fact_id);
+    }
+    const match = path.match(/^\/api\/facts\/([^/]+)\/lineage$/);
+    if (match) {
+      const chain = await response.json();
+      assert.equal(chain.fact_id, match[1]);
+      chains.set(match[1], chain);
+    }
+  }
+  assert.ok(emitted.size > 0);
+  assert.deepEqual([...chains.keys()].sort(), [...emitted].sort());
+  return { summary, layers, chains, emitted };
+}
+
+function selectedChain(key, { summary, layers, chains }) {
+  const body = layers.get(key);
+  assert.ok(body);
+  const layer = body.payload.layers.find((row) => row.key === key);
+  const id = layer?.source_chain_fact_id;
+  assert.ok(typeof id === 'string' && id.length > 0);
+  const fact = body.facts.find((row) => row.fact_id === id);
+  assert.equal(fact?.fact_id, id);
+  const chain = chains.get(id);
+  assert.equal(chain?.fact_id, id);
+  assert.ok(summary?.release_id);
+  assert.equal(fact.release_id, summary.release_id);
+  assert.equal(chain.release_id, summary.release_id);
+  assert.equal(chain.lineage.releaseId, summary.release_id);
+  assert.ok(
+    summary.tables.some(
+      (table) =>
+        table.tableName === chain.lineage.tableName &&
+        table.releaseId === summary.release_id,
+    ),
+  );
+  return chain;
+}
+
+async function expectVisibleCredits(drawer, lang, key, chain) {
+  assert.equal(await drawer.getAttribute('data-fact-id'), chain.fact_id);
+  const ids = chain.sources.map((source) => source.sourceId).sort();
+  assert.deepEqual(ids, [...chain.lineage.sourceIds].sort());
+  if (key === 'parcels') {
+    assert.deepEqual(ids, ['gis_address', 'src-invented']);
+    for (const field of fields)
+      assert.notEqual(chain.sources[0][field], chain.sources[1][field], field);
+    assert.deepEqual(
+      chain.sources.map((source) => source.termsReadOn).sort(),
+      Object.keys(dates).sort(),
+    );
+  } else {
+    assert.deepEqual(ids, ['ntl_blackmarble']);
+    assert.equal(chain.sources[0].termsWords, 'terms to be read');
+    assert.equal(chain.sources[0].termsReadOn, 'pending');
+  }
+
+  const rows = drawer.locator('[data-part="source"]');
+  assert.equal(await rows.count(), ids.length);
+  const byId = new Map();
+  for (const row of await rows.all()) {
+    assert.ok(await row.isVisible());
+    const chips = row.locator(creditChip);
+    assert.equal(await chips.count(), fields.length);
+    byId.set(await chips.first().getAttribute('data-record'), row);
+  }
+  assert.deepEqual([...byId.keys()].sort(), ids);
+  assert.deepEqual([...byId.keys()], ids);
+
+  let checked = 0;
+  for (const source of chain.sources) {
+    const { sourceId } = source;
+    const row = byId.get(sourceId);
+    const chips = row.locator(creditChip);
+    for (const [index, field] of fields.entries()) {
+      const chip = chips.nth(index);
+      const name = `${sourceId}.${field}`;
+      const dated = field === 'termsReadOn' && source[field] !== 'pending';
+      const expected = dated ? dates[source[field]][lang] : source[field];
+      assert.ok(await chip.isVisible(), name);
+      assert.equal(await chip.getAttribute('data-record'), sourceId, name);
+      expectCreditText(
+        await chip.textContent(),
+        expected,
+        source.sourceId,
+        field,
+      );
+      assert.equal(
+        await chip.getAttribute('data-kind'),
+        dated ? 'calendar_date' : 'published_text',
+        name,
+      );
+      checked++;
+    }
+    if (key === 'night_lights') {
+      const date = row.locator('[data-kind="calendar_date"]');
+      assert.equal(await date.count(), 1);
+      assert.ok(await date.isVisible());
+      assert.equal(await date.getAttribute('data-record'), sourceId);
+      const label = row.locator(
+        ':scope > .chain-pair:has([data-kind="calendar_date"]) > .chain-label',
+      );
+      assert.equal(
+        await label.textContent(),
+        lang === 'ar' ? 'تاريخ الاطلاع' : 'Retrieval date',
+      );
+    }
+  }
+  return checked;
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   for (const lang of ['en', 'ar']) {
+    let checked = 0;
     for (const theme of ['dark', 'light']) {
       const context = await browser.newContext({ serviceWorkers: 'block' });
       const forbidden = [];
-      const chains = new Map();
-      const emitted = new Set();
+      const responses = [];
       const page = await context.newPage();
       context.on('request', (request) => {
         const url = new URL(request.url());
@@ -24,16 +178,15 @@ try {
           ? route.continue()
           : route.abort(),
       );
-      page.on('response', async (response) => {
-        const path = new URL(response.url()).pathname;
-        if (path.startsWith('/api/layers/') && response.ok()) {
-          for (const fact of (await response.json()).facts)
-            emitted.add(fact.fact_id);
-        }
-        if (path.startsWith('/api/facts/') && response.ok()) {
-          const chain = await response.json();
-          chains.set(chain.fact_id, chain);
-        }
+      page.on('response', (response) => {
+        const url = new URL(response.url());
+        if (
+          url.origin === origin &&
+          url.pathname.startsWith('/api/') &&
+          response.request().method() === 'GET' &&
+          response.ok()
+        )
+          responses.push(response);
       });
       await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
       await page.locator('[data-action="guided-story"]').click();
@@ -49,8 +202,7 @@ try {
         theme,
       );
       assert.equal(await page.locator('.stage').getAttribute('dir'), 'ltr');
-      assert.ok(emitted.size > 0);
-      assert.deepEqual([...chains.keys()].sort(), [...emitted].sort());
+      const { emitted, chains } = await readSelection(responses);
       await chip.focus();
       await page.keyboard.press('Enter');
       const drawer = page.getByRole('dialog');
@@ -60,8 +212,14 @@ try {
       const chain = chains.get(factId);
       assert.ok(chain);
       assert.ok((await drawer.textContent()).includes(chain.lineage.method));
-      assert.ok(
-        (await drawer.textContent()).includes(chain.sources[0].publisher),
+      const first = chain.sources[0];
+      const publisher = drawer.locator(
+        `${creditChip}[data-record="${first.sourceId}"]`,
+      );
+      assert.equal(
+        await publisher.first().textContent(),
+        first.publisher,
+        `${first.sourceId}.publisher`,
       );
       assert.ok((await drawer.textContent()).includes(chain.sources[0].sha256));
       const outside = await drawer.evaluate((root) => {
@@ -77,6 +235,27 @@ try {
         await chip.evaluate((node) => node === document.activeElement),
         true,
       );
+      for (const key of ['parcels', 'night_lights']) {
+        await page.locator('.layer-chooser select').selectOption(key);
+        const button = page.locator(
+          `[data-action="source-chain"][data-scope="layer"][data-layer="${key}"]`,
+        );
+        await button.waitFor({ state: 'attached' });
+        const selection = await readSelection(responses);
+        const inspector = page.locator('.layer-inspector');
+        if (!(await inspector.evaluate((node) => node.open)))
+          await inspector.locator(':scope > summary').click();
+        await button.click();
+        await drawer.waitFor({ state: 'visible' });
+        const chain = selectedChain(key, selection);
+        checked += await expectVisibleCredits(drawer, lang, key, chain);
+        await page.keyboard.press('Escape');
+        await drawer.waitFor({ state: 'hidden' });
+        assert.ok(
+          await button.evaluate((node) => node === document.activeElement),
+        );
+        if (key === 'night_lights') await expectExtraCredit(page, chain);
+      }
       function noEgress() {
         assert.deepEqual(forbidden, []);
       }
@@ -87,10 +266,93 @@ try {
       assert.throws(noEgress); // Caught external/model requests still fail the guard.
       await context.close();
     }
+    console.log(`${lang}: ${checked} layer credit value assertions`);
   }
   console.log(
     'PASS mounted-browser: en/ar dark/light; caught-egress plant rejected',
   );
 } finally {
   await browser.close();
+}
+
+async function checkProjection(wire) {
+  const { loadModule } =
+    await import('../../spikes/performance/tests/module-harness.mjs');
+  const load = (file, deps) =>
+    loadModule(new URL('../../src/' + file, import.meta.url), deps, []);
+  const least = await load('facts/least-real.ts', {});
+  const registry = await load('facts/registry.ts', { './least-real': least });
+  const { sourceRow } = await load('api/release.ts', {
+    '../facts/registry': registry,
+  });
+  expectClosedCredit(sourceRow, wire);
+}
+
+function armExtraCredit(page, wire) {
+  return page.evaluateHandle((source) => {
+    const map = Array.prototype.map;
+    let hits = 0;
+    Array.prototype.map = function (...args) {
+      const out = Reflect.apply(map, this, args);
+      if (
+        Array.isArray(this) &&
+        this.length === 1 &&
+        this[0]?.sourceId === source.sourceId &&
+        this[0].termsReadOn === source.termsReadOn &&
+        this[0].sha256 === source.sha256 &&
+        out[0]?.sourceId === source.sourceId &&
+        out[0].retrievalDate === source.retrievalDate &&
+        out[0].credit?.publisher === source.publisher &&
+        out[0].credit.licenceBasis === source.licenceBasis &&
+        out[0].credit.termsWords === source.termsWords &&
+        out[0].credit.termsReadOn === source.termsReadOn &&
+        Object.keys(out[0].credit).length === 4
+      ) {
+        Object.assign(out[0].credit, { extraCredit: 'INVENTED' });
+        hits += 1;
+      }
+      return out;
+    };
+    return () => {
+      Array.prototype.map = map;
+      return hits;
+    };
+  }, wire);
+}
+
+async function expectExtraCredit(page, chain) {
+  const [wire] = chain.sources;
+  assert.deepEqual(chain.lineage.sourceIds, ['ntl_blackmarble']);
+  assert.equal(chain.sources.length, 1);
+  assert.equal(wire.sourceId, 'ntl_blackmarble');
+  await checkProjection(wire);
+  const drawer = page.getByRole('dialog');
+  await drawer.waitFor({ state: 'hidden' });
+  const opener = page.locator(
+    '[data-action="source-chain"][data-scope="layer"][data-layer="night_lights"]',
+  );
+  await opener.focus();
+  const stop = await armExtraCredit(page, wire);
+  let hits;
+  try {
+    await page.keyboard.press('Enter');
+    await drawer.waitFor({ state: 'visible' });
+  } finally {
+    hits = await stop.evaluate((restore) => restore());
+    await stop.dispose();
+  }
+  assert.ok(hits > 0, `${wire.sourceId}.extraCredit injection`);
+  assert.equal(await drawer.getAttribute('data-fact-id'), chain.fact_id);
+  const row = drawer.locator('[data-part="source"]');
+  assert.equal(await row.count(), 1);
+  const records = await row
+    .locator(
+      ':scope > .chain-pair:not([data-component]) [data-kind="calendar_date"]',
+    )
+    .evaluateAll((chips) => chips.map((chip) => chip.dataset.record));
+  assert.deepEqual(records, [wire.sourceId]);
+  await expectMissingCredit(row, wire.sourceId);
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
+  assert.ok(await opener.evaluate((node) => node === document.activeElement));
 }
