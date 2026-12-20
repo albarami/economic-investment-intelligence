@@ -9760,3 +9760,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: the S3-T10 box 4 checklist of S3L2-T10PAJOIN.k1, its layout row C01.
 - EVIDENCE AND NEEDED, in the reader's words, shortened: the audit's "Standing marks" row (document 11) requires the seat badge to remain, but no checklist row names the badge; it rides on C01's generic "essential content in place". Name the seat badge explicitly in the layout row's essential content.
 - NEEDED BY: after go-live.
+
+## PO-S3-T28HC-EMPTY-LICENCE-HTTP — no direct empty-licence HTTP test for health_centres or rail_plan (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a test gap recorded under L-6939 item 1 and L-7046; no repeat review).
+- RAISED BY: S3L2-T28HCSRC.rv1d, Devin kimi-k3-1-pro-high (Moonshot), APPROVED with no findings, criterion 3 (counted in the L-7045 form, lead 1's note of 16:33).
+- CONCERNS: `product/tests/test_mounted_release_http.py` and `product/tests/test_public_layers_http.py`, for the layer keys `health_centres` (`pub_health_centre`) and `rail_plan` (`pub_rail_plan`).
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the requested tests prove the shared invariant and the numeric-row withholding path; both keys have a filled-licence HTTP test elsewhere (`test_all_public_layers_and_lineage`), but neither has a direct empty-licence HTTP case. Add one invented-fixture HTTP case per key with an empty exported licence, asserting the existing refusal, with its planted regression; no licence is invented and no source check is weakened.
+- NEEDED BY: after go-live.
