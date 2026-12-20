@@ -1,11 +1,14 @@
 """Fixed Public layer reads. Classes and hero eligibility come only from core."""
 
+import hashlib
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cached_property
 from typing import Any, Literal, cast
+
+from pydantic import ValidationError
 
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
@@ -46,6 +49,31 @@ PUBLIC_POINT_LAYER_KEYS = (
     "landmarks",
     "fdi_projects",
 )
+_PUBLISHED_TEXT_WITHHELD_REASONS = frozenset(
+    {
+        "published_text_length",
+        "published_text_form",
+        "published_text_identifier",
+    }
+)
+# Hex digits become letters so a refused key's token holds no digit run.
+_OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
+_OPAQUE_PROBE = dict(
+    fact_id="f_" + "a" * 32,
+    unit="published_text",
+    period="published",
+    geography={"kind": "public", "public_code": "feature:probe"},
+    provenance="public",
+    input_classes=["public"],
+    evidence_status="observed",
+    reliability="not_applicable",
+    coverage_keys=[],
+    caveat_keys=[],
+    label_en="Published layer value",
+    label_ar="قيمة الطبقة المنشورة",
+    lineage_ref="lin_probe",
+    release_id="a" * 64,
+)
 
 
 def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint, ...]]:
@@ -57,12 +85,13 @@ def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint
     result = {}
     for key in PUBLIC_POINT_LAYER_KEYS:
         body = read_layer(store, key)
-        if body["payload"].get("withheld"):
-            raise ValueError(
-                closed_code(
-                    body["payload"]["withheld"][0]["reason_key"], "chain_refused"
-                )
-            )
+        refused = [
+            entry["reason_key"]
+            for entry in body["payload"].get("withheld", [])
+            if entry["reason_key"] not in _PUBLISHED_TEXT_WITHHELD_REASONS
+        ]
+        if refused:
+            raise ValueError(closed_code(refused[0], "chain_refused"))
         features = body["payload"]["layers"][0]["features"]
         result[key] = tuple(
             (
@@ -187,6 +216,111 @@ def segments(value: str, record: str) -> list[dict[str, str]]:
             }
         ]
     return [{"kind": "plain", "text": value}]
+
+
+def _published_text_reason(error: ValidationError) -> str:
+    inner = error.errors(include_input=False)[0].get("ctx", {}).get("error")
+    return reason(inner) if isinstance(inner, ValueError) else ""
+
+
+def _key_published_text_refusal(text: str) -> str | None:
+    """Closed withholdable reason when this key cannot travel as published text."""
+    if not any(character.isdecimal() for character in text):
+        return None
+    try:
+        Fact.model_validate({**_OPAQUE_PROBE, "value": text})
+    except ValidationError as error:
+        code = _published_text_reason(error)
+        if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+            raise
+        return code
+    return None
+
+
+def _opaque_identity(key: str) -> str:
+    """Stable digit-free token; SHA-256 is not reversible to the key."""
+    digest = hashlib.sha256(key.encode()).hexdigest().translate(_OPAQUE_HEX)
+    return "opaque-" + digest
+
+
+def _suffix_letters(index: int) -> str:
+    """Digit-free suffix: a, b, … z, aa, ab, …"""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    width = len(letters)
+    out = ""
+    remaining = index
+    while remaining + 1:
+        out = letters[remaining % width] + out
+        remaining = remaining // width - 1
+    return out
+
+
+def _free_token(token: str, occupied: set[str]) -> str:
+    """Keep token, or the first digit-free suffixed form that is not occupied."""
+    if token not in occupied:
+        return token
+    index = 0
+    while True:
+        candidate = token + "-" + _suffix_letters(index)
+        if candidate not in occupied:
+            return candidate
+        index += 1
+
+
+def _identity_map(keys: list[str]) -> dict[str, str]:
+    """Bind each key once: accepted keys first, then generated tokens."""
+    unique: list[str] = []
+    seen: set[str] = set()
+    for key in keys:
+        if key not in seen:
+            seen.add(key)
+            unique.append(key)
+    mapping: dict[str, str] = {}
+    occupied: set[str] = set()
+    for key in unique:
+        if _key_published_text_refusal(key) is None:
+            mapping[key] = key
+            occupied.add(key)
+    for key in sorted(item for item in unique if item not in mapping):
+        token = _free_token(_opaque_identity(key), occupied)
+        mapping[key] = token
+        occupied.add(token)
+    return mapping
+
+
+def _fdi_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """Place keys, plus gazetteer keys that occupy a generated candidate."""
+    keys = [
+        str(row["place_key"]) for _, row in rows if row.get("place_key") is not None
+    ]
+    seen = set(keys)
+    for key in list(keys):
+        if _key_published_text_refusal(key) is None:
+            continue
+        token = _opaque_identity(key)
+        candidate = token
+        index = 0
+        while True:
+            hits = ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=candidate)
+            if hits and candidate not in seen:
+                keys.append(candidate)
+                seen.add(candidate)
+            if not hits and candidate not in seen:
+                break
+            candidate = token + "-" + _suffix_letters(index)
+            index += 1
+    return keys
+
+
+def _union_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """Landmark keys, FDI place keys, and gazetteer occupants of candidates."""
+    union_rows = list(rows)
+    if ctx.key == "landmarks":
+        union_rows.extend(
+            ("fdi_projects", row)
+            for row in ctx.rows("fdi_projects", "layer_fdi_projects")
+        )
+    return _fdi_place_keys(ctx, union_rows)
 
 
 def announced_kind(value: str) -> str:
@@ -769,6 +903,13 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     filter_options: dict[str, list[dict[str, Any]]] = {
         name: [] for name in ("sector", "source_country", "period", "stated_location")
     }
+    identities: dict[str, str] = {}
+    place_identities: dict[str, str] = {}
+    if key == "fdi_projects":
+        identities = _identity_map([str(row["project_key"]) for _, row in rows])
+        place_identities = _identity_map(_union_place_keys(ctx, rows))
+    elif key == "landmarks":
+        identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
         identifier = (
             row["project_key"]
@@ -788,6 +929,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 )
             )
         )
+        raw_identifier = identifier
+        if key == "fdi_projects" or (key == "landmarks" and "place_key" in row):
+            identifier = identities[str(identifier)]
         period = row.get("period") or "published"
         value = (
             row.get("name") or row.get("name_en") or row.get("company") or identifier
@@ -802,25 +946,41 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
             source, _, _ = chain(ctx.store, table)
             value, unit = source.retrieved, "calendar_date"
-        fact = ctx.fact(
-            table,
-            METRICS[key],
-            value,
-            unit,
-            period,
-            (
-                "district:"
-                if key == "property_prices"
-                else "place:"
-                if key
-                in {"public_places", "commercial_points", "landmarks", "health_centres"}
-                else "feature:"
+        try:
+            fact = ctx.fact(
+                table,
+                METRICS[key],
+                value,
+                unit,
+                period,
+                (
+                    "district:"
+                    if key == "property_prices"
+                    else "place:"
+                    if key
+                    in {
+                        "public_places",
+                        "commercial_points",
+                        "landmarks",
+                        "health_centres",
+                    }
+                    else "feature:"
+                )
+                + identifier,
+                source_id=row["source_id"],
             )
-            + identifier,
-            source_id=row["source_id"],
-        )
+        except ValidationError as error:
+            code = _published_text_reason(error)
+            if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+                raise
+            ctx.withheld.append({"reason_key": code})
+            continue
         if fact is None:
             continue
+        if key == "landmarks" and identifier != raw_identifier:
+            refusal = _key_published_text_refusal(str(raw_identifier))
+            if refusal is not None:
+                ctx.withheld.append({"reason_key": refusal})
         feature = ctx.feature(
             identifier if key == "fdi_projects" else key + ":" + identifier,
             fact,
@@ -837,7 +997,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             ),
         )
         if key == "fdi_projects":
-            fdi_fields(ctx, row, feature, gazetteer_points, filter_options)
+            fdi_fields(
+                ctx, row, feature, gazetteer_points, filter_options, place_identities
+            )
             features.append(feature)
             continue
         if table == "pub_place_fsq":
@@ -912,18 +1074,22 @@ def fdi_fields(
     feature: dict[str, Any],
     gazetteer_points: list[str],
     filter_options: dict[str, list[dict[str, Any]]],
+    place_identities: dict[str, str],
 ) -> None:
     """Copy the closed published columns. Never infer a field or a location."""
     problem = fdi_field_problem(row)
     if problem:
         raise ValueError(problem)
-    identifier = row["project_key"]
+    identifier = str(feature["feature_id"])
     year = row["announced"][:4] if row["announced"] else str(row["project_year"] or "")
+    raw_place_key = row["place_key"]
     feature.update(
         subject="fdi_project",
         geometry_kind="point",
         year=year,
-        place_key=row["place_key"],
+        place_key=(
+            None if raw_place_key is None else place_identities[str(raw_place_key)]
+        ),
         caveat_keys=["fdi_estimates"],
     )
 
@@ -946,13 +1112,20 @@ def fdi_fields(
     def text_field(field: str, value: str) -> list[dict[str, str]]:
         parts = segments(value, identifier)
         if parts[0]["kind"] == "reference":
-            parts[0]["recordId"] = fact(field, value, "published_text").fact_id
+            try:
+                parts[0]["recordId"] = fact(field, value, "published_text").fact_id
+            except ValidationError as error:
+                code = _published_text_reason(error)
+                if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+                    raise
+                ctx.withheld.append({"reason_key": code})
+                return []
         return parts
 
     feature["field_segments"] = {
-        field: text_field(field, str(row[field]))
+        field: parts
         for field in FDI_FIELDS
-        if row[field] is not None
+        if row[field] is not None and (parts := text_field(field, str(row[field])))
     }
     feature["words"] = {
         field: parts[0]["text"]
@@ -979,14 +1152,15 @@ def fdi_fields(
                 raise ValueError("fdi_capex_unit_invalid")
             feature[slot] = fact(field, row[field], unit, metric).fact_id
     supported = (
-        ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=row["place_key"])
-        if row["place_key"]
+        ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=raw_place_key)
+        if raw_place_key
         else []
     )
     if supported:
         point = supported[0]
-        if point["place_key"] not in gazetteer_points:
-            gazetteer_points.append(point["place_key"])
+        emitted_place = place_identities[str(point["place_key"])]
+        if emitted_place not in gazetteer_points:
+            gazetteer_points.append(emitted_place)
         feature["position"] = [float(point["lon"]), float(point["lat"])]
     if row["lng"] is not None and row["lat"] is not None:
         feature["position"] = [float(row["lng"]), float(row["lat"])]
@@ -999,11 +1173,19 @@ def fdi_fields(
     ):
         if value is None:
             continue
+        if (
+            field in FDI_FIELDS
+            and row[field] is not None
+            and field not in feature["field_segments"]
+        ):
+            continue
         value = str(value)
-        feature["filter"][key] = value
         if not any(option["key"] == value for option in filter_options[key]):
             label = text_field("filter_" + field, value)
+            if not label:
+                continue
             filter_options[key].append(dict(key=value, label=label))
+        feature["filter"][key] = value
 
 
 # S3-T12 box 12: the commerce register's establishment points. A point is the

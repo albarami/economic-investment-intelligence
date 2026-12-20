@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { loadPublicLayer, type PublicLayerKey } from '../api/public-layer';
 import {
   loadBusyness,
@@ -83,6 +84,7 @@ export function MountedPublicShell({
   const generation = useRef(0);
   const layerGeneration = useRef(0);
   const app = useRef<HTMLDivElement>(null);
+  const [header, setHeader] = useState<HTMLDivElement | null>(null);
   const themeFade = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -130,6 +132,12 @@ export function MountedPublicShell({
     story.selection === selectedAreaRequest()
       ? story
       : null;
+  useLayoutEffect(() => {
+    if (currentStory)
+      app.current
+        ?.querySelector('.public-context-card')
+        ?.scrollIntoView?.({ block: 'start' });
+  }, [currentStory]);
   const input = useMemo(
     () =>
       mergeInputs([
@@ -144,6 +152,11 @@ export function MountedPublicShell({
     generation.current += 1;
     setAskKey((key) => key + 1);
     resetArea();
+    app.current
+      ?.querySelectorAll<HTMLDetailsElement>('details[open]')
+      .forEach((panel) => {
+        panel.open = false;
+      });
     setStory(null);
     setBusyness(null);
     setPending(false);
@@ -192,7 +205,14 @@ export function MountedPublicShell({
     }
   }
   return (
-    <div className="opening-app" data-opening-scene={scene} ref={app}>
+    <div
+      className="opening-app mounted-opening"
+      data-opening-scene={scene}
+      ref={app}
+    >
+      {/* Keep the camera provider and reset handler while placing the bar
+          outside the scroll port and the collapsible sheet. */}
+      <div ref={setHeader} />
       <AnswerShell
         language={language}
         theme={theme}
@@ -201,30 +221,35 @@ export function MountedPublicShell({
         registry={registry}
         quiet={scene === 'opening'}
         rings={currentStory?.rings ?? null}
-        renderBrief={(onOpen, clearDrawer) => (
+        renderBrief={(onOpen, resetSheet, inert) => (
           <>
-            <TopBar
-              language={language}
-              askKey={askKey}
-              onGazetteer={() => {
-                focusPlace.current = true;
-                setAskKey((key) => key + 1);
-                setScene('area');
-              }}
-              theme={theme}
-              paused={paused}
-              onTheme={switchTheme}
-              onMotion={() => setPaused((value) => !value)}
-              onLanguage={() => {
-                const next = language === 'en' ? 'ar' : 'en';
-                setLanguage(next);
-                keepInUrl(next, theme);
-              }}
-              onReset={() => {
-                clearDrawer();
-                reset();
-              }}
-            />
+            {header &&
+              createPortal(
+                <TopBar
+                  inert={inert}
+                  language={language}
+                  askKey={askKey}
+                  onGazetteer={() => {
+                    focusPlace.current = true;
+                    setAskKey((key) => key + 1);
+                    setScene('area');
+                  }}
+                  theme={theme}
+                  paused={paused}
+                  onTheme={switchTheme}
+                  onMotion={() => setPaused((value) => !value)}
+                  onLanguage={() => {
+                    const next = language === 'en' ? 'ar' : 'en';
+                    setLanguage(next);
+                    keepInUrl(next, theme);
+                  }}
+                  onReset={() => {
+                    resetSheet();
+                    reset();
+                  }}
+                />,
+                header,
+              )}
             {scene === 'opening' ? (
               <PublicOpening
                 language={language}
@@ -257,7 +282,7 @@ export function MountedPublicShell({
                   }}
                   onOpen={onOpen}
                   onReset={() => {
-                    clearDrawer();
+                    resetSheet();
                     reset();
                   }}
                 />

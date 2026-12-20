@@ -4,14 +4,13 @@ import copy
 import os
 import signal
 import socketserver
-import subprocess
 import sys
 from contextlib import ExitStack
 from typing import Any
 from unittest.mock import Mock, patch
 
 import test_s3_t28_promotion as promotion
-from s3_t28_support import APPLICATION, COMMIT, IDENTITY, WorkspaceCase
+from s3_t28_support import APPLICATION, COMMIT, IDENTITY, WorkspaceCase, ready_child
 
 from operations import activation, deploy, entry, evidence, process
 from operations.common import Refusal, atomic_json, read_json, sha
@@ -209,12 +208,7 @@ class ReviewFixes(WorkspaceCase):
         )
         self.addCleanup(process.terminate, record, "live")
         self.assertEqual(record["boot_id"], process.boot_id())
-        foreign = subprocess.Popen(
-            (sys.executable, "-I", "-B", "-c", "import signal; signal.pause()"),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        foreign = ready_child()
         try:
             ticks, command = process.identity(foreign.pid)
             atomic_json(

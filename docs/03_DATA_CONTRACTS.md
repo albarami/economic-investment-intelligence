@@ -3441,7 +3441,7 @@ a reviewed gazetteer binding supplies geometry otherwise. A direct source point
 is eligible without a gazetteer key only when its coordinates equal the two
 verified `fdi_location` facts. This is an acceptance check, not a displayed
 calculation. A project without supported placement remains listed. No address
-or coordinate is invented.
+or coordinate is invented. The landmarks layer displays only gazetteer rows of kind `landmark`, and calls `layer_fdi_gazetteer` and `layer_fdi_projects` for identity reservation only.
 
 The nullable `announced` and `project_year` columns leave a year-policy gap with
 FE-116. An undated record keeps its absent year and the browser's existing

@@ -309,9 +309,10 @@ async function expectActiveTranslationExpression(
   page: Page,
   language: 'en' | 'ar',
 ): Promise<void> {
-  expect(await readLocalityField(page), 'activeTranslationExpressionProof').toEqual(
-    expectedNameField(language),
-  );
+  expect(
+    await readLocalityField(page),
+    'activeTranslationExpressionProof',
+  ).toEqual(expectedNameField(language));
 }
 
 async function expectActiveTranslation(
@@ -345,9 +346,7 @@ async function expectActiveTranslation(
   expect(place?.source, 'renderedPlaceSourceProof').toBe('protomaps');
   expect(place?.nameEn, 'renderedEnglishPropertyProof').toBe(NAMES.en);
   expect(place?.nameAr, 'renderedArabicPropertyProof').toBe(NAMES.ar);
-  const selected = place
-    ? resolveSelectedName(style.field, place)
-    : undefined;
+  const selected = place ? resolveSelectedName(style.field, place) : undefined;
   expect(selected, 'activeTranslationValueProof').toBe(NAMES[language]);
 }
 
@@ -692,9 +691,10 @@ for (const row of ROUTE_REASON_CASES)
     const live = await liveRouteCapture(page);
     const seen = cloneSeen(live);
     row.change(seen);
-    expect(routeCoverage(seen), `routeCoverageReasonProof ${row.reason}`).toEqual([
-      row.reason,
-    ]);
+    expect(
+      routeCoverage(seen),
+      `routeCoverageReasonProof ${row.reason}`,
+    ).toEqual([row.reason]);
   });
 
 const LABEL_REASON_CASES: Array<{
@@ -766,7 +766,9 @@ for (const row of LABEL_REASON_CASES)
   test(`labelProof ${row.key}`, async ({ page }) => {
     const seen = watch(page);
     await page.goto(`${BASE}/?lang=${row.language}&theme=dark`);
-    await page.locator('.stage[data-state="ready"]').waitFor({ timeout: 60_000 });
+    await page
+      .locator('.stage[data-state="ready"]')
+      .waitFor({ timeout: 60_000 });
     await expect
       .poll(
         async () =>
@@ -797,8 +799,7 @@ for (const row of LABEL_REASON_CASES)
         const match = new RegExp(`${FONT_URL}/(\\d+)-\\d+\\.pbf$`).exec(url);
         if (!match || status !== 200) continue;
         const start = Number(match[1]);
-        if (row.key === 'arabicRange' && start >= 64256)
-          statusCopy.delete(url);
+        if (row.key === 'arabicRange' && start >= 64256) statusCopy.delete(url);
         if (row.key === 'latinRange' && start === 0) statusCopy.delete(url);
       }
       faulted.ranges = glyphRanges({
@@ -843,9 +844,7 @@ test('planted absent archive and glyphs fail every proof', async ({ page }) => {
   const glyphRequestCopy = [...glyphs];
   expect(
     glyphRequestCopy.length > 0 &&
-      glyphRequestCopy.every((url) =>
-        url.startsWith(`${BROKEN_BASE}/fonts/`),
-      ),
+      glyphRequestCopy.every((url) => url.startsWith(`${BROKEN_BASE}/fonts/`)),
     'brokenMountGlyphRequestProof',
   ).toBe(true);
   const glyphStatusCopy = new Map(capturedStatus);
@@ -857,10 +856,9 @@ test('planted absent archive and glyphs fail every proof', async ({ page }) => {
     `brokenMountGlyphStatusesProof ${failedGlyph ?? ''}`,
   ).toBe(true);
   const requestCopy = [...seen.request];
-  expect(
-    requestCopy,
-    'brokenMountNoExtractRequestProof',
-  ).not.toContain(`${BROKEN_BASE}${EXTRACT}`);
+  expect(requestCopy, 'brokenMountNoExtractRequestProof').not.toContain(
+    `${BROKEN_BASE}${EXTRACT}`,
+  );
   const extractStatusCopy = new Map(seen.status);
   expect(
     extractStatusCopy.get(`${BROKEN_BASE}${EXTRACT}`),

@@ -1,8 +1,9 @@
 /**
  * The look's top bar (S3-T15, ported from web/spikes/look/shell.ts): the
- * wordmark at the inline start, then theme, Pause motion, the other language
+ * wordmark at the inline start, search, display controls, the other language
  * and Reset. The bar follows the language's direction, so Arabic mirrors it.
  */
+import { useState } from 'react';
 import { direction, text, type Language } from '../i18n';
 import { AddressSearch } from '../controls/AddressSearch';
 
@@ -24,6 +25,7 @@ export function TopBar({
   onReset,
   onGazetteer,
   askKey,
+  inert,
 }: {
   language: Language;
   theme: Theme;
@@ -34,11 +36,14 @@ export function TopBar({
   onReset: () => void;
   onGazetteer: () => void;
   askKey: number;
+  inert?: boolean;
 }) {
+  const [displayOpen, setDisplayOpen] = useState(false);
   const glyph = paused ? 'play' : 'pause';
   return (
     <header
       className="topbar"
+      inert={inert}
       data-part="topbar"
       dir={direction(language)}
       aria-label={text(language, 'topbar.label')}
@@ -46,40 +51,74 @@ export function TopBar({
       <p className="wordmark" lang="en">
         {text(language, 'topbar.wordmark')}
       </p>
+      <div data-part="ask-bar">
+        <AddressSearch key={askKey} language={language}>
+          <button type="button" onClick={onGazetteer}>
+            {text(language, 'draw.gazetteerOnly')}
+          </button>
+        </AddressSearch>
+      </div>
       <div
-        className="segmented"
-        role="group"
-        aria-label={text(language, 'theme.label')}
+        className="display-controls"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget))
+            setDisplayOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && displayOpen) {
+            event.stopPropagation();
+            setDisplayOpen(false);
+            event.currentTarget.querySelector('button')?.focus();
+          }
+        }}
       >
-        {(['dark', 'light'] as const).map((value) => (
+        <button
+          type="button"
+          className="display-toggle"
+          aria-expanded={displayOpen}
+          onClick={() => setDisplayOpen(!displayOpen)}
+        >
+          {text(language, 'topbar.label')}
+        </button>
+        <div className="display-options">
+          <div
+            className="segmented"
+            role="group"
+            aria-label={text(language, 'theme.label')}
+          >
+            {(['dark', 'light'] as const).map((value) => (
+              <button
+                type="button"
+                key={value}
+                data-control={`theme-${value}`}
+                aria-pressed={theme === value}
+                onClick={() => onTheme(value)}
+              >
+                {text(language, `theme.${value}`)}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
-            key={value}
-            data-control={`theme-${value}`}
-            aria-pressed={theme === value}
-            onClick={() => onTheme(value)}
+            data-control="motion"
+            aria-pressed={paused}
+            onClick={onMotion}
           >
-            {text(language, `theme.${value}`)}
+            <svg
+              className="control-glyph"
+              data-glyph={glyph}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d={MOTION_GLYPH[glyph]} />
+            </svg>
+            <span>
+              {text(language, paused ? 'motion.resume' : 'motion.pause')}
+            </span>
           </button>
-        ))}
+        </div>
       </div>
-      <button
-        type="button"
-        data-control="motion"
-        aria-pressed={paused}
-        onClick={onMotion}
-      >
-        <svg
-          className="control-glyph"
-          data-glyph={glyph}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d={MOTION_GLYPH[glyph]} />
-        </svg>
-        <span>{text(language, paused ? 'motion.resume' : 'motion.pause')}</span>
-      </button>
       <button
         type="button"
         data-control="language"
@@ -92,13 +131,6 @@ export function TopBar({
       <button type="button" data-control="reset" onClick={onReset}>
         {text(language, 'story.reset')}
       </button>
-      <div data-part="ask-bar">
-        <AddressSearch key={askKey} language={language}>
-          <button type="button" onClick={onGazetteer}>
-            {text(language, 'draw.gazetteerOnly')}
-          </button>
-        </AddressSearch>
-      </div>
     </header>
   );
 }

@@ -3524,6 +3524,7 @@ No existing open item is closed by this input.
 - NEEDED BY: before the next ledger that depends on these cases.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b2k of the S3-T28 bound recorded one more `process_identity_mismatch` failure, in `scripts/tests/test_s3_t28_fixn.py::test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, unrelated to its change. Still no cause; this item stays open.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b7n recorded the same failure in the same case, at its profile after-2 (exit 1), the process-identity refusal at `scripts/operations/process.py` line 65, in a file the round did not touch; its other two profiles and its suite run passed. A green rerun does not close it; this item stays open (lead rulings L-6474 item 4 and L-6484 item 2).
+- EVIDENCE (2026-12-20): WT-T28T1 (seed 3162587672) recorded the failure again, in `test_s3_t28_fixn::test_n6_other_user_pid_is_retired_reported_and_never_signalled`, as the process-identity refusal at `scripts/operations/process.py` line 65. The cause found under ruling L-7031 is a spawn race in the tests: each invented `signal.pause()` child was started with `Popen` and its identity read at once, so under load `/proc/PID/cmdline` could still be empty or pre-exec. The test-only fix (S3L2-T28N6FIX.b1g, Cursor grok-4.7-high; read S3L2-T28N6FIXRD.rv2c, Codex B, APPROVED) adds `ready_child` to `scripts/tests/s3_t28_support.py`. It waits for one ready byte, bounded by `process.READY_SECONDS`, fails explicitly on an early exit, an end of file or a timeout, and requires `/proc/PID/cmdline` to equal the child's argv, nonce included. The three call sites use it; `scripts/operations/process.py` is unchanged and every assertion stays. The race has no deterministic red, so this item stays open until a fresh-seed whole test on the merged fix passes these cases.
 
 ## OI-387 — Hosted runner hang in the sandbox profile install step
 
@@ -9497,9 +9498,45 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - no change to any existing archive, production, accident, audit or release check.
 - NEEDED BY: the first Public release (R1).
 
+## PO-S3-T10B4A-COMMENTS — the after-go-live comments of the part A read S3L2-T10B4IMPLRD.rvD1 (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: S3L2-T10B4IMPLRD.rvD1, Claude D claude-fable-5-2 at max effort (Anthropic), whose one blocking finding F1 is closed by the fix commit and its read S3L2-T10B4F1RD.k1.
+- CONCERNS: S3-T10 box 4 part A (the mounted opening layout) and the fix-round briefs.
+- EVIDENCE AND NEEDED, each in the reviewer's own words:
+  - C1: S3-T10 mounted shell: Escape on a top-bar control must not collapse the expanded sheet or move focus to the sheet toggle; ignore key events whose target is outside the sheet element, with a unit case. Post-go-live, no repeat review.
+  - C2: S3-T10 box 4 re-audit: at 640x360 and 844x390 check label, value and period of a year-period family in the collapsed mounted sheet; the compact row applies to the month chip only. For the re-audit, no repeat review of part A.
+  - C3: S3-T10 mounted shell: decide whether the map-control panel and layer inspector take the Stage-row height bound the drawing menu has, and add a phone case if so. Post-go-live, no repeat review.
+- NEEDED BY: after go-live, except where an entry names the box 4 re-audit.
+
+## PO-S3-R1PUBTXTP-COMMENTS — the after-go-live comments of the R1 published-text reads (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: the independent reads S3L2-R1PUBTXTPRD.rv4c to rv10c, Codex B gpt-6.3-astra (OpenAI); rv10c APPROVED the final round.
+- CONCERNS: `product/tests/test_public_layer_absence.py`, `docs/03_DATA_CONTRACTS.md`, and the build runner and evidence packaging of the R1 rounds.
+- EVIDENCE AND NEEDED, in the readers' words, shortened:
+  - rv4c (L-7024): give the runner's two cached diffs an explicit `TREE`, and record the missing checksum and failed session receipt beside the witnessed replacement evidence; correct the return's "final-bytes" description of red2, and qualify the three-line longest-function claim as production-only.
+  - rv5c: record the early directory listing and the checksum rewrite in the build evidence; make the manifest check the first write and generate the final checksum inventory once; describe the runner as five public commands plus `_job`.
+  - rv6c: shorten the collision test with focused helpers, keeping every assertion; consolidate `_area_ids` and the two other area request and envelope checks into one helper, keeping the serialized-response assertion; write the final checksum inventory once.
+  - rv7c (L-7028): extract fixture construction and placement checks from `_collision_identities`, seeding both permutations from the same original rows; correct the evidence summary to name `self-cites2.log`, classify the temporary directory listing among the home-path scan results and log preliminary commands. Its documentation comment was closed by round 5.
+  - rv8c (L-7029 item 6): add the four omitted combinations to the companion table with explicit expected identities and supported points; record empty FDI point sets for `accepted_landmark_and_unresolved_fdi` and `refused_unresolved_fdi_token_is_landmark`; split `_union_cases` into focused helpers or declarative groups; extract the shared mixed-kind fixture and fetch wrapper.
+  - rv9c (L-7030 item 5): confine the historical-tree exception to historical replay and require all three deliveries unconditionally in the fixed-tree test; share the duplicated block of the two new wrapper branches; extract the delivery assertions of the union test into a focused helper; record the two empty case-record point sets; run the IN manifest check before writing even a directory-listing log.
+  - rv10c: apply the manifest-first follow-up before even the listing log; describe five documented public runner forms and the internal `_job` dispatch, and correct the `ALLOWED` citation to its line; report P3base node by node in short returns.
+- NEEDED BY: after go-live.
+
+## PO-S3-T28N6FIX-COMMENTS — the after-go-live comments of the OI-386 fix read (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: S3L2-T28N6FIXRD.rv2c, Codex B gpt-6.3-astra (OpenAI), APPROVED with FINDINGS none.
+- CONCERNS: `ready_child` in `scripts/tests/s3_t28_support.py`; the build's runner record.
+- EVIDENCE AND NEEDED, in the reader's words, shortened:
+  - PO-S3-T28N6FIX-01: the paused child has no caller-owned cleanup if an unexpected exception occurs during `select`, the pipe read or the `/proc` read. Put the post-spawn operations under exception cleanup that stops the child.
+  - PO-S3-T28N6FIX-02: the runner record and the return cite an endpoint of 253 for the runner, which ends at 252. Correct the endpoint in the next evidence record.
+- NEEDED BY: after go-live.
+
 ## PO-S3-T27B1-RED-BEFORE — S3-T27 box 1: the red-before-implementation leg of the 57 R-phase rows, disposed row by row (proposed, 2026-12-20)
 
-- Status: PROPOSED (the lead renumbers at the join). TYPE: CLOSED (closed by rulings L-7011, L-7012 and L-7014 with the box 1 tick).
+- Status: PROPOSED (the lead renumbers at the join). TYPE: CLOSED (closed by rulings L-7011, L-7012 and L-7014; the box 1 tick also waits for the browser proof of the corrected tree, ruling L-7015 item 4).
 - RAISED BY: lead 1's note of 01:42 on 2026-12-20 and lane 2's check of the box 1 record.
 - CONCERNS: S3-T27 box 1, **S3-T27 box 1 — guard test patch and its real-browser red, green and planted proof (2026-12-20)** in PROGRESS.md.
 - RESOLUTION: each row's parent, its replay class, its ruling item and its record (parent replays S3L2-T27B1PREPLAY.b1k and S3L2-T27B1PREPLAY.b3k; candidate plant runs S3L2-T27B1PR1.b3c and S3L2-T27B1PR2.b3c):
@@ -9648,4 +9685,62 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - Summary order (b3k): its `SUMMARY.md` places line 977 before line 971 for `O-G1-R-inner-face-void`. The correct statement: the timeout is reported at 977 in `finally`, after 971 in source, and whether 971 ran, passed or failed is not shown.
   - Assertion coordinate (b3k): the run table names line 1112 for `O-G3-R-empty-resource-list`. In the test commit the assertion `releasedGlyphResourceProof` is at line 1111 and line 1112 closes the test; the row's candidate receipt and its class are unchanged.
 - NEEDED: future replay briefs write the checksum command's exit to its own receipt, generate the driver read with literal-safe quoting, state the counting words, name each assertion by its proof label as well as its line, and require `RETURN.md` itself to open with the verdict word; the launcher's owner records the session receipt's failure reason apart from the job's exit.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-REVERSAL-COUNT — the lint correction's return counts five answer reversals where its anchors log has six (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1LINTRD.rv1c (APPROVED), comment 1.
+- CONCERNS: the return of S3L2-T27B1LINT.b3k, **S3-T27 box 1 — lint and pin correction for PR 447's hosted findings (2026-12-20)** in PROGRESS.md.
+- EVIDENCE: its `RETURN.md` counts five answer reversal spans, while its `anchors.log` records six: one import reversal and five test-body reversals. The detailed comparison accounts for all six.
+- NEEDED: a records clarification naming one import reversal and five test-body reversals.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-SUMS-TRAILER — the lint correction's checksum list ends in its writer's exit line (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1LINTRD.rv1c (APPROVED), comment 2.
+- CONCERNS: the `SHA256SUMS` file of S3L2-T27B1LINT.b3k, **S3-T27 box 1 — lint and pin correction for PR 447's hosted findings (2026-12-20)** in PROGRESS.md.
+- EVIDENCE: the list ends in `exit=0`, appended by the writer's own exit form. `sha256sum -c` reports every listed file OK and that one line as improperly formatted; no file fails.
+- NEEDED: future build briefs write the checksum list as the last command, with the writer's exit in a separate receipt, so the list holds only checksum lines.
+- NEEDED BY: after go-live, at the next build brief.
+
+## PO-S3-T27B1-MIME-LEDGER — the two MIME plants share one ledger assertion (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 1.
+- EVIDENCE: the box 1 ledger (`PLANTS-v2.md` and `ledger-map.tsv` of part 1) assigns both MIME plants the zero-scenes assertion at `web/tests/e2e/opening.spec.ts` line 1258. The admission plant `O-G4-P-admit-text-plain` fails at line 1257, `wrongMimeBodyUnreadProof`, expected 0 body reads, observed 1. The propagation plant `O-G4-R-wrong-type-propagation-bypass` fails at line 1258.
+- NEEDED: record the admission plant at line 1257 with those values, keep the propagation plant at line 1258, and keep the original evidence and the location mappings. Neither assertion moves or is weakened.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-DRIVER-REPORTING — the browser-proof driver's post-command port result and crash record (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 2.
+- EVIDENCE: lane 2's driver `plantrun.py` leaves the post-command port check's result unchecked, and on a crash it writes a placeholder in place of the outstanding commands. Neither branch was taken in these runs.
+- NEEDED: before the driver is reused, carry an exhausted post-command port check into the stopped state, and on a crash list the commands actually outstanding.
+- NEEDED BY: after go-live, before the driver's next use.
+
+## PO-S3-T27B1-RECEIPT-DERIVATION — the receipt tables rely on supplied classifications (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 3.
+- EVIDENCE: the two parts' table builders take the assertion classification or the ledger values as supplied. Part 2's builder writes ledger equality unconditionally. The read reconciled the present frames itself.
+- NEEDED: in later runs, derive the assertion, the values and the equality from the raw frames, or validate them against the frames, before they are counted.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-PORT-RESERVATION — one browser port shared by concurrent launchers (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 4.
+- EVIDENCE: part 1's first 20 commands ran during WT-T28T1's web-checks window. The driver sampled no other listener on port 41731. See also PO-S3-T27B1-REPLAY-PORT.
+- NEEDED: reserve the shared port across every launcher that uses it, or isolate their network namespaces, before future binds. Keep the strict port and the disabled reuse.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-SKILLS-RECORDS — the browser-proof returns omit the document-to-code result (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records only; an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 5.
+- EVIDENCE: the Skills records of the part 1 and part 2 returns name no concrete result for the document-to-code equivalent, and part 2's DEVIATIONS does not cross-reference its disclosed helper failures.
+- NEEDED: add that result to each Skills record and the cross-reference in a later evidence record. No browser rerun and no repeat review are needed.
 - NEEDED BY: after go-live.

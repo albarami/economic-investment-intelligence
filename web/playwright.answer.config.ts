@@ -26,6 +26,7 @@ export default defineConfig({
   testDir: './tests',
   testMatch: [
     '**/answer.spec.ts',
+    '**/answer-empty-page.spec.ts',
     '**/draw.spec.ts',
     '**/source-geometry.spec.ts',
   ],

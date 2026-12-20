@@ -607,3 +607,202 @@ def test_structured_address_without_its_registry_source(mounted):
     assert response.status_code == 200
     assert response.json()["status"] == "missing-source"
     assert response.json()["candidates"] == []
+
+
+def _assert_missing_chain_link(mounted, monkeypatch, queries, column, changed, reason):
+    client, store, _ = mounted
+    control = client.get("/api/layers/parcels")
+    assert control.status_code == 200
+    emitted_id = control.json()["facts"][0]["fact_id"]
+    fetch = store.fetch
+
+    def altered(query, params):
+        result = fetch(query, params)
+        if query.name not in queries:
+            return result
+        if column is None:
+            return QueryResult(result.columns, ())
+        index = result.columns.index(column)
+        return QueryResult(
+            result.columns,
+            tuple(
+                tuple(changed if i == index else value for i, value in enumerate(row))
+                for row in result.rows
+            ),
+        )
+
+    monkeypatch.setattr(store, "fetch", altered)
+    lineage = client.get("/api/facts/" + emitted_id + "/lineage")
+    assert lineage.status_code == 500
+    assert lineage.json()["error"]["code"] == "INTERNAL"
+    assert lineage.json()["error"]["message_key"] == "chain_refused"
+    layer = client.get("/api/layers/parcels")
+    assert layer.status_code == 200
+    body = layer.json()
+    assert body["status"] == "NO_DATA"
+    assert body["payload"]["withheld"] == [{"reason_key": reason}]
+    assert body["facts"] == []
+    assert body["payload"]["layers"][0]["features"] == []
+
+
+def test_b1_non_public_lineage_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("public_lineage_for_table", "sector_facts_lineage"),
+        "input_class",
+        "synthetic",
+        "lineage_class_invalid",
+    )
+
+
+def test_b2_release_table_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("public_lineage_for_table", "sector_facts_lineage"),
+        "table_name",
+        "",
+        "lineage_table_missing",
+    )
+
+
+def test_b3_method_version_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("public_lineage_for_table", "sector_facts_lineage"),
+        "transform",
+        "",
+        "lineage_transform_missing",
+    )
+
+
+def test_b4_source_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        None,
+        None,
+        "source_missing",
+    )
+
+
+def test_b5_source_publisher_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "publisher",
+        "",
+        "source_publisher_missing",
+    )
+
+
+def test_b6_source_title_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "title",
+        "",
+        "source_title_missing",
+    )
+
+
+def test_b7_source_licence_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "licence",
+        "",
+        "source_licence_missing",
+    )
+
+
+def test_b8_source_licence_basis_missing_refuses_value_and_geometry(
+    mounted, monkeypatch
+):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "licence_basis",
+        None,
+        "chain_refused",
+    )
+
+    from eii_core.facts import _credit_problem
+    from eii_product.tools.public_context_tools import read
+
+    lines = read(mounted[1], "public_lineage_for_table", table_name="pub_parcel")
+    source = read(mounted[1], "sector_facts_sources", sources=[lines[0]["source_id"]])[
+        0
+    ]
+    assert _credit_problem(source) == "source_licence_basis_invalid"
+
+
+def test_b9_source_terms_words_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "terms_words",
+        None,
+        "chain_refused",
+    )
+
+    from eii_core.facts import _credit_problem
+    from eii_product.tools.public_context_tools import read
+
+    lines = read(mounted[1], "public_lineage_for_table", table_name="pub_parcel")
+    source = read(mounted[1], "sector_facts_sources", sources=[lines[0]["source_id"]])[
+        0
+    ]
+    assert _credit_problem(source) == "source_terms_words_invalid"
+
+
+def test_b10_source_terms_read_on_missing_refuses_value_and_geometry(
+    mounted, monkeypatch
+):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "terms_read_on",
+        None,
+        "chain_refused",
+    )
+
+    from eii_core.facts import _credit_problem
+    from eii_product.tools.public_context_tools import read
+
+    lines = read(mounted[1], "public_lineage_for_table", table_name="pub_parcel")
+    source = read(mounted[1], "sector_facts_sources", sources=[lines[0]["source_id"]])[
+        0
+    ]
+    assert _credit_problem(source) == "source_terms_read_on_invalid"
+
+
+def test_b11_source_retrieval_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "retrieved_on",
+        None,
+        "source_retrieval_missing",
+    )
+
+
+def test_b12_source_hash_missing_refuses_value_and_geometry(mounted, monkeypatch):
+    _assert_missing_chain_link(
+        mounted,
+        monkeypatch,
+        ("sector_facts_sources",),
+        "sha256",
+        "",
+        "source_hash_missing",
+    )
