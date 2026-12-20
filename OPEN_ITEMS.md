@@ -8948,6 +8948,7 @@ Final b3 validation: BestTime 317 passed (exit 0), named assembly 5118 passed (e
 - NEEDED BY: the S3 slice gate.
 - STATUS 2026-12-15 (S3L1-T26A1.b2) — OPEN on `9865e863ebdc6f045222a7603cadd6dcadc93df1`. All 14 backend reverts produced the expected assertion failures and restored green (cmp 0). The A5 browser row still lacks the card-request, stage and context assertions in `web/tests/e2e/opening.spec.ts`. A1 remains unticked pending those browser proofs and another maker's confirmation. See PROGRESS.md, “S3-T26 A1 — guard replays on the S3-7 train head (S3L1-T26A1.b2, 2026-12-15 Qatar)”.
 - STATUS 2026-12-15 (S3L1-T26A5.b1) — OPEN. The missing browser row now fails at the card ID in both drive cases and at the omitted wider identification in both walk cases. All pass after byte restoration. The different-maker reader of this change is to confirm these replays together with the fourteen backend rows recorded by S3L1-T26A1.b2. Confirmation is pending.
+- STATUS 2026-12-18 — CLOSED. The head reverts were re-run on main `af5dd1db` by S3L2-T26REPLAY.b1k (every backend row of its "Summary" and both A5 browser rows: each deciding row an assertion red, every row restored with `cmp` 0 and green; A6-entry and A6-write are recorded there as an excluded red and a control) and confirmed by S3L2-T26REPLAYRD.rvD1 (Anthropic Fable, APPROVED) and its lens .lens2 (Google, APPROVED). The 16 guarded files are blob-equal on `cedcd516`. A1 is ticked in the train holding `2458f6f9`.
 
 ## S3-T06 part A — gated parts of decision 0040's "public-source fact bindings" (2026-11-23)
 
@@ -9533,3 +9534,13 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - PO-S3-T28N6FIX-01: the paused child has no caller-owned cleanup if an unexpected exception occurs during `select`, the pipe read or the `/proc` read. Put the post-spawn operations under exception cleanup that stops the child.
   - PO-S3-T28N6FIX-02: the runner record and the return cite an endpoint of 253 for the runner, which ends at 252. Correct the endpoint in the next evidence record.
 - NEEDED BY: after go-live.
+
+## OI-527 — S3-T12 box 7 and S3-T14 box 10: two failing outputs of the mounted-test build were replaced by their reruns
+
+- ID: OI-527
+- TYPE: OPEN (rule 36; rule 38 evidence)
+- RAISED BY: lane 2's lead, 2026-12-18, from the build S3L2-MOUNTTEST.b1 and its reads S3L2-MOUNTTESTRD.k1 and S3L2-MOUNTTESTRD.k2
+- CONCERNS: the build's evidence for the mounted-release tests of S3-T12 box 7 and S3-T14 box 10; no box is ticked on it.
+- EVIDENCE: two failing outputs were replaced by their reruns and are lost: step 0's first versions test, run without the Node 22 path; and the early mounted-browser runs that failed in the harness date helper (`language` against `lang`). The return's lines 7 and 56 and its appended correction 1 record them; lane 2's search found no surviving original. S3L2-MOUNTTESTRD.k2 accepted the correction as a truthful record of what is lost.
+- NEEDED: nothing further can recover them. Builders keep every failing log unedited (rule 36), and a rerun does not replace one; the item stays open as that record.
+- NEEDED BY: the S3 slice gate.
