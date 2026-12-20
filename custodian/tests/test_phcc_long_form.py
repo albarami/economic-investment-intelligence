@@ -132,6 +132,8 @@ PHCC = "visits_phcc/phcc-patient-visits-by-health-center-and-region"
 COMP = "comp_nat_act/number-of-employees-and-compensation-of-employees-by-nationality-and-main-economic-activity"
 EST_CENSUS = "est_census"
 LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
+LANDMARK_CITATION_UNAVAILABLE = "landmark_wikiarquitectura/page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a"
+LANDMARK_CITATION_UNAVAILABLE_NMOQ = "landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4"
 PHCC_COLUMNS = (
     ("year", "string"),
     ("region", "string"),
@@ -241,6 +243,16 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
             LANDMARK_BASE_FIXTURE_SHA256,
         ),
         (
+            LANDMARK_CITATION_UNAVAILABLE,
+            "landmark_wikiarquitectura_museum_row_before_unavailable.yaml",
+            "11c70dc73981c8b03f75e1b351eb2abc72f5d12975aa02f866915020ced2fef8",
+        ),
+        (
+            LANDMARK_CITATION_UNAVAILABLE_NMOQ,
+            "landmark_wikiarquitectura_national_museum_row_before_unavailable.yaml",
+            "d81315026a57a8568815f5711a95a9d0dd32a3eb88b3288ff3d749cfa3ef2d21",
+        ),
+        (
             PROP_RESI,
             "prop_resi_units_row_before_period_repin.yaml",
             PROP_RESI_BASE_FIXTURE_SHA256,
@@ -328,6 +340,18 @@ def test_n1_exact_registry_shape_and_unchanged_other_rows() -> None:
                 f"{LANDMARK}: approved caveat_keys differs"
             )
             row = {**row, "caveat_keys": before["caveat_keys"]}
+        elif row["key"] == LANDMARK_CITATION_UNAVAILABLE:
+            assert (
+                digest(row)
+                == "2231b6ba53f3a94ebd89ae743f9376e82818f27d8330c2ff1123e5492caca46b"
+            ), f"{LANDMARK_CITATION_UNAVAILABLE}: approved row sha256 differs"
+            row = before
+        elif row["key"] == LANDMARK_CITATION_UNAVAILABLE_NMOQ:
+            assert (
+                digest(row)
+                == "4e9f3af5e260476461c9b715092256bb34e80b0835fe278796d7074eb55523d4"
+            ), f"{LANDMARK_CITATION_UNAVAILABLE_NMOQ}: approved row sha256 differs"
+            row = before
         elif row["key"] == PROP_RESI:
             row = _restore_prop_resi(row, before)
         elif row["key"] == GRADUATES:

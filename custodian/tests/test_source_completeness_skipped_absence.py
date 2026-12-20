@@ -1,4 +1,4 @@
-"""Tracked absence caveats for the fourteen skipped registry rows.
+"""Tracked absence caveats for the registered absences.
 
 The invented row that has a skip reason and no caveat still fails
 ``source_absence_reason_missing`` in
@@ -74,6 +74,16 @@ _ABSENT = (
         "page_not_served",
         "citation_page_not_served",
     ),
+    (
+        "landmark_wikiarquitectura/page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a",
+        "page_not_served",
+        "citation_page_not_served",
+    ),
+    (
+        "landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4",
+        "page_not_served",
+        "citation_page_not_served",
+    ),
 )
 
 
@@ -121,7 +131,7 @@ def tracked_absence_record() -> list[dict[str, str]]:
     )
 
 
-def test_fourteen_skipped_registry_rows_carry_a_catalogue_absence() -> None:
+def test_registered_absences_carry_a_catalogue_caveat() -> None:
     """Each skipped row names one catalogue caveat and is not missing its absence."""
     contracts = (_ROOT / "docs/03_DATA_CONTRACTS.md").read_text(encoding="utf-8")
     catalogue = catalogue_caveat_keys(contracts)

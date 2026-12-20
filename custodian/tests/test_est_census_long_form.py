@@ -36,7 +36,25 @@ from eii_custodian.publicdata.series.section10 import pub73
 
 KEY = "est_census"
 LANDMARK = "landmark_nabk_mast_climber_rental_qatar/page-bbecec4d5c89a45c793952b5e91ca157ef12245aba1548dd0e7a4abe04cb782c"
+LANDMARK_CITATION_UNAVAILABLE = "landmark_wikiarquitectura/page-67f4180d60901c86184deefc7fd019ceae2f3cc04e38d6cba6af8e2431462e4a"
+LANDMARK_CITATION_UNAVAILABLE_NMOQ = "landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4"
 APPROVED_ROW_CHANGES = (
+    ApprovedRowChange(
+        LANDMARK_CITATION_UNAVAILABLE,
+        "c84c3e38b9d2cdb9308cc4b2c4c5c47a5b8197dd4aa4e853b0ca30cf0327a9d1",
+        "2231b6ba53f3a94ebd89ae743f9376e82818f27d8330c2ff1123e5492caca46b",
+        "11c70dc73981c8b03f75e1b351eb2abc72f5d12975aa02f866915020ced2fef8",
+        "ACQ39 Museum of Islamic Art citation recorded as page_not_served",
+        "landmark_wikiarquitectura_museum_row_before_unavailable.yaml",
+    ),
+    ApprovedRowChange(
+        LANDMARK_CITATION_UNAVAILABLE_NMOQ,
+        "3ef31129b305b6cce6dc4122ca30ec187fef61ecf1e59687ea58bc53cdfcf608",
+        "4e9f3af5e260476461c9b715092256bb34e80b0835fe278796d7074eb55523d4",
+        "d81315026a57a8568815f5711a95a9d0dd32a3eb88b3288ff3d749cfa3ef2d21",
+        "ACQ40 National Museum of Qatar citation recorded as page_not_served",
+        "landmark_wikiarquitectura_national_museum_row_before_unavailable.yaml",
+    ),
     ApprovedRowChange(
         LANDMARK,
         "b1e64f7d5fff91be829309249669d68149fbaf51fcabbbb4ac90b3e2809fb32b",

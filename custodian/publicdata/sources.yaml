@@ -31288,12 +31288,12 @@ sources:
     terms_url: https://en.wikiarquitectura.com/disclaimer/
     terms_words: being specially forbiden any reproduction, communication, distribution and processing of except those protected by the express consent OWNER.
     terms_read_on: '2026-11-22'
-    basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3. Exact fragment, including the publisher's spelling; no permission inferred.
+    basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3. Exact fragment, including the publisher's spelling; no permission inferred. ACQ39 observed HTTP 403 on 2026-12-19; this citation is recorded as unavailable pending an approved publisher refresh.
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
     release_tables: []
-    caveat_keys: []
+    caveat_keys: [citation_page_not_served]
     columns: []
     row_count_min: null
     row_count_max: null
@@ -31301,7 +31301,7 @@ sources:
     period_last: ''
     period_field: ''
     reconciliation: none
-    skip_reason: ''
+    skip_reason: page_not_served
     extension: html
   - key: landmark_wikiarquitectura/page-d58c524f37b99a713c1becfa9c6fb1c60621a264d48082a7b0b14934b562efe4
     refetch:
@@ -31323,12 +31323,12 @@ sources:
     terms_url: https://en.wikiarquitectura.com/disclaimer/
     terms_words: being specially forbiden any reproduction, communication, distribution and processing of except those protected by the express consent OWNER.
     terms_read_on: '2026-11-22'
-    basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3. Exact fragment, including the publisher's spelling; no permission inferred.
+    basis_note: Document 04 S2-P53 landmark hand-list placement and citation snapshots; decision 0093 item 3. Exact fragment, including the publisher's spelling; no permission inferred. ACQ40 observed HTTP 403 on 2026-12-20; this citation is recorded as unavailable pending an approved publisher refresh.
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
     release_tables: []
-    caveat_keys: []
+    caveat_keys: [citation_page_not_served]
     columns: []
     row_count_min: null
     row_count_max: null
@@ -31336,7 +31336,7 @@ sources:
     period_last: ''
     period_field: ''
     reconciliation: none
-    skip_reason: ''
+    skip_reason: page_not_served
     extension: html
   - key: landmark_wikipedia/page-00ca3bd1229a1d4c401e197abdc1644fb12b2ade4f8d185b800548e907450069
     refetch:
