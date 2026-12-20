@@ -72290,3 +72290,24 @@ The train is two task commits on the S3-T10 box 4 part A preview `c4a60459e6fa`,
 - **Not ticked.** No box changes in this record.
 
 **Still owed before this train merges:** the preview `c4a60459e6fa` merged first; green required hosted checks on the exact head; and the lead's whole test with a fresh seed on the exact final merge result (decision 0032).
+
+## S3L2-R1PUBTXTP — R1 refused published text withheld per row, per FDI field and per layer reference (2026-12-20)
+
+Seven task commits on the T12FP and T24B4 train head `54bf134d7053`, moved from their carry on main `1c8972461` by lane 2's move script, which proved that the four changed paths and their blobs are unchanged and that the full-index diff from the new base equals the carry's diff from main. Each moved commit's message is byte-equal to its carry's. Changed paths: `product/src/eii_product/api/public_layers.py`, `product/src/eii_product/tools/registry.py`, `docs/03_DATA_CONTRACTS.md` (the gazetteer paragraph only) and `product/tests/test_public_layer_absence.py`.
+
+| Round | Build (maker) | Commit on the train | Independent read (Codex B gpt-6.3-astra, OpenAI) |
+|---|---|---|---|
+| 1 | S3L2-R1PUBTXTP.b2k (native Kimi k3.1-pro, Moonshot AI) | `8d1becf0df57` | S3L2-R1PUBTXTPRD.rv4c REJECTED, two blocking findings |
+| 2 | S3L2-R1PUBTXTP.b3g (Cursor grok-4.7-high, xAI) | `e67b24bb82ca` | S3L2-R1PUBTXTPRD.rv5c REJECTED, two blocking findings |
+| 3 | S3L2-R1PUBTXTP.b4g (Cursor grok-4.7-high, xAI) | `bbf31e69bc26` | S3L2-R1PUBTXTPRD.rv6c REJECTED, two blocking findings |
+| 4 | S3L2-R1PUBTXTP.b6g (Cursor grok-4.7-high, xAI), under ruling L-7027 | `a4ff3244411f` | S3L2-R1PUBTXTPRD.rv7c REJECTED, one blocking finding |
+| 5 | S3L2-R1PUBTXTP.b7g (Cursor grok-4.7-high, xAI), under ruling L-7028 | `1b69ee4f3ad6` | S3L2-R1PUBTXTPRD.rv8c REJECTED, one blocking finding |
+| 6 | S3L2-R1PUBTXTP.b8h (Cursor grok-4.7-high, xAI), under ruling L-7029 | `b9a6fbff1b79` | S3L2-R1PUBTXTPRD.rv9c REJECTED, one blocking finding |
+| 7 | S3L2-R1PUBTXTP.b9g (Cursor grok-4.7-high, xAI), under ruling L-7030 | `e88ad1e013df` | S3L2-R1PUBTXTPRD.rv10c APPROVED, rc 0, 210 s, finished 12:05:24 Qatar time |
+
+- **What the change does.** A refused published text is withheld per row and per FDI field; a refused project or place key never appears in any public layer reference; a refused place key keeps an identity no accepted key can take; one place has one identity across the FDI and landmark layers, which reserve one union of place keys. Landmarks display only gazetteer rows of kind `landmark` and use both reads for identity reservation only.
+- **Each round's evidence.** Every build ran its red-first plants, restores, focused tests, ruff, mypy, check_docs and check_tree in a disposable copy, and returned `SHA256SUMS`; lane 2's post-check verified the sums, the clean slot and the manifest echo before each read. The final read kept rv9c's passes on its items 1, 2, 4 and 5 with a proof that the three production blobs are unchanged (L-7030 item 4).
+- **Comments.** The reads' non-blocking comments are in OPEN_ITEMS under PO-S3-R1PUBTXTP-COMMENTS, after go-live.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** the train it sits on merged first; green required hosted checks on the exact head; and the lead's whole test with a fresh seed on the exact final merge result (decision 0032).
