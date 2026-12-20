@@ -7,6 +7,8 @@ from decimal import Decimal
 from functools import cached_property
 from typing import Any, Literal, cast
 
+from pydantic import ValidationError
+
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 from eii_core.calc.layer_classes import equal_count_classes
@@ -46,6 +48,13 @@ PUBLIC_POINT_LAYER_KEYS = (
     "landmarks",
     "fdi_projects",
 )
+_PUBLISHED_TEXT_WITHHELD_REASONS = frozenset(
+    {
+        "published_text_length",
+        "published_text_form",
+        "published_text_identifier",
+    }
+)
 
 
 def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint, ...]]:
@@ -57,12 +66,13 @@ def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint
     result = {}
     for key in PUBLIC_POINT_LAYER_KEYS:
         body = read_layer(store, key)
-        if body["payload"].get("withheld"):
-            raise ValueError(
-                closed_code(
-                    body["payload"]["withheld"][0]["reason_key"], "chain_refused"
-                )
-            )
+        refused = [
+            entry["reason_key"]
+            for entry in body["payload"].get("withheld", [])
+            if entry["reason_key"] not in _PUBLISHED_TEXT_WITHHELD_REASONS
+        ]
+        if refused:
+            raise ValueError(closed_code(refused[0], "chain_refused"))
         features = body["payload"]["layers"][0]["features"]
         result[key] = tuple(
             (
@@ -187,6 +197,11 @@ def segments(value: str, record: str) -> list[dict[str, str]]:
             }
         ]
     return [{"kind": "plain", "text": value}]
+
+
+def _published_text_reason(error: ValidationError) -> str:
+    inner = error.errors(include_input=False)[0].get("ctx", {}).get("error")
+    return reason(inner) if isinstance(inner, ValueError) else ""
 
 
 def announced_kind(value: str) -> str:
@@ -802,23 +817,35 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
             source, _, _ = chain(ctx.store, table)
             value, unit = source.retrieved, "calendar_date"
-        fact = ctx.fact(
-            table,
-            METRICS[key],
-            value,
-            unit,
-            period,
-            (
-                "district:"
-                if key == "property_prices"
-                else "place:"
-                if key
-                in {"public_places", "commercial_points", "landmarks", "health_centres"}
-                else "feature:"
+        try:
+            fact = ctx.fact(
+                table,
+                METRICS[key],
+                value,
+                unit,
+                period,
+                (
+                    "district:"
+                    if key == "property_prices"
+                    else "place:"
+                    if key
+                    in {
+                        "public_places",
+                        "commercial_points",
+                        "landmarks",
+                        "health_centres",
+                    }
+                    else "feature:"
+                )
+                + identifier,
+                source_id=row["source_id"],
             )
-            + identifier,
-            source_id=row["source_id"],
-        )
+        except ValidationError as error:
+            code = _published_text_reason(error)
+            if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+                raise
+            ctx.withheld.append({"reason_key": code})
+            continue
         if fact is None:
             continue
         feature = ctx.feature(
@@ -946,13 +973,20 @@ def fdi_fields(
     def text_field(field: str, value: str) -> list[dict[str, str]]:
         parts = segments(value, identifier)
         if parts[0]["kind"] == "reference":
-            parts[0]["recordId"] = fact(field, value, "published_text").fact_id
+            try:
+                parts[0]["recordId"] = fact(field, value, "published_text").fact_id
+            except ValidationError as error:
+                code = _published_text_reason(error)
+                if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+                    raise
+                ctx.withheld.append({"reason_key": code})
+                return []
         return parts
 
     feature["field_segments"] = {
-        field: text_field(field, str(row[field]))
+        field: parts
         for field in FDI_FIELDS
-        if row[field] is not None
+        if row[field] is not None and (parts := text_field(field, str(row[field])))
     }
     feature["words"] = {
         field: parts[0]["text"]
@@ -999,11 +1033,19 @@ def fdi_fields(
     ):
         if value is None:
             continue
+        if (
+            field in FDI_FIELDS
+            and row[field] is not None
+            and field not in feature["field_segments"]
+        ):
+            continue
         value = str(value)
-        feature["filter"][key] = value
         if not any(option["key"] == value for option in filter_options[key]):
             label = text_field("filter_" + field, value)
+            if not label:
+                continue
             filter_options[key].append(dict(key=value, label=label))
+        feature["filter"][key] = value
 
 
 # S3-T12 box 12: the commerce register's establishment points. A point is the
