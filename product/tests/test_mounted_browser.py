@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from product.tests.map_assets import write_assets
-from product.tests.test_mounted_release_http import loaded as loaded
+from product.tests.test_mounted_credit import loaded as loaded
 from uvicorn import Config, Server
 
 from eii_product.api.app import create_app
