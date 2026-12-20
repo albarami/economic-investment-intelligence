@@ -9744,3 +9744,19 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the Skills records of the part 1 and part 2 returns name no concrete result for the document-to-code equivalent, and part 2's DEVIATIONS does not cross-reference its disclosed helper failures.
 - NEEDED: add that result to each Skills record and the cross-reference in a later evidence record. No browser rerun and no repeat review are needed.
 - NEEDED BY: after go-live.
+
+## PO-S3-T10B4-SELFCHECK-RANGE — the box 4 preparation's self-check named a smaller range than its largest (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records comment recorded under L-6939 item 1; no repeat review).
+- RAISED BY: S3L2-T10PAJOINRD.rv1dr, Devin swe-2-high (Cognition), APPROVED with two NON-BLOCKING findings.
+- CONCERNS: the return of S3L2-T10PAJOIN.k1, the S3-T10 box 4 preparation on the joined head `1373147570a2`.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the self-check names `.overnight/IN/delta/opening.spec.diff:553-590` (38 lines) as the largest cited range, but `web/src/app/MountedPublicShell.tsx:207-252` (46 lines) is larger; every range is still under 60, so no form gate fails. Read self-check lines must name the actual largest cited range.
+- NEEDED BY: after go-live.
+
+## PO-S3-T10B4-SEAT-BADGE — the box 4 checklist should name the seat badge (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records polish recorded under L-6939 item 1; no repeat review).
+- RAISED BY: S3L2-T10PAJOINRD.rv1dr, Devin swe-2-high (Cognition), APPROVED with two NON-BLOCKING findings.
+- CONCERNS: the S3-T10 box 4 checklist of S3L2-T10PAJOIN.k1, its layout row C01.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the audit's "Standing marks" row (document 11) requires the seat badge to remain, but no checklist row names the badge; it rides on C01's generic "essential content in place". Name the seat badge explicitly in the layout row's essential content.
+- NEEDED BY: after go-live.
