@@ -9507,3 +9507,18 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - C2: S3-T10 box 4 re-audit: at 640x360 and 844x390 check label, value and period of a year-period family in the collapsed mounted sheet; the compact row applies to the month chip only. For the re-audit, no repeat review of part A.
   - C3: S3-T10 mounted shell: decide whether the map-control panel and layer inspector take the Stage-row height bound the drawing menu has, and add a phone case if so. Post-go-live, no repeat review.
 - NEEDED BY: after go-live, except where an entry names the box 4 re-audit.
+
+## PO-S3-R1PUBTXTP-COMMENTS — the after-go-live comments of the R1 published-text reads (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: the independent reads S3L2-R1PUBTXTPRD.rv4c to rv10c, Codex B gpt-6.3-astra (OpenAI); rv10c APPROVED the final round.
+- CONCERNS: `product/tests/test_public_layer_absence.py`, `docs/03_DATA_CONTRACTS.md`, and the build runner and evidence packaging of the R1 rounds.
+- EVIDENCE AND NEEDED, in the readers' words, shortened:
+  - rv4c (L-7024): give the runner's two cached diffs an explicit `TREE`, and record the missing checksum and failed session receipt beside the witnessed replacement evidence; correct the return's "final-bytes" description of red2, and qualify the three-line longest-function claim as production-only.
+  - rv5c: record the early directory listing and the checksum rewrite in the build evidence; make the manifest check the first write and generate the final checksum inventory once; describe the runner as five public commands plus `_job`.
+  - rv6c: shorten the collision test with focused helpers, keeping every assertion; consolidate `_area_ids` and the two other area request and envelope checks into one helper, keeping the serialized-response assertion; write the final checksum inventory once.
+  - rv7c (L-7028): extract fixture construction and placement checks from `_collision_identities`, seeding both permutations from the same original rows; correct the evidence summary to name `self-cites2.log`, classify the temporary directory listing among the home-path scan results and log preliminary commands. Its documentation comment was closed by round 5.
+  - rv8c (L-7029 item 6): add the four omitted combinations to the companion table with explicit expected identities and supported points; record empty FDI point sets for `accepted_landmark_and_unresolved_fdi` and `refused_unresolved_fdi_token_is_landmark`; split `_union_cases` into focused helpers or declarative groups; extract the shared mixed-kind fixture and fetch wrapper.
+  - rv9c (L-7030 item 5): confine the historical-tree exception to historical replay and require all three deliveries unconditionally in the fixed-tree test; share the duplicated block of the two new wrapper branches; extract the delivery assertions of the union test into a focused helper; record the two empty case-record point sets; run the IN manifest check before writing even a directory-listing log.
+  - rv10c: apply the manifest-first follow-up before even the listing log; describe five documented public runner forms and the internal `_job` dispatch, and correct the `ALLOWED` citation to its line; report P3base node by node in short returns.
+- NEEDED BY: after go-live.
