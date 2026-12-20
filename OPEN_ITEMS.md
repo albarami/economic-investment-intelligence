@@ -9768,3 +9768,17 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: b2k's RETURN and the accident descriptor pin and release-version guards it changed.
 - EVIDENCE AND NEEDED: the builder reports no protected paths despite changing the descriptor pin and version guards. Record those paths and their L-7032/L-7033 justification in the evidence correction.
 - NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2RD-01 — Preserve explicitly empty fixture inputs (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test-fixture correction under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIX2RD.rv1c (APPROVED, a comment, not a finding).
+- THE READ'S TEXT: Status PROPOSED, TYPE OPEN, raised by S3L2-RP45FIX2RD.rv1c. `custodian/tests/test_accident_producer.py:531-538` substitutes default rows when `selected_rows=[]`. Use `_rows() if selected_rows is None else selected_rows`, matching `custodian/tests/test_accident_producer.py:149-153`, so a future empty-input test exercises its intended input. Needed after go-live.
+- NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2RD-02 — Share reconciliation test setup (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test refactor under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIX2RD.rv1c (APPROVED, a comment, not a finding).
+- THE READ'S TEXT: Status PROPOSED, TYPE OPEN, raised by S3L2-RP45FIX2RD.rv1c under L-1388. The two new tests repeat the positive test's imports and partition setup. `custodian/tests/test_accident_zone_missing.py:30-37`, `custodian/tests/test_accident_zone_missing.py:52-59`, `custodian/tests/test_accident_zone_missing.py:65-72`. Extract a shared setup helper returning fresh records, passed rows and counts. Preserve both separate mutations and exact refusal assertions. Needed after go-live.
+- NEEDED BY: after go-live.
