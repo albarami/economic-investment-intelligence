@@ -9752,3 +9752,33 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the read's summary cited three ranges longer than 60 lines (1008, 1144 and 277 lines), and its self-check line said every range was 60 lines or fewer. Its HEAD ranges for rows 2, 3, 6, 8, 17, 18, 19 and 21 of its table were wrong or partial, and its reason for row 1 misnamed the change. Lane 2's script and reading check found that every row holds, and its located ranges are the evidence (PROGRESS.md, S3-T27 boxes 4, 6 and 7, delta bullet).
 - NEEDED: future read briefs should require a script check of the reader's own cited ranges before the self-check line. No re-read is needed.
 - NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2-F5 — duplicated accident structural guards (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live refactor under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIXRD.rv1c.
+- CONCERNS: `split_zone_missing` and `accident_zone_rows` in `custodian/src/eii_custodian/publicdata/accidents.py`.
+- EVIDENCE AND NEEDED: the three structural validation guards are duplicated despite b2k's RETURN's no-copy statement. Extract their ordered checks into one shared helper with unchanged reasons and direct-aggregator behavior.
+- NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2-F6 — RP45 protected-path evidence correction (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live records correction under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIXRD.rv1c.
+- CONCERNS: b2k's RETURN and the accident descriptor pin and release-version guards it changed.
+- EVIDENCE AND NEEDED: the builder reports no protected paths despite changing the descriptor pin and version guards. Record those paths and their L-7032/L-7033 justification in the evidence correction.
+- NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2RD-01 — Preserve explicitly empty fixture inputs (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test-fixture correction under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIX2RD.rv1c (APPROVED, a comment, not a finding).
+- THE READ'S TEXT: Status PROPOSED, TYPE OPEN, raised by S3L2-RP45FIX2RD.rv1c. `custodian/tests/test_accident_producer.py:531-538` substitutes default rows when `selected_rows=[]`. Use `_rows() if selected_rows is None else selected_rows`, matching `custodian/tests/test_accident_producer.py:149-153`, so a future empty-input test exercises its intended input. Needed after go-live.
+- NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2RD-02 — Share reconciliation test setup (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test refactor under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIX2RD.rv1c (APPROVED, a comment, not a finding).
+- THE READ'S TEXT: Status PROPOSED, TYPE OPEN, raised by S3L2-RP45FIX2RD.rv1c under L-1388. The two new tests repeat the positive test's imports and partition setup. `custodian/tests/test_accident_zone_missing.py:30-37`, `custodian/tests/test_accident_zone_missing.py:52-59`, `custodian/tests/test_accident_zone_missing.py:65-72`. Extract a shared setup helper returning fresh records, passed rows and counts. Preserve both separate mutations and exact refusal assertions. Needed after go-live.
+- NEEDED BY: after go-live.

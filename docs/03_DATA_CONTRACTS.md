@@ -901,6 +901,12 @@ Unknown country labels still refuse `country_unreviewed`.
 | `suppression_reason` | `code` (upper snake case, for example `BELOW_MIN_EARNERS`, `EMPLOYER_DOMINANCE`, `TOP_TWO_DOMINANCE`, `PERSON_CONCENTRATION`, `REMAINDER_FAILED`); `label_en`; `label_ar` (pending native review); `explanation_en`; `explanation_ar` |
 | `survival_report` | `parameter_set`; `table_name`; `partition_id`; `units_total`, `units_published`, `units_pooled`, `units_withheld` int; `earners_published_share` decimal(5,2) (rounded to whole percent) |
 
+The accident phase record `assembly/accident_zones.json` carries `zone_missing`, a DAT-07 named count by selected year of source records whose `zone` is JSON null: `read`, `passed` and `null` reconcile every record read, and the null count is never allocated to a zone, never a map value and never an accident count.
+
+| Accident phase reason code | Refusal |
+|---|---|
+| `accident_zone_reconciliation` | The records passed to `pub_accident_zone` plus the explicit-null records counted in `zone_missing` do not reconcile with the records read. |
+
 Places review loaders refuse a repeated `basic_category` in `places_ovt_categories.csv`
 with `duplicate_category`, including identical rows. `showcase_areas.yaml` may be empty;
 otherwise each `place_key` is unique (`showcase_area_duplicate`), its `source_id` is

@@ -673,6 +673,13 @@ def test_unknown_phase_version_cannot_be_attributed_to_current_builder(tmp_path)
         producer.prepare(tmp_path)
 
 
+def test_non_accident_phase_version_two_is_refused(tmp_path):
+    inputs(tmp_path)
+    change_phase(tmp_path, lambda phase: phase.update(method_version="2"))
+    with pytest.raises(ValueError, match=r"^producer_chain_incomplete$"):
+        producer.prepare(tmp_path)
+
+
 @pytest.mark.parametrize(
     "url",
     [

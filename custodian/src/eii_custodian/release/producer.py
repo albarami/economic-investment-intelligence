@@ -717,7 +717,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
         data = phases[phase]
         if (
             data.get("method") != "public-assembly." + phase
-            or data.get("method_version") != "1"
+            or data.get("method_version") != ("2" if phase == _ACCIDENT_PHASE else "1")
             or not isinstance(keys, list)
             or not keys
             or len(set(keys)) != len(keys)
@@ -827,7 +827,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
             )
         tables.append(_table(name, columns, rows))
         transform = (
-            "eii_custodian.publicdata.accident_producer.build_accident_zones@1"
+            "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
             if phase == _ACCIDENT_PHASE
             else "eii_custodian.publicdata.assembly_adapters.Production."
             + phase

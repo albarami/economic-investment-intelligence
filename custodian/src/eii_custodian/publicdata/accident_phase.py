@@ -22,7 +22,13 @@ from . import accident_producer as producer
 from . import accident_start as start
 from . import completeness
 from .accident_producer import PHASE, PHASE_RECORD, TABLE_NAME, build_accident_zones
-from .accidents import AccidentReview, _year, accident_zone_rows
+from .accidents import (
+    AccidentReview,
+    _year,
+    accident_zone_rows,
+    split_zone_missing,
+    zone_missing_report,
+)
 from .assembly import AssemblyError
 from .assembly_inventory import INVENTORY
 from .assembly_io import bound_files, local, read_object, record_encoder
@@ -86,7 +92,7 @@ POST_FETCH_PHASES = (
         source_keys=(_KEY,),
         dispatch=build_accident_zones,
         method="public-assembly.accident_zones",
-        method_version="1",
+        method_version="2",
         output=PHASE_RECORD,
         derived_release_tables=(TABLE_NAME,),
         inputs=(
@@ -115,8 +121,8 @@ POST_FETCH_PHASES = (
     ),
 )
 
-# Independent canonical v1 contract, including order, inputs and schema.
-_DESCRIPTOR = "b888667b89d670d3e9e7f7af69f012d62fcafdc3a75c06295961703b59c3183d"
+# Independent canonical v2 contract, including order, inputs and schema.
+_DESCRIPTOR = "3c877b5aa73edc3f2ddb5ddc1fcaa211386c3c87f067d094878405628291b4d4"
 
 
 def _digest(value: object) -> str:
@@ -267,6 +273,7 @@ class Pending:
     inputs: dict[str, Any]
     years: list[str]
     rows: list[dict[str, object]]
+    zone_missing: dict[str, dict[str, int]]
     invoked: bool = False
 
 
@@ -305,14 +312,16 @@ def preflight(build: Production, phase: Phase, draw: tuple[str, ...]) -> Pending
     review = producer._review(
         local(build.review, producer.REVIEW_NAME), identity, snapshot.sha256
     )
+    passed, missing = split_zone_missing(records, frozenset(dict(entry.columns)))
     rows = accident_zone_rows(
-        records,
+        passed,
         review if review is not None else AccidentReview(False, {}),
         producer._zone_codes(build.tables.get("zone")),
         frozenset(dict(entry.columns)),
         entry.source_id,
         producer._as_of(side["retrieved_utc"]),
     )
+    zone_missing = zone_missing_report(records, passed, missing, years)
     inputs.update(
         entry_sha256=_digest(closed_encode(entry)),
         identity=identity,
@@ -321,7 +330,7 @@ def preflight(build: Production, phase: Phase, draw: tuple[str, ...]) -> Pending
         retrieved_utc=side["retrieved_utc"],
         requests_sha256=_digest(side["requests"]),
     )
-    return Pending(phase, inputs, years, rows)
+    return Pending(phase, inputs, years, rows, zone_missing)
 
 
 def _validate_base(
@@ -402,6 +411,9 @@ def _verify_table(
         or rows != pending.rows
         or rows != build.tables.get(TABLE_NAME)
         or record_encoder().encode(rows) != record_encoder().encode(pending.rows)
+        or record_encoder().encode(record.get("zone_missing"))
+        != record_encoder().encode(pending.zone_missing)
+        or record.get("zone_missing") != pending.zone_missing
         or set(record)
         != {
             "state",
@@ -413,6 +425,7 @@ def _verify_table(
             "identity",
             "sha256",
             "years",
+            "zone_missing",
         }
     ):
         raise AssemblyError("phase_rows_disagree")
@@ -519,6 +532,7 @@ def dispatch(
             "sha256": inputs["sha256"],
             "retrieved_utc": inputs["retrieved_utc"],
             "years": pending.years,
+            "zone_missing": pending.zone_missing,
             "schema": schema_document(pending.phase.schema),
             "row_count": len(pending.rows),
             "rows_sha256": _digest(json.loads(record_encoder().encode(pending.rows))),

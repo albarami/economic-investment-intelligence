@@ -61,9 +61,54 @@ def _rows() -> list[dict[str, object]]:
         {"accident_year": "2031", "zone": 51, "total": 2},
         {"accident_year": "2031", "zone": 51, "total": 3},
         {"accident_year": "2031", "zone": 52, "total": 0},
+        {"accident_year": "2031", "zone": None, "total": 7},
         {"accident_year": "2032", "zone": 51, "total": 4},
         {"accident_year": "2032", "zone": 53, "total": 1},
+        {"accident_year": "2032", "zone": None, "total": 8},
     ]
+
+
+def _zone_missing() -> dict[str, dict[str, int]]:
+    return {
+        "2031": {"read": 4, "passed": 3, "null": 1},
+        "2032": {"read": 3, "passed": 2, "null": 1},
+    }
+
+
+def _refusal_rows(case: str) -> list[dict[str, object]]:
+    rows = _rows()
+    row = rows[3] if case.startswith("null_") else rows[0]
+    if case == "missing":
+        del row["zone"]
+    elif case in {"true", "negative", "float", "string"}:
+        row["zone"] = {
+            "true": True,
+            "negative": -1,
+            "float": 1.5,
+            "string": "51",
+        }[case]
+    elif case == "null_year":
+        row["accident_year"] = "INVENTED-invalid"
+    elif case == "null_total":
+        row["total"] = None
+    elif case == "null_overflow":
+        row["total"] = 2**63
+    elif case == "null_unknown":
+        row["INVENTED_unknown"] = "INVENTED-value"
+    return rows
+
+
+ZONE_REFUSALS = (
+    ("missing", "accident_field_missing"),
+    ("true", "accident_zone_invalid"),
+    ("negative", "accident_zone_invalid"),
+    ("float", "accident_zone_invalid"),
+    ("string", "accident_zone_invalid"),
+    ("null_year", "accident_year_invalid"),
+    ("null_total", "accident_total_invalid"),
+    ("null_overflow", "accident_count_overflow"),
+    ("null_unknown", "accident_field_unknown"),
+)
 
 
 def _producer(build_state: Production) -> dict[str, str]:
@@ -99,16 +144,23 @@ def _ready(
         lambda: partition_spans(spans),
     )
     if active:
-        body, side = _active_export(entry)
+        body, side = _active_export(entry, rows)
     else:
+        requests = _requests()
         if body is None:
-            body = json.dumps(_rows() if rows is None else rows).encode()
+            selected_rows = _rows() if rows is None else rows
+            body = json.dumps(selected_rows).encode()
+            requests[0]["row_count"] = len(selected_rows)
+            for request, year in zip(requests[2:], ("2031", "2032"), strict=True):
+                request["row_count"] = sum(
+                    row["accident_year"] == year for row in selected_rows
+                )
         side = {
             "source_id": "accident",
             "key": "accident",
             "retrieved_utc": STAMP,
             "source_modified": "",
-            "requests": _requests(),
+            "requests": requests,
         }
     cache = tmp_path / "cache"
     snapshot = publish_snapshot(cache / "accident", "json", body, side)
@@ -199,6 +251,7 @@ def test_t1_confirmed_review_rows_keys_and_binding(
     assert record["identity"] == snapshot.sha256
     assert record["sha256"] == snapshot.sha256
     assert record["years"] == ["2031", "2032"]
+    assert record["zone_missing"] == _zone_missing()
     assert state.selection_reads["accident"] == (snapshot.sha256, snapshot.sha256)
     assert state.receipts["accident"]["sha256"] == snapshot.sha256
 
@@ -465,11 +518,23 @@ def test_crosswalk_outside_the_zone_table_refuses(
     assert "pub_accident_zone" not in state.tables
 
 
-def _active_export(entry: Entry) -> tuple[bytes, dict[str, Any]]:
+@pytest.mark.parametrize(("case", "reason"), ZONE_REFUSALS)
+def test_zone_and_null_zone_refusals_reach_the_producer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str, reason: str
+) -> None:
+    state, _snapshot, _cache = _ready(tmp_path, monkeypatch, rows=_refusal_rows(case))
+    with pytest.raises(AccidentRefusal, match="^" + reason + "$"):
+        _producer(state)
+    assert "pub_accident_zone" not in state.tables
+
+
+def _active_export(
+    entry: Entry, selected_rows: list[dict[str, object]] | None = None
+) -> tuple[bytes, dict[str, Any]]:
     """Make all request counts and hashes from the same invented year slices."""
     assert entry.release_tables == ()
     fields = {name: 0 if kind == "integer" else "SYN" for name, kind in entry.columns}
-    rows = [{**fields, **row} for row in _rows()]
+    rows = [{**fields, **row} for row in (selected_rows or _rows())]
     assert schema_failure(entry, rows, entry.url) is None
     groups = []
     pages = []
@@ -513,10 +578,13 @@ def _active_export(entry: Entry) -> tuple[bytes, dict[str, Any]]:
     return body, side
 
 
-def selected_phase(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def selected_phase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, zoned_only: bool = False
+):
     from eii_custodian.publicdata.accident_start import accident_start_check
 
-    state, snapshot, cache = _ready(tmp_path, monkeypatch, active=True)
+    rows = [row for row in _rows() if row["zone"] is not None] if zoned_only else None
+    state, snapshot, cache = _ready(tmp_path, monkeypatch, rows=rows, active=True)
     state.record("reviewed_selections", {"selected": state.selected, "tables": {}})
     result = build_accident_zones(state)
     phase = "assembly/accident_zones.json"

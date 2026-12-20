@@ -14,7 +14,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from custodian.tests.test_accident_producer import _expected, selected_phase
+from custodian.tests.test_accident_producer import (
+    ZONE_REFUSALS,
+    _expected,
+    _refusal_rows,
+    _zone_missing,
+    selected_phase,
+)
 from hypothesis import given
 from hypothesis import strategies as st
 from public_assembly_fixture import approve, dump, inputs
@@ -28,7 +34,7 @@ from eii_custodian.publicdata.accident_start import (
     accident_start_check,
 )
 from eii_custodian.publicdata.assembly import AssemblyError
-from eii_custodian.publicdata.assembly_io import read_object
+from eii_custodian.publicdata.assembly_io import read_object, record_encoder
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.release import assembly, producer, spec_draft
@@ -56,7 +62,7 @@ def selected(tmp_path, monkeypatch):
     """Independent positive scope, with a second table that survives an omission."""
     cache = tmp_path / "cache"
     spec = inputs(cache)
-    state, snapshot = selected_phase(tmp_path, monkeypatch)
+    state, snapshot = selected_phase(tmp_path, monkeypatch, zoned_only=True)
     base = "INVENTED-source"
     other = json.loads((cache / "assembly/gis_property_singles.json").read_bytes())
     state.receipts[base] = other["source_chain"][base]
@@ -146,8 +152,22 @@ def test_versioned_accident_transform(selected):
     lineage = next(t for t in candidate["tables"] if t["name"] == "fact_lineage")
     edges = [row for row in lineage["rows"] if row["table_name"] == _TABLE]
     assert [row["transform"] for row in edges] == [
-        "eii_custodian.publicdata.accident_producer.build_accident_zones@1"
+        "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
     ]
+
+
+def test_accident_phase_version_one_is_refused(selected):
+    cache, _, _ = selected
+    _reviewed_spec(selected)
+    path = cache / _FILE
+    phase = json.loads(path.read_bytes())
+    phase["method_version"] = "1"
+    dump(path, phase)
+    with (
+        patch.object(producer, "PHASES", _ORDER),
+        pytest.raises(ValueError, match=r"^producer_chain_incomplete$"),
+    ):
+        producer.prepare(cache)
 
 
 @pytest.mark.parametrize("reader", ["draft", "producer"])
@@ -288,7 +308,7 @@ def test_selected_envelope_control(selected):
     assert [row["accident_count"] for row in table.rows] == [5, 4, 0, None]
 
 
-def _pending(tmp_path, monkeypatch, *, reviewed=True):
+def _pending(tmp_path, monkeypatch, *, reviewed=True, rows=None):
     """Invented dependencies of the full audit. Other sources remain pending."""
     from custodian.tests.singles_entries import _registry, bank_credit_entry
     from custodian.tests.test_accident_producer import _ready
@@ -299,7 +319,12 @@ def _pending(tmp_path, monkeypatch, *, reviewed=True):
     from eii_custodian.publicdata.fetch.build import BuildOutcome
 
     state, snapshot, cache = _ready(
-        tmp_path, monkeypatch, active=True, completed=False, write_review=reviewed
+        tmp_path,
+        monkeypatch,
+        rows=rows,
+        active=True,
+        completed=False,
+        write_review=reviewed,
     )
     for name in (
         "s2_t13_confirmation.yaml",
@@ -328,6 +353,62 @@ def _pending(tmp_path, monkeypatch, *, reviewed=True):
     state.table("pub_bank_credit", rows, (bank.key,))
     state.record("gis_property_singles", {"tables": {"pub_bank_credit": rows}})
     return state
+
+
+def test_null_zone_preflight_reconciles_each_year(tmp_path, monkeypatch):
+    phase = _module()
+    assert phase is not None
+    state = _pending(tmp_path, monkeypatch)
+    pending = phase.preflight(state, phase.declaration(), reports.DRAW_PHASES)
+    assert pending.rows == _expected(date(2031, 5, 6))
+    assert pending.zone_missing == _zone_missing()
+
+
+def test_null_only_year_dispatches_with_source_years(tmp_path, monkeypatch):
+    rows = [
+        {"accident_year": "2031", "zone": 51, "total": 2},
+        {"accident_year": "2031", "zone": None, "total": 7},
+        {"accident_year": "2032", "zone": None, "total": 8},
+        {"accident_year": "2032", "zone": None, "total": 9},
+    ]
+    state = _pending(tmp_path, monkeypatch, rows=rows)
+    state.final_audit()
+    record = read_object(state.cache, _FILE)
+    audit = read_object(state.cache, "assembly/final_audit.json")
+    proof = audit["derived_phases"][_PHASE]
+    expected_missing = {
+        "2031": {"read": 2, "passed": 1, "null": 1},
+        "2032": {"read": 2, "passed": 0, "null": 2},
+    }
+    assert record["years"] == proof["years"] == ["2031", "2032"]
+    assert record["zone_missing"] == proof["zone_missing"] == expected_missing
+    assert (
+        json.loads(record_encoder().encode(state.tables[_TABLE]))
+        == record["tables"][_TABLE]
+    )
+    assert [row["period"] for row in state.tables[_TABLE]] == ["2031"]
+    from eii_custodian.publicdata.accident_producer import binding_agrees
+
+    binding_agrees(state.cache, proof)
+
+
+@pytest.mark.parametrize(("case", "reason"), ZONE_REFUSALS)
+def test_zone_and_null_zone_refusals_reach_preflight(
+    tmp_path, monkeypatch, case, reason
+):
+    phase = _module()
+    assert phase is not None
+    state = _pending(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        phase,
+        "validate_pages",
+        lambda *_: (_refusal_rows(case), ["2031", "2032"]),
+    )
+    from eii_custodian.publicdata.accidents import AccidentRefusal
+
+    with pytest.raises(AccidentRefusal, match="^" + reason + "$"):
+        phase.preflight(state, phase.declaration(), reports.DRAW_PHASES)
+    assert _TABLE not in state.tables
 
 
 def _module():
@@ -400,6 +481,8 @@ def test_late_audit_once(tmp_path, monkeypatch):
     assert proof["identity"] == state.selected["accident"]
     assert proof["sha256"] == receipt["sha256"]
     assert proof["retrieved_utc"] == receipt["retrieved_utc"]
+    assert proof["zone_missing"] == _zone_missing()
+    assert read_object(state.cache, _FILE)["zone_missing"] == proof["zone_missing"]
     assert proof["schema"] == proof["descriptor"]["schema"]
     for name, prop in (
         ("snapshot_pins.json", "pins_sha256"),
@@ -470,7 +553,7 @@ def test_phase_required_before_call(tmp_path, monkeypatch):
     )
     assert row.output == _FILE and row.source_keys == ("accident",)
     assert row.derived_release_tables == (_TABLE,)
-    assert (row.method, row.method_version) == ("public-assembly.accident_zones", "1")
+    assert (row.method, row.method_version) == ("public-assembly.accident_zones", "2")
     assert [(c.name, c.logical_type, c.nullable) for c in row.schema] == [
         ("source_zone", "string", False),
         ("period", "string", False),
@@ -581,6 +664,12 @@ def _mutate_record(record, plant):
         record["table_sources"][_TABLE] = ["bnd_hdx"]
     elif plant == "chain":
         record["source_chain"]["accident"]["retrieved_utc"] = "2032-01-01T00:00:00Z"
+    elif plant == "zone_missing":
+        record["zone_missing"]["2031"]["null"] = 0
+    elif plant == "zone_missing_bool":
+        record["zone_missing"]["2031"]["null"] = True
+    elif plant == "zone_missing_float":
+        record["zone_missing"]["2031"]["null"] = 1.0
     elif plant in {"identity", "sha256", "years", "method", "method_version", "state"}:
         record[plant] = ["2031"] if plant == "years" else "b" * 64
     else:
@@ -608,6 +697,9 @@ def _mutate_record(record, plant):
         ("owner", "phase_owner_invalid"),
         ("another-owner", "phase_owner_invalid"),
         ("chain", "phase_rows_disagree"),
+        ("zone_missing", "phase_rows_disagree"),
+        ("zone_missing_bool", "phase_rows_disagree"),
+        ("zone_missing_float", "phase_rows_disagree"),
         ("method", "phase_rows_disagree"),
         ("method_version", "phase_rows_disagree"),
         ("state", "phase_rows_disagree"),
@@ -636,6 +728,9 @@ def test_phase_output_exact(tmp_path, monkeypatch, plant, reason):
             "extra-table",
             "owner",
             "chain",
+            "zone_missing",
+            "zone_missing_bool",
+            "zone_missing_float",
             "method",
             "method_version",
             "state",
