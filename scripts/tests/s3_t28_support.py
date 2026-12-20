@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import copy
+import os
+import select
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,11 +23,62 @@ from eii_core.source_chain import SOURCE_KEYS, ChainTable, require_public_chain
 from eii_product.store import loader
 from eii_product.store.release_check import CheckedRelease, digest_rows, manifest_rows
 from eii_product.store.startup import Snapshot
+from operations import process
 
 ROOT = Path(__file__).resolve().parents[2]
 IDENTITY = "ab" * 32
 COMMIT = "cd" * 20
 APPLICATION = "ef" * 32
+READY_CODE = (
+    "import sys,signal;"
+    "sys.stdout.buffer.write(b'R');"
+    "sys.stdout.buffer.flush();"
+    "signal.pause()"
+)
+
+
+def _stop_ready_child(child: subprocess.Popen[bytes]) -> None:
+    if child.stdout is not None and not child.stdout.closed:
+        child.stdout.close()
+    if child.poll() is None:
+        child.terminate()
+    child.wait(timeout=process.READY_SECONDS)
+
+
+def ready_child(*args: str) -> subprocess.Popen[bytes]:
+    """Start an invented child and return it only after its argv is published."""
+    argv = (sys.executable, "-I", "-B", "-c", READY_CODE, *args)
+    child = subprocess.Popen(
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    stdout = child.stdout
+    if stdout is None:
+        _stop_ready_child(child)
+        raise AssertionError("ready_child: stdout pipe missing")
+    readable, _, _ = select.select([stdout], [], [], process.READY_SECONDS)
+    if not readable:
+        _stop_ready_child(child)
+        raise AssertionError("ready_child: timeout waiting for ready byte")
+    ready = stdout.read(1)
+    if not ready:
+        exited = child.poll() is not None
+        _stop_ready_child(child)
+        if exited:
+            raise AssertionError("ready_child: exit before ready byte")
+        raise AssertionError("ready_child: end of file before ready byte")
+    expected = [os.fsencode(part) for part in argv]
+    raw = Path(f"/proc/{child.pid}/cmdline").read_bytes()
+    got = raw.split(b"\0")
+    if got and got[-1] == b"":
+        got.pop()
+    if got != expected:
+        _stop_ready_child(child)
+        raise AssertionError("ready_child: cmdline does not equal argv")
+    stdout.close()
+    return child
 
 
 class WorkspaceCase(unittest.TestCase):

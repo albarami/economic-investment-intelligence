@@ -72311,3 +72311,18 @@ Seven task commits on the T12FP and T24B4 train head `54bf134d7053`, moved from 
 - **Not ticked.** No box changes in this record.
 
 **Still owed before this change merges:** the train it sits on merged first; green required hosted checks on the exact head; and the lead's whole test with a fresh seed on the exact final merge result (decision 0032).
+
+## S3L2-T28N6FIX — OI-386 spawn race in the scripts tests, test-only fix (2026-12-20)
+
+- **Scope (L-7031).** Test-only, on main: `scripts/tests/s3_t28_support.py` gains `ready_child`, and `test_s3_t28_fixn.py`, `test_s3_t28_fix1.py` and `test_s3_t20_boot.py` use it to start their invented children. No production file changes, `scripts/operations/process.py` included, and every assertion stays.
+- **Build.** S3L2-T28N6FIX.b1g, Cursor grok-4.7-high (xAI), rc 0, 436 s, on main 6a566a0f61e3, committed unchanged by lane 2. In a disposable copy:
+  - the three files ran green before and after the change (12, 10 and 14 tests);
+  - the three named tests ran green 20 times each;
+  - three plants each turned red at the helper's own failure (an early exit, no ready byte, a cmdline without the nonce), were restored with `cmp` 0, and ran green again;
+  - ruff, mypy (777 files), check_docs and check_tree each exited 0.
+- **Read.** S3L2-T28N6FIXRD.rv2c, Codex B gpt-6.3-astra (OpenAI), APPROVED, FINDINGS none, two comments (PO-S3-T28N6FIX-COMMENTS).
+- **Move.** The commit was moved onto main 7c3354641c12; its four blobs are unchanged and its full-index diff equals the original's.
+- **OI-386 stays open.** The race has no deterministic red (L-7031 items 3 and 4). It closes only on a fresh-seed whole test of the merged fix.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** green required hosted checks on the exact head and the lead's whole test with a fresh seed on the exact final merge result (decision 0032).

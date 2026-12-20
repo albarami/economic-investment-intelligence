@@ -3524,6 +3524,7 @@ No existing open item is closed by this input.
 - NEEDED BY: before the next ledger that depends on these cases.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b2k of the S3-T28 bound recorded one more `process_identity_mismatch` failure, in `scripts/tests/test_s3_t28_fixn.py::test_n3_matching_ticks_wrong_nonce_is_refused_without_retiring`, unrelated to its change. Still no cause; this item stays open.
 - EVIDENCE (2026-12-16): the build S3L2-T28BOUND.b7n recorded the same failure in the same case, at its profile after-2 (exit 1), the process-identity refusal at `scripts/operations/process.py` line 65, in a file the round did not touch; its other two profiles and its suite run passed. A green rerun does not close it; this item stays open (lead rulings L-6474 item 4 and L-6484 item 2).
+- EVIDENCE (2026-12-20): WT-T28T1 (seed 3162587672) recorded the failure again, in `test_s3_t28_fixn::test_n6_other_user_pid_is_retired_reported_and_never_signalled`, as the process-identity refusal at `scripts/operations/process.py` line 65. The cause found under ruling L-7031 is a spawn race in the tests: each invented `signal.pause()` child was started with `Popen` and its identity read at once, so under load `/proc/PID/cmdline` could still be empty or pre-exec. The test-only fix (S3L2-T28N6FIX.b1g, Cursor grok-4.7-high; read S3L2-T28N6FIXRD.rv2c, Codex B, APPROVED) adds `ready_child` to `scripts/tests/s3_t28_support.py`. It waits for one ready byte, bounded by `process.READY_SECONDS`, fails explicitly on an early exit, an end of file or a timeout, and requires `/proc/PID/cmdline` to equal the child's argv, nonce included. The three call sites use it; `scripts/operations/process.py` is unchanged and every assertion stays. The race has no deterministic red, so this item stays open until a fresh-seed whole test on the merged fix passes these cases.
 
 ## OI-387 — Hosted runner hang in the sandbox profile install step
 
@@ -9521,4 +9522,14 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - rv8c (L-7029 item 6): add the four omitted combinations to the companion table with explicit expected identities and supported points; record empty FDI point sets for `accepted_landmark_and_unresolved_fdi` and `refused_unresolved_fdi_token_is_landmark`; split `_union_cases` into focused helpers or declarative groups; extract the shared mixed-kind fixture and fetch wrapper.
   - rv9c (L-7030 item 5): confine the historical-tree exception to historical replay and require all three deliveries unconditionally in the fixed-tree test; share the duplicated block of the two new wrapper branches; extract the delivery assertions of the union test into a focused helper; record the two empty case-record point sets; run the IN manifest check before writing even a directory-listing log.
   - rv10c: apply the manifest-first follow-up before even the listing log; describe five documented public runner forms and the internal `_job` dispatch, and correct the `ALLOWED` citation to its line; report P3base node by node in short returns.
+- NEEDED BY: after go-live.
+
+## PO-S3-T28N6FIX-COMMENTS — the after-go-live comments of the OI-386 fix read (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: S3L2-T28N6FIXRD.rv2c, Codex B gpt-6.3-astra (OpenAI), APPROVED with FINDINGS none.
+- CONCERNS: `ready_child` in `scripts/tests/s3_t28_support.py`; the build's runner record.
+- EVIDENCE AND NEEDED, in the reader's words, shortened:
+  - PO-S3-T28N6FIX-01: the paused child has no caller-owned cleanup if an unexpected exception occurs during `select`, the pipe read or the `/proc` read. Put the post-spawn operations under exception cleanup that stops the child.
+  - PO-S3-T28N6FIX-02: the runner record and the return cite an endpoint of 253 for the runner, which ends at 252. Correct the endpoint in the next evidence record.
 - NEEDED BY: after go-live.

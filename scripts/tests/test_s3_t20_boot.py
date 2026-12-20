@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from s3_t28_support import APPLICATION, IDENTITY, ROOT, WorkspaceCase
+from s3_t28_support import APPLICATION, IDENTITY, ROOT, WorkspaceCase, ready_child
 from test_s3_t28_controls import without_call
 
 from commands import down_cmd
@@ -189,12 +189,7 @@ class BootDown(BootCase):
 
     def foreign(self, port: int) -> subprocess.Popen[bytes]:
         """A process of this boot that the product did not start."""
-        child = subprocess.Popen(
-            (sys.executable, "-I", "-B", "-c", "import signal; signal.pause()"),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
+        child = ready_child()
         self.addCleanup(child.wait, process.READY_SECONDS)
         self.addCleanup(child.terminate)
         ticks, command = process.identity(child.pid)
