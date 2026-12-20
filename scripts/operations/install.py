@@ -339,6 +339,18 @@ def read_layer_withholding(
     return tuple(result)
 
 
+def withholding_rollback_required(
+    records: tuple[dict[str, Any], ...],
+    observed: dict[str, int],
+    expected_id: str,
+) -> bool:
+    """True only when a same-release observed length differs from the record."""
+    if any(row.get("release_id") != expected_id for row in records):
+        raise Refusal("release_folder_identity_mismatch")
+    expected = {row["layer_key"]: row["withheld_count"] for row in records}
+    return any(observed.get(key) != expected.get(key) for key in WITHHOLDING_LAYERS)
+
+
 def _withholding_required(document: dict[str, object]) -> bool:
     artefacts = document.get("artefacts", [])
     listed = isinstance(artefacts, list) and any(

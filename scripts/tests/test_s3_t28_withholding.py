@@ -13,6 +13,7 @@ import s3_t28_support as support
 
 from eii_core.manifest import canonical_json
 from operations.common import Refusal
+from operations.config import Environment
 
 PATH = "artefacts/reports/layer_withholding.json"
 LAYERS = (
@@ -31,15 +32,57 @@ REASONS = (
 IDENTITY = "ab" * 32
 
 
+EXPECTED_TOTALS = {
+    "commercial_points": 3,
+    "landmarks": 5,
+    "fdi_projects": 7,
+    "public_places": 2,
+    "health_centres": 4,
+    "rail_plan": 6,
+}
+EXPECTED_REASONS = {
+    "commercial_points": {
+        "published_text_length": 1,
+        "published_text_form": 2,
+        "published_text_identifier": 0,
+    },
+    "landmarks": {
+        "published_text_length": 2,
+        "published_text_form": 1,
+        "published_text_identifier": 2,
+    },
+    "fdi_projects": {
+        "published_text_length": 3,
+        "published_text_form": 3,
+        "published_text_identifier": 1,
+    },
+    "public_places": {
+        "published_text_length": 0,
+        "published_text_form": 1,
+        "published_text_identifier": 1,
+    },
+    "health_centres": {
+        "published_text_length": 1,
+        "published_text_form": 1,
+        "published_text_identifier": 2,
+    },
+    "rail_plan": {
+        "published_text_length": 4,
+        "published_text_form": 1,
+        "published_text_identifier": 1,
+    },
+}
+
+
 def valid_record() -> dict[str, Any]:
     return {
         "version": 1,
         "layers": {
             key: {
-                "withheld_count": index,
-                "by_reason_key": {reason: 0 for reason in REASONS},
+                "withheld_count": EXPECTED_TOTALS[key],
+                "by_reason_key": dict(EXPECTED_REASONS[key]),
             }
-            for index, key in enumerate(LAYERS)
+            for key in LAYERS
         },
     }
 
@@ -94,6 +137,8 @@ class WithholdingRecord(unittest.TestCase):
                 set(row), {"release_id", "layer_key", "withheld_count", "by_reason_key"}
             )
             self.assertEqual(row["release_id"], IDENTITY)
+            self.assertEqual(row["withheld_count"], EXPECTED_TOTALS[row["layer_key"]])
+            self.assertEqual(row["by_reason_key"], EXPECTED_REASONS[row["layer_key"]])
 
         from operations.install import _withholding_required
 
@@ -194,9 +239,50 @@ class WithholdingRecord(unittest.TestCase):
             "release_folder_identity_mismatch", self.checked(body), "cd" * 32
         )
 
-        expected = records[0]["withheld_count"]
-        observed: list[dict[str, object]] = [{}] * (expected + 1)
-        self.assertNotEqual(len(observed), expected)
+        from operations import install
+
+        self.assertTrue(
+            callable(getattr(install, "withholding_rollback_required", None))
+        )
+        equal = {row["layer_key"]: row["withheld_count"] for row in records}
+        unequal = dict(equal)
+        unequal["rail_plan"] = equal["rail_plan"] + 1
+        self.assertFalse(
+            install.withholding_rollback_required(records, equal, IDENTITY)
+        )
+        self.assertTrue(
+            install.withholding_rollback_required(records, unequal, IDENTITY)
+        )
+
+    def test_legacy_pre_report_install_keeps_bytes(self) -> None:
+        import public_release_fixture as fixture
+
+        from eii_custodian.release.public_only import write_public_only
+        from operations.install import file_inventory, install_release
+
+        tables = fixture._cards_tables()
+        held = Path(self.scratch.name) / "INVENTED-held"
+        release_id = write_public_only(
+            held,
+            dict(fixture._scalars(), code_version="cd" * 20),
+            fixture._cards_sources(),
+            tables,
+        )
+        source = Path(self.scratch.name) / release_id
+        held.rename(source)
+        self.assertFalse((source / PATH).exists())
+        original = file_inventory(source)
+        env = Environment(
+            "staging",
+            Path(self.scratch.name) / "staging" / "releases" / release_id,
+            Path(self.scratch.name) / "staging" / "state",
+            8089,
+            ("127.0.0.1", 5432, "INVENTED_staging"),
+        )
+        application = Path(self.scratch.name) / "INVENTED-application"
+        install_release(source, env, application)
+        self.assertEqual(file_inventory(env.release), original)
+        self.assertFalse((env.release / PATH).exists())
 
 
 if __name__ == "__main__":

@@ -216,12 +216,23 @@ def _projection_tables(
         return []
     files: dict[str, str] = {}
     registry: dict[str, dict[str, Any]] = {}
+    receipts: dict[str, Any] = {}
     for key, ref in sorted(sources.items()):
-        registry[key], _receipt = _source(cache, key, ref, files)
+        registry[key], receipts[key] = _source(cache, key, ref, files)
     result = []
     lineage = []
     for name, item in projections.items():
-        columns = _producer_columns(item["columns"])
+        unresolved = {
+            column["name"]
+            for column in item["columns"]
+            if column["logical_type"] == "unresolved"
+        }
+        resolved = [
+            column
+            for column in item["columns"]
+            if column["logical_type"] != "unresolved"
+        ]
+        columns = _producer_columns(resolved)
         if all(column.name != "source_id" for column in columns):
             columns += (ColumnSpec("source_id", "string", False),)
         keys = item["source_keys"]
@@ -237,15 +248,17 @@ def _projection_tables(
                 tag = stored[index]
             if not tag and name in _PRIMARY_SOURCE:
                 tag = _PRIMARY_SOURCE[name]
-            row["source_id"] = _source_key(tag, keys, registry)
-            if set(row) != {column.name for column in columns}:
+            row["source_id"] = _source_key(tag, keys, receipts)
+            names = {column.name for column in columns}
+            if not names <= set(row) or set(row) - names - unresolved:
                 raise ValueError("producer_schema_refused")
-            rows.append(
-                {
-                    column.name: decode(_value(row[column.name], column), column)
-                    for column in columns
-                }
-            )
+            decoded = {
+                column.name: decode(_value(row[column.name], column), column)
+                for column in columns
+            }
+            for field in unresolved:
+                decoded[field] = None
+            rows.append(decoded)
         result.append(TableWrite(name, columns, tuple(rows)))
         transform = (
             "eii_custodian.publicdata.assembly_adapters.Production."
@@ -257,7 +270,13 @@ def _projection_tables(
         TableWrite(
             "source_registry",
             _REGISTRY_COLUMNS,
-            tuple(registry[key] for key in sorted(registry)),
+            tuple(
+                {
+                    column.name: decode(registry[key][column.name], column)
+                    for column in _REGISTRY_COLUMNS
+                }
+                for key in sorted(registry)
+            ),
         )
     )
     result.append(TableWrite("fact_lineage", _LINEAGE_COLUMNS, tuple(lineage)))
@@ -280,6 +299,7 @@ def _document(cache: Path, listing: Mapping[str, Any]) -> dict[str, Any]:
                 raise ValueError("unknown_table")
             if isinstance(rows, list) and not rows:
                 tables.pop(name, None)
+                projections.pop(name, None)
                 if (
                     data.get("method") != "public-assembly." + phase
                     or data.get("method_version") != "1"

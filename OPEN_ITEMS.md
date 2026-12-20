@@ -9782,3 +9782,19 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - RAISED BY: S3L2-RP45FIX2RD.rv1c (APPROVED, a comment, not a finding).
 - THE READ'S TEXT: Status PROPOSED, TYPE OPEN, raised by S3L2-RP45FIX2RD.rv1c under L-1388. The two new tests repeat the positive test's imports and partition setup. `custodian/tests/test_accident_zone_missing.py:30-37`, `custodian/tests/test_accident_zone_missing.py:52-59`, `custodian/tests/test_accident_zone_missing.py:65-72`. Extract a shared setup helper returning fresh records, passed rows and counts. Preserve both separate mutations and exact refusal assertions. Needed after go-live.
 - NEEDED BY: after go-live.
+
+## PO-S3-G1FIX-C1 — OPEN_ITEMS, post-go-live code practice (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of a rejected read).
+- RAISED BY: S3L2-G1BUILDRD.rv2c (REJECTED), comment C1; ruling L-7050 item 6.
+- EVIDENCE: `build-out/RETURN.md:304-304` incorrectly reports no function over 100 lines. `invented_layers` spans 131 lines, `test_manifest_binding` 109 and `test_record_or_stop` 112. See `custodian/tests/test_layer_withholding.py:76-81`, `custodian/tests/test_layer_withholding.py:203-206`, `custodian/tests/test_layer_withholding.py:366-373`, `custodian/tests/test_layer_withholding.py:468-474`, `scripts/tests/test_s3_t28_withholding.py:88-96`, `scripts/tests/test_s3_t28_withholding.py:197-199`. The boundary vectors are duplicated at `core/tests/test_layer_text.py:20-32` and `custodian/tests/test_layer_withholding.py:265-277`.
+- NEEDED: Split the long fixture and scenario functions, share the boundary vectors and correct the function-length record. No repeat review for this comment.
+- NEEDED BY: after go-live.
+
+## PO-S3-G1FIX-C2 — OPEN_ITEMS, post-go-live evidence corrections (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of a rejected read).
+- RAISED BY: S3L2-G1BUILDRD.rv2c (REJECTED), comment C2; ruling L-7050 item 6.
+- EVIDENCE: `build-out/self-return-refs-2.log:2-4` records an omitted exit 1 for a missing reference. Append it to the non-zero record at `build-out/RETURN.md:336-344`, retaining the successful final check at `build-out/self-return-refs-final.log:2-3`. Correct the health projection reference at `build-out/read.md:9-10` to `product/src/eii_product/store/sql/layer_health_centres.toml:16-39`. Clarify `docs/03_DATA_CONTRACTS.md:1530-1536` to include full-coverage pre-report rollback releases in the legacy exception described at `build-out/RETURN.md:159-165`.
+- NEEDED: Apply those evidence and wording corrections after go-live. No repeat review for this comment.
+- NEEDED BY: after go-live.

@@ -15,7 +15,7 @@ import pytest
 from custodian.tests.test_operations_assembly import envelope, json_value
 from pydantic import ValidationError
 
-from eii_core.manifest import canonical_json
+from eii_core.manifest import ColumnSpec, canonical_json
 from eii_custodian.release import producer
 from eii_custodian.release.artefacts import place_artefact
 from eii_custodian.release.assembly import build
@@ -472,3 +472,218 @@ def test_manifest_binding(tmp_path, monkeypatch):
     assembly_fixture.dump(mismatch_cache / producer.SPEC, mismatch_spec)
     with pytest.raises(ValueError, match=r"\Aproducer_hash_mismatch\Z"):
         producer.prepare(mismatch_cache)
+
+
+LISTING_KEY = "INVENTED-source"
+RECEIPT_SOURCE = "INVENTED-receipt-sid"
+
+
+def _stored_value(value: object) -> object:
+    return json.loads(json.dumps(value, default=json_value))
+
+
+def _stored_row(row: Mapping[str, object], source_id: str) -> dict[str, object]:
+    stored = {name: _stored_value(value) for name, value in row.items()}
+    stored["source_id"] = source_id
+    return stored
+
+
+def _fill_nulls(row: dict[str, object], columns: Sequence) -> None:
+    types = {column.name: column.logical_type for column in columns}
+    for name, value in list(row.items()):
+        if value is None:
+            row[name] = 1 if types.get(name) == "int" else "INVENTED-filled"
+
+
+def _six_layer_cache(
+    cache: Path,
+    *,
+    source_id: str = LISTING_KEY,
+    null_unresolved: bool = False,
+    resolve_unresolved: bool = False,
+    empty_later_gazetteer: bool = False,
+) -> dict[str, dict[str, str]]:
+    from eii_custodian.publicdata.fetch.snapshots import publish_snapshot
+    from eii_custodian.publicdata.gate_report import CONFIRMATION_TASKS
+
+    body = b'[{"INVENTED":"layer"}]'
+    receipt = dict(
+        source_id=source_id,
+        key=LISTING_KEY,
+        kind="portal_dataset",
+        title_en="INVENTED-layer-series",
+        publisher="INVENTED-publisher",
+        fetch_url="https://invented.invalid/layers",
+        licence_id="INVENTED-licence",
+        licence_basis="dataset",
+        retrieved_utc="2026-01-02T00:00:00Z",
+        terms_words="terms to be read",
+        terms_read_on="pending",
+        public_splits=[],
+        commit_allowed=False,
+        switched_off=False,
+    )
+    snapshot = publish_snapshot(cache / LISTING_KEY, "json", body, receipt)
+    tables = invented_layers()
+    stored: dict[str, list[dict[str, object]]] = {}
+    for name in TARGET_TABLES:
+        table = _table(tables, name)
+        rows = [_stored_row(row, source_id) for row in table.rows]
+        if resolve_unresolved:
+            for row in rows:
+                _fill_nulls(row, table.columns)
+        if name == "pub_health_centre":
+            for row in rows:
+                row["period"] = "INVENTED-period" if resolve_unresolved else None
+        if name == "pub_poi_comm":
+            for row in rows:
+                row["category"] = "INVENTED-category" if resolve_unresolved else None
+        if name == "fdi_projects":
+            for row in rows:
+                if "provenance" in row:
+                    row["provenance"] = "public"
+        stored[name] = rows
+    if null_unresolved:
+        stored["pub_health_centre"][0]["period"] = None
+        stored["pub_poi_comm"][0]["category"] = None
+    listing = {
+        LISTING_KEY: dict(
+            format="sidecar",
+            receipt=snapshot.receipt_path.relative_to(cache).as_posix(),
+            body=snapshot.path.relative_to(cache).as_posix(),
+        )
+    }
+    chain = {LISTING_KEY: dict(snapshot.sidecar)}
+    sources = {name: [LISTING_KEY] for name in TARGET_TABLES}
+    if empty_later_gazetteer:
+        assembly_fixture.dump(
+            cache / "assembly/frame.json",
+            dict(
+                method="public-assembly.frame",
+                method_version="1",
+                source_chain=chain,
+                table_sources={"gazetteer": [LISTING_KEY]},
+                tables={"gazetteer": stored["gazetteer"]},
+            ),
+        )
+        gis_tables = {
+            name: rows for name, rows in stored.items() if name != "gazetteer"
+        }
+        gis_tables["gazetteer"] = []
+        gis_sources = dict(sources)
+    else:
+        gis_tables = stored
+        gis_sources = sources
+    assembly_fixture.dump(
+        cache / "assembly/gis_property_singles.json",
+        dict(
+            method="public-assembly.gis_property_singles",
+            method_version="1",
+            source_chain=chain,
+            table_sources=gis_sources,
+            tables=gis_tables,
+        ),
+    )
+    assembly_fixture.dump(
+        cache / "assembly/final_audit.json",
+        dict(
+            completeness=[dict(state="in use")],
+            terms=[dict(own_words_state="pending")],
+            oi03=dict(state="recorded"),
+            confirmations=[
+                dict(task=task, state="recorded") for task in CONFIRMATION_TASKS
+            ],
+            regressions=dict(missing=[], mismatch=""),
+        ),
+    )
+    return listing
+
+
+def test_draft_keeps_verified_nulls_and_unresolved_metadata(tmp_path):
+    from eii_custodian.release.layer_withholding import PATH
+    from eii_custodian.release.spec_draft import draft
+
+    cache = tmp_path / "INVENTED-draft-nulls"
+    listing = _six_layer_cache(cache, null_unresolved=True)
+    document = draft(cache, listing)
+    assert "pub_health_centre.period" in document["unresolved_columns"]
+    assert "pub_poi_comm.category" in document["unresolved_columns"]
+    for table in document["tables"]:
+        for column in table["columns"]:
+            if table["name"] + "." + column["name"] in document["unresolved_columns"]:
+                assert column == dict(
+                    name=column["name"], logical_type="unresolved", nullable=True
+                )
+    assert (cache / PATH).is_file()
+
+
+def test_draft_empty_later_owner_drops_earlier_projection(tmp_path):
+    from eii_custodian.release.layer_withholding import PATH
+    from eii_custodian.release.spec_draft import draft
+
+    cache = tmp_path / "INVENTED-draft-empty-owner"
+    listing = _six_layer_cache(
+        cache, empty_later_gazetteer=True, resolve_unresolved=True
+    )
+    document = draft(cache, listing)
+    assert "gazetteer" not in {table["name"] for table in document["tables"]}
+    assert any(item["name"] == "gazetteer" for item in document["omitted_empty_tables"])
+    assert not (cache / PATH).exists()
+
+
+def test_draft_decoded_chain_agrees_with_producer(tmp_path):
+    from eii_custodian.release.assembly import decode
+    from eii_custodian.release.layer_withholding import PATH, record_bytes
+    from eii_custodian.release.spec_draft import DRAFT, draft
+
+    cache = tmp_path / "INVENTED-draft-chain"
+    listing = _six_layer_cache(cache, source_id=RECEIPT_SOURCE, resolve_unresolved=True)
+    document = draft(cache, listing)
+    placed = (cache / PATH).read_bytes()
+    spec = json.loads((cache / DRAFT).read_bytes())
+    spec["scalars"] = dict(fixture._scalars(), code_version="cd" * 20)
+    assert spec.pop("unresolved_columns") == []
+    assert spec.pop("omitted_empty_tables") == []
+    assembly_fixture.dump(cache / producer.SPEC, spec)
+    (cache / DRAFT).unlink()
+    candidate = producer.prepare(cache)
+    decoded = []
+    for item in candidate["tables"]:
+        columns = tuple(ColumnSpec(**column) for column in item["columns"])
+        rows = tuple(
+            {column.name: decode(row[column.name], column) for column in columns}
+            for row in item["rows"]
+        )
+        decoded.append(TableWrite(item["name"], columns, rows))
+    assert record_bytes(decoded) == placed
+    registry = next(table for table in decoded if table.name == "source_registry")
+    assert type(registry.rows[0]["retrieved_on"]).__name__ == "date"
+    assert registry.rows[0]["source_id"] == LISTING_KEY
+    commercial = next(table for table in decoded if table.name == "pub_poi_comm")
+    assert {row["source_id"] for row in commercial.rows} == {LISTING_KEY}
+    assert document["sources"][LISTING_KEY]["format"] == "sidecar"
+
+
+def test_missing_report_assembly_refuses_before_publication(tmp_path):
+    from eii_custodian.release.layer_withholding import PATH, record_bytes
+
+    tables = invented_layers()
+    body = record_bytes(tables)
+    cache = tmp_path / "INVENTED-missing-report"
+    document = _assembly(cache, tables, PATH, body)
+    (cache / PATH).unlink()
+    document["artefacts"] = [
+        item for item in document["artefacts"] if item["path"] != PATH
+    ]
+    document["files"].pop(PATH, None)
+    (cache / "assembly/release.json").write_text(json.dumps(document))
+    review_path = cache / "assembly/release_review.json"
+    review = json.loads(review_path.read_bytes())
+    review["input_sha256"] = hashlib.sha256(
+        canonical_json(document).encode()
+    ).hexdigest()
+    review_path.write_text(json.dumps(review))
+    destination = tmp_path / "INVENTED-missing-report-output"
+    with pytest.raises(ValueError, match=r"\Aassembly_input_refused\Z"):
+        build(cache, destination)
+    assert not destination.exists()
