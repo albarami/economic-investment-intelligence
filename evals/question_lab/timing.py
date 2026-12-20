@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections import defaultdict
 from collections.abc import Mapping
 from typing import Any
@@ -32,6 +33,7 @@ def timing_report(
     groups: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     seen = set()
     measured, warmups = 0, 0
+    row_samples_invalid = False
     for row in evidence.get("traces", []):
         device = row.get("device")
         declared = budgets.get("native_" + str(device))
@@ -91,6 +93,18 @@ def timing_report(
                 problems.append(f"timing:missing_{metric}")
             elif not isinstance(metrics[metric], list):
                 problems.append("timing:invalid_samples")
+            elif not metrics[metric]:
+                problems.append("timing:invalid_samples")
+                row_samples_invalid = True
+            elif any(
+                type(value) not in (int, float)
+                or value < 0
+                or (type(value) is int and abs(value) > sys.float_info.max)
+                or not math.isfinite(value)
+                for value in metrics[metric]
+            ):
+                problems.append("timing:invalid_samples")
+                row_samples_invalid = True
         prior.append(row)
 
     def samples_for(entries: list[dict[str, Any]], metric: str) -> list[Any]:
@@ -111,6 +125,17 @@ def timing_report(
         requests = [item for item in entries if item.get("phase") == "measured"]
         if len(requests) < 200:
             problems.append("timing:evidence_sample_count")
+        evidence_samples = 0
+        for item in requests:
+            values = item.get("metrics_ms", {})
+            if isinstance(values, dict) and isinstance(
+                values.get("evidence_bundle"), list
+            ):
+                evidence_samples += len(values["evidence_bundle"])
+        if evidence_samples < 200:
+            problems.append("timing:evidence_sample_count")
+        if row_samples_invalid:
+            continue
         samples = {
             metric: samples_for(requests, metric) for metric in budgets["limits_ms"]
         }
@@ -119,6 +144,12 @@ def timing_report(
             problems.extend(failures)
         except (ValueError, TypeError):
             problems.append("timing:invalid_samples")
+    if row_samples_invalid:
+        return {
+            "measured_requests": measured,
+            "warmups": warmups,
+            "groups": [],
+        }, sorted(set(problems))
     for (device, language, temperature), entries in sorted(groups.items()):
         metrics = {}
         for metric, limits in budgets["limits_ms"].items():

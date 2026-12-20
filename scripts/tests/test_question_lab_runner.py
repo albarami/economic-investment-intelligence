@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -17,6 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from evals.question_lab import runner
 from evals.question_lab.locks import BUDGET, digest, git_text, locked_budget
+from evals.question_lab.packet import write_json
+from evals.question_lab.timing import timing_report
+from test_question_lab_timing import fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -292,3 +296,140 @@ def test_missing_git_executable_is_unavailable(
 
     monkeypatch.setattr(subprocess, "run", unavailable)
     assert git_text(tmp_path, "rev-parse", "HEAD") is None
+
+
+def run_native_fixture(
+    repository: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    evidence: dict[str, Any],
+    raw: bytes,
+) -> tuple[int, Path, dict[str, Any], dict[str, Any], dict[str, Any]]:
+    (repository / BUDGET).write_bytes(raw)
+    git(repository, "add", BUDGET)
+    git(repository, "commit", "--quiet", "-m", "test: lock invented budget")
+    assert locked_budget(repository) == (raw, [])
+    assert git(repository, "status", "--porcelain", "--untracked-files=all") == ""
+    assert evidence["budget_sha256"] == digest(raw)
+    captured: dict[str, Any] = {"calls": 0, "manifest": False, "completed": False}
+
+    def capture(
+        root: Path,
+        folder: Path,
+        environ: Mapping[str, str],
+        waiting: list[str],
+    ) -> tuple[list[Any], list[str]]:
+        captured["calls"] += 1
+        captured["manifest"] = (folder / "manifest.json").is_file()
+        captured["waiting"] = list(waiting)
+        write_json(folder / "native-evidence.json", evidence)
+        print("capture-double: native-evidence.json written", flush=True)
+        captured["completed"] = True
+        return [], ["browser:standin"]
+
+    monkeypatch.setattr(runner, "capture_answers", capture)
+    result = runner.run_lab(repository, {}, 100, 17)
+    folder, qual = qualification(repository)
+    timings = json.loads((folder / "timings.json").read_text())
+    return result, folder, qual, timings, captured
+
+
+def assert_native_packet(
+    repository: Path,
+    folder: Path,
+    qual: dict[str, Any],
+    evidence: dict[str, Any],
+    raw: bytes,
+    result: int,
+) -> None:
+    evidence_path = folder / "native-evidence.json"
+    timings = json.loads((folder / "timings.json").read_text())
+    expected_report, expected_problems = timing_report(evidence, raw)
+    assert json.loads(evidence_path.read_text()) == evidence
+    assert timings["scope"] == "native_measurements"
+    assert timings["report"] == expected_report
+    assert timings["problems"] == expected_problems
+    assert timings["evidence_sha256"] == digest(evidence_path.read_bytes())
+    assert set(expected_problems) <= set(qual["problems"])
+    assert result == 1
+    assert qual["status"] == "incomplete" and qual["exit"] == 1
+    assert {
+        "seal:separate_identity_not_provisioned",
+        "pixel:approved_CI_baselines_required",
+        "prerequisite:dated_opening_chip",
+        "prerequisite:firms_chain",
+        "native:stage_and_phone",
+        "review:independent_maker",
+        "review:native_arabic",
+        "review:owner_gallery",
+        "browser:full_question_matrix_waiting",
+    } <= set(qual["problems"])
+    commit = git(repository, "rev-parse", "HEAD")
+    manifest = json.loads((folder / "manifest.json").read_text())
+    assert manifest["commit"] == commit
+    assert manifest["budget_sha256"] == digest(raw)
+    ledger_path = repository / "evals/question_lab/ledger.jsonl"
+    ledger = ledger_path.read_bytes()
+    committed = git_text(repository, "show", "HEAD:evals/question_lab/ledger.jsonl")
+    assert committed is not None
+    assert ledger.startswith((committed + "\n").encode())
+    lines = ledger.splitlines(keepends=True)
+    assert len(lines) == 2
+    entry = json.loads(lines[-1])
+    assert entry["commit"] == commit
+    assert entry["budget_sha256"] == digest(raw)
+    assert entry["previous_sha256"] == digest(lines[0])
+    assert entry["status"] == "incomplete" and entry["exit"] == 1
+    for name in ("native-evidence.json", "timings.json"):
+        assert entry["artifacts"][name] == digest((folder / name).read_bytes())
+
+
+def test_runner_publishes_only_graded_native_timing(
+    repository: Path, standins: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    evidence, raw = fixture()
+    result, folder, qual, timings, captured = run_native_fixture(
+        repository, monkeypatch, evidence, raw
+    )
+    assert timings["status"] == "graded"
+    assert captured["calls"] == 1
+    assert captured["manifest"] is True and captured["completed"] is True
+    assert_native_packet(repository, folder, qual, evidence, raw, result)
+    assert timings["problems"] == []
+    assert timings["report"]["measured_requests"] == 400
+    assert timings["report"]["warmups"] == 40
+    assert len(timings["report"]["groups"]) == 4
+    for group in timings["report"]["groups"]:
+        assert group["metrics"]["map"] == {
+            "count": 100,
+            "p50": 10.0,
+            "p95": 10.0,
+            "worst": 10.0,
+        }
+
+
+@pytest.mark.parametrize(
+    "fault,diagnostic",
+    [
+        ("software_renderer", "timing:non_native"),
+        ("missing_chip", "timing:missing_chip"),
+    ],
+    ids=["software_renderer", "missing_chip"],
+)
+def test_runner_persists_native_timing_refusal(
+    repository: Path,
+    standins: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    fault: str,
+    diagnostic: str,
+) -> None:
+    evidence, raw = fixture()
+    if fault == "software_renderer":
+        evidence["traces"][30]["software_renderer"] = True
+    else:
+        del evidence["traces"][30]["metrics_ms"]["chip"]
+    result, folder, qual, timings, captured = run_native_fixture(
+        repository, monkeypatch, evidence, raw
+    )
+    assert diagnostic in timings.get("problems", []) and diagnostic in qual["problems"]
+    assert captured["completed"] is True
+    assert_native_packet(repository, folder, qual, evidence, raw, result)

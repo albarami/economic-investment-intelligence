@@ -36,6 +36,7 @@ from evals.question_lab.packet import (
 )
 from evals.question_lab.plants import plant_results
 from evals.question_lab.safety import child_environment, loopback_only
+from evals.question_lab.timing import timing_report
 
 JUDGEMENTS = ("accuracy", "smoothness", "value", "visual", "map")
 
@@ -206,16 +207,33 @@ def run_lab(root: Path, environ: Mapping[str, str], n: int, seed: int) -> int:
     captures, capture_waiting = capture_answers(root, folder, environ, waiting)
     waiting.extend(capture_waiting)
     write_json(folder / "coverage.json", execution_coverage(cases, rows, captures))
-    write_json(
-        folder / "timings.json",
-        {
-            "scope": "native_measurements",
-            "status": "waiting",
-            "samples": [],
-            "reason": "ratification_commit_and_declared_native_devices_required",
-            "summaries": {"p50": None, "p95": None, "worst": None},
-        },
-    )
+    evidence_path = folder / "native-evidence.json"
+    if evidence_path.is_file():
+        evidence_bytes = evidence_path.read_bytes()
+        evidence = json.loads(evidence_bytes)
+        report, timing_problems = timing_report(evidence, raw)
+        write_json(
+            folder / "timings.json",
+            {
+                "scope": "native_measurements",
+                "status": "graded",
+                "evidence_sha256": digest(evidence_bytes),
+                "report": report,
+                "problems": timing_problems,
+            },
+        )
+        waiting.extend(timing_problems)
+    else:
+        write_json(
+            folder / "timings.json",
+            {
+                "scope": "native_measurements",
+                "status": "waiting",
+                "samples": [],
+                "reason": "ratification_commit_and_declared_native_devices_required",
+                "summaries": {"p50": None, "p95": None, "worst": None},
+            },
+        )
     waiting.extend(packet_problems(folder, [case.identity for case in cases]))
     waiting.extend(
         [

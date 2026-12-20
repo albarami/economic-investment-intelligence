@@ -9753,6 +9753,22 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - NEEDED: future read briefs should require a script check of the reader's own cited ranges before the self-check line. No re-read is needed.
 - NEEDED BY: after go-live.
 
+## PO-S3-T21B5-SPY-HELPER — a shared call-through spy helper for the question-lab timing tests (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a comment recorded under L-6939 item 1 and L-6975 item 3; no repeat review).
+- RAISED BY: S3L1-T21NATVIMPLRD.rv2c, Codex B gpt-6.3-astra (OpenAI), NON-BLOCKING.
+- CONCERNS: `scripts/tests/test_question_lab_timing.py`, the two added timing cases.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: carry forward the existing duplicate-spy finding; the two added timing cases repeat the setup again. Extract a shared call-through spy helper while preserving independent test IDs, exact diagnostic assertions and assertion order.
+- NEEDED BY: after go-live.
+
+## PO-S3-T21B5-INCHECK-TIME — the IN-check and Step 0 times of the box 5 build return (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records correction recorded under L-6939 item 1 and L-6975 item 3; no repeat review).
+- RAISED BY: S3L1-T21NATVIMPLRD.rv2c, Codex B gpt-6.3-astra (OpenAI), NON-BLOCKING.
+- CONCERNS: the return of S3L1-T21NATVIMPLFX.b1k, its IN check and Step 0 lines.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: distinguish the IN verification timestamp, 13:51:28, from Step 0's 13:52:36 in the next records correction. The original receipts establish the proper ordering and success.
+- NEEDED BY: after go-live.
+
 ## PO-S3-T10B4-SELFCHECK-RANGE — the box 4 preparation's self-check named a smaller range than its largest (proposed, 2026-12-20)
 
 - Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records comment recorded under L-6939 item 1; no repeat review).
