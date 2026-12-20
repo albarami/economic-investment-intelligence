@@ -9744,3 +9744,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the Skills records of the part 1 and part 2 returns name no concrete result for the document-to-code equivalent, and part 2's DEVIATIONS does not cross-reference its disclosed helper failures.
 - NEEDED: add that result to each Skills record and the cross-reference in a later evidence record. No browser rerun and no repeat review are needed.
 - NEEDED BY: after go-live.
+
+## PO-S3-T27DELTA-READ-FORM — the delta read's summary ranges and self-check broke the read form (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records only; an after-go-live comment of an approved read).
+- RAISED BY: the lead under L-7037 item 3 and L-7038, on S3L2-T27DELTARD.rv2g (APPROVED).
+- EVIDENCE: the read's summary cited three ranges longer than 60 lines (1008, 1144 and 277 lines), and its self-check line said every range was 60 lines or fewer. Its HEAD ranges for rows 2, 3, 6, 8, 17, 18, 19 and 21 of its table were wrong or partial, and its reason for row 1 misnamed the change. Lane 2's script and reading check found that every row holds, and its located ranges are the evidence (PROGRESS.md, S3-T27 boxes 4, 6 and 7, delta bullet).
+- NEEDED: future read briefs should require a script check of the reader's own cited ranges before the self-check line. No re-read is needed.
+- NEEDED BY: after go-live.
