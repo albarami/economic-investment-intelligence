@@ -1328,7 +1328,7 @@ def test_union_place_keys_keep_one_identity(service, case, accepted_first):
     }
     project_identities = {
         project_key: project_features[project_key]["place_key"]
-        for project_key in case["project_places"]
+        for project_key in project_features
     }
     assert landmark_identities == case["landmark_ids"]
     assert project_identities == case["project_places"]
