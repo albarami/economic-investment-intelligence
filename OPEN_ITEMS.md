@@ -9822,3 +9822,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `build-out/self-return-refs.log:3-7` and `build-out/self-return-refs-2.log:2-5` each record exit 1, omitted from `build-out/RETURN.md:172-188`.
 - NEEDED: Append both failures and retain the successful final check at `build-out/self-return-refs-final-3.log:2-3`. No repeat review.
 - NEEDED BY: after go-live.
+
+## PO-S3-G1FIXRD-ROW-SHAPE — OPEN_ITEMS, post-go-live evidence correction (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-G1FIXRD.rv2c (APPROVED), non-blocking comment PO-S3-G1FIXRD-ROW-SHAPE; ruling L-6939 item 1.
+- EVIDENCE: `build-out/read.md:11-13` describes the row guard as requiring exact equality with the union of resolved and unresolved names. At `custodian/src/eii_custodian/release/spec_draft.py:251-261`, resolved names are mandatory, unresolved names are permitted, and undeclared names are refused.
+- NEEDED: Correct the trace in an appended evidence note to state that distinction. Keep the production guard and the F3 test unchanged. No repeat review.
+- NEEDED BY: after go-live.
