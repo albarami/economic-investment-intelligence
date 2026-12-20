@@ -6,8 +6,6 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from eii_core.facts import validate_chain
-from eii_core.layer_text import FDI_FIELDS, _key_published_text_refusal
 from eii_core.manifest import canonical_json
 from eii_custodian.release.public_only import TableWrite
 
@@ -53,6 +51,8 @@ def _by_name(tables: Sequence[TableWrite]) -> dict[str, TableWrite]:
 
 
 def _check_chains(tables: Mapping[str, TableWrite]) -> None:
+    from eii_core.facts import validate_chain
+
     registry = tables["source_registry"].rows
     lineage = tables["fact_lineage"].rows
     for name in (*PRIMARY_TABLES, *(n for n in PLACE_TABLES if n in tables)):
@@ -72,6 +72,8 @@ def _check_chains(tables: Mapping[str, TableWrite]) -> None:
 
 
 def _identifier(layer: str, row: Mapping[str, object]) -> tuple[str, str]:
+    from eii_core.layer_text import _key_published_text_refusal
+
     raw = (
         row["project_key"]
         if layer == "fdi_projects"
@@ -100,12 +102,16 @@ def _identifier(layer: str, row: Mapping[str, object]) -> tuple[str, str]:
 
 
 def _primary_refusal(layer: str, row: Mapping[str, object]) -> tuple[str, str | None]:
+    from eii_core.layer_text import _key_published_text_refusal
+
     raw, emitted = _identifier(layer, row)
     value = row.get("name") or row.get("name_en") or row.get("company") or emitted
     return raw, _key_published_text_refusal(str(value))
 
 
 def _events(tables: Mapping[str, TableWrite]) -> dict[str, list[str]]:
+    from eii_core.layer_text import FDI_FIELDS, _key_published_text_refusal
+
     events: dict[str, list[str]] = {key: [] for key in LAYER_KEYS}
     for layer, name in (
         ("commercial_points", "pub_poi_comm"),
