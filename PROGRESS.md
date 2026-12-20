@@ -72556,3 +72556,41 @@ It exits 0 on PASS and 1 on FAIL. Its proof ran again on `618e12be`, on a candid
 **What version 3 asks.** Under rule 33 and decision 0039 item 2, a records-only move keeps the records read's approval with its diff attached: `TRAIN1/m3/records_move_proof.py` proves that the records of version 3 differ from version 2's only by PR 417's base lines, the two carry ids, the item number and the cover's own lines.
 
 **What the records read must confirm.** Criteria 5 and 6 of S3L2-RECTRAIN1RD.k1, as a delta (S3L2-RECTRAIN1RD.k2): `confirm.py` version 2 closes findings 1 and 2, with its plants red for their own reason; and the cover's run facts are carried by the retained move and verification outputs (finding 3).
+
+### PR 423 (train S3-23) ported onto main's S3-T09 box 8 transport: `web/tests/audit/mounted-release.mjs` (2026-12-20)
+
+Lead records block, under rulings L-7037 item 4, L-7038 item 4 and L-7040. It was drafted by lane 2's lead (Anthropic) and ticks nothing.
+
+**The port base.** `9c8b50115e8b1244b9a343560064c6b84adc12c8` (tree `55947e7c419a49184c244b783a41898c05fcb107`) has the single parent main `ac42000b9adfa2120ce3dc82937d662516ff7d25`. It was built as follows:
+- It holds `git merge-tree` of main with PR 423's head `c0a3d5a92870`.
+- `OPEN_ITEMS.md` and `PROGRESS.md` are joined as main's lines, then PR 423's added lines. The union minus main equals PR 423's added lines, with no line removed.
+- `web/tests/audit/mounted-release.mjs` is kept as main's. It was the only file with conflicts: four regions between main's S3-T09 box 8 response capture and PR 423's mounted-release checks.
+
+**The port commit.** `2cf9b7286c516e2f70480ebd35c8cd3d04bc0da2` (tree `07840dc4edb5ffb29f1f0f52402c644eb5d9a932`) sits on the port base and changes only `web/tests/audit/mounted-release.mjs` (+305/−16). Its blob is byte-equal to the build's returned file.
+
+**Forced difference F1.** PR 423's parcels check expected the source set `['ntl_blackmarble', 'src-invented']`. The browser test loads the fixture of `product/tests/test_mounted_credit.py`, which appends the `gis_address` lineage to the parcel chain. So the port expects `['gis_address', 'src-invented']` for parcels and keeps `['ntl_blackmarble']` for night lights. The read derived this set from the loaded fixture (criterion 4).
+
+**Personas and skills.**
+- **Build:** a senior browser integration test engineer for same-origin provenance checks. The strict reviewer persona is that of its brief, and its skills are on its return's "Skills used" lines.
+- **Read:** the senior and strict personas of its brief, with its skills on its "Skills" line.
+- **This block:** a senior acceptance-evidence auditor.
+
+**The rounds.**
+
+| Job | Route | Maker | Excluded | Result |
+|---|---|---|---|---|
+| S3L2-PR423PORT.b1c | Codex B gpt-6.3-astra, build/high, on `9c8b50115e8b` | OpenAI | anthropic | DONE, rc 0, 986 s, finished 20 Dec 15:18:29 |
+| S3L2-PR423PORTRD.rv1d | Devin kimi-k3-1-pro-high, review/high, on `2cf9b7286c51` | Moonshot AI | anthropic, openai, xai (L-7040 item 1) | APPROVED, rc 0, 95 s, finished 20 Dec 15:26:19: criteria 1 to 5 PASS, no findings |
+
+**The build's checks.** They ran in its disposable copy and are retained in its OUT:
+- `node --check`, `npm run lint`, `npm run format:check` and `node --test scripts/tests/mounted-transport.node-test.mjs` each exited 0.
+- The assertion map covers 127 rows: on main's side 64 rows, 62 the same and 2 stricter; on PR 423's side 63 rows, 53 the same, 9 stricter and 1 F1.
+- The three non-zero exits are explained in its return:
+  - the first map-generator run;
+  - `git diff --no-index`;
+  - the output scan.
+- The first map-generator log is kept local because its traceback holds a workspace path.
+
+**Not run by the build or the read:** the mounted browser test. It runs in the lead's whole test.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact final merge result (decision 0032).
