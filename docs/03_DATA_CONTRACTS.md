@@ -3435,7 +3435,7 @@ validation. The four filters carry source category keys and typed label
 segments; every reference resolves through the Fact registry before display.
 
 The fixed `layer_fdi_gazetteer` read binds the published `place_key` to the
-released gazetteer point. Its successful keys enter `gazetteer_points`, never
+released gazetteer point. The landmarks layer also calls `layer_fdi_gazetteer`, only to reserve the identities of occupied candidate tokens. Its successful keys enter `gazetteer_points`, never
 keys inferred from location text. Source coordinates are preserved when given;
 a reviewed gazetteer binding supplies geometry otherwise. A direct source point
 is eligible without a gazetteer key only when its coordinates equal the two

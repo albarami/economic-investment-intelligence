@@ -289,7 +289,7 @@ def _identity_map(keys: list[str]) -> dict[str, str]:
 
 
 def _fdi_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[str]:
-    """FDI place keys, plus gazetteer keys that occupy a generated candidate."""
+    """Place keys, plus gazetteer keys that occupy a generated candidate."""
     keys = [
         str(row["place_key"]) for _, row in rows if row.get("place_key") is not None
     ]
@@ -898,9 +898,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         identities = _identity_map([str(row["project_key"]) for _, row in rows])
         place_identities = _identity_map(_fdi_place_keys(ctx, rows))
     elif key == "landmarks":
-        identities = _identity_map(
-            [str(row["place_key"]) for _, row in rows if "place_key" in row]
-        )
+        identities = _identity_map(_fdi_place_keys(ctx, rows))
     for table, row in rows:
         identifier = (
             row["project_key"]

@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from eii_product.api import public_layers
 from eii_product.api.public_layers import TABLES, read_layer
+from eii_product.store.protocol import QueryResult
 
 # Identifier-shaped runs are built, never written out (rule 9).
 EIGHT_DIGITS = "1" * 8
@@ -630,10 +631,33 @@ def _area_ids(client, lon, lat, layer):
     return envelope["payload"]["point_feature_ids"][layer]
 
 
-@pytest.mark.parametrize("accepted_first", [True, False])
-def test_accepted_place_key_cannot_share_generated_identity(service, accepted_first):
-    client, _ledger, store, _calls = service
-    seed_contract_rows(store)
+def _landmark_rows(result):
+    """The HTTP fixture does not apply layer_landmarks' kind filter."""
+    kind_at = result.columns.index("kind")
+    rows = tuple(row for row in result.rows if row[kind_at] == "landmark")
+    return QueryResult(result.columns, rows)
+
+
+def _install_landmark_fetch(store, order_keys, delivered):
+    """Return landmark rows in the requested order and record that order."""
+    original = store.fetch
+
+    def fetch(query, params):
+        result = original(query, params)
+        if query.name != "layer_landmarks":
+            return result
+        result = _landmark_rows(result)
+        key_at = result.columns.index("place_key")
+        by_key = {row[key_at]: row for row in result.rows}
+        rows = tuple(by_key[key] for key in order_keys)
+        delivered.append(tuple(row[key_at] for row in rows))
+        return QueryResult(result.columns, rows)
+
+    store.fetch = fetch
+    return original
+
+
+def _collision_identities(client, store, accepted_first):
     original = store.tables["fdi_projects"][0]
     gazetteer = store.tables["gazetteer"][0]
     refused_key = "INVENTED-place-" + EIGHT_DIGITS
@@ -673,76 +697,178 @@ def test_accepted_place_key_cannot_share_generated_identity(service, accepted_fi
             "lng": None,
         },
     ]
-    first = client.get("/api/layers/landmarks")
-    second = client.get("/api/layers/landmarks")
-    assert first.status_code == 200, first.text
-    assert second.status_code == 200, second.text
-    _assert_key_absent(first, refused_key)
-    _assert_key_absent(second, refused_key)
-    body = first.json()
-    again = second.json()
-    features = {
-        feature["name_segments"][0].get("text")
-        or feature["name_segments"][0].get("value"): feature
-        for feature in body["payload"]["layers"][0]["features"]
-    }
-    refused_feature = features["INVENTED Refused Landmark 2"]
-    accepted_feature = features["INVENTED Accepted Landmark 2"]
-    refused_id = refused_feature["feature_id"]
-    accepted_id = accepted_feature["feature_id"]
-    assert accepted_id == "landmarks:" + accepted_key
-    assert refused_id != accepted_id
-    assert refused_id != "landmarks:" + refused_key
-    assert not _has_long_digit_run(refused_id)
-    assert not _has_long_digit_run(accepted_id)
-    again_features = {
-        feature["feature_id"]: feature
-        for feature in again["payload"]["layers"][0]["features"]
-    }
-    assert refused_id in again_features
-    assert accepted_id in again_features
-    facts = {fact["fact_id"]: fact for fact in body["facts"]}
-    refused_fact = facts[refused_feature["fact_id"]]
-    accepted_fact = facts[accepted_feature["fact_id"]]
-    assert refused_feature["fact_id"] != accepted_feature["fact_id"]
-    assert refused_fact["value"] == "INVENTED Refused Landmark 2"
-    assert accepted_fact["value"] == "INVENTED Accepted Landmark 2"
-    assert (
-        refused_fact["geography"]["public_code"]
-        != accepted_fact["geography"]["public_code"]
+    order_keys = (
+        (accepted_key, refused_key) if accepted_first else (refused_key, accepted_key)
     )
-    assert len(body["payload"]["layers"][0]["features"]) == 2
-    refused_lon, refused_lat = refused_feature["position"]
-    accepted_lon, accepted_lat = accepted_feature["position"]
-    assert refused_id in _area_ids(client, refused_lon, refused_lat, "landmarks")
-    assert accepted_id in _area_ids(client, accepted_lon, accepted_lat, "landmarks")
-    projects = client.get("/api/layers/fdi_projects")
+    delivered = []
+    previous = _install_landmark_fetch(store, order_keys, delivered)
+    try:
+        first = client.get("/api/layers/landmarks")
+        second = client.get("/api/layers/landmarks")
+        assert first.status_code == 200, first.text
+        assert second.status_code == 200, second.text
+        assert delivered
+        assert delivered[0] == order_keys
+        assert all(seen == order_keys for seen in delivered)
+        _assert_key_absent(first, refused_key)
+        _assert_key_absent(second, refused_key)
+        body = first.json()
+        again = second.json()
+        features = {
+            feature["name_segments"][0].get("text")
+            or feature["name_segments"][0].get("value"): feature
+            for feature in body["payload"]["layers"][0]["features"]
+        }
+        refused_feature = features["INVENTED Refused Landmark 2"]
+        accepted_feature = features["INVENTED Accepted Landmark 2"]
+        refused_id = refused_feature["feature_id"]
+        accepted_id = accepted_feature["feature_id"]
+        assert accepted_id == "landmarks:" + accepted_key
+        assert refused_id != accepted_id
+        assert refused_id != "landmarks:" + refused_key
+        assert not _has_long_digit_run(refused_id)
+        assert not _has_long_digit_run(accepted_id)
+        again_features = {
+            feature["feature_id"]: feature
+            for feature in again["payload"]["layers"][0]["features"]
+        }
+        assert refused_id in again_features
+        assert accepted_id in again_features
+        facts = {fact["fact_id"]: fact for fact in body["facts"]}
+        refused_fact = facts[refused_feature["fact_id"]]
+        accepted_fact = facts[accepted_feature["fact_id"]]
+        assert refused_feature["fact_id"] != accepted_feature["fact_id"]
+        assert refused_fact["value"] == "INVENTED Refused Landmark 2"
+        assert accepted_fact["value"] == "INVENTED Accepted Landmark 2"
+        assert (
+            refused_fact["geography"]["public_code"]
+            != accepted_fact["geography"]["public_code"]
+        )
+        assert len(body["payload"]["layers"][0]["features"]) == 2
+        refused_lon, refused_lat = refused_feature["position"]
+        accepted_lon, accepted_lat = accepted_feature["position"]
+        assert refused_id in _area_ids(client, refused_lon, refused_lat, "landmarks")
+        assert accepted_id in _area_ids(client, accepted_lon, accepted_lat, "landmarks")
+        projects = client.get("/api/layers/fdi_projects")
+        assert projects.status_code == 200, projects.text
+        _assert_key_absent(projects, refused_key)
+        project_body = projects.json()
+        placed = {
+            feature["feature_id"]: feature
+            for feature in project_body["payload"]["layers"][0]["features"]
+        }
+        refused_project = placed["INVENTED-project-refused-place"]
+        accepted_project = placed["INVENTED-project-accepted-place"]
+        assert accepted_project["place_key"] == accepted_key
+        assert refused_project["place_key"] != accepted_project["place_key"]
+        assert refused_project["place_key"]
+        assert refused_project["place_key"] != refused_key
+        gazetteer_points = project_body["payload"]["gazetteer_points"]
+        assert accepted_key in gazetteer_points
+        assert refused_project["place_key"] in gazetteer_points
+        assert len(set(gazetteer_points)) == 2
+        assert refused_project["position"] != accepted_project["position"]
+        refused_plon, refused_plat = refused_project["position"]
+        accepted_plon, accepted_plat = accepted_project["position"]
+        assert refused_project["feature_id"] in _area_ids(
+            client, refused_plon, refused_plat, "fdi_projects"
+        )
+        assert accepted_project["feature_id"] in _area_ids(
+            client, accepted_plon, accepted_plat, "fdi_projects"
+        )
+        return refused_id, accepted_id, refused_project["place_key"]
+    finally:
+        store.fetch = previous
+
+
+def test_accepted_place_key_cannot_share_generated_identity(service):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    first = _collision_identities(client, store, True)
+    second = _collision_identities(client, store, False)
+    assert first == second
+
+
+def test_mixed_kind_place_keeps_one_identity_across_layers(service):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    gazetteer = store.tables["gazetteer"][0]
+    refused_key = "INVENTED-" + "y" * 200 + "2"
+    building_key = public_layers._opaque_identity(refused_key)
+    store.tables["gazetteer"] = [
+        {
+            **gazetteer,
+            "place_key": refused_key,
+            "kind": "landmark",
+            "name_en": "INVENTED Refused Landmark 2",
+        },
+        {
+            **gazetteer,
+            "place_key": building_key,
+            "kind": "building",
+            "name_en": "INVENTED Building 2",
+            "lon": gazetteer["lon"] + Decimal("0.01"),
+            "lat": gazetteer["lat"] + Decimal("0.01"),
+        },
+    ]
+    store.tables["fdi_projects"] = [
+        {
+            **original,
+            "project_key": "INVENTED-project-refused-place",
+            "company": "INVENTED Refused Place Co",
+            "place_key": refused_key,
+            "lat": None,
+            "lng": None,
+        },
+        {
+            **original,
+            "project_key": "INVENTED-project-building-place",
+            "company": "INVENTED Building Place Co",
+            "place_key": building_key,
+            "lat": None,
+            "lng": None,
+        },
+    ]
+    previous = store.fetch
+
+    def fetch(query, params):
+        result = previous(query, params)
+        if query.name != "layer_landmarks":
+            return result
+        return _landmark_rows(result)
+
+    store.fetch = fetch
+    try:
+        landmarks = client.get("/api/layers/landmarks")
+        projects = client.get("/api/layers/fdi_projects")
+    finally:
+        store.fetch = previous
+    assert landmarks.status_code == 200, landmarks.text
     assert projects.status_code == 200, projects.text
+    _assert_key_absent(landmarks, refused_key)
     _assert_key_absent(projects, refused_key)
+    landmark_body = landmarks.json()
     project_body = projects.json()
+    landmark = landmark_body["payload"]["layers"][0]["features"][0]
+    facts = {fact["fact_id"]: fact for fact in landmark_body["facts"]}
     placed = {
         feature["feature_id"]: feature
         for feature in project_body["payload"]["layers"][0]["features"]
     }
     refused_project = placed["INVENTED-project-refused-place"]
-    accepted_project = placed["INVENTED-project-accepted-place"]
-    assert accepted_project["place_key"] == accepted_key
-    assert refused_project["place_key"] != accepted_project["place_key"]
-    assert refused_project["place_key"]
-    assert refused_project["place_key"] != refused_key
-    gazetteer_points = project_body["payload"]["gazetteer_points"]
-    assert accepted_key in gazetteer_points
-    assert refused_project["place_key"] in gazetteer_points
-    assert len(set(gazetteer_points)) == 2
-    assert refused_project["position"] != accepted_project["position"]
-    refused_plon, refused_plat = refused_project["position"]
-    accepted_plon, accepted_plat = accepted_project["position"]
-    assert refused_project["feature_id"] in _area_ids(
-        client, refused_plon, refused_plat, "fdi_projects"
+    building_project = placed["INVENTED-project-building-place"]
+    landmark_identity = landmark["feature_id"].removeprefix("landmarks:")
+    fdi_identity = refused_project["place_key"]
+    assert landmark_identity == fdi_identity
+    assert facts[landmark["fact_id"]]["geography"]["public_code"] == (
+        "place:" + fdi_identity
     )
-    assert accepted_project["feature_id"] in _area_ids(
-        client, accepted_plon, accepted_plat, "fdi_projects"
-    )
+    assert building_project["place_key"] == building_key
+    assert fdi_identity != building_key
+    assert landmark_identity != building_key
+    assert building_key in project_body["payload"]["gazetteer_points"]
+    assert fdi_identity in project_body["payload"]["gazetteer_points"]
 
 
 def test_landmark_key_character_refusal_still_fails_closed(service):
