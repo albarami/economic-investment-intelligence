@@ -57,7 +57,8 @@ export function AnswerShell({
   areaClient?: FetchLike | null;
   renderBrief?: (
     open: (factId: string) => void,
-    clearDrawer: () => void,
+    resetSheet: () => void,
+    inert?: boolean,
   ) => ReactElement;
   quiet?: boolean;
   /** A story's accepted rings directive with its resolved wider outline. */
@@ -80,6 +81,7 @@ export function AnswerShell({
   const sheetControl = useRef<HTMLButtonElement>(null);
   const controlFocused = useRef(false);
   const briefId = useId();
+  const sheetQuery = renderBrief ? '(max-width: 1199px)' : '(max-width: 767px)';
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -88,12 +90,12 @@ export function AnswerShell({
   }, [language, theme]);
 
   useEffect(() => {
-    const phone = window.matchMedia?.('(max-width: 767px)');
-    if (!phone) return;
+    const sheet = window.matchMedia?.(sheetQuery);
+    if (!sheet) return;
     const onResize = () => {
-      // The phone control disappears on larger screens. Keep focus on the answer.
+      // The sheet control disappears on larger screens. Keep focus on the answer.
       if (
-        !phone.matches &&
+        !sheet.matches &&
         (document.activeElement === sheetControl.current ||
           controlFocused.current)
       ) {
@@ -101,9 +103,9 @@ export function AnswerShell({
         document.getElementById(briefId)?.focus();
       }
     };
-    phone.addEventListener('change', onResize);
-    return () => phone.removeEventListener('change', onResize);
-  }, [briefId]);
+    sheet.addEventListener('change', onResize);
+    return () => sheet.removeEventListener('change', onResize);
+  }, [briefId, sheetQuery]);
 
   useEffect(() => {
     const adopted = adoptAreaClient(areaClient ?? createSameOriginFetch());
@@ -125,6 +127,13 @@ export function AnswerShell({
         : null,
     );
     setOpenChain({ id: factId, registry: from ?? registry });
+  }
+
+  function resetSheet() {
+    setOpenChain(null);
+    setExpanded(false);
+    const column = document.getElementById(briefId);
+    if (column) column.scrollTop = 0;
   }
 
   function close() {
@@ -194,10 +203,7 @@ export function AnswerShell({
         inert={openId !== null}
         onKeyDown={(event) => {
           if (event.key !== 'Escape' || !expanded || openId !== null) return;
-          if (
-            window.matchMedia &&
-            !window.matchMedia('(max-width: 767px)').matches
-          )
+          if (window.matchMedia && !window.matchMedia(sheetQuery).matches)
             return;
           event.preventDefault();
           setExpanded(false);
@@ -215,11 +221,8 @@ export function AnswerShell({
           }}
           onBlur={() => {
             // CSS can hide and blur the control before the media event. Retain
-            // that handoff until onResize; ordinary phone focus moves clear it.
-            if (
-              !window.matchMedia ||
-              window.matchMedia('(max-width: 767px)').matches
-            ) {
+            // that handoff until onResize; ordinary focus moves clear it.
+            if (!window.matchMedia || window.matchMedia(sheetQuery).matches) {
               controlFocused.current = false;
             }
           }}
@@ -227,10 +230,14 @@ export function AnswerShell({
         >
           {text(language, expanded ? 'sheet.collapse' : 'sheet.expand')}
         </button>
-        <div className="brief-column">
+        <div
+          className="brief-column"
+          id={renderBrief ? briefId : undefined}
+          tabIndex={renderBrief ? -1 : undefined}
+        >
           {renderBrief ? (
             <AddressCameraContext.Provider value={addressCamera}>
-              {renderBrief(open, () => setOpenChain(null))}
+              {renderBrief(open, resetSheet, openId !== null)}
             </AddressCameraContext.Provider>
           ) : (
             <Brief

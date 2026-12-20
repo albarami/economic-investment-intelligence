@@ -9496,3 +9496,14 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - the separate admission record of the release (S3L2-ACQ38ADMIT.p1) and the disposition of the other incomplete entries;
   - no change to any existing archive, production, accident, audit or release check.
 - NEEDED BY: the first Public release (R1).
+
+## PO-S3-T10B4A-COMMENTS — the after-go-live comments of the part A read S3L2-T10B4IMPLRD.rvD1 (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (comments recorded under L-6939 item 1; none needs a repeat review).
+- RAISED BY: S3L2-T10B4IMPLRD.rvD1, Claude D claude-fable-5-2 at max effort (Anthropic), whose one blocking finding F1 is closed by the fix commit and its read S3L2-T10B4F1RD.k1.
+- CONCERNS: S3-T10 box 4 part A (the mounted opening layout) and the fix-round briefs.
+- EVIDENCE AND NEEDED, each in the reviewer's own words:
+  - C1: S3-T10 mounted shell: Escape on a top-bar control must not collapse the expanded sheet or move focus to the sheet toggle; ignore key events whose target is outside the sheet element, with a unit case. Post-go-live, no repeat review.
+  - C2: S3-T10 box 4 re-audit: at 640x360 and 844x390 check label, value and period of a year-period family in the collapsed mounted sheet; the compact row applies to the month chip only. For the re-audit, no repeat review of part A.
+  - C3: S3-T10 mounted shell: decide whether the map-control panel and layer inspector take the Stage-row height bound the drawing menu has, and add a phone case if so. Post-go-live, no repeat review.
+- NEEDED BY: after go-live, except where an entry names the box 4 re-audit.

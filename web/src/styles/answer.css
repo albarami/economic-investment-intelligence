@@ -861,46 +861,122 @@ body {
   overflow: auto;
   max-block-size: 100dvh;
 }
-/* S3-T15 top bar, ported from the look: the wordmark at the inline start,
-   the controls after it; the bar takes the language's direction. */
-.topbar {
+
+/* The bar has its own row. Only the Brief scrolls alongside the Stage. */
+.opening-app.mounted-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+  background: var(--eii-surface-1);
+  color: var(--eii-text);
+  font: var(--eii-type-body);
+}
+.mounted-opening .shell,
+.mounted-opening .stage {
+  block-size: 100%;
+  min-block-size: 0;
+}
+.mounted-opening .shell {
+  grid-template-rows: minmax(0, 1fr);
+}
+.mounted-opening .brief-column {
+  max-block-size: none;
+  overscroll-behavior-block: contain;
+  scroll-padding-block: var(--eii-space-2);
+}
+.mounted-opening [data-context-level='answer'] [data-fact-chip='value'] {
+  /* Keep the answer button and the period with the value on focus. */
+  scroll-margin-block: calc(var(--eii-target-min) + var(--eii-space-3));
+}
+.mounted-opening .topbar:not([inert]) {
+  z-index: var(--eii-z-tools);
+}
+.mounted-opening .topbar {
+  position: relative;
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--eii-space-2);
+  padding-inline: var(--eii-space-6);
+  min-block-size: var(--eii-button-height);
 }
-.topbar .wordmark {
+.mounted-opening .topbar .wordmark {
   margin: 0;
-  margin-inline-end: auto;
   font-weight: 600;
 }
 .topbar .segmented {
   display: inline-flex;
 }
-.topbar [data-part='ask-bar'] {
-  flex-basis: 100%;
+.mounted-opening .topbar [data-part='ask-bar'] {
   min-inline-size: 0;
+  margin-inline-end: auto;
 }
-/* Keep the search beside the other controls on a shallow phone sheet.
-   Give the expanded form the row, with Close beside the field. */
 @media (max-width: 767px) and (orientation: landscape) {
   .opening-app[data-opening-scene='opening'] .brief-column {
     padding-block-start: var(--eii-space-2);
   }
-  .opening-app .topbar button {
-    padding: var(--eii-space-1);
+}
+.mounted-opening .topbar .display-controls,
+.mounted-opening .topbar .display-options {
+  display: contents;
+}
+.mounted-opening .topbar .display-toggle {
+  display: none;
+}
+.mounted-opening .topbar .address-search:has([aria-expanded='true']),
+.mounted-opening .display-toggle[aria-expanded='true'] + .display-options {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: var(--eii-space-4);
+  box-sizing: border-box;
+  max-block-size: 60dvh;
+  overflow: auto;
+  padding: var(--eii-space-3);
+  gap: var(--eii-space-2);
+  background: var(--eii-surface-1);
+  box-shadow: var(--eii-shadow-2);
+}
+@media (max-width: 1199px) {
+  .mounted-opening .topbar {
+    padding-inline: var(--eii-space-4);
   }
-  .topbar [data-control='motion'] {
-    flex: 1 0 6rem;
-    max-inline-size: max-content;
+  .mounted-opening .topbar button {
+    padding-inline: var(--eii-space-1);
   }
-  .topbar [data-part='ask-bar']:not(:has([aria-expanded='true'])) {
+  .mounted-opening .topbar .display-toggle {
+    display: block;
+  }
+  .mounted-opening .topbar .display-options {
+    display: none;
+  }
+  .mounted-opening .display-toggle[aria-expanded='true'] + .display-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+  }
+}
+@media (max-width: 767px) {
+  .mounted-opening .topbar {
+    flex-wrap: wrap;
+    padding-block: var(--eii-space-1);
+    gap: var(--eii-space-1);
+  }
+  .mounted-opening .topbar .wordmark {
+    display: none;
+  }
+  .mounted-opening .topbar [data-part='ask-bar'] {
     display: grid;
-    flex: 1 0 11rem;
+    flex: 1 1 15rem;
   }
-  .topbar .address-search:has(form) {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: end;
+  .mounted-opening .topbar .display-controls {
+    display: flex;
+    margin-inline-end: auto;
+  }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .mounted-opening .topbar [data-part='ask-bar'] {
+    flex-basis: 100%;
   }
 }
 .address-search,
@@ -1058,6 +1134,111 @@ body {
     gap: var(--eii-space-2);
   }
 }
+
+/* Only the mounted shell has a header. Drawing and standalone cards keep
+   the column above and the original phone overlay. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    gap: var(--eii-space-4);
+  }
+}
+@media (max-width: 1199px) {
+  .mounted-opening .shell {
+    --eii-sheet-size: min(20rem, 50dvh);
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .mounted-opening[data-opening-scene='opening'] .shell {
+    --eii-sheet-size: min(16rem, 42dvh);
+  }
+  .mounted-opening .shell[data-sheet-expanded='true'] {
+    --eii-sheet-size: min(70dvh, calc(100dvh - 11rem));
+  }
+  /* The map now fits the uncovered grid row. No overlay to subtract. */
+  .mounted-opening .stage-column {
+    --eii-sheet-size: 0px;
+  }
+  .mounted-opening .stage-column > .drawing-disclosure {
+    max-block-size: calc(100% - 2 * var(--eii-space-4));
+  }
+  .mounted-opening .answer-sheet {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    block-size: var(--eii-sheet-size);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    z-index: var(--eii-z-overlay);
+    background: var(--eii-surface-1);
+    box-shadow: var(--eii-shadow-2);
+    border-block-start: var(--eii-edge) solid var(--eii-line-strong);
+    border-start-start-radius: var(--eii-radius-l);
+    border-start-end-radius: var(--eii-radius-l);
+  }
+  .mounted-opening .sheet-toggle {
+    display: block;
+    flex-shrink: 0;
+    margin-inline: var(--eii-space-4);
+    margin-block: var(--eii-space-2) 0;
+  }
+  .mounted-opening .brief-column {
+    flex: 1;
+    min-block-size: 0;
+  }
+  .mounted-opening .brief-column > * {
+    flex-shrink: 0;
+  }
+  .mounted-opening .public-context-card {
+    padding-block: var(--eii-space-2);
+  }
+  .mounted-opening .public-context-card .chip-root {
+    max-inline-size: 100%;
+  }
+}
+/* In a shallow viewport, give the handle a separate column and keep the
+   answer label, value and month together across the remaining row. */
+@media (max-width: 1199px) and (max-height: 767px) and (orientation: landscape) {
+  .mounted-opening .shell[data-sheet-expanded='false'] {
+    --eii-sheet-size: clamp(9rem, 40dvh, 20rem);
+  }
+  .mounted-opening .answer-sheet {
+    flex-direction: row;
+  }
+  .mounted-opening .sheet-toggle {
+    align-self: start;
+    margin-inline: var(--eii-space-2) 0;
+  }
+  .mounted-opening .brief-column,
+  .mounted-opening .public-context-card {
+    padding: var(--eii-space-2);
+    gap: var(--eii-space-2);
+  }
+  .mounted-opening .public-opening {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--eii-space-2);
+  }
+  .mounted-opening .public-opening p {
+    grid-column: 1 / -1;
+  }
+  .mounted-opening
+    [data-context-level='answer']:has([data-kind='calendar_month']) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--eii-space-2);
+    align-items: start;
+  }
+  .mounted-opening .context-level-body:has(> [data-kind='calendar_month']) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--eii-space-2);
+    padding-block: 0;
+  }
+  .mounted-opening .context-level-body > [data-kind='calendar_month'] ~ button {
+    grid-column: 1 / -1;
+  }
+}
+
 .context-options {
   font: var(--eii-type-label);
   margin-block-end: var(--eii-space-3);
