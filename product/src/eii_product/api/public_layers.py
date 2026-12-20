@@ -243,9 +243,73 @@ def _opaque_identity(key: str) -> str:
     return "opaque-" + digest
 
 
-def _emitted_identity(key: str) -> str:
-    """Accepted keys stay; a refused published-text key becomes one opaque token."""
-    return key if _key_published_text_refusal(key) is None else _opaque_identity(key)
+def _suffix_letters(index: int) -> str:
+    """Digit-free suffix: a, b, … z, aa, ab, …"""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    width = len(letters)
+    out = ""
+    remaining = index
+    while remaining + 1:
+        out = letters[remaining % width] + out
+        remaining = remaining // width - 1
+    return out
+
+
+def _free_token(token: str, occupied: set[str]) -> str:
+    """Keep token, or the first digit-free suffixed form that is not occupied."""
+    if token not in occupied:
+        return token
+    index = 0
+    while True:
+        candidate = token + "-" + _suffix_letters(index)
+        if candidate not in occupied:
+            return candidate
+        index += 1
+
+
+def _identity_map(keys: list[str]) -> dict[str, str]:
+    """Bind each key once: accepted keys first, then generated tokens."""
+    unique: list[str] = []
+    seen: set[str] = set()
+    for key in keys:
+        if key not in seen:
+            seen.add(key)
+            unique.append(key)
+    mapping: dict[str, str] = {}
+    occupied: set[str] = set()
+    for key in unique:
+        if _key_published_text_refusal(key) is None:
+            mapping[key] = key
+            occupied.add(key)
+    for key in sorted(item for item in unique if item not in mapping):
+        token = _free_token(_opaque_identity(key), occupied)
+        mapping[key] = token
+        occupied.add(token)
+    return mapping
+
+
+def _fdi_place_keys(ctx: Any, rows: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    """FDI place keys, plus gazetteer keys that occupy a generated candidate."""
+    keys = [
+        str(row["place_key"]) for _, row in rows if row.get("place_key") is not None
+    ]
+    seen = set(keys)
+    for key in list(keys):
+        if _key_published_text_refusal(key) is None:
+            continue
+        token = _opaque_identity(key)
+        candidate = token
+        index = 0
+        while True:
+            hits = ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=candidate)
+            if hits and candidate not in seen:
+                keys.append(candidate)
+                seen.add(candidate)
+            if not hits and candidate not in seen:
+                break
+            candidate = token + "-" + _suffix_letters(index)
+            index += 1
+    return keys
 
 
 def announced_kind(value: str) -> str:
@@ -828,6 +892,15 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     filter_options: dict[str, list[dict[str, Any]]] = {
         name: [] for name in ("sector", "source_country", "period", "stated_location")
     }
+    identities: dict[str, str] = {}
+    place_identities: dict[str, str] = {}
+    if key == "fdi_projects":
+        identities = _identity_map([str(row["project_key"]) for _, row in rows])
+        place_identities = _identity_map(_fdi_place_keys(ctx, rows))
+    elif key == "landmarks":
+        identities = _identity_map(
+            [str(row["place_key"]) for _, row in rows if "place_key" in row]
+        )
     for table, row in rows:
         identifier = (
             row["project_key"]
@@ -849,7 +922,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         )
         raw_identifier = identifier
         if key == "fdi_projects" or (key == "landmarks" and "place_key" in row):
-            identifier = _emitted_identity(str(identifier))
+            identifier = identities[str(identifier)]
         period = row.get("period") or "published"
         value = (
             row.get("name") or row.get("name_en") or row.get("company") or identifier
@@ -915,7 +988,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             ),
         )
         if key == "fdi_projects":
-            fdi_fields(ctx, row, feature, gazetteer_points, filter_options)
+            fdi_fields(
+                ctx, row, feature, gazetteer_points, filter_options, place_identities
+            )
             features.append(feature)
             continue
         if table == "pub_place_fsq":
@@ -990,12 +1065,13 @@ def fdi_fields(
     feature: dict[str, Any],
     gazetteer_points: list[str],
     filter_options: dict[str, list[dict[str, Any]]],
+    place_identities: dict[str, str],
 ) -> None:
     """Copy the closed published columns. Never infer a field or a location."""
     problem = fdi_field_problem(row)
     if problem:
         raise ValueError(problem)
-    identifier = _emitted_identity(str(row["project_key"]))
+    identifier = str(feature["feature_id"])
     year = row["announced"][:4] if row["announced"] else str(row["project_year"] or "")
     raw_place_key = row["place_key"]
     feature.update(
@@ -1003,7 +1079,7 @@ def fdi_fields(
         geometry_kind="point",
         year=year,
         place_key=(
-            None if raw_place_key is None else _emitted_identity(str(raw_place_key))
+            None if raw_place_key is None else place_identities[str(raw_place_key)]
         ),
         caveat_keys=["fdi_estimates"],
     )
@@ -1073,7 +1149,7 @@ def fdi_fields(
     )
     if supported:
         point = supported[0]
-        emitted_place = _emitted_identity(str(point["place_key"]))
+        emitted_place = place_identities[str(point["place_key"])]
         if emitted_place not in gazetteer_points:
             gazetteer_points.append(emitted_place)
         feature["position"] = [float(point["lon"]), float(point["lat"])]
