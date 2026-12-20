@@ -1234,9 +1234,7 @@ body {
     gap: var(--eii-space-2);
     padding-block: 0;
   }
-  .mounted-opening
-    .context-level-body:has(> [data-kind='calendar_month'])
-    > button:last-child {
+  .mounted-opening .context-level-body > [data-kind='calendar_month'] ~ button {
     grid-column: 1 / -1;
   }
 }
