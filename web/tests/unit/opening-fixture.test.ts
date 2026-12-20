@@ -8,11 +8,15 @@ it('the worker refuses a recorded provider attempt even after its exception was 
   mkdirSync(tmp, { recursive: true });
   const work = mkdtempSync(path.join(tmp, 'opening-sentinel-'));
   try {
-    expect(() => assertNoProviderAttempts(work)).not.toThrow();
+    expect(
+      () => assertNoProviderAttempts(work),
+      'providerMarkerCleanProof',
+    ).not.toThrow();
     writeFileSync(path.join(work, 'egress-attempts.txt'), 'provider_attempt\n');
-    expect(() => assertNoProviderAttempts(work)).toThrow(
-      'server_provider_attempt',
-    );
+    expect(
+      () => assertNoProviderAttempts(work),
+      'providerMarkerReasonProof',
+    ).toThrow('server_provider_attempt');
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

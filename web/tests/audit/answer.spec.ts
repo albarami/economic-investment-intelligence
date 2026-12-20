@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createServer as createHttpServer } from 'node:http';
 
 const VIEWPORTS = [
   { width: 3840, height: 2160 },
@@ -225,11 +226,32 @@ test('the empty page requests no tile', async ({ page }) => {
     requests.push(url);
     if (url.includes('pmtiles') || url.includes('/tiles/')) tiles.push(url);
   });
-  await page.goto('/');
-  await expect(page.getByRole('alert')).toBeVisible();
-  expect(tiles).toEqual([]);
-  const own = new URL(page.url()).origin;
-  for (const url of requests) expect(new URL(url).origin).toBe(own);
+  const foreignServer = createHttpServer((incoming) =>
+    incoming.socket.destroy(),
+  );
+  await new Promise<void>((resolve, reject) => {
+    foreignServer.once('error', reject);
+    foreignServer.listen(0, '127.0.0.1', resolve);
+  });
+  const address = foreignServer.address();
+  if (!address || typeof address === 'string')
+    throw new Error('foreign loopback server did not bind');
+  const foreign = `http://127.0.0.1:${address.port}`;
+  try {
+    await page.goto('/');
+    await expect(
+      page.getByRole('alert'),
+      'emptyPageVisibleAlertProof',
+    ).toBeVisible();
+    expect(tiles, 'emptyPageTileProof').toEqual([]);
+    const own = new URL(page.url()).origin;
+    for (const url of requests)
+      expect(new URL(url).origin, `emptyPageOriginProof ${url}`).toBe(own);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      foreignServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });
 
 for (const viewport of VIEWPORTS) {
