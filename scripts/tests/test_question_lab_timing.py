@@ -14,6 +14,9 @@ import pytest
 # Match the offline eval tests under the runner's safe-path Python.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from evals.question_lab import timing
+from evals.question_lab.locks import compare_limits
+from evals.question_lab.oracles import percentile
 from evals.question_lab.timing import timing_report
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -149,3 +152,114 @@ def test_non_list_metric_samples_are_a_named_refusal(samples: Any) -> None:
     evidence, raw = fixture()
     evidence["traces"][30]["metrics_ms"]["map"] = samples
     assert "timing:invalid_samples" in timing_report(evidence, raw)[1]
+
+
+def test_empty_measured_chip_list_is_invalid_before_pooling(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence, raw = fixture()
+    evidence["traces"][30]["metrics_ms"]["chip"] = []
+    calls = {"compare_limits": 0, "percentile": 0}
+    real_compare = compare_limits
+    real_percentile = percentile
+
+    def compare_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["compare_limits"] += 1
+        return real_compare(*args, **kwargs)
+
+    def percentile_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["percentile"] += 1
+        return real_percentile(*args, **kwargs)
+
+    monkeypatch.setattr(timing, "compare_limits", compare_spy)
+    monkeypatch.setattr(timing, "percentile", percentile_spy)
+    assert timing_report(evidence, raw)[1] == ["timing:invalid_samples"]
+    assert calls == {"compare_limits": 0, "percentile": 0}
+    assert evidence["traces"][30]["metrics_ms"]["chip"] == []
+
+
+def test_boolean_warmup_chip_is_invalid_before_pooling(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence, raw = fixture()
+    evidence["traces"][0]["metrics_ms"]["chip"] = [True]
+    calls = {"compare_limits": 0, "percentile": 0}
+    real_compare = compare_limits
+    real_percentile = percentile
+
+    def compare_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["compare_limits"] += 1
+        return real_compare(*args, **kwargs)
+
+    def percentile_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["percentile"] += 1
+        return real_percentile(*args, **kwargs)
+
+    monkeypatch.setattr(timing, "compare_limits", compare_spy)
+    monkeypatch.setattr(timing, "percentile", percentile_spy)
+    assert timing_report(evidence, raw)[1] == ["timing:invalid_samples"]
+    assert calls == {"compare_limits": 0, "percentile": 0}
+    assert evidence["traces"][0]["metrics_ms"]["chip"] == [True]
+
+
+@pytest.mark.parametrize("field", ["gpu", "browser"])
+def test_missing_native_environment_field_is_a_named_refusal(field: str) -> None:
+    evidence, raw = fixture()
+    del evidence["traces"][30][field]
+    assert "timing:environment" in timing_report(evidence, raw)[1]
+
+
+def test_empty_measured_evidence_bundle_keeps_count_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    evidence, raw = fixture()
+    evidence["traces"][30]["metrics_ms"]["evidence_bundle"] = []
+    calls = {"compare_limits": 0, "percentile": 0}
+    real_compare = compare_limits
+    real_percentile = percentile
+
+    def compare_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["compare_limits"] += 1
+        return real_compare(*args, **kwargs)
+
+    def percentile_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["percentile"] += 1
+        return real_percentile(*args, **kwargs)
+
+    monkeypatch.setattr(timing, "compare_limits", compare_spy)
+    monkeypatch.setattr(timing, "percentile", percentile_spy)
+    assert timing_report(evidence, raw)[1] == [
+        "timing:evidence_sample_count",
+        "timing:invalid_samples",
+    ]
+    assert calls == {"compare_limits": 0, "percentile": 0}
+    assert evidence["traces"][30]["metrics_ms"]["evidence_bundle"] == []
+
+
+@pytest.mark.parametrize("sample", [-(10**400), 10**400], ids=["negative", "positive"])
+def test_out_of_range_warmup_chip_integer_is_invalid_before_pooling(
+    sample: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    evidence, raw = fixture()
+    evidence["traces"][0]["metrics_ms"]["chip"] = [sample]
+    calls = {"compare_limits": 0, "percentile": 0}
+    real_compare = compare_limits
+    real_percentile = percentile
+
+    def compare_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["compare_limits"] += 1
+        return real_compare(*args, **kwargs)
+
+    def percentile_spy(*args: Any, **kwargs: Any) -> Any:
+        calls["percentile"] += 1
+        return real_percentile(*args, **kwargs)
+
+    monkeypatch.setattr(timing, "compare_limits", compare_spy)
+    monkeypatch.setattr(timing, "percentile", percentile_spy)
+    try:
+        outcome = timing_report(evidence, raw)[1]
+    except Exception as error:
+        outcome = [type(error).__name__]
+    assert outcome == ["timing:invalid_samples"]
+    assert calls == {"compare_limits": 0, "percentile": 0}
+    assert evidence["traces"][0]["metrics_ms"]["chip"] == [sample]

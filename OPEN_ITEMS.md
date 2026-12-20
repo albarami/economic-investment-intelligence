@@ -9752,3 +9752,51 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: the read's summary cited three ranges longer than 60 lines (1008, 1144 and 277 lines), and its self-check line said every range was 60 lines or fewer. Its HEAD ranges for rows 2, 3, 6, 8, 17, 18, 19 and 21 of its table were wrong or partial, and its reason for row 1 misnamed the change. Lane 2's script and reading check found that every row holds, and its located ranges are the evidence (PROGRESS.md, S3-T27 boxes 4, 6 and 7, delta bullet).
 - NEEDED: future read briefs should require a script check of the reader's own cited ranges before the self-check line. No re-read is needed.
 - NEEDED BY: after go-live.
+
+## PO-S3-T21B5-SPY-HELPER — a shared call-through spy helper for the question-lab timing tests (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a comment recorded under L-6939 item 1 and L-6975 item 3; no repeat review).
+- RAISED BY: S3L1-T21NATVIMPLRD.rv2c, Codex B gpt-6.3-astra (OpenAI), NON-BLOCKING.
+- CONCERNS: `scripts/tests/test_question_lab_timing.py`, the two added timing cases.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: carry forward the existing duplicate-spy finding; the two added timing cases repeat the setup again. Extract a shared call-through spy helper while preserving independent test IDs, exact diagnostic assertions and assertion order.
+- NEEDED BY: after go-live.
+
+## PO-S3-T21B5-INCHECK-TIME — the IN-check and Step 0 times of the box 5 build return (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records correction recorded under L-6939 item 1 and L-6975 item 3; no repeat review).
+- RAISED BY: S3L1-T21NATVIMPLRD.rv2c, Codex B gpt-6.3-astra (OpenAI), NON-BLOCKING.
+- CONCERNS: the return of S3L1-T21NATVIMPLFX.b1k, its IN check and Step 0 lines.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: distinguish the IN verification timestamp, 13:51:28, from Step 0's 13:52:36 in the next records correction. The original receipts establish the proper ordering and success.
+- NEEDED BY: after go-live.
+
+## PO-S3-T10B4-SELFCHECK-RANGE — the box 4 preparation's self-check named a smaller range than its largest (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records comment recorded under L-6939 item 1; no repeat review).
+- RAISED BY: S3L2-T10PAJOINRD.rv1dr, Devin swe-2-high (Cognition), APPROVED with two NON-BLOCKING findings.
+- CONCERNS: the return of S3L2-T10PAJOIN.k1, the S3-T10 box 4 preparation on the joined head `1373147570a2`.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the self-check names `.overnight/IN/delta/opening.spec.diff:553-590` (38 lines) as the largest cited range, but `web/src/app/MountedPublicShell.tsx:207-252` (46 lines) is larger; every range is still under 60, so no form gate fails. Read self-check lines must name the actual largest cited range.
+- NEEDED BY: after go-live.
+
+## PO-S3-T10B4-SEAT-BADGE — the box 4 checklist should name the seat badge (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records polish recorded under L-6939 item 1; no repeat review).
+- RAISED BY: S3L2-T10PAJOINRD.rv1dr, Devin swe-2-high (Cognition), APPROVED with two NON-BLOCKING findings.
+- CONCERNS: the S3-T10 box 4 checklist of S3L2-T10PAJOIN.k1, its layout row C01.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the audit's "Standing marks" row (document 11) requires the seat badge to remain, but no checklist row names the badge; it rides on C01's generic "essential content in place". Name the seat badge explicitly in the layout row's essential content.
+- NEEDED BY: after go-live.
+
+## PO-S3-T28HC-EMPTY-LICENCE-HTTP — no direct empty-licence HTTP test for health_centres or rail_plan (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a test gap recorded under L-6939 item 1 and L-7046; no repeat review).
+- RAISED BY: S3L2-T28HCSRC.rv1d, Devin kimi-k3-1-pro-high (Moonshot), APPROVED with no findings, criterion 3 (counted in the L-7045 form, lead 1's note of 16:33).
+- CONCERNS: `product/tests/test_mounted_release_http.py` and `product/tests/test_public_layers_http.py`, for the layer keys `health_centres` (`pub_health_centre`) and `rail_plan` (`pub_rail_plan`).
+- EVIDENCE AND NEEDED, in the reader's words, shortened: the requested tests prove the shared invariant and the numeric-row withholding path; both keys have a filled-licence HTTP test elsewhere (`test_all_public_layers_and_lineage`), but neither has a direct empty-licence HTTP case. Add one invented-fixture HTTP case per key with an empty exported licence, asserting the existing refusal, with its planted regression; no licence is invented and no source check is weakened.
+- NEEDED BY: after go-live.
+
+## PO-S3-T28-G1-CITATIONS — the G1 comparison source misclassifies three response-path sites (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records-only correction recorded under L-6939 item 1 and L-7048 item 4; no repeat review).
+- RAISED BY: S3L2-T28G1SRC.rv1c, Codex B gpt-6.3-astra (OpenAI), APPROVED with no findings, its comment PO-S3-T28-G1-CITATIONS and its criterion 1.
+- CONCERNS: the comparison note of the S3-T28 stage-rollback G1 source check, its list of the response path's withholding sites in `product/src/eii_product/api/public_layers.py`.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: of the sites that note lists, the company-points append is outside the priority layers, the FC site is a read of an earlier refusal and the snapshot filter consumes an existing response; none appends a withholding event for those layers. In the next unsealed comparison note, classify the three that way and keep the actual layer append sites that criterion 1 names. Records only; no code changes.
+- NEEDED BY: after go-live.

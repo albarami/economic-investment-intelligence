@@ -1434,6 +1434,7 @@ Under [decision 0183](docs/decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10
 - Requirements: decision 0044.
 - Amendment (decision 0044): [x] the lab's parity contract covers speech, cards, ranking explanations and layout in both languages, and the slice S3 run executes it for cards and layout, the parts slice S3 provides; a planted English-only string on a card fails; ranking-explanation parity is executed by S6-T11 and speech parity by S8-T10.
 - Delivery: hard; personas Frontend and AI (senior bilingual product engineer / principal design, accessibility and data-visualisation reviewer; senior AI systems engineer / principal AI safety and evaluation reviewer); status queued.
+- Status 2026-12-20: box 5's timing-path faults F1 to F3 are fixed on main by the carry `ebce609417e1` (PROGRESS.md **S3-T21 box 5 — the question-lab timing faults F1 to F3 carried onto main**); box 5 stays open until its timing report is recorded.
 
 
 ### S3-T29 — After-go-live GIS finer zoom and free-text locator
