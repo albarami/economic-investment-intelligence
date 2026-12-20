@@ -14,7 +14,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from custodian.tests.test_accident_producer import _expected, selected_phase
+from custodian.tests.test_accident_producer import (
+    ZONE_REFUSALS,
+    _expected,
+    _refusal_rows,
+    _zone_missing,
+    selected_phase,
+)
 from hypothesis import given
 from hypothesis import strategies as st
 from public_assembly_fixture import approve, dump, inputs
@@ -146,8 +152,22 @@ def test_versioned_accident_transform(selected):
     lineage = next(t for t in candidate["tables"] if t["name"] == "fact_lineage")
     edges = [row for row in lineage["rows"] if row["table_name"] == _TABLE]
     assert [row["transform"] for row in edges] == [
-        "eii_custodian.publicdata.accident_producer.build_accident_zones@1"
+        "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
     ]
+
+
+def test_accident_phase_version_one_is_refused(selected):
+    cache, _, _ = selected
+    _reviewed_spec(selected)
+    path = cache / _FILE
+    phase = json.loads(path.read_bytes())
+    phase["method_version"] = "1"
+    dump(path, phase)
+    with (
+        patch.object(producer, "PHASES", _ORDER),
+        pytest.raises(ValueError, match=r"^producer_chain_incomplete$"),
+    ):
+        producer.prepare(cache)
 
 
 @pytest.mark.parametrize("reader", ["draft", "producer"])
@@ -330,6 +350,34 @@ def _pending(tmp_path, monkeypatch, *, reviewed=True):
     return state
 
 
+def test_null_zone_preflight_reconciles_each_year(tmp_path, monkeypatch):
+    phase = _module()
+    assert phase is not None
+    state = _pending(tmp_path, monkeypatch)
+    pending = phase.preflight(state, phase.declaration(), reports.DRAW_PHASES)
+    assert pending.rows == _expected(date(2031, 5, 6))
+    assert pending.zone_missing == _zone_missing()
+
+
+@pytest.mark.parametrize(("case", "reason"), ZONE_REFUSALS)
+def test_zone_and_null_zone_refusals_reach_preflight(
+    tmp_path, monkeypatch, case, reason
+):
+    phase = _module()
+    assert phase is not None
+    state = _pending(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        phase,
+        "validate_pages",
+        lambda *_: (_refusal_rows(case), ["2031", "2032"]),
+    )
+    from eii_custodian.publicdata.accidents import AccidentRefusal
+
+    with pytest.raises(AccidentRefusal, match="^" + reason + "$"):
+        phase.preflight(state, phase.declaration(), reports.DRAW_PHASES)
+    assert _TABLE not in state.tables
+
+
 def _module():
     name = "eii_custodian.publicdata.accident_phase"
     return import_module(name) if find_spec(name) else None
@@ -400,6 +448,8 @@ def test_late_audit_once(tmp_path, monkeypatch):
     assert proof["identity"] == state.selected["accident"]
     assert proof["sha256"] == receipt["sha256"]
     assert proof["retrieved_utc"] == receipt["retrieved_utc"]
+    assert proof["zone_missing"] == _zone_missing()
+    assert read_object(state.cache, _FILE)["zone_missing"] == proof["zone_missing"]
     assert proof["schema"] == proof["descriptor"]["schema"]
     for name, prop in (
         ("snapshot_pins.json", "pins_sha256"),
@@ -470,7 +520,7 @@ def test_phase_required_before_call(tmp_path, monkeypatch):
     )
     assert row.output == _FILE and row.source_keys == ("accident",)
     assert row.derived_release_tables == (_TABLE,)
-    assert (row.method, row.method_version) == ("public-assembly.accident_zones", "1")
+    assert (row.method, row.method_version) == ("public-assembly.accident_zones", "2")
     assert [(c.name, c.logical_type, c.nullable) for c in row.schema] == [
         ("source_zone", "string", False),
         ("period", "string", False),
@@ -581,6 +631,8 @@ def _mutate_record(record, plant):
         record["table_sources"][_TABLE] = ["bnd_hdx"]
     elif plant == "chain":
         record["source_chain"]["accident"]["retrieved_utc"] = "2032-01-01T00:00:00Z"
+    elif plant == "zone_missing":
+        record["zone_missing"]["2031"]["null"] = 0
     elif plant in {"identity", "sha256", "years", "method", "method_version", "state"}:
         record[plant] = ["2031"] if plant == "years" else "b" * 64
     else:
@@ -608,6 +660,7 @@ def _mutate_record(record, plant):
         ("owner", "phase_owner_invalid"),
         ("another-owner", "phase_owner_invalid"),
         ("chain", "phase_rows_disagree"),
+        ("zone_missing", "phase_rows_disagree"),
         ("method", "phase_rows_disagree"),
         ("method_version", "phase_rows_disagree"),
         ("state", "phase_rows_disagree"),
@@ -636,6 +689,7 @@ def test_phase_output_exact(tmp_path, monkeypatch, plant, reason):
             "extra-table",
             "owner",
             "chain",
+            "zone_missing",
             "method",
             "method_version",
             "state",

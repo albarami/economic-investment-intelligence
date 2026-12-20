@@ -75,6 +75,66 @@ def _crosswalk(review: AccidentReview, zone_codes: Set[str]) -> Mapping[int, str
     return review.crosswalk
 
 
+def split_zone_missing(
+    records: Iterable[object], columns: Set[str]
+) -> tuple[list[dict[str, object]], dict[str, int]]:
+    """Separate explicit null zones after the shared input checks."""
+    read = list(records)
+    passed: list[dict[str, object]] = []
+    missing: dict[str, int] = {}
+    for record in read:
+        if not isinstance(record, dict):
+            raise AccidentRefusal("accident_record_invalid")
+        if not _REQUIRED <= set(record):
+            raise AccidentRefusal("accident_field_missing")
+        if not set(record) <= columns:
+            raise AccidentRefusal("accident_field_unknown")
+        if "zone" in record and record["zone"] is None:
+            year = _year(record["accident_year"])
+            total = _count_field(record["total"], "accident_total_invalid")
+            if total > _INT64:
+                raise AccidentRefusal("accident_count_overflow")
+            missing[year] = missing.get(year, 0) + 1
+        else:
+            passed.append(record)
+    if len(passed) + sum(missing.values()) != len(read):
+        raise AccidentRefusal("accident_zone_reconciliation")
+    return passed, missing
+
+
+def zone_missing_report(
+    records: list[object],
+    passed: list[dict[str, object]],
+    missing: Mapping[str, int],
+    years: Iterable[str] = (),
+) -> dict[str, dict[str, int]]:
+    """Reconcile source, table-bound and explicit-null record counts by year."""
+    read: dict[str, int] = {}
+    table_bound: dict[str, int] = {}
+    for record in records:
+        if isinstance(record, dict):
+            year = _year(record["accident_year"])
+            read[year] = read.get(year, 0) + 1
+    for record in passed:
+        year = _year(record["accident_year"])
+        table_bound[year] = table_bound.get(year, 0) + 1
+    report: dict[str, dict[str, int]] = {}
+    for year in sorted(set(read) | set(years)):
+        read_count = read.get(year, 0)
+        null_count = missing.get(year, 0)
+        passed_count = table_bound.get(year, 0)
+        if read_count != passed_count + null_count:
+            raise AccidentRefusal("accident_zone_reconciliation")
+        report[year] = {
+            "read": read_count,
+            "passed": passed_count,
+            "null": null_count,
+        }
+    if any(year not in read for year in missing):
+        raise AccidentRefusal("accident_zone_reconciliation")
+    return report
+
+
 def accident_zone_rows(
     records: Iterable[object],
     review: AccidentReview,

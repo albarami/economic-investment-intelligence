@@ -12,7 +12,12 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .accidents import AccidentReview, accident_zone_rows
+from .accidents import (
+    AccidentReview,
+    accident_zone_rows,
+    split_zone_missing,
+    zone_missing_report,
+)
 from .assembly import AssemblyError
 from .fetch.snapshots import SnapshotError, read_snapshot, reviewed_selections, utc
 
@@ -50,8 +55,12 @@ def build_accident_zones(build: Production) -> dict[str, str]:
     review = _review(build.review / REVIEW_NAME, identity, verified_body_sha256)
     if review is None:
         review = AccidentReview(False, {})
+    records = _records(snapshot.body)
+    passed, missing = split_zone_missing(
+        records, frozenset(name for name, _kind in entry.columns)
+    )
     rows = accident_zone_rows(
-        _records(snapshot.body),
+        passed,
         review,
         _zone_codes(build.tables.get("zone")),
         frozenset(name for name, _kind in entry.columns),
@@ -65,9 +74,11 @@ def build_accident_zones(build: Production) -> dict[str, str]:
         PHASE,
         {
             "state": "built",
+            "method_version": "2",
             "identity": identity,
             "sha256": verified_body_sha256,
             "years": sorted({str(row["period"]) for row in rows}),
+            "zone_missing": zone_missing_report(records, passed, missing),
             "tables": {TABLE_NAME: build.tables[TABLE_NAME]},
         },
     )
