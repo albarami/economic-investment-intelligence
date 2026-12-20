@@ -72390,3 +72390,17 @@ Seven task commits on the T12FP and T24B4 train head `54bf134d7053`, moved from 
 - **Not verified by the train confirmation S3L2-T27CF.rv1c (its F4).** These details rest on sources outside its packet: lead 1's note of 08:26, the returns of S3L2-T27B1LINT.b1k and S3L2-T27B1LINT.b2k, the exact cached-application command, the memory-backed scratch diagnosis, the Codex effort setting, the WT-T28T1 window endpoints and the tree witness of `54bf134d7053`.
 
 **Still owed before this change merges:** the confirmation by another maker, the script proof, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact final merge result (L-7015 item 5; decision 0032).
+
+## S3-T21 box 5 — the question-lab timing faults F1 to F3 carried onto main (2026-12-20)
+
+- **Change.** S3L1-T21NATVIMPLFX.b1k (native Kimi k3.1-pro, Moonshot) fixed the three timing-path faults of the box 5 read in `evals/question_lab/timing.py`, `evals/question_lab/runner.py` and their tests `scripts/tests/test_question_lab_timing.py` and `scripts/tests/test_question_lab_runner.py`:
+  - F1: the count refusals (`timing:evidence_sample_count`, `timing:invalid_samples`) are kept before the early return;
+  - F2: the sign and the integer bound are checked before the float conversion, so a huge integer of either sign is refused as `timing:invalid_samples` instead of raising `OverflowError`;
+  - F3: the capture double logs its completion right after the evidence write.
+  - Each fault has its own red at a named assertion, its green, its plant and its restore in the build's return (its DONE copy, SHA-256 prefix `dff334aa46c3`, the one ruling L-6974 item 4 names).
+- **Read.** S3L1-T21NATVIMPLRD.rv2c, Codex B gpt-6.3-astra (OpenAI), a maker other than the builder's (Moonshot) and the leads' (Anthropic). It returned REJECTED on one BLOCKING finding, F4, a records finding about the return's citation self-check; it found no fault in F1 to F3 or their proofs. Ruling L-6975 items 1 and 2 dispose of F4 by its exact witness (`lead2/work/L1KITS/T21NATVIMPLRD/f4-witness/witness.txt`, SHA-256 prefix `dbc4edaca33f`: 4 distinct skipped references in 6 occurrences, all present, corrected citation result missing=0). The read keeps its verdict word in its own file. Its two NON-BLOCKING notes are entered in OPEN_ITEMS.md as after-go-live items, **PO-S3-T21B5-SPY-HELPER** and **PO-S3-T21B5-INCHECK-TIME** (L-6975 item 3).
+- **Carry.** Lead 1's commit `ebce609417e198833b18c7306911d1037f08e542` (tree `49b0fed4be9847e7735648c8031b62fb659da4a2`) on main `7c6f35324dd8f2b5e9e2783b4f3e56e03574b513` applies the approved production.diff (SHA-256 prefix `179b8a5a0b1e`) and tests.diff (`034cd55ff974`) unchanged to the four files, +314/-10. The four files were byte-equal at the build's base and at main.
+- **Lead check T21FOC,** lead 1's shell, on that tree: the two question-lab test files, 47 passed; ruff check clean and ruff format --check on the 4 files clean; mypy with no issues in 777 source files; the engine probe passed; the tree unchanged. No claim is made about any untested real device.
+- **Not ticked.** Box 5 asks that timing be reported as p50, p95 and worst with budgets written before the run; this record fixes the timing path and records no such report. No box of S3-T21 changes.
+
+**Still owed before this change merges:** the lead's whole test with a fresh seed on the exact tree, and green required hosted checks on the exact head (decision 0032).
