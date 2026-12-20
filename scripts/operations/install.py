@@ -21,6 +21,28 @@ from operations.config import Environment, write_target
 HASH = re.compile(r"[0-9a-f]{64}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 LOAD_OUTPUTS = frozenset({"release.duckdb", "load_receipt.json"})
+WITHHOLDING_PATH = "artefacts/reports/layer_withholding.json"
+WITHHOLDING_LAYERS = (
+    "commercial_points",
+    "landmarks",
+    "fdi_projects",
+    "public_places",
+    "health_centres",
+    "rail_plan",
+)
+WITHHOLDING_REASONS = frozenset(
+    {"published_text_length", "published_text_form", "published_text_identifier"}
+)
+WITHHOLDING_PRIMARY_TABLES = frozenset(
+    {
+        "pub_poi_comm",
+        "gazetteer",
+        "fdi_projects",
+        "pub_health_centre",
+        "pub_rail_plan",
+    }
+)
+WITHHOLDING_PLACE_TABLES = frozenset({"pub_place", "pub_place_fsq"})
 
 
 def relative_file(name: str) -> Path:
@@ -229,6 +251,123 @@ def install_application(
     return target, digest
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise Refusal("withholding_record_invalid")
+        result[key] = value
+    return result
+
+
+def _withholding_count(value: object) -> int:
+    if type(value) is not int or value < 0:
+        raise Refusal("withholding_record_invalid")
+    return value
+
+
+def read_layer_withholding(
+    checked: Any, expected_id: str
+) -> tuple[dict[str, Any], ...]:
+    """Read the verified six-layer record; never default a missing count."""
+    document = checked.document
+    if expected_id != document.get("release_id"):
+        raise Refusal("release_folder_identity_mismatch")
+    artefacts = document.get("artefacts", [])
+    if not isinstance(artefacts, list):
+        raise Refusal("withholding_record_invalid")
+    refs = [
+        item
+        for item in artefacts
+        if isinstance(item, dict) and item.get("path") == WITHHOLDING_PATH
+    ]
+    if not refs:
+        raise Refusal("withholding_record_missing")
+    if len(refs) != 1:
+        raise Refusal("withholding_record_invalid")
+    try:
+        body = (checked.folder / WITHHOLDING_PATH).read_bytes()
+    except OSError:
+        raise Refusal("withholding_record_missing") from None
+    if hashlib.sha256(body).hexdigest() != refs[0].get("sha256"):
+        raise Refusal("withholding_record_invalid")
+    try:
+        record = json.loads(body, object_pairs_hook=_unique_object)
+    except Refusal:
+        raise
+    except (UnicodeError, ValueError, TypeError):
+        raise Refusal("withholding_record_invalid") from None
+    if not isinstance(record, dict):
+        raise Refusal("withholding_record_invalid")
+    if "layers" not in record:
+        raise Refusal("withholding_record_missing")
+    if set(record) != {"version", "layers"} or type(record["version"]) is not int:
+        raise Refusal("withholding_record_invalid")
+    if record["version"] != 1 or not isinstance(record["layers"], dict):
+        raise Refusal("withholding_record_invalid")
+    layers = record["layers"]
+    result = []
+    for key in WITHHOLDING_LAYERS:
+        if key not in layers:
+            raise Refusal("withholding_record_missing")
+        entry = layers[key]
+        if not isinstance(entry, dict):
+            raise Refusal("withholding_record_invalid")
+        if "withheld_count" not in entry or "by_reason_key" not in entry:
+            raise Refusal("withholding_record_missing")
+        if set(entry) != {"withheld_count", "by_reason_key"}:
+            raise Refusal("withholding_record_invalid")
+        reasons = entry["by_reason_key"]
+        if not isinstance(reasons, dict) or set(reasons) - WITHHOLDING_REASONS:
+            raise Refusal("withholding_record_invalid")
+        missing = WITHHOLDING_REASONS - set(reasons)
+        if missing:
+            raise Refusal("withholding_record_missing")
+        result.append(
+            dict(
+                release_id=expected_id,
+                layer_key=key,
+                withheld_count=_withholding_count(entry["withheld_count"]),
+                by_reason_key={
+                    reason: _withholding_count(reasons[reason])
+                    for reason in sorted(WITHHOLDING_REASONS)
+                },
+            )
+        )
+    if set(layers) != set(WITHHOLDING_LAYERS):
+        raise Refusal("withholding_record_invalid")
+    return tuple(result)
+
+
+def withholding_rollback_required(
+    records: tuple[dict[str, Any], ...],
+    observed: dict[str, int],
+    expected_id: str,
+) -> bool:
+    """True only when a same-release observed length differs from the record."""
+    if any(row.get("release_id") != expected_id for row in records):
+        raise Refusal("release_folder_identity_mismatch")
+    expected = {row["layer_key"]: row["withheld_count"] for row in records}
+    return any(observed.get(key) != expected.get(key) for key in WITHHOLDING_LAYERS)
+
+
+def _withholding_required(document: dict[str, object]) -> bool:
+    artefacts = document.get("artefacts", [])
+    listed = isinstance(artefacts, list) and any(
+        isinstance(item, dict) and item.get("path") == WITHHOLDING_PATH
+        for item in artefacts
+    )
+    if not listed:
+        return False
+    entries = document.get("tables", [])
+    if not isinstance(entries, list):
+        return False
+    names = {item.get("name") for item in entries if isinstance(item, dict)}
+    return WITHHOLDING_PRIMARY_TABLES <= names and bool(
+        WITHHOLDING_PLACE_TABLES & names
+    )
+
+
 def install_release(source: Path, env: Environment, application: Path) -> None:
     from eii_product.store.release_check import check_release
 
@@ -240,6 +379,8 @@ def install_release(source: Path, env: Environment, application: Path) -> None:
     identity = str(checked.document["release_id"])
     if source.name != identity or env.release.name != identity:
         raise Refusal("release_folder_identity_mismatch")
+    if _withholding_required(checked.document):
+        read_layer_withholding(checked, identity)
     expected = file_inventory(source, exclude=LOAD_OUTPUTS)
     write_target(env, env.release)
     env.release.parent.mkdir(parents=True, exist_ok=True)

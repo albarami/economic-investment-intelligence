@@ -1450,6 +1450,9 @@ Its lists:
 `tables` (`{name, file, provenance_class, sha256, row_count, schema_sha256, grain}`), `sources`
 (`{source_id, url, licence, retrieved_on, sha256}`) and `artefacts` (`{path, sha256}`). The complete
 `artefacts` inventory and every artefact digest participate in the release identity.
+For a G1-applicable Public-only assembly, that inventory includes exactly one
+`artefacts/reports/layer_withholding.json` entry, whose lowercase SHA-256 covers the
+canonical report bytes below. The report adds no manifest key and no release table.
 A manifest may also carry the closed list `listed_inputs` (`{name, sha256}`), which names a file
 that the release build read outside the release folder and gives the lowercase hexadecimal SHA-256
 of its bytes, with no path. Its only name is `fc_register`: the financial centre's register file
@@ -1525,6 +1528,68 @@ Release-internal artefact and report identity is governed by DAT-80. `load_recei
 by the loader and is not listed in `manifest.artefacts`; it carries the matching `release_id` for
 both release kinds. A run-time privacy receipt of an answer is not a release artefact and may show
 `release_id`.
+
+### Public layer withholding record (G1-BUILD; DAT-80 to DAT-82)
+
+The layer projections in **Fixed Public route reads (S3-T22)** and the FDI field
+rules below also determine a release-build record at
+`artefacts/reports/layer_withholding.json`. It applies when the final owning
+phases supply `pub_poi_comm`, `gazetteer`, `fdi_projects`, `pub_health_centre`,
+`pub_rail_plan`, at least one of `pub_place` and `pub_place_fsq`, and the complete
+`source_registry` and `fact_lineage` chains. A sealed omission of either place
+input remains an omission. A legacy release without this six-layer coverage has
+no such report and keeps its existing installation path; a candidate with that
+coverage cannot omit the record.
+
+The report root has exactly `version` (integer `1`) and `layers`. `layers` has
+exactly `commercial_points`, `landmarks`, `fdi_projects`, `public_places`,
+`health_centres` and `rail_plan`. Each layer has exactly `withheld_count` and
+`by_reason_key`; the latter has exactly `published_text_length`,
+`published_text_form` and `published_text_identifier`. Every value is an explicit
+nonnegative integer count of refusal events, excluding booleans. It is not a row
+count, a sum of subtotals, a difference between served and stored rows, a
+deduplicated value or an estimate. `withheld_count` is computed directly as
+`len(events)` and each reason value directly as `events.count(reason_key)`;
+explicit zeros are computed in the same way.
+
+A rejected primary value contributes one event and stops that row's remaining
+processing. Landmarks are only `gazetteer` rows with `kind='landmark'`; after
+primary success, a refused raw `place_key` contributes one event while its opaque
+feature remains eligible. A surviving FDI project can contribute separate events
+for several non-null fields in the section **7.3 Columns** projection, including
+its raw project and place keys; a refused filter label is not counted twice.
+Health centres and rail plans use the same primary-value precedence and rules as
+the other layers. The producer validates complete table chains, source credits
+and each row's source membership before counting. An incomplete input or chain
+refuses as `producer_chain_incomplete`; a hard published-text refusal such as
+`published_text_character` remains an error and never becomes a withheld event.
+No response, `read_layer`, `LayerRead`, HTTP payload or response serialization is
+an input.
+
+Under DAT-80, canonical UTF-8 JSON uses sorted object keys, no insignificant
+whitespace, no floating-point values and direct non-ASCII characters. The bytes
+are deterministic on replay and contain no source text, row identifier,
+`release_id`, `build_id` or `built_at`. `spec_draft` places those bytes through
+`place_artefact` before rereading the artefact inventory. Changed recorded bytes
+fail `producer_hash_mismatch`; a missing, extra or repeated inventory path fails
+`producer_chain_incomplete`. The manifest digest binds the report into release
+identity. At consumption the checked manifest supplies the identity join
+`(release_id, layer_key, withheld_count, by_reason_key)`; identity metadata is
+not embedded in the report.
+
+Under DAT-81 and DAT-82, assembly recomputes the canonical record from the
+reviewed decoded tables before publication and requires exact agreement with
+the single bound file. A stale report fails `assembly_input_refused` even when
+its manifest and file hashes are rebound to the stale bytes. The staging reader
+verifies the digest over the bytes it consumes and validates the closed schema,
+including duplicate-key rejection, before any layer probe. A missing report,
+layer or expected count stops as `withholding_record_missing`; a duplicate key,
+unknown key or reason, negative or boolean count, wrong version, wrong digest or
+forbidden identity metadata stops as `withholding_record_invalid`; a wrong
+expected release identity stops as `release_folder_identity_mismatch`. No absent
+expected count defaults to zero. The probe's separately measured withheld-list
+length must equal the expected count for the same `release_id`, and inequality
+is the staging rollback trigger.
 
 | ID | Requirement | Conformance test |
 |---|---|---|

@@ -16,6 +16,13 @@ from eii_core.calc.layer_classes import equal_count_classes
 from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
 from eii_core.calc.source_geometry import validate_source_geometry
 from eii_core.facts import Fact, fact_id, validate_chain
+from eii_core.layer_text import _OPAQUE_PROBE as _OPAQUE_PROBE
+from eii_core.layer_text import (
+    _PUBLISHED_TEXT_WITHHELD_REASONS,
+    FDI_FIELDS,
+    _key_published_text_refusal,
+    _published_text_reason,
+)
 from eii_core.reasons import closed_code, reason
 from eii_product.api.results import wire_fact
 from eii_product.store.protocol import Param, ReleaseStore
@@ -49,31 +56,8 @@ PUBLIC_POINT_LAYER_KEYS = (
     "landmarks",
     "fdi_projects",
 )
-_PUBLISHED_TEXT_WITHHELD_REASONS = frozenset(
-    {
-        "published_text_length",
-        "published_text_form",
-        "published_text_identifier",
-    }
-)
 # Hex digits become letters so a refused key's token holds no digit run.
 _OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
-_OPAQUE_PROBE = dict(
-    fact_id="f_" + "a" * 32,
-    unit="published_text",
-    period="published",
-    geography={"kind": "public", "public_code": "feature:probe"},
-    provenance="public",
-    input_classes=["public"],
-    evidence_status="observed",
-    reliability="not_applicable",
-    coverage_keys=[],
-    caveat_keys=[],
-    label_en="Published layer value",
-    label_ar="قيمة الطبقة المنشورة",
-    lineage_ref="lin_probe",
-    release_id="a" * 64,
-)
 
 
 def public_point_snapshot(store: ReleaseStore) -> Mapping[str, tuple[PublicPoint, ...]]:
@@ -140,55 +124,6 @@ METRICS = {
     "accidents": "accident_count",
 }
 
-# Document 03 section 7.3, including the additional page fields loaded by S2-T12.
-FDI_FIELDS = (
-    "project_key",
-    "company",
-    "source_country",
-    "source_country_iso3",
-    "sector",
-    "sub_sector",
-    "business_function",
-    "project_type",
-    "capex_unit",
-    "location_text",
-    "municipality_code",
-    "place_key",
-    "project_id",
-    "project_year",
-    "project_month",
-    "capex_currency",
-    "tags",
-    "tech_level_id",
-    "city_id",
-    "world_region_id",
-    "src_country_id",
-    "fdi_sector_id",
-    "src_world_region_id",
-    "src_state_id",
-    "function_id",
-    "src_city_id",
-    "sector_id",
-    "state_id",
-    "country_id",
-    "parent_company_id",
-    "project_type_id",
-    "src_state_name",
-    "freezone_name",
-    "city_name",
-    "state_name",
-    "src_world_region_name",
-    "country_name",
-    "description",
-    "parent_company_name",
-    "naics_sub_sector_name",
-    "src_city_name",
-    "state_abbr",
-    "world_region_name",
-    "parent_company_website",
-    "fdi_sector_name",
-    "province",
-)
 # The contract columns that travel as Fact chips rather than published words.
 FDI_FACT_FIELDS = ("capex_value", "jobs", "announced", "lat", "lng")
 FDI_CONTRACT_FIELDS = frozenset(FDI_FIELDS + FDI_FACT_FIELDS)
@@ -216,25 +151,6 @@ def segments(value: str, record: str) -> list[dict[str, str]]:
             }
         ]
     return [{"kind": "plain", "text": value}]
-
-
-def _published_text_reason(error: ValidationError) -> str:
-    inner = error.errors(include_input=False)[0].get("ctx", {}).get("error")
-    return reason(inner) if isinstance(inner, ValueError) else ""
-
-
-def _key_published_text_refusal(text: str) -> str | None:
-    """Closed withholdable reason when this key cannot travel as published text."""
-    if not any(character.isdecimal() for character in text):
-        return None
-    try:
-        Fact.model_validate({**_OPAQUE_PROBE, "value": text})
-    except ValidationError as error:
-        code = _published_text_reason(error)
-        if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
-            raise
-        return code
-    return None
 
 
 def _opaque_identity(key: str) -> str:
