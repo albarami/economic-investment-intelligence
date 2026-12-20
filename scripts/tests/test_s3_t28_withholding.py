@@ -244,15 +244,26 @@ class WithholdingRecord(unittest.TestCase):
         self.assertTrue(
             callable(getattr(install, "withholding_rollback_required", None))
         )
-        equal = {row["layer_key"]: row["withheld_count"] for row in records}
+        equal = {
+            "commercial_points": 3,
+            "landmarks": 5,
+            "fdi_projects": 7,
+            "public_places": 2,
+            "health_centres": 4,
+            "rail_plan": 6,
+        }
         unequal = dict(equal)
-        unequal["rail_plan"] = equal["rail_plan"] + 1
+        unequal["rail_plan"] = 7
         self.assertFalse(
             install.withholding_rollback_required(records, equal, IDENTITY)
         )
         self.assertTrue(
             install.withholding_rollback_required(records, unequal, IDENTITY)
         )
+        mismatched = [dict(row) for row in records]
+        mismatched[0]["release_id"] = "cd" * 32
+        with self.assertRaisesRegex(Refusal, "^release_folder_identity_mismatch$"):
+            install.withholding_rollback_required(tuple(mismatched), equal, IDENTITY)
 
     def test_legacy_pre_report_install_keeps_bytes(self) -> None:
         import public_release_fixture as fixture

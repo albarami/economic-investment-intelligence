@@ -406,6 +406,14 @@ def test_manifest_binding(tmp_path, monkeypatch):
         cache, projections, {fixture.SOURCE_ID: {}}
     )
     assert record_bytes(projected) == body
+    undeclared = dict(projections)
+    undeclared["pub_rail_plan"] = dict(undeclared["pub_rail_plan"])
+    undeclared["pub_rail_plan"]["rows"] = [
+        dict(row) for row in undeclared["pub_rail_plan"]["rows"]
+    ]
+    undeclared["pub_rail_plan"]["rows"][0]["INVENTED-undeclared"] = 1
+    with pytest.raises(ValueError, match=r"\Aproducer_schema_refused\Z"):
+        spec_draft._projection_tables(cache, undeclared, {fixture.SOURCE_ID: {}})
 
     destination = tmp_path / "INVENTED-release"
     scalars = dict(fixture._scalars(), code_version="cd" * 20)

@@ -9798,3 +9798,27 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `build-out/self-return-refs-2.log:2-4` records an omitted exit 1 for a missing reference. Append it to the non-zero record at `build-out/RETURN.md:336-344`, retaining the successful final check at `build-out/self-return-refs-final.log:2-3`. Correct the health projection reference at `build-out/read.md:9-10` to `product/src/eii_product/store/sql/layer_health_centres.toml:16-39`. Clarify `docs/03_DATA_CONTRACTS.md:1530-1536` to include full-coverage pre-report rollback releases in the legacy exception described at `build-out/RETURN.md:159-165`.
 - NEEDED: Apply those evidence and wording corrections after go-live. No repeat review for this comment.
 - NEEDED BY: after go-live.
+
+## PO-S3-G1FIXRD-LENGTH — OPEN_ITEMS, post-go-live code practice (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of a rejected read).
+- RAISED BY: S3L2-G1FIXRD.rv1c (REJECTED), non-blocking comment PO-S3-G1FIXRD-LENGTH; ruling L-7057 item 5.
+- EVIDENCE: `_six_layer_cache` exceeds 100 lines at `custodian/tests/test_layer_withholding.py:498-548` and `custodian/tests/test_layer_withholding.py:549-599`.
+- NEEDED: Extract receipt construction and phase writing into focused helpers. No repeat review.
+- NEEDED BY: after go-live.
+
+## PO-S3-G1FIXRD-REUSE — OPEN_ITEMS, post-go-live code practice (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of a rejected read).
+- RAISED BY: S3L2-G1FIXRD.rv1c (REJECTED), non-blocking comment PO-S3-G1FIXRD-REUSE; ruling L-7057 item 5.
+- EVIDENCE: The new audit fixture duplicates `scripts/tests/public_assembly_fixture.py:78-89` at `custodian/tests/test_layer_withholding.py:587-598`. The review-digest rewrite at `custodian/tests/test_layer_withholding.py:679-685` duplicates `custodian/tests/test_layer_withholding.py:356-362`.
+- NEEDED: Extract shared fixture helpers and correct the copied-block record at `build-out/RETURN.md:231-233`. No repeat review.
+- NEEDED BY: after go-live.
+
+## PO-S3-G1FIXRD-EXITS — OPEN_ITEMS, post-go-live evidence correction (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of a rejected read).
+- RAISED BY: S3L2-G1FIXRD.rv1c (REJECTED), non-blocking comment PO-S3-G1FIXRD-EXITS; ruling L-7057 item 5.
+- EVIDENCE: `build-out/self-return-refs.log:3-7` and `build-out/self-return-refs-2.log:2-5` each record exit 1, omitted from `build-out/RETURN.md:172-188`.
+- NEEDED: Append both failures and retain the successful final check at `build-out/self-return-refs-final-3.log:2-3`. No repeat review.
+- NEEDED BY: after go-live.
