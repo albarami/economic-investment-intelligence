@@ -1,8 +1,14 @@
+import assert from 'node:assert/strict';
+import type { Map as MapLibreMap } from 'maplibre-gl';
+import { formatFactValue } from '../../src/facts/formatters';
+import type { Fact, LineageRow, SourceRow } from '../../src/facts/types';
+import { FDI_WORD_FIELDS } from '../../src/stage/layers/fdi';
+import type { LayerPayload, TextSegment } from '../../src/stage/layers/payload';
 import { test, expect } from './opening-fixture';
-import type { Page, Response } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 import { readStoryFrames } from '../../src/api/public-opening';
 import { fragmentField } from '../../src/brief/catalogue';
-import { text } from '../../src/i18n';
+import { text, unitWord, type Language } from '../../src/i18n';
 import { auditReport, openingProblems } from '../audit/opening-audit';
 
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
@@ -404,6 +410,433 @@ for (const lang of ['en', 'ar'] as const) {
     );
     await seen.drain();
     expect(seen.forbidden).toHaveLength(1);
+  });
+}
+
+// Observe the mounted page's own lineage reads before the layer appears.
+async function openPublicLayer(
+  page: Page,
+  origin: string,
+  lang: Language,
+  key: 'fdi_projects' | 'public_places',
+) {
+  const seen = watch(page, origin);
+  await page.goto(origin + '/?lang=' + lang);
+  await page.locator('[data-action="guided-story"]').click();
+  await page.locator('.stage[data-state="ready"]').waitFor();
+  const chains = new Map<string, Response>();
+  const remember = (res: Response) => {
+    const path = new URL(res.url()).pathname;
+    if (path.startsWith('/api/facts/')) chains.set(path, res);
+  };
+  page.on('response', remember);
+  const pending = page.waitForResponse(
+    (res) => new URL(res.url()).pathname === '/api/layers/' + key,
+  );
+  if (key === 'public_places') await selectPublicPlaces(page, lang);
+  else await page.locator('.layer-chooser select').selectOption(key);
+  const response = await pending;
+  expect(response.status()).toBe(200);
+  const { payload, facts }: { payload: LayerPayload; facts: Fact[] } =
+    await response.json();
+  expect(payload.layers.map((row) => row.key)).toEqual([key]);
+  const layer = payload.layers[0]!;
+  const action = page.locator(
+    `[data-action="source-chain"][data-scope="layer"][data-layer="${key}"]`,
+  );
+  await expect(action).toBeAttached();
+  page.off('response', remember);
+  await seen.drain();
+  expect(seen.forbidden).toEqual([]);
+  const chainId = layer.source_chain_fact_id;
+  expect(seen.chainIds.has(chainId)).toBe(true);
+  const chain = chains.get(`/api/facts/${chainId}/lineage`)!;
+  const plate = page.locator('[data-part="public-layers"]');
+  await expect(plate).toHaveAttribute('lang', lang);
+  await expect(plate).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+  return { page, lang, plate, layer, payload, facts, action, chain };
+}
+
+type MountedLayer = Awaited<ReturnType<typeof openPublicLayer>>;
+
+async function pickPoint(page: Page, point: readonly [number, number]) {
+  // Leave the inspector closed until the real canvas click has landed.
+  const position = await page.evaluate(async ([lng, lat]) => {
+    const map = Reflect.get(globalThis, 'eiiMap') as MapLibreMap;
+    map.jumpTo({ center: [lng, lat], zoom: 19 });
+    await map.once('render');
+    const { x, y } = map.project([lng, lat]);
+    return { x, y };
+  }, point);
+  await page.locator('.stage-host .maplibregl-canvas').click({ position });
+}
+
+async function showInspector(page: Page) {
+  await page.locator('.layer-inspector > summary').click();
+  await expect(page.locator('[data-part="public-layers"]')).toBeVisible();
+}
+
+function segmentText(parts: readonly TextSegment[]) {
+  return parts
+    .map((part) => (part.kind === 'plain' ? part.text : part.value))
+    .join('');
+}
+
+function formatted(value: Fact['value'], unit: string, lang: Language) {
+  const result = formatFactValue(value, unit, lang);
+  assert(result.ok);
+  return result.text;
+}
+
+async function expectChipNumeralsOnly(scope: Locator) {
+  const remaining = await scope.evaluate((root) => {
+    const copy = root.cloneNode(true) as Element;
+    copy.querySelectorAll('[data-fact-chip]').forEach((chip) => chip.remove());
+    return copy.textContent;
+  });
+  expect(remaining).not.toMatch(/\p{N}/u);
+}
+
+async function expectDate(
+  scope: Locator,
+  record: string,
+  date: string,
+  lang: Language,
+) {
+  const chip = scope.locator(
+    `[data-fact-chip="reference"][data-state="ready"][data-kind="calendar_date"][data-record="${record}"]`,
+  );
+  expect(await chip.allTextContents(), record).toEqual([
+    formatted(date, 'calendar_date', lang),
+  ]);
+  await expect(chip).toBeVisible();
+}
+
+async function expectLayerChain(
+  { page, action, layer, facts, chain, lang }: MountedLayer,
+  table: 'fdi_projects' | 'pub_place',
+) {
+  const id = layer.source_chain_fact_id;
+  const {
+    fact_id,
+    lineage,
+    sources,
+  }: {
+    fact_id: string;
+    lineage: LineageRow;
+    sources: SourceRow[];
+  } = await chain.json();
+  expect(fact_id).toBe(id);
+  expect(lineage).toMatchObject({
+    lineageId: facts.find((fact) => fact.fact_id === id)!.lineage_ref,
+    tableName: table,
+    sourceIds: [layer.source_id],
+  });
+  expect(sources.map((source) => source.sourceId)).toEqual(lineage.sourceIds);
+  const source = sources[0]!;
+  expect(source.retrievalDate).toBe('2026-01-02');
+  expect(source.termsReadOn).toBe('2026-04-05');
+
+  await action.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('data-fact-id', id);
+  const reference = '[data-fact-chip="reference"][data-state="ready"]';
+  await expect(dialog.locator(`[data-part="table"] ${reference}`)).toHaveText(
+    table,
+  );
+  await expect(dialog.locator(`[data-part="method"] ${reference}`)).toHaveText([
+    lineage.method,
+    lineage.methodVersion,
+  ]);
+  const row = dialog.locator('[data-part="source"]');
+  await expect(row).toHaveCount(1);
+  for (const [key, value] of [
+    ['drawer.retrieved', source.retrievalDate],
+    ['drawer.termsReadOn', source.termsReadOn],
+  ] as const) {
+    const label = row.getByText(text(lang, key), { exact: true });
+    await expect(label).toBeVisible();
+    await expectDate(label.locator('..'), source.sourceId, value, lang);
+  }
+  await expectChipNumeralsOnly(dialog);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(action).toBeFocused();
+}
+
+async function openFdi(page: Page, origin: string, lang: Language) {
+  const mounted = await openPublicLayer(page, origin, lang, 'fdi_projects');
+  const { layer, facts, plate } = mounted;
+  expect(layer.features).toHaveLength(1);
+  const project = layer.features[0]!;
+  const row = plate.locator(
+    `[data-part="fdi-list"] [data-project="${project.feature_id}"]`,
+  );
+  const card = plate.locator(`[data-project-card="${project.feature_id}"]`);
+  const byId = new Map(facts.map((fact) => [fact.fact_id, fact]));
+  const slots = {
+    capex_value: byId.get(project.capex_fact_id!)!,
+    jobs: byId.get(project.jobs_fact_id!)!,
+    lon: byId.get(project.lon_fact_id!)!,
+    lat: byId.get(project.lat_fact_id!)!,
+    announced: byId.get(project.announced!.recordId)!,
+  };
+  return { ...mounted, project, row, card, slots };
+}
+
+async function expectSlot(
+  scope: Locator,
+  field: string,
+  fact: Fact,
+  lang: Language,
+) {
+  const chip = scope.locator(
+    `[data-field="${field}"] [data-fact-chip="value"]`,
+  );
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('data-state', 'ready');
+  await expect(chip).toHaveAttribute('data-fact-id', fact.fact_id);
+  await expect(chip.locator('.chip-num')).toHaveText(
+    formatted(fact.value, fact.unit, lang),
+  );
+  const unit = unitWord(lang, fact.unit);
+  await expect(chip.locator('.chip-unit')).toHaveText(unit ? [unit] : []);
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`P1 ${lang}: FDI map pick and list show every published field without firm lookup`, async ({
+    page,
+    mounted,
+  }) => {
+    const { plate, payload, row, card, project, slots } = await openFdi(
+      page,
+      mounted.origin,
+      lang,
+    );
+    expect(payload.company_search).toBeUndefined();
+    expect(await row.getAttribute('data-mark')).toBe('yes');
+    expect(project.position).toEqual([1, 1]);
+    expect(project.position).toEqual([slots.lon.value, slots.lat.value]);
+    for (const fact of [slots.lon, slots.lat])
+      expect(fact).toMatchObject({
+        provenance: 'public',
+        unit: 'decimal_degree',
+      });
+    expect(slots.announced).toMatchObject({
+      unit: 'calendar_date',
+      value: project.announced!.value,
+    });
+    // A default card already exists. Only the map pick creates this panel.
+    const selected = plate.locator(
+      '[data-part="feature-panel"][data-layer="fdi_projects"]',
+    );
+    await expect(selected).toHaveCount(0);
+    await pickPoint(page, project.position!);
+    await showInspector(page);
+    await expect(selected.locator('[data-fact-chip="value"]')).toHaveAttribute(
+      'data-fact-id',
+      project.fact_id!,
+    );
+    await expect(
+      plate.locator(
+        'input, textarea, [role="searchbox"], [role="textbox"], [contenteditable="true"]',
+      ),
+    ).toHaveCount(0);
+    for (const scope of [row, card]) {
+      await expect(scope).toBeVisible();
+      for (const field of FDI_WORD_FIELDS) {
+        const parts = project.field_segments![field]!;
+        const slot = scope.locator(`[data-field="${field}"]`);
+        await expect(slot).toBeVisible();
+        expect(await slot.textContent(), field).toBe(segmentText(parts));
+        for (const part of parts)
+          if (part.kind === 'reference')
+            await expect(
+              slot.locator('[data-fact-chip="value"][data-state="ready"]'),
+            ).toHaveAttribute('data-fact-id', part.recordId);
+      }
+      for (const [field, fact] of Object.entries(slots)) {
+        await expectSlot(scope, field, fact, lang);
+        if (field !== 'announced')
+          await expect(
+            scope.locator(
+              `[data-field="${field}"] [data-fact-chip="reference"][data-kind="calendar_year"][data-state="ready"]`,
+            ),
+          ).toHaveText(formatted(project.year!, 'calendar_year', lang));
+      }
+    }
+    await expectChipNumeralsOnly(plate);
+  });
+
+  test(`P2 ${lang}: FDI credits are collapsed on card, list and legend`, async ({
+    page,
+    mounted,
+  }) => {
+    const { plate, payload, project } = await openFdi(
+      page,
+      mounted.origin,
+      lang,
+    );
+    await showInspector(page);
+    const credits = payload.credits!;
+    const source = payload.sources[0]!;
+    expect(credits.publisher).toEqual(source.publisher);
+    expect(credits.gatherer).toEqual(source.attribution);
+    expect(credits.read_on).toBe(source.retrievalDate);
+    expect(credits.read_on.slice(0, 4)).not.toBe(project.year);
+    const details = plate.locator('details[data-part="fdi-credits"]');
+    expect(
+      await details.evaluateAll((nodes: HTMLDetailsElement[]) =>
+        nodes.map(({ dataset, open }) => [dataset.surface, open]),
+      ),
+    ).toEqual([
+      ['card', false],
+      ['list', false],
+      ['legend', false],
+    ]);
+    for (const surface of ['card', 'list', 'legend']) {
+      const credit = plate.locator(
+        `details[data-part="fdi-credits"][data-surface="${surface}"]`,
+      );
+      await credit.locator('summary').click();
+      await expect(credit).toHaveJSProperty('open', true);
+      for (const field of ['publisher', 'gatherer'] as const) {
+        const value = credit.locator(`[data-credit-field="${field}"]`);
+        await expect(value).toBeVisible();
+        await expect(value).toHaveText(segmentText(credits[field]));
+      }
+      const link = credit.getByRole('link');
+      await expect(link).toHaveText(text(lang, 'layers.fdi.dashboard'));
+      await expect(link).toHaveAttribute('href', credits.dashboard_url);
+      await expectDate(credit, `fdi-read-on-${surface}`, credits.read_on, lang);
+      for (const key of ['estimates', 'coverage'] as const) {
+        const sentence = credit.locator(`[data-caveat="fdi_${key}_sentence"]`);
+        await expect(sentence).toBeVisible();
+        await expect(sentence).toHaveText(
+          text(lang, `layers.fdi.caveat.${key}`),
+        );
+      }
+      await expectChipNumeralsOnly(credit);
+    }
+  });
+
+  test(`P3 ${lang}: capital and jobs stay separate announced estimates`, async ({
+    page,
+    mounted,
+  }) => {
+    const { plate, project, row, card, slots } = await openFdi(
+      page,
+      mounted.origin,
+      lang,
+    );
+    await showInspector(page);
+    expect(slots.capex_value.unit).toBe('usd_million');
+    expect(slots.jobs.unit).toBe('announced_jobs');
+    for (const scope of [card, row]) {
+      for (const field of ['capex_value', 'jobs'] as const)
+        await expectSlot(scope, field, slots[field], lang);
+      const label = scope.locator('[data-label="announced"]');
+      expect(await label.allTextContents()).toEqual([
+        text(lang, 'layers.fdi.announced'),
+      ]);
+      await expect(label).toBeVisible();
+    }
+    await expect(
+      page.locator(
+        '[data-part="visitor-counts"], [data-part="estimated-people"]',
+      ),
+    ).toHaveCount(0);
+    // Account for every figure, including a total added as a separate chip.
+    const wordIds = FDI_WORD_FIELDS.flatMap((field) =>
+      project.field_segments![field]!.flatMap((part) =>
+        part.kind === 'reference' ? [part.recordId] : [],
+      ),
+    );
+    const ids = [
+      ...wordIds,
+      ...Object.values(slots).map((fact) => fact.fact_id),
+    ];
+    const figures = plate.locator(
+      '[data-fact-chip]:not([data-fact-chip="reference"])',
+    );
+    expect(
+      await figures.evaluateAll((chips) =>
+        chips.map((chip) => chip.getAttribute('data-fact-id')),
+      ),
+    ).toEqual([...ids, ...ids]);
+    await expectChipNumeralsOnly(plate);
+  });
+
+  test(`P4 ${lang}: FDI chain distinguishes retrieval, terms and announcement dates`, async ({
+    page,
+    mounted,
+  }) => {
+    const fdi = await openFdi(page, mounted.origin, lang);
+    await showInspector(page);
+    expect(fdi.slots.announced.value).toBe('2025-01-02');
+    await expectSlot(fdi.card, 'announced', fdi.slots.announced, lang);
+    await expectLayerChain(fdi, 'fdi_projects');
+  });
+
+  test(`P5 ${lang}: place map pick, source chain and dated FSQ credit`, async ({
+    page,
+    mounted,
+  }) => {
+    const places = await openPublicLayer(
+      page,
+      mounted.origin,
+      lang,
+      'public_places',
+    );
+    const { plate, layer, payload } = places;
+    // These three points coincide. The last drawn point is on top.
+    expect(layer.features.map((item) => item.position)).toEqual([
+      [1, 1],
+      [1, 1],
+      [1, 1],
+    ]);
+    const point = layer.features.at(-1)!;
+    const panel = plate.locator(
+      '[data-part="places-panel"][data-layer="public_places"]',
+    );
+    await expect(panel).toHaveCount(0);
+    await pickPoint(page, point.position!);
+    await showInspector(page);
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-label="name"]')).toHaveText(
+      segmentText(point.name_segments!),
+    );
+    await expect(panel.locator('[data-fact-chip="value"]')).toHaveAttribute(
+      'data-fact-id',
+      point.fact_id!,
+    );
+    const source = payload.sources.find(
+      (item) => item.sourceId === point.source_id,
+    )!;
+    const release = source.sourceRelease!;
+    expect(release).toMatchObject({
+      referenceKind: 'calendar_date',
+      value: '2025-01-10',
+    });
+    expect(source.retrievalDate).toBe('2026-01-02');
+    const credit = plate.locator(
+      `[data-credit="public_places"][data-source="${source.sourceId}"]`,
+    );
+    await expect(credit).toBeVisible();
+    expect(await credit.getAttribute('data-retrieved')).toBe(
+      source.retrievalDate,
+    );
+    await expectDate(
+      credit,
+      layer.source_chain_fact_id,
+      source.retrievalDate,
+      lang,
+    );
+    await expectDate(credit, release.recordId, release.value, lang);
+    await expect(credit.locator('[data-fact-chip]')).toHaveCount(2);
+    await expectChipNumeralsOnly(plate);
+    await expectLayerChain(places, 'pub_place');
   });
 }
 
