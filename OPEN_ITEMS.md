@@ -9768,3 +9768,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - CONCERNS: `product/tests/test_mounted_release_http.py` and `product/tests/test_public_layers_http.py`, for the layer keys `health_centres` (`pub_health_centre`) and `rail_plan` (`pub_rail_plan`).
 - EVIDENCE AND NEEDED, in the reader's words, shortened: the requested tests prove the shared invariant and the numeric-row withholding path; both keys have a filled-licence HTTP test elsewhere (`test_all_public_layers_and_lineage`), but neither has a direct empty-licence HTTP case. Add one invented-fixture HTTP case per key with an empty exported licence, asserting the existing refusal, with its planted regression; no licence is invented and no source check is weakened.
 - NEEDED BY: after go-live.
+
+## PO-S3-T28-G1-CITATIONS — the G1 comparison source misclassifies three response-path sites (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a records-only correction recorded under L-6939 item 1 and L-7048 item 4; no repeat review).
+- RAISED BY: S3L2-T28G1SRC.rv1c, Codex B gpt-6.3-astra (OpenAI), APPROVED with no findings, its comment PO-S3-T28-G1-CITATIONS and its criterion 1.
+- CONCERNS: the comparison note of the S3-T28 stage-rollback G1 source check, its list of the response path's withholding sites in `product/src/eii_product/api/public_layers.py`.
+- EVIDENCE AND NEEDED, in the reader's words, shortened: of the sites that note lists, the company-points append is outside the priority layers, the FC site is a read of an earlier refusal and the snapshot filter consumes an existing response; none appends a withholding event for those layers. In the next unsealed comparison note, classify the three that way and keep the actual layer append sites that criterion 1 names. Records only; no code changes.
+- NEEDED BY: after go-live.
