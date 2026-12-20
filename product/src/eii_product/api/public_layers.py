@@ -1,5 +1,6 @@
 """Fixed Public layer reads. Classes and hero eligibility come only from core."""
 
+import hashlib
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -54,6 +55,24 @@ _PUBLISHED_TEXT_WITHHELD_REASONS = frozenset(
         "published_text_form",
         "published_text_identifier",
     }
+)
+# Hex digits become letters so a refused key's token holds no digit run.
+_OPAQUE_HEX = str.maketrans("0123456789", "ghijklmnop")
+_OPAQUE_PROBE = dict(
+    fact_id="f_" + "a" * 32,
+    unit="published_text",
+    period="published",
+    geography={"kind": "public", "public_code": "feature:probe"},
+    provenance="public",
+    input_classes=["public"],
+    evidence_status="observed",
+    reliability="not_applicable",
+    coverage_keys=[],
+    caveat_keys=[],
+    label_en="Published layer value",
+    label_ar="قيمة الطبقة المنشورة",
+    lineage_ref="lin_probe",
+    release_id="a" * 64,
 )
 
 
@@ -202,6 +221,31 @@ def segments(value: str, record: str) -> list[dict[str, str]]:
 def _published_text_reason(error: ValidationError) -> str:
     inner = error.errors(include_input=False)[0].get("ctx", {}).get("error")
     return reason(inner) if isinstance(inner, ValueError) else ""
+
+
+def _key_published_text_refusal(text: str) -> str | None:
+    """Closed withholdable reason when this key cannot travel as published text."""
+    if not any(character.isdecimal() for character in text):
+        return None
+    try:
+        Fact.model_validate({**_OPAQUE_PROBE, "value": text})
+    except ValidationError as error:
+        code = _published_text_reason(error)
+        if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+            raise
+        return code
+    return None
+
+
+def _opaque_identity(key: str) -> str:
+    """Stable digit-free token; SHA-256 is not reversible to the key."""
+    digest = hashlib.sha256(key.encode()).hexdigest().translate(_OPAQUE_HEX)
+    return "opaque-" + digest
+
+
+def _emitted_identity(key: str) -> str:
+    """Accepted keys stay; a refused published-text key becomes one opaque token."""
+    return key if _key_published_text_refusal(key) is None else _opaque_identity(key)
 
 
 def announced_kind(value: str) -> str:
@@ -803,6 +847,9 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 )
             )
         )
+        raw_identifier = identifier
+        if key == "fdi_projects" or (key == "landmarks" and "place_key" in row):
+            identifier = _emitted_identity(str(identifier))
         period = row.get("period") or "published"
         value = (
             row.get("name") or row.get("name_en") or row.get("company") or identifier
@@ -848,6 +895,10 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             continue
         if fact is None:
             continue
+        if key == "landmarks" and identifier != raw_identifier:
+            refusal = _key_published_text_refusal(str(raw_identifier))
+            if refusal is not None:
+                ctx.withheld.append({"reason_key": refusal})
         feature = ctx.feature(
             identifier if key == "fdi_projects" else key + ":" + identifier,
             fact,
@@ -944,13 +995,16 @@ def fdi_fields(
     problem = fdi_field_problem(row)
     if problem:
         raise ValueError(problem)
-    identifier = row["project_key"]
+    identifier = _emitted_identity(str(row["project_key"]))
     year = row["announced"][:4] if row["announced"] else str(row["project_year"] or "")
+    raw_place_key = row["place_key"]
     feature.update(
         subject="fdi_project",
         geometry_kind="point",
         year=year,
-        place_key=row["place_key"],
+        place_key=(
+            None if raw_place_key is None else _emitted_identity(str(raw_place_key))
+        ),
         caveat_keys=["fdi_estimates"],
     )
 
@@ -1013,14 +1067,15 @@ def fdi_fields(
                 raise ValueError("fdi_capex_unit_invalid")
             feature[slot] = fact(field, row[field], unit, metric).fact_id
     supported = (
-        ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=row["place_key"])
-        if row["place_key"]
+        ctx.rows("gazetteer", "layer_fdi_gazetteer", place_key=raw_place_key)
+        if raw_place_key
         else []
     )
     if supported:
         point = supported[0]
-        if point["place_key"] not in gazetteer_points:
-            gazetteer_points.append(point["place_key"])
+        emitted_place = _emitted_identity(str(point["place_key"]))
+        if emitted_place not in gazetteer_points:
+            gazetteer_points.append(emitted_place)
         feature["position"] = [float(point["lon"]), float(point["lat"])]
     if row["lng"] is not None and row["lat"] is not None:
         feature["position"] = [float(row["lng"]), float(row["lat"])]

@@ -79,6 +79,7 @@ def _digest(body):
         (["INVENTED Place " + EIGHT_DIGITS], ["published_text_identifier"]),
         ([" INVENTED Place 2"], ["published_text_form"]),
         (["INVENTED Place ٢"], ["published_text_form"]),
+        (["INVENTED " + "x" * 200 + " 2"], ["published_text_length"]),
         (
             [
                 "INVENTED Place " + EIGHT_DIGITS,
@@ -389,3 +390,228 @@ def test_area_membership_other_withholding_still_fails(monkeypatch):
     monkeypatch.setattr(public_layers, "read_layer", refused_read)
     with pytest.raises(ValueError, match="source_missing"):
         public_layers.public_point_snapshot(object())
+
+
+def _serialized(response):
+    return json.dumps(response.json(), sort_keys=True, ensure_ascii=True)
+
+
+def _digit_runs(text):
+    runs = []
+    current = ""
+    for char in text:
+        if char in "0123456789":
+            current += char
+            continue
+        if len(current) in {8, 11}:
+            runs.append(current)
+        current = ""
+    if len(current) in {8, 11}:
+        runs.append(current)
+    return runs
+
+
+def _assert_key_absent(response, key):
+    encoded = _serialized(response)
+    assert key not in encoded
+    assert key not in response.text
+    for run in _digit_runs(key):
+        assert run not in encoded
+        assert run not in response.text
+
+
+def _has_long_digit_run(text):
+    current = 0
+    for char in text:
+        if char in "0123456789":
+            current += 1
+            if current >= 6:
+                return True
+        else:
+            current = 0
+    return False
+
+
+def _feature_by_company(body, company):
+    for feature in body["payload"]["layers"][0]["features"]:
+        words = feature.get("words") or {}
+        if words.get("company") == company:
+            return feature
+        for part in feature.get("field_segments", {}).get("company", []):
+            if part.get("text") == company or part.get("value") == company:
+                return feature
+    raise AssertionError(company)
+
+
+@pytest.mark.parametrize(
+    "project_key,code",
+    [
+        ("INVENTED-project-" + EIGHT_DIGITS, "published_text_identifier"),
+        ("INVENTED-project-" + ELEVEN_DIGITS, "published_text_identifier"),
+        ("INVENTED-" + "x" * 200 + "2", "published_text_length"),
+        (" INVENTED-project-2", "published_text_form"),
+        ("INVENTED-project-٢", "published_text_form"),
+    ],
+)
+def test_refused_project_key_absent_from_whole_response(service, project_key, code):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    store.tables["fdi_projects"] = [
+        {
+            **original,
+            "project_key": project_key,
+            "company": "INVENTED Refused Co 2",
+        },
+        {**original, "project_key": "INVENTED-project-control"},
+    ]
+    response = client.get("/api/layers/fdi_projects")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    _assert_key_absent(response, project_key)
+    features = body["payload"]["layers"][0]["features"]
+    assert "INVENTED-project-control" in {feature["feature_id"] for feature in features}
+    refused = _feature_by_company(body, "INVENTED Refused Co 2")
+    opaque = refused["feature_id"]
+    assert opaque != project_key
+    assert not _has_long_digit_run(opaque)
+    assert {"reason_key": code} in body["payload"]["withheld"]
+    facts = {fact["fact_id"]: fact for fact in body["facts"]}
+    geographies = {
+        facts[refused["fact_id"]]["geography"]["public_code"],
+        *(
+            facts[refused[slot]]["geography"]["public_code"]
+            for slot in ("capex_fact_id", "jobs_fact_id", "lon_fact_id", "lat_fact_id")
+            if slot in refused
+        ),
+    }
+    assert geographies == {"feature:" + opaque}
+    for part in refused.get("name_segments") or []:
+        if part["kind"] == "reference":
+            assert part["recordId"] == opaque
+    control = next(
+        feature
+        for feature in features
+        if feature["feature_id"] == "INVENTED-project-control"
+    )
+    assert control["place_key"] == original["place_key"]
+
+
+@pytest.mark.parametrize(
+    "place_key,code",
+    [
+        ("INVENTED-place-" + EIGHT_DIGITS, "published_text_identifier"),
+        ("INVENTED-place-" + ELEVEN_DIGITS, "published_text_identifier"),
+        ("INVENTED-" + "y" * 200 + "2", "published_text_length"),
+        (" INVENTED-place-2", "published_text_form"),
+        ("INVENTED-place-٢", "published_text_form"),
+    ],
+)
+def test_refused_place_key_absent_from_whole_response(service, place_key, code):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    gazetteer = store.tables["gazetteer"][0]
+    store.tables["gazetteer"] = [{**gazetteer, "place_key": place_key}]
+    store.tables["fdi_projects"] = [
+        {
+            **original,
+            "project_key": "INVENTED-project-placed",
+            "company": "INVENTED Placed Co 2",
+            "place_key": place_key,
+            "lat": None,
+            "lng": None,
+        },
+        {
+            **original,
+            "project_key": "INVENTED-project-control",
+            "place_key": None,
+        },
+    ]
+    response = client.get("/api/layers/fdi_projects")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    _assert_key_absent(response, place_key)
+    features = body["payload"]["layers"][0]["features"]
+    refused = next(
+        feature
+        for feature in features
+        if feature["feature_id"] == "INVENTED-project-placed"
+    )
+    opaque = refused["place_key"]
+    assert opaque != place_key
+    assert opaque
+    assert not _has_long_digit_run(opaque)
+    assert body["payload"]["gazetteer_points"] == [opaque]
+    assert {"reason_key": code} in body["payload"]["withheld"]
+    control = next(
+        feature
+        for feature in features
+        if feature["feature_id"] == "INVENTED-project-control"
+    )
+    assert control["feature_id"] == "INVENTED-project-control"
+    landmarks = client.get("/api/layers/landmarks")
+    assert landmarks.status_code == 200, landmarks.text
+    _assert_key_absent(landmarks, place_key)
+    landmark = landmarks.json()["payload"]["layers"][0]["features"][0]
+    assert landmark["feature_id"] == "landmarks:" + opaque
+    assert not _has_long_digit_run(landmark["feature_id"])
+
+
+def test_refused_project_keeps_own_area_membership(service):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    project_key = "INVENTED-project-" + EIGHT_DIGITS
+    store.tables["fdi_projects"] = [
+        {
+            **original,
+            "project_key": project_key,
+            "company": "INVENTED Refused Co 2",
+        }
+    ]
+    response = client.get("/api/layers/fdi_projects")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    _assert_key_absent(response, project_key)
+    feature = body["payload"]["layers"][0]["features"][0]
+    lon, lat = feature["position"]
+    made = client.post(
+        "/api/tools/make_area",
+        json={"latitude": lat, "longitude": lon, "mode": "distance", "cutoff": 250},
+    )
+    assert made.status_code == 200, made.text
+    envelope = made.json()
+    assert envelope["status"] == "OK"
+    assert (
+        feature["feature_id"]
+        in envelope["payload"]["point_feature_ids"]["fdi_projects"]
+    )
+    assert project_key not in json.dumps(envelope, sort_keys=True)
+
+
+def test_opaque_identity_is_stable_and_distinct(service):
+    client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    original = store.tables["fdi_projects"][0]
+    first_key = "INVENTED-project-" + EIGHT_DIGITS
+    second_key = "INVENTED-project-" + ELEVEN_DIGITS
+    store.tables["fdi_projects"] = [
+        {**original, "project_key": first_key, "company": "INVENTED First Co 2"},
+        {**original, "project_key": second_key, "company": "INVENTED Second Co 2"},
+    ]
+    first = client.get("/api/layers/fdi_projects")
+    second = client.get("/api/layers/fdi_projects")
+    assert first.status_code == 200, first.text
+    assert second.status_code == 200, second.text
+    _assert_key_absent(first, first_key)
+    _assert_key_absent(first, second_key)
+    body = first.json()
+    again = second.json()
+    first_id = _feature_by_company(body, "INVENTED First Co 2")["feature_id"]
+    second_id = _feature_by_company(body, "INVENTED Second Co 2")["feature_id"]
+    assert first_id == _feature_by_company(again, "INVENTED First Co 2")["feature_id"]
+    assert second_id == _feature_by_company(again, "INVENTED Second Co 2")["feature_id"]
+    assert first_id != second_id
+    assert not _has_long_digit_run(first_id)
+    assert not _has_long_digit_run(second_id)
