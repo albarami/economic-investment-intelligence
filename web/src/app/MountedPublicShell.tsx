@@ -152,11 +152,11 @@ export function MountedPublicShell({
     generation.current += 1;
     setAskKey((key) => key + 1);
     resetArea();
-    app.current?.querySelectorAll<HTMLDetailsElement>('details[open]').forEach(
-      (panel) => {
+    app.current
+      ?.querySelectorAll<HTMLDetailsElement>('details[open]')
+      .forEach((panel) => {
         panel.open = false;
-      },
-    );
+      });
     setStory(null);
     setBusyness(null);
     setPending(false);
