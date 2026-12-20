@@ -9535,6 +9535,217 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - PO-S3-T28N6FIX-02: the runner record and the return cite an endpoint of 253 for the runner, which ends at 252. Correct the endpoint in the next evidence record.
 - NEEDED BY: after go-live.
 
+## PO-S3-T27B1-RED-BEFORE — S3-T27 box 1: the red-before-implementation leg of the 57 R-phase rows, disposed row by row (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: CLOSED (closed by rulings L-7011, L-7012 and L-7014; the box 1 tick also waits for the browser proof of the corrected tree, ruling L-7015 item 4).
+- RAISED BY: lead 1's note of 01:42 on 2026-12-20 and lane 2's check of the box 1 record.
+- CONCERNS: S3-T27 box 1, **S3-T27 box 1 — guard test patch and its real-browser red, green and planted proof (2026-12-20)** in PROGRESS.md.
+- RESOLUTION: each row's parent, its replay class, its ruling item and its record (parent replays S3L2-T27B1PREPLAY.b1k and S3L2-T27B1PREPLAY.b3k; candidate plant runs S3L2-T27B1PR1.b3c and S3L2-T27B1PR2.b3c):
+  - `V-G9-R-disable-file-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 items 2 and 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `V-G9-R-unconditional-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 items 2 and 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G1-R-inner-face-void`: parent 6203b4785e11; replay class unproved-other; L-7014 item 3: red at the parent in the same test; the named assertion's own state is not shown at the parent (an error thrown in finally replaces the try's error); red-own by plant at the candidate.
+  - `O-G1-R-success-render-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G1-R-face-check-forced-false`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `O-G2-R-disable-all-empty-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G2-R-english-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G3-R-detached-glyph-participant`: parent 6203b4785e11; replay class red-own; L-7011 item 3; L-7014 item 1: red-own at the parent at its named assertion `web/tests/e2e/opening.spec.ts:1095`.
+  - `O-G3-R-success-render-refusal`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G3-R-empty-resource-list`: parent 6203b4785e11; replay class unproved-other; L-7014 item 2: red at the parent at an earlier assertion (or timeout) of the same test; red-own by plant at the candidate.
+  - `O-G4-R-missing-status-propagation-bypass`: parent 6203b4785e11; replay class unproved-other; L-7014 item 2: red at the parent at an earlier assertion (or timeout) of the same test; red-own by plant at the candidate.
+  - `O-G4-R-wrong-type-propagation-bypass`: parent 6203b4785e11; replay class unproved-other; L-7014 item 2: red at the parent at an earlier assertion (or timeout) of the same test; red-own by plant at the candidate.
+  - `O-G4-R-story-drop-glyph-paths`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G4-R-story-stop-glyph-statuses`: parent 6203b4785e11; replay class red-own; L-7011 item 3; L-7014 item 1: red-own at the parent at its named assertion `web/tests/e2e/opening.spec.ts:426`.
+  - `O-G4-R-story-collected-status-404`: parent 6203b4785e11; replay class unproved-other; L-7014 item 2: red at the parent at an earlier assertion (or timeout) of the same test; red-own by plant at the candidate.
+  - `O-G4-R-ordered-response-old-checker`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `O-G8-R-origin-only-forbidden`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `O-G8-R-duplicate-local-post-before-clean-check`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-canvas-class-removal`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-stage-direction-opposite`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-shell-direction-opposite`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-canvas-reflection`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-restored-longitude-shift`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-glyph-query-marker`: parent 109231387c6b; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-opposite-land-theme`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-opposite-language-sizes`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-wrong-active-expression`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-empty-proof-font-families`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-caught-foreign-xhr`: parent 93ea3d2e022c; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G5-R-null-extract-request`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-route-R-NoExtractRequest-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-route-R-NoRangedExtractBytes-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-route-R-NoGlyphRequest-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-route-R-GlyphRequestRefused-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-route-R-NoBundledAssetRequest-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-label-R-earth-emission`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-label-R-place-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-label-R-english-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-label-R-arabic-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-label-R-arabicRange-emission`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-label-R-latinRange-emission`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-G6-R-hide-alert`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G6-R-alert-scene-attribute`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G6-R-add-earth-observation`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-G6-R-withhold-glyph-requests`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G6-R-one-glyph-200`: parent 6203b4785e11; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G6-R-fetch-missing-extract`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G6-R-extract-response-206`: parent 10285acde2f0; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G7-R-direct-256-511`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `M-G7-R-omit-glyph-successes`: parent 109231387c6b; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G7-R-page-absent-range`: parent 109231387c6b; replay class unproved-structural; L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G7-R-archive-404-omitted`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G7-R-206-before-404`: parent 1dfce6859f17; replay class not started (port held); L-7012 item 3, then L-7011 item 4: harness introduced with the behaviour; red by plant at the candidate; no runnable parent.
+  - `M-G7-R-add-earth-observation`: parent none (checker row); replay class checker; L-7011 item 1: checker: red by plant at the candidate; no parent exists.
+  - `A-G10-R-hide-alert`: parent 10285acde2f0; replay class unproved-other; L-7012 item 2: red at the parent at an earlier assertion of the same test; red-own by plant at the candidate.
+  - `A-G10-R-same-origin-basemap`: parent 10285acde2f0; replay class unproved-other; L-7012 item 2: red at the parent at an earlier assertion of the same test; red-own by plant at the candidate.
+  - `A-G10-R-foreign-fetch-pixel`: parent 10285acde2f0; replay class unproved-other; L-7012 item 2: red at the parent at an earlier assertion of the same test; red-own by plant at the candidate.
+
+## PO-S3-T27B1-RECEIPT-COMMANDS — three browser-proof receipts describe their command in words (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PR1RD.rvB2 (APPROVED), comment C2.
+- CONCERNS: the receipts `final-artifacts-keep.log`, `receipt-check.log` and the step-0 path receipt of S3L2-T27B1PR1.b3c.
+- EVIDENCE: their `command=` lines describe the step where the build brief asks for the literal command. Form only; other receipts and the reader's own counts confirm the results they report.
+- NEEDED: future browser-proof run sheets record the literal command line in every receipt.
+- NEEDED BY: after go-live, at the next browser-proof run sheet.
+
+## PO-S3-T27B1-FINAL-TREE-STEP — the run sheet's final-tree step cannot pass literally (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PR1RD.rvB2 (APPROVED), comment C3.
+- CONCERNS: step 7 of the browser-proof build brief of S3L2-T27B1PR1.b3c.
+- EVIDENCE: the step expects the final tree to equal the tree saved before any run, but the fixture and Playwright always write two scratch files into the candidate's `.overnight/tmp`.
+- NEEDED: exclude the candidate's `.overnight/tmp` from the final staging, or compare by name and status and expect exactly the two generated additions.
+- NEEDED BY: after go-live, at the next browser-proof run sheet.
+
+## PO-S3-T27B1-STALE-HUNK-HEADERS — carried plant diffs keep old hunk line numbers (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of two approved reads).
+- RAISED BY: S3L2-T27B1PR1RD.rvB2 (APPROVED), comment C4, and S3L2-T27B1PR2RD.rvB2 (APPROVED), comment C2.
+- CONCERNS: the S3-T27 box 1 plant diffs marked carried, for example `O-G9-P-worker-marker-teardown` and `M-G6-P-wrong-alert-role`.
+- EVIDENCE: their hunk headers name lines of an earlier state of the specs (one 21 lines above where it applies; one at 708 for a test the candidate runs at 821). Each applied by context at the place the ledger names, and each plant's failing frame proves where it landed.
+- NEEDED: regenerate the hunk headers against the current patch when the plant ledger is next regenerated.
+- NEEDED BY: after go-live, at the next change of the plant ledger.
+
+## PO-S3-T27B1-CHECKER-ONLY-GUARDS — sixteen group M guards are proved in checker form only (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live hardening comment of an approved read).
+- RAISED BY: S3L2-T27B1PR2RD.rvB2 (APPROVED), comment C1.
+- CONCERNS: group M of `web/tests/map/answer.spec.ts`: the five route reasons; the label place, arabicRange and latinRange proofs; the broken-mount no-earth, glyph-request, glyph-statuses and no-extract-response proofs; the missing-extract glyph-success, archive-not-found, archive-no-range and no-earth proofs.
+- EVIDENCE: both phases of these guards use checker-only plants. In `brokenMountGlyphRequestProof` the prefix condition repeats the filter that built the list, so on the intact path only its at-least-one half can fail.
+- NEEDED: one same-fixture live plant for each of these guards that a live fault can reach; a guard whose live fault an earlier guard refuses first stays in fixture form.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-RESTORE-TREE-CHECK — the per-restore tree check of the run template is not content-based (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PR2RD.rvB2 (APPROVED), comment C3.
+- CONCERNS: the browser-proof run template's per-restore check.
+- EVIDENCE: a raw `git diff-index` after a file is copied back can report a stale index entry although the content is equal; it raised an alert on the first plant of S3L2-T27B1PR2.b3c.
+- NEEDED: make the per-restore check content-based from the first plant, beside `cmp`.
+- NEEDED BY: after go-live, at the next browser-proof run sheet.
+
+## PO-S3-T27B1-LEDGER-LINE-CONVENTION — the plant ledger names a proof line, the failing frame another (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PR2RD.rvB2 (APPROVED), comment C4.
+- CONCERNS: the S3-T27 box 1 plant ledger.
+- EVIDENCE: for multi-line assertions the ledger names the line that carries the proof name while the failing frame is the matcher line below it; for the active-expression proof it names the caller while the frame is in the helper. The frame map resolves every case today.
+- NEEDED: state the convention once in the ledger, or name both lines.
+- NEEDED BY: after go-live, at the next change of the plant ledger.
+
+## PO-S3-T27B1-LIVECHECK-LENGTH — the map spec's `liveCheck` is long (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live refactor comment of an approved read).
+- RAISED BY: S3L2-T27B1PR2RD.rvB2 (APPROVED), comment C5.
+- CONCERNS: `liveCheck` in `web/tests/map/answer.spec.ts`.
+- EVIDENCE: with the patch, `liveCheck` holds failing frames at candidate lines 428 and 541, so it is at least 114 lines long. The reader did not measure whether its new code alone passes 100 lines.
+- NEEDED: split it into named helpers when the spec is next edited.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-REPLAY-PORT — the parent replay driver's fixed port can be held by a concurrent whole test (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (a harness fact; after go-live).
+- RAISED BY: ruling L-7012 item 4 and the read S3L2-T27B1PREPLAYRD.rv1c.
+- CONCERNS: the box 1 parent replay driver of lane 2, which serves the opening fixture on the fixed loopback port 41731.
+- EVIDENCE: S3L2-T27B1PREPLAY.b1k's run at parent `1dfce6859f17` was refused before its start: in all ten samples the port was held by another listener while two lead whole tests ran (the web suite of one of them uses the same port). The refusal exited 3 and started nothing, so the seven rows of that parent took L-7012 item 3. The lead had admitted the whole test WT-T11P while the replay ran.
+- NEEDED: a replay that may run beside a whole test either takes a free port that it checks and records, or is admitted only when no whole test is running.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-REPLAY-RECORDS — records defects of the box 1 parent replay jobs (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records only; after go-live).
+- RAISED BY: the reads S3L2-T27B1PREPLAYRD.rv1c and S3L2-T27B1PREPLAYRD.rv2c and lane 2's post-checks; ruling L-7014 item 5.
+- CONCERNS: the returns and logs of S3L2-T27B1PREPLAY.b1k and S3L2-T27B1PREPLAY.b3k; none changes a row's disposition.
+- EVIDENCE:
+  - Counting words (b1k): its summary's started column counts the refused attempt. The exact count is 24 driver attempts with receipts, which are 23 launched commands that exited 1 and one pre-launch refusal that exited 3, and 3 commands never reached.
+  - Driver read (b1k): the final `driver-read.md` holds 12 lines, while its return says 13; its first write failed on shell quoting and was rewritten.
+  - Sums file (b1k and b3k): the brief's form appends the exit line of the checksum command to `SHA256SUMS`, so the file holds one line that is not a digest record.
+  - Path disclosure (b1k and b3k): the raw run logs hold home-folder paths and digit runs such as memory readings. They stay unedited in lane 2's evidence location; only masked copies may be carried into records.
+  - Session receipt (b1k, b2k and b3k): each native build session's receipt capture exited 3 ("session-count") beside job rc 0. The jobs' own evidence (exit codes, sums, logs) does not depend on it.
+  - First line (b3k): the job-named return opens with DONE alone, as the brief orders, while `RETURN.md`, the full record, opens with a heading; the two files differ.
+  - Summary order (b3k): its `SUMMARY.md` places line 977 before line 971 for `O-G1-R-inner-face-void`. The correct statement: the timeout is reported at 977 in `finally`, after 971 in source, and whether 971 ran, passed or failed is not shown.
+  - Assertion coordinate (b3k): the run table names line 1112 for `O-G3-R-empty-resource-list`. In the test commit the assertion `releasedGlyphResourceProof` is at line 1111 and line 1112 closes the test; the row's candidate receipt and its class are unchanged.
+- NEEDED: future replay briefs write the checksum command's exit to its own receipt, generate the driver read with literal-safe quoting, state the counting words, name each assertion by its proof label as well as its line, and require `RETURN.md` itself to open with the verdict word; the launcher's owner records the session receipt's failure reason apart from the job's exit.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-REVERSAL-COUNT — the lint correction's return counts five answer reversals where its anchors log has six (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1LINTRD.rv1c (APPROVED), comment 1.
+- CONCERNS: the return of S3L2-T27B1LINT.b3k, **S3-T27 box 1 — lint and pin correction for PR 447's hosted findings (2026-12-20)** in PROGRESS.md.
+- EVIDENCE: its `RETURN.md` counts five answer reversal spans, while its `anchors.log` records six: one import reversal and five test-body reversals. The detailed comparison accounts for all six.
+- NEEDED: a records clarification naming one import reversal and five test-body reversals.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-SUMS-TRAILER — the lint correction's checksum list ends in its writer's exit line (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1LINTRD.rv1c (APPROVED), comment 2.
+- CONCERNS: the `SHA256SUMS` file of S3L2-T27B1LINT.b3k, **S3-T27 box 1 — lint and pin correction for PR 447's hosted findings (2026-12-20)** in PROGRESS.md.
+- EVIDENCE: the list ends in `exit=0`, appended by the writer's own exit form. `sha256sum -c` reports every listed file OK and that one line as improperly formatted; no file fails.
+- NEEDED: future build briefs write the checksum list as the last command, with the writer's exit in a separate receipt, so the list holds only checksum lines.
+- NEEDED BY: after go-live, at the next build brief.
+
+## PO-S3-T27B1-MIME-LEDGER — the two MIME plants share one ledger assertion (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 1.
+- EVIDENCE: the box 1 ledger (`PLANTS-v2.md` and `ledger-map.tsv` of part 1) assigns both MIME plants the zero-scenes assertion at `web/tests/e2e/opening.spec.ts` line 1258. The admission plant `O-G4-P-admit-text-plain` fails at line 1257, `wrongMimeBodyUnreadProof`, expected 0 body reads, observed 1. The propagation plant `O-G4-R-wrong-type-propagation-bypass` fails at line 1258.
+- NEEDED: record the admission plant at line 1257 with those values, keep the propagation plant at line 1258, and keep the original evidence and the location mappings. Neither assertion moves or is weakened.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-DRIVER-REPORTING — the browser-proof driver's post-command port result and crash record (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 2.
+- EVIDENCE: lane 2's driver `plantrun.py` leaves the post-command port check's result unchecked, and on a crash it writes a placeholder in place of the outstanding commands. Neither branch was taken in these runs.
+- NEEDED: before the driver is reused, carry an exhausted post-command port check into the stopped state, and on a crash list the commands actually outstanding.
+- NEEDED BY: after go-live, before the driver's next use.
+
+## PO-S3-T27B1-RECEIPT-DERIVATION — the receipt tables rely on supplied classifications (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 3.
+- EVIDENCE: the two parts' table builders take the assertion classification or the ledger values as supplied. Part 2's builder writes ledger equality unconditionally. The read reconciled the present frames itself.
+- NEEDED: in later runs, derive the assertion, the values and the equality from the raw frames, or validate them against the frames, before they are counted.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-PORT-RESERVATION — one browser port shared by concurrent launchers (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 4.
+- EVIDENCE: part 1's first 20 commands ran during WT-T28T1's web-checks window. The driver sampled no other listener on port 41731. See also PO-S3-T27B1-REPLAY-PORT.
+- NEEDED: reserve the shared port across every launcher that uses it, or isolate their network namespaces, before future binds. Keep the strict port and the disabled reuse.
+- NEEDED BY: after go-live.
+
+## PO-S3-T27B1-SKILLS-RECORDS — the browser-proof returns omit the document-to-code result (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (records only; an after-go-live comment of an approved read).
+- RAISED BY: S3L2-T27B1PRRD.rv1c (APPROVED), comment 5.
+- EVIDENCE: the Skills records of the part 1 and part 2 returns name no concrete result for the document-to-code equivalent, and part 2's DEVIATIONS does not cross-reference its disclosed helper failures.
+- NEEDED: add that result to each Skills record and the cross-reference in a later evidence record. No browser rerun and no repeat review are needed.
+- NEEDED BY: after go-live.
+
 ## OI-527 — S3-T12 box 7 and S3-T14 box 10: two failing outputs of the mounted-test build were replaced by their reruns
 
 - ID: OI-527

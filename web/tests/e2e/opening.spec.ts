@@ -208,8 +208,9 @@ function watch(page: Page, origin: string) {
   const chainIds = new Set<string>();
   const facts = new Set<string>();
   const routes = new Set<string>();
-  // Glyph responses by path: labels draw only when every range is served.
+  // Keep both the last status by path and every raw response in event order.
   const fonts = new Map<string, number>();
+  const fontEvents: Array<{ path: string; status: number }> = [];
   page.on('request', (req) => {
     const url = new URL(req.url());
     if (url.protocol === 'http:' || url.protocol === 'https:') {
@@ -220,8 +221,10 @@ function watch(page: Page, origin: string) {
   });
   async function checkResponse(response: Response) {
     const url = new URL(response.url());
-    if (url.pathname.startsWith('/fonts/'))
+    if (url.pathname.startsWith('/fonts/')) {
+      fontEvents.push({ path: url.pathname, status: response.status() });
       fonts.set(url.pathname, response.status());
+    }
     if (!response.ok()) return;
     if (/^\/api\/(layers|tools)\//.test(url.pathname)) {
       const body = await response.json();
@@ -258,7 +261,35 @@ function watch(page: Page, origin: string) {
     for (const result of results)
       if (result.status === 'rejected') throw result.reason;
   }
-  return { forbidden, facts, chainIds, routes, fonts, drain };
+  return { forbidden, facts, chainIds, routes, fonts, fontEvents, drain };
+}
+
+function fontResponseFailures(
+  events: Array<{ path: string; status: number }>,
+): string[] {
+  return events
+    .filter((event) => event.status !== 200)
+    .map((event) => `${event.path} ${event.status}`);
+}
+
+function cloneFontEvents(
+  events: Array<{ path: string; status: number }>,
+): Array<{ path: string; status: number }> {
+  return events.map((event) => ({ path: event.path, status: event.status }));
+}
+
+function mimeToken(header: string | undefined): string {
+  return (header ?? '').split(';')[0]?.trim() ?? '';
+}
+
+async function waitForSettledOpeningOrAlert(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      const scenes = await page.locator('[data-scene="opening"]').count();
+      const alerts = await page.getByRole('alert').count();
+      return scenes + alerts;
+    })
+    .toBeGreaterThan(0);
 }
 
 test.describe(() => {
@@ -393,12 +424,25 @@ for (const lang of ['en', 'ar'] as const) {
       '/tiles/basemap.pmtiles',
     ])
       expect(seen.routes.has(route), route).toBe(true);
-    expect([...seen.routes].some((route) => route.startsWith('/fonts/'))).toBe(
-      true,
-    );
-    expect(seen.fonts.size).toBeGreaterThan(0);
+    expect(
+      [...seen.routes].some((route) => route.startsWith('/fonts/')),
+      'storyGlyphPathProof',
+    ).toBe(true);
+    expect(seen.fonts.size, 'storyGlyphStatusPresenceProof').toBeGreaterThan(0);
     for (const [route, status] of seen.fonts) expect(status, route).toBe(200);
-    expect(seen.forbidden).toEqual([]);
+    const orderedEvents = cloneFontEvents(seen.fontEvents);
+    expect(
+      fontResponseFailures(orderedEvents),
+      'orderedFontResponseProof',
+    ).toEqual([]);
+    expect(
+      fontResponseFailures([
+        { path: '/fonts/INVENTED-order.pbf', status: 404 },
+        { path: '/fonts/INVENTED-order.pbf', status: 200 },
+      ]),
+      'orderedFontFirstFailureProof',
+    ).toEqual(['/fonts/INVENTED-order.pbf 404']);
+    expect(seen.forbidden, 'storyEmptyBeforeResetProof').toEqual([]);
     await page.locator('[data-action="story-reset"]').click();
     await expect(page.locator('[data-scene="opening"]')).toBeVisible();
     await expect(page.locator('[data-context-family]')).toHaveCount(0);
@@ -409,7 +453,11 @@ for (const lang of ['en', 'ar'] as const) {
       "fetch('/api/ask', { method: 'POST' }).catch(() => undefined)",
     );
     await seen.drain();
-    expect(seen.forbidden).toHaveLength(1);
+    expect(seen.forbidden, 'caughtSameOriginAskCountProof').toHaveLength(1);
+    expect(seen.forbidden, 'caughtSameOriginAskUrlProof').toEqual([
+      `${mounted.origin}/api/ask`,
+    ]);
+    expect(mounted.work, 'providerAttemptTeardownProof').toBeTruthy();
   });
 }
 
@@ -1278,18 +1326,102 @@ test('the first opening frame waits for the bundled bilingual interface fonts', 
     Object.defineProperty(globalThis, 'releaseOpeningFonts', {
       value: () => release(),
     });
+    Reflect.set(globalThis, 'openingFontHoldStarted', false);
+    Reflect.set(globalThis, 'openingRootInsertions', 0);
+    Reflect.set(globalThis, 'openingFinalGlyphBodyRead', false);
+    const nativeFetch = Reflect.get(window, 'fetch').bind(window);
+    Object.defineProperty(window, 'fetch', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await nativeFetch(input, init);
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof Request
+              ? input.url
+              : String(input);
+        if (url.includes('/fonts/') && url.includes('65280-65535.pbf')) {
+          const nativeBuffer = response.arrayBuffer.bind(response);
+          Object.defineProperty(response, 'arrayBuffer', {
+            configurable: true,
+            value: async () => {
+              const body = await nativeBuffer();
+              Reflect.set(globalThis, 'openingFinalGlyphBodyRead', true);
+              return body;
+            },
+          });
+        }
+        return response;
+      },
+    });
     const load = document.fonts.load.bind(document.fonts);
-    document.fonts.load = (...args) => gate.then(() => load(...args));
+    document.fonts.load = (...args) => {
+      Reflect.set(globalThis, 'openingFontHoldStarted', true);
+      return gate.then(() => load(...args));
+    };
+    new MutationObserver((records) => {
+      const root = document.getElementById('root');
+      if (!root) return;
+      for (const record of records) {
+        if (record.addedNodes.length === 0) continue;
+        const target = record.target;
+        const addedRoot = [...record.addedNodes].some(
+          (node) => node !== root && root.contains(node),
+        );
+        if (target === root || root.contains(target) || addedRoot) {
+          const count = Reflect.get(
+            globalThis,
+            'openingRootInsertions',
+          ) as number;
+          Reflect.set(
+            globalThis,
+            'openingRootInsertions',
+            count + record.addedNodes.length,
+          );
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
-  await page.goto(mounted.origin + '/?lang=ar');
-  await expect(page.locator('#root')).toBeEmpty();
-  await page.evaluate(() => Reflect.get(globalThis, 'releaseOpeningFonts')());
+  const glyphsDone = page.waitForResponse((response) =>
+    response.url().includes('/fonts/Noto%20Sans%20Medium/65280-65535.pbf'),
+  );
+  try {
+    await page.goto(mounted.origin + '/?lang=ar');
+    await expect
+      .poll(() =>
+        page.evaluate(() => Reflect.get(globalThis, 'openingFontHoldStarted')),
+      )
+      .toBe(true);
+    await glyphsDone;
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Reflect.get(globalThis, 'openingFinalGlyphBodyRead'),
+        ),
+      )
+      .toBe(true);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await expect(page.locator('#root')).toBeEmpty();
+    expect(
+      await page.evaluate(() =>
+        Reflect.get(globalThis, 'openingRootInsertions'),
+      ),
+      'heldInterfaceNoEarlierInsertionProof',
+    ).toBe(0);
+  } finally {
+    await page.evaluate(() => Reflect.get(globalThis, 'releaseOpeningFonts')());
+  }
   await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
-  expect(
-    await page.evaluate(() =>
-      document.fonts.check('500 16px "IBM Plex Sans Arabic"', 'المنطقة'),
-    ),
-  ).toBe(true);
+  const arabicFaceReady = await page.evaluate(() =>
+    document.fonts.check('500 16px "IBM Plex Sans Arabic"', 'المنطقة'),
+  );
+  const arabicFaceCopy = arabicFaceReady;
+  expect(arabicFaceCopy, 'releasedArabicFaceProof').toBe(true);
 });
 
 test('missing interface faces refuse font readiness and never show a story', async ({
@@ -1300,8 +1432,32 @@ test('missing interface faces refuse font readiness and never show a story', asy
     document.fonts.load = async () => [];
   });
   await page.goto(mounted.origin + '/?lang=ar');
+  await waitForSettledOpeningOrAlert(page);
   await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');
+  await expect(
+    page.getByRole('alert'),
+    'allInterfaceFacesRefusalProof',
+  ).toContainText('خطوط الواجهة غير متاحة');
+});
+
+test('missing one interface face refuses font readiness and never shows a story', async ({
+  page,
+  mounted,
+}) => {
+  await page.addInitScript(() => {
+    const load = document.fonts.load.bind(document.fonts);
+    document.fonts.load = (font, sample) =>
+      font === '500 16px "IBM Plex Sans Arabic"'
+        ? Promise.resolve([])
+        : load(font, sample);
+  });
+  await page.goto(mounted.origin + '/?lang=ar');
+  await waitForSettledOpeningOrAlert(page);
+  await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
+  await expect(
+    page.getByRole('alert'),
+    'singleInterfaceFaceRefusalProof',
+  ).toContainText('خطوط الواجهة غير متاحة');
 });
 
 test('the first opening frame waits for the served Arabic glyph ranges', async ({
@@ -1316,50 +1472,226 @@ test('the first opening frame waits for the served Arabic glyph ranges', async (
     Object.defineProperty(globalThis, 'releaseOpeningGlyphs', {
       value: () => release(),
     });
+    Reflect.set(globalThis, 'openingGlyphHoldStarted', false);
+    Reflect.set(globalThis, 'openingInterfaceLoads', 0);
+    Reflect.set(globalThis, 'openingRootInsertions', 0);
+    const fontLoad = document.fonts.load.bind(document.fonts);
+    document.fonts.load = async (...args) => {
+      const loaded = await fontLoad(...args);
+      const count = Reflect.get(globalThis, 'openingInterfaceLoads') as number;
+      Reflect.set(globalThis, 'openingInterfaceLoads', count + 1);
+      return loaded;
+    };
     const load = Reflect.get(window, 'fetch').bind(window);
     Object.defineProperty(window, 'fetch', {
       value: (input, init) => {
         const url = typeof input === 'string' ? input : input.url;
-        if (url.includes('/fonts/')) return gate.then(() => load(input, init));
+        if (url.includes('/fonts/')) {
+          Reflect.set(globalThis, 'openingGlyphHoldStarted', true);
+          return gate.then(() => load(input, init));
+        }
         return load(input, init);
       },
     });
+    new MutationObserver((records) => {
+      const root = document.getElementById('root');
+      if (!root) return;
+      for (const record of records) {
+        if (record.addedNodes.length === 0) continue;
+        const target = record.target;
+        const addedRoot = [...record.addedNodes].some(
+          (node) => node !== root && root.contains(node),
+        );
+        if (target === root || root.contains(target) || addedRoot) {
+          const count = Reflect.get(
+            globalThis,
+            'openingRootInsertions',
+          ) as number;
+          Reflect.set(
+            globalThis,
+            'openingRootInsertions',
+            count + record.addedNodes.length,
+          );
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
   });
-  await page.goto(mounted.origin + '/?lang=ar');
-  await expect(page.locator('#root')).toBeEmpty();
-  await page.evaluate(() => Reflect.get(globalThis, 'releaseOpeningGlyphs')());
-  await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
-  expect(
+  try {
+    await page.goto(mounted.origin + '/?lang=ar');
+    await expect
+      .poll(() =>
+        page.evaluate(() => Reflect.get(globalThis, 'openingGlyphHoldStarted')),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() => Reflect.get(globalThis, 'openingInterfaceLoads')),
+      )
+      .toBe(6);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await expect(page.locator('#root')).toBeEmpty();
+    expect(
+      await page.evaluate(() =>
+        Reflect.get(globalThis, 'openingRootInsertions'),
+      ),
+      'heldGlyphNoEarlierInsertionProof',
+    ).toBe(0);
+  } finally {
     await page.evaluate(() =>
-      performance
-        .getEntriesByType('resource')
-        .some(({ name }) => name.includes('/fonts/')),
-    ),
-  ).toBe(true);
+      Reflect.get(globalThis, 'releaseOpeningGlyphs')(),
+    );
+  }
+  await expect(page.locator('[data-scene="opening"] h1')).toBeVisible();
+  const fontResources = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map(({ name }) => name)
+      .filter((name) => name.includes('/fonts/')),
+  );
+  const fontResourceCopy = [...fontResources];
+  expect(fontResourceCopy.length > 0, 'releasedGlyphResourceProof').toBe(true);
 });
 
 test('a missing glyph range refuses readiness and never shows a story', async ({
   page,
   mounted,
 }) => {
+  await page.addInitScript(() => {
+    Reflect.set(globalThis, 'glyphReadBranch', '');
+    Reflect.set(globalThis, 'glyphBodyReads', 0);
+    const nativeFetch = Reflect.get(window, 'fetch').bind(window);
+    Object.defineProperty(window, 'fetch', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await nativeFetch(input, init);
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof Request
+              ? input.url
+              : String(input);
+        if (url.includes('/fonts/') && url.includes('1536-1791.pbf')) {
+          if (!response.ok)
+            Reflect.set(globalThis, 'glyphReadBranch', 'glyph_status');
+          const nativeBuffer = response.arrayBuffer.bind(response);
+          Object.defineProperty(response, 'arrayBuffer', {
+            configurable: true,
+            value: async () => {
+              const count = Reflect.get(globalThis, 'glyphBodyReads') as number;
+              Reflect.set(globalThis, 'glyphBodyReads', count + 1);
+              return nativeBuffer();
+            },
+          });
+        }
+        return response;
+      },
+    });
+  });
   await page.route('**/fonts/**/1536-1791.pbf', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
   );
+  const refused = page.waitForResponse((response) =>
+    response.url().includes('/fonts/Noto%20Sans%20Medium/1536-1791.pbf'),
+  );
   await page.goto(mounted.origin + '/?lang=ar');
+  const response = await refused;
+  expect(response.url(), 'missingGlyphExactUrlProof').toBe(
+    `${mounted.origin}/fonts/Noto%20Sans%20Medium/1536-1791.pbf`,
+  );
+  expect(response.status(), 'missingGlyphStatusProof').toBe(404);
+  expect(
+    mimeToken(response.headers()['content-type']),
+    'missingGlyphResponseTypeProof',
+  ).toBe('application/json');
+  await waitForSettledOpeningOrAlert(page);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, 'glyphReadBranch')),
+    'missingGlyphBranchProof',
+  ).toBe('glyph_status');
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, 'glyphBodyReads')),
+    'missingGlyphBodyUnreadProof',
+  ).toBe(0);
   await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');
+  await expect(
+    page.getByRole('alert'),
+    'missingGlyphRefusalProof',
+  ).toContainText('خطوط الواجهة غير متاحة');
 });
 
 test('a glyph range served with the wrong MIME type refuses readiness', async ({
   page,
   mounted,
 }) => {
+  await page.addInitScript(() => {
+    Reflect.set(globalThis, 'glyphReadBranch', '');
+    Reflect.set(globalThis, 'glyphBodyReads', 0);
+    const nativeFetch = Reflect.get(window, 'fetch').bind(window);
+    Object.defineProperty(window, 'fetch', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await nativeFetch(input, init);
+        const url =
+          typeof input === 'string'
+            ? input
+            : input instanceof Request
+              ? input.url
+              : String(input);
+        if (url.includes('/fonts/') && url.includes('1536-1791.pbf')) {
+          const type = response.headers.get('content-type');
+          const token = type === null ? '' : (type.split(';')[0]?.trim() ?? '');
+          if (response.ok && token !== 'application/x-protobuf')
+            Reflect.set(globalThis, 'glyphReadBranch', 'glyph_wrong_type');
+          const nativeBuffer = response.arrayBuffer.bind(response);
+          Object.defineProperty(response, 'arrayBuffer', {
+            configurable: true,
+            value: async () => {
+              const count = Reflect.get(globalThis, 'glyphBodyReads') as number;
+              Reflect.set(globalThis, 'glyphBodyReads', count + 1);
+              return nativeBuffer();
+            },
+          });
+        }
+        return response;
+      },
+    });
+  });
   await page.route('**/fonts/**/1536-1791.pbf', (route) =>
     route.fulfill({ status: 200, contentType: 'text/plain', body: 'x' }),
   );
+  const refused = page.waitForResponse((response) =>
+    response.url().includes('/fonts/Noto%20Sans%20Medium/1536-1791.pbf'),
+  );
   await page.goto(mounted.origin + '/?lang=ar');
+  const response = await refused;
+  expect(response.url(), 'wrongMimeExactUrlProof').toBe(
+    `${mounted.origin}/fonts/Noto%20Sans%20Medium/1536-1791.pbf`,
+  );
+  expect(response.status(), 'wrongMimeStatusProof').toBe(200);
+  expect(
+    mimeToken(response.headers()['content-type']),
+    'wrongMimeResponseTypeProof',
+  ).toBe('text/plain');
+  await waitForSettledOpeningOrAlert(page);
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, 'glyphReadBranch')),
+    'wrongMimeBranchProof',
+  ).toBe('glyph_wrong_type');
+  expect(
+    await page.evaluate(() => Reflect.get(globalThis, 'glyphBodyReads')),
+    'wrongMimeBodyUnreadProof',
+  ).toBe(0);
   await expect(page.locator('[data-scene="opening"]')).toHaveCount(0);
-  await expect(page.getByRole('alert')).toContainText('خطوط الواجهة غير متاحة');
+  await expect(page.getByRole('alert'), 'wrongMimeRefusalProof').toContainText(
+    'خطوط الواجهة غير متاحة',
+  );
 });
 
 for (const lang of ['en', 'ar'] as const) {
