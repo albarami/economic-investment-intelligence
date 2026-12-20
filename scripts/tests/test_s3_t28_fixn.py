@@ -3,15 +3,13 @@
 import errno
 import os
 import signal
-import subprocess
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock, patch
 
 import test_s3_t28_promotion as promotion
-from s3_t28_support import APPLICATION, IDENTITY, WorkspaceCase
+from s3_t28_support import APPLICATION, IDENTITY, WorkspaceCase, ready_child
 
 from operations import activation, process
 from operations.common import Refusal, atomic_json, read_json
@@ -178,23 +176,13 @@ class ConfirmationFixes(WorkspaceCase):
     ) -> None:
         state = self.root / "live/state"
         state.mkdir(parents=True)
-        foreign = subprocess.Popen(
-            (
-                sys.executable,
-                "-I",
-                "-B",
-                "-c",
-                "import signal; signal.pause()",
-                "--nonce",
-                "INVENTED-actual",
-                "--environment",
-                "live",
-                "--port",
-                "18088",
-            ),
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+        foreign = ready_child(
+            "--nonce",
+            "INVENTED-actual",
+            "--environment",
+            "live",
+            "--port",
+            "18088",
         )
         try:
             ticks, command = process.identity(foreign.pid)
