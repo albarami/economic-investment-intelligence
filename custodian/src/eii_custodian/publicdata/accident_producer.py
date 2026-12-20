@@ -67,6 +67,7 @@ def build_accident_zones(build: Production) -> dict[str, str]:
         entry.source_id,
         _as_of(snapshot.sidecar.get("retrieved_utc")),
     )
+    zone_missing = zone_missing_report(records, passed, missing)
     build.receipts[entry.key] = snapshot.sidecar
     build.selection_reads[entry.key] = (identity, verified_body_sha256)
     build.table(TABLE_NAME, rows, (entry.key,))
@@ -77,8 +78,8 @@ def build_accident_zones(build: Production) -> dict[str, str]:
             "method_version": "2",
             "identity": identity,
             "sha256": verified_body_sha256,
-            "years": sorted({str(row["period"]) for row in rows}),
-            "zone_missing": zone_missing_report(records, passed, missing),
+            "years": sorted(zone_missing),
+            "zone_missing": zone_missing,
             "tables": {TABLE_NAME: build.tables[TABLE_NAME]},
         },
     )

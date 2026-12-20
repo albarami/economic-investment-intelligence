@@ -9533,3 +9533,19 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
   - PO-S3-T28N6FIX-01: the paused child has no caller-owned cleanup if an unexpected exception occurs during `select`, the pipe read or the `/proc` read. Put the post-spawn operations under exception cleanup that stops the child.
   - PO-S3-T28N6FIX-02: the runner record and the return cite an endpoint of 253 for the runner, which ends at 252. Correct the endpoint in the next evidence record.
 - NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2-F5 — duplicated accident structural guards (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live refactor under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIXRD.rv1c.
+- CONCERNS: `split_zone_missing` and `accident_zone_rows` in `custodian/src/eii_custodian/publicdata/accidents.py`.
+- EVIDENCE AND NEEDED: the three structural validation guards are duplicated despite b2k's RETURN's no-copy statement. Extract their ordered checks into one shared helper with unchanged reasons and direct-aggregator behavior.
+- NEEDED BY: after go-live.
+
+## PO-S3-RP45FIX2-F6 — RP45 protected-path evidence correction (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live records correction under L-6939 item 1).
+- RAISED BY: S3L2-RP45FIXRD.rv1c.
+- CONCERNS: b2k's RETURN and the accident descriptor pin and release-version guards it changed.
+- EVIDENCE AND NEEDED: the builder reports no protected paths despite changing the descriptor pin and version guards. Record those paths and their L-7032/L-7033 justification in the evidence correction.
+- NEEDED BY: after go-live.

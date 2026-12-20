@@ -34,7 +34,7 @@ from eii_custodian.publicdata.accident_start import (
     accident_start_check,
 )
 from eii_custodian.publicdata.assembly import AssemblyError
-from eii_custodian.publicdata.assembly_io import read_object
+from eii_custodian.publicdata.assembly_io import read_object, record_encoder
 from eii_custodian.publicdata.fetch.receipts import sha256_hex
 from eii_custodian.publicdata.fetch.snapshots import read_snapshot
 from eii_custodian.release import assembly, producer, spec_draft
@@ -62,7 +62,7 @@ def selected(tmp_path, monkeypatch):
     """Independent positive scope, with a second table that survives an omission."""
     cache = tmp_path / "cache"
     spec = inputs(cache)
-    state, snapshot = selected_phase(tmp_path, monkeypatch)
+    state, snapshot = selected_phase(tmp_path, monkeypatch, zoned_only=True)
     base = "INVENTED-source"
     other = json.loads((cache / "assembly/gis_property_singles.json").read_bytes())
     state.receipts[base] = other["source_chain"][base]
@@ -308,7 +308,7 @@ def test_selected_envelope_control(selected):
     assert [row["accident_count"] for row in table.rows] == [5, 4, 0, None]
 
 
-def _pending(tmp_path, monkeypatch, *, reviewed=True):
+def _pending(tmp_path, monkeypatch, *, reviewed=True, rows=None):
     """Invented dependencies of the full audit. Other sources remain pending."""
     from custodian.tests.singles_entries import _registry, bank_credit_entry
     from custodian.tests.test_accident_producer import _ready
@@ -319,7 +319,12 @@ def _pending(tmp_path, monkeypatch, *, reviewed=True):
     from eii_custodian.publicdata.fetch.build import BuildOutcome
 
     state, snapshot, cache = _ready(
-        tmp_path, monkeypatch, active=True, completed=False, write_review=reviewed
+        tmp_path,
+        monkeypatch,
+        rows=rows,
+        active=True,
+        completed=False,
+        write_review=reviewed,
     )
     for name in (
         "s2_t13_confirmation.yaml",
@@ -357,6 +362,34 @@ def test_null_zone_preflight_reconciles_each_year(tmp_path, monkeypatch):
     pending = phase.preflight(state, phase.declaration(), reports.DRAW_PHASES)
     assert pending.rows == _expected(date(2031, 5, 6))
     assert pending.zone_missing == _zone_missing()
+
+
+def test_null_only_year_dispatches_with_source_years(tmp_path, monkeypatch):
+    rows = [
+        {"accident_year": "2031", "zone": 51, "total": 2},
+        {"accident_year": "2031", "zone": None, "total": 7},
+        {"accident_year": "2032", "zone": None, "total": 8},
+        {"accident_year": "2032", "zone": None, "total": 9},
+    ]
+    state = _pending(tmp_path, monkeypatch, rows=rows)
+    state.final_audit()
+    record = read_object(state.cache, _FILE)
+    audit = read_object(state.cache, "assembly/final_audit.json")
+    proof = audit["derived_phases"][_PHASE]
+    expected_missing = {
+        "2031": {"read": 2, "passed": 1, "null": 1},
+        "2032": {"read": 2, "passed": 0, "null": 2},
+    }
+    assert record["years"] == proof["years"] == ["2031", "2032"]
+    assert record["zone_missing"] == proof["zone_missing"] == expected_missing
+    assert (
+        json.loads(record_encoder().encode(state.tables[_TABLE]))
+        == record["tables"][_TABLE]
+    )
+    assert [row["period"] for row in state.tables[_TABLE]] == ["2031"]
+    from eii_custodian.publicdata.accident_producer import binding_agrees
+
+    binding_agrees(state.cache, proof)
 
 
 @pytest.mark.parametrize(("case", "reason"), ZONE_REFUSALS)
@@ -633,6 +666,10 @@ def _mutate_record(record, plant):
         record["source_chain"]["accident"]["retrieved_utc"] = "2032-01-01T00:00:00Z"
     elif plant == "zone_missing":
         record["zone_missing"]["2031"]["null"] = 0
+    elif plant == "zone_missing_bool":
+        record["zone_missing"]["2031"]["null"] = True
+    elif plant == "zone_missing_float":
+        record["zone_missing"]["2031"]["null"] = 1.0
     elif plant in {"identity", "sha256", "years", "method", "method_version", "state"}:
         record[plant] = ["2031"] if plant == "years" else "b" * 64
     else:
@@ -661,6 +698,8 @@ def _mutate_record(record, plant):
         ("another-owner", "phase_owner_invalid"),
         ("chain", "phase_rows_disagree"),
         ("zone_missing", "phase_rows_disagree"),
+        ("zone_missing_bool", "phase_rows_disagree"),
+        ("zone_missing_float", "phase_rows_disagree"),
         ("method", "phase_rows_disagree"),
         ("method_version", "phase_rows_disagree"),
         ("state", "phase_rows_disagree"),
@@ -690,6 +729,8 @@ def test_phase_output_exact(tmp_path, monkeypatch, plant, reason):
             "owner",
             "chain",
             "zone_missing",
+            "zone_missing_bool",
+            "zone_missing_float",
             "method",
             "method_version",
             "state",

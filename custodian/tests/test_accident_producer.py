@@ -144,7 +144,7 @@ def _ready(
         lambda: partition_spans(spans),
     )
     if active:
-        body, side = _active_export(entry)
+        body, side = _active_export(entry, rows)
     else:
         requests = _requests()
         if body is None:
@@ -528,11 +528,13 @@ def test_zone_and_null_zone_refusals_reach_the_producer(
     assert "pub_accident_zone" not in state.tables
 
 
-def _active_export(entry: Entry) -> tuple[bytes, dict[str, Any]]:
+def _active_export(
+    entry: Entry, selected_rows: list[dict[str, object]] | None = None
+) -> tuple[bytes, dict[str, Any]]:
     """Make all request counts and hashes from the same invented year slices."""
     assert entry.release_tables == ()
     fields = {name: 0 if kind == "integer" else "SYN" for name, kind in entry.columns}
-    rows = [{**fields, **row} for row in _rows()]
+    rows = [{**fields, **row} for row in (selected_rows or _rows())]
     assert schema_failure(entry, rows, entry.url) is None
     groups = []
     pages = []
@@ -576,10 +578,13 @@ def _active_export(entry: Entry) -> tuple[bytes, dict[str, Any]]:
     return body, side
 
 
-def selected_phase(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def selected_phase(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, zoned_only: bool = False
+):
     from eii_custodian.publicdata.accident_start import accident_start_check
 
-    state, snapshot, cache = _ready(tmp_path, monkeypatch, active=True)
+    rows = [row for row in _rows() if row["zone"] is not None] if zoned_only else None
+    state, snapshot, cache = _ready(tmp_path, monkeypatch, rows=rows, active=True)
     state.record("reviewed_selections", {"selected": state.selected, "tables": {}})
     result = build_accident_zones(state)
     phase = "assembly/accident_zones.json"

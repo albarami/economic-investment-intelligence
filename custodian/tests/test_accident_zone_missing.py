@@ -47,3 +47,29 @@ def test_split_zone_missing_still_refuses_a_non_record() -> None:
 
     with pytest.raises(AccidentRefusal, match=r"^accident_record_invalid$"):
         split_zone_missing([*_records(), "INVENTED-not-a-record"], COLUMNS)
+
+
+def test_zone_missing_report_refuses_a_changed_year_count() -> None:
+    from eii_custodian.publicdata.accidents import (
+        split_zone_missing,
+        zone_missing_report,
+    )
+
+    records = _records()
+    passed, counts = split_zone_missing(records, COLUMNS)
+    counts["2031"] = 0
+    with pytest.raises(AccidentRefusal, match=r"^accident_zone_reconciliation$"):
+        zone_missing_report(records, passed, counts, ["2031", "2032"])
+
+
+def test_zone_missing_report_refuses_a_year_outside_read_and_selection() -> None:
+    from eii_custodian.publicdata.accidents import (
+        split_zone_missing,
+        zone_missing_report,
+    )
+
+    records = _records()
+    passed, counts = split_zone_missing(records, COLUMNS)
+    counts["2030"] = 1
+    with pytest.raises(AccidentRefusal, match=r"^accident_zone_reconciliation$"):
+        zone_missing_report(records, passed, counts, ["2031", "2032"])

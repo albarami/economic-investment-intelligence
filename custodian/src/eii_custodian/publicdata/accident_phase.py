@@ -411,6 +411,8 @@ def _verify_table(
         or rows != pending.rows
         or rows != build.tables.get(TABLE_NAME)
         or record_encoder().encode(rows) != record_encoder().encode(pending.rows)
+        or record_encoder().encode(record.get("zone_missing"))
+        != record_encoder().encode(pending.zone_missing)
         or record.get("zone_missing") != pending.zone_missing
         or set(record)
         != {
