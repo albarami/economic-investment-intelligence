@@ -18,7 +18,6 @@ from product.tests.test_s3_t12_box13_layer_credit import CONTRIBUTORS, _credits,
 
 from eii_core.calc.public_methods import reliability
 from eii_core.facts import UNITS, Fact, fact_id
-from eii_custodian.release.public_only import write_public_only
 from eii_product.api.app import create_app
 from eii_product.api.public_layers import LayerRead, read_layer
 from eii_product.api.release import Binding
@@ -92,7 +91,7 @@ def _tables(
 
 
 def _write(folder: Path, tables: Sequence[Any], sources: Mapping[str, Any]) -> str:
-    return write_public_only(
+    return fixture.write_public_only(
         folder, fixture._scalars(), tuple(sources.values()), tables
     )
 
