@@ -9853,3 +9853,27 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: each builder ran its tests in disposable clones that hold no `data/engine_extensions/`, no `data/tools/gitleaks/` and no built web folder. There the sandbox cases refuse with `sandbox_enforcement_failed`, and the scripts discovery fails on the missing secret scanner, extensions, web build, Vitest and Prettier, hook mode and npm version (56 failures in the grid build). The same patches pass those cases in the lead's equipped clones of the same main (the lead proofs in PROGRESS.md, section S3L2-GRAPHFIX and S3L1-GRIDFIX).
 - NEEDED: equip each builder clone the way the lead's clones are equipped, or let the builder name these cases as environment exceptions by a closed list, so that a builder's own suite can show green.
 - NEEDED BY: after go-live.
+
+## OI-532 — The evidence-status word test accepts a missing word
+
+- ID: OI-532
+- TYPE: OPEN (test hardening)
+- RAISED BY: the design read S3L2-T09DESRD.rvD4, comment N3, 2026-12-21
+- CONCERNS: `web/tests/component/chain.test.tsx`, the test "gives every evidence status a word and a shape"
+- EVIDENCE:
+  - S3L2-T09DESRD.rvD4, comment N3, and the design input S3L1-T09DES.b1c, `IN/design/ALERT.md` point (a). The loop renders only English evidence statuses and omits the withheld mark.
+- NEEDED: compare the `.mark-word` text for each status with the catalogue word in English and Arabic. Cover `WithheldMark` with `chip.refused` in both languages. Plant the removal of one word span once and require the comparison to fail.
+- WHY: the present assertion accepts a render with no word. A missing span yields `undefined`, which passes `.not.toBe('')`.
+- NEEDED BY: the change that delivers the icon set (decision 0193).
+
+## OI-533 — The outline icon set stays open to later glyphs
+
+- ID: OI-533
+- TYPE: OPEN
+- RAISED BY: the design read S3L2-T09DESRD.rvD4, comment N4, 2026-12-21
+- CONCERNS: decision 0193, DES-46 and DES-173 in `docs/11_DESIGN_DIRECTION.md`
+- EVIDENCE:
+  - S3L2-T09DESRD.rvD4, comment N4. DES-173 calls for a glyph beside each drawing tool's word and DES-46 names further glyphs.
+- NEEDED: draw each later glyph, including the three drawing-tool glyphs of DES-173 and the further glyphs of DES-46, to the same box and stroke, keep the same source record and add it to the set's `SOURCE.md`.
+- WHY: the design input's list is exact only for today's eight sites.
+- NEEDED BY: the first glyph after pause, play and lock.
