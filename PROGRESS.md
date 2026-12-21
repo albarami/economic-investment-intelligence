@@ -72468,3 +72468,14 @@ Approving reads reused: S3L1-T27B.rv1 APPROVED; S3L1-T27C.rv1 APPROVED; S3L2-T27
 - **Not ticked.** No box changes in this record.
 
 **Still owed before this change merges:** the joint confirmation by another maker that the head holds exactly the two approved code commits and this records commit, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact squash tree (decision 0032; L-7109 item 4).
+
+## S3L2-T12B7M — every Public layer opens its source chain with its retrieval date (S3-T12 box 7 on main M, 2026-12-21)
+
+- **Why.** S3-T12 box 7 asks that every layer opens its source chain with its retrieval date; L-6655 item 3 defines the case of a layer whose chain is not yet implemented. No test walked the whole layer registry for it.
+- **Build S3L2-T12B7M.b1** (Codex B gpt-6.3-astra, OpenAI), rc 0, 781 s, at main `c4e3ef0052ea`: one new file, `web/tests/component/layer-chain-walk.test.tsx` (sha256 `00c908080038`, 201 lines; fix.diff `61be3c0ae93e`). It walks every layer of the registry in English and Arabic, opens each layer's source chain and checks its retrieval date, and adds two refusal cases: I-a, an empty layer chain id is refused before the registry lookup, and I-b, a missing retrieval date is named instead of a chain being shown. Runs: the walk 55 of 55; `npm run lint`, `npm run typecheck` and `npm run format:check` exit 0.
+- **Plants, each restored with `cmp` exit 0 and green 55 of 55.** P-reg (one entry of `LAYER_ENTRIES` removed): red at the registry count assertion, 28:25, 1 failed. P-chain (the layer-scope chain button passes an empty chain id): red at the `onOpenChain` call assertion, 156:38, 2 failed (English and Arabic). P-Ia (the refusal of an empty layer chain id removed): red at 178:34, 1 failed. P-Ib (the missing `retrieval_date` link refusal removed): red at 198:5, 1 failed.
+- **Read S3L2-T12B7MRD.k1** (native Kimi k3.1-pro, Moonshot), APPROVED 4 of 4, FINDINGS none, BLOCKED no, rc 0, 386 s (L-7131 item 1).
+- **Personas.** Builder: a senior front-end test engineer for React component tests with Vitest and Testing Library. Reviewer: a senior React component test engineer for provenance-bound map layers, with a strict blocker-only reader.
+- **Ticked.** S3-T12 box 7.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
