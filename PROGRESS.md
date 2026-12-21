@@ -72468,3 +72468,17 @@ Approving reads reused: S3L1-T27B.rv1 APPROVED; S3L1-T27C.rv1 APPROVED; S3L2-T27
 - **Not ticked.** No box changes in this record.
 
 **Still owed before this change merges:** the joint confirmation by another maker that the head holds exactly the two approved code commits and this records commit, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact squash tree (decision 0032; L-7109 item 4).
+
+## S3L2-T02B9CI — the planted P9 fixture control carried onto main M (S3-T02 box 9, 2026-12-21)
+
+- **Why.** S3-T02 box 9 asks that the `public_only` release's `source_registry` carries `terms_words` and `terms_read_on` for every source and that planted P9 fails in both stores. The hosted P9 fixture proof (steps L0, L1 and L2 of the `web-spikes` job and their declaration in `scripts/ci_aggregate.py`) was built and approved but not yet on main. This record carries that control only; the release-side proof of box 9 is separate.
+- **Build S3L2-T02B9CI.b3** (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,976 s, finished 2026-12-17 12:55, on the lane 2 carry commit `e8343826fca4` (main `8da321c09273` plus b2's fix.diff). Its fix.diff (sha256 `3e2a91d7e2fa`) changes four files, and the `a/` side of each equals main M's blob (git blob ids): `.github/workflows/ci.yml` (`0d669a5` to `8ffc4fc`), `scripts/ci_aggregate.py` (`cd9c960` to `8248c0d`), `scripts/tests/ci_workflow_rules.py` (`815d196` to `c61b548`, the workflow digest pin) and `scripts/tests/test_ci_workflows.py` (`e219497` to `f14de9d`). L1 counts every changed line of the fixture diff and refuses a count other than 2; L2 refuses a failed status command and a successful status with output.
+- **Red first and green.** R1 (`test_p9_l1_counts_blank_changes`), R2 (`test_p9_l2_requires_successful_empty_status`) and R3 (`test_p9_complete_comparisons`) were red on b2's bytes at their assertions (lines 712, 730 and 759 of `scripts/tests/test_ci_workflows.py`), then green; the workflow tests passed 38 of 38.
+- **Plants, each restored with `cmp` exit 0 in both sources and green 38 of 38.** P-F1 (the old grep): R1 red. P-F2 (the single status substitution): R2 red. P-F3 (the comparison to 2 deleted): R3 red. The status command deleted: R2 red. The size test deleted: R2 red.
+- **Builder checks.** ruff check, ruff format --check, mypy (769 sources), check_docs, check_tree and uv lock --check exit 0. The full scripts discovery (17 failures) and `ci_plants.py run` (5 setup failures) exited 1 in the builder's environment, as its return records; the lead's whole test with a fresh seed on this head decides.
+- **Read S3L2-T02B9CIRD.rv2k** (native Kimi k3.1-pro, Moonshot), APPROVED, rc 0, 1,339 s (L-6709 item 1).
+- **Carry check.** Lead 1 checked that the b3-final bytes equal the slot's working tree and froze them; lane 2 copied the four files from the slot and checked each blob against the fix.diff `b/` side.
+- **Personas.** Builder: a senior continuous-integration engineer for GitHub Actions hosted proofs and closed workflow-shape guards in Python. Reviewer: a senior continuous-integration reviewer for GitHub Actions and shell exit propagation, with a strict blocker-only reader.
+- **Not ticked.** S3-T02 box 9 stays open: this carry gives the P9 fixture control only.
+
+**Still owed before this change merges:** the hosted L0, L1 and L2 run on the exact head, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
