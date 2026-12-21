@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Any, Literal, cast
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from eii_core import calc
 from eii_core.calc.facts import (
@@ -44,6 +44,7 @@ from eii_product.store.registry import PACKAGED, Inventory
 
 from .fact_builder import STORED_UNITS, build_calculated, build_published
 
+# Registered parity cases. The BACI dictionary has no packaged read yet.
 TOPICS = (
     "unit_economics",
     "licences",
@@ -78,6 +79,12 @@ COMTRADE_QUALIFIERS = (
 )
 # Reviewed (measure, unit) -> fact unit. Empty until S2-T23 box 1 records it.
 TRADE_UNITS: Mapping[tuple[str, str], str] = {}
+BACI_COUNTRY_TABLE = "pub_baci_country"
+BACI_COUNTRY_QUERY = "sector_facts_baci_country"
+BACI_COUNTRY_INVENTORY = PACKAGED
+# Reviewed dictionary versions and their optional text-slot periods. The
+# dictionary key itself has no year, and no version is enabled in the package.
+BACI_COUNTRY_PERIODS: Mapping[str, str | None] = {}
 # Locked to fdi_estimates (document 03 section 9); never a trade unit.
 FDI_LOCKED_UNITS = frozenset({"usd_million", "announced_jobs"})
 _TOKEN = r"[A-Za-z0-9_-]+"
@@ -106,6 +113,14 @@ class TradeInputs(BaseModel):
     partner: str | None = None
 
 
+class BaciInputs(BaseModel):
+    """Native endpoints only. The application selects the dictionary version."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+    exporter_code: str = Field(pattern=rf"^{_TOKEN}$")
+    importer_code: str = Field(pattern=rf"^{_TOKEN}$")
+
+
 class Inputs(BaseModel):
     """Closed tool input. Stored activity keys are matched verbatim."""
 
@@ -121,10 +136,12 @@ class Inputs(BaseModel):
         "market_context",
         "visitor_markets",
         "trade",
+        "baci_v1",
     ]
     geography: str
     scenario_inputs: ScenarioInputs | None = None
     trade: TradeInputs | None = None
+    baci: BaciInputs | None = None
 
 
 def _read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
@@ -951,6 +968,102 @@ def trade_reporter(
     )
 
 
+def _baci_country_text(
+    ctx: Context, row: Mapping[str, Any], role: str, period: str
+) -> Fact | None:
+    """DAT-155 text for a contracted slot, with no activity attribution."""
+    ref, lines, sources = ctx.chain(BACI_COUNTRY_TABLE)
+    return build_published(
+        value=row["source_name"],
+        unit="published_text",
+        metric_key="baci_country_name",
+        period=period,
+        geography={"kind": "national"},
+        release_id=ctx.store.release_id,
+        lineage_ref=ref,
+        lineage_rows=lines,
+        source_rows=sources,
+        qualifiers=dict(
+            source_version=row["source_version"],
+            country_code=row["country_code"],
+            series_role=role,
+        ),
+    )
+
+
+def _baci_country(
+    ctx: Context,
+    request: BaciInputs,
+    inventory: Inventory,
+    periods: Mapping[str, str | None],
+) -> None:
+    """Associate each endpoint with its own versioned country dictionary row."""
+    block = "baci_country"
+    if inventory.get(BACI_COUNTRY_QUERY) is None or not periods:
+        ctx.block(block, [])
+        return
+    rows = _fetch(
+        ctx.store,
+        inventory,
+        BACI_COUNTRY_QUERY,
+        dict(exporter_code=request.exporter_code, importer_code=request.importer_code),
+    )
+    countries = {(r["source_version"], r["country_code"]): r for r in rows}
+    if len(countries) != len(rows):
+        ctx.block(block, [], reason="duplicate_row_key")
+        return
+    ref, lines, sources = ctx.chain(BACI_COUNTRY_TABLE)
+    reason = validate_chain(ref, lines, sources)
+    # validate_chain also admits suffixed references. This key names one table.
+    if reason is not None or any(
+        line["table_name"] != BACI_COUNTRY_TABLE for line in lines
+    ):
+        ctx.block(block, [], reason=reason or "lineage_table_mismatch")
+        return
+    source_ids = {line["source_id"] for line in lines if line["lineage_id"] == ref}
+    roles = (("exporter", request.exporter_code), ("importer", request.importer_code))
+    associations = []
+    facts: list[Fact | None] = []
+    for version, period in periods.items():
+        for role, code in roles:
+            row = countries.get((version, code), {})
+            if not row:
+                ctx.block(block, [], reason="trade_coverage_gap")
+                return
+            if row.get("source_id") not in source_ids:
+                ctx.block(block, [], reason="source_missing")
+                return
+            name = row["source_name"]
+            if not name or not name.strip():
+                ctx.block(block, [], reason="missing_input")
+                return
+            association = dict(
+                role=role,
+                source_version=version,
+                country_code=code,
+                iso3=row["iso3"],
+                source_id=row["source_id"],
+                lineage_ref=ref,
+            )
+            if any(c.isdigit() for c in name):
+                # DAT-155: digit-bearing text cannot fall back to a plain label.
+                if period is None:
+                    ctx.block(block, [], reason="missing_input")
+                    return
+                fact = _baci_country_text(ctx, row, role, period)
+                if fact is not None:
+                    association["fact_id"] = fact.fact_id
+                    facts.append(fact)
+                else:
+                    ctx.block(block, [], reason="fact_invalid")
+                    return
+            else:
+                association["source_name"] = name
+            associations.append(association)
+    ctx.block(block, facts, status="NO_DATA" if facts else "OK")
+    ctx.payload[block] = associations
+
+
 def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, Any]:
     """Return the BE-49 envelope; invalid arguments are refused before a read."""
     try:
@@ -968,6 +1081,10 @@ def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, An
             raise ValueError("scenario")
         if (args.trade is not None) != (args.topic == "trade"):
             raise ValueError("trade")
+        if (args.baci is not None) != (args.topic == "baci_v1") or (
+            args.baci is not None and args.geography != "national"
+        ):
+            raise ValueError("INVALID_ARGUMENT")
         if args.trade is not None and (
             args.geography != "national"
             or re.fullmatch(_TOKEN, args.trade.flow) is None
@@ -1029,6 +1146,8 @@ def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, An
         _momentum(ctx)
     elif args.topic == "trade":
         trade_reporter(ctx, PACKAGED, TRADE_UNITS)
+    elif args.baci is not None:
+        _baci_country(ctx, args.baci, BACI_COUNTRY_INVENTORY, BACI_COUNTRY_PERIODS)
     else:
         _norms(ctx)
     return dict(

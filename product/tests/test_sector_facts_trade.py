@@ -435,3 +435,323 @@ def test_property_trade_input_is_refused_unread_or_valid(trade, geography):
         with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
             sf.sector_facts(store, raw)
     assert store.reads == []
+
+
+# A separate, invented dictionary. Neither the release key nor the read has a year.
+BACI_QUERY = "sector_facts_baci_country"
+BACI_TABLE = "pub_baci_country"
+BACI_REF = "lin_" + BACI_TABLE
+BACI_SOURCE = "SYN-baci-country"
+BACI_CODES = dict(exporter_code="SYN-A", importer_code="SYN-A")
+BACI_REQUEST = dict(
+    activity="SYN-a", geography="national", topic="baci_v1", baci=BACI_CODES
+)
+
+
+@pytest.fixture
+def country_inventory(tmp_path, monkeypatch):
+    (tmp_path / "__init__.py").touch()
+    (tmp_path / f"{BACI_QUERY}.sql").write_text(
+        """-- name: sector_facts_baci_country
+-- params: exporter_code text, importer_code text
+-- returns: source_version text, country_code text, source_id text, source_name text, iso3 text
+-- order: source_version, country_code
+SELECT c.source_version, c.country_code, c.source_id, c.source_name, c.iso3
+FROM pub_baci_country AS c
+WHERE c.country_code IN (:exporter_code, :importer_code)
+ORDER BY c.source_version, c.country_code
+"""
+    )
+    (tmp_path / f"{BACI_QUERY}.toml").write_text(
+        """[[tables]]
+name = "pub_baci_country"
+anchor = "BACI columns and source chain (S2-T24)"
+key = ["source_version", "country_code"]
+columns = [
+    {name = "source_version", type = "string", nullable = false},
+    {name = "country_code", type = "string", nullable = false},
+    {name = "source_id", type = "string", nullable = false},
+    {name = "source_name", type = "string", nullable = false},
+    {name = "iso3", type = "string", nullable = true},
+]
+"""
+    )
+    inventory = load_inventory(tmp_path)
+    monkeypatch.setattr(sf, "BACI_COUNTRY_INVENTORY", inventory, raising=False)
+    monkeypatch.setattr(sf, "BACI_COUNTRY_PERIODS", {"SYN-v1": None}, raising=False)
+    return inventory
+
+
+def country(**change):
+    row = dict(
+        source_version="SYN-v1",
+        country_code="SYN-A",
+        source_id=BACI_SOURCE,
+        source_name="SYN Amber",
+        iso3="SYN-Group",
+    )
+    return row | change
+
+
+class CountryStore(SpyStore):
+    def __init__(self, inventory, *rows, source_ids=(BACI_SOURCE,)):
+        super().__init__(
+            lines=[
+                lineage(
+                    lineage_id=BACI_REF,
+                    table_name=BACI_TABLE,
+                    source_id=key,
+                    transform="fixture.country@v1",
+                )
+                for key in source_ids
+            ],
+            sources=[
+                source(
+                    source_id=key,
+                    title=key,
+                    url="https://example.invalid/" + key,
+                    sha256=sha256(key.encode()).hexdigest(),
+                )
+                for key in source_ids
+            ],
+        )
+        self.inventory = inventory
+        self.rows = rows
+
+    def fetch(self, query, params):
+        from eii_product.store.registry import bind, require_query
+
+        if query.name != BACI_QUERY:
+            return super().fetch(query, params)
+        spec = require_query(self.inventory, query)
+        _, bound = bind(spec, params, self.engine)
+        self.reads.append((query.name, bound))
+        columns = tuple(column.name for column in spec.returns)
+        return checked_result(
+            spec, columns, [tuple(r[c] for c in columns) for r in self.rows]
+        )
+
+
+def assert_country_refused(result, reason):
+    assert result["blocks"] == [
+        dict(block="baci_country", status="NO_DATA", fact_ids=[], reason_key=reason)
+    ]
+    assert result["status"] == "NO_DATA" and result["facts"] == []
+    assert result["payload"] == {}
+
+
+def test_baci_country_lineage_table_mismatch(country_inventory):
+    store = CountryStore(country_inventory, country())
+    store.data["sector_facts_lineage"][0]["table_name"] = "pub_baci_trade"
+    try:
+        result = sf.sector_facts(store, BACI_REQUEST)
+    finally:
+        assert (BACI_QUERY, BACI_CODES) in store.reads
+    assert_country_refused(result, "lineage_table_mismatch")
+
+
+def test_baci_country_label_without_period(country_inventory):
+    store = CountryStore(country_inventory, country())
+    result = sf.sector_facts(store, BACI_REQUEST)
+    assert result["facts"] == []
+    assert result["payload"]["baci_country"] == [
+        dict(country(), role=role, lineage_ref=BACI_REF)
+        for role in ("exporter", "importer")
+    ]
+    assert store.reads == [
+        (BACI_QUERY, BACI_CODES),
+        ("sector_facts_lineage", {"lineage": BACI_REF}),
+        ("sector_facts_sources", {"sources": [BACI_SOURCE]}),
+    ]
+
+
+@pytest.fixture
+def country_text_slot(monkeypatch):
+    import eii_core.facts as facts
+    from eii_product.tools import fact_builder
+
+    # Invented closed slot for digit-bearing names, with the same explicit
+    # period for both editions. The packaged catalogue has no such slot.
+    metric = "baci_country_name"
+    monkeypatch.setattr(facts, "METRIC_KEYS", frozenset({metric}))
+    keys = frozenset({"source_version", "country_code", "series_role"})
+    monkeypatch.setattr(facts, "QUALIFIER_KEYS", keys)
+    monkeypatch.setattr(fact_builder, "LABELS", {metric: ("Country", "البلد")})
+    periods = {"SYN-v1": "2021", "SYN-v2": "2021"}
+    monkeypatch.setattr(sf, "BACI_COUNTRY_PERIODS", periods)
+    return metric
+
+
+def test_baci_country_roles_and_lineage(country_inventory, country_text_slot):
+    sources = {"SYN-v1": BACI_SOURCE, "SYN-v2": "SYN-baci-revised"}
+    rows = [
+        country(
+            source_version=version,
+            country_code=code,
+            source_name=name,
+            source_id=sources[version],
+            iso3=group,
+        )
+        for version, code, name, group in (
+            ("SYN-v1", "SYN-A", "SYN Amber 1", "SYN-Group"),
+            ("SYN-v2", "SYN-A", "SYN Amber 2", "SYN-Group"),
+            ("SYN-v1", "SYN-00b", "SYN Birch 1", None),
+            ("SYN-v2", "SYN-00b", "SYN Birch 2", None),
+        )
+    ]
+    codes = dict(exporter_code="SYN-A", importer_code="SYN-00b")
+    request = dict(BACI_REQUEST, baci=codes)
+    store = CountryStore(country_inventory, *rows, source_ids=sources.values())
+    result = sf.sector_facts(store, request)
+    assert store.reads == [
+        (BACI_QUERY, codes),
+        ("sector_facts_lineage", {"lineage": BACI_REF}),
+        ("sector_facts_sources", {"sources": list(sources.values())}),
+    ]
+    assert result["release_id"] == IDENTITY and result["status"] == "OK"
+    by_id = {fact.fact_id: fact for fact in result["facts"]}
+    links = result["payload"]["baci_country"]
+    by_role = {(a["source_version"], a["role"]): a for a in links}
+    for expected in rows:
+        version, code = expected["source_version"], expected["country_code"]
+        role = "exporter" if code == "SYN-A" else "importer"
+        link = by_role[version, role]
+        fact = by_id[link["fact_id"]]
+        assert fact.value == expected["source_name"]
+        assert link["country_code"] == code and link["iso3"] == expected["iso3"]
+        assert link["source_id"] == sources[version] and "source_name" not in link
+        assert link["lineage_ref"] == fact.lineage_ref == BACI_REF
+        assert fact.unit == "published_text" and fact.period == "2021"
+        assert fact.geography == {"kind": "national"} and fact.release_id == IDENTITY
+        assert fact.fact_id == fact_id(
+            release_id=IDENTITY,
+            metric_key=country_text_slot,
+            geography={"kind": "national"},
+            period="2021",
+            qualifiers=dict(
+                source_version=version, country_code=code, series_role=role
+            ),
+        )
+    assert len(links) == len(by_id) == len({a["fact_id"] for a in links}) == 4
+    reverse = CountryStore(
+        country_inventory, *reversed(rows), source_ids=sources.values()
+    )
+    again = sf.sector_facts(reverse, request)
+    assert again["payload"] == result["payload"]
+    assert again["facts"] == result["facts"]
+
+
+def test_baci_country_duplicate_row_key(country_inventory):
+    store = CountryStore(country_inventory, country(), country(source_name="SYN Other"))
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), "duplicate_row_key")
+
+
+def test_baci_country_lineage_missing(country_inventory):
+    store = CountryStore(country_inventory, country())
+    store.data["sector_facts_lineage"] = []
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), "lineage_missing")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(baci=dict(BACI_CODES, query=BACI_QUERY)),
+        dict(baci=dict(BACI_CODES, source_version="SYN-v1")),
+        dict(baci=dict(BACI_CODES, importer_code=1)),
+        dict(baci=dict(BACI_CODES, importer_code=b"SYN-A")),
+        dict(baci=dict(BACI_CODES, exporter_code="")),
+        dict(baci=dict(BACI_CODES, importer_code="SYN-A ")),
+        dict(baci=None),
+        dict(topic="licences"),
+        dict(geography="zone:SYN-a"),
+    ],
+)
+def test_baci_country_invalid_argument(country_inventory, change):
+    store = CountryStore(country_inventory, country())
+    with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+        sf.sector_facts(store, BACI_REQUEST | change)
+    assert store.reads == []
+
+
+@settings(max_examples=80, deadline=None)
+@given(st.sampled_from(["exporter_code", "importer_code"]), json_leaf)
+def test_baci_country_closed_codes(field, value):
+    store = SpyStore()
+    raw = dict(BACI_REQUEST, baci=BACI_CODES | {field: value})
+    if type(value) is str and re.fullmatch(r"[A-Za-z0-9_-]+", value):
+        assert sf.sector_facts(store, raw)["status"] == "NO_DATA"
+    else:
+        with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+            sf.sector_facts(store, raw)
+    assert store.reads == []
+
+
+def test_baci_country_packaged_unread(monkeypatch):
+    assert PACKAGED.get(BACI_QUERY) is None
+    assert sf.BACI_COUNTRY_INVENTORY is PACKAGED and sf.BACI_COUNTRY_PERIODS == {}
+    store = SpyStore()
+    # Isolate the inventory gate even with an application version selected.
+    monkeypatch.setattr(sf, "BACI_COUNTRY_PERIODS", {"SYN-v1": None})
+    result = sf.sector_facts(store, BACI_REQUEST)
+    assert result["blocks"] == [
+        dict(block="baci_country", status="NO_DATA", fact_ids=[])
+    ]
+    assert result["facts"] == [] and result["payload"] == {} and store.reads == []
+
+
+def test_baci_country_unselected_version_unread(country_inventory, monkeypatch):
+    monkeypatch.setattr(sf, "BACI_COUNTRY_PERIODS", {})
+    store = CountryStore(country_inventory, country())
+    assert sf.sector_facts(store, BACI_REQUEST)["status"] == "NO_DATA"
+    assert store.reads == []
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (dict(source_version="SYN-v2"), "trade_coverage_gap"),
+        (dict(country_code="SYN-a"), "trade_coverage_gap"),
+        (dict(source_id="SYN-other"), "source_missing"),
+        (dict(source_name=" "), "missing_input"),
+        (dict(source_name="SYN Amber 1"), "missing_input"),
+    ],
+)
+def test_baci_country_row_refusals(country_inventory, change, reason):
+    store = CountryStore(country_inventory, country(**change))
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), reason)
+
+
+def test_baci_country_name_needs_a_slot(country_inventory, monkeypatch):
+    monkeypatch.setattr(sf, "BACI_COUNTRY_PERIODS", {"SYN-v1": "2021"})
+    store = CountryStore(country_inventory, country(source_name="SYN Amber 1"))
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), "fact_invalid")
+
+
+def test_baci_country_table_prefix_is_not_the_dictionary(country_inventory):
+    store = CountryStore(country_inventory, country())
+    store.data["sector_facts_lineage"][0]["table_name"] = "pub_baci"
+    assert_country_refused(
+        sf.sector_facts(store, BACI_REQUEST), "lineage_table_mismatch"
+    )
+
+
+def test_baci_country_bad_dictionary_source(country_inventory):
+    store = CountryStore(country_inventory, country())
+    store.data["sector_facts_sources"][0]["sha256"] = "SYN-bad"
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), "source_hash_missing")
+
+
+def test_baci_country_source_on_another_lineage_does_not_count(country_inventory):
+    store = CountryStore(
+        country_inventory, country(), source_ids=("SYN-other", BACI_SOURCE)
+    )
+    store.data["sector_facts_lineage"][1]["lineage_id"] = "lin_pub_baci_trade"
+    assert_country_refused(sf.sector_facts(store, BACI_REQUEST), "source_missing")
+
+
+def test_baci_country_cannot_extend_a_trade_selection(country_inventory):
+    store = CountryStore(country_inventory, country())
+    trade = dict(activity="SYN-a", topic="trade", geography="national", trade=REQUEST)
+    with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+        sf.sector_facts(store, dict(trade, baci=BACI_CODES))
+    assert store.reads == []
