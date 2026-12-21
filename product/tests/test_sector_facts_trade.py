@@ -755,3 +755,288 @@ def test_baci_country_cannot_extend_a_trade_selection(country_inventory):
     with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
         sf.sector_facts(store, dict(trade, baci=BACI_CODES))
     assert store.reads == []
+
+
+PRODUCT_QUERY = "sector_facts_baci_product"
+PRODUCT_TABLE = "pub_baci_product"
+PRODUCT_REF = "lin_" + PRODUCT_TABLE
+PRODUCT_SOURCE = "SYN-baci-product"
+EDITION = ("SYN-v1", "SYN-first")
+PRODUCT_REQUEST = dict(BACI_REQUEST, baci={"hs_code": "00SYN-A"})
+PRODUCT = dict(
+    source_version=EDITION[0],
+    hs_revision=EDITION[1],
+    hs_code="00SYN-A",
+    source_id=PRODUCT_SOURCE,
+    source_description="SYN Amber, unworked",
+)
+
+
+@pytest.fixture
+def product_inventory(tmp_path, monkeypatch):
+    (tmp_path / "__init__.py").touch()
+    (tmp_path / f"{PRODUCT_QUERY}.sql").write_text(
+        """-- name: sector_facts_baci_product
+-- params: hs_code text
+-- returns: source_version text, hs_revision text, hs_code text, source_id text, source_description text
+-- order: source_version, hs_revision, hs_code
+SELECT p.source_version, p.hs_revision, p.hs_code, p.source_id, p.source_description
+FROM pub_baci_product AS p
+WHERE p.hs_code = :hs_code
+ORDER BY p.source_version, p.hs_revision, p.hs_code
+"""
+    )
+    (tmp_path / f"{PRODUCT_QUERY}.toml").write_text(
+        """[[tables]]
+name = "pub_baci_product"
+anchor = "BACI columns and source chain (S2-T24)"
+key = ["source_version", "hs_revision", "hs_code"]
+columns = [
+    {name = "source_version", type = "string", nullable = false},
+    {name = "hs_revision", type = "string", nullable = false},
+    {name = "hs_code", type = "string", nullable = false},
+    {name = "source_id", type = "string", nullable = false},
+    {name = "source_description", type = "string", nullable = false},
+]
+"""
+    )
+    inventory = load_inventory(tmp_path)
+    # SpyStore checks the returned columns and types against this test's inventory.
+    monkeypatch.setitem(globals(), "FIXTURE", inventory)
+    monkeypatch.setattr(sf, "BACI_PRODUCT_INVENTORY", inventory, raising=False)
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", {EDITION: None}, raising=False)
+
+
+def product_store(*rows):
+    line = lineage(
+        lineage_id=PRODUCT_REF,
+        table_name=PRODUCT_TABLE,
+        source_id=PRODUCT_SOURCE,
+        transform="fixture.product@v1",
+    )
+    registry = source(
+        source_id=PRODUCT_SOURCE,
+        title=PRODUCT_SOURCE,
+        url="https://example.invalid/" + PRODUCT_SOURCE,
+        sha256=sha256(PRODUCT_SOURCE.encode()).hexdigest(),
+    )
+    store = SpyStore(lines=[line], sources=[registry])
+    store.data[PRODUCT_QUERY] = list(rows)
+    return store
+
+
+def assert_product_refused(result, reason):
+    assert result["blocks"] == [
+        dict(block="baci_product", status="NO_DATA", fact_ids=[], reason_key=reason)
+    ]
+    assert result["status"] == "NO_DATA" and result["facts"] == []
+    assert result["payload"] == {}
+
+
+def test_baci_product_source_hash_missing(product_inventory):
+    store = product_store(PRODUCT)
+    store.data["sector_facts_sources"][0]["sha256"] = "SYN-not-hex"
+    try:
+        result = sf.sector_facts(store, PRODUCT_REQUEST)
+    finally:
+        assert (PRODUCT_QUERY, {"hs_code": "00SYN-A"}) in store.reads
+    assert_product_refused(result, "source_hash_missing")
+
+
+def test_baci_product_revision_and_hash(product_inventory, monkeypatch):
+    second = dict(PRODUCT, hs_revision="SYN-second", source_description="SYN Resin")
+    rows = [PRODUCT, second]
+    editions = {EDITION: None, ("SYN-v1", "SYN-second"): None}
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", editions)
+    other = dict(PRODUCT, source_version="SYN-v2", source_description="SYN Other")
+    store = product_store(*rows, other)
+    result = sf.sector_facts(store, PRODUCT_REQUEST)
+    assert store.reads == [
+        (PRODUCT_QUERY, {"hs_code": "00SYN-A"}),
+        ("sector_facts_lineage", {"lineage": PRODUCT_REF}),
+        ("sector_facts_sources", {"sources": [PRODUCT_SOURCE]}),
+    ]
+    assert result["release_id"] == IDENTITY and result["status"] == "OK"
+    assert result["payload"] == {
+        "baci_product": [dict(item, lineage_ref=PRODUCT_REF) for item in rows]
+    }
+    assert result["blocks"] == [dict(block="baci_product", status="OK", fact_ids=[])]
+    assert result["facts"] == []
+    again = sf.sector_facts(product_store(other, *reversed(rows)), PRODUCT_REQUEST)
+    assert again["payload"] == result["payload"]
+    assert again["blocks"] == result["blocks"] and again["facts"] == []
+
+
+def test_baci_product_unmatched_revision_unbound(product_inventory):
+    other = dict(PRODUCT, hs_revision="SYN-second")
+    result = sf.sector_facts(product_store(other), PRODUCT_REQUEST)
+    assert result["payload"].get("baci_product", []) == []
+    assert other["source_description"] not in repr(result["payload"])
+    assert_product_refused(result, "trade_coverage_gap")
+
+
+def test_baci_product_duplicate_row_key(product_inventory):
+    store = product_store(PRODUCT, dict(PRODUCT, source_description="SYN Other"))
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), "duplicate_row_key")
+
+
+def test_baci_product_lineage_missing(product_inventory):
+    store = product_store(PRODUCT)
+    store.data["sector_facts_lineage"] = []
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), "lineage_missing")
+
+
+@pytest.mark.parametrize("table", ["pub_baci_trade", "pub_baci"])
+def test_baci_product_lineage_table_mismatch(product_inventory, table):
+    store = product_store(PRODUCT)
+    store.data["sector_facts_lineage"][0]["table_name"] = table
+    assert_product_refused(
+        sf.sector_facts(store, PRODUCT_REQUEST), "lineage_table_mismatch"
+    )
+
+
+def test_baci_product_source_on_another_lineage(product_inventory):
+    store = product_store(dict(PRODUCT, source_id="SYN-unrelated"))
+    line = store.data["sector_facts_lineage"][0]
+    store.data["sector_facts_lineage"].append(
+        dict(line, lineage_id=PRODUCT_REF + "_other", source_id="SYN-unrelated")
+    )
+    store.data["sector_facts_sources"].append(source(source_id="SYN-unrelated"))
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), "source_missing")
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (dict(source_version="SYN-v2"), "trade_coverage_gap"),
+        (dict(hs_code="00SYN-a"), "trade_coverage_gap"),
+        (dict(source_id="SYN-elsewhere"), "source_missing"),
+        (dict(source_description=" "), "missing_input"),
+        (dict(source_description=None), "missing_input"),
+        (dict(source_description="SYN Resin 2"), "missing_input"),
+        (dict(source_description="SYN Resin ٢"), "missing_input"),
+    ],
+)
+def test_baci_product_row_refusals(product_inventory, change, reason):
+    store = product_store(PRODUCT | change)
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), reason)
+
+
+def test_baci_product_checks_every_source(product_inventory):
+    other = dict(PRODUCT, hs_revision="SYN-second", source_id="SYN-elsewhere")
+    store = product_store(PRODUCT, other)
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), "source_missing")
+
+
+def test_baci_product_no_partial_associations(product_inventory, monkeypatch):
+    monkeypatch.setattr(
+        sf, "BACI_PRODUCT_PERIODS", {EDITION: None, ("SYN-v1", "SYN-second"): None}
+    )
+    store = product_store(PRODUCT)
+    assert_product_refused(
+        sf.sector_facts(store, PRODUCT_REQUEST), "trade_coverage_gap"
+    )
+
+
+def test_baci_product_description_needs_slot(product_inventory, monkeypatch):
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", {EDITION: "2021"})
+    store = product_store(dict(PRODUCT, source_description="SYN Resin 2"))
+    assert_product_refused(sf.sector_facts(store, PRODUCT_REQUEST), "fact_invalid")
+
+
+def test_baci_product_contracted_text(product_inventory, monkeypatch):
+    import eii_core.facts as facts
+    from eii_product.tools import fact_builder
+
+    # An invented slot with a supplied period, independent of the retrieval date.
+    metric = "baci_product_description"
+    fields = ("source_version", "hs_revision", "hs_code")
+    monkeypatch.setattr(facts, "METRIC_KEYS", frozenset({metric}))
+    monkeypatch.setattr(facts, "QUALIFIER_KEYS", frozenset(fields))
+    monkeypatch.setattr(fact_builder, "LABELS", {metric: ("Product", "المنتج")})
+    editions = {EDITION: "2021", ("SYN-v1", "SYN-second"): "2021"}
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", editions)
+    rows = [
+        dict(PRODUCT, source_description="SYN Resin 1"),
+        dict(PRODUCT, hs_revision="SYN-second", source_description="SYN Resin 2"),
+    ]
+    result = sf.sector_facts(product_store(*rows), PRODUCT_REQUEST)
+    links = result["payload"]["baci_product"]
+    assert len({link["fact_id"] for link in links}) == 2
+    for item, link, fact in zip(rows, links, result["facts"], strict=True):
+        key = {field: item[field] for field in fields}
+        assert link == dict(
+            key, source_id=PRODUCT_SOURCE, lineage_ref=PRODUCT_REF, fact_id=fact.fact_id
+        )
+        assert fact.value == item["source_description"]
+        assert fact.unit == "published_text"
+        assert fact.period == "2021" and fact.lineage_ref == PRODUCT_REF
+        assert fact.geography == {"kind": "national"} and fact.release_id == IDENTITY
+        assert fact.fact_id == fact_id(
+            release_id=IDENTITY,
+            metric_key=metric,
+            geography={"kind": "national"},
+            period="2021",
+            qualifiers=key,
+        )
+    again = sf.sector_facts(product_store(*reversed(rows)), PRODUCT_REQUEST)
+    assert again["payload"] == result["payload"] and again["facts"] == result["facts"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(hs_revision="SYN-first"),
+        dict(source_version="SYN-v1"),
+        dict(query=PRODUCT_QUERY),
+        dict(table=PRODUCT_TABLE),
+        dict(method="SYN-method"),
+        dict(unit="published_text"),
+        dict(lineage_ref=PRODUCT_REF),
+        dict(hs_code=1),
+        dict(hs_code=b"00SYN-A"),
+        dict(hs_code=""),
+        dict(hs_code="00SYN-A "),
+    ],
+)
+def test_baci_product_invalid_argument(product_inventory, change):
+    store = product_store(PRODUCT)
+    raw = dict(PRODUCT_REQUEST, baci=PRODUCT_REQUEST["baci"] | change)
+    with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+        sf.sector_facts(store, raw)
+    assert store.reads == []
+
+
+@settings(max_examples=80, deadline=None)
+@given(
+    st.from_regex(r"[A-Za-z0-9_-]+", fullmatch=True), st.sampled_from([" ", ".", "\n"])
+)
+def test_baci_product_closed_code(code, separator):
+    store = SpyStore()
+    request = dict(PRODUCT_REQUEST, baci={"hs_code": code})
+    assert sf.sector_facts(store, request)["status"] == "NO_DATA"
+    for invalid in (code + separator, separator + code, code + separator + code):
+        with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+            sf.sector_facts(store, dict(request, baci={"hs_code": invalid}))
+    assert store.reads == []
+
+
+def test_baci_product_packaged_unread(monkeypatch):
+    assert PACKAGED.get(PRODUCT_QUERY) is None
+    assert getattr(sf, "BACI_PRODUCT_INVENTORY", None) is PACKAGED
+    assert sf.BACI_PRODUCT_PERIODS == {}
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", {EDITION: None})
+    store = SpyStore()
+    result = sf.sector_facts(store, PRODUCT_REQUEST)
+    assert result["blocks"] == [
+        dict(block="baci_product", status="NO_DATA", fact_ids=[])
+    ]
+    assert result["facts"] == [] and result["payload"] == {} and store.reads == []
+
+
+def test_baci_product_unselected_version_unread(product_inventory, monkeypatch):
+    monkeypatch.setattr(sf, "BACI_PRODUCT_PERIODS", {})
+    store = product_store(PRODUCT)
+    result = sf.sector_facts(store, PRODUCT_REQUEST)
+    assert result["status"] == "NO_DATA" and store.reads == []
+    assert result["facts"] == [] and result["payload"] == {}

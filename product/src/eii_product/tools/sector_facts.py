@@ -85,6 +85,11 @@ BACI_COUNTRY_INVENTORY = PACKAGED
 # Reviewed dictionary versions and their optional text-slot periods. The
 # dictionary key itself has no year, and no version is enabled in the package.
 BACI_COUNTRY_PERIODS: Mapping[str, str | None] = {}
+BACI_PRODUCT_TABLE = "pub_baci_product"
+BACI_PRODUCT_QUERY = "sector_facts_baci_product"
+BACI_PRODUCT_INVENTORY = PACKAGED
+# Reviewed (source version, HS revision) pairs and optional text-slot periods.
+BACI_PRODUCT_PERIODS: Mapping[tuple[str, str], str | None] = {}
 # Locked to fdi_estimates (document 03 section 9); never a trade unit.
 FDI_LOCKED_UNITS = frozenset({"usd_million", "announced_jobs"})
 _TOKEN = r"[A-Za-z0-9_-]+"
@@ -121,6 +126,13 @@ class BaciInputs(BaseModel):
     importer_code: str = Field(pattern=rf"^{_TOKEN}$")
 
 
+class BaciProductInputs(BaseModel):
+    """Native HS code only. The application selects the dictionary editions."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+    hs_code: str = Field(pattern=rf"^{_TOKEN}$")
+
+
 class Inputs(BaseModel):
     """Closed tool input. Stored activity keys are matched verbatim."""
 
@@ -141,7 +153,7 @@ class Inputs(BaseModel):
     geography: str
     scenario_inputs: ScenarioInputs | None = None
     trade: TradeInputs | None = None
-    baci: BaciInputs | None = None
+    baci: BaciInputs | BaciProductInputs | None = None
 
 
 def _read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
@@ -1064,6 +1076,78 @@ def _baci_country(
     ctx.payload[block] = associations
 
 
+def _baci_product(
+    ctx: Context,
+    code: str,
+    inventory: Inventory,
+    periods: Mapping[tuple[str, str], str | None],
+) -> None:
+    """Bind descriptions only after checking the product dictionary's own chain."""
+    block = "baci_product"
+    if inventory.get(BACI_PRODUCT_QUERY) is None or not periods:
+        ctx.block(block, [])
+        return
+    rows = _fetch(ctx.store, inventory, BACI_PRODUCT_QUERY, {"hs_code": code})
+    products = {(r["source_version"], r["hs_revision"], r["hs_code"]): r for r in rows}
+    if len(products) != len(rows):
+        ctx.block(block, [], reason="duplicate_row_key")
+        return
+    ref, lines, sources = ctx.chain(BACI_PRODUCT_TABLE)
+    reason = validate_chain(ref, lines, sources)
+    if reason is not None:
+        ctx.block(block, [], reason=reason)
+        return
+    if any(line["table_name"] != BACI_PRODUCT_TABLE for line in lines):
+        ctx.block(block, [], reason="lineage_table_mismatch")
+        return
+    source_ids = {line["source_id"] for line in lines if line["lineage_id"] == ref}
+    if any(row["source_id"] not in source_ids for row in rows):
+        ctx.block(block, [], reason="source_missing")
+        return
+
+    associations = []
+    facts: list[Fact | None] = []
+    for (version, revision), period in periods.items():
+        row = products.get((version, revision, code), {})
+        if not row:
+            ctx.block(block, [], reason="trade_coverage_gap")
+            return
+        description = row.get("source_description") or ""
+        if not description.strip():
+            ctx.block(block, [], reason="missing_input")
+            return
+        key = dict(source_version=version, hs_revision=revision, hs_code=code)
+        link = dict(key, source_id=row["source_id"], lineage_ref=ref)
+        if any(c.isdigit() for c in description):
+            # DAT-155 forbids exposing a digit-bearing description as a label.
+            if period is None:
+                ctx.block(block, [], reason="missing_input")
+                return
+            fact = build_published(
+                value=description,
+                unit="published_text",
+                metric_key="baci_product_description",
+                period=period,
+                geography={"kind": "national"},
+                release_id=ctx.store.release_id,
+                lineage_ref=ref,
+                lineage_rows=lines,
+                source_rows=sources,
+                qualifiers=key,
+            )
+            if fact is not None:
+                link["fact_id"] = fact.fact_id
+                facts.append(fact)
+            else:
+                ctx.block(block, [], reason="fact_invalid")
+                return
+        else:
+            link["source_description"] = description
+        associations.append(link)
+    ctx.block(block, facts, status="NO_DATA" if facts else "OK")
+    ctx.payload[block] = associations
+
+
 def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, Any]:
     """Return the BE-49 envelope; invalid arguments are refused before a read."""
     try:
@@ -1146,6 +1230,10 @@ def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, An
         _momentum(ctx)
     elif args.topic == "trade":
         trade_reporter(ctx, PACKAGED, TRADE_UNITS)
+    elif isinstance(args.baci, BaciProductInputs):
+        _baci_product(
+            ctx, args.baci.hs_code, BACI_PRODUCT_INVENTORY, BACI_PRODUCT_PERIODS
+        )
     elif args.baci is not None:
         _baci_country(ctx, args.baci, BACI_COUNTRY_INVENTORY, BACI_COUNTRY_PERIODS)
     else:
