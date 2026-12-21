@@ -278,6 +278,198 @@ def promote(cache: Path) -> dict:
     return producer.prepare(cache)
 
 
+GRAPH_RECORD = "assembly/spine_graph.json"
+PLACE_PART = "places_ovt/part-00014"
+
+
+def spine_inputs(cache):
+    """Use the release graph writer and the separate listing and part receipts."""
+    from custodian.tests.test_assembly_producers import _spine_build
+    from custodian.tests.test_places_listing_parents import _listing
+
+    from eii_custodian.publicdata.fetch.registry import load_registry
+    from eii_custodian.publicdata.fetch.snapshots import read_snapshot
+    from eii_custodian.publicdata.review.activity import entry_by_key
+    from eii_custodian.publicdata.review.cache_fixture import write_cached
+
+    _, listing = setup(cache)
+    build = _spine_build(cache)
+    part = entry_by_key(load_registry(), PLACE_PART)
+    write_cached(cache, part, (cache / "places.parquet").read_bytes())
+    _listing(cache, "places_ovt")
+    build.entries += (part,)
+    build.reviewed_selections()
+    build.spine_graph()
+    for key, receipt in build.receipts.items():
+        held = read_snapshot(cache / receipt["key"], build.selected[key])
+        listing[key] = dict(
+            format="sidecar",
+            receipt=held.receipt_path.relative_to(cache).as_posix(),
+            body=held.path.relative_to(cache).as_posix(),
+        )
+    return listing
+
+
+def spine_release(cache):
+    listing = spine_inputs(cache)
+    document = draft(cache, listing)
+    # Review the types of the null edge attributes, leaving every key as drafted.
+    edge_types = {
+        "attr_unit": "string",
+        "attr_unit_2": "string",
+        "attr_value": "decimal(18,4)",
+        "attr_value_2": "decimal(18,4)",
+        "period": "string",
+    }
+    assert document["unresolved_columns"] == [
+        "graph_edge." + name for name in edge_types
+    ]
+    edge = next(t for t in document["tables"] if t["name"] == "graph_edge")
+    for column in edge["columns"]:
+        if column["logical_type"] == "unresolved":
+            column["logical_type"] = edge_types[column["name"]]
+    document["unresolved_columns"] = []
+    dump(cache / DRAFT, document)
+    return listing, document, promote(cache)
+
+
+def test_spine_draft_and_producer_resolve_every_row(tmp_path):
+    from eii_custodian.publicdata.review.cache_fixture import read_parquet
+
+    _, document, candidate = spine_release(tmp_path)
+    assert {"places_ovt", PLACE_PART} <= document["sources"].keys()
+    specs = {t["name"]: t for t in document["tables"]}
+    tables = {t["name"]: t["rows"] for t in candidate["tables"]}
+    for name, field, kind in (
+        ("graph_node", "node_type", "place_category"),
+        ("graph_edge", "edge_type", "listed_as"),
+    ):
+        path = f"assembly/graph/{name}.parquet"
+        original = read_parquet((tmp_path / path).read_bytes())
+        assert specs[name]["phase"] == "spine_graph"
+        keys = specs[name]["source_keys"]
+        assert keys == sorted({row["source_id"] for row in tables[name]})
+        assert keys == sorted(
+            row["source_id"]
+            for row in tables["fact_lineage"]
+            if row["table_name"] == name
+        )
+        assert "places_ovt" not in keys
+        places = {r["source_id"] for r in tables[name] if r[field] == kind}
+        assert places == {PLACE_PART}
+        for before, after in zip(original, tables[name], strict=True):
+            tag = before["source_id"]
+            assert after["source_id"] == (PLACE_PART if tag == "places_ovt" else tag)
+
+
+def graph_declarations(document):
+    return {
+        table["name"]: list(reversed(table["source_keys"]))
+        for table in document["tables"]
+        if table["phase"] == "spine_graph"
+    }
+
+
+def inverse_declarations(direct, chain):
+    return {
+        key: [table for table, keys in direct.items() if key in keys] for key in chain
+    }
+
+
+def test_spine_preserves_matching_declarations(tmp_path):
+    listing, document, candidate = spine_release(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    direct = graph_declarations(document)
+    record["table_sources"] = direct
+    record["source_tables"] = inverse_declarations(direct, record["source_chain"])
+    dump(path, record)
+    phase = producer._phase(tmp_path, "spine_graph", {})
+    assert phase["table_sources"] == direct
+    assert phase["source_tables"] == record["source_tables"]
+    assert graph_declarations(draft(tmp_path, listing)) == direct
+    assert producer.prepare(tmp_path)["tables"] == candidate["tables"]
+
+
+def spine_refuses(cache, listing, message, code=None):
+    from eii_core.reasons import reason
+
+    for call, args in ((draft, (cache, listing)), (producer.prepare, (cache,))):
+        with pytest.raises(ValueError, match=f"^{message}$") as error:
+            call(*args)
+        assert reason(error.value) == (code or message)
+    assert not (cache / DRAFT).exists()
+
+
+@pytest.mark.parametrize(
+    "tag", ["lic_active", "lic_cancelled", "cls_isic4", "places_ovt"]
+)
+def test_spine_missing_chain_key(tmp_path, tag):
+    listing, _, _ = spine_release(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    del record["source_chain"][PLACE_PART if tag == "places_ovt" else tag]
+    dump(path, record)
+    spine_refuses(
+        tmp_path, listing, f"producer_graph_{tag}_unresolved", "source_link_missing"
+    )
+
+
+def test_spine_part_must_identify_places(tmp_path):
+    listing, _, _ = spine_release(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    record["source_chain"][PLACE_PART]["source_id"] = "INVENTED-other"
+    dump(path, record)
+    spine_refuses(
+        tmp_path, listing, "producer_graph_places_ovt_unresolved", "source_link_missing"
+    )
+
+
+def test_spine_ambiguous_even_with_exact_key(tmp_path):
+    listing, _, _ = spine_release(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    chain = record["source_chain"]
+    chain["INVENTED-extra"] = chain["lic_active"]
+    dump(path, record)
+    spine_refuses(
+        tmp_path, listing, "producer_graph_lic_active_ambiguous", "lineage_ambiguous"
+    )
+
+
+@pytest.mark.parametrize("binding", ["direct", "inverse", "duplicate"])
+def test_spine_contradictory_binding(tmp_path, binding):
+    listing, document, _ = spine_release(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    direct = graph_declarations(document)
+    if binding == "inverse":
+        record["source_tables"] = inverse_declarations(direct, record["source_chain"])
+        record["source_tables"][PLACE_PART].remove("graph_edge")
+    else:
+        record["table_sources"] = direct
+        if binding == "duplicate":
+            direct["graph_node"].append(PLACE_PART)
+        else:
+            direct["graph_node"].remove(PLACE_PART)
+    dump(path, record)
+    spine_refuses(tmp_path, listing, "lineage_table_mismatch")
+
+
+@pytest.mark.parametrize("field", ["components", "primary"])
+def test_spine_requires_exact_place_mapping(tmp_path, monkeypatch, field):
+    from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
+
+    listing, _, _ = spine_release(tmp_path)
+    if field == "components":
+        other = frozenset({PLACE_PART, "INVENTED-part"})
+        monkeypatch.setitem(SOURCE_COMPONENTS, "places_ovt", other)
+    else:
+        monkeypatch.setitem(producer._PRIMARY_SOURCE, "pub_place", "places_ovt")
+    spine_refuses(tmp_path, listing, "source_link_mismatch")
+
+
 def test_draft_passes_the_producer_spec_checks_unchanged(tmp_path):
     cache = tmp_path / "INVENTED-cache"
     spec, listing = setup(cache)
