@@ -460,6 +460,11 @@ def test_transport_projection_record(mounted):
     for result in (body, *cards.values()):
         assert result["facts"]
         for fact in result["facts"]:
+            assert (
+                fact["release_id"]
+                == summary.json()["release_id"]
+                == mounted[1].release_id
+            )
             response = client.get("/api/facts/" + fact["fact_id"] + "/lineage")
             assert response.status_code == 200
             chains[fact["fact_id"]] = response.json()
