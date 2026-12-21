@@ -29073,7 +29073,7 @@ sources:
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
-    release_tables: []
+    release_tables: [pub_dated_event]
     caveat_keys: [acquisition_bound_unconfirmed]
     columns:
     - name: title
@@ -29115,7 +29115,7 @@ sources:
     nightly_live_fetch: false
     public_splits: []
     commit_allowed: false
-    release_tables: []
+    release_tables: [pub_dated_event]
     caveat_keys: [qncc_schema_evidence_pending]
     columns:
     - name: id

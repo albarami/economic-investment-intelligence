@@ -1300,6 +1300,11 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
         assert len(places) == 1
         assert places[0]["release_tables"] == ["pub_place", "pub_place_verification"]
         places[0]["release_tables"] = ["pub_place"]
+    for key in ("events_visit_qatar", "events_qncc"):
+        events = [row for row in rows if row["key"] == key]
+        assert len(events) == 1
+        assert events[0]["release_tables"] == ["pub_dated_event"]
+        events[0]["release_tables"] = []
     # S2-LICREC: check reviewed values before restoring only these base fields.
     _assert_gis_terms_reading(rows)
     for key, licence in RCPTDRIFT_LICENCES.items():

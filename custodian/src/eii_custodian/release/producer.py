@@ -75,6 +75,10 @@ PHASES = _AutomaticPhases(
 )
 _ACCIDENT_PHASE = "accident_zones"
 _ACCIDENT_TABLE = "pub_accident_zone"
+_DATED_EVENT_TABLE = "pub_dated_event"
+_DATED_EVENT_METHOD = "dated_event_rows@v1"
+_DATED_EVENT_WRITER = "page_acquire.fetch@v2"
+_DATED_EVENT_TRANSFORM = "eii_custodian.publicdata.dated_events.dated_event_rows@v1"
 _HASH = re.compile(r"[a-f0-9]{64}\Z")
 _COMMIT = re.compile(r"[a-f0-9]{40}\Z")
 _TERMS_DATE = re.compile(r"\A[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
@@ -446,6 +450,16 @@ def _value(value: Any, column: ColumnSpec) -> Any:
         except (ValueError, TypeError) as error:
             raise ValueError(reason(error, "producer_schema_refused")) from None
     return value
+
+
+def dated_event_transform(data: dict[str, Any]) -> str:
+    """Require the dated-event method and writer, then name that transform."""
+    if (
+        data.get("dated_event_method") != _DATED_EVENT_METHOD
+        or data.get("dated_event_writer") != _DATED_EVENT_WRITER
+    ):
+        raise ValueError("producer_chain_incomplete")
+    return _DATED_EVENT_TRANSFORM
 
 
 def _lineage(name: str, keys: list[str], transform: str) -> list[dict[str, Any]]:
@@ -888,14 +902,19 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 {column.name: _value(row[column.name], column) for column in columns}
             )
         tables.append(_table(name, columns, rows))
-        transform = (
-            "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
-            if phase == _ACCIDENT_PHASE
-            else "eii_custodian.publicdata.assembly_adapters.Production."
-            + phase
-            + "@"
-            + data["method_version"]
-        )
+        if name == _DATED_EVENT_TABLE:
+            transform = dated_event_transform(data)
+        elif phase == _ACCIDENT_PHASE:
+            transform = (
+                "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
+            )
+        else:
+            transform = (
+                "eii_custodian.publicdata.assembly_adapters.Production."
+                + phase
+                + "@"
+                + data["method_version"]
+            )
         lineage.extend(_lineage(name, sorted(keys), transform))
         used.add(name)
     # An omitted phase table cannot disappear merely by omitting its spec entry.

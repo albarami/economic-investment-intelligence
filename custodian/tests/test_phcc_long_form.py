@@ -109,7 +109,7 @@ SECTORAL_APPROVED_ROW_SHA256 = (
     "f0b25a108e0c1d3f1d47bb317acc8dea525e44342b06bfa0febb9182afcee82b"
 )
 BASE_REGISTRY_ROWS_SHA256 = (
-    "bd61b0050f1a3f52a6213b670ee919cbae094338a5310920cf45790996380fb1"
+    "740c4217d12906d018389ed24af9795298a42fd0c0fcbcb56fcce462839efc36"
 )
 # S2-T29 box 11: assert the reviewed accident activation, then restore its base row.
 ACCIDENT_ROW = "accident"
