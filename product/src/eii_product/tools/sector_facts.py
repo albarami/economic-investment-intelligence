@@ -19,7 +19,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from decimal import Decimal
-from typing import Any, Literal, cast
+from typing import Any, ClassVar, Literal, cast
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -36,6 +36,7 @@ from eii_core.calc.public_methods import AnnualEnergy, national_frame_counts
 from eii_core.calc.public_series import C2_CALENDAR, bulk_months, complete_years
 from eii_core.calc.sector_economics import Component
 from eii_core.facts import SIZE_BAND, UNITS, Fact, validate_chain
+from eii_core.manifest import CATALOGUE
 from eii_core.reasons import closed_code
 from eii_core.reasons import reason as closed_reason
 from eii_product.store import ReleaseStore
@@ -90,6 +91,9 @@ BACI_PRODUCT_QUERY = "sector_facts_baci_product"
 BACI_PRODUCT_INVENTORY = PACKAGED
 # Reviewed (source version, HS revision) pairs and optional text-slot periods.
 BACI_PRODUCT_PERIODS: Mapping[tuple[str, str], str | None] = {}
+# Each table admits only reviewed (version, revision, year) keys or customs months.
+NATIVE_TRADE_INVENTORY = PACKAGED
+NATIVE_TRADE_PERIODS: Mapping[str, Collection[tuple[str, str, int] | str]] = {}
 # Locked to fdi_estimates (document 03 section 9); never a trade unit.
 FDI_LOCKED_UNITS = frozenset({"usd_million", "announced_jobs"})
 _TOKEN = r"[A-Za-z0-9_-]+"
@@ -133,6 +137,39 @@ class BaciProductInputs(BaseModel):
     hs_code: str = Field(pattern=rf"^{_TOKEN}$")
 
 
+class BaciTradeInputs(BaciInputs, BaciProductInputs):
+    """One directed pair and one native HS code."""
+
+    table: ClassVar[str] = "pub_baci_trade"
+    measures: ClassVar[tuple[str, ...]] = ("value", "quantity")
+
+
+class GravityInputs(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    origin_code: str = Field(pattern=rf"^{_TOKEN}$")
+    destination_code: str = Field(pattern=rf"^{_TOKEN}$")
+    table: ClassVar[str] = "pub_gravity_bilateral"
+    measures: ClassVar[tuple[str, ...]] = ("distance", "gdp_origin", "gdp_destination")
+
+
+class CustomsInputs(BaseModel):
+    """Omit the origin to keep all origins, including unattributed rows."""
+
+    model_config = ConfigDict(strict=True, extra="forbid")
+    tariff_code: str = Field(pattern=rf"^{_TOKEN}$")
+    origin_iso3: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    table: ClassVar[str] = "pub_customs_import"
+    measures: ClassVar[tuple[str, ...]] = ("value_qar", "weight_kg", "quantity")
+
+
+NativeTradeInputs = BaciTradeInputs | GravityInputs | CustomsInputs
+_NATIVE_TOPICS = {
+    "baci_trade_v1": BaciTradeInputs,
+    "gravity_bilateral_v1": GravityInputs,
+    "customs_import_v1": CustomsInputs,
+}
+
+
 class Inputs(BaseModel):
     """Closed tool input. Stored activity keys are matched verbatim."""
 
@@ -149,11 +186,15 @@ class Inputs(BaseModel):
         "visitor_markets",
         "trade",
         "baci_v1",
+        "baci_trade_v1",
+        "gravity_bilateral_v1",
+        "customs_import_v1",
     ]
     geography: str
     scenario_inputs: ScenarioInputs | None = None
     trade: TradeInputs | None = None
     baci: BaciInputs | BaciProductInputs | None = None
+    native_trade: NativeTradeInputs | None = None
 
 
 def _read(store: ReleaseStore, name: str, **params: Param) -> list[dict[str, Any]]:
@@ -1148,6 +1189,105 @@ def _baci_product(
     ctx.payload[block] = associations
 
 
+def _native_source_problem(
+    ctx: Context, table: str, rows: Sequence[Mapping[str, Any]]
+) -> str | None:
+    """The general validator allows suffixes. These cells need the exact table."""
+    ref, lines, sources = ctx.chain(table)
+    reason = validate_chain(ref, lines, sources)
+    if reason is not None:
+        return reason
+    if any(line["table_name"] != table for line in lines):
+        return "lineage_table_mismatch"
+    ids = {line["source_id"] for line in lines if line["lineage_id"] == ref}
+    if any(row["source_id"] not in ids for row in rows):
+        return "source_missing"
+    return None
+
+
+def _customs_fact(ctx: Context, row: Mapping[str, Any], field: str) -> Fact | None:
+    """Use the stored QAR amount and the native tariff line, without activity."""
+    ref, lines, sources = ctx.chain(CustomsInputs.table)
+    qualifiers = dict(
+        source_table=CustomsInputs.table, product_code=row["tariff_code"], measure=field
+    )
+    if row["origin_iso3"] is not None:
+        qualifiers["origin"] = row["origin_iso3"]
+    return build_published(
+        value=row[field],
+        unit="qar",
+        metric_key="trade_reporter_measure",
+        period=row["period"],
+        geography={"kind": "national"},
+        release_id=ctx.store.release_id,
+        lineage_ref=ref,
+        lineage_rows=lines,
+        source_rows=sources,
+        qualifiers=qualifiers,
+    )
+
+
+def _native_trade(ctx: Context, request: NativeTradeInputs) -> None:
+    """Check all returned cells against the selection and their own lineage."""
+    table = request.table
+    block = table.removeprefix("pub_")
+    query = "sector_facts_" + block
+    periods = NATIVE_TRADE_PERIODS.get(table)
+    if NATIVE_TRADE_INVENTORY.get(query) is None or not periods:
+        ctx.block(block, [])
+        return
+    params = request.model_dump()
+    if isinstance(request, CustomsInputs):
+        params["origin_iso3"] = request.origin_iso3 or ""
+    rows = _fetch(ctx.store, NATIVE_TRADE_INVENTORY, query, params)
+    for row in rows:
+        period = (
+            row["period"]
+            if isinstance(request, CustomsInputs)
+            else (row["source_version"], row["hs_revision"], row["year"])
+        )
+        if period not in periods or any(
+            value and row[name] != value for name, value in params.items()
+        ):
+            raise ValueError("trade_row_outside_request")
+    key = next(t.key for t in CATALOGUE if t.name == table)
+    cells = {tuple(row[k] for k in key): row for row in rows}
+    if len(cells) != len(rows):
+        ctx.block(block, [], reason="duplicate_row_key")
+        return
+    reason = _native_source_problem(ctx, table, rows)
+    if reason is not None:
+        ctx.block(block, [], reason=reason)
+        return
+
+    ref, _, _ = ctx.chain(table)
+    facts: list[Fact | None] = []
+    links: list[dict[str, Any]] = []
+    for identity, row in cells.items():
+        # Only key identifiers and withholding reasons accompany the fact link.
+        link = {k: str(v) for k, v in zip(key, identity, strict=True) if v is not None}
+        link.update(source_id=row["source_id"], lineage_ref=ref)
+        withheld = {}
+        for field in request.measures:
+            if row[field] is None:
+                withheld[field] = "trade_coverage_gap"
+            elif (table, field) != (CustomsInputs.table, "value_qar"):
+                withheld[field] = "trade_unit_unmapped"
+            else:
+                fact = _customs_fact(ctx, row, field)
+                if fact is None:
+                    withheld[field] = "fact_invalid"
+                else:
+                    link["fact_id"] = fact.fact_id
+                    facts.append(fact)
+        links.append(dict(link, withheld=withheld))
+    ctx.payload[block] = links
+    reasons = (v for link in links for v in link["withheld"].values())
+    ctx.block(
+        block, facts, reason=None if facts else next(reasons, "trade_coverage_gap")
+    )
+
+
 def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, Any]:
     """Return the BE-49 envelope; invalid arguments are refused before a read."""
     try:
@@ -1167,6 +1307,11 @@ def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, An
             raise ValueError("trade")
         if (args.baci is not None) != (args.topic == "baci_v1") or (
             args.baci is not None and args.geography != "national"
+        ):
+            raise ValueError("INVALID_ARGUMENT")
+        expected = _NATIVE_TOPICS.get(args.topic, type(None))
+        if type(args.native_trade) is not expected or (
+            args.native_trade is not None and args.geography != "national"
         ):
             raise ValueError("INVALID_ARGUMENT")
         if args.trade is not None and (
@@ -1230,6 +1375,8 @@ def sector_facts(store: ReleaseStore, raw: Mapping[str, object]) -> dict[str, An
         _momentum(ctx)
     elif args.topic == "trade":
         trade_reporter(ctx, PACKAGED, TRADE_UNITS)
+    elif args.native_trade is not None:
+        _native_trade(ctx, args.native_trade)
     elif isinstance(args.baci, BaciProductInputs):
         _baci_product(
             ctx, args.baci.hs_code, BACI_PRODUCT_INVENTORY, BACI_PRODUCT_PERIODS

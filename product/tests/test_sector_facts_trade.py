@@ -1040,3 +1040,510 @@ def test_baci_product_unselected_version_unread(product_inventory, monkeypatch):
     result = sf.sector_facts(store, PRODUCT_REQUEST)
     assert result["status"] == "NO_DATA" and store.reads == []
     assert result["facts"] == [] and result["payload"] == {}
+
+
+# Invented native cells. Only the customs table stores decimal columns.
+BACI_TRADE = "pub_baci_trade"
+GRAVITY = "pub_gravity_bilateral"
+CUSTOMS = "pub_customs_import"
+ANNUAL_KEY = ("source_version", "hs_revision", "year")
+NATIVE_KEYS = {
+    BACI_TRADE: (*ANNUAL_KEY, "exporter_code", "importer_code", "hs_code"),
+    GRAVITY: (*ANNUAL_KEY, "origin_code", "destination_code"),
+    CUSTOMS: ("tariff_code", "origin_iso3", "period"),
+}
+NATIVE_CODES = {
+    BACI_TRADE: dict(exporter_code="SYN-A", importer_code="SYN-B", hs_code="00SYN-A"),
+    GRAVITY: dict(origin_code="SYN-A", destination_code="SYN-B"),
+    CUSTOMS: dict(tariff_code="SYN-T1", origin_iso3="SYN"),
+}
+ANNUAL = dict(source_version="SYN-v1", hs_revision="SYN-R1", year=2025)
+NATIVE_ROWS = {
+    BACI_TRADE: dict(
+        **ANNUAL,
+        **NATIVE_CODES[BACI_TRADE],
+        source_id="SYN-baci-trade",
+        value="170.300",
+        quantity="6.400",
+    ),
+    GRAVITY: dict(
+        **ANNUAL,
+        **NATIVE_CODES[GRAVITY],
+        source_id="SYN-gravity",
+        distance="301.75",
+        gdp_origin="85.7",
+        gdp_destination="91.3",
+        contig="0",
+        common_language="1",
+        colonial_link="0",
+        trade_agreement="1",
+    ),
+    CUSTOMS: dict(
+        **NATIVE_CODES[CUSTOMS],
+        source_id="SYN-customs",
+        period="2025-01",
+        value_qar=Decimal("430.20"),
+        weight_kg=Decimal("71.10"),
+        quantity=Decimal("29.50"),
+        quantity_unit="SYN-box",
+    ),
+}
+NATIVE_PERIODS = {
+    BACI_TRADE: {("SYN-v1", "SYN-R1", 2025), ("SYN-v1", "SYN-R2", 2025)},
+    GRAVITY: {("SYN-v1", "SYN-R1", 2025), ("SYN-v1", "SYN-R2", 2025)},
+    CUSTOMS: {"2025-01", "2025-02"},
+}
+
+
+def native_request(table, **codes):
+    return dict(
+        activity="SYN-a",
+        geography="national",
+        topic=table.removeprefix("pub_") + "_v1",
+        native_trade=NATIVE_CODES[table] | codes,
+    )
+
+
+def native_query(table):
+    return "sector_facts_" + table.removeprefix("pub_")
+
+
+def write_native_inventory(folder, table, row):
+    name = native_query(table)
+    codes = NATIVE_CODES[table]
+    key = NATIVE_KEYS[table]
+    types = {"year": ("bigint", "int"), "period": ("text", "month")}
+    if table == CUSTOMS:
+        for field in ("value_qar", "weight_kg", "quantity"):
+            types[field] = ("numeric", "decimal(18,2)")
+    returns, columns = [], []
+    for field in row:
+        sql_type, logical = types.get(field, ("text", "string"))
+        returns.append(f"{field} {sql_type}")
+        nullable = field not in (*key, "source_id", "value", "value_qar")
+        columns.append(
+            f'{{name = "{field}", type = "{logical}", '
+            f"nullable = {str(nullable or field == 'origin_iso3').lower()}}}"
+        )
+    predicates = [f"t.{field} = :{field}" for field in codes]
+    if table == CUSTOMS:
+        predicates[-1] = "(:origin_iso3 = '' OR t.origin_iso3 = :origin_iso3)"
+    (folder / f"{name}.sql").write_text(
+        f"-- name: {name}\n"
+        f"-- params: {', '.join(f'{field} text' for field in codes)}\n"
+        f"-- returns: {', '.join(returns)}\n"
+        f"-- order: {', '.join(key)}\n"
+        f"SELECT {', '.join('t.' + field for field in row)} FROM {table} AS t\n"
+        f"WHERE {' AND '.join(predicates)}\n"
+        f"ORDER BY {', '.join('t.' + field for field in key)}\n"
+    )
+    (folder / f"{name}.toml").write_text(
+        f'[[tables]]\nname = "{table}"\nanchor = "7.3 Columns"\n'
+        f"key = {list(key)!r}\ncolumns = [{', '.join(columns)}]\n"
+    )
+
+
+@pytest.fixture
+def native_inventory(tmp_path, monkeypatch):
+    (tmp_path / "__init__.py").touch()
+    for table, row in NATIVE_ROWS.items():
+        write_native_inventory(tmp_path, table, row)
+    inventory = load_inventory(tmp_path)
+    monkeypatch.setitem(globals(), "FIXTURE", inventory)
+    monkeypatch.setattr(sf, "NATIVE_TRADE_INVENTORY", inventory, raising=False)
+    monkeypatch.setattr(sf, "NATIVE_TRADE_PERIODS", NATIVE_PERIODS, raising=False)
+
+
+def native_store(table, *rows):
+    key = NATIVE_ROWS[table]["source_id"]
+    store = SpyStore(
+        lines=[
+            lineage(
+                lineage_id="lin_" + table,
+                table_name=table,
+                source_id=key,
+                transform=f"fixture.{table}@v1",
+            )
+        ],
+        sources=[
+            source(
+                source_id=key,
+                title=key,
+                url="https://example.invalid/" + key,
+                sha256=sha256(key.encode()).hexdigest(),
+            )
+        ],
+    )
+    store.data[native_query(table)] = list(rows)
+    return store
+
+
+def assert_native_refused(store, table, reason):
+    try:
+        result = sf.sector_facts(store, native_request(table))
+    finally:
+        assert (native_query(table), NATIVE_CODES[table]) in store.reads
+    assert result["blocks"] == [
+        dict(
+            block=table.removeprefix("pub_"),
+            status="NO_DATA",
+            fact_ids=[],
+            reason_key=reason,
+        )
+    ]
+    assert result["status"] == "NO_DATA" and result["facts"] == []
+    assert result["payload"] == {}
+
+
+def test_baci_trade_source_outside_lineage(native_inventory):
+    row = dict(NATIVE_ROWS[BACI_TRADE], source_id=PRODUCT_SOURCE)
+    store = native_store(BACI_TRADE, row)
+    assert_native_refused(store, BACI_TRADE, "source_missing")
+
+
+def test_gravity_source_licence_missing(native_inventory):
+    store = native_store(GRAVITY, NATIVE_ROWS[GRAVITY])
+    store.data["sector_facts_sources"][0]["licence"] = ""
+    assert_native_refused(store, GRAVITY, "source_licence_missing")
+
+
+def test_portal_import_origin_outside_request(native_inventory):
+    store = native_store(CUSTOMS, dict(NATIVE_ROWS[CUSTOMS], origin_iso3="SYX"))
+    with pytest.raises(ValueError, match=r"^trade_row_outside_request$"):
+        sf.sector_facts(store, native_request(CUSTOMS))
+    assert store.reads[0] == (native_query(CUSTOMS), NATIVE_CODES[CUSTOMS])
+
+
+def native_result(table, *rows, **codes):
+    from eii_product.store.registry import bind
+
+    store = native_store(table, *rows)
+    raw = native_request(table, **codes)
+    result = sf.sector_facts(store, raw)
+    params = {k: v or "" for k, v in raw["native_trade"].items()}
+    _, bound = bind(FIXTURE.get(native_query(table)), params, store.engine)
+    assert store.reads == [
+        (native_query(table), bound),
+        ("sector_facts_lineage", {"lineage": "lin_" + table}),
+        ("sector_facts_sources", {"sources": [NATIVE_ROWS[table]["source_id"]]}),
+    ]
+    assert result["release_id"] == IDENTITY
+    return result
+
+
+def directed_cells(table):
+    first = NATIVE_ROWS[table]
+    start, end = NATIVE_KEYS[table][3:5]
+    for pair in ({}, {start: "SYN-B", end: "SYN-A"}):
+        forward = first | pair
+        other = dict(forward, hs_revision="SYN-R2")
+        if table == BACI_TRADE:
+            other["quantity"] = None
+        else:
+            other["gdp_destination"] = None
+        for rows in ((forward, other), (other, forward)):
+            result = native_result(table, *rows, **pair)
+            links = result["payload"][table.removeprefix("pub_")]
+            assert len(links) == 2
+            for link, row in zip(links, rows, strict=True):
+                assert {k: link[k] for k in NATIVE_KEYS[table]} == {
+                    k: str(row[k]) for k in NATIVE_KEYS[table]
+                }
+                assert link["source_id"] == first["source_id"]
+                assert link["lineage_ref"] == "lin_" + table
+                yield row, link
+            assert result["status"] == "NO_DATA" and result["facts"] == []
+            assert result["blocks"][0]["reason_key"] == "trade_unit_unmapped"
+
+
+def test_baci_trade_directed_cells_withheld_without_unit(native_inventory):
+    assert sf.TRADE_UNITS == {}
+    for row, link in directed_cells(BACI_TRADE):
+        assert link["withheld"] == {
+            "value": "trade_unit_unmapped",
+            "quantity": "trade_coverage_gap"
+            if row["quantity"] is None
+            else "trade_unit_unmapped",
+        }
+        assert set(link) == {
+            *NATIVE_KEYS[BACI_TRADE],
+            "source_id",
+            "lineage_ref",
+            "withheld",
+        }
+
+
+def test_gravity_direction_and_withheld_measures(native_inventory):
+    for row, link in directed_cells(GRAVITY):
+        assert link["withheld"] == {
+            "distance": "trade_unit_unmapped",
+            "gdp_origin": "trade_unit_unmapped",
+            "gdp_destination": "trade_coverage_gap"
+            if row["gdp_destination"] is None
+            else "trade_unit_unmapped",
+        }
+        assert set(link) == {
+            *NATIVE_KEYS[GRAVITY],
+            "source_id",
+            "lineage_ref",
+            "withheld",
+        }
+
+
+def test_portal_import_month_and_origin_stay_separate(native_inventory):
+    jan = NATIVE_ROWS[CUSTOMS]
+    rows = [
+        jan,
+        dict(jan, period="2025-02", value_qar=Decimal("31.09"), quantity_unit=None),
+        dict(jan, origin_iso3="SYX", value_qar=Decimal("5.55")),
+        dict(jan, origin_iso3=None, value_qar=Decimal("0.00")),
+    ]
+    for order in (rows, list(reversed(rows))):
+        result = native_result(CUSTOMS, *order, origin_iso3=None)
+        links = result["payload"]["customs_import"]
+        facts = {f.fact_id: f for f in result["facts"]}
+        assert len(facts) == len(rows)
+        assert result["blocks"] == [
+            dict(block="customs_import", status="OK", fact_ids=list(facts))
+        ]
+        for item, link in zip(order, links, strict=True):
+            qualifiers = dict(
+                source_table=CUSTOMS, product_code="SYN-T1", measure="value_qar"
+            )
+            if item["origin_iso3"] is not None:
+                qualifiers["origin"] = item["origin_iso3"]
+            expected = fact_id(
+                release_id=IDENTITY,
+                metric_key="trade_reporter_measure",
+                geography={"kind": "national"},
+                period=item["period"],
+                qualifiers=qualifiers,
+            )
+            assert link == dict(
+                {k: item[k] for k in NATIVE_KEYS[CUSTOMS] if item[k] is not None},
+                source_id="SYN-customs",
+                lineage_ref="lin_pub_customs_import",
+                fact_id=expected,
+                withheld=dict(
+                    weight_kg="trade_unit_unmapped", quantity="trade_unit_unmapped"
+                ),
+            )
+            fact = facts[expected]
+            stored = normalise(item["value_qar"])
+            assert type(fact.value) is type(stored) and str(fact.value) == str(stored)
+            assert fact.unit == "qar" and fact.period == item["period"]
+            assert fact.release_id == IDENTITY and fact.geography == {
+                "kind": "national"
+            }
+            assert (
+                fact.lineage_ref == link["lineage_ref"] and fact.provenance == "public"
+            )
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_duplicate_row_key(native_inventory, table):
+    row = NATIVE_ROWS[table]
+    field = {BACI_TRADE: "value", GRAVITY: "distance", CUSTOMS: "value_qar"}[table]
+    other = row | {field: Decimal("1.25") if table == CUSTOMS else "1.25"}
+    assert_native_refused(native_store(table, row, other), table, "duplicate_row_key")
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_lineage_missing(native_inventory, table):
+    store = native_store(table, NATIVE_ROWS[table])
+    store.data["sector_facts_lineage"] = []
+    assert_native_refused(store, table, "lineage_missing")
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+@pytest.mark.parametrize("wrong_table", [PRODUCT_TABLE, "pub"])
+def test_native_lineage_table_mismatch(native_inventory, table, wrong_table):
+    store = native_store(table, NATIVE_ROWS[table])
+    store.data["sector_facts_lineage"][0]["table_name"] = wrong_table
+    assert_native_refused(store, table, "lineage_table_mismatch")
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_source_on_different_lineage(native_inventory, table):
+    store = native_store(table, dict(NATIVE_ROWS[table], source_id="SYN-other"))
+    lines = store.data["sector_facts_lineage"]
+    lines.append(
+        dict(lines[0], lineage_id="lin_" + table + "_other", source_id="SYN-other")
+    )
+    store.data["sector_facts_sources"].append(source(source_id="SYN-other"))
+    assert_native_refused(store, table, "source_missing")
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_bad_second_source_refuses_all_cells(native_inventory, table):
+    first = NATIVE_ROWS[table]
+    second = dict(period="2025-02") if table == CUSTOMS else dict(hs_revision="SYN-R2")
+    rows = [first, dict(first, **second, source_id="SYN-other")]
+    assert_native_refused(native_store(table, *rows), table, "source_missing")
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_checks_other_lineage_tables_too(native_inventory, table):
+    store = native_store(table, NATIVE_ROWS[table])
+    lines = store.data["sector_facts_lineage"]
+    lines.append(dict(lines[0], lineage_id=PRODUCT_REF, table_name=PRODUCT_TABLE))
+    assert_native_refused(store, table, "lineage_table_mismatch")
+
+
+@pytest.mark.parametrize(
+    ("table", "field"),
+    [
+        (BACI_TRADE, "value"),
+        (BACI_TRADE, "quantity"),
+        (GRAVITY, "distance"),
+        (GRAVITY, "gdp_origin"),
+        (GRAVITY, "gdp_destination"),
+        (CUSTOMS, "weight_kg"),
+        (CUSTOMS, "quantity"),
+    ],
+)
+def test_native_unit_unmapped(native_inventory, table, field):
+    result = native_result(table, NATIVE_ROWS[table])
+    (link,) = result["payload"][table.removeprefix("pub_")]
+    assert link["withheld"].get(field) == "trade_unit_unmapped"
+    assert [f.unit for f in result["facts"]] == (["qar"] if table == CUSTOMS else [])
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+@pytest.mark.parametrize(
+    "field",
+    [
+        "table",
+        "query",
+        "method",
+        "unit",
+        "lineage_ref",
+        "source_id",
+        "source_version",
+        "hs_revision",
+        "year",
+        "period",
+        "measures",
+    ],
+)
+def test_native_closed_selection(native_inventory, table, field):
+    store = native_store(table, NATIVE_ROWS[table])
+    raw = native_request(table)
+    raw["native_trade"][field] = "SYN-extra"
+    with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+        sf.sector_facts(store, raw)
+    assert store.reads == []
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+@pytest.mark.parametrize("field", ["topic", "geography"])
+def test_native_mismatched_request(native_inventory, table, field):
+    store = native_store(table, NATIVE_ROWS[table])
+    raw = native_request(table)
+    other = GRAVITY if table == CUSTOMS else CUSTOMS
+    raw[field] = native_request(other)["topic"] if field == "topic" else "zone:SYN-a"
+    with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+        sf.sector_facts(store, raw)
+    assert store.reads == []
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_packaged_unread(table, monkeypatch):
+    assert sf.NATIVE_TRADE_INVENTORY is PACKAGED
+    assert PACKAGED.get(native_query(table)) is None and sf.NATIVE_TRADE_PERIODS == {}
+    monkeypatch.setattr(sf, "NATIVE_TRADE_PERIODS", NATIVE_PERIODS)
+    store = SpyStore()
+    result = sf.sector_facts(store, native_request(table))
+    assert result["blocks"] == [
+        dict(block=table.removeprefix("pub_"), status="NO_DATA", fact_ids=[])
+    ]
+    assert result["facts"] == [] and result["payload"] == {} and store.reads == []
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_no_enabled_period_unread(native_inventory, table, monkeypatch):
+    monkeypatch.setattr(sf, "NATIVE_TRADE_PERIODS", {table: set()})
+    store = native_store(table, NATIVE_ROWS[table])
+    result = sf.sector_facts(store, native_request(table))
+    assert result["status"] == "NO_DATA" and store.reads == []
+    assert result["facts"] == [] and result["payload"] == {}
+
+
+@pytest.mark.parametrize(
+    ("table", "field"),
+    [(table, k) for table, fields in NATIVE_KEYS.items() for k in fields],
+)
+def test_native_row_outside_selection(native_inventory, table, field):
+    changed = {
+        "year": 2024,
+        "period": "2025-03",
+        "origin_iso3": "SYX",
+        "hs_revision": "SYN-R3",
+    }.get(field, "SYN-other")
+    store = native_store(table, NATIVE_ROWS[table] | {field: changed})
+    with pytest.raises(ValueError, match=r"^trade_row_outside_request$"):
+        sf.sector_facts(store, native_request(table))
+    assert store.reads[0] == (native_query(table), NATIVE_CODES[table])
+
+
+@pytest.mark.parametrize("table", NATIVE_ROWS)
+def test_native_empty_read(native_inventory, table):
+    result = native_result(table)
+    assert result["blocks"][0]["reason_key"] == "trade_coverage_gap"
+    assert result["status"] == "NO_DATA" and result["facts"] == []
+
+
+def test_native_fact_invalid(native_inventory, monkeypatch):
+    import eii_core.facts as facts
+
+    monkeypatch.setattr(facts, "QUALIFIER_KEYS", QUALIFIER_KEYS - {"origin"})
+    result = native_result(CUSTOMS, NATIVE_ROWS[CUSTOMS])
+    assert result["blocks"][0]["reason_key"] == "fact_invalid"
+    assert (
+        result["facts"] == []
+        and "fact_id" not in result["payload"]["customs_import"][0]
+    )
+
+
+@pytest.mark.parametrize(
+    ("table", "field"),
+    [(BACI_TRADE, "quantity"), (GRAVITY, "gdp_origin"), (CUSTOMS, "value_qar")],
+)
+def test_native_missing_measure(native_inventory, table, field):
+    result = native_result(table, NATIVE_ROWS[table] | {field: None})
+    (link,) = result["payload"][table.removeprefix("pub_")]
+    assert link["withheld"][field] == "trade_coverage_gap"
+    assert result["facts"] == [] and "fact_id" not in link
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    st.sampled_from(tuple(NATIVE_CODES)),
+    st.one_of(st.integers(), st.binary(), st.booleans()),
+)
+def test_native_selector_types(table, wrong):
+    store = SpyStore()
+    raw = native_request(table)
+    for field in NATIVE_CODES[table]:
+        with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+            sf.sector_facts(store, native_request(table, **{field: wrong}))
+    for change in (
+        dict(topic="licences"),
+        dict(geography="zone:SYN-a"),
+        dict(native_trade=None),
+    ):
+        with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+            sf.sector_facts(store, raw | change)
+    assert store.reads == []
+
+
+@pytest.mark.parametrize(
+    ("table", "field"),
+    [(table, k) for table, codes in NATIVE_CODES.items() for k in codes],
+)
+def test_native_malformed_code(native_inventory, table, field):
+    store = native_store(table, NATIVE_ROWS[table])
+    for code in ("", NATIVE_CODES[table][field] + " "):
+        with pytest.raises(ValueError, match=r"^INVALID_ARGUMENT$"):
+            sf.sector_facts(store, native_request(table, **{field: code}))
+        assert store.reads == []
