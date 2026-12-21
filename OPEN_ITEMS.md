@@ -9830,3 +9830,10 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `build-out/read.md:11-13` describes the row guard as requiring exact equality with the union of resolved and unresolved names. At `custodian/src/eii_custodian/release/spec_draft.py:251-261`, resolved names are mandatory, unresolved names are permitted, and undeclared names are refused.
 - NEEDED: Correct the trace in an appended evidence note to state that distinction. Keep the production guard and the F3 test unchanged. No repeat review.
 - NEEDED BY: after go-live.
+
+## PO-S3-T28TIMINGRD-HELPER — share the lineage-filter setup of the fetch-count tests (proposed, 2026-12-20)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test refactor under L-6939 item 1).
+- RAISED BY: S3L2-T28TIMINGRD.rv2c (comment C1, not a finding), carried as a record by L-7058 item 5 in S3L2-T28TIMING.b4's return.
+- THE READ'S TEXT: `PO-S3-T28TIMINGRD-HELPER`, extract the repeated lineage-filter setup of `product/tests/test_public_layer_fetch_counts.py` into one shared test helper that takes the table name, with every assertion kept.
+- NEEDED BY: after go-live.

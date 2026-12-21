@@ -296,6 +296,23 @@ class LayerRead:
         self.withheld: list[dict[str, str]] = []
         self.facts: dict[str, Fact] = {}
         self.sources: dict[str, dict[str, Any]] = {}
+        self._chains: dict[
+            str,
+            tuple[SourceChain, list[dict[str, Any]], list[dict[str, Any]]] | ValueError,
+        ] = {}
+
+    def table_chain(
+        self, table: str
+    ) -> tuple[SourceChain, list[dict[str, Any]], list[dict[str, Any]]] | ValueError:
+        """The first chain read of this table in this request, success or refusal."""
+        held = self._chains.get(table)
+        if held is None:
+            try:
+                held = chain(self.store, table)
+            except ValueError as error:
+                held = error
+            self._chains[table] = held
+        return held
 
     @cached_property
     def declared(self) -> set[str]:
@@ -314,10 +331,10 @@ class LayerRead:
         self, table: str, source_id: str | None
     ) -> tuple[SourceChain, list[dict[str, Any]]] | str:
         """The table's complete chain, holding the named source; else its reason."""
-        try:
-            source, lines, sources = chain(self.store, table)
-        except ValueError as error:
-            return reason(error)
+        held = self.table_chain(table)
+        if isinstance(held, ValueError):
+            return reason(held)
+        source, lines, sources = held
         broken = validate_chain(source.lineage_ref, lines, sources, require_credit=True)
         if broken is not None:
             return closed_code(broken, "chain_refused")
@@ -800,6 +817,14 @@ def hero(ctx: LayerRead) -> dict[str, Any]:
     )
 
 
+def _fdi_dashboard_url(ctx: LayerRead) -> str:
+    """The FDI source URL from this request's held chain."""
+    held = ctx.table_chain("fdi_projects")
+    if isinstance(held, ValueError):
+        raise held
+    return held[0].url
+
+
 def ordinary(ctx: LayerRead) -> dict[str, Any]:
     key = ctx.key
     table = TABLES[key]
@@ -860,7 +885,10 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         if value is None:
             continue
         if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
-            source, _, _ = chain(ctx.store, table)
+            held = ctx.table_chain(table)
+            if isinstance(held, ValueError):
+                raise held
+            source, _, _ = held
             value, unit = source.retrieved, "calendar_date"
         try:
             fact = ctx.fact(
@@ -979,7 +1007,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             "publisher": src["publisher"],
             "gatherer": src["attribution"],
             "read_on": src["retrievalDate"],
-            "dashboard_url": chain(ctx.store, "fdi_projects")[0].url,
+            "dashboard_url": _fdi_dashboard_url(ctx),
         }
     return body
 
