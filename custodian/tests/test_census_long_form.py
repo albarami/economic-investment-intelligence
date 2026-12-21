@@ -536,9 +536,19 @@ def restore_weekly_property_counts_2026_12_18(rows) -> None:
         restore_weekly_property_count_2026_12_18(row)
 
 
+def restore_grid_cell_declaration(rows) -> None:
+    """Verify the one grid declaration before comparing with the pre-grid registry."""
+    hdx = [row for row in rows if row["key"] == "bnd_hdx"]
+    assert len(hdx) == 1
+    prior_tables = ["zone", "municipality", "gazetteer", "district"]
+    assert hdx[0]["release_tables"] == [*prior_tables, "grid_cell"]
+    hdx[0]["release_tables"] = prior_tables
+
+
 def test_n1_registry_exact_long_shape_and_other_rows_unchanged():
     rows = yaml.safe_load(registry_path().read_text())["sources"]
     restore_weekly_property_counts_2026_12_18(rows)
+    restore_grid_cell_declaration(rows)
     for change in APPROVED_FIELD_CHANGES:
         label = f"{change.row_key}.{change.field}"
         matches = [row for row in rows if row["key"] == change.row_key]

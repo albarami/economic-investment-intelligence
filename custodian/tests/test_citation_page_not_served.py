@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 import pytest
 from custodian.tests.test_census_long_form import (
+    restore_grid_cell_declaration,
     restore_weekly_property_counts_2026_12_18,
 )
 from custodian.tests.test_production_adapters import context
@@ -1223,6 +1224,7 @@ def test_only_this_row_changes_and_only_by_the_word_and_its_note():
     _restore_manufacturing_reshape(rows)
     _restore_sectoral_reshape(rows)
     restore_weekly_property_counts_2026_12_18(rows)
+    restore_grid_cell_declaration(rows)
     _restore_property_resi_period(rows)
     _restore_property_field_types(rows)
     property_sales = next(item for item in rows if item["key"] == "prop_sales")

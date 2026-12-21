@@ -192,6 +192,7 @@ def test_outside_map(declarations: World, tmp_path: Path) -> None:
         "places_ovt": "release_tables",
         "places_ovt/part-00014": "release_tables",
         "bnd_geob": "release_tables",
+        "bnd_hdx": "release_tables",
         "sec_hr_comp_occ": "columns",
         "util_water": "columns",
         "hotel_segment": "columns",
