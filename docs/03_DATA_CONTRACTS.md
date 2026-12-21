@@ -3387,7 +3387,7 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
-`layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
+`layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
 `layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
 **FC register company name (S3-T09 box 2)** and is not one of these mounted
 layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
