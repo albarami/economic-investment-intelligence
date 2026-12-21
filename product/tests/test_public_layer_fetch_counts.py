@@ -6,7 +6,12 @@ import pytest
 from product.tests.public_layer_render_fixture import seed_contract_rows
 from product.tests.test_tools_http import service as service
 
-from eii_product.api.public_layers import TABLES
+from eii_product.api.public_layers import (
+    TABLES,
+    LayerRead,
+    _fdi_dashboard_url,
+    ordinary,
+)
 
 ELEVEN_DIGITS = "1" * 11
 N_ROWS = 4
@@ -192,6 +197,20 @@ def test_broken_chain_withholds_every_fact_of_the_table(service):
     assert withheld == [{"reason_key": "missing_input"}] * 3
 
 
+def test_nondecimal_retrieval_date_reraises_missing_lineage(service):
+    _client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    _hold_layer(store, "commercial_points", 1, False)
+    store.tables["fact_lineage"] = [
+        row
+        for row in store.tables["fact_lineage"]
+        if row["table_name"] != "pub_poi_comm"
+    ]
+    ctx = LayerRead(store, "commercial_points")
+    with pytest.raises(ValueError, match=r"^missing_input$"):
+        ordinary(ctx)
+
+
 def test_missing_credit_still_refuses(service):
     client, _ledger, store, _calls = service
     seed_contract_rows(store)
@@ -244,6 +263,19 @@ def test_fdi_published_text_field_withholds_the_segment_only(service):
     assert "description" not in features["INVENTED-project-refused"]["field_segments"]
     assert features["INVENTED-project-control"]["field_segments"]["description"]
     assert refused not in response.text
+
+
+def test_fdi_dashboard_url_reraises_refused_chain(service):
+    _client, _ledger, store, _calls = service
+    seed_contract_rows(store)
+    store.tables["fact_lineage"] = [
+        row
+        for row in store.tables["fact_lineage"]
+        if row["table_name"] != "fdi_projects"
+    ]
+    ctx = LayerRead(store, "fdi_projects")
+    with pytest.raises(ValueError, match=r"^missing_input$"):
+        _fdi_dashboard_url(ctx)
 
 
 def test_chain_is_not_reused_across_requests(service):
