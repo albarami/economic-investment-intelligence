@@ -1211,7 +1211,7 @@ box is changed by this verification round.
 - Scope: `product/eii_product/tools/sector_facts.py` and tests.
 - Depends: S3-T01, S2-T07. Additional source-wiring inputs under decision 0040: S2-T23, S2-T24, S2-T25, S2-T26.
 - Requirements: MTH-01, MTH-03, BE-49.
-- Delivery: hard; personas Methods; status in progress: the re-cut and its two moves onto main are recorded in PROGRESS.md, **S3-T06 — sector_facts: merge record (2026-12-11)**; hosted checks on the exact head and the merge-result whole test follow.
+- Delivery: hard; personas Methods; status in progress: the re-cut and its two moves onto main are recorded in PROGRESS.md, **S3-T06 — sector_facts: merge record (2026-12-11)**; hosted checks on the exact head and the merge-result whole test follow. The plan's build-order row P1 for `pub_baci_country` (S3L2-T06P1ROLE.b1c, read S3L2-T06P1ROLERD.k1 APPROVED) is recorded in PROGRESS.md, **S3-T06 P1 — exporter and importer roles of `pub_baci_country` bound to their own source chains (2026-12-21)**; the public-source fact bindings sub-step stays open and this line ticks no box.
 ### S3-T07 — Catalogue foundations
 - Goal: Create the four closed, versioned catalogues with strict schemas.
 - Acceptance criteria: [x] `claims.yaml`, `components.yaml`, `fragments.yaml` and `questions.yaml` exist under `product/assistant/catalogue/`; [x] unknown claim, component, fragment and question keys and unknown properties fail; [x] swapped valid fact slots fail; [x] template scan rejects numerals.
