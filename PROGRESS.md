@@ -72490,3 +72490,24 @@ Approving reads reused: S3L1-T27B.rv1 APPROVED; S3L1-T27C.rv1 APPROVED; S3L2-T27
 - **Not ticked (L-7151 item 5).** Box 7 and every other box of S3-T26 stay as they are. This record proves A7 item 1 alone. A7 item 2's four owed items go to S3-T10's gate evidence as one joined browser proof.
 
 **Still owed before this record merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result (decision 0032). Landing is after the release (L-7141 item 5).
+
+## S3L2-T28TIME — the S3-T28 timing proof: a loopback acceptance checker for the six named Public layers, the release identity and the FC no-data baseline, with its isolated invented-fixture proof (main M, 2026-12-21)
+
+- **What it is.** Three tooling files under `scripts/tests/s3_t28_timing/`, carried byte for byte from the approved build: `accept6.py` (sha256 `2e8a9e0e53e9`, the checker), `fixture_proof.py` (`c3829ba47040`, its proof on an invented fixture server) and `isolated_run.py` (`b243350df960`, which runs the proof inside a loopback-only network namespace). Evidence and tooling only. No product, custodian or test-suite file changes, and no box is ticked.
+- **Build S3L2-T28TIME.b1x** (Cursor grok-4.7-high, xAI), rc 0, 1,082 s: twelve proof modes matched and four plants went red and were restored. **It breached the brief's network limit** (L-7134 item 1). Under the P-loopback plant, the planted checker tried a public resolver address that the fixture used as its non-loopback origin, twice, each run timing out after about 214 s. The requests carried only invented fixture paths and identities. The cause was the kit, which named no safe test origin. The builder disclosed the breach in its ALERT. It is recorded as an incident; b1x, its ALERT and its return are kept, and the original fixture is never run again (L-7135 item 1).
+- **Build S3L2-T28TIME.b2x** (Cursor grok-4.7-high), rc 0, 721 s, under L-7134 item 2 and L-7135 item 1:
+  - the non-loopback origin became `0.0.0.0:PORT`, and the refusal run is bounded at 30 s;
+  - every proxy variable is cleared;
+  - the proof and every plant run inside a loopback-only network namespace, and each log prints the isolation booleans first.
+  - Results: 12 of 12 proof modes, and four plants red, restored with `cmp` exit 0 and green.
+- **Read S3L2-T28TIMERD.k1** (native Kimi k3.1-pro, Moonshot): REJECTED on one finding. `isolated_run.py` set the namespace's loopback netmask with a dotted address literal, against the read's no-other-address criterion (L-7137 item 5).
+- **Build S3L2-T28TIME.b3x** (Cursor grok-4.7-high), rc 0, 676 s:
+  - the netmask is now written as packed bytes, with no address literal, and the address check covers all three files: only `127.0.0.1` and `0.0.0.0` appear;
+  - `accept6.py` and `fixture_proof.py` are byte-equal to b2x;
+  - `isolated_run.py` changed only in the netmask and three formatter wraps.
+  - Results: 12 of 12 proof modes; the four plants (P-loopback among them) each red, restored with `cmp` exit 0 and green on the final bytes; ruff check and ruff format exit 0.
+- **Read S3L2-T28TIMERD.k2** (native Kimi k3.1-pro, Moonshot): APPROVED 5 of 5, FINDINGS none, rc 0, 371 s (L-7141 item 5).
+- **Personas.** Builder: a senior site-reliability engineer for release acceptance, who makes every check independent, bounded and closed-reason. Reviewer: the same, as a strict blocker-only reader who accepts a network-touching proof only when its isolation is proved before any request and every refusal mode is bounded in time.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
