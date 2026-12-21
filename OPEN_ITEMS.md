@@ -9837,3 +9837,19 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - RAISED BY: S3L2-T28TIMINGRD.rv2c (comment C1, not a finding), carried as a record by L-7058 item 5 in S3L2-T28TIMING.b4's return.
 - THE READ'S TEXT: `PO-S3-T28TIMINGRD-HELPER`, extract the repeated lineage-filter setup of `product/tests/test_public_layer_fetch_counts.py` into one shared test helper that takes the table name, with every assertion kept.
 - NEEDED BY: after go-live.
+
+## PO-S3-GRIDFIXRD-DRAW-SKIP — exercise the indexed grid_cell draw path in the draw-contract test (proposed, 2026-12-21)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live test correction under L-6939 item 1).
+- RAISED BY: S3L2-GRIDFIXRD.k1 (APPROVED), its one non-blocking comment; carried as a record by L-7109 item 2.
+- THE READ'S TEXT: `custodian/tests/test_draw_contract_columns.py` skips `grid_cell` unconditionally, and a comment in the same file still says `grid_cell` is not a registry release-table value. Production leaves the table out of the draw only when it is unindexed (`custodian/src/eii_custodian/publicdata/assembly_reports.py`), and the repaired declaration now supplies its index and binding. The gap predates the GRIDFIX patch and does not weaken its binding, draft, producer or receipt guards.
+- NEEDED: remove the unconditional skip, correct the stale comment, and classify every grid-cell field so the test exercises the indexed draw path.
+- NEEDED BY: after go-live.
+
+## PO-S3-GRIDGRAPH-CLONE-ENV — builder clones without the engine extensions and tool folders (proposed, 2026-12-21)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN (an after-go-live build-route correction).
+- RAISED BY: lead 1, from the returns of S3L2-GRAPHFIX.b1 and b2, S3L1-GRIDFIX.x2 and S3L2-T08CORR.b1x; L-7109 item 2.
+- EVIDENCE: each builder ran its tests in disposable clones that hold no `data/engine_extensions/`, no `data/tools/gitleaks/` and no built web folder. There the sandbox cases refuse with `sandbox_enforcement_failed`, and the scripts discovery fails on the missing secret scanner, extensions, web build, Vitest and Prettier, hook mode and npm version (56 failures in the grid build). The same patches pass those cases in the lead's equipped clones of the same main (the lead proofs in PROGRESS.md, section S3L2-GRAPHFIX and S3L1-GRIDFIX).
+- NEEDED: equip each builder clone the way the lead's clones are equipped, or let the builder name these cases as environment exceptions by a closed list, so that a builder's own suite can show green.
+- NEEDED BY: after go-live.
