@@ -809,6 +809,111 @@ def graph_inputs(cache):
     return spec
 
 
+def expected_graph_keys(tags):
+    return sorted(
+        "places_ovt/part-00014" if tag == "places_ovt" else tag for tag in tags
+    )
+
+
+def test_spine_phase_binds_parquet_and_preserves_record(tmp_path):
+    from custodian.tests.test_release_spec_draft import GRAPH_RECORD, spine_inputs
+
+    from eii_custodian.publicdata.review.cache_fixture import read_parquet
+
+    spine_inputs(tmp_path)
+    record = json.loads((tmp_path / GRAPH_RECORD).read_bytes())
+    assert "table_sources" not in record and "source_tables" not in record
+    fields = {"spine", "membership", "manifest", "left_out", "source_chain"}
+    assert fields <= record.keys()
+    files = {}
+    phase = producer._phase(tmp_path, "spine_graph", files)
+    expected = {}
+    for table in ("graph_node", "graph_edge"):
+        path = f"assembly/graph/{table}.parquet"
+        rows = read_parquet((tmp_path / path).read_bytes())
+        assert phase["tables"][table] == list(rows)
+        tags = {row["source_id"] for row in rows}
+        assert tags == {"lic_active", "lic_cancelled", "cls_isic4", "places_ovt"}
+        expected[table] = expected_graph_keys(tags)
+    assert phase.get("table_sources") == expected
+    assert phase == dict(record, tables=phase["tables"], table_sources=expected)
+    assert json.loads((tmp_path / GRAPH_RECORD).read_bytes()) == record
+    assert set(files) == {
+        GRAPH_RECORD,
+        "assembly/graph/graph_node.parquet",
+        "assembly/graph/graph_edge.parquet",
+    }
+    for path, digest in files.items():
+        assert digest == hashlib.sha256((tmp_path / path).read_bytes()).hexdigest()
+
+
+def write_graph_edges(cache, rows):
+    from eii_custodian.publicdata.review import graph
+
+    path = cache / "assembly/graph/graph_edge.parquet"
+    edges = [graph.GraphEdge(**row) for row in rows]
+    graph._write_parquet(path, graph.EDGE_COLUMNS, graph._EDGE_TYPES, edges)
+
+
+def test_spine_separate_sources_for_each_file(tmp_path):
+    from itertools import combinations
+
+    from custodian.tests.test_release_spec_draft import spine_inputs
+
+    spine_inputs(tmp_path)
+    phase = producer._phase(tmp_path, "spine_graph", {})
+    nodes = phase.get("table_sources", {}).get("graph_node")
+    assert nodes and "cls_isic4" in nodes
+    # Exercise every nonempty subset of the edge feeds, keeping the nodes fixed.
+    original = phase["tables"]["graph_edge"]
+    tags = sorted({row["source_id"] for row in original})
+    for size in range(1, len(tags) + 1):
+        for subset in combinations(tags, size):
+            write_graph_edges(
+                tmp_path, [row for row in original if row["source_id"] in subset]
+            )
+            data = producer._phase(tmp_path, "spine_graph", {})
+            assert data["table_sources"]["graph_node"] == nodes
+            assert data["table_sources"]["graph_edge"] == expected_graph_keys(subset)
+
+
+@pytest.mark.parametrize(
+    ("tag", "message", "code"),
+    [
+        (None, "lineage_inputs_incomplete", None),
+        ("", "lineage_inputs_incomplete", None),
+        ("INVENTED-other", "producer_graph_source_unresolved", "source_link_missing"),
+    ],
+)
+def test_spine_invalid_lineage_tag(tmp_path, tag, message, code):
+    from custodian.tests.test_release_spec_draft import spine_refuses, spine_release
+
+    listing, _, _ = spine_release(tmp_path)
+    phase = producer._phase(tmp_path, "spine_graph", {})
+    edges = phase["tables"]["graph_edge"]
+    edge = next(e for e in edges if e["edge_type"] == "sourced_from")
+    edge["source_id"] = tag
+    write_graph_edges(tmp_path, edges)
+    spine_refuses(tmp_path, listing, message, code)
+
+
+def test_spine_resolves_both_key_and_source_id(tmp_path):
+    from custodian.tests.test_release_spec_draft import GRAPH_RECORD, spine_inputs
+
+    spine_inputs(tmp_path)
+    path = tmp_path / GRAPH_RECORD
+    record = json.loads(path.read_bytes())
+    chain = record["source_chain"]
+    chain["INVENTED-feed"] = chain.pop("lic_active")
+    chain["lic_cancelled"]["source_id"] = "INVENTED-family"
+    dump(path, record)
+    phase = producer._phase(tmp_path, "spine_graph", {})
+    for table in ("graph_node", "graph_edge"):
+        keys = phase.get("table_sources", {}).get(table, [])
+        assert "INVENTED-feed" in keys and "lic_active" not in keys
+        assert "lic_cancelled" in keys
+
+
 def test_existing_s2_graph_parquet_outputs_enter_the_envelope(tmp_path):
     graph_inputs(tmp_path)
     approve(tmp_path)

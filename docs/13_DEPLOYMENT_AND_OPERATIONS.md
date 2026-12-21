@@ -548,16 +548,25 @@ Each `tables` item has exactly `name`, `phase`, `columns` and `source_keys`.
 Columns use `ColumnSpec` names, logical types, nullability and geometry metadata.
 The rows come only from that phase's stored `tables[name]`; `spine_graph` reads
 its existing `assembly/graph/graph_node.parquet` and `graph_edge.parquet` through
-the existing S2 Parquet reader and binds both files. Graph source nodes and
-source edges keep their schema's `lineage` metadata class; their inputs remain
-Public and their sources must resolve exactly as every other row. An untyped field,
+the existing S2 Parquet reader and binds both files. The graph record holds
+the source chain separately from the rows. For the draft and the producer,
+`_phase` derives each graph table's `table_sources` in memory from the distinct
+`source_id` tags of that file alone. Each tag must identify exactly one key
+in that record's `source_chain` by key or source ID. The `places_ovt` tag selects
+only the `pub_place` data part `places_ovt/part-00014`, checked against
+`SOURCE_COMPONENTS`. The listing supplies no graph rows. Both readers reject
+missing tags, missing or ambiguous sources, a changed part mapping and
+conflicting declarations. They keep matching declarations and leave the
+stored graph files and record unchanged. Graph source nodes and source edges
+keep their schema's `lineage` metadata class. Their inputs remain Public and
+their sources must resolve exactly as every other row. An untyped field,
 omitted table, duplicate table or unresolvable row source refuses. The existing
 frame-to-GIS gazetteer append is accepted only when the later stored rows keep
-the complete earlier prefix. S2 now records its existing per-table `table_sources`
-bindings alongside the rows; these and any inverse `source_tables` edges must
-match the spec. A table with neither its own `table_sources` entry nor a
-`source_tables` declaration naming it refuses as `producer_chain_incomplete`;
-the phase's whole source chain cannot supply that binding. Each source also
+the complete earlier prefix. The per-table `table_sources` bindings and any
+inverse `source_tables` edges must match the spec. A table with neither its own
+`table_sources` entry nor a `source_tables` declaration naming it refuses as
+`producer_chain_incomplete`.
+The phase's whole source chain cannot supply that binding. Each source also
 matches the phase's recorded source chain. A citation-only parent resolves to
 exactly one registered citation sibling: a missing, duplicate or misbound
 sibling refuses as `producer_chain_incomplete`, a wrong receipt key or URL as

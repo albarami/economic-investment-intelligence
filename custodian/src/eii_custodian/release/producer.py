@@ -21,6 +21,7 @@ from eii_core.reasons import reason
 from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public_chain
 from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import release_input
+from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
 from eii_custodian.publicdata.fetch.allowlist import approve as approve_url
 from eii_custodian.publicdata.fetch.registry import (
     CITATION_PARENTS,
@@ -482,6 +483,66 @@ def _effective_phases(cache: Path, phases: tuple[str, ...]) -> tuple[str, ...]:
     return (*phases, _ACCIDENT_PHASE)
 
 
+class _GraphSourceError(ValueError):
+    """Name only known graph tags and retain the closed command diagnostic."""
+
+    def __init__(self, tag: str, *, ambiguous: bool) -> None:
+        from eii_custodian.publicdata.review.activity import FEED_KEYS
+
+        name = tag if tag in (*FEED_KEYS, "cls_isic4", "places_ovt") else "source"
+        self.reason = "lineage_ambiguous" if ambiguous else "source_link_missing"
+        detail = "ambiguous" if ambiguous else "unresolved"
+        super().__init__(f"producer_graph_{name}_{detail}")
+
+
+def _graph_keys(rows: list[dict[str, Any]], chain: dict[str, Any]) -> list[str]:
+    """Resolve this file's tags before the row reader can prefer an exact key."""
+    tags: set[str] = set()
+    for row in rows:
+        tag = row.get("source_id")
+        if not isinstance(tag, str) or not tag.strip():
+            raise ValueError("lineage_inputs_incomplete")
+        tags.add(tag)
+
+    keys: set[str] = set()
+    for tag in sorted(tags):
+        matches = {
+            key
+            for key, link in chain.items()
+            if key == tag or (key != "places_ovt" and link.get("source_id") == tag)
+        }
+        if tag == "places_ovt":
+            # The listing and part share an id. Only the pub_place part supplied rows.
+            part = _PRIMARY_SOURCE["pub_place"]
+            if SOURCE_COMPONENTS.get(tag) != frozenset({part}):
+                raise ValueError("source_link_mismatch")
+            matches.intersection_update({part})
+        if not matches:
+            raise _GraphSourceError(tag, ambiguous=False)
+        if len(matches) > 1:
+            raise _GraphSourceError(tag, ambiguous=True)
+        keys.update(matches)
+    return sorted(keys)
+
+
+def _bind_graph_sources(data: dict[str, Any]) -> None:
+    """Fill absent bindings in memory and check both forms of declaration."""
+    bindings = data.setdefault("table_sources", {})
+    for table, rows in data["tables"].items():
+        keys = _graph_keys(rows, data.get("source_chain", {}))
+        direct = bindings.setdefault(table, keys)
+        if not isinstance(direct, list) or sorted(direct) != keys:
+            raise ValueError("lineage_table_mismatch")
+        if "source_tables" in data:
+            inverse = data["source_tables"]
+            if (
+                any(not isinstance(names, list) for names in inverse.values())
+                or sorted(key for key, names in inverse.items() if table in names)
+                != keys
+            ):
+                raise ValueError("lineage_table_mismatch")
+
+
 def _phase(
     cache: Path,
     name: str,
@@ -540,6 +601,7 @@ def _phase(
             files[relative] = hashlib.sha256(body).hexdigest()
             tables[table] = list(read_parquet(body))
         data["tables"] = tables
+        _bind_graph_sources(data)
     phase_tables = data.get("tables")
     if isinstance(phase_tables, dict):
         data["tables"] = {

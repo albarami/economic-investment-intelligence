@@ -263,15 +263,17 @@ def test_frame_keeps_stac_lineage_without_claiming_a_metadata_release_table(
     from custodian.tests.building_fixture import PARTS, world
 
     from eii_custodian.publicdata import assembly_adapters
+    from eii_custodian.publicdata.fetch.registry import load_registry
 
     prepared = world(tmp_path)
+    hdx = next(row for row in load_registry() if row.key == "bnd_hdx")
     names = ("municipality", "zone", "district", "grid_cell", "gazetteer")
     prepared.entries = tuple(
         replace(
             row,
             release_tables=("gazetteer",)
             if row.key in PARTS
-            else names
+            else hdx.release_tables
             if row.source_id == "bnd_hdx"
             else (),
         )

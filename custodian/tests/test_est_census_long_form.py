@@ -22,6 +22,7 @@ from custodian.tests.test_assembly_section10_producers import (
 )
 from custodian.tests.test_census_long_form import (
     ApprovedRowChange,
+    restore_grid_cell_declaration,
     restore_weekly_property_counts_2026_12_18,
 )
 from hypothesis import given
@@ -416,6 +417,7 @@ REFUSALS = (
 def test_n1_registry_long_form_and_other_rows_unchanged() -> None:
     rows = yaml.safe_load(registry_path().read_text())["sources"]
     restore_weekly_property_counts_2026_12_18(rows)
+    restore_grid_cell_declaration(rows)
     own = next(row for row in rows if row["key"] == KEY)
     assert own["columns"] == [{"name": name, "type": kind} for name, kind in COLUMNS]
     assert (own["row_count_min"], own["row_count_max"]) == (None, None)

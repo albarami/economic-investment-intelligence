@@ -29,6 +29,7 @@ SCRIPT = ROOT / "scripts/registry_tables_reissue.py"
 KEYS = ("places_ovt", "places_ovt/part-00014")
 CHECK_KEYS = (*KEYS, "bldg_ovt", "places_fsq/copy")
 EXTRA = "places_ovt/part-99999"
+HDX_OLD = ("zone", "municipality", "gazetteer", "district")
 RELEASE = "2026-11-17"
 World = tuple[Path, Path, dict[str, Entry]]
 
@@ -80,6 +81,7 @@ def world(tmp_path: Path) -> World:
             "hotel_segment",
         )
     ]
+    rows.append(dict(_registry_row("bnd_hdx"), release_tables=[*HDX_OLD, "grid_cell"]))
     for row in rows:
         if row["source_id"] in {"places_ovt", "bldg_ovt"}:
             row["refetch"] = dict(
@@ -536,4 +538,47 @@ def test_registry_invalid_both_modes(world: World, tmp_path: Path, mode: str) ->
     assert result.returncode == 2
     assert "refused=registry_invalid" in result.stdout
     assert "Traceback" not in result.stderr
+    assert _tree(world[0]) == before
+
+
+def test_bnd_hdx_reissues_missing_grid_cell(world: World, tmp_path: Path) -> None:
+    cache, _, entries = world
+    key = "bnd_hdx"
+    _replace_held(world, key, release_tables=list(HDX_OLD))
+    pins = json.loads((cache / "snapshot_pins.json").read_text())
+    old = read_snapshot(cache / key, pins[key])
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 0, result.stdout
+    assert "key=bnd_hdx result=reissued" in result.stdout
+    proposal = json.loads(output.read_text())
+    new = read_snapshot(cache / key, proposal["pins"][key])
+    assert new.sha256 == old.sha256
+    assert new.sidecar == dict(
+        old.sidecar, release_tables=list(entries[key].release_tables)
+    )
+    assert receipt_disagreement(entries[key], new.sidecar) == ""
+    check = _run(world, "--check")
+    assert check.returncode == 1
+    assert "key=bnd_hdx reason=release_tables" in check.stdout
+    (cache / "snapshot_pins.json").write_text(json.dumps(proposal["pins"]))
+    assert _run(world, "--check").returncode == 0
+
+
+def test_bnd_hdx_already_agrees(world: World, tmp_path: Path) -> None:
+    before = _tree(world[0])
+    result = _run(world, tmp_path / "proposal.json")
+    assert result.returncode == 0, result.stdout
+    assert "key=bnd_hdx result=already" in result.stdout
+    assert _tree(world[0]) == before
+
+
+def test_bnd_hdx_refuses_other_field(world: World, tmp_path: Path) -> None:
+    _replace_held(world, "bnd_hdx", publisher="Other invented publisher")
+    before = _tree(world[0])
+    output = tmp_path / "proposal.json"
+    result = _run(world, output)
+    assert result.returncode == 1
+    assert "key=bnd_hdx result=refused:publisher" in result.stdout
+    assert not output.exists()
     assert _tree(world[0]) == before
