@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cached_property
@@ -106,6 +106,11 @@ TABLES = {
     "company_points": "pub_register_company",
     "accidents": "pub_accident_zone",
 }
+# Closed family-parent policy. Each table keeps one independently removable line.
+DISPLACED_CHILD_POLICY = (
+    ("pub_night_lights", "ntl_blackmarble"),
+    ("pub_place_fsq", "places_fsq"),
+)
 METRICS = {
     "public_places": "place_listing",
     "land_prices": "guide_price_class",
@@ -127,6 +132,84 @@ METRICS = {
 # The contract columns that travel as Fact chips rather than published words.
 FDI_FACT_FIELDS = ("capex_value", "jobs", "announced", "lat", "lng")
 FDI_CONTRACT_FIELDS = frozenset(FDI_FIELDS + FDI_FACT_FIELDS)
+
+
+def _night_file_child(source_id: str, parent: str) -> bool:
+    """True for family, slash, and one nonempty file segment."""
+    prefix = parent + "/"
+    if not source_id.startswith(prefix):
+        return False
+    tail = source_id[len(prefix) :]
+    return tail != "" and "/" not in tail
+
+
+def _policy_parent(table: str) -> str | None:
+    """The registered family parent of a closed policy table, if any."""
+    for actual, parent in DISPLACED_CHILD_POLICY:
+        if actual == table:
+            return parent
+    return None
+
+
+def cited_family_parent(table: str, contributing: Iterable[str]) -> bool:
+    """True when this table's registered family parent is among the contributors."""
+    parent = _policy_parent(table)
+    return parent is not None and parent in set(contributing)
+
+
+def displaced_child(
+    table: str, contributing: Iterable[str], held: Iterable[str]
+) -> bool:
+    """Refuse a credited family parent while this release holds its child key."""
+    parent = _policy_parent(table)
+    cited = set(contributing)
+    if parent is None or parent not in cited:
+        return False
+    inventory = set(held)
+    if table == "pub_night_lights":
+        return any(_night_file_child(key, parent) for key in inventory)
+    if table == "pub_place_fsq":
+        return "places_fsq/copy" in inventory
+    return False
+
+
+def submitted_displaced_child(
+    body: dict[str, Any],
+    registry: Mapping[str, Mapping[str, object]],
+    lines: Sequence[Mapping[str, object]],
+) -> bool:
+    """True when a submitted layer credit displaces a held child key."""
+    held = set(registry)
+    sources = body["payload"].get("sources") or []
+    submitted = [item["sourceId"] for item in sources]
+    tables_for: dict[str, set[str]] = {}
+    by_ref: dict[str, list[Mapping[str, object]]] = {}
+    for line in lines:
+        by_ref.setdefault(str(line["lineage_id"]), []).append(line)
+    for fact in body.get("facts") or []:
+        held_lines = by_ref.get(fact["lineage_ref"], [])
+        tables = {str(line["table_name"]) for line in held_lines}
+        for line in held_lines:
+            tables_for.setdefault(str(line["source_id"]), set()).update(tables)
+    for layer in body["payload"]["layers"]:
+        if layer["key"] == "night_lights" and displaced_child(
+            "pub_night_lights", submitted, held
+        ):
+            return True
+        if layer["key"] != "public_places":
+            continue
+        copy_ids = [item["sourceId"] for item in sources if "sourceRelease" in item]
+        if displaced_child("pub_place_fsq", copy_ids, held):
+            return True
+        parent = _policy_parent("pub_place_fsq")
+        if (
+            parent is not None
+            and parent in submitted
+            and tables_for.get(parent, set()) != {"pub_place"}
+        ):
+            if displaced_child("pub_place_fsq", (parent,), held):
+                return True
+    return False
 
 
 def fdi_field_problem(row: dict[str, Any]) -> str | None:
@@ -321,6 +404,11 @@ class LayerRead:
             row["table_name"] for row in read(self.store, "public_release_manifest")
         }
 
+    @cached_property
+    def held_source_ids(self) -> set[str]:
+        """Loaded registry keys for this request; a failed read stays closed."""
+        return {row["source_id"] for row in read(self.store, "layer_source_ids")}
+
     def rows(self, table: str, query: str, **params: Param) -> list[dict[str, Any]]:
         """A sealed omission has no table to query; present reads still fail closed."""
         if table not in self.declared:
@@ -342,6 +430,10 @@ class LayerRead:
             line["source_id"] for line in lines if line["table_name"] == table
         }:
             return "source_missing"
+        cited = tuple(item["source_id"] for item in sources)
+        inventory = self.held_source_ids if cited_family_parent(table, cited) else ()
+        if displaced_child(table, cited, inventory):
+            return "chain_refused"
         return source, sources
 
     def verified(
