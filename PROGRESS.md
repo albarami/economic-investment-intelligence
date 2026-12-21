@@ -72468,3 +72468,14 @@ Approving reads reused: S3L1-T27B.rv1 APPROVED; S3L1-T27C.rv1 APPROVED; S3L2-T27
 - **Not ticked.** No box changes in this record.
 
 **Still owed before this change merges:** the joint confirmation by another maker that the head holds exactly the two approved code commits and this records commit, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact squash tree (decision 0032; L-7109 item 4).
+
+## S3L2-T28ARCH — the installer's application-version guards proved on intact inputs (S3-T28 archive proof on main M, 2026-12-21)
+
+- **Why (L-7130 item 4, step 10).** `scripts/operations/deploy.py` reuses an existing archive named by the release's `code_version` without rebuilding it, so a stale archive under that name must be refused by the installer's version guards. Before this change, no test under `scripts/tests` named the closed reason `application_commit_mismatch`.
+- **Build S3L2-T28ARCH.b1** (Codex B gpt-6.3-astra, OpenAI), rc 0, 725 s, at main `c4e3ef0052ea`: one new file, `scripts/tests/test_s3_t28_archive_version.py` (sha256 `b8f18d020dea`, 47 lines; fix.diff `3173e77f84d3`). Case A: `install_application` with another version refuses exactly `application_commit_mismatch` on the intact fixture archive and leaves neither the target folder nor the saved archive. Case B: `verify_application` with another version and the same digest refuses the same reason after an intact install. Case C: the matching version installs and verifies. Runs: new 3 of 3; `test_s3_t28_install.py` 6 of 6 before and after; ruff, format and mypy exit 0.
+- **Plants, each restored by `cp` with `cmp` exit 0 and green 3 of 3.** P-install (`install.py:219-220` removed alone): case A red at its leftover-archive assertion, because the staged verification at `install.py:176` still raises the reason. P-verify (`install.py:175-176` alone): case B red at its refusal assertion. P-both: cases A and B red at their refusal assertions.
+- **Read S3L2-T28ARCHRD.k1** (native Kimi k3.1-pro, Moonshot), APPROVED 4 of 4, FINDINGS none, rc 0, 312 s. It judged P-install explicitly: case A as a whole depends on the install guard (L-7134 item 3).
+- **Personas.** Builder: a senior Python release-tooling test engineer. Reviewer: a strict reader of intact-input refusals, exact reasons and byte-proven restoration.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
