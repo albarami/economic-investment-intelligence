@@ -53,7 +53,9 @@ SOURCE_CREDIT_FIELDS = ("licenceBasis", "termsWords", "termsReadOn", "retrievalD
 class RefuseRedirect(urllib.request.HTTPRedirectHandler):
     """Treat every redirect as the response of that check."""
 
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str
+    ) -> None:
         raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
 
 
