@@ -62,6 +62,7 @@ PLACE_COLUMNS = (
     "licence",
     "confidence",
     "merged_ids",
+    "display_context",
 )
 VERIFICATION_COLUMNS = (
     "place_id",
@@ -233,7 +234,7 @@ def run_places_stage(config: StageConfig) -> StageOutcome:
     check_text = _check_text(result.flagship, _manifest_sha(config.cache))
     decision = _decision_against_file(config.review, check_text)
     files = {
-        "pub_place.jsonl": render_place_rows(result.places),
+        "pub_place.jsonl": render_place_rows(result.places, result.display_context),
         "pub_place_verification.jsonl": render_verification_rows(
             verifications, frozenset(known_later)
         ),
@@ -258,9 +259,12 @@ def run_places_stage(config: StageConfig) -> StageOutcome:
     return StageOutcome(directory, result.complete, report)
 
 
-def render_place_rows(places: Sequence[PubPlace]) -> str:
+def render_place_rows(
+    places: Sequence[PubPlace], display_context: Mapping[str, str | None] | None = None
+) -> str:
     """One canonical line per row, in the contract column order."""
-    rows = [_place_row(place) for place in places]
+    contexts = display_context or {}
+    rows = [_place_row(place, contexts.get(place.place_id)) for place in places]
     if not rows:
         return ""
     return "".join(_line(row) for row in rows)
@@ -398,7 +402,7 @@ def _point_index(
     return found
 
 
-def _place_row(place: PubPlace) -> dict[str, object]:
+def _place_row(place: PubPlace, display_context: str | None) -> dict[str, object]:
     if place.source_provider == "" or place.licence == "" or place.confidence is None:
         raise PlacesError("pub_place_field")
     return {
@@ -414,6 +418,7 @@ def _place_row(place: PubPlace) -> dict[str, object]:
         "licence": place.licence,
         "confidence": f"{place.confidence:.4f}",
         "merged_ids": place.merged_ids,
+        "display_context": display_context,
     }
 
 

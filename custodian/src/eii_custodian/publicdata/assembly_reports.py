@@ -399,6 +399,7 @@ TEXT_FIELDS = TEXT_FIELDS | frozenset(
         "lists",
         "location_text",
         "merged_ids",
+        "display_context",
         "mode",
         "municipality",
         "municipality_ar",

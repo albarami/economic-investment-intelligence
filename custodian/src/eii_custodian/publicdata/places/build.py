@@ -110,6 +110,7 @@ class PlacesResult:
     receipts: tuple[FileReceipt, ...]
     required_verification_by_area: Mapping[str, int] = field(default_factory=dict)
     required_verification_total: int = 0
+    display_context: Mapping[str, str | None] = field(default_factory=dict)
 
 
 def build_places(
@@ -191,7 +192,10 @@ def build_places(
         showcase_areas, kept, area_provider, boundary, area_members=area_members
     )
     report.extend(area_notes)
-    outcome = resolve_duplicates(kept, inside, status)
+    walks_pending = area_provider is None or not showcase_areas or stand_in
+    outcome = resolve_duplicates(
+        kept, inside, status, membership_proven=not (walks_pending or area_blocked)
+    )
     shown_places = outcome.places
     hidden = hidden_count(shown_places, outcome.shown)
     fsq_shown, fsq_notes = _fsq(
@@ -233,6 +237,7 @@ def build_places(
         places=shown_places,
         verifications=verifications,
         shown_ids=outcome.shown,
+        display_context=outcome.display_context,
         fsq_shown=fsq_shown,
         excluded=excluded,
         report=tuple(report),
