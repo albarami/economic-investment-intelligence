@@ -23,6 +23,12 @@ from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import release_input
 from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
 from eii_custodian.publicdata.fetch.allowlist import approve as approve_url
+from eii_custodian.publicdata.fetch.private_use import (
+    PRIVATE_USE_MARKER,
+    REGISTRY_FIELD,
+    receipt_licence_disagreement,
+    released_licence_id,
+)
 from eii_custodian.publicdata.fetch.registry import (
     CITATION_PARENTS,
     PUBLIC_RECEIPT_KINDS,
@@ -269,9 +275,20 @@ def _source(
     ):
         raise ValueError("producer_non_public")
     body = _bound(cache, ref["body"], files)
-    if sibling is None and receipt.get("key") != key + "/listing":
-        entry = next((entry for entry in load_registry() if entry.key == key), None)
-        if entry is not None:
+    private_format = (
+        receipt.get("licence_id") == PRIVATE_USE_MARKER or REGISTRY_FIELD in receipt
+    )
+    listing = receipt.get("key") == key + "/listing"
+    entry = sibling
+    if sibling is None and (private_format or not listing):
+        registry_key = receipt["key"] if listing else key
+        entry = next((row for row in load_registry() if row.key == registry_key), None)
+    if private_format and entry is None:
+        raise ValueError("producer_receipt_registry_entry_missing")
+    if entry is not None:
+        if private_format and (field := receipt_licence_disagreement(entry, receipt)):
+            raise ValueError(f"producer_receipt_{field}_invalid")
+        if sibling is None and not listing:
             try:
                 receipt = relabel_receipt(entry, receipt)
             except ReceiptRelabelError:
@@ -304,7 +321,7 @@ def _source(
         title=receipt["title_en"],
         publisher=receipt["publisher"],
         url=receipt["fetch_url"],
-        licence=receipt["licence_id"],
+        licence=released_licence_id(receipt),
         licence_basis=receipt["licence_basis"],
         terms_words=words,
         terms_read_on=read_on,
@@ -795,7 +812,15 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if key in CITATION_PARENTS
                 else _SOURCE_FIELDS
             )
-            if any(link.get(field) != receipts[key][field] for field in fields):
+            if any(
+                link.get(field)
+                != (
+                    released_licence_id(receipts[key])
+                    if field == "licence_id"
+                    else receipts[key][field]
+                )
+                for field in fields
+            ):
                 raise ValueError("producer_chain_incomplete")
         bindings = data.get("table_sources", {})
         if name not in bindings and not any(
