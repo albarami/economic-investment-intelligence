@@ -806,3 +806,92 @@ def test_b12_source_hash_missing_refuses_value_and_geometry(mounted, monkeypatch
         "",
         "source_hash_missing",
     )
+
+
+def _parcel_control(client):
+    response = client.get("/api/layers/parcels")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["facts"]
+    assert body["payload"]["layers"][0]["features"]
+    return body["facts"][0]["fact_id"]
+
+
+def _get_with_empty_query(mounted, monkeypatch, name):
+    client, store, _ = mounted
+    fetch = store.fetch
+    calls = []
+
+    def traced(query, params):
+        result = fetch(query, params)
+        calls.append(query.name)
+        if query.name == name:
+            return QueryResult(result.columns, ())
+        return result
+
+    monkeypatch.setattr(store, "fetch", traced)
+
+    def get(path):
+        calls.clear()
+        response = client.get(path)
+        assert name in calls
+        return response
+
+    return get
+
+
+def _assert_closed_refusal(response, reason):
+    assert response.status_code == 500
+    body = response.json()
+    assert set(body) == {"error"}
+    error = body["error"]
+    assert set(error) == {"code", "message_key", "error_id"}
+    assert error["code"] == "INTERNAL"
+    assert error["message_key"] == reason
+
+
+def _empty_parcels_payload(response):
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA"
+    assert body["facts"] == []
+    payload = body["payload"]
+    assert payload["sources"] == []
+    assert payload["layers"]
+    for layer in payload["layers"]:
+        assert layer["features"] == []
+    return payload
+
+
+def test_e1_empty_release_manifest_refuses_summary_and_parcels(mounted, monkeypatch):
+    client = mounted[0]
+    summary = client.get("/api/release")
+    assert summary.status_code == 200
+    assert summary.json()["tables"]
+    _parcel_control(client)
+
+    get = _get_with_empty_query(mounted, monkeypatch, "public_release_manifest")
+    _assert_closed_refusal(get("/api/release"), "mount_unverified")
+    payload = _empty_parcels_payload(get("/api/layers/parcels"))
+    assert "withheld" not in payload
+
+
+def test_e2_empty_table_lineage_withholds_parcels(mounted, monkeypatch):
+    _parcel_control(mounted[0])
+    get = _get_with_empty_query(mounted, monkeypatch, "public_lineage_for_table")
+    payload = _empty_parcels_payload(get("/api/layers/parcels"))
+    assert payload["withheld"] == [{"reason_key": "missing_input"}]
+
+
+def test_e3_empty_fact_lineage_refuses_projection(mounted, monkeypatch):
+    client = mounted[0]
+    fact_id = _parcel_control(client)
+    path = f"/api/facts/{fact_id}/lineage"
+    control = client.get(path)
+    assert control.status_code == 200
+    assert control.json()["fact_id"] == fact_id
+
+    get = _get_with_empty_query(mounted, monkeypatch, "sector_facts_lineage")
+    _assert_closed_refusal(get(path), "chain_refused")
+    _assert_closed_refusal(get("/api/layers/parcels"), "chain_refused")
