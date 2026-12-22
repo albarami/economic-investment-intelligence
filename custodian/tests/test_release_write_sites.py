@@ -640,7 +640,7 @@ PLANTS = {
     ),
     "producer.py": (
         "_write",
-        "            stream.write(canonical_json(value).encode())\n",
+        "            for chunk in canonical_json_chunks(value):\n",
     ),
     "artefacts.py": (
         "place_artefact",

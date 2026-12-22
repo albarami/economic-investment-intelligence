@@ -174,3 +174,93 @@ def test_public_only_forbidden_fields_are_the_eight() -> None:
     }
     assert manifest.FORBIDDEN_PUBLIC_ONLY == frozenset(expected)
     assert "rules_version_id" not in manifest.FORBIDDEN_PUBLIC_ONLY
+
+
+class InventedList(list):
+    pass
+
+
+class InventedDict(dict):
+    pass
+
+
+class InventedObject:
+    pass
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        True,
+        False,
+        0,
+        -37,
+        10**100,
+        "",
+        'INVENTED-"quote"-\\slash-\n\t- Qatar',
+        [],
+        {},
+        (),
+        (1, 2),
+        {"z": [1, 2, {"b": False, "a": None}], "a": {"m": (3, 4)}},
+    ],
+    ids=[
+        "none",
+        "true",
+        "false",
+        "zero",
+        "negative-int",
+        "large-int",
+        "empty-string",
+        "escaped-unicode-string",
+        "empty-list",
+        "empty-dict",
+        "empty-tuple",
+        "tuple",
+        "nested-out-of-order",
+    ],
+)
+def test_canonical_json_chunks_match_whole_buffer(value: object) -> None:
+    chunks = list(manifest.canonical_json_chunks(value))
+    assert b"".join(chunks) == manifest.canonical_json(value).encode("utf-8")
+    for chunk in chunks:
+        chunk.decode("utf-8")
+
+
+def test_canonical_json_chunks_large_document() -> None:
+    value = [{"row": row} for row in range(60_000)]
+    chunks = list(manifest.canonical_json_chunks(value))
+    assert len(chunks) > 3
+    assert b"".join(chunks) == manifest.canonical_json(value).encode("utf-8")
+    for chunk in chunks:
+        chunk.decode("utf-8")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        1.5,
+        {"rows": ["INVENTED-" * 40 for _ in range(100)], "zz_late": 1.5},
+        {"INVENTED-key": "valid", 7: "non-string"},
+        InventedList([1, 2]),
+        InventedDict(INVENTED_key="value"),
+        {1, 2},
+        InventedObject(),
+    ],
+    ids=[
+        "float",
+        "late-float",
+        "non-string-key",
+        "list-subclass",
+        "dict-subclass",
+        "set",
+        "custom-object",
+    ],
+)
+def test_canonical_json_chunks_refusal_parity(value: object) -> None:
+    with pytest.raises(manifest.ManifestRefusal) as whole:
+        manifest.canonical_json(value)
+    with pytest.raises(manifest.ManifestRefusal) as streamed:
+        b"".join(manifest.canonical_json_chunks(value))
+    assert streamed.value.reason == whole.value.reason

@@ -16,7 +16,12 @@ from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from eii_core.manifest import ColumnSpec, by_name, canonical_json, schema_document
+from eii_core.manifest import (
+    ColumnSpec,
+    by_name,
+    canonical_json_chunks,
+    schema_document,
+)
 from eii_core.reasons import reason
 from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public_chain
 from eii_custodian.publicdata.assembly_io import local
@@ -1114,7 +1119,8 @@ def _write(cache: Path, name: str, value: object, exists: str | None = None) -> 
             pinned.target(root, name) as leaf,
             pinned.publish(leaf, replace=exists is None) as stream,
         ):
-            stream.write(canonical_json(value).encode())
+            for chunk in canonical_json_chunks(value):
+                stream.write(chunk)
     except FileExistsError:
         raise ValueError(exists or "producer_path_refused") from None
     except OSError:
@@ -1148,13 +1154,17 @@ def produce(cache: Path, *, fc_register_sha256: str | None = None) -> dict[str, 
     if not approval.exists() and not approval.is_symlink():
         raise ValueError("candidate_written_approval_missing")
     review = _read(cache, APPROVAL, {})
+    digest = hashlib.sha256()
+    for chunk in canonical_json_chunks(document):
+        digest.update(chunk)
     refusal = approval_reason(
         review,
         document["scalars"]["code_version"],
-        hashlib.sha256(canonical_json(document).encode()).hexdigest(),
+        digest.hexdigest(),
     )
     if refusal is not None:
         raise ValueError(refusal)
     _write(cache, "assembly/release.json", document)
+    del document
     _write(cache, "assembly/release_review.json", review)
     return read_assembly(cache)
