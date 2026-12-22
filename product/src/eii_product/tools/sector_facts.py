@@ -94,6 +94,51 @@ BACI_PRODUCT_PERIODS: Mapping[tuple[str, str], str | None] = {}
 # Each table admits only reviewed (version, revision, year) keys or customs months.
 NATIVE_TRADE_INVENTORY = PACKAGED
 NATIVE_TRADE_PERIODS: Mapping[str, Collection[tuple[str, str, int] | str]] = {}
+# Decision 0195. Table, source key, version, revision, measure and exact unit text.
+# Customs has no reviewed revision yet. Its existing QAR path stays separate.
+TradeUnitKey = tuple[str, str, str | None, str, str, str]
+PUBLIC_TRADE_UNITS: Mapping[TradeUnitKey, str] = {
+    (
+        "pub_baci_trade",
+        "cepii_baci",
+        "202601",
+        "HS17",
+        "value",
+        "thousand USD",
+    ): "usd_thousand",
+    (
+        "pub_baci_trade",
+        "cepii_baci",
+        "202601",
+        "HS17",
+        "quantity",
+        "metric tons",
+    ): "metric_tons",
+    (
+        "pub_gravity_bilateral",
+        "cepii_gravity",
+        "202211",
+        "not_applicable",
+        "distance",
+        "km",
+    ): "kilometres",
+    (
+        "pub_gravity_bilateral",
+        "cepii_gravity",
+        "202211",
+        "not_applicable",
+        "gdp_origin",
+        "current thousands US$",
+    ): "usd_current_thousand",
+    (
+        "pub_gravity_bilateral",
+        "cepii_gravity",
+        "202211",
+        "not_applicable",
+        "gdp_destination",
+        "current thousands US$",
+    ): "usd_current_thousand",
+}
 # Locked to fdi_estimates (document 03 section 9); never a trade unit.
 FDI_LOCKED_UNITS = frozenset({"usd_million", "announced_jobs"})
 _TOKEN = r"[A-Za-z0-9_-]+"
@@ -1205,19 +1250,54 @@ def _native_source_problem(
     return None
 
 
-def _customs_fact(ctx: Context, row: Mapping[str, Any], field: str) -> Fact | None:
-    """Use the stored QAR amount and the native tariff line, without activity."""
-    ref, lines, sources = ctx.chain(CustomsInputs.table)
-    qualifiers = dict(
-        source_table=CustomsInputs.table, product_code=row["tariff_code"], measure=field
+def _native_unit(table: str, row: Mapping[str, Any], field: str) -> str | None:
+    if table == CustomsInputs.table:
+        return "qar" if field == "value_qar" else None
+    key: TradeUnitKey = (
+        table,
+        row["source_id"],
+        row["source_version"],
+        row["hs_revision"],
+        field,
+        row[field + "_unit"],
     )
-    if row["origin_iso3"] is not None:
-        qualifiers["origin"] = row["origin_iso3"]
+    return PUBLIC_TRADE_UNITS.get(key)
+
+
+def _native_fact(
+    ctx: Context, table: str, row: Mapping[str, Any], field: str, unit: str
+) -> Fact | None:
+    """Bind one measure to its directed cell, retaining the stored decimal scale."""
+    ref, lines, sources = ctx.chain(table)
+    qualifiers = dict(source_table=table, measure=field)
+    value = row[field]
+    if table == CustomsInputs.table:
+        period = row["period"]
+        qualifiers["product_code"] = row["tariff_code"]
+        if row["origin_iso3"] is not None:
+            qualifiers["origin"] = row["origin_iso3"]
+    else:
+        # Both annual tables store unsigned fixed-point text (document 03, 7.3).
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
+            return None
+        value = Decimal(value)
+        period = str(row["year"])
+        qualifiers["classification_revision"] = row["hs_revision"]
+        if table == BaciTradeInputs.table:
+            qualifiers.update(
+                origin=row["exporter_code"],
+                partner_code=row["importer_code"],
+                product_code=row["hs_code"],
+            )
+        else:
+            qualifiers.update(
+                origin=row["origin_code"], partner_code=row["destination_code"]
+            )
     return build_published(
-        value=row[field],
-        unit="qar",
+        value=value,
+        unit=unit,
         metric_key="trade_reporter_measure",
-        period=row["period"],
+        period=period,
         geography={"kind": "national"},
         release_id=ctx.store.release_id,
         lineage_ref=ref,
@@ -1265,21 +1345,28 @@ def _native_trade(ctx: Context, request: NativeTradeInputs) -> None:
     links: list[dict[str, Any]] = []
     for identity, row in cells.items():
         # Only key identifiers and withholding reasons accompany the fact link.
-        link = {k: str(v) for k, v in zip(key, identity, strict=True) if v is not None}
+        link: dict[str, Any] = {
+            k: str(v) for k, v in zip(key, identity, strict=True) if v is not None
+        }
         link.update(source_id=row["source_id"], lineage_ref=ref)
         withheld = {}
         for field in request.measures:
             if row[field] is None:
                 withheld[field] = "trade_coverage_gap"
-            elif (table, field) != (CustomsInputs.table, "value_qar"):
+                continue
+            unit = _native_unit(table, row, field)
+            if unit is None:
                 withheld[field] = "trade_unit_unmapped"
+                continue
+            fact = _native_fact(ctx, table, row, field, unit)
+            if fact is None:
+                withheld[field] = "fact_invalid"
+                continue
+            if table == CustomsInputs.table:
+                link["fact_id"] = fact.fact_id
             else:
-                fact = _customs_fact(ctx, row, field)
-                if fact is None:
-                    withheld[field] = "fact_invalid"
-                else:
-                    link["fact_id"] = fact.fact_id
-                    facts.append(fact)
+                link.setdefault("fact_ids", {})[field] = fact.fact_id
+            facts.append(fact)
         links.append(dict(link, withheld=withheld))
     ctx.payload[block] = links
     reasons = (v for link in links for v in link["withheld"].values())

@@ -1064,15 +1064,20 @@ NATIVE_ROWS = {
         **NATIVE_CODES[BACI_TRADE],
         source_id="SYN-baci-trade",
         value="170.300",
+        value_unit="SYN-value-unit",
         quantity="6.400",
+        quantity_unit="SYN-quantity-unit",
     ),
     GRAVITY: dict(
         **ANNUAL,
         **NATIVE_CODES[GRAVITY],
         source_id="SYN-gravity",
         distance="301.75",
+        distance_unit="SYN-distance-unit",
         gdp_origin="85.7",
+        gdp_origin_unit="SYN-gdp-unit",
         gdp_destination="91.3",
+        gdp_destination_unit="SYN-gdp-unit",
         contig="0",
         common_language="1",
         colonial_link="0",
@@ -1407,6 +1412,151 @@ def test_native_unit_unmapped(native_inventory, table, field):
     (link,) = result["payload"][table.removeprefix("pub_")]
     assert link["withheld"].get(field) == "trade_unit_unmapped"
     assert [f.unit for f in result["facts"]] == (["qar"] if table == CUSTOMS else [])
+
+
+# Only the six source identity fields are real. All cells and sources are invented.
+BACI_EDITION = (BACI_TRADE, "cepii_baci", "202601", "HS17")
+GRAVITY_EDITION = (GRAVITY, "cepii_gravity", "202211", "not_applicable")
+REVIEWED_UNITS = {
+    (*BACI_EDITION, "value", "thousand USD"): "usd_thousand",
+    (*BACI_EDITION, "quantity", "metric tons"): "metric_tons",
+    (*GRAVITY_EDITION, "distance", "km"): "kilometres",
+    (*GRAVITY_EDITION, "gdp_origin", "current thousands US$"): "usd_current_thousand",
+    (
+        *GRAVITY_EDITION,
+        "gdp_destination",
+        "current thousands US$",
+    ): "usd_current_thousand",
+}
+
+
+def reviewed_row(key):
+    table, source_id, version, revision, field, text = key
+    row = dict(
+        NATIVE_ROWS[table],
+        source_id=source_id,
+        source_version=version,
+        hs_revision=revision,
+    )
+    row[field + "_unit"] = text
+    return row
+
+
+def reviewed_result(monkeypatch, table, row):
+    # Keep lineage and the selected period valid even for a one-part near miss.
+    monkeypatch.setitem(NATIVE_ROWS[table], "source_id", row["source_id"])
+    if table != CUSTOMS:
+        period = tuple(row[k] for k in ANNUAL_KEY)
+        monkeypatch.setitem(NATIVE_PERIODS, table, {period})
+    result = native_result(table, row)
+    (link,) = result["payload"][table.removeprefix("pub_")]
+    return result, link
+
+
+@pytest.mark.parametrize("key", REVIEWED_UNITS)
+def test_public_trade_unit_map_uses_full_reviewed_key(key):
+    units = getattr(sf, "PUBLIC_TRADE_UNITS", {})
+    assert units.get(key) == REVIEWED_UNITS[key]
+
+
+@pytest.mark.parametrize("key", REVIEWED_UNITS)
+def test_exact_source_text_maps_and_near_miss_is_unmapped(
+    native_inventory, monkeypatch, key
+):
+    table, _, _, _, field, text = key
+    row = reviewed_row(key)
+    result, link = reviewed_result(monkeypatch, table, row)
+    assert link["withheld"].get(field) is None
+    assert [fact.unit for fact in result["facts"]] == [REVIEWED_UNITS[key]]
+
+    def unmapped(changed):
+        result, link = reviewed_result(monkeypatch, table, changed)
+        assert link["withheld"].get(field) == "trade_unit_unmapped"
+        assert result["facts"] == []
+
+    for name in ("source_id", "source_version", "hs_revision"):
+        unmapped(row | {name: "SYN-other"})
+    for miss in (text[0].swapcase() + text[1:], text + " ", text[:-1] + "X"):
+        unmapped(row | {field + "_unit": miss})
+    # Table and measure come from the closed request. Vary just the map side.
+    for index in (0, 4):
+        changed = list(key)
+        changed[index] = "SYN-other"
+        monkeypatch.setattr(
+            sf, "PUBLIC_TRADE_UNITS", {tuple(changed): REVIEWED_UNITS[key]}
+        )
+        unmapped(row)
+
+
+@pytest.mark.parametrize("key", REVIEWED_UNITS)
+def test_each_mapped_measure_passes_stored_decimal_unchanged(
+    native_inventory, monkeypatch, key
+):
+    table, _, _, _, field, _ = key
+    row = reviewed_row(key)
+    row[field] = "17.300"
+    result, link = reviewed_result(monkeypatch, table, row)
+    assert result["status"] == "OK", link["withheld"]
+    (fact,) = result["facts"]
+    assert fact.unit == REVIEWED_UNITS[key]
+    assert fact.value == Decimal(row[field])
+    assert repr(fact.value) == repr(Decimal(row[field]))
+    assert fact.lineage_ref == "lin_" + table
+    assert fact.period == str(row["year"])
+    assert link["fact_ids"] == {field: fact.fact_id}
+
+
+@pytest.mark.parametrize("table", [BACI_TRADE, GRAVITY])
+def test_reviewed_measures_keep_distinct_links(native_inventory, monkeypatch, table):
+    keys = [key for key in REVIEWED_UNITS if key[0] == table]
+    row = reviewed_row(keys[0])
+    for *_, field, text in keys:
+        row[field + "_unit"] = text
+    if table == GRAVITY:
+        row["distance"] = "301"
+    result, link = reviewed_result(monkeypatch, table, row)
+    assert link["withheld"] == {}
+    facts = {fact.fact_id: fact for fact in result["facts"]}
+    assert len(facts) == len(keys)
+    for key in keys:
+        field = key[4]
+        fact = facts[link["fact_ids"][field]]
+        assert fact.unit == REVIEWED_UNITS[key]
+        assert repr(fact.value) == repr(Decimal(row[field]))
+
+
+@pytest.mark.parametrize("key", REVIEWED_UNITS)
+def test_native_row_refusals_name_their_reason_and_emit_no_fact(
+    native_inventory, monkeypatch, key
+):
+    monkeypatch.setattr(sf, "PUBLIC_TRADE_UNITS", {}, raising=False)
+    result, link = reviewed_result(monkeypatch, key[0], reviewed_row(key))
+    assert link["withheld"].get(key[4]) == "trade_unit_unmapped"
+    assert result["blocks"][0]["reason_key"] == "trade_unit_unmapped"
+    assert result["facts"] == []
+
+
+@pytest.mark.parametrize("source_id", ["cus_imp_2025", "cus_imp_2019"])
+@pytest.mark.parametrize("quantity_unit", ["kg", "SYN-box", None])
+def test_customs_weight_and_quantity_stay_unmapped(
+    native_inventory, monkeypatch, source_id, quantity_unit
+):
+    row = dict(NATIVE_ROWS[CUSTOMS], source_id=source_id, quantity_unit=quantity_unit)
+    result, link = reviewed_result(monkeypatch, CUSTOMS, row)
+    assert link["withheld"] == {
+        "weight_kg": "trade_unit_unmapped",
+        "quantity": "trade_unit_unmapped",
+    }
+    assert [fact.unit for fact in result["facts"]] == ["qar"]
+    assert not any(key[0] == CUSTOMS for key in getattr(sf, "PUBLIC_TRADE_UNITS", {}))
+
+
+def test_invalid_annual_decimal_is_withheld(native_inventory, monkeypatch):
+    row = reviewed_row((*BACI_EDITION, "value", "thousand USD"))
+    row["value"] = "17e3"
+    result, link = reviewed_result(monkeypatch, BACI_TRADE, row)
+    assert link["withheld"].get("value") == "fact_invalid"
+    assert result["facts"] == []
 
 
 @pytest.mark.parametrize("table", NATIVE_ROWS)

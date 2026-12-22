@@ -40,10 +40,22 @@ UNITS = frozenset(
         "qar_per_m2",
         "calendar_year",
         "usd_million",
+        "usd_thousand",
+        "metric_tons",
+        "kilometres",
+        "usd_current_thousand",
+        "kilograms",
         "announced_jobs",
         "decimal_degree",
     }
 )
+TRADE_UNIT_TABLES = {
+    "usd_thousand": "lin_pub_baci_trade",
+    "metric_tons": "lin_pub_baci_trade",
+    "kilometres": "lin_pub_gravity_bilateral",
+    "usd_current_thousand": "lin_pub_gravity_bilateral",
+    "kilograms": "lin_pub_customs_import",
+}
 METRIC_KEYS = frozenset(
     (
         "bulk_month",
@@ -283,6 +295,9 @@ class Fact(BaseModel):
             raise ValueError("published_status_invalid")
         if self.unit not in UNITS:
             raise ValueError("unit_unknown")
+        table = TRADE_UNIT_TABLES.get(self.unit)
+        if table is not None and self.lineage_ref != table:
+            raise ValueError("trade_unit_table")
         if self.unit in {"usd_million", "announced_jobs", "decimal_degree"}:
             if (
                 self.provenance,
