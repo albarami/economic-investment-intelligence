@@ -1391,7 +1391,7 @@ Fix5's FDI field, source and gazetteer transport corrections are recorded with S
 - Scope: opening scene, bilingual strings, end-to-end and visual tests, design-audit evidence.
 - Depends: S3-T22, S3-T02, S3-T08, S3-T09, S3-T12, S3-T13, S3-T14, S3-T16, S3-T17; S3-T18; S3-T19; S3-T24, S3-T25, S3-T26, S3-T27 for the end-to-end step only (decision 0068 item 5); other parts may be built ahead after the S3 re-cut head exists.
 - Requirements: DES-06, DES-10, TST-80, TST-90, TST-100.
-- Delivery: hard; personas Frontend; status queued.
+- Delivery: hard; personas Frontend; status in progress: box 4 part B (audit findings F06, F07, F08 and F12; S3L2-T10B4B.b2c, read S3L2-T10B4BRD.k1 APPROVED), recorded in PROGRESS.md, **S3-T10 box 4 part B — cards and drawer: the audit findings F06, F07, F08 and F12 (2026-12-22)**; box 4 stays open through part C and the remaining integration and language proofs.
 ### S3-T11 — Review follow-up for slice S3
 - Goal: Close every proposed open item that the reviews of slice S3 entered in `OPEN_ITEMS.md`, before the slice S3 gate.
 - Also carried here by [decision 0175](docs/decisions/0175-slice-s2-open-items-outside-decision-0146-carried-to-their-first-consumer.md) item 3: the slice S2 identities of its carry table whose destination is S3-T11, under the same criteria as those of decision 0146 item 3.

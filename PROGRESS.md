@@ -72944,3 +72944,25 @@ Records only, on the post-480 S3 train. This row covers the S3-T21 box "at least
 - **The independent read.** S3L2-T21B2PLRD.k2 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), which excluded Anthropic, Google and OpenAI, returned **APPROVED** with FINDINGS none. It found box 2 MET on the exact clause.
 - **On this train.** The test file is collected by the python-guards suite over `scripts/tests`, so the train's own exact-result whole test runs it.
 - **What this row does not do.** It ticks no other box. It lands only with the train.
+
+## S3-T10 box 4 part B — cards and drawer: the audit findings F06, F07, F08 and F12 (2026-12-22)
+
+- **What it is.** Part B of the box 4 design fix. It covers the cards and the source-chain drawer. Each of the four audit findings is fixed exactly as its fix column says:
+  - F06: a visible suppression hatch on the withheld block;
+  - F07: the "Why can't I see this?" action on a withheld result;
+  - F08: the source, geography and dated source line on the card;
+  - F12: the drawer's reference month and geography.
+- **The build.** S3L2-T10B4B.b2c (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,281 s, finished 2026-12-22 22:45:10, on main `f3bc7b08ef53`. Its first seal, b1c, was refused before launch and never ran. Every edit and run was made in disposable copies, and the deliverable is one diff.
+  - Six new unit tests failed first on the unchanged product, each at its own assertion. They are byte-identical in the fixed copy.
+  - The unit run grows from 244 passing tests (11 files) to 250 (17 files), with no failure and no skip.
+  - `npm run lint`, `npm run typecheck` and the numeral rule exit 0.
+  - Each of the 40 plants is red at its intended assertion, `cmp` exits 0 on restore, and the green returns.
+- **The independent read.** S3L2-T10B4BRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) returned **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 536 s, at 2026-12-22 23:13. All six criteria PASS: scope and rules, F06, F07, F08, F12, and the red-first tests, greens and plants.
+  - One non-blocking comment: the Question Lab reference and contract tests (`web/tests/question_lab/references.ts`, `contract.test.tsx`) still describe the earlier card. They are left for the separately authorised integration work and are on the after-go-live list.
+- **The change** (12 paths, 589 lines added and 17 removed):
+  - product: `web/src/cards/PublicContextCard.tsx`, `web/src/facts/SourceChainDrawer.tsx` and `web/src/styles/answer.css`, plus the six new strings in `web/src/i18n/en.json` and `ar.json`, each marked `pending-native-review` in Arabic;
+  - tests: `web/tests/unit/context-caption.test.ts`, `context-card.ts`, `context-drawer.test.ts`, `context-escape.test.ts`, `context-footer.test.ts`, `context-hatch.test.ts` and `context-withheld.test.ts`.
+- **No browser run in this build.** The builder listed the browser captures of the changed screens for the later browser step. They run on lead 1's whole test or that step, never in the build slot.
+- **Not ticked.** Box 4 stays open, through part C (the stage and draw fix round) and the remaining integration and language proofs. This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
