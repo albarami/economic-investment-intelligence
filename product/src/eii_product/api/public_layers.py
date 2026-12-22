@@ -14,6 +14,7 @@ from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 from eii_core.calc.layer_classes import equal_count_classes
 from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
+from eii_core.calc.scan_places import latest_verification, place_is_shown
 from eii_core.calc.source_geometry import validate_source_geometry
 from eii_core.facts import Fact, fact_id, validate_chain
 from eii_core.layer_text import _OPAQUE_PROBE as _OPAQUE_PROBE
@@ -918,11 +919,29 @@ def _fdi_dashboard_url(ctx: LayerRead) -> str:
     return held[0].url
 
 
+def _showcase_checks(
+    ctx: LayerRead, rows: list[tuple[str, dict[str, Any]]]
+) -> dict[str, dict[str, Any] | None]:
+    """Only showcase IDs need status. The fixed read also accepts an empty batch."""
+    grouped: dict[str, list[dict[str, Any]]] = {
+        row["place_id"]: []
+        for _, row in rows
+        if row.get("display_context") == "showcase"
+    }
+    for check in ctx.rows(
+        "pub_place_verification", "scan_places_verification", places=list(grouped)
+    ):
+        grouped[check["place_id"]].append(check)
+    return {key: latest_verification(history) for key, history in grouped.items()}
+
+
 def ordinary(ctx: LayerRead) -> dict[str, Any]:
     key = ctx.key
     table = TABLES[key]
     rows = [(table, r) for r in ctx.rows(table, "layer_" + key)]
+    checks: dict[str, dict[str, Any] | None] = {}
     if key == "public_places":
+        checks = _showcase_checks(ctx, rows)
         rows.extend(
             ("pub_place_fsq", r)
             for r in ctx.rows("pub_place_fsq", "layer_public_places_fsq")
@@ -945,6 +964,29 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
     elif key == "landmarks":
         identities = _identity_map(_union_place_keys(ctx, rows))
     for table, row in rows:
+        if table == "pub_place":
+            status = None
+            check = checks.get(row["place_id"])
+            if check is not None:
+                verified = ctx.checked(
+                    "pub_place_verification", check["source_id"] or ""
+                )
+                if isinstance(verified, str):
+                    ctx.withheld.append({"reason_key": verified})
+                    continue
+                status = check["status"]
+            try:
+                if not place_is_shown(
+                    row.get("display_context"),
+                    confidence=row["confidence"],
+                    status=status,
+                ):
+                    continue
+            except ValueError as error:
+                ctx.withheld.append(
+                    {"reason_key": reason(error, "release_point_refused")}
+                )
+                continue
         identifier = (
             row["project_key"]
             if key == "fdi_projects"

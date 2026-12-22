@@ -73076,3 +73076,57 @@ S3-T09 part B box 5 was built uncommitted on base `c44dc7c35a4ac1fe8e1c1e03f0b82
   | B | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` |
 
   **Record.** The single closure line follows **CORRECTION — PO-S2-103** directly in `OPEN_ITEMS.md`. The closure stands only after a different maker's read of this change. S3-T11 boxes 1 to 4 stay open. No test or product change remains. Project orientation and task standards set the scope. Test-driven development isolated each regression. Spec-to-code compliance and sanad provenance tied the wording to the controls and run logs. Verification before completion and the muhasabah gate check the final diff against that evidence.
+
+## S3-T12 box 1(b) — the PUB-49 display context on `pub_place` under decision 0187 items 1 and 2, carried onto main (2026-12-22)
+
+- **What it is.** Decision 0187 releases the PUB-49 display context on `pub_place`. Item 1: each place carries one of the three closed context values, or null, through the release components. Item 2: `place_is_shown` decides inclusion from that context and the display threshold (`CONFIDENCE_MIN`). The decision was proposed, accepted with its item 3 amendments to documents 03, 04 and 12, and cited there in three documents commits. Those commits ride in this carry.
+- **The plan.** S3L2-T12B1BPLAN.p2 (Codex B gpt-6.3-astra, OpenAI), rc 0, 636 s, finished 2026-12-16 23:05:56. Its read S3L2-T12B1BPLANRD.rv1 (Droid gemini-3.1-pro-preview, Google) was APPROVED, rc 0, 485 s.
+- **The decision record.** S3L2-D0187.d1r (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 496 s, read S3L2-D0187RD.rv1g (Droid gemini-3.1-pro-preview, Google) APPROVED. The amendments: S3L2-D0187AMD.b1 and b2 (Cursor grok-4.7-high, xAI). The read of b1, S3L2-D0187AMDRD.rv1 (Codex B gpt-6.3-astra, OpenAI), was REJECTED. The read of b2, S3L2-D0187AMDRD.rv2 (same route), was APPROVED.
+- **The builds.** All four ran on Codex B gpt-6.3-astra (OpenAI).
+  - S3L2-T12B1B.b1 was BLOCKED, rc 0, 705 s.
+  - S3L2-T12B1B.b2 was BLOCKED, rc 0, 5,045 s: the candidate itself (the tracked diff plus three new tests). The checks it did not reach ran in b3.
+  - S3L2-T12B1B.b3 was BLOCKED, rc 0, 3,788 s: `places/build.py` line 208 and its report test.
+  - S3L2-T12B1B.b4 was DONE, rc 0, 426 s: the `r` prefix on eight inherited match literals (RUF043).
+  - The three candidates were placed in lane 2's move slot as commits on the decision 0187 documents commits. The move's own read, S3L2-T12B1BMVRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), was APPROVED.
+- **The independent read.** S3L2-T12B1BRD.rv1g (Droid gemini-3.1-pro-preview, Google), **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 290 s, finished 2026-12-22 21:56:24. It confirmed all eleven criteria:
+  - the L-6594 fix;
+  - decision 0187 items 1 and 2;
+  - the serving of `display_context` and its lineage read;
+  - the `TEXT_FIELDS` entry against document 03;
+  - the test-file scope;
+  - the tests and plants;
+  - b3's checks and b4's eight-literal edit;
+  - the whole custodian suite;
+  - the box 1(b) acceptance delta;
+  - the moved candidate.
+- **The change** (23 paths):
+  - code: `core/src/eii_core/calc/scan_places.py`; the places `build.py`, `display.py` and `stage.py`; `assembly_adapters.py` and `assembly_reports.py`; `custodian/src/eii_custodian/release/producer.py`; `product/src/eii_product/api/public_layers.py`; `product/src/eii_product/tools/registry.py`; and the packaged query `layer_public_places.sql` and `.toml`;
+  - documents: 03, 04, 12, `docs/README.md` and decision 0187;
+  - tests: `core/tests/test_place_display.py`, `custodian/tests/test_places_display_context.py`, `custodian/tests/test_places_stage_survivors.py`, `product/tests/test_place_display_http.py`, `product/tests/test_tools_http.py`, `scripts/tests/live_public_playbook.py` and `scripts/tests/public_release_fixture.py`.
+- **The carry onto main `f3bc7b08ef53`.** `git apply --3way --index` of the approved delta (the decision 0187 documents and the candidate, 23 paths) applied 19 paths cleanly. It left four conflicted, each resolved with its reason:
+  - `producer.py`, forced: both imports are kept, and one transform branch takes `pub_place` first, then the accident phase, then the default. The joined accident string is wrapped in parentheses so that the added line stays within the formatter's 88 characters.
+  - `registry.py`, forced: the `public_places` extras hold `layer_public_places_fsq`, main's `layer_source_ids` and the candidate's `scan_places_verification`.
+  - `docs/03_DATA_CONTRACTS.md` and `public_layers.py`, adjacency only: both sides are kept whole.
+
+  For the other 21 paths, the carry's changed lines equal the candidate's. Staged tree `ca1b42bcbf13`; commit `2eb16af1dd9b` on main `f3bc7b08ef53`.
+- **The confirmation of the forced differences (rule 33).** S3L2-T12B1BCARRYRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) returned **APPROVED**, FINDINGS none, BLOCKED no. It was bound at 22:50 and returned at 22:57. All six criteria PASS: scope, both sides of `producer.py`, both reads of `registry.py`, the two adjacency conflicts, and no new defect in the joined lines.
+- **On train 1.** The carry shares `scripts/tests/public_release_fixture.py` with train member 482. Their hunks are far apart and the merge is clean. The joined file equals neither approved blob, so it is a forced test difference, confirmed by name in the one train confirmation. **Correction (2026-12-23):** the carry left the train before it merged, for the repair recorded below, and lands as its own pull request.
+- **Not ticked.** Box 1 stays open: the separate path copy and the bilingual notice remain out of this change (the independent read, criterion 9). This record changes no box.
+
+**Still owed before this change merges:**
+- one read by another maker of the repaired change below, on its exact tree;
+- green required hosted checks on the exact head;
+- the lead's whole test with a fresh seed on the exact merge result (decision 0032).
+
+### Repair of the walk-method record (2026-12-23)
+
+- **Why.** On the ten-member train, five tests failed: four in `custodian/tests/test_fetch_fingerprint.py` and one in `custodian/tests/test_layer_withholding.py`. The carry had added three lines to `assembly_adapters.py`. That file must stay byte-identical to the adapter used at fetch time, or a held cache can no longer be proved for reuse. No pin and no historical fixture was refreshed.
+- **The build.** S3L1-T12PLACEFIX.b1 (Codex B gpt-6.3-astra, OpenAI), rc 0, 2,207 s, finished 2026-12-23 01:24:00, on `1d52ec4e97c2`. Its return says BLOCKED for one reason: twelve of its progress-reader logs have no separate exit line. The lead accepted the return, because no command result, test or source check is affected; the twelve logs stay as they are.
+- **The change.**
+  - `assembly_adapters.py` returns to main's bytes, so it is no longer part of this change.
+  - `places/stage.py` writes `display_context_transform` into `places_s2_t06/build_report.json`, in the same write as the rows.
+  - `release/producer.py` reads that report only through the SHA-256 recorded by the frame record. The draft and the release share this check.
+  - It refuses a missing, unbound or changed report, a report without the method or with another method, and `pub_place` from any phase but the frame. The nullable `display_context` column stays required.
+  - `test_layer_withholding.py` moves its invented fixture to that shape. `test_places_display_context.py` tests each refusal.
+- **Tests, as the build reports them.** The five failures were reproduced first. After the repair all six required test runs passed, among them custodian part 3 with 3,706 passed. The whole custodian suite was not run in the build. Five required plants and six additional guard proofs were each detected and restored.
+- **This record** replaces, for the walk method only, the statement above that `assembly_adapters.py` is among the changed files. Box 1 stays open.
