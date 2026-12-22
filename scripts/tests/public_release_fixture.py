@@ -54,6 +54,11 @@ SOURCE_RETRIEVED = "2026-01-02"
 SOURCE_TERMS_WORDS = "INVENTED terms of this receipt"
 SOURCE_TERMS_READ_ON = "2026-04-05"
 LINEAGE_TRANSFORM = "invented.module.hold@v1"
+# Invented wage value (decimal(33,17)): sixteen digits before the point and
+# seventeen after, so a store that keeps only six places differs from it.
+WAGE_TABLE = "pub_wage_table"
+WAGE_COLUMN = "value"
+WAGE_RAW = Decimal("9876543210123456.98765432101234567")
 # Document 04 names access_score_grid on the worldpop_qat_2020 registry row, so
 # DAT-70 holds the table. Graph tables are not part of this fixture.
 HOLD_ACCESS_SCORE_GRID = True
@@ -234,8 +239,14 @@ def build_fixture(
     scan_places: bool = False,
     s3_opening: bool = False,
     artefacts: tuple[dict[str, str], ...] = (),
+    wage_raw: bool = False,
 ) -> str:
-    """Build the fixture release. Only the S3 opening omits the deferred C37 source."""
+    """Build the fixture release. Only the S3 opening omits the deferred C37 source.
+
+    ``wage_raw`` gives the one ``pub_wage_table`` row the invented value
+    ``WAGE_RAW``, which uses all 17 places of decimal(33,17); every other
+    table and every other caller keeps the default rows.
+    """
     resolver = resolver or scan_places or s3_opening
     sources = (
         _cards_sources(scan_places=scan_places)
@@ -251,6 +262,8 @@ def build_fixture(
         if playbook
         else fixture_tables()
     )
+    if wage_raw:
+        tables = tuple(_with_wage_raw(table) for table in tables)
     if s3_opening:
         sources = tuple(s for s in sources if s["source_id"] != "busy_besttime")
         tables = tuple(
@@ -266,6 +279,17 @@ def build_fixture(
         )
     return write_public_only(
         destination, _scalars(), sources, tables, artefacts=artefacts
+    )
+
+
+def _with_wage_raw(table: TableWrite) -> TableWrite:
+    """The wage table with ``WAGE_RAW`` in its value column; any other table as is."""
+    if table.name != WAGE_TABLE:
+        return table
+    return TableWrite(
+        table.name,
+        table.columns,
+        tuple({**row, WAGE_COLUMN: WAGE_RAW} for row in table.rows),
     )
 
 
