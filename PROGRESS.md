@@ -72668,3 +72668,30 @@ Under L-7221 on `77b5955df0f699070e381e9e67304b70e1950013`, pytest collected 15 
   `uv run --locked --offline --all-packages --group engine mypy` checked 784 files, `uv run --locked --offline ruff check` and `uv run --locked --offline ruff format --check` checked P, WT, ST and ET, `python3 scripts/check_docs.py` checked 2,547 text files and 248 Markdown files, and `python3 scripts/check_tree.py` checked eight rules. Each exited 0. Project orientation and task standards established scope. Dimensional analysis and sanad provenance checked percent units and selected receipts. Test-driven development and systematic debugging isolated the refusals. Spec-to-code compliance, verification before completion and the muhasabah gate established the remaining blockers.
 
   **Lead handoff.** The live two-store proof, hosted rerun and candidate rerun belong to lead 1 and are outside this job. The live commands are `uv run --locked python scripts/tests/live_public_release_load.py` (expected exit 0) and `uv run --locked python scripts/tests/live_public_release_load.py --diverge` (expected exit 3). The current fixture supplies `1.2500`. A 17-place invented wage share and an exact raw decimal check on each store before the six-place digest are needed to prove all digits.
+
+### S3-T11 PO-S2-103: closed by its existing test fix, both plants red at their own checks (2026-12-22)
+
+- **S3L2-T11PO103.b1.** A senior test engineer checked each refusal independently on detached base `c5d54ec341d054b1ec8deb4b147cfdbd678dcd59`. The strict reviewer checks the failure sites, byte-for-byte restores and scope of the two records. Linux, uv 0.11.31, Python 3.14.6 and pytest 9.2.0, offline with invented inputs only.
+
+  **Command for all five runs.** `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'custodian/tests/test_assembly_readers.py::test_refusal_assertion_rejects_an_unrelated_exception' -vv` exercised every pair in `_EVERY_EXPECTATION`, including `(ValueError, "syn-refused")`.
+
+  **Plant A.** In `assert_refused` at line 70, `assert str(error) == reason, f"wrong refusal reason {error!s}"` became `assert str(error) in (reason, "syn-unrelated-reason"), f"wrong refusal reason {error!s}"`. Every case failed at `custodian/tests/test_assembly_readers.py:310` with `Failed: DID NOT RAISE AssertionError` because the helper accepted the wrong reason.
+
+  **Plant B.** At line 66, `assert type(error) is kind, (` became `assert type(error).__name__ == kind.__name__, (`. Every case passed the reason check at line 310 and failed at `custodian/tests/test_assembly_readers.py:312` with `Failed: DID NOT RAISE AssertionError` because the helper accepted a different class with the same name.
+
+  | Run | UTC on 2026-12-22 | Seed | Result | Exit |
+  |---|---|---|---|---|
+  | Before A | 16:29:13–16:29:15 | 1797956954 | 16 passed in 0.55s | 0 |
+  | A, line 310 | 16:29:36–16:29:37 | 1797956977 | 16 failed in 0.55s | 1 |
+  | Restored A, before B | 16:30:03–16:30:04 | 1797957003 | 16 passed in 0.51s | 0 |
+  | B, line 312 | 16:30:09–16:30:11 | 1797957010 | 16 failed in 0.57s | 1 |
+  | Restored B | 16:30:14–16:30:16 | 1797957015 | 16 passed in 0.53s | 0 |
+
+  **Restoration.** After each one-line plant, the saved copy replaced the test file before the next green run. Both `cmp` and `git diff --exit-code -- custodian/tests/test_assembly_readers.py` exited 0 each time. The original file and the saved copy had the same SHA-256 before A.
+
+  | Restore | Saved SHA-256 | Restored SHA-256 |
+  |---|---|---|
+  | A | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` |
+  | B | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` |
+
+  **Record.** The single closure line follows **CORRECTION — PO-S2-103** directly in `OPEN_ITEMS.md`. The closure stands only after a different maker's read of this change. S3-T11 boxes 1 to 4 stay open. No test or product change remains. Project orientation and task standards set the scope. Test-driven development isolated each regression. Spec-to-code compliance and sanad provenance tied the wording to the controls and run logs. Verification before completion and the muhasabah gate check the final diff against that evidence.
