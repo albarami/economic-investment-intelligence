@@ -1552,6 +1552,24 @@ deduplicated value or an estimate. `withheld_count` is computed directly as
 `len(events)` and each reason value directly as `events.count(reason_key)`;
 explicit zeros are computed in the same way.
 
+When every quarantine count is zero, the report remains version `1`, byte for
+byte. When any is nonzero, the root is exactly `version` (integer `2`), `layers`
+and `quarantine`; `layers` is unchanged. `quarantine` has exactly
+`pub_place.name`, `pub_place_fsq.name`, `gazetteer_landmark.name_en` and
+`fdi_projects.description`, each mapped to an explicit nonnegative integer event
+count, zeros included and booleans excluded. Quarantine is projection-only: the
+release tables, their bytes, keys and rows do not change, and a quarantined value
+is never a withheld event or a `layers` count. A quarantined primary stops that
+row's remaining projection and omits the served feature without a payload key or
+withheld entry; a quarantined FDI `description` omits only that served field and
+leaves the project's other fields and feature processing intact. Assembly
+recomputes either version exactly. Installation accepts version `1` as before and
+strictly validates version `2`, including every root and quarantine key and every
+count before refusing an all-zero version `2`. The stage check derives expected
+feature and FDI-description-presence counts directly from stored rows, compares
+actual served counts and FDI project identities, and retains only counts and
+digests.
+
 A rejected primary value contributes one event and stops that row's remaining
 processing. Landmarks are only `gazetteer` rows with `kind='landmark'`; after
 primary success, a refused raw `place_key` contributes one event while its opaque
@@ -3387,7 +3405,7 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 `layer_land_prices`, `layer_rail_plan`, `layer_health_centres`, `layer_zoning`,
 `layer_commercial_points`, `layer_address_points`, `layer_parcels`,
 `layer_landmarks`, `layer_fdi_projects`, `layer_fdi_gazetteer`, `layer_property_prices`,
-`layer_night_lights`, `layer_night_lights_months`, `layer_district_geometry` and
+`layer_night_lights`, `layer_night_lights_months`, `layer_source_ids`, `layer_district_geometry` and
 `layer_zone_geometry`. `layer_fc_company_fields` is the separate fixed read of
 **FC register company name (S3-T09 box 2)** and is not one of these mounted
 layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**

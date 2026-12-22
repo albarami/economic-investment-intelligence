@@ -12,8 +12,11 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
 
 from operations.common import Refusal, encoded, read_json, sha
 from operations.config import Environment, write_target
@@ -43,6 +46,12 @@ WITHHOLDING_PRIMARY_TABLES = frozenset(
     }
 )
 WITHHOLDING_PLACE_TABLES = frozenset({"pub_place", "pub_place_fsq"})
+WITHHOLDING_QUARANTINE_KEYS = (
+    "pub_place.name",
+    "pub_place_fsq.name",
+    "gazetteer_landmark.name_en",
+    "fdi_projects.description",
+)
 
 
 def relative_file(name: str) -> Path:
@@ -301,10 +310,24 @@ def read_layer_withholding(
         raise Refusal("withholding_record_invalid")
     if "layers" not in record:
         raise Refusal("withholding_record_missing")
-    if set(record) != {"version", "layers"} or type(record["version"]) is not int:
+    version = record.get("version")
+    if type(version) is not int or version not in {1, 2}:
         raise Refusal("withholding_record_invalid")
-    if record["version"] != 1 or not isinstance(record["layers"], dict):
+    expected_root = {"version", "layers"} | ({"quarantine"} if version == 2 else set())
+    if set(record) != expected_root or not isinstance(record["layers"], dict):
         raise Refusal("withholding_record_invalid")
+    if version == 2:
+        quarantine = record["quarantine"]
+        if not isinstance(quarantine, dict) or set(quarantine) != set(
+            WITHHOLDING_QUARANTINE_KEYS
+        ):
+            raise Refusal("withholding_record_invalid")
+        quarantine_counts = {
+            key: _withholding_count(quarantine[key])
+            for key in WITHHOLDING_QUARANTINE_KEYS
+        }
+        if all(count == 0 for count in quarantine_counts.values()):
+            raise Refusal("withholding_record_invalid")
     layers = record["layers"]
     result = []
     for key in WITHHOLDING_LAYERS:
@@ -349,6 +372,188 @@ def withholding_rollback_required(
         raise Refusal("release_folder_identity_mismatch")
     expected = {row["layer_key"]: row["withheld_count"] for row in records}
     return any(observed.get(key) != expected.get(key) for key in WITHHOLDING_LAYERS)
+
+
+def _stage_primary_text(layer: str, row: Mapping[str, Any]) -> str:
+    from eii_core.layer_text import _key_published_text_refusal
+
+    raw = (
+        row["project_key"]
+        if layer == "fdi_projects"
+        else next(
+            row[key]
+            for key in (
+                "place_id",
+                "fsq_place_id",
+                "feature_key",
+                "place_key",
+                "project_key",
+            )
+            if key in row
+        )
+    )
+    text = str(raw)
+    emitted = (
+        text
+        if layer not in {"fdi_projects", "landmarks"}
+        or _key_published_text_refusal(text) is None
+        else "opaque-identity"
+    )
+    return str(row.get("name") or row.get("name_en") or row.get("company") or emitted)
+
+
+def _stage_primary_status(
+    layer: str, table: str, row: Mapping[str, Any]
+) -> tuple[bool, str | None]:
+    from eii_core.layer_text import (
+        _key_published_text_refusal,
+        _published_text_quarantine,
+    )
+
+    value = _stage_primary_text(layer, row)
+    field_key = (
+        table + ".name"
+        if table in WITHHOLDING_PLACE_TABLES
+        else "gazetteer_landmark.name_en"
+        if layer == "landmarks"
+        else None
+    )
+    try:
+        refusal = _key_published_text_refusal(value)
+    except ValidationError:
+        if field_key is not None and _published_text_quarantine(field_key, value):
+            return False, field_key
+        raise
+    return refusal is None, None
+
+
+def _stage_expected(
+    stored_rows: Mapping[str, Sequence[Mapping[str, Any]]],
+) -> tuple[dict[str, int], dict[str, int], int]:
+    from eii_core.layer_text import (
+        _key_published_text_refusal,
+        _published_text_quarantine,
+    )
+
+    features = {key: 0 for key in WITHHOLDING_LAYERS}
+    quarantine = {key: 0 for key in WITHHOLDING_QUARANTINE_KEYS}
+    for layer, table in (
+        ("commercial_points", "pub_poi_comm"),
+        ("public_places", "pub_place"),
+        ("public_places", "pub_place_fsq"),
+        ("health_centres", "pub_health_centre"),
+        ("rail_plan", "pub_rail_plan"),
+    ):
+        for row in stored_rows.get(table, ()):
+            served, quarantined = _stage_primary_status(layer, table, row)
+            if quarantined is not None:
+                quarantine[quarantined] += 1
+            if served:
+                features[layer] += 1
+    for row in stored_rows.get("gazetteer", ()):
+        if row.get("kind") != "landmark":
+            continue
+        served, quarantined = _stage_primary_status("landmarks", "gazetteer", row)
+        if quarantined is not None:
+            quarantine[quarantined] += 1
+        if served:
+            features["landmarks"] += 1
+    descriptions = 0
+    for row in stored_rows.get("fdi_projects", ()):
+        served, quarantined = _stage_primary_status("fdi_projects", "fdi_projects", row)
+        if quarantined is not None or not served:
+            continue
+        features["fdi_projects"] += 1
+        value = row.get("description")
+        if value is None:
+            continue
+        text = str(value)
+        try:
+            refusal = _key_published_text_refusal(text)
+        except ValidationError:
+            if _published_text_quarantine("fdi_projects.description", text):
+                quarantine["fdi_projects.description"] += 1
+                continue
+            raise
+        if refusal is None:
+            descriptions += 1
+    return features, quarantine, descriptions
+
+
+def withholding_stage_check(
+    record: Mapping[str, Any],
+    stored_rows: Mapping[str, Sequence[Mapping[str, Any]]],
+    served_features: Mapping[str, Sequence[Mapping[str, Any]]],
+    expected_fdi_project_keys: Sequence[str],
+) -> dict[str, Any]:
+    """Compare independent row-derived counts; return only counts and digests."""
+    try:
+        expected, quarantine, expected_descriptions = _stage_expected(stored_rows)
+        recorded_quarantine = {key: 0 for key in WITHHOLDING_QUARANTINE_KEYS}
+        if record.get("version") == 2:
+            supplied = record["quarantine"]
+            recorded_quarantine = {
+                key: _withholding_count(supplied[key])
+                for key in WITHHOLDING_QUARANTINE_KEYS
+            }
+        identifiers = {
+            key: [feature["feature_id"] for feature in served_features.get(key, ())]
+            for key in WITHHOLDING_LAYERS
+        }
+        fdi_identifiers = identifiers["fdi_projects"]
+        description_identifiers = []
+        for feature in served_features.get("fdi_projects", ()):
+            segments = feature.get("field_segments", {})
+            words = feature.get("words", {})
+            if not isinstance(segments, dict) or not isinstance(words, dict):
+                raise TypeError
+            if "description" in segments or "description" in words:
+                description_identifiers.append(feature["feature_id"])
+        counts_differ = any(
+            len(identifiers[key]) != expected[key] for key in WITHHOLDING_LAYERS
+        )
+        keys_differ = (
+            len(expected_fdi_project_keys) != len(set(expected_fdi_project_keys))
+            or len(expected_fdi_project_keys) != expected["fdi_projects"]
+            or len(fdi_identifiers) != len(set(fdi_identifiers))
+            or set(fdi_identifiers) != set(expected_fdi_project_keys)
+        )
+        types_differ = any(
+            type(identifier) is not str
+            for key in WITHHOLDING_LAYERS
+            for identifier in identifiers[key]
+        )
+        if (
+            quarantine != recorded_quarantine
+            or counts_differ
+            or keys_differ
+            or types_differ
+            or len(description_identifiers) != expected_descriptions
+        ):
+            raise Refusal("withholding_record_invalid")
+        return {
+            "layers": {
+                key: {
+                    "expected": expected[key],
+                    "actual": len(identifiers[key]),
+                    "sha256": hashlib.sha256(
+                        encoded(sorted(identifiers[key]))
+                    ).hexdigest(),
+                }
+                for key in WITHHOLDING_LAYERS
+            },
+            "fdi_descriptions": {
+                "expected": expected_descriptions,
+                "actual": len(description_identifiers),
+                "sha256": hashlib.sha256(
+                    encoded(sorted(description_identifiers))
+                ).hexdigest(),
+            },
+        }
+    except Refusal:
+        raise
+    except (KeyError, TypeError, StopIteration, ValidationError):
+        raise Refusal("withholding_record_invalid") from None
 
 
 def _withholding_required(document: dict[str, object]) -> bool:

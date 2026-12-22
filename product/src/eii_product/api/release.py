@@ -302,6 +302,11 @@ class MountedRelease:
         table = next(iter(names))
         if not any(r["tableName"] == table for r in verified_summary["tables"]):
             raise ValueError("chain_refused")
+        from eii_product.api.public_layers import displaced_child
+
+        held_ids = {str(r["source_id"]) for r in self.rows["source_registry"]}
+        if displaced_child(table, (str(r["source_id"]) for r in lines), held_ids):
+            raise ValueError("chain_refused")
         method, version = next(iter(transforms)).rsplit("@", 1)
         lineage_fields = dict(
             lineageId=fact.lineage_ref,
@@ -414,6 +419,14 @@ class MountedRelease:
                     or source.get("termsReadOn") != held["terms_read_on"]
                 ):
                     raise ValueError("chain_refused")
+            from eii_product.api.public_layers import submitted_displaced_child
+
+            if submitted_displaced_child(
+                body,
+                cast(Mapping[str, Mapping[str, object]], registry),
+                self.rows["fact_lineage"],
+            ):
+                raise ValueError("chain_refused")
         companions: dict[str, str] = {}
         for layer in body["payload"]["layers"]:
             for feature in layer["features"]:

@@ -13,6 +13,7 @@ def test_aliases_and_rule_boundaries():
         "_OPAQUE_PROBE",
         "_PUBLISHED_TEXT_WITHHELD_REASONS",
         "_key_published_text_refusal",
+        "_published_text_quarantine",
         "_published_text_reason",
     ):
         assert getattr(layer_text, name) is getattr(public_layers, name)

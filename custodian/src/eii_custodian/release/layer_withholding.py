@@ -32,6 +32,12 @@ PRIMARY_TABLES = (
 )
 PLACE_TABLES = ("pub_place", "pub_place_fsq")
 PROJECTION_TABLES = (*PRIMARY_TABLES, *PLACE_TABLES)
+QUARANTINE_KEYS = (
+    "pub_place.name",
+    "pub_place_fsq.name",
+    "gazetteer_landmark.name_en",
+    "fdi_projects.description",
+)
 
 
 def has_layer_coverage(tables: Sequence[TableWrite]) -> bool:
@@ -109,10 +115,17 @@ def _primary_refusal(layer: str, row: Mapping[str, object]) -> tuple[str, str | 
     return raw, _key_published_text_refusal(str(value))
 
 
-def _events(tables: Mapping[str, TableWrite]) -> dict[str, list[str]]:
-    from eii_core.layer_text import FDI_FIELDS, _key_published_text_refusal
+def _events(
+    tables: Mapping[str, TableWrite],
+) -> tuple[dict[str, list[str]], dict[str, int]]:
+    from eii_core.layer_text import (
+        FDI_FIELDS,
+        _key_published_text_refusal,
+        _key_published_text_refusal_or_quarantine,
+    )
 
     events: dict[str, list[str]] = {key: [] for key in LAYER_KEYS}
+    quarantine = {key: 0 for key in QUARANTINE_KEYS}
     for layer, name in (
         ("commercial_points", "pub_poi_comm"),
         ("public_places", "pub_place"),
@@ -121,13 +134,37 @@ def _events(tables: Mapping[str, TableWrite]) -> dict[str, list[str]]:
         ("rail_plan", "pub_rail_plan"),
     ):
         for row in tables.get(name, TableWrite(name, (), ())).rows:
-            _, refusal = _primary_refusal(layer, row)
+            if name in PLACE_TABLES:
+                _, emitted = _identifier(layer, row)
+                value = (
+                    row.get("name")
+                    or row.get("name_en")
+                    or row.get("company")
+                    or emitted
+                )
+                field_key = name + ".name"
+                refusal, quarantined = _key_published_text_refusal_or_quarantine(
+                    field_key, str(value)
+                )
+                if quarantined:
+                    quarantine[field_key] += 1
+                    continue
+            else:
+                _, refusal = _primary_refusal(layer, row)
             if refusal is not None:
                 events[layer].append(refusal)
     for row in tables["gazetteer"].rows:
         if row.get("kind") != "landmark":
             continue
-        raw, refusal = _primary_refusal("landmarks", row)
+        raw, emitted = _identifier("landmarks", row)
+        value = row.get("name") or row.get("name_en") or row.get("company") or emitted
+        field_key = "gazetteer_landmark.name_en"
+        refusal, quarantined = _key_published_text_refusal_or_quarantine(
+            field_key, str(value)
+        )
+        if quarantined:
+            quarantine[field_key] += 1
+            continue
         if refusal is not None:
             events["landmarks"].append(refusal)
             continue
@@ -141,19 +178,29 @@ def _events(tables: Mapping[str, TableWrite]) -> dict[str, list[str]]:
             continue
         for field in FDI_FIELDS:
             value = row.get(field)
-            if value is not None:
+            if value is None:
+                continue
+            if field == "description":
+                field_key = "fdi_projects.description"
+                field_refusal, quarantined = _key_published_text_refusal_or_quarantine(
+                    field_key, str(value)
+                )
+                if quarantined:
+                    quarantine[field_key] += 1
+                    continue
+            else:
                 field_refusal = _key_published_text_refusal(str(value))
-                if field_refusal is not None:
-                    events["fdi_projects"].append(field_refusal)
-    return events
+            if field_refusal is not None:
+                events["fdi_projects"].append(field_refusal)
+    return events, quarantine
 
 
 def record_bytes(tables: Sequence[TableWrite]) -> bytes:
     """Return canonical bytes; each integer counts refusal events, never rows."""
     indexed = _by_name(tables)
     _check_chains(indexed)
-    events = _events(indexed)
-    record = {
+    events, quarantine = _events(indexed)
+    record: dict[str, object] = {
         "version": 1,
         "layers": {
             key: {
@@ -165,6 +212,9 @@ def record_bytes(tables: Sequence[TableWrite]) -> bytes:
             for key in LAYER_KEYS
         },
     }
+    if any(quarantine[key] != 0 for key in QUARANTINE_KEYS):
+        record["version"] = 2
+        record["quarantine"] = quarantine
     return canonical_json(record).encode("utf-8")
 
 
