@@ -4,12 +4,13 @@
  */
 import { useEffect, useRef } from 'react';
 
+import { contextFamilies } from '../cards/public-context-contract';
 import { direction, text, type Language, type StringKey } from '../i18n';
 import { FactChip } from './FactChip';
 import { EvidenceMark, WithheldMark } from './ProvenanceMark';
 import type { FactRegistry } from './registry';
 import { Pair, SourceCredit, splitSource } from './SourceCredit';
-import type { MissingLink, Reliability, Resolution } from './types';
+import type { Fact, MissingLink, Reliability, Resolution } from './types';
 
 const MISSING_KEY: Record<MissingLink, StringKey> = {
   fact: 'drawer.link.fact',
@@ -121,6 +122,38 @@ export function SourceChainDrawer({
   );
 }
 
+type ContextFact = { fact: Fact; language: Language };
+
+export function ContextPeriod({
+  fact,
+  language,
+  kind,
+}: ContextFact & { kind: 'calendar_month' | 'calendar_year' }) {
+  return (
+    <FactChip
+      variant="reference"
+      kind={kind}
+      value={fact.period}
+      recordId={fact.fact_id}
+      language={language}
+    />
+  );
+}
+
+/** Area keys can contain coordinates. Describe the context selection instead. */
+export function ContextGeography({ fact, language }: ContextFact) {
+  const area = fact.geography.kind === 'area_shape';
+  return (
+    <FactChip
+      variant="reference"
+      kind="published_text"
+      value={text(language, area ? 'context.area' : 'context.venue')}
+      recordId={fact.fact_id}
+      language={language}
+    />
+  );
+}
+
 function ReadyChain({
   factId,
   resolution,
@@ -135,6 +168,9 @@ function ReadyChain({
   receiptHref?: string;
 }) {
   const fact = resolution.binding.fact;
+  const radianceArea =
+    resolution.binding.metricKey === contextFamilies.night_lights.metric &&
+    fact.geography.kind === 'area_shape';
   const label = language === 'ar' ? fact.label_ar : fact.label_en;
   return (
     <div className="drawer-body" lang={language} dir={direction(language)}>
@@ -150,6 +186,16 @@ function ReadyChain({
             onOpen={() => undefined}
             figure
           />
+          {radianceArea ? (
+            <div className="context-caption">
+              <ContextPeriod
+                kind="calendar_month"
+                fact={fact}
+                language={language}
+              />
+              <ContextGeography fact={fact} language={language} />
+            </div>
+          ) : null}
         </div>
         {resolution.display === 'withheld' ? (
           <p data-part="withheld">

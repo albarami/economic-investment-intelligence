@@ -283,6 +283,56 @@ body {
   );
 }
 
+/* Keep the pattern clear of the lock and the explanation in either direction. */
+.public-context-card .context-withheld::before {
+  content: '';
+  block-size: var(--eii-space-3);
+  background-color: var(--eii-surface-1);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--eii-line-strong) 0 var(--eii-thread),
+    transparent var(--eii-thread) var(--eii-space-2)
+  );
+}
+
+.context-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--eii-space-1) var(--eii-space-2);
+  color: var(--eii-text-2);
+  font: var(--eii-type-caption);
+}
+
+.context-caption .chip {
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+
+.public-context-card footer {
+  display: grid;
+  gap: var(--eii-space-2);
+  border-block-start: var(--eii-edge) solid var(--eii-line);
+  padding-block-start: var(--eii-space-2);
+}
+
+dialog.drawer h3 {
+  margin: 0;
+  font: var(--eii-type-title);
+}
+
+dialog.drawer {
+  margin-block: 0;
+  margin-inline: auto 0;
+  block-size: 100%;
+  max-block-size: 100%;
+  max-inline-size: 100%;
+  font: inherit;
+}
+
 .mark {
   display: inline-flex;
   align-items: center;

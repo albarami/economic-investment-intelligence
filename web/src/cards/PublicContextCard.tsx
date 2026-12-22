@@ -1,11 +1,12 @@
 /** C36-C38, application-owned text and one isolated display fact per card. */
-import { useId, useState, type ReactElement } from 'react';
+import { useId, useRef, useState, type ReactElement } from 'react';
 import { fragmentField } from '../brief/catalogue';
 import { FactChip } from '../facts/FactChip';
 import { WithheldMark } from '../facts/ProvenanceMark';
+import { ContextGeography, ContextPeriod } from '../facts/SourceChainDrawer';
 import { Pair, SourceCredit, splitSource } from '../facts/SourceCredit';
 import type { FactRegistry } from '../facts/registry';
-import type { Resolution } from '../facts/types';
+import type { Resolution, SourceMetadata } from '../facts/types';
 import type { Language } from '../i18n';
 import { text } from '../i18n';
 import { formatFactValue } from '../facts/formatters';
@@ -301,6 +302,110 @@ function ContextEvidence({
   );
 }
 
+function WithheldExplanation({
+  language,
+  family,
+}: {
+  language: Language;
+  family: ContextFamily;
+}) {
+  const action = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const why = text(language, 'context.why');
+  return (
+    <>
+      <button
+        type="button"
+        ref={action}
+        aria-haspopup="dialog"
+        onClick={() => drawer.current?.showModal()}
+      >
+        {why}
+      </button>
+      {/* Keep the sheet from handling Escape before the native dialog. */}
+      <dialog
+        ref={drawer}
+        className="drawer"
+        aria-labelledby={title}
+        onKeyDown={(event) => event.stopPropagation()}
+        onClose={() => action.current?.focus()}
+      >
+        <div className="drawer-block">
+          <div className="drawer-top">
+            <h3 id={title}>{why}</h3>
+            <button
+              type="button"
+              className="drawer-close"
+              onClick={() => drawer.current?.close()}
+            >
+              {text(language, 'drawer.close')}
+            </button>
+          </div>
+          <span>{text(language, 'context.rule')}</span>
+          <span>
+            {text(
+              language,
+              family === 'venue_busyness'
+                ? 'context.nearbyTime'
+                : 'context.wider',
+            )}
+          </span>
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+function SourceField({
+  source,
+  field,
+  language,
+}: {
+  source: SourceMetadata;
+  field: 'publisher' | 'datasetOrPage' | 'retrievalDate';
+  language: Language;
+}) {
+  return (
+    <FactChip
+      variant="reference"
+      kind={field === 'retrievalDate' ? 'calendar_date' : 'published_text'}
+      value={source[field]}
+      recordId={source.sourceId}
+      language={language}
+    />
+  );
+}
+
+function ContextFooter({
+  sources,
+  language,
+}: {
+  sources: SourceMetadata[];
+  language: Language;
+}) {
+  return (
+    <footer>
+      {sources.map((source) => (
+        <p className="context-caption" key={source.sourceId}>
+          <SourceField field="publisher" source={source} language={language} />
+          <SourceField
+            field="datasetOrPage"
+            source={source}
+            language={language}
+          />
+          <span>{text(language, 'drawer.retrieved')}</span>
+          <SourceField
+            field="retrievalDate"
+            source={source}
+            language={language}
+          />
+        </p>
+      ))}
+    </footer>
+  );
+}
+
 export function PublicContextCard({
   payload,
   registry,
@@ -330,9 +435,35 @@ export function PublicContextCard({
       lang={language}
       dir={language === 'ar' ? 'rtl' : 'ltr'}
     >
-      <h2>
-        <bdi>{words(payload.family, language)}</bdi>
-      </h2>
+      <header>
+        <h2>
+          <bdi>{words(payload.family, language)}</bdi>
+        </h2>
+        {resolved.status === 'ready' ? (
+          <div className="context-caption">
+            <span>{text(language, 'drawer.source')}</span>
+            {resolved.sources.map((source) => (
+              <SourceField
+                key={source.sourceId}
+                field="publisher"
+                source={source}
+                language={language}
+              />
+            ))}
+            <ContextGeography
+              fact={resolved.binding.fact}
+              language={language}
+            />
+            {payload.family === 'population_age_sex' ? (
+              <ContextPeriod
+                kind="calendar_year"
+                fact={resolved.binding.fact}
+                language={language}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </header>
       <ContextLevel
         level="answer"
         language={language}
@@ -352,6 +483,10 @@ export function PublicContextCard({
                   <WithheldMark language={language} />
                 </span>
                 <p>{words('context_withheld_reason', language)}</p>
+                <WithheldExplanation
+                  language={language}
+                  family={payload.family}
+                />
               </div>
             ) : (
               <FactChip
@@ -363,17 +498,11 @@ export function PublicContextCard({
                 onOpen={onOpen}
               />
             )}
-            {resolved?.status === 'ready' &&
-            payload.family !== 'venue_busyness' ? (
-              <FactChip
-                variant="reference"
-                kind={
-                  payload.family === 'night_lights'
-                    ? 'calendar_month'
-                    : 'calendar_year'
-                }
-                value={resolved.binding.fact.period}
-                recordId={payload.factId}
+            {resolved.status === 'ready' &&
+            payload.family === 'night_lights' ? (
+              <ContextPeriod
+                kind="calendar_month"
+                fact={resolved.binding.fact}
                 language={language}
               />
             ) : null}
@@ -464,6 +593,9 @@ export function PublicContextCard({
       <p data-caveat={spec.caveat}>
         <bdi>{words(spec.caveat, language)}</bdi>
       </p>
+      {resolved.status === 'ready' ? (
+        <ContextFooter sources={resolved.sources} language={language} />
+      ) : null}
     </article>
   );
 }
