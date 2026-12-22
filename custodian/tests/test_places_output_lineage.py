@@ -6,12 +6,14 @@ from dataclasses import replace
 import pytest
 from custodian.tests.building_fixture import world
 from custodian.tests.test_production_adapters import context
+from custodian.tests.test_reviewed_input_receipt import _rows
 from custodian.tests.test_source_completeness import entry, failures
 
 from eii_custodian.publicdata import assembly_adapters, completeness
 from eii_custodian.publicdata.fetch.registry import load_registry
 from eii_custodian.publicdata.frame.build import FrameResult
 from eii_custodian.publicdata.review.cache_fixture import write_cached
+from eii_custodian.release.place_review import PLACE_REVIEW_PATH
 
 KEYS = ("places_ovt", "places_ovt/part-00014")
 TABLES = ("pub_place", "pub_place_verification")
@@ -41,9 +43,14 @@ def _assembled(tmp_path, monkeypatch):
         directory = prepared.cache / "places_s2_t06"
         directory.mkdir()
         for name in (*TABLES, "place_points", "build_report", "flagship_check"):
+            rows = (
+                _rows(PLACE_REVIEW_PATH)
+                if name == "pub_place_verification"
+                else [{"place_id": "SYN-P-A"}]
+            )
             (
                 directory / (name + ".jsonl" if name in TABLES else name + ".json")
-            ).write_text(json.dumps({"place_id": "SYN-P-A"}) + "\n")
+            ).write_text("".join(json.dumps(row) + "\n" for row in rows))
         return FrameResult(
             {
                 name: [

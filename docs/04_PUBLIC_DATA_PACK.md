@@ -93,8 +93,9 @@ Terms used here:
   2026-11-11). The same portal answers the same API and slugs at `www.data.qa`
   ([decision 0017](decisions/0017-public-data-additions-and-public-splits.md)).
 - **Public cache**: `data/public_cache/`, the local, uncommitted store of fetched files.
-- **Registry**: the committed list of sources (`custodian/publicdata/sources.yaml`) and its copy in
-  the release table `source_registry`.
+- The **fetch registry** is `custodian/publicdata/sources.yaml`. The release table
+  `source_registry` cites verified inputs, including the local place review
+  declared in section 3.1.
 - **Licence-activity count**: one activity on one commercial licence. It is not a firm, an
   establishment or a job.
 - **Investment sources**: `fdi_projects` (the FDI projects dashboard) and `investqa_pages` (the
@@ -1394,6 +1395,31 @@ Optional `satellite_cdse_backup` covers Qatar at the owner-targeted resolution w
 | PUB-109 | The map providers of [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item A7, two further named exceptions to PUB-01 and PUB-02 beside PUB-95. The imagery provider serves the satellite mode's imagery and live address search, read with `ESRI_API_KEY` within its free tier on an account with pay-as-you-go disabled, so no spend is possible; it has no row in section 2.1 until the documentation check's place-scoped exception for its name, built by task S1-T14, is in force; the owner's attribution note is received (ruling L-151; OI-132). The photorealistic 3D tiles of Google's Map Tiles API (`tiles3d_google`) are read with `MAPTILE_API_KEY`; they are the one paid service of the decision, and the owner caps their spend at USD 20 in total. Each key is read from the environment at run time only by the product's own server, and only while it is present and the presenter's offline control is not set; the server adds it to each request on a same-origin route, so the browser never holds a key and contacts only its own origin. A key is never printed, logged or committed, never reaches a work tree, a brief, a prompt, a worker or a sandbox, and appears in no sidecar, registry entry, fixture or error text. The hosts of both providers stay off the allow-list of PUB-03, so `./eii build-public` cannot reach them; each is fixed by the task that builds its mode. Nothing of a response is cached or stored: no tile and no address-search result is written to a file, the database, the release or a log. A tile is a picture, never a fact, and no numeral is read from it; an address-search result only places the map and the place picker (PUB-19). The satellite mode shows the attribution of the provider's imagery style, and the photorealistic 3D mode the attribution its tiles carry, each while the mode is on (PUB-110); the 3D tiles are never mixed with another basemap in one view. For the 3D tiles, the billable event is a request that returns a 3D tile, at USD 6.00 per 1,000 at the first paid tier (terms read 2026-11-13): every billable request is counted project-wide, free use is ignored, requests are refused once the count reaches 3,333, and there is no per-view tile budget: the only stop is that ceiling, held as `SPEND_CEILING_USD` and warned before at `WARNING_FRACTION`, and a registered view expires 10,800 seconds after it starts and one view's tile set is refused above 10,000 aliases, as security bounds, not spend rules ([decision 0063](decisions/0063-the-photoreal-spend-meter-and-the-operational-fact-chip.md)). The task that builds the mode reads the price again, and a higher price lowers the count so that the spend stays within USD 20. Both modes run online only. No test, continuous-integration run, gate, command or the guided story calls either provider or needs either key: the open map stays the default and the mode of the guided story, every test and every gate. A planted test fails on any request to the imagery provider's hosts without the key, and planted tests prove the refusal of the 3D tiles at the project-wide count and the continued service of a view above the former per-view allowance ([decision 0063](decisions/0063-the-photoreal-spend-meter-and-the-operational-fact-chip.md)). |
 
 ### 3.1 Registry and sidecar record
+
+**Local place review (PUB-53 and PUB-54).** `PLACE_REVIEW` in
+`custodian/src/eii_custodian/publicdata/assembly_adapters.py` declares
+`verified_places` as both key and source ID for the Economic Investment
+Intelligence place verification register (PUB-53/PUB-54), published by
+Economic Investment Intelligence (project review). This `reviewed_config`
+input comes from the committed review, so it stays outside the fetch registry
+and never triggers a network request. The [review at its pinned revision](https://github.com/albarami/economic-investment-intelligence/blob/8461307b783c61e0275a31b86bb3add065a578c0/custodian/publicdata/review/verified_places.csv)
+has SHA-256 `bea9110aa6d371b442a1f964391909e561db1b481905f6126869c9de064256c1`.
+Its `retrieved_utc` records the file's publication instant
+`2026-12-11T06:21:52Z`. Each row retains its own check date.
+
+The [licence at that revision](https://github.com/albarami/economic-investment-intelligence/blob/8461307b783c61e0275a31b86bb3add065a578c0/LICENSE),
+read on 2026-12-22, states “No permission is granted to use, copy, modify or
+distribute this repository or any part of it without prior written permission
+from the copyright holder.” The receipt records `All rights reserved`,
+`licence_basis` of `dataset` and `commit_allowed` of `false` for the review
+alone. The underlying place sources retain their own licences.
+
+The draft listing pairs `reviewed_config/verified_places.csv` with
+`reviewed_config/verified_places.meta.json` in `sidecar` format. The frame
+keeps both Overture keys for place membership. Only `verified_places` supplies
+the checks. For an earlier frame the producer checks the original bindings,
+the pinned bytes and every verification row before completing the chain and
+both binding maps in memory. The held frame and its recorded hash stay intact.
 
 For interrupted-build reuse (S2-P94, L-1797), an identical-byte refetch may retain the primary receipt and files from before the journal's start only when that journal records a fetch at or after its start with the same primary digest and fetch host, the receipt names the row's source and still matches its journalled publisher and retrieval time, and every proven file rehashes unchanged; auxiliary receipt age checks remain strict.
 

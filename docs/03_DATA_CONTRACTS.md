@@ -842,7 +842,7 @@ Unknown country labels still refuse `country_unreviewed`.
 | `pub_zone_utility` | `zone_code`; `period` (`YYYY`); `utility` (`electricity`, `water`); `value` decimal(18,2) (water values are copied as published integers, without quantization); `unit` (`kWh`, `m3`); `partial_year` bool |
 | `pub_transit_monthly` | `period`; `mode` (`bus`, `metro`, `tram`); `riders` int; `anomaly_flag` bool |
 | `pub_sector_accounts` | `activity_code` (ISIC Rev.4); `period`; `indicator` string; `value` decimal(18,2); `unit` string |
-| `pub_wage_table` | `table_code` (names the public table, so conflicting tables are never mixed; master OI-03); `period`; `breakdown_key` string (canonical `dimension=value` pairs or `ALL`); `indicator`; `value` decimal(18,2) (`share_of_occupations` keeps the published decimal places, unquantized, in `percent`); `unit` |
+| `pub_wage_table` | `table_code` (names the public table, so conflicting tables are never mixed; master OI-03); `period`; `breakdown_key` string (canonical `dimension=value` pairs or `ALL`); `indicator`; `value` decimal(33,17) (`share_of_occupations` keeps the published decimal places, unquantized, in `percent`); `unit` |
 | `pub_customs_import` | `tariff_code` string (as published, 12 digits for 2025 onwards); `description_en`, `description_ar` string; `origin_iso3` string; `period`; `value_qar` decimal(18,2); `weight_kg` decimal(18,2) (Y); `quantity` decimal(18,2) (Y); `quantity_unit` string (Y) |
 | `pub_property_sale` | `district_key`; `municipality_code`; `period` (`YYYY`); `property_type` (from the Arabic source field); `deal_count` int; `median_price_per_m2` decimal(12,2) (Y, null when `deal_count` is 0); `as_of` date (Y, null when `deal_count` is 0; retrieval date of the contributing selected snapshot) |
 | `pub_census_zone` | `zone_code`; `period` (`2020`); `indicator`; `value` decimal(18,4); `unit`; `source_id` |
@@ -850,7 +850,7 @@ Unknown country labels still refuse `country_unreviewed`.
 | `pub_census_national` | `period`; `indicator` (the audit pairs of DAT-128 plus the two C8 pairs below); `value` decimal(18,4); `unit`; `source_id` |
 | `pub_census_district` | `district_key`; `period`; `indicator`; `value` decimal(18,4); `unit`; `source_id` |
 | `pub_place` | `place_id` string (source identifier); `name` string; `name_ar` string (Y); `category` string (`basic_category`); `lon`, `lat` decimal(9,6); `cell` cell; `source_release` string; `source_provider` string; `licence` string; `confidence` decimal(5,4) (source range checked before conversion; round half to even to four decimal places); `merged_ids` string (Y, semicolon-separated reviewed source identifiers) |
-| `pub_place_verification` | `place_id` string; `check_date` date; `reviewer_role` string; `verification_link` string; `status` (`verified_open`, `closed_or_moved`, `not_found`, `duplicate`); `source_id` |
+| `pub_place_verification` | `place_id` string; `check_date` date; `reviewer_role` string; `verification_link` string; `status` (`verified_open`, `closed_or_moved`, `not_found`, `duplicate`); `source_id` string (release key `verified_places`, kind `reviewed_config`) |
 | `pub_hotel_monthly` | `period`; `star_class` string; `indicator` (`occupancy`, `adr`, `revpar`, `supply`, `demand`); `value` decimal(14,2) (`occupancy`, `adr` and `revpar` are copied unquantized; occupancy is in `percent`, the two rates in `QAR`; `supply` means available room nights of the month in `room_nights`, not a room stock at a date); `unit` |
 | `pub_price_index` | `period`; `group_code` string; `index_value` decimal(10,2) (copied unquantized); `base_period` string (`2018` through period `2026-06`; later periods refuse `price_index_base_unconfirmed`) |
 | `pub_property_resi` | `district_key`; `municipality_code`; `period` (`YYYY-MM`: the weekly bulletins aggregated by month); `unit_type` (published key); `deal_count` int; `median_price` decimal(14,2) (Y, null when `deal_count` is 0); `price_basis` (`per_m2` when `median_price` is per square metre of floor area, where the bulletin rows carry one; `per_unit` when it is per unit sold; one basis for all the sales of a row, and the fact unit is `qar_per_m2` or `qar` accordingly, as C14 names it); transaction and parcel identifiers are dropped before the release (PUB-14) |
@@ -916,7 +916,14 @@ stage and area-request producer supply `showcase_gazetteer.yaml` for that check.
 
 A flagship candidate may carry `use`, `use_link`, `use_check_date`, `use_reviewer_role` and `use_source_id`; the loader refuses an empty, non-lower-case or unsourced `use` with `use_unsourced`, a `use_link` that is not https with a host with `use_link_form`, a `use_check_date` outside its date form with `use_check_date`, a refused `use_source_id` with `use_source_refused`, an unknown `use_source_id` with `use_source_unknown`, and a `use_` key without `use` with `use_without_value`.
 
-The committed `custodian/publicdata/review/verified_places.csv` names its verification-basis column `verification_source`; the loader reads it into the `source_id` column of `pub_place_verification`, whose name is unchanged.
+The committed `custodian/publicdata/review/verified_places.csv` names its
+verification basis `verification_source`. The loader reads it into the
+`source_id` column of the staged `pub_place_verification`. The release producer
+checks each basis against `ACCEPTED_SOURCES` (PUB-54) and compares all six
+staged fields with the pinned review. In the release, `source_id` names
+`verified_places`, the review's Public source in `source_registry` (DAT-107).
+Place ID, check date, reviewer role, link and status are unchanged. The basis
+remains in the staged input and has no separate release column.
 
 Under PUB-38 and PUB-57, a kept place takes `italian_restaurant` only when its reviewed `basic_category` class is `restaurant` or `italian_restaurant` and its release `taxonomy.primary` is `italian_restaurant`, otherwise retaining its reviewed class, and a place file without `taxonomy` refuses with `taxonomy_missing`.
 
