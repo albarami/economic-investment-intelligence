@@ -72776,3 +72776,90 @@ Records only. This corrects the row "S3-T12 box 9 ticked" above; that row is not
   From the root, `uv run --locked ruff format --check .` ran 06:25:00–06:25:00, exit 0 (1596 files already formatted).
   The final five product runs had 143 passes and zero failures. The extra layer module kept its existing OI-10 PostgreSQL skip. No live database, release or parity result is claimed.
   After this entry, `python3 scripts/check_docs.py` ran 06:38:32–06:38:35, exit 0 (2,536 text files, 247 Markdown files), and `python3 scripts/check_tree.py` ran 06:38:35–06:38:35, exit 0 (8 rules). These results grant no acceptance tick or slice approval.
+
+## S3L2-T09B2JOIN.b3 — S3-T09 box 2, reference chips and the two existing checks (2026-12-22)
+
+**BLOCKED. This row does not tick box 2.** OI-513 still requires the FC response to be mounted and its count lineage reconciled before the name can be bound. The unchanged product renders the observation month as a span. It cannot pass a new check that requires the month to be a button. Four cases in the required question-lab file also open an in-memory database, outside this job's authority.
+
+- Base `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`, detached and clean. All seven packet checks passed. `git apply .overnight/IN/candidate/product.diff` reapplied the four product hunks of S3L1-T09B2OPEN.b2 (patch SHA-256 `a6f610ebf93ce2a4ca072c0cc2d08b72175f8dd8b9f2af6e1f44a48e74a1705d`). The new component test was copied from the same packet. The four modified paths and one untracked test matched all five pinned hashes. The ledger was unchanged at that point. No commit or release action.
+- The builder was a senior front-end test and provenance engineer. The independent reviewer role checks closed shapes, both languages, actual drawer identity, nesting, planted failures and byte restoration. No independent verdict is claimed. Project orientation and task standards fixed scope. Front-end design and Arabic RTL checks covered native controls, isolates and labels. Sanad provenance traced the fact ID separately from the record. Red-first testing and systematic debugging isolated the count and label failures. Spec comparison, verification before completion and the muhasabah gate identified the unmet base and test requirements.
+- The runs used Node v22.22.3, npm 10.9.8, Vitest 5.1.0, umask 022 and invented fixtures offline. No seed option was supplied. The question-lab generators retain seeds `5202611`, `6202611`, `6202612`, `2026112305`, `7` and `11`. Times are UTC. The job's `commands.log` records commands, start and end times and exit codes.
+
+### Reference survey for this row
+
+The S3L1-T09B2OPEN.b2 survey follows. The base search `git grep -n 'variant="reference"' -- web/src` reproduced all 33 locations in order. The candidate binds the 11 indicated sites to existing facts under DES-74.
+
+| Base reference site | Existing target | Interactive ancestor or chain | Result |
+|---|---|---|---|
+| web/src/cards/PublicContextCard.tsx:253 | `resolved.binding.fact.fact_id` | Card chain | Already lists table and method |
+| web/src/cards/PublicContextCard.tsx:261 | Same resolved card fact | Card chain | Already lists method version |
+| web/src/cards/PublicContextCard.tsx:369 | `payload.factId` | None | Open at 369, observation month or year |
+| web/src/cards/PublicContextCard.tsx:384 | `payload.factId` | None | Open at 386, hour |
+| web/src/cards/PublicContextCard.tsx:392 | `payload.factId` | None | Open at 396, retrieval date |
+| web/src/cards/PublicContextCard.tsx:404 | `payload.factId` | None | Open at 410, provider update |
+| web/src/cards/PublicContextCard.tsx:422 | `payload.factId` | None | Open at 430, age band |
+| web/src/controls/AddressSearch.tsx:154 | None | Camera result button | Search label and point only |
+| web/src/facts/SourceChainDrawer.tsx:170 | Drawer `factId` | Drawer chain | Already lists the table |
+| web/src/facts/SourceChainDrawer.tsx:185 | Drawer `factId` | Drawer chain | Already lists the method version |
+| web/src/facts/SourceCredit.tsx:46 | None in `Pair` | Chain credit | Citation fields carry only a record ID |
+| web/src/journeys/ContextCards.tsx:91 | `option.factId` | Observation button | Button selects age band |
+| web/src/journeys/ContextCards.tsx:107 | `option.factId` | Observation button | Button selects hour |
+| web/src/stage/ClockScrubber.tsx:36 | None | None | Day labels a control |
+| web/src/stage/Stage.tsx:634 | None | None | Photoreal attribution only |
+| web/src/stage/Stage.tsx:672 | None | Outside summary | Satellite attribution only |
+| web/src/stage/Swipe.tsx:229 | None for imagery | None | Capture date has a view ID. Scenario facts belong to a different branch |
+| web/src/stage/Swipe.tsx:336 | None for imagery | Radio label | The option carries a view ID |
+| web/src/stage/layers/ClassLegend.tsx:32 | None for group | None | Only individual breaks have `band.fact_id` |
+| web/src/stage/layers/FdiPanel.tsx:137 | `row.fact_id` | None | Open at 137, legend count year |
+| web/src/stage/layers/FdiPanel.tsx:204 | None in `FdiCredits` | Sibling of link | Dashboard read date is credit metadata |
+| web/src/stage/layers/FdiPanel.tsx:334 | `factId` | None | Open at 336, year beside the field value on card and list |
+| web/src/stage/layers/PublicLayers.tsx:136 | `layer.sourceChainFactId` | None | Open at 140, retrieval date |
+| web/src/stage/layers/PublicLayers.tsx:144 | `layer.sourceChainFactId` | None | Open at 150, source release |
+| web/src/stage/layers/PublicLayers.tsx:188 | None for use key | Land-use button | Selects a use |
+| web/src/stage/layers/PublicLayers.tsx:414 | `feature.fact_id ?? layer.sourceChainFactId` | None | Open at 422, apportionment method |
+| web/src/stage/layers/PublicLayers.tsx:422 | Same selected feature or layer | None | Open at 432, apportionment geography |
+| web/src/stage/layers/PublicLayers.tsx:492 | None for split | None | Citation has source ID and year only |
+| web/src/stage/layers/PublicLayers.tsx:593 | None for month | None | Night legend has facts only for individual breaks |
+| web/src/stage/layers/PublicLayers.tsx:636 | None in `AddressNumbers` | None | Zone text only |
+| web/src/stage/layers/PublicLayers.tsx:643 | None in `AddressNumbers` | None | Street text only |
+| web/src/stage/layers/PublicLayers.tsx:650 | None in `AddressNumbers` | None | Building text only |
+| web/src/stage/layers/Segments.tsx:77 | None in this branch | Mixed, including filter and feature buttons | The bound branch already renders a value. This branch has a record ID alone |
+
+### Guard evidence
+
+From `web/` the test command was `node node_modules/vitest/vitest.mjs run --config vitest.config.ts` with the paths below. The focused paired capture used `tests/question_lab/contract.test.tsx:395` in jsdom. The other 180 cases were outside that selection.
+
+- At 07:15:26–07:15:28 `tests/component/one-fact-object.test.tsx:138` failed in English and Arabic, exit 1, 2 failed and 6 passed. It counted January 2024 or يناير 2024 between two copies of `7.3456`. Lines 43–49 of the correction exclude only references from the fact-ID query. Lines 174–183 still check all three levels, two identical value copies, `3456`, method and table. The separate test at 111–145 requires one month button, the same fact ID and formatted observation month, and no open dialog before the click. After the click the real shell must show a drawer for that fact.
+- At 07:15:28–07:15:29 `tests/question_lab/contract.test.tsx:401` failed, exit 1. The paired capture returned `attr-slot`, `chip-variant`, `direction`, `loose-numeral`, `reference-missing`, `reference-unbound` and `uncatalogued-text`. With just the two shapes added, the month word still produced `uncatalogued-text` at 07:18:02–07:18:03, exit 1.
+- `tests/question_lab/chips.ts:102–109,142–176` pairs each ready span with one button using the same kind list, state, record and isolate, an exact button type, a fact ID and a label. The error shape remains a span. The original attribute and child checks at 213–263 still reject extras. `tests/question_lab/contract.ts:409–425,444–463` resolves the catalogue action separately only for an exact reference label. The isolate and action still form the whole localized label. Lines 476–494 compare the ID with the trusted card record, check kind and format its value. Lines 859, 878 and 936–947 still reject label, shape and reference faults.
+
+Every plant below changed only the product. Both attempts in each row gave exit 1 at the named assertion, then the saved bytes were restored, `cmp` exited 0 and the same test command exited 0. Fail/pass counts describe each red. The last column gives the number passing after each restore. The product locations refer to restored bytes. P1–P3 ran `tests/component/reference-opener.test.tsx`. G1–G2 ran the one-fact file and paired capture together, G3 the one-fact file, G4 the paired capture. Both languages were exercised.
+
+| Plant | Product change | Assertion and message on both runs | Failed / passed | First red / green UTC | Replant red / green UTC | Green |
+|---|---|---|---|---|---|---:|
+| P1 | FactChip.tsx:434, always return the span | reference-opener.test.tsx:152 expected BUTTON, received SPAN | 36 / 0 | 07:19:40–07:19:42 / 07:19:42–07:19:44 | 07:19:44–07:19:45 / 07:19:45–07:19:46 | 36 |
+| P2 | FactChip.tsx:441, open the record ID | reference-opener.test.tsx:181 received `fixture-year` instead of the fact ID on click and Enter | 20 / 16 | 07:19:47–07:19:48 / 07:19:48–07:19:50 | 07:19:50–07:19:51 / 07:19:51–07:19:53 | 36 |
+| P3 | FdiPanel.tsx:138–139, omit both count-year props | reference-opener.test.tsx:41 via 238 received undefined drawer and ready figure IDs | 2 / 34 | 07:19:53–07:19:54 / 07:19:54–07:19:56 | 07:19:56–07:19:57 / 07:19:57–07:19:59 | 36 |
+| G1 | FactChip.tsx:439, change only the month button ID | one-fact-object.test.tsx:133 received `fixture-wrong-id`. contract.test.tsx:401 returned `reference-unbound` | 3 / 8 | 07:19:13–07:19:14 / 07:19:14–07:19:15 | 07:19:20–07:19:21 / 07:19:21–07:19:22 | 11 |
+| G2 | PublicContextCard.tsx:377, substitute February | one-fact-object.test.tsx:141 received February 2024 and فبراير 2024 instead of January 2024 and يناير 2024. contract.test.tsx:401 returned `fact-slot` | 3 / 8 | 07:19:22–07:19:23 / 07:19:23–07:19:25 | 07:19:25–07:19:26 / 07:19:26–07:19:27 | 11 |
+| G3 | PublicContextCard.tsx:357–364, duplicate the value | one-fact-object.test.tsx:177 expected length 2, got 3 copies of `7.3456` | 2 / 8 | 07:19:27–07:19:28 / 07:19:28–07:19:29 | 07:19:29–07:19:30 / 07:19:30–07:19:31 | 10 |
+| G4 | FactChip.tsx:437, remove `type="button"` | contract.test.tsx:401 included `chip-variant` and the six other initial errors | 1 / 0 | 07:19:31–07:19:32 / 07:19:32–07:19:33 | 07:19:33–07:19:34 / 07:19:34–07:19:35 | 1 |
+
+### Base control and handoff checks
+
+The same corrected guards ran against all four original product files from `git show bc33ac8f4b40:PATH`. The product diff was empty. The 177 selected lab checks passed at 07:22:28–07:22:33. At 07:22:33–07:22:34 the full one-fact file exited 1. All eight pre-existing tests passed. Both new language cases expected one button and got zero at `one-fact-object.test.tsx:131`. At the base, `FactChip.tsx:403–419` returns the passive span. Removing just the month binding on the candidate reproduced the same failure. Accepting that span in the new assertion would hide the missing opener. The four restored product files and three guard files all gave `cmp` 0. The restored product and test hashes matched.
+
+The restored candidate remains blocked. The following verification covers the permitted part of the job. The return gives the command arguments and all selected paths.
+
+| Check | UTC start–end | Exit | Result |
+|---|---|---:|---|
+| Vitest component and unit files | 07:23:56–07:24:01 | 0 | 793 passed in 30 files |
+| Vitest question-lab contract, partial | 07:24:01–07:24:06 | 0 | 177 passed, four outside the selection |
+| `npm run lint` | 07:24:06–07:24:14 | 0 | No errors or warnings |
+| `npm run format:check` | 07:24:14–07:24:18 | 0 | All matched files passed |
+| `npm run typecheck` | 07:24:18–07:24:21 | 0 | No diagnostics |
+| `npm run build` | 07:24:21–07:24:25 | 0 | 1845 modules transformed. Vite warned about chunks over 500 kB |
+
+The required unfiltered Vitest run has no exit. Four cases at `web/tests/question_lab/contract.test.tsx:1902,1928,1964,1974` call `fixtureWork`. Its invented Parquet writer opens DuckDB at `custodian/src/eii_custodian/release/public_only.py:274`. Those cases require an explicit in-memory exception or a lead run. The lead also retains `npm run test:checks` and `web/tests/component/credit-gap-layer.test.tsx`, `web/tests/component/layers.fix5.test.tsx` and `web/tests/component/mounted-chain.test.tsx`. The task and open-item ledgers are unchanged.
+
+After the row was written, `python3 scripts/check_docs.py` checked 2537 text files and 247 Markdown files at 07:25:10–07:25:13 and `python3 scripts/check_tree.py` checked eight rules at 07:25:13. Both exited 0. These results leave the base and unfiltered test requirements open.

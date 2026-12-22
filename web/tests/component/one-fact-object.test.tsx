@@ -5,7 +5,7 @@
  * reason, never zero. Invented fixtures only.
  */
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, describe, expect, it } from 'vitest';
 
 import { Brief } from '../../src/brief/Brief';
 import { catalogue, type AnswerDraft } from '../../src/brief/catalogue';
@@ -15,6 +15,7 @@ import { SourceChainDrawer } from '../../src/facts/SourceChainDrawer';
 import { formatFactValue } from '../../src/facts/formatters';
 import { createRegistry, type FactRegistry } from '../../src/facts/registry';
 import { text, type Language } from '../../src/i18n';
+import { AnswerShell } from '../../src/shell/AnswerShell';
 import { completeInput, factId } from '../fixtures/facts';
 import { contextInput, contextPayloads } from '../fixtures/public-context';
 
@@ -41,7 +42,9 @@ function draft(id: string): AnswerDraft {
 
 function shown(root: ParentNode, id: string): string[] {
   return [
-    ...root.querySelectorAll(`[data-fact-chip][data-fact-id="${id}"]`),
+    ...root.querySelectorAll(
+      `[data-fact-chip]:not([data-fact-chip="reference"])[data-fact-id="${id}"]`,
+    ),
   ].map((chip) => chip.querySelector('.chip-num')?.textContent ?? '');
 }
 
@@ -103,6 +106,42 @@ describe.each(LANGUAGES)('one fact object per number in %s', (language) => {
     expect(drawer.getAttribute('data-fact-id')).toBe(id);
     expect(drawer.textContent).toContain(resolved.lineage.method);
     expect(drawer.textContent).toContain(resolved.lineage.methodVersion);
+  });
+
+  it('the observation month opens the source chain of the card fact', () => {
+    const input = contextInput();
+    const payload = contextPayloads[0]!;
+    assert(payload.state === 'ready');
+    const registry = createRegistry(input);
+    const card = { payload, registry, language };
+    const view = render(
+      <AnswerShell
+        language={language}
+        registry={registry}
+        theme="light"
+        extractUrl={null}
+        renderBrief={(onOpen) => (
+          <PublicContextCard {...card} onOpen={onOpen} />
+        )}
+      />,
+    );
+    const months = view.container.querySelectorAll<HTMLButtonElement>(
+      '[data-context-level="answer"] button[data-fact-chip="reference"][data-kind="calendar_month"]',
+    );
+    expect(months).toHaveLength(1);
+    const button = months[0]!;
+    expect(button.dataset.factId).toBe(payload.factId);
+    const month = formatFactValue(
+      input.facts[0]!.fact.period,
+      'calendar_month',
+      language,
+      'reference',
+    );
+    assert(month.ok);
+    expect(button.textContent).toBe(month.text);
+    expect(view.queryByRole('dialog')).toBeNull();
+    fireEvent.click(button);
+    expect(view.queryByRole('dialog')?.dataset.factId).toBe(payload.factId);
   });
 
   it('every level of a context card reads the same fact by id with no re-rounding', () => {
