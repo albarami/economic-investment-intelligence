@@ -19,6 +19,7 @@ from typing import Any
 from eii_core.manifest import ColumnSpec, by_name, canonical_json, schema_document
 from eii_core.reasons import reason
 from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public_chain
+from eii_custodian.publicdata import assembly_adapters as adapters
 from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import release_input
 from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
@@ -255,6 +256,17 @@ def _source(
             raise ValueError("producer_receipt_shape_invalid")
     except (KeyError, TypeError, ValueError, UnicodeError) as error:
         raise ValueError(reason(error, "producer_receipt_shape_invalid")) from None
+    if (
+        key == adapters.PLACE_REVIEW_KEY
+        or receipt.get("key") == adapters.PLACE_REVIEW_KEY
+        or receipt.get("source_id") == adapters.PLACE_REVIEW_KEY
+        or receipt.get("kind") == "reviewed_config"
+    ) and (
+        key != adapters.PLACE_REVIEW_KEY
+        or receipt != adapters.PLACE_REVIEW
+        or receipt.get("commit_allowed") is not False
+    ):
+        raise ValueError("source_link_mismatch")
     sibling = None
     if key in CITATION_PARENTS:
         try:
@@ -560,6 +572,52 @@ def _bind_graph_sources(data: dict[str, Any]) -> None:
                 raise ValueError("lineage_table_mismatch")
 
 
+def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> None:
+    """Complete only the original Overture frame, without changing its file."""
+    table = adapters.VERIFICATION_TABLE
+    key = adapters.PLACE_REVIEW_KEY
+    chain = data.get("source_chain", {})
+    bindings = data.get("table_sources")
+    keys = bindings.get(table) if isinstance(bindings, dict) else None
+    inverse = data.get("source_tables", {})
+    held = isinstance(chain, dict) and key not in chain
+    expected = ["places_ovt", _PRIMARY_SOURCE["pub_place"]]
+    if not held:
+        expected.append(key)
+    if (
+        not isinstance(chain, dict)
+        or not isinstance(keys, list)
+        or not all(isinstance(item, str) for item in keys)
+        or sorted(keys) != expected
+        or any(item not in chain for item in keys)
+        or (not held and chain[key] != adapters.source_link(adapters.PLACE_REVIEW))
+        or (
+            "source_tables" in data
+            and (
+                not isinstance(inverse, dict)
+                or (held and key in inverse)
+                or any(not isinstance(names, list) for names in inverse.values())
+                or sorted(
+                    k for k, names in inverse.items() for name in names if name == table
+                )
+                != expected
+            )
+        )
+    ):
+        raise ValueError("producer_chain_incomplete")
+    rows = data["tables"][table]
+    body = adapters.place_review_body(rows)
+    if held:
+        if draft:
+            # Only the listing's new inputs may be absent on a pre-fix draft.
+            adapters.stage_place_review(cache, body)
+        adapters.bind_place_review(data)
+    # The other keys establish place membership only. An explicit row key
+    # must also resolve to the one reviewed source of the check.
+    for row in rows:
+        row["source_id"] = _source_key(row.get("source_key") or key, [key], chain)
+
+
 def _phase(
     cache: Path,
     name: str,
@@ -621,6 +679,8 @@ def _phase(
         _bind_graph_sources(data)
     phase_tables = data.get("tables")
     if isinstance(phase_tables, dict):
+        if name == "frame" and adapters.VERIFICATION_TABLE in phase_tables:
+            _bind_place_review(cache, data, draft=deferred is None)
         data["tables"] = {
             name: rows
             for name, rows in phase_tables.items()
