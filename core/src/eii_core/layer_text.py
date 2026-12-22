@@ -1,5 +1,7 @@
 """Published-text classification shared by layer serving and release evidence."""
 
+import unicodedata
+
 from pydantic import ValidationError
 
 from eii_core.facts import Fact
@@ -28,6 +30,43 @@ _OPAQUE_PROBE = dict(
     lineage_ref="lin_probe",
     release_id="a" * 64,
 )
+_QUARANTINE_CLASSES = {
+    "pub_place.name": (
+        frozenset(
+            {
+                "\u0660",
+                "\u0661",
+                "\u0662",
+                "\u0663",
+                "\u0664",
+                "\u0665",
+                "\u0666",
+                "\u0667",
+                "\u0668",
+                "\u0669",
+            }
+        ),
+    ),
+    "pub_place_fsq.name": (
+        frozenset(
+            {
+                "\u0660",
+                "\u0661",
+                "\u0662",
+                "\u0663",
+                "\u0664",
+                "\u0665",
+                "\u0666",
+                "\u0667",
+                "\u0668",
+                "\u0669",
+            }
+        ),
+        frozenset({"\u200e", "\u200f", "\u061c"}),
+    ),
+    "gazetteer_landmark.name_en": (frozenset({"\u0009", "\u000a", "\u000d"}),),
+    "fdi_projects.description": (frozenset({"\u00ad"}),),
+}
 
 # Document 03 section 7.3, including the additional page fields loaded by S2-T12.
 FDI_FIELDS = (
@@ -97,3 +136,53 @@ def _key_published_text_refusal(text: str) -> str | None:
             raise
         return code
     return None
+
+
+def _published_text_quarantine(field_key: str, text: str) -> bool:
+    """Whether the exact character refusal is in this field's reviewed class."""
+    classes = _QUARANTINE_CLASSES.get(field_key)
+    if classes is None:
+        return False
+    try:
+        Fact.model_validate({**_OPAQUE_PROBE, "value": text})
+    except ValidationError as error:
+        details = error.errors(include_input=False)
+        if (
+            len(details) != 1
+            or details[0].get("type") != "value_error"
+            or details[0].get("loc") != ()
+        ):
+            return False
+        inner = details[0].get("ctx", {}).get("error")
+        if type(inner) is not ValueError or inner.args != ("published_text_character",):
+            return False
+        refusing = frozenset(
+            character
+            for character in text
+            if (character.isdigit() and character not in "0123456789")
+            or unicodedata.category(character) in {"Cc", "Cf", "Zl", "Zp"}
+        )
+        if not refusing or sum(refusing <= admitted for admitted in classes) != 1:
+            return False
+        remaining = "".join(
+            "x" if character in refusing else character for character in text
+        )
+        try:
+            Fact.model_validate({**_OPAQUE_PROBE, "value": remaining})
+        except ValidationError:
+            return False
+        return True
+    return False
+
+
+def _key_published_text_refusal_or_quarantine(
+    field_key: str, text: str
+) -> tuple[str | None, bool]:
+    """Original refusal first; a reviewed character quarantine only after it."""
+    try:
+        refusal = _key_published_text_refusal(text)
+    except ValidationError:
+        if not _published_text_quarantine(field_key, text):
+            raise
+        return None, True
+    return refusal, False
