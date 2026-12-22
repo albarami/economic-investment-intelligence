@@ -19,7 +19,6 @@ from typing import Any
 from eii_core.manifest import ColumnSpec, by_name, canonical_json, schema_document
 from eii_core.reasons import reason
 from eii_core.source_chain import ChainTable, SourceChainRefusal, require_public_chain
-from eii_custodian.publicdata import assembly_adapters as adapters
 from eii_custodian.publicdata.assembly_io import local
 from eii_custodian.publicdata.assembly_reports import release_input
 from eii_custodian.publicdata.assembly_sources import SOURCE_COMPONENTS
@@ -48,7 +47,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     utc,
 )
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
-from eii_custodian.release import phase_stream, pinned
+from eii_custodian.release import phase_stream, pinned, place_review
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.assembly import decode, read_assembly
 from eii_custodian.release.public_only import (
@@ -257,13 +256,13 @@ def _source(
     except (KeyError, TypeError, ValueError, UnicodeError) as error:
         raise ValueError(reason(error, "producer_receipt_shape_invalid")) from None
     if (
-        key == adapters.PLACE_REVIEW_KEY
-        or receipt.get("key") == adapters.PLACE_REVIEW_KEY
-        or receipt.get("source_id") == adapters.PLACE_REVIEW_KEY
+        key == place_review.PLACE_REVIEW_KEY
+        or receipt.get("key") == place_review.PLACE_REVIEW_KEY
+        or receipt.get("source_id") == place_review.PLACE_REVIEW_KEY
         or receipt.get("kind") == "reviewed_config"
     ) and (
-        key != adapters.PLACE_REVIEW_KEY
-        or receipt != adapters.PLACE_REVIEW
+        key != place_review.PLACE_REVIEW_KEY
+        or receipt != place_review.PLACE_REVIEW
         or receipt.get("commit_allowed") is not False
     ):
         raise ValueError("source_link_mismatch")
@@ -574,8 +573,8 @@ def _bind_graph_sources(data: dict[str, Any]) -> None:
 
 def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> None:
     """Complete only the original Overture frame, without changing its file."""
-    table = adapters.VERIFICATION_TABLE
-    key = adapters.PLACE_REVIEW_KEY
+    table = place_review.VERIFICATION_TABLE
+    key = place_review.PLACE_REVIEW_KEY
     chain = data.get("source_chain", {})
     bindings = data.get("table_sources")
     keys = bindings.get(table) if isinstance(bindings, dict) else None
@@ -590,7 +589,10 @@ def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> Non
         or not all(isinstance(item, str) for item in keys)
         or sorted(keys) != expected
         or any(item not in chain for item in keys)
-        or (not held and chain[key] != adapters.source_link(adapters.PLACE_REVIEW))
+        or (
+            not held
+            and chain[key] != place_review.source_link(place_review.PLACE_REVIEW)
+        )
         or (
             "source_tables" in data
             and (
@@ -606,12 +608,12 @@ def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> Non
     ):
         raise ValueError("producer_chain_incomplete")
     rows = data["tables"][table]
-    body = adapters.place_review_body(rows)
+    body = place_review.place_review_body(rows)
     if held:
         if draft:
             # Only the listing's new inputs may be absent on a pre-fix draft.
-            adapters.stage_place_review(cache, body)
-        adapters.bind_place_review(data)
+            place_review.stage_place_review(cache, body)
+        place_review.bind_place_review(data)
     # The other keys establish place membership only. An explicit row key
     # must also resolve to the one reviewed source of the check.
     for row in rows:
@@ -679,7 +681,7 @@ def _phase(
         _bind_graph_sources(data)
     phase_tables = data.get("tables")
     if isinstance(phase_tables, dict):
-        if name == "frame" and adapters.VERIFICATION_TABLE in phase_tables:
+        if name == "frame" and place_review.VERIFICATION_TABLE in phase_tables:
             _bind_place_review(cache, data, draft=deferred is None)
         data["tables"] = {
             name: rows

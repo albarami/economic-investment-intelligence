@@ -28,7 +28,7 @@ from eii_custodian.publicdata.places.review import (
     VERIFIED_COLUMNS,
     load_verified_places,
 )
-from eii_custodian.release import producer
+from eii_custodian.release import place_review, producer
 from eii_custodian.release.spec_draft import draft
 
 FRAME = "assembly/frame.json"
@@ -91,7 +91,7 @@ def review(tmp_path):
                 ]
             )
     receipt = dict(DECLARATION, sha256=sha256(path.read_bytes()).hexdigest())
-    with patch.dict(vars(adapters), PLACE_REVIEW_PATH=path, PLACE_REVIEW=receipt):
+    with patch.dict(vars(place_review), PLACE_REVIEW_PATH=path, PLACE_REVIEW=receipt):
         yield path, receipt
 
 

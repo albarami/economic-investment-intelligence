@@ -128,6 +128,16 @@ def _encode_at(text: str, before: int) -> bytes | tuple[int, int]:
         return error.start + before, error.end + before
 
 
+class _FrameDigest(str):
+    """Carry the two review pins through same-run checks of the frame.
+
+    The phase has just one declared output. Its digest still covers exactly
+    that file, and bound_files also checks the inputs staged alongside it.
+    """
+
+    review_files: dict[str, str]
+
+
 def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
     """Write one record; an unencodable character refuses with its positions.
 
@@ -136,8 +146,23 @@ def write_record(cache: Path, name: str, value: object) -> dict[str, str]:
     outside every handler, so neither its context nor its traceback keeps
     record text.
     """
+    review_files = {}
+    if name == "assembly/frame.json" and isinstance(value, dict):
+        # Import only at frame publication, after the fetch loop.
+        from eii_custodian.release import place_review
+
+        table = place_review.VERIFICATION_TABLE
+        if isinstance(value.get("tables"), dict) and table in value["tables"]:
+            body = place_review.place_review_body(value["tables"][table])
+            review_files = place_review.stage_place_review(cache, body)
+            place_review.bind_place_review(value)
+
     outcome = _write_record(cache, name, value)
     if isinstance(outcome, dict):
+        if review_files:
+            digest = _FrameDigest(outcome[name])
+            digest.review_files = review_files
+            outcome[name] = digest
         return outcome
     del cache, name, value
     if outcome is None:
@@ -238,3 +263,5 @@ def bound_files(root: Path, files: Mapping[str, str]) -> None:
                 raise AssemblyError("assembly_output_invalid")
         except OSError:
             raise AssemblyError("assembly_output_invalid") from None
+        if isinstance(digest, _FrameDigest):
+            bound_files(root, digest.review_files)
