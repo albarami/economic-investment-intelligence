@@ -94,6 +94,11 @@ STORED_UNITS = {
     "QAR_thousand": "qar_thousand",
     "qar": "qar",
     "qar_thousand": "qar_thousand",
+    "thousand USD": "usd_thousand",
+    "metric tons": "metric_tons",
+    "km": "kilometres",
+    "current thousands US$": "usd_current_thousand",
+    "kg": "kilograms",
 }
 
 
