@@ -135,8 +135,6 @@ export function FdiBlock({
             {row.year ? (
               <FactChip
                 variant="reference"
-                factId={row.fact_id}
-                onOpen={onOpenChain}
                 language={language}
                 kind="calendar_year"
                 value={row.year}
@@ -334,8 +332,6 @@ function FactSlot({
       {year ? (
         <FactChip
           variant="reference"
-          factId={factId}
-          onOpen={onOpenChain}
           language={language}
           kind="calendar_year"
           value={year}

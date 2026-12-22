@@ -406,10 +406,9 @@ function captureNode(
     `${path.length > 0 ? `${path.join('>')}>` : ''}${signature(el)}`,
   );
   let label: string | null = null;
-  let reference = false;
   if (el.hasAttribute('data-fact-chip')) {
     const match = matchChip(el, state.language, state.labels);
-    reference = match?.variant.startsWith('reference:') === true;
+    const reference = match?.variant.startsWith('reference:') === true;
     const expected = reference ? bindReference(el, state) : null;
     for (const [isolate, kind] of match?.isolates ?? []) {
       const text = isolate.textContent ?? '';
@@ -444,15 +443,7 @@ function captureNode(
   for (const name of TRANSLATED_ATTRIBUTES) {
     const value = el.getAttribute(name);
     if (value === null || value === '') continue;
-    const templated =
-      name === 'aria-label' && label !== null && value === label;
-    // A reference label repeats the isolate, including translated month
-    // names. Its text is checked against the record by guardReferences.
-    // Only an exact label may resolve the action separately.
-    const resolved = resolveAttr(
-      reference && templated ? state.labels.open : value,
-      state.index,
-    );
+    const resolved = resolveAttr(value, state.index);
     state.strings.push({
       key: resolved?.key ?? null,
       text: value,
@@ -460,7 +451,7 @@ function captureNode(
       attr: name,
       slotId: `${own.join('>')}@${name}`,
       parts: resolved?.parts,
-      templated,
+      templated: name === 'aria-label' && label !== null && value === label,
     });
     state.owners.push(el);
     state.ownerPaths.push(own.join('>'));
@@ -476,14 +467,7 @@ function captureNode(
 function bindReference(chip: Element, state: CaptureState): string | null {
   const queue = state.pending.get(chip.getAttribute('data-record') ?? '');
   const record = queue?.shift();
-  // On a context card the opening references use the payload fact as
-  // their record. Matching the two languages alone misses two wrong ids.
-  if (
-    record === undefined ||
-    record.kind !== chip.getAttribute('data-kind') ||
-    (chip.hasAttribute('data-fact-id') &&
-      chip.getAttribute('data-fact-id') !== record.record)
-  )
+  if (record === undefined || record.kind !== chip.getAttribute('data-kind'))
     return null;
   const formatted = formatFactValue(
     record.value,

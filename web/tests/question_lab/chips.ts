@@ -99,15 +99,6 @@ const REFERENCE_ATTRS = {
   'data-record': null,
 };
 
-const REFERENCE_BODIES = [
-  ['reference:published_text', ['published_text'], 'opaque'],
-  [
-    'reference:calendar',
-    ['calendar_date', 'calendar_month', 'calendar_year'],
-    'calendar',
-  ],
-] as const;
-
 /** The closed table of reviewed chip variants. */
 const VARIANTS: readonly Variant[] = [
   ...STATE_BODIES.flatMap(([states, body, label]): Variant[] => [
@@ -139,27 +130,27 @@ const VARIANTS: readonly Variant[] = [
       label: null,
     },
   ]),
-  ...REFERENCE_BODIES.flatMap(([name, kinds, kind]): Variant[] => {
-    const attrs = { ...REFERENCE_ATTRS, 'data-kind': kinds };
-    const children = [isolate(kind, { role: 'value' })];
-    return [
-      { name, shape: { tag: 'span', attrs, children }, label: null },
-      {
-        name,
-        shape: {
-          tag: 'button',
-          attrs: {
-            ...attrs,
-            type: ['button'],
-            'data-fact-id': null,
-            'aria-label': null,
-          },
-          children,
-        },
-        label: 'value',
+  {
+    name: 'reference:published_text',
+    shape: {
+      tag: 'span',
+      attrs: { ...REFERENCE_ATTRS, 'data-kind': ['published_text'] },
+      children: [isolate('opaque')],
+    },
+    label: null,
+  },
+  {
+    name: 'reference:calendar',
+    shape: {
+      tag: 'span',
+      attrs: {
+        ...REFERENCE_ATTRS,
+        'data-kind': ['calendar_date', 'calendar_month', 'calendar_year'],
       },
-    ];
-  }),
+      children: [isolate('calendar')],
+    },
+    label: null,
+  },
   {
     name: 'reference:error',
     shape: {

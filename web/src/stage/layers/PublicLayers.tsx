@@ -80,11 +80,7 @@ export function PublicLayers({
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
-    layer.features.map((feature) => ({
-      layer,
-      feature,
-      chainFactId: feature.fact_id ?? layer.sourceChainFactId,
-    })),
+    layer.features.map((feature) => ({ layer, feature })),
   );
   const notRankedRows = draw.layers.flatMap((layer) =>
     layer.notRanked.map((entry) => ({ layer, entry })),
@@ -138,8 +134,6 @@ export function PublicLayers({
               </span>
               <FactChip
                 variant="reference"
-                factId={layer.sourceChainFactId}
-                onOpen={onOpenChain}
                 language={language}
                 kind="calendar_date"
                 value={source.retrievalDate}
@@ -148,8 +142,6 @@ export function PublicLayers({
               {source.sourceRelease ? (
                 <FactChip
                   variant="reference"
-                  factId={layer.sourceChainFactId}
-                  onOpen={onOpenChain}
                   language={language}
                   kind={source.sourceRelease.referenceKind}
                   value={source.sourceRelease.value}
@@ -420,8 +412,6 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.method')}</span>
               <FactChip
                 variant="reference"
-                factId={selectedFeature.chainFactId}
-                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.method_id ?? ''}
@@ -430,8 +420,6 @@ export function PublicLayers({
               <span>{text(language, 'layers.apportion.geography')}</span>
               <FactChip
                 variant="reference"
-                factId={selectedFeature.chainFactId}
-                onOpen={onOpenChain}
                 language={language}
                 kind="published_text"
                 value={selectedFeature.feature.geography_code ?? ''}
@@ -442,7 +430,12 @@ export function PublicLayers({
           <button
             type="button"
             data-action="source-chain"
-            onClick={() => onOpenChain(selectedFeature.chainFactId)}
+            onClick={() =>
+              onOpenChain(
+                selectedFeature.feature.fact_id ??
+                  selectedFeature.layer.sourceChainFactId,
+              )
+            }
           >
             {text(language, 'layers.chain.action')}
           </button>
