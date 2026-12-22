@@ -1124,6 +1124,190 @@ for (const lang of ['en', 'ar'] as const)
     });
   }
 
+type DirectStorySelection =
+  | { shape_id: string }
+  | {
+      pin: { lat: number; lon: number };
+      mode?: 'distance' | 'walk' | 'drive';
+      cutoff?: number;
+    };
+type DirectStoryObservation = {
+  chosen: string;
+  ringIds: string[];
+  cardAreaIds: string[];
+};
+
+async function requestDirectStory(
+  page: Page,
+  origin: string,
+  lang: Language,
+  selection: DirectStorySelection,
+): Promise<
+  DirectStoryObservation & {
+    cardAreaIdsByKind: Record<'night_lights' | 'population_age_sex', string>;
+  }
+> {
+  const started = await page.request.post(
+    origin + '/api/playbooks/site_check',
+    { data: { activity: 'INVENTED-activity', lang, ...selection } },
+  );
+  expect(started.status()).toBe(202);
+  const startedBody = await started.json();
+  expect(typeof startedBody.events_url).toBe('string');
+  const stream = await page.request.get(origin + startedBody.events_url);
+  expect(stream.ok()).toBe(true);
+  const frames = readStoryFrames(await stream.text());
+  const fly = frames.find(
+    (frame) => frame.kind === 'stage' && frame.data.directive === 'fly',
+  );
+  const rings = frames.find(
+    (frame) => frame.kind === 'stage' && frame.data.directive === 'rings',
+  );
+  const chosen = (fly?.data.target as { area_id?: unknown } | undefined)
+    ?.area_id;
+  expect(typeof chosen).toBe('string');
+  const ringIds = rings?.data.area_ids as string[];
+  expect(ringIds).toContain(chosen);
+  const cardAreaIds: string[] = [];
+  const cardAreaIdsByKind = new Map<string, string>();
+  const cardRequestCounts = new Map<string, number>();
+  for (const evidence of frames.filter(
+    (frame) =>
+      frame.kind === 'evidence' &&
+      ['night_lights', 'population_age_sex'].includes(
+        frame.data.kind as string,
+      ),
+  )) {
+    const areaId = evidence.data.area_id;
+    expect(typeof areaId).toBe('string');
+    const facts = evidence.data.facts as Array<{ period?: unknown }>;
+    const kind = evidence.data.kind as 'night_lights' | 'population_age_sex';
+    const data =
+      kind === 'night_lights'
+        ? { area_id: areaId, month_key: facts[0]?.period }
+        : { area_id: areaId, split: 'none' };
+    const card = await page.request.post(origin + '/api/tools/' + kind, {
+      data,
+    });
+    expect(card.ok()).toBe(true);
+    cardAreaIds.push(data.area_id as string);
+    cardAreaIdsByKind.set(kind, data.area_id as string);
+    cardRequestCounts.set(kind, (cardRequestCounts.get(kind) ?? 0) + 1);
+  }
+  expect(cardAreaIds).toHaveLength(2);
+  expect([...cardAreaIdsByKind.keys()].sort()).toEqual([
+    'night_lights',
+    'population_age_sex',
+  ]);
+  for (const kind of ['night_lights', 'population_age_sex'] as const)
+    expect(cardRequestCounts.get(kind)).toBe(1);
+  return {
+    chosen: chosen as string,
+    ringIds,
+    cardAreaIds,
+    cardAreaIdsByKind: {
+      night_lights: cardAreaIdsByKind.get('night_lights') as string,
+      population_age_sex: cardAreaIdsByKind.get('population_age_sex') as string,
+    },
+  };
+}
+
+async function independentWalkArea(
+  page: Page,
+  origin: string,
+  cutoff: number,
+): Promise<string> {
+  const answer = await page.request.post(origin + '/api/tools/make_area', {
+    data: { latitude: 1, longitude: 1, mode: 'walk', cutoff },
+  });
+  expect(answer.ok()).toBe(true);
+  const areaId = (await answer.json()).payload.area_id;
+  expect(typeof areaId).toBe('string');
+  return areaId;
+}
+
+for (const lang of ['en', 'ar'] as const) {
+  test(`A1 single-pointer pin requests carry mode and cutoff (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    for (const mode of ['distance', 'walk', 'drive'] as const) {
+      await selectArea(page, mounted.origin, lang, mode);
+      const request = page.waitForRequest(
+        (req) => new URL(req.url()).pathname === '/api/playbooks/site_check',
+      );
+      await page.locator('[data-action="story-next"]').click();
+      const body = (await request).postDataJSON();
+      const checkedBody = body;
+      expect(checkedBody.pin).toBeTruthy();
+      expect(checkedBody.mode).toBe(mode);
+      expect(checkedBody.cutoff).toBe(mode === 'distance' ? 500 : 15);
+    }
+  });
+
+  test(`A2 default pin uses the independent walk-5 area (${lang})`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.goto(mounted.origin + '/?lang=' + lang);
+    const observed = await requestDirectStory(page, mounted.origin, lang, {
+      pin: { lat: 1, lon: 1 },
+    });
+    const expected = await independentWalkArea(page, mounted.origin, 5);
+    expect(observed.chosen).toBe(expected);
+    expect(observed.cardAreaIds).toEqual([expected, expected]);
+  });
+}
+
+test('B selected area identifiers match across English and Arabic', async ({
+  page,
+  mounted,
+}) => {
+  await page.goto(mounted.origin + '/?lang=en');
+  const shape = await page.request.post(mounted.origin + '/api/areas/shapes', {
+    data: {
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0.99, 0.99],
+            [0.99, 1.01],
+            [1.01, 1.01],
+            [1.01, 0.99],
+            [0.99, 0.99],
+          ],
+        ],
+      },
+    },
+  });
+  expect(shape.status()).toBe(201);
+  const shapeId = (await shape.json()).shape_id;
+  expect(typeof shapeId).toBe('string');
+  const cases = {
+    polygon: { shape_id: shapeId },
+    distance: { pin: { lat: 1, lon: 1 }, mode: 'distance', cutoff: 500 },
+    walk: { pin: { lat: 1, lon: 1 }, mode: 'walk', cutoff: 15 },
+    drive: { pin: { lat: 1, lon: 1 }, mode: 'drive', cutoff: 15 },
+    default: { pin: { lat: 1, lon: 1 } },
+  } satisfies Record<string, DirectStorySelection>;
+  const observed = {
+    en: {},
+    ar: {},
+  } as Record<Language, Record<keyof typeof cases, DirectStoryObservation>>;
+  for (const lang of ['en', 'ar'] as const)
+    for (const [name, selection] of Object.entries(cases))
+      observed[lang][name as keyof typeof cases] = await requestDirectStory(
+        page,
+        mounted.origin,
+        lang,
+        selection,
+      );
+  for (const name of Object.keys(cases) as (keyof typeof cases)[]) {
+    const actual = observed.ar[name];
+    expect(actual).toEqual(observed.en[name]);
+  }
+});
+
 // S3-T26 A5 (findings 2 and 3): a planted outline answer or a malformed rings
 // frame leaves no ring, no legend and no bound directive.
 // Test-only JSON of the real answer or frame, changed in one field.
