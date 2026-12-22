@@ -72569,3 +72569,26 @@ Status: DONE for S3L2-T26B6CTL.b3's capped continuation, with all acceptance pla
 - **Not ticked.** Box 13 stays open; this record changes no box and proves nothing of the box beyond the P4 refusal on the two layers named above.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result (decision 0032).
+
+### S3-T26 boxes 1 to 6 ticked on the evidence audit S3L1-AUDT26.k1 (2026-12-22)
+
+Records only, on main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. Under the owner's closure order of 22 December (rulings L-7233 item 5 and L-7234), a box that a static evidence audit by a maker other than its builder returns PROVED ON MAIN is ticked in a records change with no second read. This change ticks the first six marks of the S3-T26 acceptance line and changes no other byte of that line; box 7 (the live two-store and EN/AR end-to-end join) stays open.
+
+- **The audit.** S3L1-AUDT26.k1, native Kimi Code `kimi-code/k3.1-pro` (Moonshot), review high, read only, on origin main `bc33ac8f4b40`, returned **APPROVED** with FINDINGS none and class PROVED ON MAIN for each of boxes 1 to 6. For each box it names the test and its decisive assertions, the planted violation with its file, and the recorded red and restored green with the commit.
+- **Builders, a different maker from the auditor.** The evidence the audit cites was built by Codex (OpenAI): the S3 integration join fix round 1, and S3L1-T26A5.b1 and its port for the browser story. Lead 1 (Anthropic) added the three guard-local plants. S3L2-T26B6CTL (Codex, OpenAI) made the egress positive control. None was built by Moonshot.
+- **Evidence by box, as the audit cites it on this head:**
+  - box 1: the selected-area guard set in `product/tests/test_selected_area_playbook.py` and the joined browser guard in `web/tests/e2e/opening.spec.ts`. The backend reds and restored greens are in **S3 integration join, fix round 1**, including the three guard-local plants and the withdrawn setup-red claim. The browser reversions are in the S3L1-T26A5.b1 rows.
+  - box 2: the closed projection tests, and the permissive-model and polygon plants. The projection is documented in `docs/08_BACKEND.md`.
+  - box 3: the selected outline, cards, stage and repeat cases over polygon, distance, walk, drive and default in both languages, and the forced default-walk plant.
+  - box 4: the session, seat, release and routing boundary cases, with their cross-session, foreign-seat, release-mismatch and omitted-routing plants.
+  - box 5: the browser story request in both languages, with the default-area card-request plant and the two-binding reversion.
+  - box 6: deterministic buffered output; no egress or `/api/ask` (the positive control of **S3L2-T26B6CTL.b1 / S3L2-T26B6CTL.b2 / S3L2-T26B6CTL.b3 — selected-path egress positive control (2026-12-21)**); the early-emission plants; the coordinate-logging plants.
+- **What this row does not do.** It runs no test and replays no evidence. It ticks no S3-T26 box 7 mark and changes no criterion text. It moves no other task's box. It supersedes the old S3-T26 tick rows of the earlier open records change, which are not carried.
+
+### S3-T14 box 7: the in-slice families proved on main, box not ticked (2026-12-22)
+
+Records only, on main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for S3-T14.
+
+- **What is proved on main.** The in-slice part of box 7 is proved on this head. That part is the production claims, components, fragments and caveat keys of `night_lights` and `population_age_sex`, together with the absence of any C37 entry (decision 0183 item 2). The proof is the test `product/tests/test_catalogue_foundations.py::test_shipped_public_context_catalogue` and its six red-first plants, recorded in **S3L2-T14B7FIX.b1 — S3-T14 box 7, the shipped public-context catalogue test with six red-first plants (2026-12-19)**. That test change was built by Codex B (OpenAI) and is on main from commit `87be0dbd0370ff3c57170bf727cce4ba5e45789d`.
+- **The audit.** S3L2-AUDT14.k1 is a static evidence audit by native Kimi Code `kimi-code/k3.1-pro` (Moonshot), a different maker from the builder. It ran read only on origin main `bc33ac8f4b40` and returned **APPROVED**, with box 7's in-slice part classed PROVED ON MAIN.
+- **Not ticked.** Box 7 stays unticked under decision 0183 items 1, 2 and 5 and the S3-T14 amendment line. The `venue_busyness` clause moved, unticked, to the C37 delivery after go-live under decision 0169 and OI-495, and a moved item is never recorded as closed. This row gives no checkbox credit. OI-495 is unchanged.
