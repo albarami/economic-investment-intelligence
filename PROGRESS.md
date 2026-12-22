@@ -73162,3 +73162,89 @@ S3-T09 part B box 5 was built uncommitted on base `c44dc7c35a4ac1fe8e1c1e03f0b82
 - **Not ticked.** This record changes no box.
 
 **Still owed before this train merges:** one confirmation by a maker other than the joiner; green required hosted checks on the exact head; the lead's whole test with a fresh seed on the exact merge result.
+
+### Records that travel with train 2 (2026-12-23)
+
+- **What follows.** Four evidence rows of S3-T24 (box 1 controls G-2e, G-2g and G-4b; box 9 P1 and P6) and the ticks of six finished boxes. They were written on earlier bases and are added here unchanged, one after the other.
+- **Reads, each by Moonshot (native Kimi Code), another maker than the builder:** S3L2-T24B1G2ERD.k1, S3L2-T24B1G2GRD.k1, S3L2-T24B1G4BRD.k1 and S3L2-T24B9P16RD.k1, all APPROVED. The six ticks name their own reads.
+- **No code and no test changes.** Only `PROGRESS.md` and `TASKS.md` change. S3-T24 boxes 1, 8 and 9 stay open.
+
+### S3-T24 box 1 control G-2e: planted red at its own assertion (2026-12-22)
+
+- **S3L2-T24B1G2E.b1.** Detached base `c5d54ec341d054b1ec8deb4b147cfdbd678dcd59`. Senior API test engineer for mounted releases. The strict reviewer persona checks the precise failure, two-line deletion and byte-for-byte restore. Linux, Python 3.14.6, uv 0.11.31, pytest 9.2.0, offline with the invented in-process fixture. All three runs used `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'product/tests/test_mounted_release_http.py::test_gets_refuse_query_and_body[/api/release]' -vv`.
+
+  **Green before.** At 14:07:53–14:08:03 UTC, 1 passed, exit 0, seed `1797948474`. The node checks HTTP 422 for a query and then for a body.
+
+  **Planted red.** For `GET /api/release` only, removed `if await invalid(request):` at `product/src/eii_product/api/release.py:563` and `return refusal(422, "INVALID_ARGUMENT")` at line 564. At 14:08:17–14:08:27 UTC, 1 failed, exit 1, seed `1797948498`. At `product/tests/test_mounted_release_http.py:167`, `assert client.get(path + "?extra=INVENTED").status_code == 422` failed with `assert 200 == 422`. The run stopped at the query assertion.
+
+  **Restore and green after.** Copied `.overnight/tmp/release.py.saved` back over `release.py`. Saved SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` and restored SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` both match the original. `cmp` and `git diff --exit-code -- product/src/eii_product/api/release.py` each exited 0. At 14:08:39–14:08:48 UTC, 1 passed, exit 0, seed `1797948520`. No product or test change remains.
+
+  Project orientation and task standards scoped the control. Spec-to-code compliance matched the guard to document 08 **8.1 Endpoints**. Test-driven development, sanad provenance, verification before completion and the muhasabah gate tied these results to `g2e-base.log`, `plant-G2e.diff`, `g2e-red.log`, the restore checks and `g2e-green.log` under `.overnight/OUT/`. Box 1 stays open. G-2g and G-4b come next in row order.
+
+### S3-T24 box 1 control G-2g: planted red at its own assertion (2026-12-22)
+
+- **S3L2-T24B1G2G.b1.** Detached base `415556af93549e7a965b96151a7268ae616858ab`. Senior API test engineer for mounted releases. The strict reviewer persona checks the failing assertion, the two-line deletion and the byte-for-byte restore. Linux, Python 3.14.6, uv 0.11.31, pytest 9.2.0, offline with the invented in-process fixture. All three runs used `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'product/tests/test_mounted_release_http.py::test_unverified_mount_and_pending_receipt_refuse' -vv`.
+
+  **Green before.** At 15:31:57–15:32:08 UTC, 1 passed, exit 0, seed `1797953518`. The test supplies a store to `create_app` without a `release_dir` and expects HTTP 503.
+
+  **Planted red.** For `GET /api/release` only, removed `if mount is None:` at `product/src/eii_product/api/release.py:565` and `return refusal(503, "STORE_UNAVAILABLE")` at line 566. The lineage guard at lines 578–579 stayed intact. At 15:32:19–15:32:28 UTC, 1 failed, exit 1, seed `1797953539`. At `product/tests/test_mounted_release_http.py:231`, `assert Client(app).get("/api/release").status_code == 503` failed with `assert 500 == 503`. The response carried `INTERNAL`. The run stopped before the pending-receipt check.
+
+  **Restore and green after.** Copied `.overnight/tmp/release.py.saved` back over `release.py`. Saved SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` and restored SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` both match the original. `cmp` and `git diff --exit-code -- product/src/eii_product/api/release.py` each exited 0. At 15:32:35–15:32:44 UTC, 1 passed, exit 0, seed `1797953555`. No product or test change remains.
+
+  Project orientation and task standards scoped the control. Spec-to-code compliance traced the refusal in document 03 **Mounted Public transport (S3-T24)** to the release handler. Test-driven development, sanad provenance, verification before completion and the muhasabah gate tied the results to `g2g-base.log`, `plant-G2g.diff`, `g2g-red.log`, the restore checks and `g2g-green.log` under `.overnight/OUT/`. Box 1 stays open. G-4b comes next in row order.
+
+### S3-T24 box 1 control G-4b: planted red at its own assertion (2026-12-22)
+
+- **S3L2-T24B1G4B.b1.** Detached base `49616f483d4a30490f06922a899d2eb8f33b3320`. Senior API test engineer for mounted releases. The strict reviewer persona checks the single condition change, the failing assertion and the byte-for-byte restore. Linux, Python 3.14.6, uv 0.11.31, pytest 9.2.0, offline with the invented in-process fixture. All three runs used `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'product/tests/test_mounted_release_http.py::test_malformed_fact_ids_refused[bad]' -vv`.
+
+  **Green before.** At 17:31:17–17:31:26 UTC, 1 passed, exit 0, seed `1797960677`. The node requests `GET /api/facts/bad/lineage` and expects HTTP 422.
+
+  **Planted red.** In `lineage` at `product/src/eii_product/api/release.py:576`, changed only `if await invalid(request) or FACT_ID.fullmatch(fact_id) is None:` to `if await invalid(request):`. The identifier `bad` reached `mount.find` and the route returned HTTP 404 `NOT_FOUND`. At 17:31:42–17:31:51 UTC, 1 failed, exit 1, seed `1797960702`. At `product/tests/test_mounted_release_http.py:153`, `assert response.status_code == (404 if "%2f" in name else 422)` failed with `assert 404 == 422`.
+
+  **Restore and green after.** Copied `.overnight/tmp/release.py.saved` back over `release.py`. Saved SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` and restored SHA-256 `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec` both match the original. `cmp` and `git diff --exit-code -- product/src/eii_product/api/release.py` each exited 0. At 17:31:54–17:32:03 UTC, 1 passed, exit 0, seed `1797960715`. No product or test change remains.
+
+  Project orientation and task standards scoped the control. Spec-to-code compliance traced the identifier check to document 03 **Mounted Public transport (S3-T24)** and DAT-93. Test-driven development, sanad provenance, verification before completion and the muhasabah gate tied the results to `g4b-base.log`, `plant-G4b.diff`, `g4b-red.log`, the restore checks and `g4b-green.log` under `.overnight/OUT/`. Box 1 stays open. G-4h to G-4k follow, each with its own scope question.
+
+### S3-T24 box 9: P1 and P6 for gis_address planted in the mounted browser run (2026-12-22)
+
+- **S3L2-T24B9P16.b1.** On detached base `c5d54ec341d054b1ec8deb4b147cfdbd678dcd59`, the mounted browser audit caught both omissions of `gis_address` on parcels (decision 0154 item 5, decision 0173 item 1). The test used only the invented `loaded` fixture from `product/tests/test_mounted_credit.py`, its own loopback server and headless browser. Linux, Python 3.14.6, pytest 9.2.0, uv 0.11.31, npm 9.2.0 and Node.js 22.22.1. All times below are UTC.
+
+  **Baseline.** In `web/`, `npm run build` exited 0 at 14:32:48–14:32:52. From the root, `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http' -vv` passed at 14:32:52–14:33:06 (one passed, exit 0, seed 1797949972). Each run used that same node. Both failures reached the return-code assertion at `product/tests/test_mounted_browser.py:69`. Each pass also checked `PASS mounted-browser: en/ar dark/light` at line 70.
+
+  **P1.** A filter at `web/src/facts/SourceChainDrawer.tsx:192` removed the `gis_address` row from the drawer and left lineage intact. The rebuild at 14:33:31–14:33:34 exited 0. At 14:33:34–14:33:43 (one failed, exit 1, seed 1797950015), `web/tests/audit/mounted-release.mjs:108` failed at `assert.equal(await rows.count(), ids.length);` with actual `1`, expected `2`. After restoration at 14:33:43, `cmp` and the file's `git diff --exit-code` both exited 0. Original, saved and restored SHA-256 all matched `afef2bbef372a10f468fd1580851a2f1eab53942d7a397b44802a3f20794f0ef`. The rebuild at 14:33:48–14:33:52 exited 0. The node passed at 14:33:52–14:34:06 (one passed, exit 0, seed 1797950032).
+
+  **P6.** In `product/src/eii_product/api/release.py` at base lines 317 and 330, one branch removed `gis_address` from both `sourceIds` and projected `sources` only for `pub_parcel` when the held source had `licence_basis` equal to `owner_decision`. The bundle stayed unchanged. At 14:34:22–14:34:31 (one failed, exit 1, seed 1797950062), `web/tests/audit/mounted-release.mjs:94` failed at `assert.deepEqual(ids, ['gis_address', 'src-invented']);` with actual `['src-invented']`, expected `['gis_address', 'src-invented']`. After restoration at 14:34:31, `cmp` and the file's `git diff --exit-code` both exited 0. Original, saved and restored SHA-256 all matched `6c9f017cd1545ca95253de4da4f39526e218dfcb1465269391b501e7dc0a9bec`. The node passed at 14:34:34–14:34:49 (one passed, exit 0, seed 1797950074).
+
+  **Scope.** The senior provenance-display engineer recorded the two plants. The strict reviewer persona checks the exact audit failures, byte restores, rebuilds and passing runs. Project orientation and task standards fixed the scope. Webapp testing and test-driven development exercised the existing browser assertions. Sanad provenance, spec-to-code compliance, verification before completion and the muhasabah gate tied the evidence to the logs and diffs in `.overnight/OUT/`. No product or test change remains. Box 9 stays open for every other source, view and plant, including the address points layer and the structured-address result. No box is ticked.
+
+### Six boxes of S3-T02, S3-T10, S3-T12 and S3-T24 ticked on their existing evidence (2026-12-23)
+
+Records only. No test runs here, no criterion text changes, and no other box changes state. Each box is ticked on evidence that already exists and that a maker other than its builder read.
+
+**S3-T02 box 2, "manifest-only loading succeeds in both stores"; box 3, the Public tables of decisions 0017 and 0019 in both stores with parity; box 6, "both stores expose the same release identity".**
+
+- **The run.** The hosted job web-spikes runs `scripts/tests/live_public_release_load.py` on real PostgreSQL and embedded DuckDB, in the plain form and with `--diverge`. On head `832e4afd7005` of PR 388 (2026-12-16) the plain form passed its 8 checks: 88 tables loaded and 85 compared with identical digests. The planted difference exited 3 with `store_verification_failed`.
+- **The three tables outside the comparison** are `release_manifest`, `source_registry` and `fact_lineage`.
+- **The independent read.** S3L2-T02HOSTRD.rv2g (Droid `gemini-3.1-pro-preview`, Google) returned **APPROVED**. It confirmed box 2, box 3 (`scripts/tests/live_public_release_load.py:297-324`) and box 6 (`:425-454`).
+- **The planted violations** are in `scripts/tests/test_live_public_release_load.py`.
+- **Limits that travel with this row (L-6570).** The acceptance covers boxes 2, 3 and 6 only. Box 7 waits for the full configured preflight. Box 9 was outside this read.
+
+**S3-T10 box 3, "parity and numeral lint pass".**
+
+- **Numeral lint.** S3L2-T10NUMLINTCHK.b2c (Codex B, OpenAI) ran the lint and the web check on the repository's own files: exit 0 each. One planted Latin numeral and one planted Arabic-Indic numeral each gave `numeral:chip.loading`, exit 1, and each restore was byte-equal. S3L2-T10NUMLINTCHKRD.rv1g (Droid Gemini, Google) returned **APPROVED** with no blocking finding.
+- **Parity of the two stores.** The hosted `scripts/tests/live_public_playbook.py` exits 0 in the plain form and 3 with `--diverge`. It is the run on which S3-T01 box 2 was ticked, in **Train S3-17 records correction** (2026-12-16) above. The audit S3L2-AUDT10.rv1g (Google) named exactly this run and this planted difference as the proof the box needs; it had not seen the hosted record.
+
+**S3-T24 box 4, incomplete, unknown or non-Public chains refuse a value.**
+
+- **The chain cases** are recorded in **S3L2-T24B4TESTS.b3f — S3-T24 box 4 focused refusal tests (2026-12-20)** above, with fourteen planted violations and their restores (Codex B, OpenAI). S3L2-T24B4TESTSRD.k1 (native Kimi, Moonshot) returned **APPROVED**.
+- **The empty reads** are recorded in **S3-T24 box 4 — the three empty-read cases of the mounted release (2026-12-21)** above. S3L2-T24EMPTYRD.k1 (Moonshot) returned **APPROVED**.
+- **The planted foreign fact** was the last part. S3L2-T24B8PL.b1 (Cursor) changed line 396 of `product/src/eii_product/api/release.py` so that an unknown identifier received another fact. `test_foreign_fact_never_decodes_identifier` then failed at `product/tests/test_mounted_release_http.py:159`, `assert 200 == 404`, exit 1; it was the only failure of the file (1 failed, 78 passed). The restore was byte-equal and the file passed again, 79 passed, exit 0. S3L2-T24B8PLRD.rv1c (Codex B, OpenAI) returned **APPROVED**.
+- **The audit** S3L2-AUDT24.rv1g (Google) had listed box 4 as partly covered, because it found no recorded red for the chain cases. The three rows above are that record.
+- **Box 8 stays open.** One imagery source still shows no credit through the required path.
+
+**S3-T12 box 9, the project records shown in full.**
+
+- The proof is recorded in **S3-T12 box 9 ticked: the unknown-field guard-removal chain S3L2-T12B9PL.b1** and in its correction row, both of 2026-12-22, above. S3L2-T12PLRD.rv1g (Google) returned **APPROVED**.
+- The correction row left the tick for a separate change, because a transfer guard required the box to stay unticked. That guard now accepts the exact criterion in both states. Its change came with PR 483, and S3L2-T12B9GRD.k2 (Moonshot) returned **APPROVED**.
+
+**What this row does not do.** It closes no task and gives no slice-gate approval.
