@@ -6,7 +6,7 @@ import socket
 import subprocess
 import threading
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -18,6 +18,7 @@ from product.tests.make_area_support import _square
 from product.tests.map_assets import write_assets
 from product.tests.test_mounted_credit import FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
+from product.tests.test_mounted_credit import pending_loaded as pending_loaded
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_s3_t12_box13_layer_credit import _rows
 from uvicorn import Config, Server
@@ -107,8 +108,8 @@ def test_visible_released_children(child_release, tmp_path):
     _audit(loaded, tmp_path, expected)
 
 
-def test_built_browser_uses_mounted_http(loaded, tmp_path):
-    _audit(loaded, tmp_path, {})
+def test_built_browser_uses_mounted_http(loaded, pending_loaded, tmp_path):
+    _audit(loaded, tmp_path, {}, pending=pending_loaded)
 
 
 def test_parent_story_card_credits(tmp_path):
@@ -118,39 +119,82 @@ def test_parent_story_card_credits(tmp_path):
     _audit(load_cards(folder, identity), tmp_path, {}, parent_story=True)
 
 
-def _audit(loaded, tmp_path, expected, *, parent_story=False):
-    folder, identity, rows = loaded
+def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
+    _, _, rows = loaded
     registry = {row["source_id"]: row for row in rows["source_registry"]}
     fields = {"publisher": "publisher", **FIELDS}
     credits = {
         child: {name: registry[child][column] for name, column in fields.items()}
         for (child,) in expected.values()
     }
+    routing = (
+        RoutingSource.from_call(_story_route)
+        if "population_age_sex" in expected or parent_story
+        else None
+    )
+    # Only the plain layer run mounts the pending release; it reads that
+    # origin from stdin, and the child and story runs never read stdin.
+    pending_mount = (
+        _mounted_origin(pending, tmp_path, "pending", None)
+        if pending is not None
+        else nullcontext()
+    )
+    with pending_mount as pending_origin:
+        with _mounted_origin(loaded, tmp_path, "dated", routing) as dated_origin:
+            result = subprocess.run(
+                ["node", "tests/audit/mounted-release.mjs"],
+                cwd="web",
+                env={
+                    **os.environ,
+                    "EII_TEST_CHILD_IDS": json.dumps(expected),
+                    "EII_TEST_CHILD_CREDITS": json.dumps(credits),
+                    "EII_TEST_PARENT_STORY": json.dumps(parent_story),
+                    "EII_TEST_ORIGIN": dated_origin,
+                    "PLAYWRIGHT_BROWSERS_PATH": str(
+                        Path("data/tools/playwright").resolve()
+                    ),
+                },
+                input=pending_origin,
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            assert result.returncode == 0, result.stdout + result.stderr
+            assert "PASS mounted-browser: en/ar dark/light" in result.stdout
+            if parent_story:
+                for language in ("en", "ar"):
+                    for theme in ("dark", "light"):
+                        assert f"{language} {theme} activity OK" in result.stdout
+
+
+@contextmanager
+def _mounted_origin(loaded_mount, tmp_path, name, routing):
+    folder, identity, _ = loaded_mount
+    mount_dir = tmp_path / name
+    mount_dir.mkdir()
     store = EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)
     server = None
     thread = None
 
     def mounted_app(ledger):
         return create_app(
-            tmp_path / "tiles",
+            mount_dir / "tiles",
             store=store,
             ledger=ledger,
             release_dir=folder,
             startup_policy=ServingPolicy("development", store.release_id, lambda: None),
             web_dir=Path("web/dist"),
-            font_dir=tmp_path / "fonts",
+            font_dir=mount_dir / "fonts",
             basemap_name="basemap.pmtiles",
             fc_setting_reader=lambda: None,
             key_reader=lambda: None,
-            routing=RoutingSource.from_call(_story_route)
-            if "population_age_sex" in expected or parent_story
-            else None,
+            routing=routing,
         )
 
     def serve():
         # The story's POSTs write to SQLite on the serving thread.
         nonlocal server
-        with closing(LocalLedger(tmp_path / "browser-ledger.sqlite")) as ledger:
+        with closing(LocalLedger(mount_dir / "browser-ledger.sqlite")) as ledger:
             server = Server(
                 Config(
                     mounted_app(ledger),
@@ -163,7 +207,7 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False):
             server.run()
 
     try:
-        write_assets(tmp_path / "tiles", tmp_path / "fonts")
+        write_assets(mount_dir / "tiles", mount_dir / "fonts")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -178,29 +222,7 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False):
             time.sleep(0.01)
         assert server is not None
         assert server.started
-        result = subprocess.run(
-            ["node", "tests/audit/mounted-release.mjs"],
-            cwd="web",
-            env={
-                **os.environ,
-                "EII_TEST_CHILD_IDS": json.dumps(expected),
-                "EII_TEST_CHILD_CREDITS": json.dumps(credits),
-                "EII_TEST_PARENT_STORY": json.dumps(parent_story),
-                "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}",
-                "PLAYWRIGHT_BROWSERS_PATH": str(
-                    Path("data/tools/playwright").resolve()
-                ),
-            },
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert "PASS mounted-browser: en/ar dark/light" in result.stdout
-        if parent_story:
-            for language in ("en", "ar"):
-                for theme in ("dark", "light"):
-                    assert f"{language} {theme} activity OK" in result.stdout
+        yield f"http://127.0.0.1:{port}"
     finally:
         if server is not None:
             server.should_exit = True

@@ -23,9 +23,7 @@ FIELDS = {
 }
 
 
-@pytest.fixture(scope="module")
-def loaded(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("mounted-credit")
+def _load_credit(folder, terms_words, terms_read_on):
     source = dict(
         fixture._source_record(),
         source_id=ADDRESS,
@@ -44,8 +42,8 @@ def loaded(tmp_path_factory):
                     **rows[0],
                     **source,
                     "retrieved_on": date.fromisoformat(source["retrieved_on"]),
-                    "terms_words": "  INVENTED address terms  ",
-                    "terms_read_on": "2025-04-13",
+                    "terms_words": terms_words,
+                    "terms_read_on": terms_read_on,
                 }
             )
         if table.name == "fact_lineage":
@@ -72,6 +70,18 @@ def loaded(tmp_path_factory):
         folder, fixture._scalars(), (*fixture._cards_sources(), source), tables
     )
     return load_cards(folder, identity)
+
+
+@pytest.fixture(scope="module")
+def loaded(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("mounted-credit")
+    return _load_credit(folder, "  INVENTED address terms  ", "2025-04-13")
+
+
+@pytest.fixture(scope="module")
+def pending_loaded(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("mounted-credit-pending")
+    return _load_credit(folder, "terms to be read", "pending")
 
 
 def projections(client, layer):
