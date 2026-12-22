@@ -1142,7 +1142,14 @@ async function requestDirectStory(
   origin: string,
   lang: Language,
   selection: DirectStorySelection,
-): Promise<DirectStoryObservation> {
+): Promise<
+  DirectStoryObservation & {
+    cardAreaIdsByKind: Record<
+      'night_lights' | 'population_age_sex',
+      string
+    >;
+  }
+> {
   const started = await page.request.post(
     origin + '/api/playbooks/site_check',
     { data: { activity: 'INVENTED-activity', lang, ...selection } },
@@ -1165,6 +1172,8 @@ async function requestDirectStory(
   const ringIds = rings?.data.area_ids as string[];
   expect(ringIds).toContain(chosen);
   const cardAreaIds: string[] = [];
+  const cardAreaIdsByKind = new Map<string, string>();
+  const cardRequestCounts = new Map<string, number>();
   for (const evidence of frames.filter(
     (frame) =>
       frame.kind === 'evidence' &&
@@ -1175,19 +1184,37 @@ async function requestDirectStory(
     const areaId = evidence.data.area_id;
     expect(typeof areaId).toBe('string');
     const facts = evidence.data.facts as Array<{ period?: unknown }>;
+    const kind = evidence.data.kind as 'night_lights' | 'population_age_sex';
     const data =
-      evidence.data.kind === 'night_lights'
+      kind === 'night_lights'
         ? { area_id: areaId, month_key: facts[0]?.period }
         : { area_id: areaId, split: 'none' };
-    const card = await page.request.post(
-      origin + '/api/tools/' + (evidence.data.kind as string),
-      { data },
-    );
+    const card = await page.request.post(origin + '/api/tools/' + kind, {
+      data,
+    });
     expect(card.ok()).toBe(true);
     cardAreaIds.push(data.area_id as string);
+    cardAreaIdsByKind.set(kind, data.area_id as string);
+    cardRequestCounts.set(kind, (cardRequestCounts.get(kind) ?? 0) + 1);
   }
   expect(cardAreaIds).toHaveLength(2);
-  return { chosen: chosen as string, ringIds, cardAreaIds };
+  expect([...cardAreaIdsByKind.keys()].sort()).toEqual([
+    'night_lights',
+    'population_age_sex',
+  ]);
+  for (const kind of ['night_lights', 'population_age_sex'] as const)
+    expect(cardRequestCounts.get(kind)).toBe(1);
+  return {
+    chosen: chosen as string,
+    ringIds,
+    cardAreaIds,
+    cardAreaIdsByKind: {
+      night_lights: cardAreaIdsByKind.get('night_lights') as string,
+      population_age_sex: cardAreaIdsByKind.get(
+        'population_age_sex',
+      ) as string,
+    },
+  };
 }
 
 async function independentWalkArea(
