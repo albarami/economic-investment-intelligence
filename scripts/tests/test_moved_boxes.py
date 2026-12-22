@@ -53,10 +53,11 @@ class MovedBoxesTests(unittest.TestCase):
         source_section = task_section(text, source)
         target_section = task_section(text, target)
         self.assertIn(box, target_section, f"{target}: moved wording changed")
-        self.assertIn(
-            f"[ ] {prefix}{box}",
+        self.assertRegex(
             target_section,
-            f"{target}: moved criterion must stay unticked with its scope",
+            rf"(?m)(?:^- Acceptance criteria: |; )\[[ x]\] {re.escape(prefix + box)}"
+            r"(?=; \[[ x]\] |\.?(?:\n|\Z))",
+            f"{target}: moved criterion must stand whole as one box with its scope",
         )
         source_boxes = re.findall(
             r"\[[ xX]\] (.*?)(?=; \[[ xX]\] |\n|\Z)", source_section
