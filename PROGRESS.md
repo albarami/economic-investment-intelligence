@@ -73248,3 +73248,53 @@ Records only. No test runs here, no criterion text changes, and no other box cha
 - The correction row left the tick for a separate change, because a transfer guard required the box to stay unticked. That guard now accepts the exact criterion in both states. Its change came with PR 483, and S3L2-T12B9GRD.k2 (Moonshot) returned **APPROVED**.
 
 **What this row does not do.** It closes no task and gives no slice-gate approval.
+
+### Property sales repair: each use and year keeps its own price, count and shape (2026-12-23)
+
+Main `f3bc7b08ef538150c58db3d925db29a37b467a7e` could show the price of one property use on another use's shape. The price fact of the layer `property_prices` carried no property use, and the shape carried only the district. This change repairs the read and the view. The layer stays hidden on the first live release by the release's own start file, which this change does not touch.
+
+- **The personas.** A senior full-stack engineer for bilingual map products that show public statistics. Strict reviewer persona: one who rejects two rows that share a fact id or a shape id, a price without its deal count, two uses or years shown together, and a pin entry that moved without a line that explains it.
+- **The change.**
+  - The read: `property_sales()` in `public_layers.py` gives each row one price fact and one count fact. Both carry the property use and the source table as qualifiers. The shape's id holds the table, the use, the district and the year.
+  - The count: `positive_count` in `eii_core.calc.layer_classes` accepts only a whole number above zero. A price without such a count gives no fact and no shape, and the reason is `sale_count_missing`.
+  - The view: one use and one year at a time on the map, in the list and in the panel, chosen with two button groups. The panel shows the use, the year, the price with its unit and the deal count in deals.
+  - Documents 03 and 10 state both rules. Five new Arabic strings carry the mark `pending-native-review` (OI-09).
+- **The builds.** Two rounds, both Codex B `gpt-6.3-astra` (OpenAI), build high, excluding Anthropic.
+  - S3L2-PROPUSE.b1 wrote the change and returned BLOCKED (02:11). Its brief forbade every pin change, and the ordered change moves pinned declarations. The fault was in the brief.
+  - S3L2-PROPUSE.b2 moved the count check into the calculation code and wrote the control pin again under lead ruling L-7247. It returned BLOCKED (02:31), because `scripts/tests/test_audience_origin.py` needs a finished web build that its slot did not hold. The same five assertions fail on main in such a slot.
+- **Red first, on main.**
+  - `python -P -m pytest product/tests/test_property_sales.py -q`: exit 1, 13 failed and 2 passed, each failure an assertion in that file.
+  - `vitest run tests/component/property-sales.test.tsx`: exit 1, 9 failed.
+- **Green on the final bytes** (31 files, tree `3a71c416ebf3` on main).
+  - The layer tests: 457 passed, exit 0. The neighbouring tests: 556 passed and 29 subtests passed, exit 0. The web tests: 327 passed in 22 files, exit 0.
+  - The guard group, run by lead 1 with the real web build in the slot: 608 passed and 242 subtests passed, exit 0.
+  - `ruff check`, `ruff format --check`, `mypy` (785 source files), `npm run lint`, `npm run typecheck`, the numerals rule, `check_docs.py` and `check_tree.py`: exit 0 each, run by lane 2.
+- **The plants,** run by lane 2 in a copy of the slot. Each changed one source file, was red at its named test, and was restored byte for byte. The 171 Python tests and 9 web tests were green before the first and after the last.
+  - P1, the use left out of the qualifiers: `test_prices_belong_to_their_own_rows`, four price facts instead of eight.
+  - P2, the year left out of the shape's id: the same test, four ids instead of eight.
+  - P3, the count check taken out of the read: `test_missing_count_withholds_price`, a price stays for a count of 0 and of -1. The four other cases end in a server error, because a later check catches the value.
+  - P4, no count in the panel, and P6, no unit for deals: the test that opens both facts, in both languages.
+  - P5, every use and year drawn: the test that draws only the active use and year.
+  - P7, the browser's refusal `sale_fields_missing` taken out: the three tests of a missing field.
+  - P8, zero accepted as a count: `test_positive_count` and `test_missing_count_withholds_price`.
+  - P9, the words "Sample data" shown in the new buttons: `test_real_tree_matches_the_stored_pin`.
+- **The control pin.** In `scripts/tests/fixtures/audience_origin_control_pin.json` seven entries changed and one is new; 656 are unchanged and none is removed. They are `PublicLayers.tsx` (preamble, `PublicLayers`, `SaleButtons`), `checks.ts` (`bindingProblem`), `payload.ts` (`LayerFeature`), `refuse.ts` (`featureProblem`), `layers.test.tsx` and `layers.test.ts`. The module's own writer made the values. The guard module is unchanged.
+- **The independent read.** S3L2-PROPUSERD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), which excluded Anthropic and OpenAI, returned **APPROVED** with FINDINGS none and BLOCKED no. It confirmed the eight pin entries one by one.
+- **Environment.** The declared build machine, offline, provider `none`, invented rows only. No release, cache or live store was read.
+- **What this entry does not do.** It ticks no box. The browser suite and the whole test with a fresh seed run on the joined result and are recorded there. The residential unit sales series is a later change (lead ruling L-7250).
+
+## Open historical reconciliation under decision 0179 — 2026-12-23
+
+Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-names-54-conditional-exceptions.md) items 2 and 4, the rows below are open historical reconciliation, filed for the next background records batch. Only the assembly of the references moves; the approvals and results named are already recorded, and no missing evidence of an actual check is counted as paperwork. Each stays open in `OPEN_ITEMS.md` with its NEEDED wording unchanged.
+
+- OI-377 (owner S3-T11; lead 1 accountable). NEEDED, unchanged: Append those correction inputs with original 84c63fdf3964aa16b14b885b62f529866050a677 and its full pick from commits.json, the tracked deciders and the attributed figures. Preserve all earlier rows. Close only when the correction is recorded. Closure check: the appended correction with the full pick; next background records batch. Condition kept: Round-four historical mapping and attribution. Preserve original IDs and all evidence.
+- OI-382 (owner S3-T11; lead 1 accountable). NEEDED, unchanged: Append the initial original/pick and historical rejection, followed by the final original/pick and cf2 approval, using the complete mapping. Do not rewrite the local/uncommitted historical row or imply approval of the rejected initial target. Closure check: the appended pick history with every original verdict kept; next background records batch. Condition kept: Reconstruct the intermediate pick history. Preserve all original verdicts and verify the final approved result first.
+- PO-S2-138 (owner S3-T11; lead 1 accountable). NEEDED, unchanged: Append the actual retained relative location and keep the original generated header/report. The confirmer found no proof-content difference. Closure check: the appended retained location of the script; next background records batch. Condition kept: Archive pointer for the earlier forced-difference script. Current join proofs remain required.
+
+| Field | Value |
+|---|---|
+| Change | records only: 28 of the 54 conditional rows of decision 0179 get their transfer line in `OPEN_ITEMS.md`; 15 after-live and 10 first-use rows stand in document 14, ENHANCEMENT BACKLOG; the 3 historical rows stand above |
+| Read at | main `f3bc7b08ef53`; each proof is a stable anchor read there, no test was run for it |
+| Not moved | 26 rows stay in S3-T11, because a proof that decision 0179 asks for is missing |
+| Counting | no count of S3-T11 changes in this commit |
+| Read | S3L1-T11MOVERD.c1, OpenAI, 2026-12-23: APPROVED for these 28 rows on commit `e020a86e46fc`; it named OI-409 as staying, and that row was taken out by script |
