@@ -732,6 +732,22 @@ def _source_key(tag: Any, keys: list[str], receipts: dict[str, Any]) -> str:
     return matches[0]
 
 
+def _size_lineage(receipt: dict[str, Any], version: str) -> dict[str, str]:
+    """The series rows appended after the ordinary additions lineage pass."""
+    entry = next((item for item in load_registry() if item.key == "sec_hr_size"), None)
+    if entry is None:
+        raise ValueError("producer_chain_incomplete")
+    return dict(
+        publisher=entry.publisher,
+        licence_id=entry.licence_id,
+        licence_basis=entry.licence_basis,
+        retrieved_utc=receipt["retrieved_utc"],
+        sha256=receipt["sha256"],
+        method="eii_custodian.publicdata.series.establishment."
+        "sec_hr_size_establishment_rows@" + version,
+    )
+
+
 def _recorded_artefacts(phases: dict[str, Any]) -> dict[str, str]:
     """Map each path of the ``artefacts`` phase record to its placed hash."""
     if "artefacts" not in phases:
@@ -920,6 +936,7 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
             or not all(isinstance(tag, str) and tag for tag in stored)
         ):
             raise ValueError("producer_chain_incomplete")
+        size_lineage = None
         rounded = _ROUND_AT_WRITE.get(name, frozenset())
         rows = []
         for index, original_row in enumerate(original):
@@ -964,6 +981,28 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                 if not tag and name in _PRIMARY_SOURCE:
                     tag = _PRIMARY_SOURCE[name]
                 row["source_id"] = _source_key(tag, keys, receipts)
+                if (
+                    phase == "additions"
+                    and name == "pub_establishment_size"
+                    and row.get("source_key") == row["source_id"] == "sec_hr_size"
+                ):
+                    from eii_custodian.publicdata.additions.common import (
+                        AdditionError,
+                        require_lineage,
+                    )
+
+                    if size_lineage is None:
+                        size_lineage = _size_lineage(
+                            receipts[tag], data["method_version"]
+                        )
+                    # Only the unadorned series rows qualify. Partial chains
+                    # still fail the exact column check below.
+                    if size_lineage.keys().isdisjoint(row):
+                        row.update(size_lineage)
+                        try:
+                            require_lineage(row)
+                        except AdditionError as error:
+                            raise ValueError(reason(error)) from None
             if "source_ids" in row:
                 if not isinstance(row["source_ids"], str) or not row["source_ids"]:
                     raise ValueError("producer_chain_incomplete")
