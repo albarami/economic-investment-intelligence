@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 
@@ -165,7 +166,7 @@ def _run(
     try:
         import public_release_fixture as fixture
 
-        release_id = fixture.build_fixture(folder)
+        release_id = fixture.build_fixture(folder, wage_raw=True)
         database = proof_database(release_id)
         setup = _open(target, connect, target.database)
         if _exists(setup, "pg_database", "datname", database):
@@ -245,6 +246,9 @@ def _loaded_checks(
     _before(before_check, "manifest_only_load_both_stores", folder)
     manifest_only_load_both_stores(connection, checked, schema, folder)
     ran += 1
+    _before(before_check, "wage_value_raw_both_stores", folder)
+    wage_value_raw_both_stores(connection, checked, schema, postgis, folder)
+    ran += 1
     _before(before_check, "public_tables_parity", folder)
     compared = public_tables_parity(connection, checked, schema, postgis, folder)
     ran += 1
@@ -292,6 +296,50 @@ def manifest_only_load_both_stores(
         raise _Stop("manifest_tables_mismatch")
     if _embedded_tables(folder / "release.duckdb") != expected:
         raise _Stop("manifest_tables_mismatch")
+
+
+def wage_value_raw_both_stores(
+    connection: object,
+    checked: CheckedRelease,
+    schema: str,
+    postgis: str,
+    folder: Path,
+) -> None:
+    """Each store holds the fixture's 17-place wage value exactly.
+
+    The rows are read raw, before ``_same_table`` hands them to ``digest_rows``,
+    whose normaliser keeps six places and so cannot see the last eleven.
+    """
+    import public_release_fixture as fixture
+
+    from eii_product.store.loader import _read_embedded, _read_postgres
+
+    embedded = _read_embedded(folder / "release.duckdb", checked)
+    postgres = _read_postgres(connection, checked, schema, postgis)
+    require_raw_value(
+        embedded.get(fixture.WAGE_TABLE, ()),
+        postgres.get(fixture.WAGE_TABLE, ()),
+        fixture.WAGE_COLUMN,
+        fixture.WAGE_RAW,
+    )
+
+
+def require_raw_value(
+    left: Sequence[Mapping[str, object]],
+    right: Sequence[Mapping[str, object]],
+    column: str,
+    expected: Decimal,
+) -> None:
+    """Both stores' one row holds ``expected`` with every place it has."""
+    want = format(expected, "f")
+    for rows in (left, right):
+        values = [row.get(column) for row in rows]
+        if (
+            len(values) != 1
+            or type(values[0]) is not Decimal
+            or format(values[0], "f") != want
+        ):
+            raise _Stop("wage_value_not_exact")
 
 
 def public_tables_parity(

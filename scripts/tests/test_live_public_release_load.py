@@ -7,6 +7,7 @@ import json
 import shutil
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
+from decimal import Decimal
 from pathlib import Path
 
 import live_public_release_load as live
@@ -24,6 +25,7 @@ from eii_product.store.release_check import (
 )
 
 IDENTITY = "ab" * 32
+SIX_PLACE_WAGE = Decimal("9876543210123456.987654")
 URL = "postgresql://owner:invented-secret-token" + "@" + "127.0.0.1:55440/postgres"
 OFF = "postgresql://owner:invented-secret-token" + "@" + "10.1.1.1:55440/postgres"
 
@@ -116,6 +118,121 @@ def test_public_tables_parity(
     shaped = _drive(monkeypatch, capsys, [], rows=_changed_geometry())
     assert shaped[0] == 1
     assert "FAIL public-release-load: store_verification_failed\n" in shaped[1]
+
+
+def test_wage_value_raw_both_stores() -> None:
+    import public_release_fixture as fixture
+
+    exact = ({"value": fixture.WAGE_RAW},)
+    live.require_raw_value(exact, exact, "value", fixture.WAGE_RAW)
+    integral, fractional = format(fixture.WAGE_RAW, "f").split(".")
+    assert len(integral) == 16
+    assert len(fractional) == 17
+    six = ({"value": SIX_PLACE_WAGE},)
+    columns = (ColumnSpec("value", "decimal(33,17)", False),)
+    # The digest normaliser keeps six places, so it cannot tell the two apart.
+    assert digest_rows(exact, columns, ("value",)) == digest_rows(
+        six, columns, ("value",)
+    )
+    extra_zero = ({"value": Decimal(f"{fixture.WAGE_RAW:f}0")},)
+    for left, right in (
+        (exact, six),
+        (six, exact),
+        (exact, exact * 2),
+        (exact, ()),
+        (exact, extra_zero),
+    ):
+        with pytest.raises(live._Stop) as refused:
+            live.require_raw_value(left, right, "value", fixture.WAGE_RAW)
+        assert refused.value.reason == "wage_value_not_exact"
+    text = ({"value": format(fixture.WAGE_RAW, "f")},)
+    with pytest.raises(live._Stop, match=r"^wage_value_not_exact$"):
+        live.require_raw_value(exact, text, "value", fixture.WAGE_RAW)
+
+
+def test_wage_value_raw_refuses_a_six_place_store(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from functools import partial
+
+    import public_release_fixture as fixture
+
+    # Give even the pre-check command the same input as the PostgreSQL preset.
+    monkeypatch.setattr(
+        fixture, "build_fixture", partial(fixture.build_fixture, wage_raw=True)
+    )
+    assert _drive(monkeypatch, capsys, [])[0] == 0
+    failed = _drive(monkeypatch, capsys, [], rows=_six_place_wage())
+    assert failed[0] == 1
+    assert failed[1].splitlines()[0] == (
+        "FAIL public-release-load: wage_value_not_exact"
+    )
+
+
+def test_fixture_wage_raw_only_on_request(tmp_path: Path) -> None:
+    import public_release_fixture as fixture
+
+    from eii_custodian.release.public_only import TableWrite
+
+    columns = (ColumnSpec("value", "decimal(33,17)", False),)
+    wage = TableWrite("pub_wage_table", columns, ({"value": Decimal("1.2500")},))
+    other = TableWrite("pub_other_invented", columns, ({"value": Decimal("1.2500")},))
+    assert fixture._with_wage_raw(other) is other
+    assert fixture._with_wage_raw(wage).rows == ({"value": fixture.WAGE_RAW},)
+    preset = _preset()
+    assert preset.rows["pub_wage_table"][0]["value"] == fixture.WAGE_RAW
+    fixture.build_fixture(tmp_path)
+    default = _parquet_rows(
+        tmp_path / "tables/pub_wage_table.parquet", preset.columns[fixture.WAGE_TABLE]
+    )
+    assert default[0][fixture.WAGE_COLUMN] == Decimal("1.2500")
+
+
+def test_each_store_holds_the_raw_wage(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    import public_release_fixture as fixture
+
+    from eii_product.store.loader import _read_embedded, _read_postgres
+    from eii_product.store.postgres import release_schema
+
+    checks: list[str] = []
+    readers: list[_RecordingPostgres] = []
+    owners: list[_RecordingPostgres] = []
+    readbacks: list[Sequence[Mapping[str, object]]] = []
+
+    def before(name: str, folder: Path) -> None:
+        checks.append(name)
+        if name != "wage_value_raw_both_stores":
+            return
+        snapshot = tmp_path / "release.duckdb"
+        shutil.copyfile(folder / "release.duckdb", snapshot)
+        checked = check_release(folder)
+        readbacks.append(_read_embedded(snapshot, checked)[fixture.WAGE_TABLE])
+        schema = release_schema(str(checked.document["release_id"]))
+        reader = readers[0]
+        returned = _read_postgres(reader, checked, schema, live._postgis_schema(reader))
+        readbacks.append(returned[fixture.WAGE_TABLE])
+
+    code, out = _drive(
+        monkeypatch, capsys, [], before_check=before, readers=readers, owners=owners
+    )
+    assert code == 0, out
+    assert checks[:3] == [
+        "manifest_only_load_both_stores",
+        "wage_value_raw_both_stores",
+        "public_tables_parity",
+    ]
+    assert json.loads(out.splitlines()[1])["checks_run"] == len(checks)
+    embedded, returned = readbacks
+    for rows in (embedded, _received_rows(owners[0], fixture.WAGE_TABLE), returned):
+        (row,) = rows
+        value = row[fixture.WAGE_COLUMN]
+        assert type(value) is Decimal
+        assert value == fixture.WAGE_RAW
+        assert value.as_tuple() == fixture.WAGE_RAW.as_tuple()
 
 
 def test_public_tables_parity_left_out_of_sequence(
@@ -528,7 +645,7 @@ def _preset() -> _Preset:
 
     folder = Path(tempfile.mkdtemp(prefix="invented-preset-"))
     try:
-        fixture.build_fixture(folder)
+        fixture.build_fixture(folder, wage_raw=True)
         checked = check_release(folder)
         rows: dict[str, tuple[dict[str, object], ...]] = {}
         tables = checked.document["tables"]
@@ -568,6 +685,20 @@ def _changed_integer() -> dict[str, tuple[dict[str, object], ...]]:
         raise AssertionError(message)
     table[0]["active_count"] = value + 1
     rows["pub_licence_active"] = tuple(table)
+    return rows
+
+
+def _six_place_wage() -> dict[str, tuple[dict[str, object], ...]]:
+    import public_release_fixture as fixture
+
+    rows = _copied_rows()
+    table = [dict(row) for row in rows[fixture.WAGE_TABLE]]
+    value = table[0][fixture.WAGE_COLUMN]
+    if value != fixture.WAGE_RAW:
+        message = "the preset wage value is not the 17-place fixture value"
+        raise AssertionError(message)
+    table[0][fixture.WAGE_COLUMN] = SIX_PLACE_WAGE
+    rows[fixture.WAGE_TABLE] = tuple(table)
     return rows
 
 
