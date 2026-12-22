@@ -278,3 +278,38 @@ def test_unknown_numeric_unit_refused():
 
     with pytest.raises(ValueError, match="unit_unknown"):
         Fact.model_validate(candidate(unit="SYN-unknown", value=2))
+
+
+@pytest.mark.parametrize(
+    ("unit", "allowed"),
+    [
+        ("usd_thousand", "lin_pub_baci_trade"),
+        ("metric_tons", "lin_pub_baci_trade"),
+        ("kilometres", "lin_pub_gravity_bilateral"),
+        ("usd_current_thousand", "lin_pub_gravity_bilateral"),
+        ("kilograms", "lin_pub_customs_import"),
+    ],
+)
+@pytest.mark.parametrize(
+    "lineage",
+    [
+        "lin_pub_baci_trade",
+        "lin_pub_gravity_bilateral",
+        "lin_pub_customs_import",
+        "lin_pub_baci_trade_extra",
+        "lin_pub_licence_active",
+    ],
+)
+def test_trade_units_refused_outside_their_lineage_tables(unit, allowed, lineage):
+    from pydantic import ValidationError
+
+    from eii_core.facts import Fact
+
+    row = candidate(unit=unit, lineage_ref=lineage)
+    if lineage == allowed:
+        assert Fact.model_validate(row).unit == unit
+    else:
+        with pytest.raises(ValidationError) as refused:
+            Fact.model_validate(row)
+        (error,) = refused.value.errors()
+        assert error["ctx"]["error"].args == ("trade_unit_table",)
