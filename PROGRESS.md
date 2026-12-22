@@ -72659,3 +72659,42 @@ Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef
     - radiance on exact source cells and the selected month: `product/tests/test_night_cell_identity.py` and `web/tests/unit/night-cell-identity.test.ts`, with their plants in **S3-T22 A4 and A17 test gaps closed (2026-12-14)**;
     - the places layer's dated `pub_place_fsq` credit: check P5 of the same S3L2-T12FPTESTS.b1c row, with the `data-retrieved` removal plant in `web/src/stage/layers/PublicLayers.tsx`.
 - **What this row does not do.** It runs no test and replays no evidence. It does not claim the live service is healthy. It ticks no other S3-T12 mark. Boxes 1, 3, 6, 9 and 10 stay open, and so do boxes 11, 12 and 13, which need the release. It changes no criterion text and moves no other task's box.
+
+### S3-T12 box 9 ticked: the unknown-field guard-removal chain S3L2-T12B9PL.b1, with the FDI display and footer clauses already proved (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. The static evidence audit S3L2-AUDT12.k1 classed box 9 MISSING for one gap only: no recorded guard-removal red and restored green for "no field is dropped at loading". This row records that chain and ticks mark 9, because every clause of the mark now has its evidence.
+
+- **The chain.** S3L2-T12B9PL.b1, built by Codex B `gpt-6.3-astra` (OpenAI), evidence only, on detached main `bc33ac8f4b40` (tree `a743bff70356`). It used the existing tests; no test or fixture was changed.
+  - Plant: lines 327 and 328 of `custodian/src/eii_custodian/publicdata/investment_flight.py` removed. These lines refuse an undeclared project key with `unknown_field`. The missing-key check on lines 329 to 331 stayed.
+  - Red, for the planted reason: two existing assertions of `custodian/tests/test_investment_parse.py` failed, alone and in the whole file (2 failed, 49 passed). At line 611, the `unknown_field` case of `test_each_planted_refusal_names_its_reason` admitted the invented extra field `firm_name`. At line 652, `test_renamed_required_field_fails_the_build_and_publishes_nothing` no longer printed `unknown_field`. No other test failed, and there was no collection, fixture or transport error.
+  - Restore: `cp -p` and `cmp` exit 0. The saved and restored SHA-256 are equal to the pre-plant `2b8d0f5583d1`.
+  - Control and green: 51 passed in the file and 2 passed in the named run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T12PLRD.rv1g, Droid `gemini-3.1-pro-preview` (Google), read only on main `bc33ac8f4b40`. It returned **b9: APPROVED**, criteria 1 to 3 PASS, FINDINGS none. This is the one independent read of this piece (L-7233 item 1).
+- **The other clauses of mark 9.**
+  - The FDI display, card, list, legend, credit, caveat and announced-estimate clauses repeat mark 2 word for word. Mark 2 is proved on main by the three browser tests P1 to P3 of **S3L2-T12FPTESTS.b1c — S3-T12 boxes 2 and 7, built map checks (2026-12-20)**, as recorded in the row above.
+  - The footer's reproduction notice is in document 04 in the publisher's own words, read 2026-11-14 from the fetch of 2026-11-13, in the `fdi_projects` row of the source table and in the credit table. The audit cites both.
+- **What this row does not do.** It runs no test and replays no evidence. It ticks no other S3-T12 mark, changes no criterion text and moves no other task's box.
+
+### S3-T12 box 10: the substitute-frame guard-removal chain S3L2-T12B10PL.b1, box not ticked (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for this box.
+
+- **The chain.** S3L2-T12B10PL.b1, built by Codex B `gpt-6.3-astra` (OpenAI), evidence only, on detached main `bc33ac8f4b40`. It used the existing Vitest case; no test or fixture was changed.
+  - Plant: only the operand ` || payload.frame_under_source` removed at `web/src/stage/layers/refuse.ts:460`. The `draw_boundaries` refusal on line 461 stayed.
+  - Red, for the planted reason: the existing case "refuses a substitute frame alone (frame_under_source) as boundaries_absent" failed at `web/tests/unit/layers.test.ts:52`, on `expect(result.ok).toBe(false)` (received true), alone and in the whole file (1 failed, 60 passed). It ran with Vitest on `tests/unit/layers.test.ts`, not a browser suite.
+  - Restore: `cp -p` and `cmp` exit 0. The original, saved and restored SHA-256 are all equal, `3286ad2b1761`.
+  - Control and green: 61 passed in the file and 1 passed in the focused run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T12PLRD.rv1g (Google), as above, returned **b10: APPROVED**, criteria 4 to 6 PASS, FINDINGS none.
+- **Not ticked.** This proves the substitute-frame refusal of decision 0182 item 5 only. Under decision 0182 items 1 and 2 the box stays unticked in slice S3. Official district and zone boundary delivery is carried after go-live under PO-S3-T12-B10.
+
+### S3-T24 box 9: the P2 proof for `gis_address` on the structured-address view, box not ticked (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for S3-T24. This is one disjoint backend step of box 9, not the box's browser proof.
+
+- **The chain.** S3L2-T24ADRP2.b1, built by Cursor `grok-4.7-high` (xAI), evidence only, on detached main `bc33ac8f4b40`. It used the existing test; no test or fixture was changed.
+  - Plant: P2 of decision 0154 item 5, a retrieval date sent as the terms-read date. At `product/src/eii_product/api/address_search.py:273`, `terms_read_on=source["terms_read_on"],` was replaced with `terms_read_on=str(source["retrieved_on"]),`. Nothing else changed.
+  - Red, for the planted reason: `product/tests/test_mounted_credit.py::test_mounted_address_credit` failed at line 175 for the key `terms_read_on`, with actual the held retrieval date `2026-01-02` and expected the invented terms-read date `2025-04-13`. It failed alone and in the whole file (1 failed, 35 passed). There was no harness error.
+  - Restore: `cp -p` and `cmp` exit 0. The saved and restored SHA-256 are equal, `b4426df86dd3`.
+  - Control and green: 36 passed in the file and 1 passed in the named run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T24ADRP2RD.rv1c, Codex B `gpt-6.3-astra` (OpenAI), read only on main `bc33ac8f4b40`. It returned **APPROVED**, criteria 1 to 4 PASS, FINDINGS none. This is the one independent read of this piece (L-7233 item 1).
+- **Not ticked.** The row covers P2 for `gis_address` only. Box 9's browser proof, P1 and P3 to P8, and the other S2-T19 sources stay open.
