@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
+import unittest
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-import pytest
+import s3_t28_support as support
 from test_s3_t28_withholding import IDENTITY, LAYERS, PATH, valid_record
 
 from eii_core.manifest import canonical_json
@@ -41,15 +43,15 @@ def valid_v2() -> dict[str, Any]:
     return record
 
 
-def checked(tmp_path: Path, record: dict[str, Any]) -> SimpleNamespace:
+def checked(folder: Path, record: dict[str, Any]) -> SimpleNamespace:
     body = json.dumps(
         record, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8")
-    report = tmp_path / PATH
+    report = folder / PATH
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_bytes(body)
     return SimpleNamespace(
-        folder=tmp_path,
+        folder=folder,
         document=dict(
             release_id=IDENTITY,
             artefacts=[dict(path=PATH, sha256=hashlib.sha256(body).hexdigest())],
@@ -57,7 +59,10 @@ def checked(tmp_path: Path, record: dict[str, Any]) -> SimpleNamespace:
     )
 
 
-def read_or_none(checked_record: Any) -> tuple[dict[str, Any], ...] | None:
+def read_or_none(
+    folder: Path, record: dict[str, Any]
+) -> tuple[dict[str, Any], ...] | None:
+    checked_record = checked(folder, record)
     try:
         return read_layer_withholding(checked_record, IDENTITY)
     except Refusal:
@@ -92,54 +97,93 @@ def mutate(record: dict[str, Any], case: str) -> None:
         raise AssertionError(case)
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        "missing-root",
-        "extra-root",
-        "missing-quarantine",
-        "extra-quarantine",
-        "boolean",
-        "negative",
-        "string",
-        "float",
-        "all-zero",
-        "all-zero-later-invalid",
-        "wrong-version",
-    ],
-)
-def test_v2_schema_refusals_after_a_valid_v2_control(tmp_path: Path, case: str) -> None:
-    control = valid_v2()
-    valid = read_or_none(checked(tmp_path, control))
-    assert (tmp_path / PATH).read_bytes() == canonical_json(control).encode("utf-8"), (
-        "valid version 2 schema control was not written as canonical bytes"
-    )
-    assert valid is not None, "a valid version 2 record was refused"
-    assert len(valid) == 6
+class QuarantineRecord(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scratch = tempfile.TemporaryDirectory(
+            dir=support.ROOT / ".overnight" / "tmp"
+        )
+        self.addCleanup(self.scratch.cleanup)
+        self.folder = Path(self.scratch.name) / IDENTITY
+        self.folder.mkdir()
 
-    corrupt = valid_v2()
-    mutate(corrupt, case)
-    with pytest.raises(Refusal, match=r"\Awithholding_record_invalid\Z"):
-        read_layer_withholding(checked(tmp_path, corrupt), IDENTITY)
+    def assert_v2_refusal(self, case: str) -> None:
+        control = valid_v2()
+        valid = read_or_none(self.folder, control)
+        self.assertEqual(
+            (self.folder / PATH).read_bytes(),
+            canonical_json(control).encode("utf-8"),
+            "valid version 2 schema control was not written as canonical bytes",
+        )
+        self.assertIsNotNone(valid, "a valid version 2 record was refused")
+        valid = cast(tuple[dict[str, Any], ...], valid)
+        self.assertEqual(len(valid), 6)
 
+        corrupt = valid_v2()
+        mutate(corrupt, case)
+        with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
+            read_layer_withholding(checked(self.folder, corrupt), IDENTITY)
 
-def test_v1_read_and_rollback_rows_stay_unchanged(tmp_path: Path) -> None:
-    v2_record = valid_v2()
-    v2 = read_or_none(checked(tmp_path, v2_record))
-    assert (tmp_path / PATH).read_bytes() == canonical_json(v2_record).encode(
-        "utf-8"
-    ), "valid version 2 rollback control was not written as canonical bytes"
-    assert v2 is not None, "version 2 support is missing"
-    v1_record = valid_record()
-    v1 = read_layer_withholding(checked(tmp_path, v1_record), IDENTITY)
-    assert (tmp_path / PATH).read_bytes() == canonical_json(v1_record).encode(
-        "utf-8"
-    ), "valid version 1 rollback control was not written as canonical bytes"
-    assert v2 == v1
-    assert all(
-        set(row) == {"release_id", "layer_key", "withheld_count", "by_reason_key"}
-        for row in v1
-    )
+    def test_v2_schema_refusals_after_a_valid_v2_control_missing_root(self) -> None:
+        self.assert_v2_refusal("missing-root")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_extra_root(self) -> None:
+        self.assert_v2_refusal("extra-root")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_missing_quarantine(
+        self,
+    ) -> None:
+        self.assert_v2_refusal("missing-quarantine")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_extra_quarantine(self) -> None:
+        self.assert_v2_refusal("extra-quarantine")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_boolean(self) -> None:
+        self.assert_v2_refusal("boolean")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_negative(self) -> None:
+        self.assert_v2_refusal("negative")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_string(self) -> None:
+        self.assert_v2_refusal("string")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_float(self) -> None:
+        self.assert_v2_refusal("float")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_all_zero(self) -> None:
+        self.assert_v2_refusal("all-zero")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_all_zero_later_invalid(
+        self,
+    ) -> None:
+        self.assert_v2_refusal("all-zero-later-invalid")
+
+    def test_v2_schema_refusals_after_a_valid_v2_control_wrong_version(self) -> None:
+        self.assert_v2_refusal("wrong-version")
+
+    def test_v1_read_and_rollback_rows_stay_unchanged(self) -> None:
+        v2_record = valid_v2()
+        v2 = read_or_none(self.folder, v2_record)
+        self.assertEqual(
+            (self.folder / PATH).read_bytes(),
+            canonical_json(v2_record).encode("utf-8"),
+            "valid version 2 rollback control was not written as canonical bytes",
+        )
+        self.assertIsNotNone(v2, "version 2 support is missing")
+        v1_record = valid_record()
+        v1 = read_layer_withholding(checked(self.folder, v1_record), IDENTITY)
+        self.assertEqual(
+            (self.folder / PATH).read_bytes(),
+            canonical_json(v1_record).encode("utf-8"),
+            "valid version 1 rollback control was not written as canonical bytes",
+        )
+        self.assertEqual(v2, v1)
+        self.assertTrue(
+            all(
+                set(row)
+                == {"release_id", "layer_key", "withheld_count", "by_reason_key"}
+                for row in v1
+            )
+        )
 
 
 def stage_record(quarantine_field: str | None = None) -> dict[str, Any]:
@@ -193,93 +237,99 @@ def assert_count_digest_only(result: Any) -> None:
         int(result, 16)
 
 
-def test_stage_check_refuses_a_wrong_feature_count_and_leaks_no_text() -> None:
-    check = stage_function()
-    stored, served = stage_inputs(
-        stored={
-            "pub_place": [
-                {"place_id": "SYN-quarantined", "name": "SYN Place 2A\u0661B"},
-                {"place_id": "SYN-clean", "name": "SYN Clean 2"},
-            ]
-        },
-        served={"public_places": [{"feature_id": "public_places:SYN-clean"}]},
-    )
-    record = stage_record("pub_place.name")
-    result = check(record, stored, served, [])
-    assert result["layers"]["public_places"] == {
-        "expected": 1,
-        "actual": 1,
-        "sha256": result["layers"]["public_places"]["sha256"],
-    }
-    assert_count_digest_only(result)
-    assert "SYN-clean" not in json.dumps(result)
+class StageCheck(unittest.TestCase):
+    def test_stage_check_refuses_a_wrong_feature_count_and_leaks_no_text(self) -> None:
+        check = stage_function()
+        stored, served = stage_inputs(
+            stored={
+                "pub_place": [
+                    {"place_id": "SYN-quarantined", "name": "SYN Place 2A\u0661B"},
+                    {"place_id": "SYN-clean", "name": "SYN Clean 2"},
+                ]
+            },
+            served={"public_places": [{"feature_id": "public_places:SYN-clean"}]},
+        )
+        record = stage_record("pub_place.name")
+        result = check(record, stored, served, [])
+        self.assertEqual(
+            result["layers"]["public_places"],
+            {
+                "expected": 1,
+                "actual": 1,
+                "sha256": result["layers"]["public_places"]["sha256"],
+            },
+        )
+        assert_count_digest_only(result)
+        self.assertNotIn("SYN-clean", json.dumps(result))
 
-    served["public_places"] = []
-    with pytest.raises(Refusal, match=r"\Awithholding_record_invalid\Z"):
-        check(record, stored, served, [])
+        served["public_places"] = []
+        with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
+            check(record, stored, served, [])
 
+    def test_stage_check_refuses_a_wrong_fdi_description_count(self) -> None:
+        check = stage_function()
+        stored, served = stage_inputs(
+            stored={
+                "fdi_projects": [
+                    {
+                        "project_key": "SYN-project-a",
+                        "company": "SYN Company 2",
+                        "description": "SYN Description 2A\u00adB",
+                    },
+                    {
+                        "project_key": "SYN-project-b",
+                        "company": "SYN Company 3",
+                        "description": "SYN Description 3",
+                    },
+                ]
+            },
+            served={
+                "fdi_projects": [
+                    {"feature_id": "SYN-project-a", "field_segments": {}, "words": {}},
+                    {
+                        "feature_id": "SYN-project-b",
+                        "field_segments": {"description": [{"kind": "reference"}]},
+                        "words": {},
+                    },
+                ]
+            },
+        )
+        expected_keys = ["SYN-project-a", "SYN-project-b"]
+        record = stage_record("fdi_projects.description")
+        result = check(record, stored, served, expected_keys)
+        self.assertEqual(result["fdi_descriptions"]["expected"], 1)
+        self.assertEqual(result["fdi_descriptions"]["actual"], 1)
+        assert_count_digest_only(result)
 
-def test_stage_check_refuses_a_wrong_fdi_description_count() -> None:
-    check = stage_function()
-    stored, served = stage_inputs(
-        stored={
-            "fdi_projects": [
-                {
-                    "project_key": "SYN-project-a",
-                    "company": "SYN Company 2",
-                    "description": "SYN Description 2A\u00adB",
-                },
-                {
-                    "project_key": "SYN-project-b",
-                    "company": "SYN Company 3",
-                    "description": "SYN Description 3",
-                },
-            ]
-        },
-        served={
-            "fdi_projects": [
-                {"feature_id": "SYN-project-a", "field_segments": {}, "words": {}},
-                {
-                    "feature_id": "SYN-project-b",
-                    "field_segments": {"description": [{"kind": "reference"}]},
-                    "words": {},
-                },
-            ]
-        },
-    )
-    expected_keys = ["SYN-project-a", "SYN-project-b"]
-    record = stage_record("fdi_projects.description")
-    result = check(record, stored, served, expected_keys)
-    assert result["fdi_descriptions"]["expected"] == 1
-    assert result["fdi_descriptions"]["actual"] == 1
-    assert_count_digest_only(result)
+        served["fdi_projects"][0]["field_segments"]["description"] = [
+            {"kind": "reference"}
+        ]
+        with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
+            check(record, stored, served, expected_keys)
 
-    served["fdi_projects"][0]["field_segments"]["description"] = [{"kind": "reference"}]
-    with pytest.raises(Refusal, match=r"\Awithholding_record_invalid\Z"):
+    def test_stage_check_refuses_duplicate_and_missing_fdi_keys_at_equal_counts(
+        self,
+    ) -> None:
+        check = stage_function()
+        stored, served = stage_inputs(
+            stored={
+                "fdi_projects": [
+                    {"project_key": "SYN-project-a", "company": "SYN Company 2"},
+                    {"project_key": "SYN-project-b", "company": "SYN Company 3"},
+                ]
+            },
+            served={
+                "fdi_projects": [
+                    {"feature_id": "SYN-project-a", "field_segments": {}, "words": {}},
+                    {"feature_id": "SYN-project-b", "field_segments": {}, "words": {}},
+                ]
+            },
+        )
+        expected_keys = ["SYN-project-a", "SYN-project-b"]
+        record = stage_record()
         check(record, stored, served, expected_keys)
 
-
-def test_stage_check_refuses_duplicate_and_missing_fdi_keys_at_equal_counts() -> None:
-    check = stage_function()
-    stored, served = stage_inputs(
-        stored={
-            "fdi_projects": [
-                {"project_key": "SYN-project-a", "company": "SYN Company 2"},
-                {"project_key": "SYN-project-b", "company": "SYN Company 3"},
-            ]
-        },
-        served={
-            "fdi_projects": [
-                {"feature_id": "SYN-project-a", "field_segments": {}, "words": {}},
-                {"feature_id": "SYN-project-b", "field_segments": {}, "words": {}},
-            ]
-        },
-    )
-    expected_keys = ["SYN-project-a", "SYN-project-b"]
-    record = stage_record()
-    check(record, stored, served, expected_keys)
-
-    served["fdi_projects"][1]["feature_id"] = "SYN-project-a"
-    assert len(served["fdi_projects"]) == len(expected_keys)
-    with pytest.raises(Refusal, match=r"\Awithholding_record_invalid\Z"):
-        check(record, stored, served, expected_keys)
+        served["fdi_projects"][1]["feature_id"] = "SYN-project-a"
+        self.assertEqual(len(served["fdi_projects"]), len(expected_keys))
+        with self.assertRaisesRegex(Refusal, r"\Awithholding_record_invalid\Z"):
+            check(record, stored, served, expected_keys)
