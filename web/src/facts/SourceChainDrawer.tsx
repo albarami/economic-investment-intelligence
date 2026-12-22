@@ -141,16 +141,10 @@ export function ContextPeriod({
 }
 
 /** Area keys can contain coordinates. Describe the context selection instead. */
-export function ContextGeography({ fact, language }: ContextFact) {
-  const area = fact.geography.kind === 'area_shape';
-  return (
-    <FactChip
-      variant="reference"
-      kind="published_text"
-      value={text(language, area ? 'context.area' : 'context.venue')}
-      recordId={fact.fact_id}
-      language={language}
-    />
+export function contextGeography(fact: Fact, language: Language) {
+  return text(
+    language,
+    fact.geography.kind === 'area_shape' ? 'context.area' : 'context.venue',
   );
 }
 
@@ -193,7 +187,13 @@ function ReadyChain({
                 fact={fact}
                 language={language}
               />
-              <ContextGeography fact={fact} language={language} />
+              <FactChip
+                variant="reference"
+                kind="published_text"
+                value={contextGeography(fact, language)}
+                recordId={fact.fact_id}
+                language={language}
+              />
             </div>
           ) : null}
         </div>

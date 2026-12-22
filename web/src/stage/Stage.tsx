@@ -30,7 +30,11 @@ import {
 import type { LayerPayload } from './layers/payload';
 import { ClassLegend } from './layers/ClassLegend';
 import { SegmentText } from './layers/Segments';
-import { acceptPayload, type DrawModel, type DrawnLayer } from './layers/refuse';
+import {
+  acceptPayload,
+  type DrawModel,
+  type DrawnLayer,
+} from './layers/refuse';
 import { DIRECTION_KEYS, fcFeatureClass } from './layers/ramp';
 import {
   activeUse,
@@ -630,7 +634,9 @@ function mountedLayer(
   handle: MapHandle,
 ): MountedLayer | null {
   const accepted = acceptPayload(payload, registry);
-  return accepted.ok ? { payload, registry, handle, draw: accepted.draw } : null;
+  return accepted.ok
+    ? { payload, registry, handle, draw: accepted.draw }
+    : null;
 }
 
 // Match the overlay's polygon partition. Outlines, missing geometry and
@@ -695,8 +701,12 @@ function ActiveLegend({
     (row) => row.key === draw.visibleHero,
   );
   if (!layer || !hasFill(layer) || (draw.night && !night)) return null;
-  const title = text(language, FILL_NAMES[layer.key as keyof typeof FILL_NAMES]);
-  const firms = layer.key === 'fc_firms_per_tower' ? payload.fc_firms : undefined;
+  const title = text(
+    language,
+    FILL_NAMES[layer.key as keyof typeof FILL_NAMES],
+  );
+  const firms =
+    layer.key === 'fc_firms_per_tower' ? payload.fc_firms : undefined;
   const group = firms
     ? { group_key: null, breaks: firms.breaks }
     : layer.classBreaks[0];
@@ -726,7 +736,7 @@ function ActiveLegend({
         />
       )}
       <span data-legend="direction">
-        {text(language, sense ? `direction.${sense}` : 'layers.scale.order')}
+        {text(language, sense ? `direction.${sense}` : 'stage.scale.order')}
       </span>
       {group?.breaks.length ? (
         <ClassLegend
@@ -749,6 +759,7 @@ function ActiveLegend({
       {draw.night && <span>{text(language, 'layers.night.caveat')}</span>}
       {[...reasons].map((reason) => (
         <span key={reason} data-excluded={reason}>
+          <span aria-hidden="true" />
           {text(language, `layers.not_ranked.${reason}`)}
         </span>
       ))}
@@ -780,7 +791,11 @@ function LayerTable({
   registry,
   language,
   onOpen,
-}: LegendActions & { title: string; layer: DrawnLayer; registry: FactRegistry }) {
+}: LegendActions & {
+  title: string;
+  layer: DrawnLayer;
+  registry: FactRegistry;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -834,7 +849,9 @@ function LayerTable({
                     language={language}
                   />
                 </th>
-                <td>{text(language, `layers.not_ranked.${zone.reason_key}`)}</td>
+                <td>
+                  {text(language, `layers.not_ranked.${zone.reason_key}`)}
+                </td>
               </tr>
             ))}
           </tbody>

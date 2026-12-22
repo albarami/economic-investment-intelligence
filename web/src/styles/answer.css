@@ -284,8 +284,7 @@ body {
 }
 
 /* Keep the pattern clear of the lock and the explanation in either direction. */
-.public-context-card .context-withheld::before {
-  content: '';
+.public-context-card .context-withheld > .layer-hatch {
   block-size: var(--eii-space-3);
   background-color: var(--eii-surface-1);
   background-image: repeating-linear-gradient(
@@ -1572,7 +1571,8 @@ dialog.drawer {
   cursor: pointer;
 }
 
-.stage-plain + details.draw-tools :is([role='group'], [data-part='presets']) {
+.stage-plain + details.draw-tools [role='group'],
+.stage-plain + details.draw-tools [data-part='presets'] {
   display: flex;
   flex-wrap: wrap;
   gap: var(--eii-space-2);
@@ -1599,22 +1599,35 @@ dialog.drawer {
 }
 
 @media (max-width: 767px) {
-  .shell:has(.stage-plain + details.draw-tools) .answer-sheet[data-expanded='false'] .sheet-toggle {
+  .shell:has(.stage-plain + details.draw-tools)
+    .answer-sheet[data-expanded='false']
+    .sheet-toggle {
     margin-block-end: var(--eii-space-2);
   }
 
-  .shell:has(.stage-plain + details.draw-tools) .answer-sheet[data-expanded='false'] .brief {
+  .shell:has(.stage-plain + details.draw-tools)
+    .answer-sheet[data-expanded='false']
+    .brief {
     flex: none;
     overflow: visible;
     padding: 0;
   }
 
-  .shell:has(.stage-plain + details.draw-tools) .answer-sheet[data-expanded='false'] .brief h1 {
+  .shell:has(.stage-plain + details.draw-tools)
+    .answer-sheet[data-expanded='false']
+    .brief
+    h1 {
     margin-block-end: var(--eii-space-2);
   }
 
-  .shell:has(.stage-plain + details.draw-tools) .answer-sheet[data-expanded='false'] .brief p,
-  .shell:has(.stage-plain + details.draw-tools) .answer-sheet[data-expanded='false'] [data-part='area-summary'] p {
+  .shell:has(.stage-plain + details.draw-tools)
+    .answer-sheet[data-expanded='false']
+    .brief
+    p,
+  .shell:has(.stage-plain + details.draw-tools)
+    .answer-sheet[data-expanded='false']
+    [data-part='area-summary']
+    p {
     margin-block: 0;
   }
 }
@@ -1693,6 +1706,23 @@ dialog.drawer {
   flex-wrap: wrap;
 }
 
+/* DES-19. The overlay reads the same root colours as the scale. */
+:root[data-theme='dark'] {
+  --eii-seq-1: #2f4a5e;
+  --eii-seq-2: #3f6f86;
+  --eii-seq-3: #5e97a6;
+  --eii-seq-4: #9cc4bb;
+  --eii-seq-5: #ebe3b0;
+}
+
+:root[data-theme='light'] {
+  --eii-seq-1: #cbc48e;
+  --eii-seq-2: #93ad9b;
+  --eii-seq-3: #63899a;
+  --eii-seq-4: #3f6680;
+  --eii-seq-5: #27425a;
+}
+
 /* The scale is independent of the inspector and stops above the footer. */
 .active-legend {
   position: absolute;
@@ -1728,8 +1758,7 @@ dialog.drawer {
   table-layout: fixed;
 }
 
-.active-legend [data-excluded]::before {
-  content: '';
+.active-legend [data-excluded] > [aria-hidden='true'] {
   display: inline-block;
   inline-size: var(--eii-space-3);
   block-size: var(--eii-space-3);
@@ -1759,8 +1788,9 @@ dialog.drawer {
   text-align: center;
 }
 
-.active-legend[dir='rtl'] li {
-  direction: rtl;
+/* Let each label's own script set its base direction within the scale. */
+.active-legend li > span {
+  unicode-bidi: plaintext;
 }
 
 .active-legend .chip,

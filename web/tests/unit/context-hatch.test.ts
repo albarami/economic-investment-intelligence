@@ -22,14 +22,16 @@ it('F06 draws a contrasting hatch on the locked block in both themes', () => {
 
   sheet.textContent = CARD_STYLES.join('\n');
   document.head.append(sheet);
+  const band = block.firstElementChild!;
+  expect(band.matches('.layer-hatch[aria-hidden="true"]')).toBe(true);
+  expect(band.childNodes).toHaveLength(0);
   const hatch = Array.from(sheet.sheet!.cssRules).find(
     (rule): rule is CSSStyleRule =>
       rule instanceof CSSStyleRule &&
-      rule.selectorText.endsWith('::before') &&
-      block.matches(rule.selectorText.replace(/::before$/, '')),
+      rule.selectorText.endsWith('.layer-hatch') &&
+      band.matches(rule.selectorText),
   );
   expect(hatch, 'hatch on the withheld card').toBeDefined();
-  expect(hatch!.style.getPropertyValue('content')).toMatch(/^(""|'')$/);
   expect(hatch!.style.getPropertyValue('block-size')).toBe(
     'var(--eii-space-3)',
   );

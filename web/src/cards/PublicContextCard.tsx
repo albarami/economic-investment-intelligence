@@ -3,7 +3,7 @@ import { useId, useRef, useState, type ReactElement } from 'react';
 import { fragmentField } from '../brief/catalogue';
 import { FactChip } from '../facts/FactChip';
 import { WithheldMark } from '../facts/ProvenanceMark';
-import { ContextGeography, ContextPeriod } from '../facts/SourceChainDrawer';
+import { contextGeography, ContextPeriod } from '../facts/SourceChainDrawer';
 import { Pair, SourceCredit, splitSource } from '../facts/SourceCredit';
 import type { FactRegistry } from '../facts/registry';
 import type { Resolution, SourceMetadata } from '../facts/types';
@@ -439,30 +439,6 @@ export function PublicContextCard({
         <h2>
           <bdi>{words(payload.family, language)}</bdi>
         </h2>
-        {resolved.status === 'ready' ? (
-          <div className="context-caption">
-            <span>{text(language, 'drawer.source')}</span>
-            {resolved.sources.map((source) => (
-              <SourceField
-                key={source.sourceId}
-                field="publisher"
-                source={source}
-                language={language}
-              />
-            ))}
-            <ContextGeography
-              fact={resolved.binding.fact}
-              language={language}
-            />
-            {payload.family === 'population_age_sex' ? (
-              <ContextPeriod
-                kind="calendar_year"
-                fact={resolved.binding.fact}
-                language={language}
-              />
-            ) : null}
-          </div>
-        ) : null}
       </header>
       <ContextLevel
         level="answer"
@@ -479,6 +455,7 @@ export function PublicContextCard({
                 data-pattern="hatch-lock"
                 data-state="withheld"
               >
+                <span className="layer-hatch" aria-hidden="true" />
                 <span className="chip-withheld">
                   <WithheldMark language={language} />
                 </span>
@@ -565,6 +542,33 @@ export function PublicContextCard({
           </>
         )}
       </ContextLevel>
+      {resolved.status === 'ready' ? (
+        <div className="context-caption">
+          <span>{text(language, 'drawer.source')}</span>
+          {resolved.sources.map((source) => (
+            <SourceField
+              key={source.sourceId}
+              field="publisher"
+              source={source}
+              language={language}
+            />
+          ))}
+          {/* The selection label is catalogue copy, never publisher text. */}
+          <bdi
+            data-record={resolved.binding.fact.fact_id}
+            data-geography={resolved.binding.fact.geography.kind}
+          >
+            {contextGeography(resolved.binding.fact, language)}
+          </bdi>
+          {payload.family === 'population_age_sex' ? (
+            <ContextPeriod
+              kind="calendar_year"
+              fact={resolved.binding.fact}
+              language={language}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <ContextLevel
         level="comparison"
         language={language}
@@ -572,6 +576,12 @@ export function PublicContextCard({
       >
         <p>{words(spec.comparison, language)}</p>
       </ContextLevel>
+      <p data-caveat={spec.caveat}>
+        <bdi>{words(spec.caveat, language)}</bdi>
+      </p>
+      {resolved.status === 'ready' ? (
+        <ContextFooter sources={resolved.sources} language={language} />
+      ) : null}
       <ContextLevel
         level="evidence"
         language={language}
@@ -590,12 +600,6 @@ export function PublicContextCard({
           ) : null}
         </>
       </ContextLevel>
-      <p data-caveat={spec.caveat}>
-        <bdi>{words(spec.caveat, language)}</bdi>
-      </p>
-      {resolved.status === 'ready' ? (
-        <ContextFooter sources={resolved.sources} language={language} />
-      ) : null}
     </article>
   );
 }

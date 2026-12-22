@@ -44,8 +44,9 @@ it('retires a changed binding before mount and forwards only live land snapshots
   act(() => chooseUse(group.group_key!));
   expect(mount).toHaveBeenCalledTimes(1);
   expect(mount).toHaveBeenCalledWith(snapshot);
-  expect(plate()?.querySelector('[data-group]')?.getAttribute('data-group'))
-    .toBe(group.group_key);
+  expect(
+    plate()?.querySelector('[data-group]')?.getAttribute('data-group'),
+  ).toBe(group.group_key);
   for (const next of [land, { overlayFactory }]) {
     await change(next);
     mount.mockClear();

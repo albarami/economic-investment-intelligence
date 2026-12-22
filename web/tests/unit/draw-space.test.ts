@@ -23,9 +23,8 @@ it('opens and collapses the standalone tools above the modes and credits', () =>
   const view = render(createElement(DrawTools, { language: 'en' }));
   for (const language of ['en', 'ar'] as const) {
     view.rerender(createElement(DrawTools, { language }));
-    const menu = view.container.querySelector<HTMLDetailsElement>(
-      'details.draw-tools',
-    );
+    const menu =
+      view.container.querySelector<HTMLDetailsElement>('details.draw-tools');
     expect(menu?.open).toBe(true);
     expect(menu!.dir).toBe(direction(language));
     const handle = menu!.querySelector('summary')!;
@@ -39,7 +38,13 @@ it('opens and collapses the standalone tools above the modes and credits', () =>
   }
   // The first two shared rows are the drawing surface. Natural row heights
   // below it belong to the mode reasons, operational state and credits.
-  expect(css).toMatch(/\.stage-plain:has\(\+ details\.draw-tools\)\s*\{[^}]*grid-template-rows: subgrid;/);
-  expect(css).toMatch(/\.stage-plain \+ details\.draw-tools\s*\{[^}]*grid-row: 1 \/ 3;[^}]*max-block-size: 100%;/);
-  expect(css).toMatch(/\.stage-plain:has\(\+ details\.draw-tools\) > \.area-overlay\s*\{[^}]*grid-row: 1 \/ 3;/);
+  expect(css).toMatch(
+    /\.stage-plain:has\(\+ details\.draw-tools\)\s*\{[^}]*grid-template-rows: subgrid;/,
+  );
+  expect(css).toMatch(
+    /\.stage-plain \+ details\.draw-tools\s*\{[^}]*grid-row: 1 \/ 3;[^}]*max-block-size: 100%;/,
+  );
+  expect(css).toMatch(
+    /\.stage-plain:has\(\+ details\.draw-tools\) > \.area-overlay\s*\{[^}]*grid-row: 1 \/ 3;/,
+  );
 });

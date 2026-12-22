@@ -46,10 +46,15 @@ it('binds the plate to a mounted, accepted fill and removes it on loss of that f
     },
   })) {
     await change({
-      layerPayload: { ...props.layerPayload!, layers: [{ ...layer, ...patch }] },
+      layerPayload: {
+        ...props.layerPayload!,
+        layers: [{ ...layer, ...patch }],
+      },
     });
     expect(plate(), reason).toBeNull();
-    expect(refusal()).toBe(reason === 'refused' ? 'class_break_missing' : undefined);
+    expect(refusal()).toBe(
+      reason === 'refused' ? 'class_break_missing' : undefined,
+    );
   }
 
   await change({

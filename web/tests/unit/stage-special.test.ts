@@ -33,8 +33,9 @@ it('distinguishes a district fill from points and reports only supplied coverage
 
   await withSection({ breaks: [] });
   expect(plate()!.querySelector('[data-swatch]')).toBeNull();
-  expect(plate()!.querySelector('[data-fact-id]')?.getAttribute('data-fact-id'))
-    .toBe(FC_DISTRICT);
+  expect(
+    plate()!.querySelector('[data-fact-id]')?.getAttribute('data-fact-id'),
+  ).toBe(FC_DISTRICT);
   expect(plate()!.querySelector('table')).toBeNull();
   const toggle = plate()!.querySelector('[data-action="show-as-table"]')!;
   fireEvent.click(toggle);
@@ -46,11 +47,13 @@ it('distinguishes a district fill from points and reports only supplied coverage
 
   // A point with valid source geometry and a ramp token is still a point.
   const point = layer.features[0]!;
-  const points = [{
-    ...point,
-    position: undefined,
-    geometry: { type: 'Point' as const, coordinates: point.position! },
-  }];
+  const points = [
+    {
+      ...point,
+      position: undefined,
+      geometry: { type: 'Point' as const, coordinates: point.position! },
+    },
+  ];
   await change({
     registry,
     layerPayload: { ...firms, layers: [{ ...layer, features: points }] },
