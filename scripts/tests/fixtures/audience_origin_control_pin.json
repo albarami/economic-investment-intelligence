@@ -546,11 +546,14 @@
     "shapesCollide": "sha256:96867e073325bae0231a7c3c3ff929671e16006278cbbe98d5de870356cab081"
   },
   "web/src/facts/SourceChainDrawer.tsx": {
+    "ContextFact": "sha256:4641d31ab9723aceea647aa4c20e6c0e03e570f613de4a891924f8d5fb86ee30",
+    "ContextPeriod": "sha256:2d8118e7de8099b24cabb8e4f2f7c274bfab7de05439c0b96aada721dec31033",
     "MISSING_KEY": "sha256:2436bb0ee3b0a6a9954cde102ceedcb255c469b21b7e2b0f5e0a2b55e89c563d",
     "RELIABILITY_KEY": "sha256:d1eb2e7d6514c649a1b450e5bf5f063a53cc27d554d152d3db08f0006312bb25",
-    "ReadyChain": "sha256:3865f8499b8e386347105bbee660abe014098181e0674dfabe7639049c97aac4",
+    "ReadyChain": "sha256:3e4993360d46eec212ffdee17d83381ef2d45bea2d741864b151affc4764812c",
     "SourceChainDrawer": "sha256:904a86b4987a6aa08a6948b78aa57f2a18b7d380232aca2fa8113d52528365f0",
-    "preamble": "sha256:e1f0985c618818190a71efde5c37a2147bd167ecf27641a96c415afaeb2d9b9e",
+    "contextGeography": "sha256:217b360e0767ed4377332365ace7c764a5fedae3138b6ff8943bbe3ec2e1db35",
+    "preamble": "sha256:52189c10bf20ed8f000b3586103dc914ac03200ca57aebe69a15ad0ed9f4c4f5",
     "reliabilityKey": "sha256:efb5f35116f7665c10b3997938651e59500f64cdfc57ce069d250ca43a0db675",
     "sentence": "sha256:fbbde2d7ed8ba263ec9633d296121a11b4d9d6468a66630199c2348f028340e0"
   },
