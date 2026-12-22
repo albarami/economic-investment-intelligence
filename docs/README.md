@@ -222,7 +222,6 @@ S3-T28 operation reconciliation: [0072](decisions/0072-loopback-activation-and-r
 | [0182](decisions/0182-s3-t12-box-10-official-boundaries-absent-for-s3.md) | S3-T12 box 10 requires verified absence of official district and zone boundaries for slice S3. Delivery remains open after go-live under PO-S3-T12-B10 | Owner decision, 2026-12-15, scoped to the official-boundary clause |
 | [0183](decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) | The C37 clauses of S3-T14 box 7 and S3-T10 box 5 move after go-live with decision 0169 and OI-495 | Owner decision, 2026-12-15, scoped to the two C37 clauses |
 | [0185](decisions/0185-s3-t22-a20-reads-the-one-outline-filter.md) | S3-T22 box A20 reads the one outline filter for both forms: the words that name a second function are read as filterPublicToOutline for Polygon and Circle; the proof run and its gaps are recorded, and the box stays unticked | Lead decision, 2026-12-15 |
-| [0187](decisions/0187-release-pub-49-display-context-on-pub-place.md) | Release PUB-49 display context on `pub_place` so the places stage and the served map apply the same rule for S3-T12 box 1 (b) | Accepted, 2026-12-17 |
 
 | [0061](decisions/0061-public-routes-of-slice-s3.md) | Public routes of slice S3, class method and bounded session shapes | Proposed, 2026-11-19; pass 1 only |
 

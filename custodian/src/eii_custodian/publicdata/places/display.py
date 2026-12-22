@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from decimal import Decimal
 from itertools import combinations
 
-from eii_core.calc.scan_places import CONFIDENCE_MIN as CONFIDENCE_MIN
-from eii_core.calc.scan_places import place_is_shown
-from eii_custodian.publicdata.places.area_files import METHOD_VERSION
 from eii_custodian.publicdata.places_fsq.constants import DUPLICATE_WITHIN_M
 from eii_custodian.publicdata.places_fsq.policy import (
     PlaceStandIn,
@@ -18,10 +15,8 @@ from eii_custodian.publicdata.places_fsq.policy import (
 )
 from eii_custodian.publicdata.places_fsq.select import FrameBox
 
-DISPLAY_CONTEXT_TRANSFORM = (
-    "eii_custodian.publicdata.assembly_adapters.Production.frame.display_context."
-    f"PUB52_reviewed_walk_10min.{METHOD_VERSION}.PUB51_resolve_duplicates@1"
-)
+# PUB-49. 0.7000 is shown. 0.6999 is not.
+CONFIDENCE_MIN = Decimal("0.7000")
 # PUB-50.
 CAVEAT_KEY = "open_listings_incomplete"
 CAVEAT_EN = "Open listings are incomplete"
@@ -29,6 +24,7 @@ CAVEAT_AR = "القوائم المفتوحة غير مكتملة"
 ARABIC_REVIEW = "pending native review"
 CENSUS_SOURCE = "est_census"
 ABSENT_CATEGORY = "not found in public places data"
+_OPEN = "verified_open"
 
 
 @dataclass(frozen=True)
@@ -85,7 +81,6 @@ class DuplicateOutcome:
     places: tuple[PubPlace, ...]
     unresolved: tuple[tuple[str, str], ...]
     shown: frozenset[str]
-    display_context: Mapping[str, str | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -149,8 +144,6 @@ def resolve_duplicates(
     places: Sequence[PubPlace],
     inside: frozenset[str],
     status: Mapping[str, str],
-    *,
-    membership_proven: bool = True,
 ) -> DuplicateOutcome:
     """Apply the one name-and-distance rule. Inside, only a reviewed duplicate merges."""
     ordered = tuple(sorted(places, key=lambda place: place.place_id))
@@ -163,15 +156,7 @@ def resolve_duplicates(
     shown = frozenset(
         place.place_id for place in merged if _shown(place, inside, status, absorbed)
     )
-    # The stage report keeps its provisional selections even when the walks
-    # are incomplete. Only proven membership can cross the release boundary.
-    contexts = {
-        place.place_id: _context(place.place_id, inside, absorbed)
-        if membership_proven
-        else None
-        for place in merged
-    }
-    return DuplicateOutcome(merged, unresolved, shown, contexts)
+    return DuplicateOutcome(merged, unresolved, shown)
 
 
 def hidden_count(places: Sequence[PubPlace], shown: frozenset[str]) -> int:
@@ -379,24 +364,17 @@ def _unresolved(
     return tuple(sorted(found))
 
 
-def _context(place_id: str, inside: frozenset[str], absorbed: Mapping[str, str]) -> str:
-    if place_id in absorbed:
-        return "absorbed"
-    return "showcase" if place_id in inside else "outside"
-
-
 def _shown(
     place: PubPlace,
     inside: frozenset[str],
     status: Mapping[str, str],
     absorbed: Mapping[str, str],
 ) -> bool:
-    context = _context(place.place_id, inside, absorbed)
-    return place_is_shown(
-        context,
-        confidence=place.confidence,
-        status=status.get(place.place_id) if context == "showcase" else None,
-    )
+    if place.place_id in absorbed:
+        return False
+    if place.place_id in inside:
+        return status.get(place.place_id) == _OPEN
+    return place.confidence >= CONFIDENCE_MIN
 
 
 def _pair_key(left: str, right: str) -> tuple[str, str]:

@@ -64,11 +64,6 @@ type = "string"
 nullable = true
 
 [[tables.columns]]
-name = "display_context"
-type = "string"
-nullable = true
-
-[[tables.columns]]
 name = "source_id"
 type = "string"
 nullable = false

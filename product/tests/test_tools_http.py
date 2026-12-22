@@ -44,7 +44,6 @@ class CardStore(AreaStore):
                 "sources": "source_id",
                 "month_key": "period",
                 "place_keys": "place_id",
-                "places": "place_id",
                 "periods": "period",
             }.get(key, key)
             rows = [

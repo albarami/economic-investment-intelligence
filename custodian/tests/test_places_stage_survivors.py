@@ -133,8 +133,7 @@ def test_place_rows_have_one_exact_compact_unicode_line() -> None:
         '{"place_id":"SYN-P-A","name":"SYN Café","name_ar":"مقهى تجريبي",'
         '"category":"syn_other","lon":"0.010000","lat":"0.020000","cell":7,'
         '"source_release":"syn-release","source_provider":"syn-source",'
-        '"licence":"SYN-LICENCE","confidence":"0.8000","merged_ids":"",'
-        '"display_context":null}\n'
+        '"licence":"SYN-LICENCE","confidence":"0.8000","merged_ids":""}\n'
     )
     assert render_place_rows((_place(),)) == expected
     _refusal(

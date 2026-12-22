@@ -25,7 +25,6 @@ from .fetch.relabels import ReceiptRelabelError, relabel_receipt
 from .fetch.snapshots import Snapshot, read_snapshot, reviewed_selections
 from .fetch.transport import Transport
 from .frame.build import FrameResult, build_public_frame, read_cached
-from .places.display import DISPLAY_CONTEXT_TRANSFORM
 from .release_profile import Profile, absence, parse, plan
 from .trade_reconciliation import Selection
 
@@ -268,8 +267,6 @@ class Production:
                 else {}
             ),
         }
-        if phase == "frame" and "pub_place" in value.get("tables", {}):
-            envelope["display_context_transform"] = DISPLAY_CONTEXT_TRANSFORM
         result = write_record(self.cache, name, envelope)
         self.held_phases.pop(name, None)
         if isinstance(envelope.get("tables"), dict):
