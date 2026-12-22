@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import difflib
 import hashlib
+import os
 import re
 import shutil
+import subprocess
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -487,3 +490,270 @@ def public_load_problems(text: str) -> list[str]:
     if "--diverge" not in block or 'test "$code" -eq 3' not in block:
         problems.append("diverge exit")
     return problems
+
+
+P9_L0 = "Prove the source terms plant (P9) L0"
+P9_L1 = "Prove the source terms plant (P9) L1"
+P9_L2 = "Prove the source terms plant (P9) L2"
+P9_NAMES = (P9_L0, P9_L1, P9_L2)
+P9_COPY_DRIVER = (
+    "uv run --locked python scripts/p9_source_terms_plant/live_public_release_load.py"
+)
+P9_FAIL_LINE = "FAIL public-release-load: source_terms_mismatch duckdb postgres"
+P9_PASS_LINE = "PASS public-release-load: both stores match"
+P9_ORIGINAL = (
+    "grep -c -F -x '        row[\"terms_read_on\"] = SOURCE_TERMS_READ_ON' "
+    "scripts/p9_source_terms_plant/public_release_fixture.py"
+)
+P9_PENDING = (
+    'grep -c -F -x \'        row["terms_read_on"] = "pending"\' '
+    "scripts/p9_source_terms_plant/public_release_fixture.py"
+)
+
+
+class SourceTermsPlantSteps(unittest.TestCase):
+    def _steps(self) -> list[object]:
+        text = (support.WORKFLOW_DIR / "ci.yml").read_text(encoding="utf-8")
+        parsed = rules._parse_workflow(text)
+        steps = parsed["jobs"]["web-spikes"]["steps"]
+        if not isinstance(steps, list):
+            self.fail("web-spikes steps are not a list")
+        return [item for item in steps]
+
+    def _run_named(self, name: str) -> str:
+        found = [
+            step
+            for step in self._steps()
+            if isinstance(step, dict) and step.get("name") == name
+        ]
+        self.assertEqual(len(found), 1)
+        return str(found[0]["run"])
+
+    def test_p9_steps_sit_between_owner_role_and_public_load(self) -> None:
+        names = [step["name"] for step in self._steps() if isinstance(step, dict)]
+        owner = names.index("Create the owner role")
+        load = names.index("Load the public release")
+        self.assertEqual(list(names[owner + 1 : load]), list(P9_NAMES))
+
+    def test_p9_steps_keep_the_three_opening_lines(self) -> None:
+        for name in P9_NAMES:
+            lines = self._run_named(name).splitlines()
+            self.assertEqual(lines[0], "set -euo pipefail", name)
+            self.assertEqual(lines[1], 'export PGPASSFILE="$RUNNER_TEMP/pgpass"', name)
+            self.assertTrue(lines[2].startswith("export EII_DATABASE_URL="), name)
+
+    def test_p9_l0_runs_the_plain_form_and_checks_the_pass_line(self) -> None:
+        run = self._run_named(P9_L0)
+        self.assertIn(
+            "uv run --locked python scripts/tests/live_public_release_load.py",
+            run,
+        )
+        self.assertIn(f"grep -c -F -x '{P9_PASS_LINE}'", run)
+        self.assertIn("! grep -F 'source_terms_mismatch'", run)
+
+    def test_p9_l1_creates_the_folder_under_scripts(self) -> None:
+        run = self._run_named(P9_L1)
+        self.assertIn("test ! -e scripts/p9_source_terms_plant\n", run)
+        self.assertIn("mkdir scripts/p9_source_terms_plant\n", run)
+
+    def test_p9_l1_runs_the_copied_driver(self) -> None:
+        run = self._run_named(P9_L1)
+        executed = [
+            line.strip()
+            for line in run.splitlines()
+            if line.strip().startswith("uv run --locked python ")
+        ]
+        self.assertEqual(len(executed), 1)
+        self.assertEqual(executed[0].split(" > ", 1)[0], P9_COPY_DRIVER)
+
+    def test_p9_l1_requires_exit_exactly_one(self) -> None:
+        run = self._run_named(P9_L1)
+        self.assertIn('test "$code" -eq 1\n', run)
+        self.assertNotIn('test "$code" -eq 0', run)
+
+    def test_p9_l1_matches_the_fail_line_as_a_whole_line(self) -> None:
+        run = self._run_named(P9_L1)
+        self.assertIn(f"grep -c -F -x '{P9_FAIL_LINE}'", run)
+
+    def test_p9_l1_proves_one_original_line_and_one_replacement(self) -> None:
+        run = self._run_named(P9_L1)
+        self.assertIn(P9_ORIGINAL, run)
+        self.assertIn(P9_PENDING, run)
+
+    def test_p9_l1_stages_copy_cmp_and_diff(self) -> None:
+        run = self._run_named(P9_L1)
+        self.assertIn(
+            "cp scripts/tests/live_public_release_load.py "
+            "scripts/p9_source_terms_plant/live_public_release_load.py",
+            run,
+        )
+        self.assertIn(
+            "cp scripts/tests/public_release_fixture.py "
+            "scripts/p9_source_terms_plant/public_release_fixture.py",
+            run,
+        )
+        self.assertIn(
+            "cmp scripts/tests/live_public_release_load.py "
+            "scripts/p9_source_terms_plant/live_public_release_load.py",
+            run,
+        )
+        self.assertIn('test "$diff_code" -eq 1\n', run)
+        self.assertIn(
+            "grep -c -F -x -- '-        row[\"terms_read_on\"] = SOURCE_TERMS_READ_ON'",
+            run,
+        )
+        self.assertIn(
+            'grep -c -F -x -- \'+        row["terms_read_on"] = "pending"\'',
+            run,
+        )
+
+    def test_p9_l2_compares_tracked_files_with_head_blobs(self) -> None:
+        run = self._run_named(P9_L2)
+        self.assertIn(
+            "git show HEAD:scripts/tests/public_release_fixture.py",
+            run,
+        )
+        self.assertIn(
+            "git show HEAD:scripts/tests/live_public_release_load.py",
+            run,
+        )
+        self.assertIn(
+            'cmp "$RUNNER_TEMP/p9-head-fixture.py" '
+            "scripts/tests/public_release_fixture.py",
+            run,
+        )
+        self.assertIn(
+            'cmp "$RUNNER_TEMP/p9-head-driver.py" '
+            "scripts/tests/live_public_release_load.py",
+            run,
+        )
+        self.assertIn("git status --porcelain --untracked-files=all", run)
+
+    def test_p9_l2_removes_the_folder_and_reruns_the_plain_form(self) -> None:
+        run = self._run_named(P9_L2)
+        self.assertIn("rm -r scripts/p9_source_terms_plant\n", run)
+        self.assertIn("test ! -e scripts/p9_source_terms_plant\n", run)
+        self.assertIn(
+            "uv run --locked python scripts/tests/live_public_release_load.py",
+            run,
+        )
+        self.assertIn(f"grep -c -F -x '{P9_PASS_LINE}'", run)
+
+    def test_p9_aggregate_declares_the_three_steps(self) -> None:
+        from ci_aggregate import JOB_STEPS, step_problems
+
+        steps = self._steps()
+        declared = [str(step["name"]) for step in JOB_STEPS["web-spikes"]]
+        self.assertEqual(
+            [name for name in declared if name in P9_NAMES], list(P9_NAMES)
+        )
+        self.assertEqual(step_problems("web-spikes", steps), [])
+        by_name = {
+            str(step["name"]): str(step["run"])
+            for step in JOB_STEPS["web-spikes"]
+            if "run" in step
+        }
+        self.assertIn(P9_COPY_DRIVER, by_name[P9_L1])
+        self.assertIn('test "$code" -eq 1\n', by_name[P9_L1])
+        self.assertIn(f"grep -c -F -x '{P9_FAIL_LINE}'", by_name[P9_L1])
+        self.assertIn("mkdir scripts/p9_source_terms_plant\n", by_name[P9_L1])
+        self.assertIn(P9_ORIGINAL, by_name[P9_L1])
+        self.assertIn(
+            'cmp "$RUNNER_TEMP/p9-head-fixture.py" '
+            "scripts/tests/public_release_fixture.py",
+            by_name[P9_L2],
+        )
+
+    def _p9_lines(self, name: str) -> dict[str, list[str]]:
+        from ci_aggregate import JOB_STEPS
+
+        declared = next(
+            step for step in JOB_STEPS["web-spikes"] if step["name"] == name
+        )
+        return {
+            "ci.yml": self._run_named(name).splitlines(),
+            "ci_aggregate.py": str(declared["run"]).splitlines(),
+        }
+
+    def _p9_shell(self, command: str, home: Path, path: str = os.defpath) -> int:
+        result = subprocess.run(
+            ["/bin/bash", "-c", "set -euo pipefail\n" + command],
+            cwd=home,
+            env={"RUNNER_TEMP": str(home), "PATH": path},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.stderr, "")
+        return result.returncode
+
+    def test_p9_l1_counts_blank_changes(self) -> None:
+        original = ['        row["terms_read_on"] = SOURCE_TERMS_READ_ON\n']
+        pending = ['        row["terms_read_on"] = "pending"\n']
+        for source, lines in self._p9_lines(P9_L1).items():
+            (command,) = (
+                line
+                for line in lines
+                if line.endswith('> "$RUNNER_TEMP/p9-diff-changes"')
+            )
+            for before, after, expected in (
+                (original, pending, 2),
+                (original, [*pending, "\n"], 3),
+                ([*original, "\n"], pending, 3),
+            ):
+                with self.subTest(source=source, before=before, after=after):
+                    home, _ = support.temp_home(self)
+                    diff = difflib.unified_diff(before, after, "original", "planted")
+                    (home / "p9-fixture.diff").write_text(
+                        "".join(diff), encoding="utf-8"
+                    )
+                    self.assertEqual(self._p9_shell(command, home), 0)
+                    count = (home / "p9-diff-changes").read_text(encoding="utf-8")
+                    self.assertEqual(int(count), expected)
+
+    def test_p9_l2_requires_successful_empty_status(self) -> None:
+        for source, lines in self._p9_lines(P9_L2).items():
+            command = "\n".join(
+                line for line in lines if "git status " in line or "p9-status" in line
+            )
+            for stub, expected in (
+                ("exit 0", 0),
+                ("exit 1", 1),
+                ("echo '?? extra'", 1),
+            ):
+                with self.subTest(source=source, stub=stub):
+                    home, _ = support.temp_home(self)
+                    git = home / "git"
+                    git.write_text(f"#!/bin/sh\n{stub}\n", encoding="utf-8")
+                    git.chmod(0o700)
+                    # Only the stub is on PATH. The status check needs no other tool.
+                    self.assertEqual(self._p9_shell(command, home, str(home)), expected)
+
+    def test_p9_complete_comparisons(self) -> None:
+        counts = {
+            P9_L0: {"l0-pass-count": 1},
+            P9_L1: {
+                "original-count": 1,
+                "pending-count": 1,
+                "diff-changes": 2,
+                "diff-removed": 1,
+                "diff-added": 1,
+                "l1-fail-count": 1,
+            },
+            P9_L2: {"l2-pass-count": 1},
+        }
+        for name, files in counts.items():
+            for source, lines in self._p9_lines(name).items():
+                for suffix, total in files.items():
+                    with self.subTest(source=source, step=name, suffix=suffix):
+                        self.assertIn(
+                            f"""test "$(tr -d '[:space:]' < "$RUNNER_TEMP/p9-{suffix}")" -eq {total}""",
+                            lines,
+                        )
+        for source, lines in self._p9_lines(P9_L2).items():
+            for command in (
+                'git status --porcelain --untracked-files=all > "$RUNNER_TEMP/p9-status"',
+                'test ! -s "$RUNNER_TEMP/p9-status"',
+            ):
+                with self.subTest(source=source, command=command):
+                    self.assertIn(command, lines)
