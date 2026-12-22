@@ -1144,10 +1144,7 @@ async function requestDirectStory(
   selection: DirectStorySelection,
 ): Promise<
   DirectStoryObservation & {
-    cardAreaIdsByKind: Record<
-      'night_lights' | 'population_age_sex',
-      string
-    >;
+    cardAreaIdsByKind: Record<'night_lights' | 'population_age_sex', string>;
   }
 > {
   const started = await page.request.post(
@@ -1210,9 +1207,7 @@ async function requestDirectStory(
     cardAreaIds,
     cardAreaIdsByKind: {
       night_lights: cardAreaIdsByKind.get('night_lights') as string,
-      population_age_sex: cardAreaIdsByKind.get(
-        'population_age_sex',
-      ) as string,
+      population_age_sex: cardAreaIdsByKind.get('population_age_sex') as string,
     },
   };
 }
