@@ -16,6 +16,10 @@ const DRAW_TEXT =
 /** Shorter side of a circle's in-viewport box. A few pixels is a dot. */
 const MIN_CIRCLE_EXTENT_PX = 48;
 
+const DRAW_TARGETS = '.draw-tools > summary,.draw-tools button';
+const MODE_TARGETS = '.map-mode-switch button:enabled';
+const DRAW_CONTROLS = `${DRAW_TARGETS},${MODE_TARGETS},.draw-crosshair,.draw-knob,.sheet-toggle`;
+
 /**
  * The area-drawing surfaces share one target set; only the expected DOM
  * reading order changes between screens and phases.
@@ -23,22 +27,31 @@ const MIN_CIRCLE_EXTENT_PX = 48;
 export function drawSpec(order: readonly AuditOrder[]): AuditSpec {
   return {
     name: 'draw',
-    critical: '.draw-tools,[data-part="area-summary"]',
-    clipped: `.draw-tools p,.draw-tools button,[data-part="area-summary"] p,${DRAW_TEXT}`,
+    critical:
+      '.draw-tools,[data-part="area-summary"],.map-controls,.stage-credits,.brief p',
+    clipped: `.draw-tools p,${DRAW_TARGETS},.map-mode-switch button,.map-mode-switch p,[data-part="area-summary"] p,${DRAW_TEXT}`,
     contrast: `.draw-tools button,.draw-tools p,.draw-tools .chip,[data-part="area-summary"] p,[data-part="area-summary"] .chip,.sheet-toggle,${DRAW_TEXT}`,
-    controls: '.draw-tools button,.draw-crosshair,.draw-knob,.sheet-toggle',
+    controls: DRAW_CONTROLS,
     groups:
       'html,.draw-tools,.draw-tools [role="group"],.draw-tools [data-part="presets"],.answer-sheet,.brief-column,[data-part="area-summary"],.sheet-toggle',
     inside: [
       ['.draw-tools', '.stage-column'],
       ['[data-part="area-summary"]', '.brief-column'],
+      ['.brief p', '.brief'],
+      ['.brief', '.brief-column'],
     ],
     apart: [
       ['.draw-tools', '.answer-sheet'],
       ['.draw-tools', '.brief-column'],
+      ['.draw-tools', '.map-controls'],
+      ['.draw-tools', '.map-mode-switch'],
+      ['.draw-tools', '#map-reason-satellite'],
+      ['.draw-tools', '#map-reason-photoreal'],
+      ['.draw-tools', '.operational-meter'],
+      ['.draw-tools', '.stage-credits'],
     ],
     order,
-    focus: '.draw-tools button,.draw-crosshair,.draw-knob,.sheet-toggle',
+    focus: DRAW_CONTROLS,
   };
 }
 
@@ -49,7 +62,25 @@ export async function drawReport(
   // Chromium applies :focus-visible only under keyboard modality: one real
   // Tab press switches it on so script-focused controls show their ring.
   await page.keyboard.press('Tab');
-  return auditReport(page, drawSpec(order));
+  const report = await auditReport(page, drawSpec(order));
+  // A non-intersecting box can still sit underneath the live drawing surface.
+  const covered = await page.evaluate((targets) => {
+    const tools = document.querySelector('.draw-tools')!;
+    const scroll = tools.scrollTop;
+    const missed = [...document.querySelectorAll<HTMLElement>(targets)].some(
+      (node) => {
+        if (!node.checkVisibility()) return false;
+        node.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        const { x, y, width, height } = node.getBoundingClientRect();
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        return !node.contains(hit);
+      },
+    );
+    tools.scrollTop = scroll;
+    return missed;
+  }, `${DRAW_TARGETS},.map-mode-switch button,.operational-meter .chip,.stage-credits`);
+  if (covered) report.problems.push('draw-target-covered');
+  return report;
 }
 
 export async function drawProblems(

@@ -6,11 +6,14 @@ import { FactChip } from '../facts/FactChip';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
 } from 'react';
 
+import { WebMercatorViewport } from '@deck.gl/core';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import { direction, text, type Language } from '../i18n';
 import { directiveAccepted, type AnswerDirective } from '../brief/catalogue';
 import { extractStyle, type BasemapRequest } from './basemap';
@@ -25,6 +28,21 @@ import {
   usePort,
 } from '../state/area-actions';
 import type { LayerPayload } from './layers/payload';
+import { ClassLegend } from './layers/ClassLegend';
+import { SegmentText } from './layers/Segments';
+import {
+  acceptPayload,
+  type DrawModel,
+  type DrawnLayer,
+} from './layers/refuse';
+import { DIRECTION_KEYS, fcFeatureClass } from './layers/ramp';
+import {
+  activeUse,
+  forUse,
+  landGroupKeys,
+  subscribeUseChoice,
+  useLandUse,
+} from './layers/land-use';
 import { LayerPlate, PublicLayers } from './layers/PublicLayers';
 import type { FactRegistry } from '../facts/registry';
 import {
@@ -37,6 +55,7 @@ import {
 import { requestLocal } from '../api/address-search.mjs';
 import { MapModeSwitch } from './MapModeSwitch';
 import { clockDay, clockTimestamp } from './clock';
+import { ClockLight, nightVisible } from './clock-light';
 import { ClockScrubber } from './ClockScrubber';
 import { Swipe, type ComparisonInput } from './Swipe';
 import { useArea } from '../state/store';
@@ -118,6 +137,11 @@ export function Stage({
   const needsMap = extractUrl !== null || mode !== 'open';
   const [credit, setCredit] = useState({ mode: 'open' as MapMode, text: '' });
   const activeHandle = useRef<MapHandle | null>(null);
+  const [clock, setClock] = useState<number | null>(null);
+  const applyClock = useCallback((timestamp: number) => {
+    activeHandle.current?.setClock?.(timestamp);
+    setClock(timestamp);
+  }, []);
   const savedView = useRef<CameraState | null>(null);
   const selectedArea = useArea();
   const focusedOutline = useRef(selectedArea.presented?.outline ?? null);
@@ -166,7 +190,7 @@ export function Stage({
             currentFraction.current = value;
             setFraction(value);
           }}
-          onChange={(timestamp) => activeHandle.current?.setClock?.(timestamp)}
+          onChange={applyClock}
         />
       ) : null}
       {comparison && registry ? (
@@ -208,11 +232,24 @@ export function Stage({
       ) : null}
     </div>
   );
+  const visiblePayload = quiet ? null : layerPayload;
+  const evidence = (
+    <LayerChrome
+      language={language}
+      collapsible={compactControls}
+      payload={visiblePayload}
+      registry={registry}
+      onOpenChain={onOpenChain}
+    />
+  );
   const controls = compactControls ? (
-    <details className="map-control-panel" dir={direction(language)}>
-      <summary>{text(language, 'map.controls')}</summary>
-      {controlContent}
-    </details>
+    <div className="stage-panels" dir={direction(language)}>
+      <details className="map-control-panel" dir={direction(language)}>
+        <summary>{text(language, 'map.controls')}</summary>
+        {controlContent}
+      </details>
+      {evidence}
+    </div>
   ) : (
     controlContent
   );
@@ -222,6 +259,7 @@ export function Stage({
     key: string;
     phase: 'loading' | 'ready' | 'error';
     handle?: MapHandle;
+    mounted?: MountedLayer | null;
   }>({ key: '', phase: 'loading' });
   const live = needsMap && !paused;
   const phase: StagePhase = !live
@@ -305,7 +343,7 @@ export function Stage({
             currentFraction.current = '0';
             setFraction('0');
             const resetClock = clockTimestamp(clockDay(dayBasis), 0);
-            if (resetClock !== null) next.setClock?.(resetClock);
+            if (resetClock !== null) applyClock(resetClock);
           }),
         );
         const measure = (): void => {
@@ -323,7 +361,7 @@ export function Stage({
           clockDay(dayBasis),
           Number(currentFraction.current),
         );
-        if (initialClock !== null) next.setClock?.(initialClock);
+        if (initialClock !== null) applyClock(initialClock);
         setResult({ key, phase: 'ready', handle: next });
       })
       .catch(() => {
@@ -343,6 +381,8 @@ export function Stage({
       removed = true;
       savedView.current = handle?.cameraState?.() ?? savedView.current;
       activeHandle.current = null;
+      // A restart can reuse the same handle. Retire its ready state and fill together.
+      setResult({ key: '', phase: 'loading' });
       if (held.refresh) handle?.unbindView(held.refresh);
       releasePort(held.token);
       handle?.remove();
@@ -352,6 +392,7 @@ export function Stage({
     requestKey,
     needsMap,
     dayBasis,
+    applyClock,
     paused,
     theme,
     language,
@@ -375,10 +416,10 @@ export function Stage({
   useEffect(() => {
     const handle = result.handle;
     if (!handle || handle !== activeHandle.current || phase !== 'ready') return;
-    const visiblePayload = quiet ? null : layerPayload;
     const drawn = !!visiblePayload && !!registry;
     if (!drawn && drawnOn.current !== handle) return;
     let current = true;
+    let releaseUse: (() => void) | undefined;
     const style = extractStyle({ theme, language, extractUrl });
     void Promise.resolve()
       .then(() =>
@@ -392,6 +433,19 @@ export function Stage({
         if (current && handle === activeHandle.current) {
           handle.mountOverlay(overlay);
           drawnOn.current = drawn ? handle : null;
+          const mounted =
+            visiblePayload && registry
+              ? mountedLayer(visiblePayload, registry, handle)
+              : null;
+          // The shared clock overlay takes the payload layers by snapshot.
+          // Forward the updated snapshot after the use selector rebuilds it.
+          if (
+            mounted?.draw.visibleHero === 'land_prices' &&
+            overlay.getPayloadLayers
+          ) {
+            releaseUse = subscribeUseChoice(() => handle.mountOverlay(overlay));
+          }
+          setResult({ key: requestKey, phase: 'ready', handle, mounted });
         }
       })
       .catch(() => {
@@ -400,10 +454,10 @@ export function Stage({
       });
     return () => {
       current = false;
+      releaseUse?.();
     };
   }, [
-    layerPayload,
-    quiet,
+    visiblePayload,
     registry,
     overlayFactory,
     phase,
@@ -511,13 +565,7 @@ export function Stage({
           mode={mode}
           credit={credit.mode === mode ? credit.text : ''}
         />
-        <LayerChrome
-          language={language}
-          collapsible={compactControls}
-          payload={quiet ? null : layerPayload}
-          registry={registry}
-          onOpenChain={onOpenChain}
-        />
+        {!compactControls && evidence}
         {canvas}
         {ring}
       </section>
@@ -545,13 +593,19 @@ export function Stage({
         credit={credit.mode === mode ? credit.text : ''}
         heights={buildings?.heights ?? null}
       />
-      <LayerChrome
-        language={language}
-        collapsible={compactControls}
-        payload={quiet ? null : layerPayload}
-        registry={registry}
-        onOpenChain={onOpenChain}
-      />
+      {!compactControls && evidence}
+      {compactControls &&
+      phase === 'ready' &&
+      result.mounted &&
+      result.mounted.payload === visiblePayload &&
+      result.mounted.registry === registry ? (
+        <ActiveLegend
+          mounted={result.mounted}
+          language={language}
+          clock={clock}
+          onOpen={onOpenChain ?? (() => undefined)}
+        />
+      ) : null}
       {buildings ? (
         <BuildingsLegend
           language={language}
@@ -564,6 +618,246 @@ export function Stage({
       {canvas}
       {ring}
     </section>
+  );
+}
+
+interface MountedLayer {
+  payload: LayerPayload;
+  registry: FactRegistry;
+  handle: MapHandle;
+  draw: DrawModel;
+}
+
+function mountedLayer(
+  payload: LayerPayload,
+  registry: FactRegistry,
+  handle: MapHandle,
+): MountedLayer | null {
+  const accepted = acceptPayload(payload, registry);
+  return accepted.ok
+    ? { payload, registry, handle, draw: accepted.draw }
+    : null;
+}
+
+// Match the overlay's polygon partition. Outlines, missing geometry and
+// transparent (unclassed) polygons have no colour to explain.
+function hasFill(layer: DrawnLayer): boolean {
+  if (layer.hexes.length) return true;
+  if (layer.features.some((row) => row.geometry_kind === 'outline'))
+    return false;
+  return layer.features.some(
+    (row) =>
+      row.geometry_kind === 'fill' &&
+      (row.geometry || row.ring) &&
+      fcFeatureClass(row.class_id ?? ''),
+  );
+}
+
+const FILL_NAMES = {
+  zone_electricity_growth: 'layers.hero.name',
+  land_prices: 'layers.guide.name',
+  night_lights: 'layers.name.night_lights',
+  fc_firms_per_tower: 'layers.fc.name',
+  property_prices: 'layers.name.property_prices',
+} as const;
+
+// Use the same projected light, clock input and horizon as the renderer.
+// The view centre can cross the horizon without a change to the clock.
+function useNightFill(handle: MapHandle, clock: number | null) {
+  const [visible, setVisible] = useState(true);
+  useLayoutEffect(() => {
+    if (clock === null) return;
+    const anchor = new ScatterplotLayer({ id: 'legend-clock' });
+    const sun = new ClockLight(clock, (ray) => setVisible(nightVisible(ray)));
+    const refresh = () => {
+      anchor.context = {
+        ...anchor.context,
+        viewport: new WebMercatorViewport(handle.centre()),
+      };
+      sun.getProjectedLight({ layer: anchor });
+    };
+    refresh();
+    handle.bindView(refresh);
+    return () => handle.unbindView(refresh);
+  }, [handle, clock]);
+  return visible;
+}
+
+interface LegendActions {
+  language: Language;
+  onOpen: (id: string) => void;
+}
+
+function ActiveLegend({
+  mounted,
+  clock,
+  language,
+  onOpen,
+}: LegendActions & { mounted: MountedLayer; clock: number | null }) {
+  const { draw, payload, registry, handle } = mounted;
+  const choice = activeUse(landGroupKeys(draw.layers), useLandUse());
+  const night = useNightFill(handle, draw.night ? clock : null);
+  const layer = forUse(draw.layers, choice).find(
+    (row) => row.key === draw.visibleHero,
+  );
+  if (!layer || !hasFill(layer) || (draw.night && !night)) return null;
+  const title = text(
+    language,
+    FILL_NAMES[layer.key as keyof typeof FILL_NAMES],
+  );
+  const firms =
+    layer.key === 'fc_firms_per_tower' ? payload.fc_firms : undefined;
+  const group = firms
+    ? { group_key: null, breaks: firms.breaks }
+    : layer.classBreaks[0];
+  const sense = DIRECTION_KEYS.find(
+    (key) => key === (draw.night?.direction ?? firms?.direction),
+  );
+  const district = layer.features.find((row) => row.geometry_kind === 'fill');
+  const factId =
+    group?.breaks[0]?.fact_id ?? district?.fact_id ?? layer.sourceChainFactId;
+  const value = registry.resolve(factId);
+  const reasons = new Set(layer.notRanked.map((row) => row.reason_key));
+  return (
+    <section
+      className="active-legend"
+      data-layer={layer.key}
+      aria-label={title}
+      dir={direction(language)}
+    >
+      <strong>{title}</strong>
+      {value.status === 'ready' && (
+        <FactChip
+          variant="reference"
+          language={language}
+          kind={draw.night ? 'calendar_month' : 'published_text'}
+          value={draw.night?.month ?? value.binding.fact.period}
+          recordId={draw.night?.month ?? factId}
+        />
+      )}
+      <span data-legend="direction">
+        {text(language, sense ? `direction.${sense}` : 'stage.scale.order')}
+      </span>
+      {group?.breaks.length ? (
+        <ClassLegend
+          group={group}
+          language={language}
+          registry={registry}
+          onOpenChain={onOpen}
+        />
+      ) : (
+        district?.fact_id && (
+          <FactChip
+            variant="compact"
+            factId={district.fact_id}
+            registry={registry}
+            language={language}
+            onOpen={onOpen}
+          />
+        )
+      )}
+      {draw.night && <span>{text(language, 'layers.night.caveat')}</span>}
+      {[...reasons].map((reason) => (
+        <span key={reason} data-excluded={reason}>
+          <span aria-hidden="true" />
+          {text(language, `layers.not_ranked.${reason}`)}
+        </span>
+      ))}
+      {firms && <span>{text(language, 'layers.fc.district')}</span>}
+      {firms?.no_data === true && (
+        <span>{text(language, 'layers.fc.nodata')}</span>
+      )}
+      {firms?.coverage_note_keys.includes('zone_without_district') && (
+        <span>{text(language, 'layers.fc.zone')}</span>
+      )}
+      <button type="button" onClick={() => onOpen(layer.sourceChainFactId)}>
+        {text(language, 'layers.fc.method')}
+      </button>
+      <LayerTable
+        key={layer.key}
+        title={title}
+        layer={layer}
+        language={language}
+        registry={registry}
+        onOpen={onOpen}
+      />
+    </section>
+  );
+}
+
+function LayerTable({
+  title,
+  layer,
+  registry,
+  language,
+  onOpen,
+}: LegendActions & {
+  title: string;
+  layer: DrawnLayer;
+  registry: FactRegistry;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        data-action="show-as-table"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {text(language, 'layers.fc.table')}
+      </button>
+      {open && (
+        <table aria-label={title}>
+          <tbody>
+            {layer.features.map((feature) => (
+              <tr key={feature.feature_id}>
+                <th scope="row">
+                  <SegmentText
+                    language={language}
+                    segments={
+                      feature.name_segments ?? [
+                        {
+                          kind: 'plain',
+                          text:
+                            feature.words?.name ??
+                            text(language, 'layers.feature.unnamed'),
+                        },
+                      ]
+                    }
+                  />
+                </th>
+                <td>
+                  {feature.fact_id && (
+                    <FactChip
+                      variant="value"
+                      size="standard"
+                      factId={feature.fact_id}
+                      registry={registry}
+                      language={language}
+                      onOpen={onOpen}
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+            {layer.notRanked.map((zone) => (
+              <tr key={zone.feature_id}>
+                <th scope="row">
+                  <SegmentText
+                    segments={zone.name_segments}
+                    language={language}
+                  />
+                </th>
+                <td>
+                  {text(language, `layers.not_ranked.${zone.reason_key}`)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   );
 }
 

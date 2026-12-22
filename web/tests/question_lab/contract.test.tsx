@@ -97,9 +97,9 @@ function fixtureReferences(payload: Payload): ReferenceRecord[] {
   if (payload.family === 'night_lights')
     add(payload.factId, 'calendar_month', String(fact.period));
   if (payload.family === 'population_age_sex') {
-    add(payload.factId, 'calendar_year', String(fact.period));
     if (payload.ageBand !== null)
       add(payload.factId, 'published_text', payload.ageBand);
+    add(payload.factId, 'calendar_year', String(fact.period));
   }
   if (payload.family === 'venue_busyness') {
     add(payload.factId, 'published_text', payload.hour);
@@ -1221,11 +1221,14 @@ it('S3-T21 round 6: a trusted record no chip rendered fails', () => {
 
 it('S3-T21 round 6: a bound published value colliding with catalogue words passes', () => {
   const pair = renderPair(contextPayloads[0]!);
-  const first = pair.en.querySelector(PUBLISHED)!.textContent!;
+  // Only the caption occurrence changes. The same publisher is also
+  // independently bound in the dated footer and expanded evidence.
+  const first = pair.refs.find((ref) => ref.kind === 'published_text')!;
+  expect(pair.en.querySelector(PUBLISHED)!.textContent).toBe(first.value);
   const collision = enJson.strings['chip.open']!;
   setBoth(pair, PUBLISHED, collision);
   const refs = pair.refs.map((ref) =>
-    ref.value === first ? { ...ref, value: collision } : ref,
+    ref === first ? { ...ref, value: collision } : ref,
   );
   expect(cardsParity(pair.en, pair.ar, refs)).toEqual([]);
 });
@@ -2280,7 +2283,7 @@ it('S3-B12 r7: the composed records bind every chip of an open card and of its a
   expect(
     cardsParity(open.en, open.ar, nightLightsReferences(refs, factId, true)),
   ).toEqual([]);
-  // Closed evidence: only the answer level's month is required.
+  // The month, caption and footer remain when evidence closes.
   for (const side of [open.en, open.ar])
     fireEvent.click(
       side.querySelector('[data-context-level="evidence"] > button')!,
