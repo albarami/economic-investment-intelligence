@@ -21,6 +21,7 @@ from eii_core.layer_text import (
     _PUBLISHED_TEXT_WITHHELD_REASONS,
     FDI_FIELDS,
     _key_published_text_refusal,
+    _published_text_quarantine,
     _published_text_reason,
 )
 from eii_core.reasons import closed_code, reason
@@ -1007,6 +1008,20 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             )
         except ValidationError as error:
             code = _published_text_reason(error)
+            field_key = (
+                table + ".name"
+                if table in {"pub_place", "pub_place_fsq"}
+                else "gazetteer_landmark.name_en"
+                if key == "landmarks" and row.get("kind") == "landmark"
+                else None
+            )
+            if (
+                unit == "published_text"
+                and code not in _PUBLISHED_TEXT_WITHHELD_REASONS
+                and field_key is not None
+                and _published_text_quarantine(field_key, str(value))
+            ):
+                continue
             if unit != "published_text" or code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
                 raise
             ctx.withheld.append({"reason_key": code})
@@ -1153,6 +1168,10 @@ def fdi_fields(
             except ValidationError as error:
                 code = _published_text_reason(error)
                 if code not in _PUBLISHED_TEXT_WITHHELD_REASONS:
+                    if field == "description" and _published_text_quarantine(
+                        "fdi_projects.description", value
+                    ):
+                        return []
                     raise
                 ctx.withheld.append({"reason_key": code})
                 return []
