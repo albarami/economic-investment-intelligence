@@ -65,9 +65,7 @@ function sales() {
     ]),
   );
   const payload = basePayload({
-    layers: [
-      { ...basePayload().layers[0]!, key: 'property_prices', features },
-    ],
+    layers: [{ ...basePayload().layers[0]!, key: 'property_prices', features }],
   });
   return { features, registry, payload };
 }

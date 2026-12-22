@@ -1419,9 +1419,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1441,9 +1439,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1463,9 +1459,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1485,9 +1479,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1507,9 +1499,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1529,9 +1519,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1551,9 +1539,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1573,9 +1559,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1595,9 +1579,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1617,9 +1599,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1639,9 +1619,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1661,9 +1639,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1683,9 +1659,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1705,9 +1679,7 @@
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1727,9 +1699,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1749,9 +1719,7 @@
           "public_code": "district:INVENTED-district-b"
         },
         "provenance": "public",
-        "input_classes": [
-          "public"
-        ],
+        "input_classes": ["public"],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
@@ -1791,26 +1759,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -1831,26 +1784,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -1871,26 +1809,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -1911,26 +1834,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -1951,26 +1859,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -1991,26 +1884,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -2031,26 +1909,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             },
             {
@@ -2071,26 +1934,11 @@
                 }
               ],
               "ring": [
-                [
-                  0.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  0.0
-                ],
-                [
-                  3.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  3.0
-                ],
-                [
-                  0.0,
-                  0.0
-                ]
+                [0.0, 0.0],
+                [3.0, 0.0],
+                [3.0, 3.0],
+                [0.0, 3.0],
+                [0.0, 0.0]
               ]
             }
           ]
