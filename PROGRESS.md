@@ -72944,3 +72944,30 @@ Records only, on the post-480 S3 train. This row covers the S3-T21 box "at least
 - **The independent read.** S3L2-T21B2PLRD.k2 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), which excluded Anthropic, Google and OpenAI, returned **APPROVED** with FINDINGS none. It found box 2 MET on the exact clause.
 - **On this train.** The test file is collected by the python-guards suite over `scripts/tests`, so the train's own exact-result whole test runs it.
 - **What this row does not do.** It ticks no other box. It lands only with the train.
+
+### S3-T11 PO-S2-103: closed by its existing test fix, both plants red at their own checks (2026-12-22)
+
+- **S3L2-T11PO103.b1.** A senior test engineer checked each refusal independently on detached base `c5d54ec341d054b1ec8deb4b147cfdbd678dcd59`. The strict reviewer checks the failure sites, byte-for-byte restores and scope of the two records. Linux, uv 0.11.31, Python 3.14.6 and pytest 9.2.0, offline with invented inputs only.
+
+  **Command for all five runs.** `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider 'custodian/tests/test_assembly_readers.py::test_refusal_assertion_rejects_an_unrelated_exception' -vv` exercised every pair in `_EVERY_EXPECTATION`, including `(ValueError, "syn-refused")`.
+
+  **Plant A.** In `assert_refused` at line 70, `assert str(error) == reason, f"wrong refusal reason {error!s}"` became `assert str(error) in (reason, "syn-unrelated-reason"), f"wrong refusal reason {error!s}"`. Every case failed at `custodian/tests/test_assembly_readers.py:310` with `Failed: DID NOT RAISE AssertionError` because the helper accepted the wrong reason.
+
+  **Plant B.** At line 66, `assert type(error) is kind, (` became `assert type(error).__name__ == kind.__name__, (`. Every case passed the reason check at line 310 and failed at `custodian/tests/test_assembly_readers.py:312` with `Failed: DID NOT RAISE AssertionError` because the helper accepted a different class with the same name.
+
+  | Run | UTC on 2026-12-22 | Seed | Result | Exit |
+  |---|---|---|---|---|
+  | Before A | 16:29:13–16:29:15 | 1797956954 | 16 passed in 0.55s | 0 |
+  | A, line 310 | 16:29:36–16:29:37 | 1797956977 | 16 failed in 0.55s | 1 |
+  | Restored A, before B | 16:30:03–16:30:04 | 1797957003 | 16 passed in 0.51s | 0 |
+  | B, line 312 | 16:30:09–16:30:11 | 1797957010 | 16 failed in 0.57s | 1 |
+  | Restored B | 16:30:14–16:30:16 | 1797957015 | 16 passed in 0.53s | 0 |
+
+  **Restoration.** After each one-line plant, the saved copy replaced the test file before the next green run. Both `cmp` and `git diff --exit-code -- custodian/tests/test_assembly_readers.py` exited 0 each time. The original file and the saved copy had the same SHA-256 before A.
+
+  | Restore | Saved SHA-256 | Restored SHA-256 |
+  |---|---|---|
+  | A | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` |
+  | B | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` | `e77c22bd16d03902e3ef57af6024ee7f7928cdc64a072ce8fbf8b79fa1224edb` |
+
+  **Record.** The single closure line follows **CORRECTION — PO-S2-103** directly in `OPEN_ITEMS.md`. The closure stands only after a different maker's read of this change. S3-T11 boxes 1 to 4 stay open. No test or product change remains. Project orientation and task standards set the scope. Test-driven development isolated each regression. Spec-to-code compliance and sanad provenance tied the wording to the controls and run logs. Verification before completion and the muhasabah gate check the final diff against that evidence.
