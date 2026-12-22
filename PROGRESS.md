@@ -72863,3 +72863,24 @@ The restored candidate remains blocked. The following verification covers the pe
 The required unfiltered Vitest run has no exit. Four cases at `web/tests/question_lab/contract.test.tsx:1902,1928,1964,1974` call `fixtureWork`. Its invented Parquet writer opens DuckDB at `custodian/src/eii_custodian/release/public_only.py:274`. Those cases require an explicit in-memory exception or a lead run. The lead also retains `npm run test:checks` and `web/tests/component/credit-gap-layer.test.tsx`, `web/tests/component/layers.fix5.test.tsx` and `web/tests/component/mounted-chain.test.tsx`. The task and open-item ledgers are unchanged.
 
 After the row was written, `python3 scripts/check_docs.py` checked 2537 text files and 247 Markdown files at 07:25:10–07:25:13 and `python3 scripts/check_tree.py` checked eight rules at 07:25:13. Both exited 0. These results leave the base and unfiltered test requirements open.
+
+### S3-T24 boxes 2, 3 and 6 ticked on the evidence audit S3L2-AUDT24.rv1g (2026-12-22)
+
+Records only, above main `50faa4824355c1c004a61c0d21c8773c99a98608`. The static evidence audit S3L2-AUDT24.rv1g (Droid `gemini-3.1-pro-preview`, Google) read S3-T24 boxes 1 to 8 at that main and returned **APPROVED**. It classed marks 2, 3 and 6 PROVED ON MAIN. Their evidence was built by OpenAI (Codex), a different maker from the auditor, so this row ticks them under the owner's closure order (L-7233 item 5) with no second read. Mark 9 was outside the audit.
+
+- **Mark 2: the mounted release and lineage paths, with the closed projections.**
+  - Tests: `product/tests/test_mounted_release_http.py`, `test_corrupt_loaded_chain_refuses_value_and_geometry` and `test_unknown_response_property_and_sanitized_failures`.
+  - Plants and reds: the rows "S3-T24 planted implementation violations" under **S3-T24 build one — local transport work, completion pending**. With the verified source comparison removed, 2 failed (the fabricated source-only hash and method). With unknown response properties ignored, 2 failed. Each plant was removed straight after its focused command.
+- **Mark 3: the Fact and tool-envelope shapes kept.**
+  - Tests: `test_opaque_lineage_is_not_a_table_name` and `test_foreign_release_and_unbound_metric_cannot_register` in the same file.
+  - Plants and reds, same rows: a table inferred from lineage text, 1 failed; an unbound metric allowed, 1 failed; conflicting source identities ignored, 1 failed.
+- **Mark 6: the built-browser run over same-origin HTTP.**
+  - Tests: `product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http` and the audit `web/tests/audit/mounted-release.mjs`.
+  - Plants, reds and greens: under **S3-T24 fix round one — browser selector, browser folder and bootstrap record** and **S3-T24 fix round one — repeated teeth and final validation**. Each of these plants was red, restored green, red again and restored green: the fixture-registry import, the intercepted lineage route, the foreign-origin fetch, the external model request and the drawer identity.
+  - Final run: the direct built-browser command exited 0 (one passed).
+- **What the audit left open.**
+  - Marks 1, 4 and 8 are MISSING.
+  - Marks 5 and 7 need the release: the recorded live PostgreSQL and embedded run, its release identity, query coverage and exact commit.
+  - This row changes none of them.
+- **Two citation slips in the audit, neither changing the class.** The commits it names (`3e34ec32158f`, `630ccf683516`) are the build's own pre-squash commits and not ancestors of this main; the evidence is the PROGRESS rows on main named above. Two cited test lines are a few lines off; the test names are exact.
+- **What this row does not do.** It runs no test, replays no evidence and changes no criterion text.
