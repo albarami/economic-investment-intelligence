@@ -1,32 +1,137 @@
 """Built bundle on the real API, disposable loaded invented tables, no API mocks."""
 
+import json
 import os
 import socket
 import subprocess
 import threading
 import time
+from contextlib import closing
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
+import public_release_fixture as fixture
+import pytest
+from product.tests.make_area_support import _square
 from product.tests.map_assets import write_assets
+from product.tests.test_mounted_credit import FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
+from product.tests.test_mounted_release_http import load_cards
+from product.tests.test_s3_t12_box13_layer_credit import _rows
 from uvicorn import Config, Server
 
 from eii_product.api.app import create_app
+from eii_product.api.area_context import RoutingSource
 from eii_product.api.startup import ServingPolicy
 from eii_product.ledger.local import LocalLedger
 from eii_product.store.embedded import EmbeddedStore
 from eii_product.store.registry import PACKAGED
 
+# Released keys from custodian/src/eii_custodian/publicdata/assembly_sources.py.
+# Only the keys are real. The credits and observations below are invented.
+CHILD_IDS = {
+    "public_places": ["places_fsq/copy"],  # :1083
+    "night_lights": ["ntl_blackmarble/2024-01"],  # :1057
+    "population_age_sex": ["worldpop_qat_agesex/2025/m/25"],  # :1160
+}
+
+
+def _child_tables(bindings, registry):
+    for table in fixture._resolve_tables():
+        if table.name == "fact_lineage":
+            rows = tuple(
+                dict(row, source_id=bindings[row["table_name"]])
+                if row["table_name"] in bindings
+                else row
+                for row in table.rows
+            )
+        elif table.name == "pub_pop_agesex_grid" and table.name in bindings:
+            # C38 cells carry the family id. The file key is in fact_lineage.
+            rows = (dict(table.rows[0], age_band="25", sex="male"),)
+        elif table.name == "source_registry" or "pub_place_fsq" in bindings:
+            # As in the layer proof, isolate the copy and its own chain fact.
+            rows = _rows(table, bindings, registry)
+        else:
+            rows = table.rows
+        yield replace(table, rows=rows)
+
+
+@pytest.fixture(scope="module", params=["layers", "card"])
+def child_release(tmp_path_factory, request):
+    # The story reads native night rows with the family id. Keep that mount
+    # separate from the layer proof, which uses a child-keyed night row.
+    views = (
+        {"public_places": "pub_place_fsq", "night_lights": "pub_night_lights"}
+        if request.param == "layers"
+        else {"population_age_sex": "pub_pop_agesex_grid"}
+    )
+    bindings = {table: CHILD_IDS[key][0] for key, table in views.items()}
+    sources = list(fixture._cards_sources())
+    registry = {}
+    # The cards fixture already holds the night and population parents.
+    keys = [*bindings.values()]
+    if "public_places" in views:
+        keys.append("places_fsq")
+    for day, key in enumerate(keys, 1):
+        source = dict(
+            fixture._source_record(),
+            source_id=key,
+            title=f"INVENTED file {key}",
+            publisher=f"INVENTED publisher {key}",
+            licence_basis="provider_terms" if key == "places_fsq" else "dataset",
+            sha256=f"ef{day:x}a" * 16,
+        )
+        sources.append(source)
+        registry[key] = dict(
+            source,
+            retrieved_on=date.fromisoformat(source["retrieved_on"]),
+            terms_words=f"INVENTED terms for {key}",
+            terms_read_on=date(2025, 2, day).isoformat(),
+        )
+    folder = tmp_path_factory.mktemp("mounted-children")
+    identity = fixture.write_public_only(
+        folder, fixture._scalars(), sources, tuple(_child_tables(bindings, registry))
+    )
+    return load_cards(folder, identity), {key: CHILD_IDS[key] for key in views}
+
+
+def _story_route(mode, minutes, lat, lon):
+    span = Decimal(".02") if mode == "drive" else Decimal(".01")
+    return _square(lat - span, lon - span, lat + span, lon + span)
+
+
+def test_visible_released_children(child_release, tmp_path):
+    loaded, expected = child_release
+    _audit(loaded, tmp_path, expected)
+
 
 def test_built_browser_uses_mounted_http(loaded, tmp_path):
-    folder, identity, _ = loaded
+    _audit(loaded, tmp_path, {})
+
+
+def test_parent_story_card_credits(tmp_path):
+    folder = tmp_path / "story"
+    folder.mkdir()
+    identity = fixture.build_fixture(folder, resolver=True)
+    _audit(load_cards(folder, identity), tmp_path, {}, parent_story=True)
+
+
+def _audit(loaded, tmp_path, expected, *, parent_story=False):
+    folder, identity, rows = loaded
+    registry = {row["source_id"]: row for row in rows["source_registry"]}
+    fields = {"publisher": "publisher", **FIELDS}
+    credits = {
+        child: {name: registry[child][column] for name, column in fields.items()}
+        for (child,) in expected.values()
+    }
     store = EmbeddedStore(folder / "release.duckdb", identity, PACKAGED)
-    ledger = LocalLedger(tmp_path / "browser-ledger.sqlite")
     server = None
     thread = None
-    try:
-        write_assets(tmp_path / "tiles", tmp_path / "fonts")
-        app = create_app(
+
+    def mounted_app(ledger):
+        return create_app(
             tmp_path / "tiles",
             store=store,
             ledger=ledger,
@@ -37,26 +142,50 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
             basemap_name="basemap.pmtiles",
             fc_setting_reader=lambda: None,
             key_reader=lambda: None,
+            routing=RoutingSource.from_call(_story_route)
+            if "population_age_sex" in expected or parent_story
+            else None,
         )
+
+    def serve():
+        # The story's POSTs write to SQLite on the serving thread.
+        nonlocal server
+        with closing(LocalLedger(tmp_path / "browser-ledger.sqlite")) as ledger:
+            server = Server(
+                Config(
+                    mounted_app(ledger),
+                    host="127.0.0.1",
+                    port=port,
+                    log_level="error",
+                    access_log=False,
+                )
+            )
+            server.run()
+
+    try:
+        write_assets(tmp_path / "tiles", tmp_path / "fonts")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        server = Server(
-            Config(
-                app, host="127.0.0.1", port=port, log_level="error", access_log=False
-            )
-        )
-        thread = threading.Thread(target=server.run, daemon=True)
+        thread = threading.Thread(target=serve, daemon=True)
         thread.start()
         deadline = time.monotonic() + 10
-        while not server.started and thread.is_alive() and time.monotonic() < deadline:
+        while (
+            (server is None or not server.started)
+            and thread.is_alive()
+            and time.monotonic() < deadline
+        ):
             time.sleep(0.01)
+        assert server is not None
         assert server.started
         result = subprocess.run(
             ["node", "tests/audit/mounted-release.mjs"],
             cwd="web",
             env={
                 **os.environ,
+                "EII_TEST_CHILD_IDS": json.dumps(expected),
+                "EII_TEST_CHILD_CREDITS": json.dumps(credits),
+                "EII_TEST_PARENT_STORY": json.dumps(parent_story),
                 "EII_TEST_ORIGIN": f"http://127.0.0.1:{port}",
                 "PLAYWRIGHT_BROWSERS_PATH": str(
                     Path("data/tools/playwright").resolve()
@@ -68,11 +197,14 @@ def test_built_browser_uses_mounted_http(loaded, tmp_path):
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert "PASS mounted-browser: en/ar dark/light" in result.stdout
+        if parent_story:
+            for language in ("en", "ar"):
+                for theme in ("dark", "light"):
+                    assert f"{language} {theme} activity OK" in result.stdout
     finally:
         if server is not None:
             server.should_exit = True
         if thread is not None:
             thread.join(timeout=10)
             assert not thread.is_alive()
-        ledger.close()
         store.close()

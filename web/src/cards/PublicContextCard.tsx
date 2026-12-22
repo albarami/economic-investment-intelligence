@@ -367,6 +367,8 @@ export function PublicContextCard({
             payload.family !== 'venue_busyness' ? (
               <FactChip
                 variant="reference"
+                factId={payload.factId}
+                onOpen={onOpen}
                 kind={
                   payload.family === 'night_lights'
                     ? 'calendar_month'
@@ -382,6 +384,8 @@ export function PublicContextCard({
                 <bdi>{words(`context_${payload.day}`, language)}</bdi>
                 <FactChip
                   variant="reference"
+                  factId={payload.factId}
+                  onOpen={onOpen}
                   kind="published_text"
                   value={payload.hour}
                   recordId={payload.factId}
@@ -390,6 +394,8 @@ export function PublicContextCard({
                 <span>{words('context_retrieved', language)}</span>
                 <FactChip
                   variant="reference"
+                  factId={payload.factId}
+                  onOpen={onOpen}
                   kind="calendar_date"
                   value={payload.retrievedOn}
                   recordId={payload.factId}
@@ -402,6 +408,8 @@ export function PublicContextCard({
                     <span>{words('context_updated', language)}</span>
                     <FactChip
                       variant="reference"
+                      factId={payload.factId}
+                      onOpen={onOpen}
                       kind="calendar_date"
                       value={payload.providerUpdatedOn}
                       recordId={payload.factId}
@@ -420,6 +428,8 @@ export function PublicContextCard({
                     <span>{words('context_age_band', language)}</span>
                     <FactChip
                       variant="reference"
+                      factId={payload.factId}
+                      onOpen={onOpen}
                       kind="published_text"
                       value={payload.ageBand}
                       recordId={payload.factId}

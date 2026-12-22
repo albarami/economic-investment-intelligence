@@ -27,12 +27,22 @@ async function expectMissingCredit(row, sourceId) {
 
 const origin = process.env.EII_TEST_ORIGIN;
 assert.match(origin ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
+const childIds = JSON.parse(process.env.EII_TEST_CHILD_IDS);
+const childCredits = JSON.parse(process.env.EII_TEST_CHILD_CREDITS);
+const childViews = Object.keys(childIds);
+const views = childViews.length ? childViews : ['parcels', 'night_lights'];
 const creditChip =
   '[data-component="source_credit"] [data-fact-chip="reference"]';
 const fields = ['publisher', 'licenceBasis', 'termsWords', 'termsReadOn'];
 const dates = {
   '2026-04-05': { en: 'April 5, 2026', ar: '5 أبريل 2026' },
   '2025-04-13': { en: 'April 13, 2025', ar: '13 أبريل 2025' },
+};
+
+const creditDates = {
+  ...dates,
+  '2025-02-01': { en: 'February 1, 2025', ar: '1 فبراير 2025' },
+  '2025-02-02': { en: 'February 2, 2025', ar: '2 فبراير 2025' },
 };
 
 // The control mounts after the app has consumed this selection's GETs. Read
@@ -98,7 +108,7 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
       chain.sources.map((source) => source.termsReadOn).sort(),
       Object.keys(dates).sort(),
     );
-  } else {
+  } else if (!childIds[key]) {
     assert.deepEqual(ids, ['ntl_blackmarble']);
     assert.equal(chain.sources[0].termsWords, 'terms to be read');
     assert.equal(chain.sources[0].termsReadOn, 'pending');
@@ -115,6 +125,16 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
   }
   assert.deepEqual([...byId.keys()].sort(), ids);
   assert.deepEqual([...byId.keys()], ids);
+  if (childIds[key]) {
+    // The two wire lists can agree on the wrong parent. Check the drawer
+    // against the fixture's literal ids and each child's own registry row.
+    assert.deepEqual([...byId.keys()], childIds[key]);
+    for (const source of chain.sources) {
+      const credit = childCredits[source.sourceId];
+      for (const field of fields)
+        expectCreditText(source[field], credit[field], source.sourceId, field);
+    }
+  }
 
   let checked = 0;
   for (const source of chain.sources) {
@@ -125,7 +145,7 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
       const chip = chips.nth(index);
       const name = `${sourceId}.${field}`;
       const dated = field === 'termsReadOn' && source[field] !== 'pending';
-      const expected = dated ? dates[source[field]][lang] : source[field];
+      const expected = dated ? creditDates[source[field]][lang] : source[field];
       assert.ok(await chip.isVisible(), name);
       assert.equal(await chip.getAttribute('data-record'), sourceId, name);
       expectCreditText(
@@ -141,7 +161,7 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
       );
       checked++;
     }
-    if (key === 'night_lights') {
+    if (key === 'night_lights' && !childIds[key]) {
       const date = row.locator('[data-kind="calendar_date"]');
       assert.equal(await date.count(), 1);
       assert.ok(await date.isVisible());
@@ -158,6 +178,218 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
   return checked;
 }
 
+async function expectGridCredit(page, lang, drawer, responses) {
+  for (const [kind, en, ar] of [
+    ['activity', 'INVENTED-Craft', 'حرفة مخترعة'],
+    ['place', 'INVENTED-Garden', 'حديقة مخترعة'],
+  ]) {
+    const picker = page.locator(`[data-picker="${kind}"]`);
+    await picker.locator('input').fill(lang === 'ar' ? ar : en);
+    await picker.locator('button[type="submit"]').click();
+    await picker.locator('[data-candidate]').click();
+  }
+  await page.locator('[data-place-preset="walk-a"]').click();
+  await page.locator('[data-action="story-next"]').click();
+  await page.locator('[data-context-tab="population_age_sex"]').click();
+  const chip = page.locator(
+    '[data-context-family="population_age_sex"] [data-fact-chip="value"]',
+  );
+  const id = await chip.getAttribute('data-fact-id');
+  const response = responses.find(
+    (item) => new URL(item.url()).pathname === `/api/facts/${id}/lineage`,
+  );
+  assert.ok(response);
+  const chain = await response.json();
+  assert.equal(chain.fact_id, id);
+  assert.equal(chain.lineage.tableName, 'pub_pop_agesex_grid');
+  await chip.click();
+  await drawer.waitFor({ state: 'visible' });
+  const checked = await expectVisibleCredits(
+    drawer,
+    lang,
+    'population_age_sex',
+    chain,
+  );
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
+  return checked;
+}
+
+async function selectStoryCandidate(page, kind, query) {
+  const picker = page.locator(`[data-picker="${kind}"]`);
+  await picker.locator('input').fill(query);
+  const resolved = page.waitForResponse(origin + '/api/tools/resolve');
+  await picker.locator('button[type="submit"]').click();
+  const response = await resolved;
+  assert.equal(response.status(), 200);
+  const result = await response.json();
+  assert.equal(result.status, 'OK', `story ${kind}`);
+  const [candidate] = result.payload.candidates;
+  assert.equal(candidate.kind, kind);
+  await picker.locator(`[data-candidate="${candidate.key}"]`).click();
+}
+
+async function expectCardSources(page, responses, family, parentId) {
+  await page.locator(`[data-context-tab="${family}"]`).click();
+  const card = page.locator(`[data-context-family="${family}"]`);
+  assert.ok(await card.isVisible());
+  const level = card.locator('[data-context-level="evidence"]');
+  await level.getByRole('button').click();
+  const evidence = level.getByRole('region');
+  assert.ok(await evidence.isVisible());
+  const id = await evidence.getAttribute('data-fact-id');
+  assert.ok(id);
+  const tool = responses.find(
+    (item) => item.url() === `${origin}/api/tools/${family}`,
+  );
+  assert.ok(tool?.ok());
+  const body = await tool.json();
+  assert.equal(body.tool, family);
+  assert.equal(body.status, 'OK');
+  const facts = body.facts.filter((fact) => fact.fact_id === id);
+  assert.equal(facts.length, 1);
+  const lineage = responses.find(
+    (item) => item.url() === `${origin}/api/facts/${id}/lineage`,
+  );
+  assert.ok(lineage);
+  const chain = await lineage.json();
+  assert.equal(chain.fact_id, id);
+  assert.equal(chain.release_id, facts[0].release_id);
+  assert.equal(chain.lineage.releaseId, chain.release_id);
+  assert.equal(chain.lineage.lineageId, facts[0].lineage_ref);
+
+  const expectedLineageSourceIds = chain.lineage.sourceIds;
+  assert.deepEqual(expectedLineageSourceIds, [parentId]);
+  assert.deepEqual(
+    chain.sources.map((source) => source.sourceId),
+    expectedLineageSourceIds,
+  );
+  const actualCardSourceIds = await evidence
+    .locator('[data-context-source]')
+    .evaluateAll((rows) => rows.map((row) => row.dataset.contextSource));
+  assert.deepEqual(actualCardSourceIds, expectedLineageSourceIds);
+
+  // Count credits across the whole card, including any outside the evidence.
+  const credits = card.locator('[data-component="source_credit"]');
+  const creditIds = await credits.evaluateAll((nodes) =>
+    nodes.map(
+      (node) => node.closest('[data-context-source]')?.dataset.contextSource,
+    ),
+  );
+  assert.deepEqual(creditIds, expectedLineageSourceIds);
+  for (const [index, sourceId] of expectedLineageSourceIds.entries()) {
+    const credit = credits.nth(index);
+    assert.ok(await credit.isVisible(), sourceId);
+    const records = await credit
+      .locator('[data-fact-chip]')
+      .evaluateAll((chips) => chips.map((chip) => chip.dataset.record));
+    assert.deepEqual([...new Set(records)], [sourceId]);
+  }
+  return { card, credits, sources: chain.sources };
+}
+
+async function expectFullCredits({ card, credits, sources }, lang, basis) {
+  assert.equal(sources[0].licenceBasis, basis);
+  assert.equal(await card.locator('[data-missing]').count(), 0);
+  for (const [index, source] of sources.entries()) {
+    const { sourceId } = source;
+    const credit = credits.nth(index);
+    const visibleCreditFields = await credit
+      .locator('[data-fact-chip="reference"]:visible')
+      .all();
+    assert.equal(visibleCreditFields.length, 4, `${sourceId}.fullCredit`);
+    assert.equal(await credit.locator('[data-fact-chip]').count(), 4);
+    for (const [position, field] of fields.entries()) {
+      const chip = visibleCreditFields[position];
+      const name = `${sourceId}.${field}`;
+      const dated = field === 'termsReadOn' && source[field] !== 'pending';
+      const expected = dated
+        ? new Date(source[field]).toLocaleDateString(
+            lang === 'ar' ? 'ar-QA-u-nu-latn' : 'en-QA',
+            { dateStyle: 'long', timeZone: 'UTC' },
+          )
+        : source[field];
+      assert.equal(await chip.getAttribute('data-record'), sourceId, name);
+      assert.equal(
+        await chip.getAttribute('data-kind'),
+        dated ? 'calendar_date' : 'published_text',
+        name,
+      );
+      expectCreditText(await chip.textContent(), expected, sourceId, field);
+      assert.equal(await chip.innerText(), expected, name);
+      assert.ok(await chip.evaluate(readableCredit), name);
+    }
+  }
+}
+
+function readableCredit(chip) {
+  const hidden = '[aria-hidden="true"], [inert], [hidden]';
+  const clips = ['hidden', 'clip'];
+  const nodes = [chip, ...chip.querySelectorAll('*')];
+  for (let node = chip.parentElement; node; node = node.parentElement)
+    nodes.push(node);
+  return (
+    !chip.closest(hidden) &&
+    !chip.querySelector(hidden) &&
+    chip.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    nodes.every((node) => {
+      const style = getComputedStyle(node);
+      return (
+        (!clips.includes(style.overflowX) ||
+          node.scrollWidth <= node.clientWidth) &&
+        (!clips.includes(style.overflowY) ||
+          node.scrollHeight <= node.clientHeight)
+      );
+    })
+  );
+}
+
+async function expectParentStory(page, lang, theme, responses) {
+  await page.locator('.stage[data-state="ready"]').waitFor();
+  await selectStoryCandidate(
+    page,
+    'activity',
+    lang === 'ar' ? 'حرفة مخترعة' : 'INVENTED-Craft',
+  );
+  console.log(lang, theme, 'activity OK');
+  await selectStoryCandidate(
+    page,
+    'place',
+    lang === 'ar' ? 'حديقة مخترعة' : 'INVENTED-Garden',
+  );
+  await page.locator('[data-place-preset="walk-a"]').click();
+
+  // Only this story's tool POSTs and the GETs the application makes for them.
+  responses.length = 0;
+  page.on('response', (response) => {
+    if (
+      response.request().method() === 'POST' &&
+      response.url().startsWith(origin + '/api/tools/')
+    )
+      responses.push(response);
+  });
+  await page.locator('[data-action="story-next"]').click();
+  const night = await expectCardSources(
+    page,
+    responses,
+    'night_lights',
+    'ntl_blackmarble',
+  );
+  assert.equal(night.sources[0].termsWords, 'terms to be read');
+  assert.equal(night.sources[0].termsReadOn, 'pending');
+  await expectFullCredits(night, lang, 'portal_terms');
+  const grid = await expectCardSources(
+    page,
+    responses,
+    'population_age_sex',
+    'worldpop_qat_agesex',
+  );
+  assert.notEqual(grid.sources[0].termsReadOn, 'pending');
+  await expectFullCredits(grid, lang, 'owner_decision');
+}
+
+const parentStory = JSON.parse(process.env.EII_TEST_PARENT_STORY);
+const storyFailures = [];
 const browser = await chromium.launch({ headless: true });
 try {
   for (const lang of ['en', 'ar']) {
@@ -190,6 +422,18 @@ try {
       });
       await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
       await page.locator('[data-action="guided-story"]').click();
+      if (parentStory) {
+        try {
+          await expectParentStory(page, lang, theme, responses);
+        } catch (error) {
+          // Keep the original assertion and its stack for every language.
+          console.error(lang, theme, error);
+          storyFailures.push(error);
+        }
+        noEgress();
+        await context.close();
+        continue;
+      }
       await page.locator('.layer-inspector > summary').click();
       const chip = page.locator('[data-fact-chip="compact"]').first();
       await chip.waitFor({ state: 'visible' });
@@ -235,7 +479,11 @@ try {
         await chip.evaluate((node) => node === document.activeElement),
         true,
       );
-      for (const key of ['parcels', 'night_lights']) {
+      for (const key of views) {
+        if (key === 'population_age_sex') {
+          checked += await expectGridCredit(page, lang, drawer, responses);
+          continue;
+        }
         await page.locator('.layer-chooser select').selectOption(key);
         const button = page.locator(
           `[data-action="source-chain"][data-scope="layer"][data-layer="${key}"]`,
@@ -254,7 +502,8 @@ try {
         assert.ok(
           await button.evaluate((node) => node === document.activeElement),
         );
-        if (key === 'night_lights') await expectExtraCredit(page, chain);
+        if (key === 'night_lights' && !childIds[key])
+          await expectExtraCredit(page, chain);
       }
       function noEgress() {
         assert.deepEqual(forbidden, []);
@@ -266,11 +515,15 @@ try {
       assert.throws(noEgress); // Caught external/model requests still fail the guard.
       await context.close();
     }
-    console.log(`${lang}: ${checked} layer credit value assertions`);
+    if (!parentStory)
+      console.log(`${lang}: ${checked} layer credit value assertions`);
   }
-  console.log(
-    'PASS mounted-browser: en/ar dark/light; caught-egress plant rejected',
-  );
+  if (storyFailures.length) throw storyFailures[0];
+  if (parentStory) console.log('PASS mounted-browser: en/ar dark/light cards');
+  else
+    console.log(
+      'PASS mounted-browser: en/ar dark/light; caught-egress plant rejected',
+    );
 } finally {
   await browser.close();
 }

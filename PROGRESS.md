@@ -72668,3 +72668,303 @@ Under L-7221 on `77b5955df0f699070e381e9e67304b70e1950013`, pytest collected 15 
   `uv run --locked --offline --all-packages --group engine mypy` checked 784 files, `uv run --locked --offline ruff check` and `uv run --locked --offline ruff format --check` checked P, WT, ST and ET, `python3 scripts/check_docs.py` checked 2,547 text files and 248 Markdown files, and `python3 scripts/check_tree.py` checked eight rules. Each exited 0. Project orientation and task standards established scope. Dimensional analysis and sanad provenance checked percent units and selected receipts. Test-driven development and systematic debugging isolated the refusals. Spec-to-code compliance, verification before completion and the muhasabah gate established the remaining blockers.
 
   **Lead handoff.** The live two-store proof, hosted rerun and candidate rerun belong to lead 1 and are outside this job. The live commands are `uv run --locked python scripts/tests/live_public_release_load.py` (expected exit 0) and `uv run --locked python scripts/tests/live_public_release_load.py --diverge` (expected exit 3). The current fixture supplies `1.2500`. A 17-place invented wage share and an exact raw decimal check on each store before the six-place digest are needed to prove all digits.
+
+### S3-T26 boxes 1 to 6 ticked on the evidence audit S3L1-AUDT26.k1 (2026-12-22)
+
+Records only, on main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. Under the owner's closure order of 22 December (rulings L-7233 item 5 and L-7234), a box that a static evidence audit by a maker other than its builder returns PROVED ON MAIN is ticked in a records change with no second read. This change ticks the first six marks of the S3-T26 acceptance line and changes no other byte of that line; box 7 (the live two-store and EN/AR end-to-end join) stays open.
+
+- **The audit.** S3L1-AUDT26.k1, native Kimi Code `kimi-code/k3.1-pro` (Moonshot), review high, read only, on origin main `bc33ac8f4b40`, returned **APPROVED** with FINDINGS none and class PROVED ON MAIN for each of boxes 1 to 6. For each box it names the test and its decisive assertions, the planted violation with its file, and the recorded red and restored green with the commit.
+- **Builders, a different maker from the auditor.** The evidence the audit cites was built by Codex (OpenAI): the S3 integration join fix round 1, and S3L1-T26A5.b1 and its port for the browser story. Lead 1 (Anthropic) added the three guard-local plants. S3L2-T26B6CTL (Codex, OpenAI) made the egress positive control. None was built by Moonshot.
+- **Evidence by box, as the audit cites it on this head:**
+  - box 1: the selected-area guard set in `product/tests/test_selected_area_playbook.py` and the joined browser guard in `web/tests/e2e/opening.spec.ts`. The backend reds and restored greens are in **S3 integration join, fix round 1**, including the three guard-local plants and the withdrawn setup-red claim. The browser reversions are in the S3L1-T26A5.b1 rows.
+  - box 2: the closed projection tests, and the permissive-model and polygon plants. The projection is documented in `docs/08_BACKEND.md`.
+  - box 3: the selected outline, cards, stage and repeat cases over polygon, distance, walk, drive and default in both languages, and the forced default-walk plant.
+  - box 4: the session, seat, release and routing boundary cases, with their cross-session, foreign-seat, release-mismatch and omitted-routing plants.
+  - box 5: the browser story request in both languages, with the default-area card-request plant and the two-binding reversion.
+  - box 6: deterministic buffered output; no egress or `/api/ask` (the positive control of **S3L2-T26B6CTL.b1 / S3L2-T26B6CTL.b2 / S3L2-T26B6CTL.b3 — selected-path egress positive control (2026-12-21)**); the early-emission plants; the coordinate-logging plants.
+- **What this row does not do.** It runs no test and replays no evidence. It ticks no S3-T26 box 7 mark and changes no criterion text. It moves no other task's box. It supersedes the old S3-T26 tick rows of the earlier open records change, which are not carried.
+
+### S3-T14 box 7: the in-slice families proved on main, box not ticked (2026-12-22)
+
+Records only, on main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for S3-T14.
+
+- **What is proved on main.** The in-slice part of box 7 is proved on this head. That part is the production claims, components, fragments and caveat keys of `night_lights` and `population_age_sex`, together with the absence of any C37 entry (decision 0183 item 2). The proof is the test `product/tests/test_catalogue_foundations.py::test_shipped_public_context_catalogue` and its six red-first plants, recorded in **S3L2-T14B7FIX.b1 — S3-T14 box 7, the shipped public-context catalogue test with six red-first plants (2026-12-19)**. That test change was built by Codex B (OpenAI) and is on main from commit `87be0dbd0370ff3c57170bf727cce4ba5e45789d`.
+- **The audit.** S3L2-AUDT14.k1 is a static evidence audit by native Kimi Code `kimi-code/k3.1-pro` (Moonshot), a different maker from the builder. It ran read only on origin main `bc33ac8f4b40` and returned **APPROVED**, with box 7's in-slice part classed PROVED ON MAIN.
+- **Not ticked.** Box 7 stays unticked under decision 0183 items 1, 2 and 5 and the S3-T14 amendment line. The `venue_busyness` clause moved, unticked, to the C37 delivery after go-live under decision 0169 and OI-495, and a moved item is never recorded as closed. This row gives no checkbox credit. OI-495 is unchanged.
+
+### S3-T16 box 12: no per-view tile budget, the carry on main (2026-12-18)
+
+Lead records block under ruling L-6851 item 1, L-6852 item 1 and L-6853 item 1. Persona: senior operations and billing-controls auditor. Strict reviewer persona: a reader who refuses a tick that a clause on main does not carry, by test and planted violation.
+
+**Basis.** Decision 0063 removed the per-view tile budget; document 08 (BE-139 and OPS-74 paragraph), TST-255 and OPS-74 say so on main `3c3d4204`.
+
+**The two runs.** Both are lead-checks on fresh equipped slots, offline, with the web steps under `NO_COLOR=1`.
+
+| Run | Head and tree | Clauses | Steps | Slot status before and after |
+|---|---|---|---|---|
+| T16B12RUN3 (kit T16B12CARRY, run.sh `b357657aa933`) | `3c3d4204` / `fbc8db3c` | C6, C7 | `rc.txt`: base, c6-red, c6-green, c7-red, c7-green and end, each rc 0, 06:09:02 to 06:09:12 | git exit 0, empty both times |
+| T16B12CARRY2RUN (kit T16B12CARRY2, run.sh `a5367886ab76`) | `cedcd516` / `600273a5` | C1 to C5, C8, C9 | `rc.txt`: base, then red and green for c1 to c5, c8 and c9, then end, each rc 0, 07:04:02 to 07:04:28 | git exit 0, empty both times |
+
+The eight pinned source and test files of the second run are blob-equal at `3c3d4204` and `cedcd516` (PR 413 changed none of them). Base of the first run: 17 of 17 web tests. Base of the second: `117 passed` in the three Python modules, with no failure, error or skip, and `Tests 6 passed (6)` in the web file.
+
+**Clause by clause.** "Red" is the planted violation's failing run: exit, then the counts of its own failure line, its anchor and its planted reason. "Restore" is `cmp` 0 against the committed bytes, with the restored file's SHA-256 equal to its pin. Every log is under `tmp/lc/T16B12CARRY2-logs/` or `tmp/lc/T16B12RUN3-logs/`, and their hashes are in `logs.sha256`.
+
+| Clause of box 12 | Test on main (unchanged since `a1bc929b`) | Red (anchor) | Restore (pin) | Green |
+|---|---|---|---|---|
+| C1 a view past the former per-view allowance is served below the ceiling | `product/tests/test_map_modes.py::test_view_above_six_hundred_and_restart_forgets_view` | CARRY2 c1: exit 1, own 1, anchor 1, reason 1 (`test_map_modes.py:349`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+| C2 the only stop is `SPEND_CEILING_USD` | `::test_named_spend_ceiling_controls_the_billable_limit` | CARRY2 c2: exit 1, own 1, anchor 1, reason 1 (`:359`) | cmp 0, limit.py `8065221b6668` | `1 passed` |
+| C3 warned before at `WARNING_FRACTION` | `::test_meter_warning_below_at_and_above_fraction` (7, 8, 9) | CARRY2 c3: exit 1, own 1, anchor 2, reason 1 (`:401`; `2 failed, 1 passed`) | cmp 0, limit.py `8065221b6668` | `3 passed` |
+| C4 a view expires 10,800 s after it starts (security bound) | `product/tests/test_photoreal_native.py::test_view_expiry_is_measured_from_start` | CARRY2 c4: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_native.py:90`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C5 one view's tile set refused above 10,000 aliases (security bound) | `::test_alias_bound_accepts_ten_thousand_and_refuses_one_more_atomically` | CARRY2 c5: exit 1, own 1, anchor 1, reason 1 (`:71`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C6 never mixed with another basemap in one view | `web/tests/unit/map-renderer.test.ts` "replaces every base on the shared overlay and disposes the view on exit" | RUN3 c6: exit 1, own 1, line 125 1 (`map-renderer.test.ts:125`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C7 shows the attribution its tiles carry | same file, "mounted Stage restores open after a child refusal …" | RUN3 c7: exit 1, false 1, true 1, line 468 1, syn 3 (`map-renderer.test.ts:468`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C8 no tile cached by the page | `web/tests/unit/photoreal-session.test.ts` "keeps one view and no-store for descendants and cancels on disposal" | CARRY2 c8: exit 1, own 1, anchor 1, reason 2 (`photoreal-session.test.ts:63`, expected 'default' to be 'no-store') | cmp 0, photoreal-session.ts `601f44ff7707` | `Tests 1 passed \| 5 skipped (6)` |
+| C9 no tile stored by the server; a planted stored tile fails | `product/tests/test_photoreal_stored_tile.py::test_photoreal_route_stores_no_tile` | CARRY2 c9: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_stored_tile.py:89`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+
+**The kits and their reads.**
+- **The C6 and C7 carry:** lane 2's T16B12CARRY kit with its tree pin only updated (run.sh `b357657aa933`). It was read by native Kimi; that read's F1 was closed as the seal's mask, by script. It was approved on the unmasked bytes by a separate maker.
+- **The C1 to C5, C8 and C9 carry:** lane 2's T16B12CARRY2 kit (run.sh `a5367886ab76`, plant2.py `c02a3553ea5c`, b2-run_plants.py `f93b7c4c7eac`, RECOVERY.md `aff2972cc1f0`). Its plants are b2's (S3L2-T16B12EV.b2), and their pins are unchanged. S3L2-T16B12CARRY2RD.k1 (Abacus KIMI_K3_1_PRO, Moonshot) read it as a delta from the approved kit: APPROVED, no findings. Lead 1 ran it from a byte copy of the kit (kit.sha256 OK).
+
+**Tick.** The box is ticked only when an independent records read approves this block. Both carries are green.
+
+### S3-T12 boxes 2 and 5 ticked on the evidence audit S3L2-AUDT12.k1 (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. The rule is the one used for the S3-T26 row above: under the owner's closure order of 22 December (rulings L-7233 item 5 and L-7234), a box that a static evidence audit by a maker other than its builder returns PROVED ON MAIN is ticked in a records change with no second read. This change ticks marks 2 and 5 of the S3-T12 acceptance line and changes no other byte of that line.
+
+- **The audit.** S3L2-AUDT12.k1, native Kimi Code `kimi-code/k3.1-pro` (Moonshot), review high, read only, on origin main `bc33ac8f4b40`, returned **APPROVED** and named the class of each of the ten open boxes. Boxes 2 and 5 are PROVED ON MAIN. For each clause it names the test and its decisive assertions, the planted violation with its file, and the recorded red and restored green with the commit.
+- **Builders, a different maker from the auditor.** The cited evidence was built by Codex (OpenAI). The FDI and dated-places browser checks P1 to P5 come from S3L2-T12FPTESTS.b1c, which was joined on main through the T12FP and T24B4 train. The radiance cell-identity checks come from S3L1-T22GAP.b1 and its round three. None was built by Moonshot.
+- **Evidence by box, as the audit cites it on this head:**
+  - box 2: three tests in `web/tests/e2e/opening.spec.ts`, each in both languages, recorded in **S3L2-T12FPTESTS.b1c — S3-T12 boxes 2 and 7, built map checks (2026-12-20)**:
+    - P1: FDI map pick and list show every published field, with no firm lookup;
+    - P2: FDI credits are collapsed on the card, the list and the legend;
+    - P3: capital and jobs stay separate announced estimates.
+    Their plants in `web/src/stage/layers/FdiPanel.tsx` are the map mark, the opened credits and the inverted estimate label.
+  - box 5:
+    - radiance on exact source cells and the selected month: `product/tests/test_night_cell_identity.py` and `web/tests/unit/night-cell-identity.test.ts`, with their plants in **S3-T22 A4 and A17 test gaps closed (2026-12-14)**;
+    - the places layer's dated `pub_place_fsq` credit: check P5 of the same S3L2-T12FPTESTS.b1c row, with the `data-retrieved` removal plant in `web/src/stage/layers/PublicLayers.tsx`.
+- **What this row does not do.** It runs no test and replays no evidence. It does not claim the live service is healthy. It ticks no other S3-T12 mark. Boxes 1, 3, 6, 9 and 10 stay open, and so do boxes 11, 12 and 13, which need the release. It changes no criterion text and moves no other task's box.
+
+### S3-T12 box 9 ticked: the unknown-field guard-removal chain S3L2-T12B9PL.b1, with the FDI display and footer clauses already proved (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. The static evidence audit S3L2-AUDT12.k1 classed box 9 MISSING for one gap only: no recorded guard-removal red and restored green for "no field is dropped at loading". This row records that chain and ticks mark 9, because every clause of the mark now has its evidence.
+
+- **The chain.** S3L2-T12B9PL.b1, built by Codex B `gpt-6.3-astra` (OpenAI), evidence only, on detached main `bc33ac8f4b40` (tree `a743bff70356`). It used the existing tests; no test or fixture was changed.
+  - Plant: lines 327 and 328 of `custodian/src/eii_custodian/publicdata/investment_flight.py` removed. These lines refuse an undeclared project key with `unknown_field`. The missing-key check on lines 329 to 331 stayed.
+  - Red, for the planted reason: two existing assertions of `custodian/tests/test_investment_parse.py` failed, alone and in the whole file (2 failed, 49 passed). At line 611, the `unknown_field` case of `test_each_planted_refusal_names_its_reason` admitted the invented extra field `firm_name`. At line 652, `test_renamed_required_field_fails_the_build_and_publishes_nothing` no longer printed `unknown_field`. No other test failed, and there was no collection, fixture or transport error.
+  - Restore: `cp -p` and `cmp` exit 0. The saved and restored SHA-256 are equal to the pre-plant `2b8d0f5583d1`.
+  - Control and green: 51 passed in the file and 2 passed in the named run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T12PLRD.rv1g, Droid `gemini-3.1-pro-preview` (Google), read only on main `bc33ac8f4b40`. It returned **b9: APPROVED**, criteria 1 to 3 PASS, FINDINGS none. This is the one independent read of this piece (L-7233 item 1).
+- **The other clauses of mark 9.**
+  - The FDI display, card, list, legend, credit, caveat and announced-estimate clauses repeat mark 2 word for word. Mark 2 is proved on main by the three browser tests P1 to P3 of **S3L2-T12FPTESTS.b1c — S3-T12 boxes 2 and 7, built map checks (2026-12-20)**, as recorded in the row above.
+  - The footer's reproduction notice is in document 04 in the publisher's own words, read 2026-11-14 from the fetch of 2026-11-13, in the `fdi_projects` row of the source table and in the credit table. The audit cites both.
+- **What this row does not do.** It runs no test and replays no evidence. It ticks no other S3-T12 mark, changes no criterion text and moves no other task's box.
+
+### S3-T12 box 10: the substitute-frame guard-removal chain S3L2-T12B10PL.b1, box not ticked (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for this box.
+
+- **The chain.** S3L2-T12B10PL.b1, built by Codex B `gpt-6.3-astra` (OpenAI), evidence only, on detached main `bc33ac8f4b40`. It used the existing Vitest case; no test or fixture was changed.
+  - Plant: only the operand ` || payload.frame_under_source` removed at `web/src/stage/layers/refuse.ts:460`. The `draw_boundaries` refusal on line 461 stayed.
+  - Red, for the planted reason: the existing case "refuses a substitute frame alone (frame_under_source) as boundaries_absent" failed at `web/tests/unit/layers.test.ts:52`, on `expect(result.ok).toBe(false)` (received true), alone and in the whole file (1 failed, 60 passed). It ran with Vitest on `tests/unit/layers.test.ts`, not a browser suite.
+  - Restore: `cp -p` and `cmp` exit 0. The original, saved and restored SHA-256 are all equal, `3286ad2b1761`.
+  - Control and green: 61 passed in the file and 1 passed in the focused run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T12PLRD.rv1g (Google), as above, returned **b10: APPROVED**, criteria 4 to 6 PASS, FINDINGS none.
+- **Not ticked.** This proves the substitute-frame refusal of decision 0182 item 5 only. Under decision 0182 items 1 and 2 the box stays unticked in slice S3. Official district and zone boundary delivery is carried after go-live under PO-S3-T12-B10.
+
+### S3-T24 box 9: the P2 proof for `gis_address` on the structured-address view, box not ticked (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md byte changes for S3-T24. This is one disjoint backend step of box 9, not the box's browser proof.
+
+- **The chain.** S3L2-T24ADRP2.b1, built by Cursor `grok-4.7-high` (xAI), evidence only, on detached main `bc33ac8f4b40`. It used the existing test; no test or fixture was changed.
+  - Plant: P2 of decision 0154 item 5, a retrieval date sent as the terms-read date. At `product/src/eii_product/api/address_search.py:273`, `terms_read_on=source["terms_read_on"],` was replaced with `terms_read_on=str(source["retrieved_on"]),`. Nothing else changed.
+  - Red, for the planted reason: `product/tests/test_mounted_credit.py::test_mounted_address_credit` failed at line 175 for the key `terms_read_on`, with actual the held retrieval date `2026-01-02` and expected the invented terms-read date `2025-04-13`. It failed alone and in the whole file (1 failed, 35 passed). There was no harness error.
+  - Restore: `cp -p` and `cmp` exit 0. The saved and restored SHA-256 are equal, `b4426df86dd3`.
+  - Control and green: 36 passed in the file and 1 passed in the named run, each time. The slot was left with no tracked change.
+- **The read.** S3L2-T24ADRP2RD.rv1c, Codex B `gpt-6.3-astra` (OpenAI), read only on main `bc33ac8f4b40`. It returned **APPROVED**, criteria 1 to 4 PASS, FINDINGS none. This is the one independent read of this piece (L-7233 item 1).
+- **Not ticked.** The row covers P2 for `gis_address` only. Box 9's browser proof, P1 and P3 to P8, and the other S2-T19 sources stay open.
+
+### Correction: S3-T12 box 9 stays unticked in this records change; its proof is kept for a separate guard change (2026-12-22)
+
+Records only. This corrects the row "S3-T12 box 9 ticked" above; that row is not rewritten. The hosted python-guards suite of this pull request's head `aa2ed885c30b` failed one test, `scripts/tests/test_moved_boxes.py::MovedBoxesTests::test_s2_t12_box_moved_to_s3_t12`, because that transfer guard requires the moved FDI criterion in S3-T12 to stay unticked, word for word. Main `50faa4824355` passes the same test. Under the advisor's answer to the lead's ruling request (option one), this commit returns only that one checkbox in TASKS.md to `[ ]`. The other nine ticks of this change and every evidence row stay as recorded. The box 9 proof recorded above (the guard-removal chain S3L2-T12B9PL.b1, read S3L2-T12PLRD.rv1g APPROVED) is unchanged. Box 9 is to be ticked in its own later change, together with a narrow change of the transfer guard so that it accepts the exact criterion ticked or unticked, with one independent read of that guard change. No test, guard or check is changed here.
+
+## S3L2-T24P4.b2 — S3-T24, P4 visible child credits (2026-12-21 UTC)
+
+- **Local builder evidence only.** OpenAI Codex, senior front-end provenance test engineer. The strict reviewer persona checks for circular expectations, a substitution on only one side and credit given to the wrong box. Different-maker review is pending. The uncommitted tests depend on PR 467, included at base `84d8c8114a74e24d5b9dc52141de63755b6c22a4`. Project orientation and task standards identified the existing mount and PR 467 row helper. Sanad provenance and the specification check separated the two boxes and the grid cell from its file lineage. Test-driven development, systematic debugging, verification before completion and the muhasabah gate supplied the repeated plants, fixture correction and evidence checks.
+  The built app used the pinned loopback browser, invented releases only (fixture seed 15, no seed override), Node 22.22.3 and npm 10.9.8. Decision 0154 item 5 P4, box 8, covers `places_fsq/copy` on `public_places`, `ntl_blackmarble/2024-01` on `night_lights` and `worldpop_qat_agesex/2025/m/25` on the C38 `population_age_sex` card. The story uses a separate mount because it consumes native night rows. Box 9 under decision 0173 item 1 has **no view** for `completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month`. Its table appears in the fixture inventory only. No S2-T21 result counts for S2-T19.
+  `product/tests/test_mounted_browser.py:34-38` is the sole literal list for the audit. The fixture sends those IDs and the four fields from their own loaded registry rows. In `web/tests/audit/mounted-release.mjs:131`, `assert.deepEqual([...byId.keys()], childIds[key])` checks the visible drawer after the original line 92 check (now :102) and both drawer-to-wire checks (:126-127). The fields are checked at :132-136 and :139-162. The original parent mount still runs in both languages and themes.
+  Initial `npm run build` from `web/` exited 0 (1,845 modules). Browser command from the root for every plant and restore was `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_browser.py -q`. An initial planted development run at 21:43:20–21:44:20 exited 1 (2 failed, 1 passed, 0 skipped, restore `cmp` 0). It hit the places mismatch and a card setup timeout at the activity picker (`web/tests/audit/mounted-release.mjs:189`) after HTTP 500. It is excluded. The fixture now opens and closes the local SQLite ledger on the serving thread that handles story writes. No timeout changed.
+  In every counted plant and replant, `product/src/eii_product/api/release.py:311-313` temporarily replaced one child ID and selected its parent's held row before projection. Both wire lists and the visible drawer agreed, so the original line 92 check passed each time. Each red exited 1 (1 failed, 2 passed, 0 skipped) at `web/tests/audit/mounted-release.mjs:131:12`, `AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal`. Each restore matched the saved bytes (`cmp` exit 0) and each clean browser run exited 0 (3 passed, 0 failed, 0 skipped). All times below are UTC.
+  P4 `places` had actual `[ 'places_fsq' ]` and expected `[ 'places_fsq/copy' ]` on both reds. The plant 21:45:25–21:46:01, `cmp` 0, green 21:46:04–21:46:47 was followed by the replant 21:47:03–21:47:38, `cmp` 0, green 21:47:38–21:48:20.
+  P4 `night` had actual `[ 'ntl_blackmarble' ]` and expected `[ 'ntl_blackmarble/2024-01' ]` on both reds. The plant 21:48:20–21:48:56, `cmp` 0, green 21:48:56–21:49:38 was followed by the replant 21:49:38–21:50:16, `cmp` 0, green 21:50:16–21:50:58.
+  P4 `grid` had actual `[ 'worldpop_qat_agesex' ]` and expected `[ 'worldpop_qat_agesex/2025/m/25' ]` on both reds. The plant 21:50:58–21:51:33, `cmp` 0, green 21:51:33–21:52:17 was followed by the replant 21:52:17–21:52:53, `cmp` 0, green 21:52:53–21:53:35.
+  The five individual product runs below had zero failures. Only the existing OI-10 PostgreSQL case in the extra module skipped (no database in this job).
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_browser.py -q` ran 21:53:42–21:54:23, exit 0, 3 passed.
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_credit.py -q` ran 21:54:23–21:54:32, exit 0, 36 passed.
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit.py -q` ran 21:54:32–21:54:57, exit 0, 20 passed.
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit_extra.py -q` ran 21:54:57–21:56:09, exit 0, 7 passed, 1 skipped.
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_release_http.py -q` ran 21:56:09–21:56:28, exit 0, 76 passed.
+  This evidence ticks no acceptance box. P1 to P3 and P5 to P8 are outside this row. No live parity or gate result is claimed.
+  **Final runs under umask 022, BLOCKED.** From `web/`, `npm run test:checks` ran 21:56:50–22:14:28, exit 1. Of 1,063 tests in 4 suites, 1,062 passed, 1 failed, none skipped or cancelled. The only failure was `answer browser specs` at `web/scripts/tests/answer-browser.node-test.mjs:48:12`. The nested run had 149 passed, 1 failed, 21 did not run. Setup for the invented basemap at `web/tests/map/answer.spec.ts:620:3` called the map fixture at :557 and got exit 2 at :85:75 (expected 0). The child could not create its default uv cache on a read-only filesystem (OS error 30). Its launcher omits the offline cache settings passed by the map launcher. No retry or launcher edit.
+  The remaining web commands exited 0. `npm run lint` ran 22:02:35–22:02:43 (zero errors or warnings), `npm run format:check` 22:02:43–22:02:47 (all matched), `npm run typecheck` 22:02:47–22:02:49 (zero diagnostics) and `npm run build` 22:06:42–22:06:46 (1,845 modules, chunk size warning as in the first build).
+  The same five root pytest commands above ran individually in the same order. All exited 0, with 142 passed, 0 failed and the one existing OI-10 skip. Browser 22:06:46–22:07:33 (3 passed), credit 22:07:33–22:07:44 (36 passed), layer credit 22:07:44–22:08:16 (20 passed), extra 22:08:16–22:09:42 (7 passed, 1 skipped) and mounted HTTP 22:09:42–22:10:06 (76 passed).
+  `uv run --locked ruff check .` ran 22:10:06–22:10:06, exit 0 (zero diagnostics). `uv run --locked ruff format --check .` ran 22:10:06–22:10:06, exit 0 (1,596 files formatted).
+  After the evidence entry, `python3 scripts/check_docs.py` ran 22:14:49–22:14:53, exit 0 (2,536 text files, 247 Markdown files), and `python3 scripts/check_tree.py` ran 22:14:53–22:14:53, exit 0 (8 rules). The web failure remains open. This row ticks no box.
+
+## S3L2-T24P4.b4 — S3-T24 visible child credits, continuation (2026-12-21 UTC)
+
+- **Local builder evidence only.** OpenAI Codex, senior frontend provenance test engineer. The strict reviewer checks the independence of the child IDs, the two sides of each substitution, every restore and the separate scope of box 9. Different-maker review remains pending. On base `84d8c8114a74e24d5b9dc52141de63755b6c22a4` including PR 467, the starting diff matched `IN/b2-out/change.diff` byte for byte (`cmp` exit 0). Project orientation and task standards established that scope. Sanad provenance and the specification check tied each view to its fixture. Test-driven development supplied b2's recorded substitutions, systematic debugging isolated the cache error, and verification before completion and the muhasabah gate checked the run records.
+  Decision 0154 item 5 P4 has three box 8 cases. The `public_places` layer uses `places_fsq/copy`, the `night_lights` layer uses `ntl_blackmarble/2024-01` and the C38 `population_age_sex` card uses `worldpop_qat_agesex/2025/m/25`. The only literal lists are in `product/tests/test_mounted_browser.py:34-38`. The drawer check at `web/tests/audit/mounted-release.mjs:131` compares `[...byId.keys()]` with `childIds[key]`. The four credits are checked against the loaded fixture and visible chips at :132-162.
+  The b2 row above and `IN/b2-out/red-first.log` retain the times and results. In both the plant and replant of each family, `product/src/eii_product/api/release.py:311-313` temporarily replaced that child's lineage source and credit with its parent. The original line 92 check (now :102) passed each time. At :131:12 the audit raised `AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal` with actual `places_fsq`, `ntl_blackmarble` and `worldpop_qat_agesex` respectively against the children above. Each of the six reds exited 1 (one failure, two passes), each restore had `cmp` exit 0 and each restored browser run exited 0 (three passes). The continuation verified those logs and preserved the test files unchanged.
+  Box 9 remains open under decision 0173 item 1. **No view** draws on `completions_ext/building-completion-certificates-issued-by-type-of-certificate-and-month`. The b2 family and certificate search in `routing-helper.log` found only the inventory at `scripts/tests/public_release_fixture.py:17`. Its broader `complet` or `certificate` search of SQL, tools, layers and cards in `view-constraints.log` found no reader. The three S2-T21 results supply no S2-T19 proof. This row ticks no acceptance box and covers neither P1 to P3 nor P5 to P8.
+  **First failure and remedy.** In `IN/b2-out/final-web-test-checks.log`, `npm run test:checks` ran 21:56:50–22:14:28, exit 1 (1,062 passed, one failed out of 1,063). The answer browser's invented basemap setup at `web/tests/map/answer.spec.ts:557` got uv exit 2 at :85:75 because the default cache was read-only (OS error 30). The wrapper at `web/scripts/tests/answer-browser.node-test.mjs:26-34` passes `HOME` and omits `UV_CACHE_DIR`. Before changing directory, b4 set `P4HOME` and `P4UV` to the absolute paths of `.overnight/tmp/p4-home` and `.overnight/tmp/uv-cache` under the clone. Each npm script and uv command below ran with `HOME="$P4HOME" UV_CACHE_DIR="$P4UV"`. No launcher, config or product edit. Node 22.22.3, npm 10.9.8, umask 022, loopback only, invented fixture seed 15 with no override. All times are UTC.
+  **Final runs.** From `web/`, `npm run test:checks` ran 22:31:00–22:48:27, exit 0 (1,063 tests in 4 suites, 1,063 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo). The answer browser passed. The existence-only check for `$P4HOME/.cache/uv` passed after the run. No uv download or network request appeared in the log.
+  `npm run lint` ran 22:33:25–22:33:33, exit 0 (0 errors, 0 warnings).
+  `npm run format:check` ran 22:33:33–22:33:37, exit 0 (all matched files formatted).
+  `npm run typecheck` ran 22:33:37–22:33:39, exit 0 (0 diagnostics).
+  `npm run build` ran 22:33:55–22:33:59, exit 0 (1,845 modules, chunk-size warning).
+  From the clone root, the five separate pytest invocations totalled 142 passes, zero failures and one existing OI-10 PostgreSQL skip. There was no live run.
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_browser.py -q` ran 22:34:06–22:34:51, exit 0 (3 passed).
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_credit.py -q` ran 22:34:51–22:35:02, exit 0 (36 passed).
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit.py -q` ran 22:35:02–22:35:28, exit 0 (20 passed).
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit_extra.py -q` ran 22:35:28–22:36:48, exit 0 (7 passed, 1 skipped).
+  `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_release_http.py -q` ran 22:36:48–22:37:09, exit 0 (76 passed).
+  `uv run --locked ruff check .` ran 22:37:14–22:37:14, exit 0 (zero diagnostics).
+  `uv run --locked ruff format --check .` ran 22:37:14–22:37:14, exit 0 (1,596 files already formatted).
+  After the entry, `python3 scripts/check_docs.py` ran 22:48:49–22:48:52, exit 0 (2,536 text files and 247 Markdown files), and `python3 scripts/check_tree.py` ran 22:48:52–22:48:52, exit 0 (8 rules). These local results grant no acceptance tick or slice approval.
+
+## S3L2-T14M14.b5 — S3-T14 box 10, mounted C36 and C38 credits (2026-12-22 UTC)
+
+- **Local builder evidence only.** OpenAI Codex B, senior frontend provenance test engineer. The strict reviewer checks the mounted source identities, isolated failures in both languages, byte restores, unchanged P4 cases and complete final runs. Independent review is pending. Base `f57fdd6c6efd558b9848565ff194a346cc208519` is the approved S3L2-T24P4.b4 read commit on `84d8c8114a74e24d5b9dc52141de63755b6c22a4` including PR 467. Its parent diff matched the supplied b4 diff (`cmp` exit 0). These uncommitted tests tick no acceptance box. C37 is outside this evidence. The P4 child cases and `CHILD_IDS` are unchanged and excluded. Nothing here counts for S3-T24 boxes 8 or 9.
+  Project orientation and task standards identified the separate mounts. Sanad provenance and the specification check bound the visible fields to decision 0154 items 3 to 5. Test-driven development and systematic debugging isolated the four failures. Verification before completion and the muhasabah gate checked the restores and evidence.
+  The separate `test_parent_story_card_credits` in `product/tests/test_mounted_browser.py:114-121,145-147,188,200-203` uses `build_fixture(..., resolver=True)`, `load_cards` and `_story_route`. The original mount still calls `_audit` with its default. In `web/tests/audit/mounted-release.mjs:218-230,347-371,391-392,425-436,518-526`, the browser selects the activity and place and uses the walk preset. The first unplanted prerequisite passed 05:49:31–05:50:47 (exit 0, 4 passed). The actual activity response had HTTP 200 and status `OK` in English and Arabic, dark and light. All runs used invented inputs, fixture seed 15 without override, the pinned loopback browser, Node 22.22.3, npm 10.9.8 and umask 022. Every time below is UTC.
+  **M1 and M3, P1.** In the same audit at 232-289, C36 (372-377) reads `/api/tools/night_lights` and C38 (381-386) reads `/api/tools/population_age_sex`. The visible evidence region's `data-fact-id` must match exactly one `facts[].fact_id` and that fact's `/api/facts/{id}/lineage` response. The fact, release and lineage references agree. The ordered `lineage.sourceIds` must equal `sources[].sourceId`, the card's `data-context-source` sequence and the source IDs enclosing all its credits. Each source has one visible credit and every chip's `data-record` is its own source ID. The singleton parent cross-checks are `ntl_blackmarble` and `worldpop_qat_agesex`. At 270 the test calls `assert.deepEqual(actualCardSourceIds, expectedLineageSourceIds)`.
+  **M2 and M4, P6.** At 291-345, C36 (378-380) checks the unread `portal_terms` case and C38 (387-388) checks dated `owner_decision`. The card has no missing marker. Each credit has exactly four visible, accessible reference chips and no extra chip. Their records, kinds, full text and rendered text must agree in order with that contributor's `sources[].publisher`, `licenceBasis`, `termsWords` and `termsReadOn`. A date is localized in UTC and `pending` stays published text. The test checks for hidden and clipped content. At 300 it calls ``assert.equal(visibleCreditFields.length, 4, `${sourceId}.fullCredit`)``.
+  **Plants.** The root command was `HOME="$P4HOME" UV_CACHE_DIR="$P4UV" uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_browser.py -q`. Each change touched only `web/src/cards/PublicContextCard.tsx` in `ContextEvidence`. The HTTP lineage stayed intact. Each plant and replant was built from `web/` with `HOME="$P4HOME" UV_CACHE_DIR="$P4UV" npm run build`, as was each restore (all exit 0, 1,845 modules, chunk-size warning). Every planted run exited 1 (one new failure, three existing passes, zero skips). Every existing assertion passed. The first failure in en dark, en light, ar dark and ar light was the indicated new assertion in `web/tests/audit/mounted-release.mjs`, propagated by `product/tests/test_mounted_browser.py:198`. Each byte comparison exited 0 and each restored browser run exited 0 with four passes. The first rounds introduced M1 to M4 in order. All replants used the complete tests.
+  M1 C36 P1 in web/src/cards/PublicContextCard.tsx:271 omitted `ntl_blackmarble`. Both languages failed at web/tests/audit/mounted-release.mjs:270:10, `Expected values to be strictly deep-equal`, actual `[]`, expected `['ntl_blackmarble']`. Plant 05:52:04–05:53:32 red, `cmp` 0 at 05:53:32, 05:53:41–05:54:59 green. Replant 06:03:33–06:04:50 red, `cmp` 0 at 06:04:50, 06:04:55–06:06:04 green.
+  M2 C36 P6 in web/src/cards/PublicContextCard.tsx:275-279 showed only the publisher for `portal_terms`. Both languages failed at web/tests/audit/mounted-release.mjs:300:12, `ntl_blackmarble.fullCredit`, actual 1, expected 4. Plant 05:55:13–05:56:33 red, `cmp` 0 at 05:56:33, 05:56:39–05:57:53 green. Replant 06:06:09–06:07:18 red, `cmp` 0 at 06:07:18, 06:07:22–06:08:28 green.
+  M3 C38 P1 in web/src/cards/PublicContextCard.tsx:271 omitted `worldpop_qat_agesex`. Both languages failed at web/tests/audit/mounted-release.mjs:270:10, `Expected values to be strictly deep-equal`, actual `[]`, expected `['worldpop_qat_agesex']`. Plant 05:58:05–05:59:30 red, `cmp` 0 at 05:59:30, 05:59:35–06:00:51 green. Replant 06:08:32–06:09:40 red, `cmp` 0 at 06:09:40, 06:09:45–06:10:49 green.
+  M4 C38 P6 in web/src/cards/PublicContextCard.tsx:275-279 showed only the publisher for `owner_decision`. Both languages failed at web/tests/audit/mounted-release.mjs:300:12, `worldpop_qat_agesex.fullCredit`, actual 1, expected 4. Plant 06:00:57–06:02:07 red, `cmp` 0 at 06:02:07, 06:02:12–06:03:23 green. Replant 06:10:54–06:11:57 red, `cmp` 0 at 06:11:57, 06:12:02–06:13:07 green.
+  Before the final product runs, the same root pytest commands for credit, layer credit, extra and mounted HTTP ran separately. 06:18:18–06:18:29, exit 0 (36 passed). 06:18:29–06:19:04, exit 0 (20 passed). 06:19:04–06:20:35, exit 0 (7 passed, 1 skipped). 06:20:35–06:21:02, exit 0 (76 passed).
+  **Final runs.** Before changing directories, the job set `P4HOME` and `P4UV` to the absolute paths of `.overnight/tmp/p4-home` and `.overnight/tmp/uv-cache` in this clone. Each npm script and uv command used `HOME="$P4HOME" UV_CACHE_DIR="$P4UV"`. The child cache `$P4HOME/.cache/uv` existed after the web runs. No uv download or network request was reported. No wrapper or launcher changed.
+  From `web/`, `npm run test:checks` ran 06:18:26–06:38:02, exit 0 (tests 1063, suites 4, pass 1063, fail 0, cancelled 0, skipped 0, todo 0).
+  From `web/`, `npm run lint` ran 06:18:46–06:18:57, exit 0 (0 diagnostics).
+  From `web/`, `npm run format:check` ran 06:18:57–06:19:02, exit 0 (all matched files formatted).
+  From `web/`, `npm run typecheck` ran 06:19:02–06:19:05, exit 0 (0 diagnostics).
+  From `web/`, `npm run build` ran 06:19:05–06:19:10, exit 0 (1845 modules transformed, size warning).
+  From the root, `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_browser.py -q` ran 06:21:05–06:22:13, exit 0 (4 passed).
+  From the root, `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_credit.py -q` ran 06:22:13–06:22:24, exit 0 (36 passed).
+  From the root, `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit.py -q` ran 06:22:24–06:22:58, exit 0 (20 passed).
+  From the root, `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_s3_t12_box13_layer_credit_extra.py -q` ran 06:22:58–06:24:34, exit 0 (7 passed, 1 skipped).
+  From the root, `uv run --locked --offline python -m pytest -p no:cacheprovider product/tests/test_mounted_release_http.py -q` ran 06:24:34–06:25:00, exit 0 (76 passed).
+  From the root, `uv run --locked ruff check .` ran 06:25:00–06:25:00, exit 0 (0 diagnostics).
+  From the root, `uv run --locked ruff format --check .` ran 06:25:00–06:25:00, exit 0 (1596 files already formatted).
+  The final five product runs had 143 passes and zero failures. The extra layer module kept its existing OI-10 PostgreSQL skip. No live database, release or parity result is claimed.
+  After this entry, `python3 scripts/check_docs.py` ran 06:38:32–06:38:35, exit 0 (2,536 text files, 247 Markdown files), and `python3 scripts/check_tree.py` ran 06:38:35–06:38:35, exit 0 (8 rules). These results grant no acceptance tick or slice approval.
+
+## S3L2-T09B2JOIN.b3 — S3-T09 box 2, reference chips and the two existing checks (2026-12-22)
+
+**BLOCKED. This row does not tick box 2.** OI-513 still requires the FC response to be mounted and its count lineage reconciled before the name can be bound. The unchanged product renders the observation month as a span. It cannot pass a new check that requires the month to be a button. Four cases in the required question-lab file also open an in-memory database, outside this job's authority.
+
+- Base `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`, detached and clean. All seven packet checks passed. `git apply .overnight/IN/candidate/product.diff` reapplied the four product hunks of S3L1-T09B2OPEN.b2 (patch SHA-256 `a6f610ebf93ce2a4ca072c0cc2d08b72175f8dd8b9f2af6e1f44a48e74a1705d`). The new component test was copied from the same packet. The four modified paths and one untracked test matched all five pinned hashes. The ledger was unchanged at that point. No commit or release action.
+- The builder was a senior front-end test and provenance engineer. The independent reviewer role checks closed shapes, both languages, actual drawer identity, nesting, planted failures and byte restoration. No independent verdict is claimed. Project orientation and task standards fixed scope. Front-end design and Arabic RTL checks covered native controls, isolates and labels. Sanad provenance traced the fact ID separately from the record. Red-first testing and systematic debugging isolated the count and label failures. Spec comparison, verification before completion and the muhasabah gate identified the unmet base and test requirements.
+- The runs used Node v22.22.3, npm 10.9.8, Vitest 5.1.0, umask 022 and invented fixtures offline. No seed option was supplied. The question-lab generators retain seeds `5202611`, `6202611`, `6202612`, `2026112305`, `7` and `11`. Times are UTC. The job's `commands.log` records commands, start and end times and exit codes.
+
+### Reference survey for this row
+
+The S3L1-T09B2OPEN.b2 survey follows. The base search `git grep -n 'variant="reference"' -- web/src` reproduced all 33 locations in order. The candidate binds the 11 indicated sites to existing facts under DES-74.
+
+| Base reference site | Existing target | Interactive ancestor or chain | Result |
+|---|---|---|---|
+| web/src/cards/PublicContextCard.tsx:253 | `resolved.binding.fact.fact_id` | Card chain | Already lists table and method |
+| web/src/cards/PublicContextCard.tsx:261 | Same resolved card fact | Card chain | Already lists method version |
+| web/src/cards/PublicContextCard.tsx:369 | `payload.factId` | None | Open at 369, observation month or year |
+| web/src/cards/PublicContextCard.tsx:384 | `payload.factId` | None | Open at 386, hour |
+| web/src/cards/PublicContextCard.tsx:392 | `payload.factId` | None | Open at 396, retrieval date |
+| web/src/cards/PublicContextCard.tsx:404 | `payload.factId` | None | Open at 410, provider update |
+| web/src/cards/PublicContextCard.tsx:422 | `payload.factId` | None | Open at 430, age band |
+| web/src/controls/AddressSearch.tsx:154 | None | Camera result button | Search label and point only |
+| web/src/facts/SourceChainDrawer.tsx:170 | Drawer `factId` | Drawer chain | Already lists the table |
+| web/src/facts/SourceChainDrawer.tsx:185 | Drawer `factId` | Drawer chain | Already lists the method version |
+| web/src/facts/SourceCredit.tsx:46 | None in `Pair` | Chain credit | Citation fields carry only a record ID |
+| web/src/journeys/ContextCards.tsx:91 | `option.factId` | Observation button | Button selects age band |
+| web/src/journeys/ContextCards.tsx:107 | `option.factId` | Observation button | Button selects hour |
+| web/src/stage/ClockScrubber.tsx:36 | None | None | Day labels a control |
+| web/src/stage/Stage.tsx:634 | None | None | Photoreal attribution only |
+| web/src/stage/Stage.tsx:672 | None | Outside summary | Satellite attribution only |
+| web/src/stage/Swipe.tsx:229 | None for imagery | None | Capture date has a view ID. Scenario facts belong to a different branch |
+| web/src/stage/Swipe.tsx:336 | None for imagery | Radio label | The option carries a view ID |
+| web/src/stage/layers/ClassLegend.tsx:32 | None for group | None | Only individual breaks have `band.fact_id` |
+| web/src/stage/layers/FdiPanel.tsx:137 | `row.fact_id` | None | Open at 137, legend count year |
+| web/src/stage/layers/FdiPanel.tsx:204 | None in `FdiCredits` | Sibling of link | Dashboard read date is credit metadata |
+| web/src/stage/layers/FdiPanel.tsx:334 | `factId` | None | Open at 336, year beside the field value on card and list |
+| web/src/stage/layers/PublicLayers.tsx:136 | `layer.sourceChainFactId` | None | Open at 140, retrieval date |
+| web/src/stage/layers/PublicLayers.tsx:144 | `layer.sourceChainFactId` | None | Open at 150, source release |
+| web/src/stage/layers/PublicLayers.tsx:188 | None for use key | Land-use button | Selects a use |
+| web/src/stage/layers/PublicLayers.tsx:414 | `feature.fact_id ?? layer.sourceChainFactId` | None | Open at 422, apportionment method |
+| web/src/stage/layers/PublicLayers.tsx:422 | Same selected feature or layer | None | Open at 432, apportionment geography |
+| web/src/stage/layers/PublicLayers.tsx:492 | None for split | None | Citation has source ID and year only |
+| web/src/stage/layers/PublicLayers.tsx:593 | None for month | None | Night legend has facts only for individual breaks |
+| web/src/stage/layers/PublicLayers.tsx:636 | None in `AddressNumbers` | None | Zone text only |
+| web/src/stage/layers/PublicLayers.tsx:643 | None in `AddressNumbers` | None | Street text only |
+| web/src/stage/layers/PublicLayers.tsx:650 | None in `AddressNumbers` | None | Building text only |
+| web/src/stage/layers/Segments.tsx:77 | None in this branch | Mixed, including filter and feature buttons | The bound branch already renders a value. This branch has a record ID alone |
+
+### Guard evidence
+
+From `web/` the test command was `node node_modules/vitest/vitest.mjs run --config vitest.config.ts` with the paths below. The focused paired capture used `tests/question_lab/contract.test.tsx:395` in jsdom. The other 180 cases were outside that selection.
+
+- At 07:15:26–07:15:28 `tests/component/one-fact-object.test.tsx:138` failed in English and Arabic, exit 1, 2 failed and 6 passed. It counted January 2024 or يناير 2024 between two copies of `7.3456`. Lines 43–49 of the correction exclude only references from the fact-ID query. Lines 174–183 still check all three levels, two identical value copies, `3456`, method and table. The separate test at 111–145 requires one month button, the same fact ID and formatted observation month, and no open dialog before the click. After the click the real shell must show a drawer for that fact.
+- At 07:15:28–07:15:29 `tests/question_lab/contract.test.tsx:401` failed, exit 1. The paired capture returned `attr-slot`, `chip-variant`, `direction`, `loose-numeral`, `reference-missing`, `reference-unbound` and `uncatalogued-text`. With just the two shapes added, the month word still produced `uncatalogued-text` at 07:18:02–07:18:03, exit 1.
+- `tests/question_lab/chips.ts:102–109,142–176` pairs each ready span with one button using the same kind list, state, record and isolate, an exact button type, a fact ID and a label. The error shape remains a span. The original attribute and child checks at 213–263 still reject extras. `tests/question_lab/contract.ts:409–425,444–463` resolves the catalogue action separately only for an exact reference label. The isolate and action still form the whole localized label. Lines 476–494 compare the ID with the trusted card record, check kind and format its value. Lines 859, 878 and 936–947 still reject label, shape and reference faults.
+
+Every plant below changed only the product. Both attempts in each row gave exit 1 at the named assertion, then the saved bytes were restored, `cmp` exited 0 and the same test command exited 0. Fail/pass counts describe each red. The last column gives the number passing after each restore. The product locations refer to restored bytes. P1–P3 ran `tests/component/reference-opener.test.tsx`. G1–G2 ran the one-fact file and paired capture together, G3 the one-fact file, G4 the paired capture. Both languages were exercised.
+
+| Plant | Product change | Assertion and message on both runs | Failed / passed | First red / green UTC | Replant red / green UTC | Green |
+|---|---|---|---|---|---|---:|
+| P1 | FactChip.tsx:434, always return the span | reference-opener.test.tsx:152 expected BUTTON, received SPAN | 36 / 0 | 07:19:40–07:19:42 / 07:19:42–07:19:44 | 07:19:44–07:19:45 / 07:19:45–07:19:46 | 36 |
+| P2 | FactChip.tsx:441, open the record ID | reference-opener.test.tsx:181 received `fixture-year` instead of the fact ID on click and Enter | 20 / 16 | 07:19:47–07:19:48 / 07:19:48–07:19:50 | 07:19:50–07:19:51 / 07:19:51–07:19:53 | 36 |
+| P3 | FdiPanel.tsx:138–139, omit both count-year props | reference-opener.test.tsx:41 via 238 received undefined drawer and ready figure IDs | 2 / 34 | 07:19:53–07:19:54 / 07:19:54–07:19:56 | 07:19:56–07:19:57 / 07:19:57–07:19:59 | 36 |
+| G1 | FactChip.tsx:439, change only the month button ID | one-fact-object.test.tsx:133 received `fixture-wrong-id`. contract.test.tsx:401 returned `reference-unbound` | 3 / 8 | 07:19:13–07:19:14 / 07:19:14–07:19:15 | 07:19:20–07:19:21 / 07:19:21–07:19:22 | 11 |
+| G2 | PublicContextCard.tsx:377, substitute February | one-fact-object.test.tsx:141 received February 2024 and فبراير 2024 instead of January 2024 and يناير 2024. contract.test.tsx:401 returned `fact-slot` | 3 / 8 | 07:19:22–07:19:23 / 07:19:23–07:19:25 | 07:19:25–07:19:26 / 07:19:26–07:19:27 | 11 |
+| G3 | PublicContextCard.tsx:357–364, duplicate the value | one-fact-object.test.tsx:177 expected length 2, got 3 copies of `7.3456` | 2 / 8 | 07:19:27–07:19:28 / 07:19:28–07:19:29 | 07:19:29–07:19:30 / 07:19:30–07:19:31 | 10 |
+| G4 | FactChip.tsx:437, remove `type="button"` | contract.test.tsx:401 included `chip-variant` and the six other initial errors | 1 / 0 | 07:19:31–07:19:32 / 07:19:32–07:19:33 | 07:19:33–07:19:34 / 07:19:34–07:19:35 | 1 |
+
+### Base control and handoff checks
+
+The same corrected guards ran against all four original product files from `git show bc33ac8f4b40:PATH`. The product diff was empty. The 177 selected lab checks passed at 07:22:28–07:22:33. At 07:22:33–07:22:34 the full one-fact file exited 1. All eight pre-existing tests passed. Both new language cases expected one button and got zero at `one-fact-object.test.tsx:131`. At the base, `FactChip.tsx:403–419` returns the passive span. Removing just the month binding on the candidate reproduced the same failure. Accepting that span in the new assertion would hide the missing opener. The four restored product files and three guard files all gave `cmp` 0. The restored product and test hashes matched.
+
+The restored candidate remains blocked. The following verification covers the permitted part of the job. The return gives the command arguments and all selected paths.
+
+| Check | UTC start–end | Exit | Result |
+|---|---|---:|---|
+| Vitest component and unit files | 07:23:56–07:24:01 | 0 | 793 passed in 30 files |
+| Vitest question-lab contract, partial | 07:24:01–07:24:06 | 0 | 177 passed, four outside the selection |
+| `npm run lint` | 07:24:06–07:24:14 | 0 | No errors or warnings |
+| `npm run format:check` | 07:24:14–07:24:18 | 0 | All matched files passed |
+| `npm run typecheck` | 07:24:18–07:24:21 | 0 | No diagnostics |
+| `npm run build` | 07:24:21–07:24:25 | 0 | 1845 modules transformed. Vite warned about chunks over 500 kB |
+
+The required unfiltered Vitest run has no exit. Four cases at `web/tests/question_lab/contract.test.tsx:1902,1928,1964,1974` call `fixtureWork`. Its invented Parquet writer opens DuckDB at `custodian/src/eii_custodian/release/public_only.py:274`. Those cases require an explicit in-memory exception or a lead run. The lead also retains `npm run test:checks` and `web/tests/component/credit-gap-layer.test.tsx`, `web/tests/component/layers.fix5.test.tsx` and `web/tests/component/mounted-chain.test.tsx`. The task and open-item ledgers are unchanged.
+
+After the row was written, `python3 scripts/check_docs.py` checked 2537 text files and 247 Markdown files at 07:25:10–07:25:13 and `python3 scripts/check_tree.py` checked eight rules at 07:25:13. Both exited 0. These results leave the base and unfiltered test requirements open.
+
+### S3-T24 boxes 2, 3 and 6 ticked on the evidence audit S3L2-AUDT24.rv1g (2026-12-22)
+
+Records only, above main `50faa4824355c1c004a61c0d21c8773c99a98608`. The static evidence audit S3L2-AUDT24.rv1g (Droid `gemini-3.1-pro-preview`, Google) read S3-T24 boxes 1 to 8 at that main and returned **APPROVED**. It classed marks 2, 3 and 6 PROVED ON MAIN. Their evidence was built by OpenAI (Codex), a different maker from the auditor, so this row ticks them under the owner's closure order (L-7233 item 5) with no second read. Mark 9 was outside the audit.
+
+- **Mark 2: the mounted release and lineage paths, with the closed projections.**
+  - Tests: `product/tests/test_mounted_release_http.py`, `test_corrupt_loaded_chain_refuses_value_and_geometry` and `test_unknown_response_property_and_sanitized_failures`.
+  - Plants and reds: the rows "S3-T24 planted implementation violations" under **S3-T24 build one — local transport work, completion pending**. With the verified source comparison removed, 2 failed (the fabricated source-only hash and method). With unknown response properties ignored, 2 failed. Each plant was removed straight after its focused command.
+- **Mark 3: the Fact and tool-envelope shapes kept.**
+  - Tests: `test_opaque_lineage_is_not_a_table_name` and `test_foreign_release_and_unbound_metric_cannot_register` in the same file.
+  - Plants and reds, same rows: a table inferred from lineage text, 1 failed; an unbound metric allowed, 1 failed; conflicting source identities ignored, 1 failed.
+- **Mark 6: the built-browser run over same-origin HTTP.**
+  - Tests: `product/tests/test_mounted_browser.py::test_built_browser_uses_mounted_http` and the audit `web/tests/audit/mounted-release.mjs`.
+  - Plants, reds and greens: under **S3-T24 fix round one — browser selector, browser folder and bootstrap record** and **S3-T24 fix round one — repeated teeth and final validation**. Each of these plants was red, restored green, red again and restored green: the fixture-registry import, the intercepted lineage route, the foreign-origin fetch, the external model request and the drawer identity.
+  - Final run: the direct built-browser command exited 0 (one passed).
+- **What the audit left open.**
+  - Marks 1, 4 and 8 are MISSING.
+  - Marks 5 and 7 need the release: the recorded live PostgreSQL and embedded run, its release identity, query coverage and exact commit.
+  - This row changes none of them.
+- **Two citation slips in the audit, neither changing the class.** The commits it names (`3e34ec32158f`, `630ccf683516`) are the build's own pre-squash commits and not ancestors of this main; the evidence is the PROGRESS rows on main named above. Two cited test lines are a few lines off; the test names are exact.
+- **What this row does not do.** It runs no test, replays no evidence and changes no criterion text.

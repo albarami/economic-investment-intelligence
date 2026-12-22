@@ -2,7 +2,7 @@
  * The Fact chip family. value and compact take a fact id, never free text.
  * No class word or mark is drawn on the chip.
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import {
   direction,
@@ -24,6 +24,8 @@ export type ReferenceKind =
   'calendar_date' | 'calendar_month' | 'calendar_year' | 'published_text';
 
 type Open = (factId: string) => void;
+type ReferenceBinding =
+  { factId: string; onOpen: Open } | { factId?: never; onOpen?: never };
 
 export type FactChipProps =
   | {
@@ -68,13 +70,30 @@ export type FactChipProps =
       unit: 'metres' | 'kilometres' | 'minutes';
       recordId: string;
     }
-  | {
+  | (ReferenceBinding & {
       variant: 'reference';
       language: Language;
       kind: ReferenceKind;
       value: string;
       recordId: string;
-    };
+    });
+
+function openLabel(language: Language, head: string) {
+  const action = text(language, 'chip.open');
+  return language === 'ar' ? `${head}، ${action}` : `${head} ${action}`;
+}
+
+function openHandlers(factId: string, onOpen: Open) {
+  const open = () => onOpen(factId);
+  return {
+    onClick: open,
+    onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      open();
+    },
+  };
+}
 
 function Isolate({
   children,
@@ -200,10 +219,9 @@ function readyBody(
   if (resolution.display === 'withheld') {
     // The reason in words, never a value and never zero (decision 0042 item 7).
     const reason = text(language, 'chip.withheld');
-    const action = text(language, 'chip.open');
     return {
       state: 'withheld',
-      label: language === 'ar' ? `${reason}، ${action}` : `${reason} ${action}`,
+      label: openLabel(language, reason),
       body: <span className="chip-withheld chip-unit">{reason}</span>,
     };
   }
@@ -292,12 +310,10 @@ function readyBody(
           language,
         )
       : '';
-  const action = text(language, 'chip.open');
   const head = [formatted.text, unit, signed].filter((part) => part).join(' ');
-  const label = language === 'ar' ? `${head}، ${action}` : `${head} ${action}`;
   return {
     state: 'ready',
-    label,
+    label: openLabel(language, head),
     body: (
       <bdi className="chip-root">
         <span className="chip-figure">
@@ -387,7 +403,6 @@ export function FactChip(props: FactChipProps) {
       props.language,
       'reference',
     );
-    const date = props.kind.startsWith('calendar');
     if (!formatted.ok) {
       return (
         <span
@@ -400,22 +415,33 @@ export function FactChip(props: FactChipProps) {
         </span>
       );
     }
-    return (
-      <span
-        className="chip"
-        data-fact-chip="reference"
-        data-kind={props.kind}
-        data-state="ready"
-        data-record={props.recordId}
+    const attributes = {
+      className: 'chip',
+      'data-fact-chip': props.variant,
+      'data-kind': props.kind,
+      'data-state': 'ready',
+      'data-record': props.recordId,
+    };
+    const body = (
+      <Isolate
+        language={props.language}
+        automatic={props.kind.startsWith('calendar')}
+        opaque={props.kind === 'published_text'}
       >
-        <Isolate
-          language={props.language}
-          automatic={date}
-          opaque={props.kind === 'published_text'}
-        >
-          {formatted.text}
-        </Isolate>
-      </span>
+        {formatted.text}
+      </Isolate>
+    );
+    if (!props.onOpen) return <span {...attributes}>{body}</span>;
+    return (
+      <button
+        type="button"
+        {...attributes}
+        data-fact-id={props.factId}
+        aria-label={openLabel(props.language, formatted.text)}
+        {...openHandlers(props.factId, props.onOpen)}
+      >
+        {body}
+      </button>
     );
   }
   const resolution = props.registry.resolve(props.factId);
@@ -480,12 +506,7 @@ export function FactChip(props: FactChipProps) {
       data-state={view.state}
       data-size={size}
       aria-label={view.label}
-      onClick={() => props.onOpen(props.factId)}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        props.onOpen(props.factId);
-      }}
+      {...openHandlers(props.factId, props.onOpen)}
     >
       {view.body}
     </button>
