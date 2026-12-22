@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import fixture from '../fixtures/company-rank-claims.json';
@@ -9,6 +13,7 @@ import {
   subjectAllows,
   type CompanyRankRecord as RecordBindings,
 } from '../../src/brief/catalogue';
+import { resetRankAction } from '../../src/views/companyRankAction';
 import { factKind } from '../../src/brief/subject';
 import type { FactRegistry } from '../../src/facts/registry';
 import {
@@ -36,6 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  resetRankAction();
   catalogue.claims.splice(0, catalogue.claims.length, ...original);
 });
 
@@ -319,3 +325,333 @@ for (const [index, code] of [
     }
   });
 }
+
+it.each(['en', 'ar'] as const)(
+  'W1 visible_weight shows the named group and both options in %s',
+  async (language) => {
+    const { input, record } = sample();
+    const view = await renderRecord(record, registryFrom(input), language);
+    const group = view.getByRole('group', {
+      name:
+        language === 'ar'
+          ? 'وزن زمن القيادة في حركة حرة (تقديري)'
+          : 'Free-flow drive-time weight (judgement)',
+    });
+    expect(group).toBeTruthy();
+    const standard = view.getByRole('radio', {
+      name: language === 'ar' ? 'عادي' : 'Standard',
+    });
+    const reduced = view.getByRole('radio', {
+      name: language === 'ar' ? 'مخفّض' : 'Reduced',
+    });
+    expect(standard).toHaveProperty('disabled', false);
+    expect(reduced).toHaveProperty('disabled', false);
+    expect(standard).toHaveProperty('checked', true);
+    reduced.focus();
+    fireEvent.click(reduced);
+    expect(reduced).toHaveProperty('checked', true);
+    expect(document.activeElement).toBe(reduced);
+    fireEvent.keyDown(standard, { key: ' ' });
+    fireEvent.click(standard);
+    expect(standard).toHaveProperty('checked', true);
+    expect(
+      view.container.querySelectorAll('[data-fact-chip]').length,
+    ).toBeGreaterThan(0);
+  },
+);
+
+const ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../..',
+);
+const F_ORDER = ['invented_f2', 'invented_f3', 'invented_f1'] as const;
+const F_PRIME_ORDER = ['invented_f1', 'invented_f2', 'invented_f3'] as const;
+
+function pipeTransport(fixture: 'F' | 'prime') {
+  const child: ChildProcessWithoutNullStreams = spawn(
+    'uv',
+    [
+      'run',
+      '--locked',
+      '--offline',
+      '--all-packages',
+      '--group',
+      'engine',
+      'python',
+      'product/tests/test_public_company_rank.py',
+      fixture,
+    ],
+    {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        UV_CACHE_DIR: path.join(ROOT, '.overnight/tmp/uv-cache'),
+      },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    },
+  );
+  let buffer = '';
+  const pending: Array<(value: Record<string, unknown>) => void> = [];
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk: string) => {
+    buffer += chunk;
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      pending.shift()?.(JSON.parse(line) as Record<string, unknown>);
+    }
+  });
+  return {
+    child,
+    transport: (request: { weight: 'standard' | 'reduced' }) =>
+      new Promise<Record<string, unknown>>((resolve, reject) => {
+        pending.push(resolve);
+        child.stdin.write(`${JSON.stringify(request)}\n`, (error) => {
+          if (error) reject(error);
+        });
+      }),
+  };
+}
+
+async function renderList(
+  language: 'en' | 'ar',
+  theme: 'light' | 'dark',
+  fixture: 'F' | 'prime',
+  onOpen: (factId: string) => void = () => {},
+) {
+  const { CompanyRankList } = await vi.importActual<
+    typeof import('../../src/views/CompanyRankRecord')
+  >('../../src/views/CompanyRankRecord');
+  const pipe = pipeTransport(fixture);
+  const view = render(
+    <CompanyRankList
+      language={language}
+      theme={theme}
+      transport={pipe.transport}
+      onOpen={onOpen}
+      fixture={fixture}
+    />,
+  );
+  return { view, pipe };
+}
+
+it.each([
+  ['en', 'light'],
+  ['ar', 'dark'],
+] as const)(
+  'W2 edit_recomputes follows a real weight edit in %s %s',
+  async (language, theme) => {
+    const { view, pipe } = await renderList(language, theme, 'F');
+    await waitFor(
+      () => {
+        expect(view.container.querySelector('[data-invocation]')).toBeTruthy();
+      },
+      { timeout: 20000 },
+    );
+    const firstInvocation = view.container
+      .querySelector('[data-invocation]')
+      ?.getAttribute('data-invocation');
+    const firstRank = view.container
+      .querySelector(
+        '[data-company="invented_f1"] [data-role="rank"] [data-fact-id]',
+      )
+      ?.getAttribute('data-fact-id');
+    const reduced = view.getByRole('radio', {
+      name: language === 'ar' ? 'مخفّض' : 'Reduced',
+    });
+    fireEvent.click(reduced);
+    await waitFor(
+      () => {
+        const next = view.container
+          .querySelector('[data-invocation]')
+          ?.getAttribute('data-invocation');
+        expect(next).toBeTruthy();
+        expect(next).not.toBe(firstInvocation);
+      },
+      { timeout: 20000 },
+    );
+    const keys = [...view.container.querySelectorAll('[data-company]')].map(
+      (node) => node.getAttribute('data-company'),
+    );
+    expect(keys).toEqual([...F_ORDER]);
+    const f1 = view.container.querySelector(
+      '[data-company="invented_f1"] [data-role="rank"] [data-fact-id]',
+    );
+    expect(f1?.getAttribute('data-fact-id')).not.toBe(firstRank);
+    expect(f1?.textContent).toContain('3');
+    const weightChip = view.container.querySelector(
+      '[data-company="invented_f1"] [data-role="weight"]',
+    );
+    expect(weightChip?.textContent).toMatch(/0[.,]5/);
+    pipe.child.stdin.end();
+    const prime = await renderList(language, theme, 'prime');
+    await waitFor(
+      () => {
+        expect(
+          prime.view.container.querySelector('[data-company="invented_f1"]'),
+        ).toBeTruthy();
+      },
+      { timeout: 20000 },
+    );
+    const primeKeys = [
+      ...prime.view.container.querySelectorAll('[data-company]'),
+    ].map((node) => node.getAttribute('data-company'));
+    expect(primeKeys).toEqual([...F_PRIME_ORDER]);
+    prime.pipe.child.stdin.end();
+  },
+);
+
+it.each([
+  ['en', 'light'],
+  ['ar', 'dark'],
+] as const)(
+  'W3 sentence_follows_result keeps both endpoints of the current call in %s %s',
+  async (language, theme) => {
+    const { view, pipe } = await renderList(language, theme, 'F');
+    await waitFor(
+      () => {
+        expect(
+          view.container.querySelector('[data-template="rank_stability"]'),
+        ).toBeTruthy();
+      },
+      { timeout: 20000 },
+    );
+    const sentence = view.container.querySelector(
+      '[data-company="invented_f1"] [data-template="rank_stability"]',
+    );
+    expect(sentence?.textContent).toContain(
+      language === 'ar' ? 'يتراوح الترتيب' : 'Rank ranges',
+    );
+    expect(sentence?.textContent).toContain(
+      language === 'ar' ? 'لا يتغير الترتيب' : 'The rank does not change',
+    );
+    const chips = sentence?.querySelectorAll('[data-fact-chip]') ?? [];
+    expect(chips).toHaveLength(2);
+    expect(chips[0]?.getAttribute('data-fact-id')).not.toBe(
+      chips[1]?.getAttribute('data-fact-id'),
+    );
+    const bare = sentence?.cloneNode(true) as HTMLElement | undefined;
+    bare?.querySelectorAll('[data-fact-chip]').forEach((node) => node.remove());
+    expect(bare?.textContent ?? '').not.toMatch(/[0-9]/);
+    pipe.child.stdin.end();
+    const prime = await renderList(language, theme, 'prime');
+    await waitFor(
+      () => {
+        expect(
+          prime.view.container.querySelector(
+            '[data-company="invented_f1"] [data-template="rank_stability"]',
+          ),
+        ).toBeTruthy();
+      },
+      { timeout: 20000 },
+    );
+    const moved = prime.view.container.querySelector(
+      '[data-company="invented_f1"] [data-role="best"]',
+    );
+    expect(moved?.textContent).toContain('1');
+    prime.pipe.child.stdin.end();
+  },
+);
+
+it('W4 raw_record_refused withdraws injected records at the exported boundary', async () => {
+  const { input, record } = sample();
+  const { CompanyRankList } = await vi.importActual<
+    typeof import('../../src/views/CompanyRankRecord')
+  >('../../src/views/CompanyRankRecord');
+  const view = render(
+    <CompanyRankList
+      language="en"
+      theme="light"
+      onOpen={() => {}}
+      record={record}
+      registry={registryFrom(input)}
+    />,
+  );
+  expect(
+    view.container
+      .querySelector('[data-refusal]')
+      ?.getAttribute('data-refusal'),
+  ).toBe('RANK_UNCOMPUTED');
+  expect(view.container.querySelector('[data-fact-chip]')).toBeNull();
+});
+
+it('W5 atomic_result refuses a late or incomplete reply', async () => {
+  const { CompanyRankList } = await vi.importActual<
+    typeof import('../../src/views/CompanyRankRecord')
+  >('../../src/views/CompanyRankRecord');
+  const pending: Array<(value: Record<string, unknown>) => void> = [];
+  const transport = (request: { weight: 'standard' | 'reduced' }) =>
+    new Promise<Record<string, unknown>>((resolve) => {
+      void request.weight;
+      pending.push(resolve);
+    });
+  const view = render(
+    <CompanyRankList
+      language="en"
+      theme="light"
+      transport={transport}
+      onOpen={() => {}}
+    />,
+  );
+  expect(view.container.querySelector('[data-fact-chip]')).toBeNull();
+  const reduced = view.getByRole('radio', { name: 'Reduced' });
+  fireEvent.click(reduced);
+  expect(reduced).toHaveProperty('checked', true);
+  expect(pending).toHaveLength(2);
+  pending[1]!({ computed: true, invocation: 'second' });
+  pending[0]!({
+    computed: true,
+    invocation: 'first',
+    ordered_keys: [...F_ORDER],
+  });
+  await waitFor(() => {
+    expect(
+      view.container
+        .querySelector('[data-refusal]')
+        ?.getAttribute('data-refusal'),
+    ).toBe('RANK_OBSOLETE');
+  });
+  expect(view.container.querySelector('[data-company]')).toBeNull();
+});
+
+it.each([
+  ['en', 'light'],
+  ['ar', 'dark'],
+] as const)(
+  'W6 record_evidence opens route chips and keeps the cohort in Observed in %s %s',
+  async (language, theme) => {
+    const opened: string[] = [];
+    const { view, pipe } = await renderList(language, theme, 'F', (id) => {
+      opened.push(id);
+    });
+    await waitFor(
+      () => {
+        expect(
+          view.container.querySelector('[data-part="cohort"]'),
+        ).toBeTruthy();
+      },
+      { timeout: 20000 },
+    );
+    const cohort = view.container.querySelector('[data-part="cohort"]');
+    expect(cohort?.getAttribute('data-section')).toBe('observed');
+    expect(cohort?.querySelector('[data-role="numerator"]')).toBeTruthy();
+    expect(cohort?.querySelector('[data-role="denominator"]')).toBeTruthy();
+    expect(cohort?.querySelector('[data-role="period"]')).toBeTruthy();
+    const route = view.container.querySelector(
+      '[data-company="invented_f1"] [data-role="route"] [data-fact-chip]',
+    );
+    expect(route).toBeTruthy();
+    fireEvent.click(route!);
+    expect(opened.length).toBeGreaterThan(0);
+    expect(
+      view.container.querySelector('[data-company="invented_f1"]')?.textContent,
+    ).not.toMatch(/share|score|estimate|حصة|درجة/i);
+    expect(view.container.textContent).toContain(
+      language === 'ar'
+        ? 'وزن زمن القيادة في حركة حرة (تقديري)'
+        : 'Free-flow drive-time weight (judgement)',
+    );
+    pipe.child.stdin.end();
+  },
+);
