@@ -16,6 +16,7 @@ from custodian.tests.test_operations_assembly import envelope, json_value
 from pydantic import ValidationError
 
 from eii_core.manifest import ColumnSpec, canonical_json
+from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
 from eii_custodian.release import producer
 from eii_custodian.release.artefacts import place_artefact
 from eii_custodian.release.assembly import build
@@ -562,34 +563,36 @@ def _six_layer_cache(
         )
     }
     chain = {LISTING_KEY: dict(snapshot.sidecar)}
-    sources = {name: [LISTING_KEY] for name in TARGET_TABLES}
+    places = stored.pop("pub_place")
+    places[0]["display_context"] = "outside"
+    places[1]["display_context"] = None
+    frame = {"pub_place": places}
     if empty_later_gazetteer:
-        assembly_fixture.dump(
-            cache / "assembly/frame.json",
-            dict(
-                method="public-assembly.frame",
-                method_version="1",
-                source_chain=chain,
-                table_sources={"gazetteer": [LISTING_KEY]},
-                tables={"gazetteer": stored["gazetteer"]},
-            ),
-        )
-        gis_tables = {
-            name: rows for name, rows in stored.items() if name != "gazetteer"
-        }
-        gis_tables["gazetteer"] = []
-        gis_sources = dict(sources)
-    else:
-        gis_tables = stored
-        gis_sources = sources
+        frame["gazetteer"] = stored["gazetteer"]
+        stored["gazetteer"] = []
+    report = "places_s2_t06/build_report.json"
+    digest = assembly_fixture.dump(
+        cache / report, dict(display_context_transform=DISPLAY_CONTEXT_TRANSFORM)
+    )
+    assembly_fixture.dump(
+        cache / "assembly/frame.json",
+        dict(
+            method="public-assembly.frame",
+            method_version="1",
+            source_chain=chain,
+            table_sources={name: [LISTING_KEY] for name in frame},
+            tables=frame,
+            files={report: digest},
+        ),
+    )
     assembly_fixture.dump(
         cache / "assembly/gis_property_singles.json",
         dict(
             method="public-assembly.gis_property_singles",
             method_version="1",
             source_chain=chain,
-            table_sources=gis_sources,
-            tables=gis_tables,
+            table_sources={name: [LISTING_KEY] for name in stored},
+            tables=stored,
         ),
     )
     assembly_fixture.dump(

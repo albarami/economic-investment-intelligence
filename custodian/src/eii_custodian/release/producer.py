@@ -52,6 +52,7 @@ from eii_custodian.publicdata.fetch.snapshots import (
     utc,
 )
 from eii_custodian.publicdata.grids.build import FACT_LINEAGE, SOURCE_REGISTRY
+from eii_custodian.publicdata.places.display import DISPLAY_CONTEXT_TRANSFORM
 from eii_custodian.release import phase_stream, pinned, place_review
 from eii_custodian.release.approval import approval_reason
 from eii_custodian.release.assembly import decode, read_assembly
@@ -625,6 +626,20 @@ def _bind_place_review(cache: Path, data: dict[str, Any], *, draft: bool) -> Non
         row["source_id"] = _source_key(row.get("source_key") or key, [key], chain)
 
 
+def _bind_place_context(
+    cache: Path, data: dict[str, Any], files: dict[str, str]
+) -> None:
+    """Only the places report bound by the frame can supply the walk method."""
+    path = "places_s2_t06/build_report.json"
+    recorded = data.get("files")
+    digest = recorded.get(path) if isinstance(recorded, dict) else None
+    body = _bound(cache, {"path": path, "sha256": digest}, files)
+    transform = _decode(body).get("display_context_transform")
+    if transform != DISPLAY_CONTEXT_TRANSFORM:
+        raise ValueError("producer_chain_incomplete")
+    data["display_context_transform"] = transform
+
+
 def _phase(
     cache: Path,
     name: str,
@@ -661,6 +676,11 @@ def _phase(
             raise ValueError("producer_path_refused") from None
         raise ValueError("producer_receipt_missing") from None
     files[relative] = digest
+    recorded_tables = data.get("tables")
+    if isinstance(recorded_tables, dict) and "pub_place" in recorded_tables:
+        if name != "frame":
+            raise ValueError("producer_schema_refused")
+        _bind_place_context(cache, data, files)
     if name == _ACCIDENT_PHASE and _accident_selected(cache):
         rows = data.get("tables", {}).get(_ACCIDENT_TABLE)
         if rows is None:
@@ -919,6 +939,11 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
             if declared != set(keys):
                 raise ValueError("producer_chain_incomplete")
         columns = _columns(item["columns"])
+        if (
+            name == "pub_place"
+            and ColumnSpec("display_context", "string", True) not in columns
+        ):
+            raise ValueError("producer_schema_refused")
         if name in deferred:
             used.add(name)
             continue
@@ -1015,18 +1040,30 @@ def _candidate(cache: Path, fc_register_sha256: str | None) -> dict[str, Any]:
                     _source_key(tag, keys, receipts)
             if set(row) != {column.name for column in columns}:
                 raise ValueError("producer_schema_refused")
+            if name == "pub_place" and row["display_context"] not in (
+                None,
+                "absorbed",
+                "showcase",
+                "outside",
+            ):
+                raise ValueError("producer_schema_refused")
             rows.append(
                 {column.name: _value(row[column.name], column) for column in columns}
             )
         tables.append(_table(name, columns, rows))
-        transform = (
-            "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
-            if phase == _ACCIDENT_PHASE
-            else "eii_custodian.publicdata.assembly_adapters.Production."
-            + phase
-            + "@"
-            + data["method_version"]
-        )
+        if name == "pub_place":
+            transform = data["display_context_transform"]
+        elif phase == _ACCIDENT_PHASE:
+            transform = (
+                "eii_custodian.publicdata.accident_producer.build_accident_zones@2"
+            )
+        else:
+            transform = (
+                "eii_custodian.publicdata.assembly_adapters.Production."
+                + phase
+                + "@"
+                + data["method_version"]
+            )
         lineage.extend(_lineage(name, sorted(keys), transform))
         used.add(name)
     # An omitted phase table cannot disappear merely by omitting its spec entry.

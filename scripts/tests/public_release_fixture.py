@@ -441,6 +441,8 @@ def _one_row(name: str, columns: tuple[ColumnSpec, ...]) -> dict[str, object]:
     row: dict[str, object] = {}
     for column in columns:
         row[column.name] = _value(name, column)
+    if name == "pub_place":
+        row["display_context"] = "outside"
     if name == "source_registry":
         row["source_id"] = SOURCE_ID
         row["title"] = SOURCE_TITLE
@@ -933,6 +935,7 @@ def _scan_rows(
                 source_provider=SOURCE_PUBLISHER,
                 licence=SOURCE_LICENCE,
                 merged_ids=None,
+                display_context="showcase",
             ),
         )
     if name == "pub_place_verification":
@@ -1130,6 +1133,8 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 row(
                     place_id="INVENTED-venue-" + key,
                     name="INVENTED-venue-" + key,
+                    display_context="outside",
+                    confidence=Decimal("0.9000"),
                     lon=Decimal("1.0"),
                     lat=Decimal("1.0"),
                     cell=cells[0],
