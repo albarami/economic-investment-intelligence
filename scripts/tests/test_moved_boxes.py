@@ -55,7 +55,7 @@ class MovedBoxesTests(unittest.TestCase):
         self.assertIn(box, target_section, f"{target}: moved wording changed")
         self.assertRegex(
             target_section,
-            rf"(?m)(?:^- Acceptance criteria: |; )\[[ x]\] {re.escape(prefix + box)}"
+            rf"(?m)^- Acceptance criteria: (?:.*; )?\[[ x]\] {re.escape(prefix + box)}"
             r"(?=; \[[ x]\] |\.?(?:\n|\Z))",
             f"{target}: moved criterion must stand whole as one box with its scope",
         )
