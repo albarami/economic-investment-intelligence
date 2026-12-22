@@ -9853,3 +9853,11 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: each builder ran its tests in disposable clones that hold no `data/engine_extensions/`, no `data/tools/gitleaks/` and no built web folder. There the sandbox cases refuse with `sandbox_enforcement_failed`, and the scripts discovery fails on the missing secret scanner, extensions, web build, Vitest and Prettier, hook mode and npm version (56 failures in the grid build). The same patches pass those cases in the lead's equipped clones of the same main (the lead proofs in PROGRESS.md, section S3L2-GRAPHFIX and S3L1-GRIDFIX).
 - NEEDED: equip each builder clone the way the lead's clones are equipped, or let the builder name these cases as environment exceptions by a closed list, so that a builder's own suite can show green.
 - NEEDED BY: after go-live.
+
+## OI-S3-T09B5-DELTA — slice S2 value of the rank-stability range is missing (proposed, 2026-12-22)
+
+- Status: PROPOSED (the lead renumbers at the join). TYPE: OPEN.
+- RAISED BY: S3L2-T09B5BUILD.b1, lead answer a.
+- EVIDENCE: `docs/07_ECONOMIC_METHODS.md` states that the weight range δ is fixed at slice S2. No recorded value exists at this head. The C11 worked example uses 0.25 and names that figure as not the v1 value.
+- NEEDED: record the slice S2 value of δ and its home. The production binding of the company rank waits for that recorded value and refuses `RANK_DELTA_UNSET` until it exists. Nobody picks a value in this build.
+- NEEDED BY: before the production binding of the company rank.
