@@ -31,6 +31,10 @@ test('answer browser specs', () => {
         TEMP: process.env.TEMP ?? '',
         LANG: process.env.LANG ?? 'C',
         PLAYWRIGHT_BROWSERS_PATH: BROWSERS,
+        UV_CACHE_DIR:
+          process.env.UV_CACHE_DIR ??
+          path.join(ROOT, '.overnight', 'tmp', 'uv-cache'),
+        UV_OFFLINE: '1',
       },
     },
   );
