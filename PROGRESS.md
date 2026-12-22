@@ -72944,3 +72944,29 @@ Records only, on the post-480 S3 train. This row covers the S3-T21 box "at least
 - **The independent read.** S3L2-T21B2PLRD.k2 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), which excluded Anthropic, Google and OpenAI, returned **APPROVED** with FINDINGS none. It found box 2 MET on the exact clause.
 - **On this train.** The test file is collected by the python-guards suite over `scripts/tests`, so the train's own exact-result whole test runs it.
 - **What this row does not do.** It ticks no other box. It lands only with the train.
+
+## S3-T10 box 4 part C — stage and draw: the audit findings F10 (with C6 and N3) and F11 (2026-12-23)
+
+- **What it is.** Part C of the box 4 design fix: the Stage and the draw controls. The two audit findings are fixed as their fix columns say:
+  - F10, with C6 and N3: the draw controls get their own space, with a localized menu on compact screens. Map modes, reasons, focus rings and attribution stay unobstructed, and the collapsed sheet cuts no sentence and no focus ring;
+  - F11: while the active data layer's fill is drawn, its legend plate stands at the upper logical start of the Stage. It shows the name, unit, period, direction, ordered swatches and compact breaks, special states, source access and Show as table, each from the accepted payload and registry, with every numeral in the Fact chip family.
+- **The candidate.** S3L2-T10B4C.b2c (Codex B gpt-6.3-astra, OpenAI), BLOCKED, rc 0, 1,817 s, finished 2026-12-22 22:54, on main `f3bc7b08ef53`. Its scoped unit run passed 339 of 340. The one failing case, `web/tests/unit/stage-fill.test.ts:33`, is a pause and resume with the same map handle that leaves the active fill without its legend.
+- **The fix round.** S3L2-T10B4C.b3c (Codex B gpt-6.3-astra, OpenAI), rc 0, 1,271 s, finished 2026-12-22 23:40, on the same main. It returned BLOCKED on one evidence point only (plant P90, below). Every edit and run was made in disposable copies, and the deliverable is one diff.
+  - The correction is two lines in `web/src/stage/Stage.tsx`: cleanup retires the ready result and its fill together, so a resume with the same handle mounts the legend again.
+  - Red first: ten new tests fail first on the unchanged product, each at its own assertion. The candidate's one red is at `stage-fill.test.ts:33`. The tests are byte-identical in the red, candidate and fixed copies.
+  - The scoped unit run grows from 330 passing tests (15 files) to 340 (25 files), with no failure and no skip. `npm run lint`, `npm run typecheck` and the numeral rule exit 0.
+  - The plants: 84 are red at their intended assertions. P46 stays green alone, as expected, because cleanup already retires the mounted data; its paired plant P88 is red at its assertion. Each executed plant restores with `cmp` exit 0 and returns green.
+  - **Two plants are red by exception, with no assertion credit** (rulings L-7245 and L-7246). Each turns its test red through a TypeError thrown before the assertion; neither stops go-live:
+    - P90 removes only the mounted check at `Stage.tsx:595`. P47 proves the same guard at its own assertion;
+    - P56 removes the null-clock bypass at `Stage.tsx:663`. P87 proves the same guard at its own assertion.
+- **The independent read.** S3L2-T10B4CRD.k1 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot; Anthropic and OpenAI excluded) passed criteria 1 to 5 and REJECTED criterion 6 on P56 alone, at 2026-12-23 00:02. Its brief had named only P90 as red by exception. Ruling L-7246 accepts P56 on the same terms and orders a re-read on the same route, packet and patch.
+  - The re-read, S3L2-T10B4CRD.k2 (same route), returned **APPROVED**, FINDINGS none, BLOCKED no, rc 0, 361 s, at 2026-12-23 00:16. It carries criteria 1 to 5 with no new defect, and criterion 6 PASS, with the first read's finding closed by L-7246 item 1.
+  - One non-blocking comment: add the two error-boundary cases (null clock for P56, pending mount for P90) in one test-only round after go-live. They are on the after-go-live list.
+- **The change** (17 paths, 1,165 lines added and 31 removed):
+  - product: `web/src/stage/Stage.tsx`, `web/src/controls/DrawTools.tsx` and `web/src/styles/answer.css`, plus one new string (the scale order) in `web/src/i18n/en.json` and `ar.json`, marked `pending-native-review` in Arabic;
+  - the drawing audit: `web/tests/audit/draw-audit.ts`;
+  - tests: `web/tests/unit/draw-separation.test.ts`, `draw-sheet.test.ts`, `draw-space.test.ts`, `drawn-stage.ts`, `stage-fill.test.ts`, `stage-horizon.test.ts`, `stage-legend.test.ts`, `stage-panels.test.ts`, `stage-scale.test.ts`, `stage-special.test.ts` and `stage-switch.test.ts`.
+- **No browser run in this build.** The browser captures of the changed screens, the native Arabic read and the design read come in the later browser step, on lead 1's whole test or that step, never in the build slot.
+- **Not ticked.** Box 4 stays open through the remaining integration and language proofs. This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
