@@ -1646,6 +1646,11 @@ with the canonical ID unchanged. It requires Public, input classes `[public]`,
 unit `metres`, and Observed (recorded) or Inferred (fallback); other status and
 geography rules remain unchanged. The future reader validates ID and release.
 
+Under [decision 0195](decisions/0195-five-exact-fact-units-for-the-public-trade-measures.md)
+item 5, `usd_thousand` and `metric_tons` require `lin_pub_baci_trade`,
+`kilometres` and `usd_current_thousand` require `lin_pub_gravity_bilateral`,
+and `kilograms` requires `lin_pub_customs_import`.
+
 Every number on screen is rendered from one fact. The schema below is binding and lives at
 `contracts/fact.v1.schema.json`.
 
@@ -1662,6 +1667,7 @@ Every number on screen is rendered from one fact. The schema below is binding an
     "value": {"type": ["number", "string", "null"]},
     "unit": {"enum": ["count", "qar_per_month", "qar", "qar_thousand", "qar_million", "qar_per_kg",
                       "qar_per_m2", "usd_million", "kwh", "riders", "ratio", "percent", "index", "relative_index",
+                      "usd_thousand", "metric_tons", "kilometres", "usd_current_thousand", "kilograms",
                       "wage_band", "size_band", "volume_band", "metres", "square_metre", "minutes",
                       "covers_per_day", "people_per_km2", "tonnage", "rank", "direction",
                       "calendar_date", "calendar_month", "calendar_year", "published_text",
@@ -1710,6 +1716,8 @@ Every number on screen is rendered from one fact. The schema below is binding an
      "then": {"properties": {"value": {"type": ["integer", "null"]}}}},
     {"if": {"properties": {"unit": {"enum": ["qar_per_month", "qar", "qar_thousand", "qar_million",
                                                 "qar_per_kg", "qar_per_m2", "usd_million", "kwh",
+                                                "usd_thousand", "metric_tons", "kilometres",
+                                                "usd_current_thousand", "kilograms",
                                                 "riders", "ratio", "percent", "index", "relative_index", "metres",
                                                 "minutes", "covers_per_day", "people_per_km2",
                                                 "tonnage", "radiance_nw_cm2_sr", "qar_per_ft2", "years",
@@ -2849,9 +2857,12 @@ the quality measure of DAT-24.
   the capex unit are confirmed at slice S2 against a synthetic test page of the same shape
   (decision 0017). The unit `usd_million` is listed for a source that states millions of US
   dollars; the confirmation decides whether the dashboard does.
-- OPEN: units of the added Public tables that the fact unit list lacks, for example product
-  quantities in `pub_manufacturing`, join it when slice S2 confirms each source's columns
-  (PUB-07).
+- OPEN (PUB-07). Section 9 now admits the five units of decision 0195 for
+  `pub_baci_trade`, `pub_gravity_bilateral` and `pub_customs_import` only as listed there.
+  The four customs map entries await acceptance of the revision in item 4.
+  Customs quantity remains withheld pending review of its per-row units.
+  Missing units for all other added Public tables, including product quantities in
+  `pub_manufacturing`, remain open until each source's columns are confirmed.
 - Settled by [decision 0023](decisions/0023-ten-additions-and-the-data-rule.md) item 10: the public
   source of tenders is `tenders_pub`, whose table is `pub_tender` (7.2, DAT-168). S2-T19 reads the
   tender portal's terms and records them in document 04 (PUB-108), listing any permission needed
