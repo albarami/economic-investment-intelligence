@@ -12,6 +12,7 @@ from typing import Any, cast
 import pytest
 from test_s3_t28_withholding import IDENTITY, LAYERS, PATH, valid_record
 
+from eii_core.manifest import canonical_json
 from operations.common import Refusal
 from operations.install import read_layer_withholding
 
@@ -108,7 +109,11 @@ def mutate(record: dict[str, Any], case: str) -> None:
     ],
 )
 def test_v2_schema_refusals_after_a_valid_v2_control(tmp_path: Path, case: str) -> None:
-    valid = read_or_none(checked(tmp_path, valid_v2()))
+    control = valid_v2()
+    valid = read_or_none(checked(tmp_path, control))
+    assert (tmp_path / PATH).read_bytes() == canonical_json(control).encode("utf-8"), (
+        "valid version 2 schema control was not written as canonical bytes"
+    )
     assert valid is not None, "a valid version 2 record was refused"
     assert len(valid) == 6
 
@@ -119,9 +124,17 @@ def test_v2_schema_refusals_after_a_valid_v2_control(tmp_path: Path, case: str) 
 
 
 def test_v1_read_and_rollback_rows_stay_unchanged(tmp_path: Path) -> None:
-    v2 = read_or_none(checked(tmp_path, valid_v2()))
+    v2_record = valid_v2()
+    v2 = read_or_none(checked(tmp_path, v2_record))
+    assert (tmp_path / PATH).read_bytes() == canonical_json(v2_record).encode(
+        "utf-8"
+    ), "valid version 2 rollback control was not written as canonical bytes"
     assert v2 is not None, "version 2 support is missing"
-    v1 = read_layer_withholding(checked(tmp_path, valid_record()), IDENTITY)
+    v1_record = valid_record()
+    v1 = read_layer_withholding(checked(tmp_path, v1_record), IDENTITY)
+    assert (tmp_path / PATH).read_bytes() == canonical_json(v1_record).encode(
+        "utf-8"
+    ), "valid version 1 rollback control was not written as canonical bytes"
     assert v2 == v1
     assert all(
         set(row) == {"release_id", "layer_key", "withheld_count", "by_reason_key"}
