@@ -47,9 +47,23 @@ describe('hero source zones', () => {
 import responses from '../fixtures/public-layer-responses.json';
 it.each(Object.entries(responses))(
   'accepts the mounted %s response',
-  (_key, response) => {
+  (key, response) => {
     const b = response as unknown as { facts: Fact[]; payload: LayerPayload };
-    expect(acceptPayload(b.payload, routeRegistry(b))).toMatchObject({
+    // The fixture registry reads primary slots. Project the companion for
+    // binding only, leaving the mounted response under test untouched.
+    const bindings = key === 'property_prices' ? structuredClone(b) : b;
+    if (key === 'property_prices') {
+      const layer = bindings.payload.layers[0]!;
+      layer.features = layer.features.flatMap((feature) => [
+        feature,
+        {
+          ...feature,
+          fact_id: feature.deal_count_fact_id!,
+          metric_key: 'district_sale_count',
+        },
+      ]);
+    }
+    expect(acceptPayload(b.payload, routeRegistry(bindings))).toMatchObject({
       ok: true,
     });
   },

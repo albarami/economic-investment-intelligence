@@ -20,6 +20,7 @@ import {
   landGroupKeys,
   useLandUse,
 } from './land-use';
+import { chooseSale, saleView, useSaleChoice } from './property-sales';
 import { SegmentText } from './Segments';
 
 const NOT_RANKED_TEXT = {
@@ -55,6 +56,7 @@ export function PublicLayers({
 }) {
   const accepted = acceptPayload(payload, registry);
   const useChoice = useLandUse();
+  const saleChoice = useSaleChoice();
   const [selected, setSelected] = useState(payload.selected_feature_id ?? '');
   useEffect(() => {
     bindSelection(setSelected);
@@ -76,7 +78,8 @@ export function PublicLayers({
   const draw = accepted.draw;
   const groups = landGroupKeys(draw.layers);
   const active = activeUse(groups, useChoice);
-  const shown = forUse(draw.layers, active);
+  const sales = saleView(forUse(draw.layers, active), saleChoice);
+  const shown = sales.layers;
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
@@ -94,6 +97,15 @@ export function PublicLayers({
   const places =
     selectedFeature?.layer.key === 'public_places' ||
     selectedFeature?.layer.key === 'commercial_points';
+  const sale =
+    selectedFeature?.layer.key === 'property_prices'
+      ? selectedFeature.feature
+      : undefined;
+  function selectSale(use: string, year: string) {
+    if (sale && (sale.class_group !== use || sale.year !== year))
+      setSelected('');
+    chooseSale({ use, year });
+  }
   return (
     <LayerPlate language={language} labels={draw.labelsDrawn}>
       <ul data-part="line-samples">
@@ -194,6 +206,26 @@ export function PublicLayers({
             </button>
           ))}
         </div>
+      ) : null}
+      {sales.use && sales.year ? (
+        <section data-part="property-sales">
+          <SaleButtons
+            language={language}
+            label={text(language, 'layers.sales.use')}
+            kind="published_text"
+            options={sales.uses}
+            active={sales.use}
+            select={(use) => selectSale(use, sales.year!)}
+          />
+          <SaleButtons
+            language={language}
+            label={text(language, 'layers.sales.year')}
+            kind="calendar_year"
+            options={sales.years}
+            active={sales.year}
+            select={(year) => selectSale(sales.use!, year)}
+          />
+        </section>
       ) : null}
       {landGroup ? (
         <section data-part="land-price-legend" data-group={active ?? undefined}>
@@ -392,6 +424,25 @@ export function PublicLayers({
                 : undefined)
             }
           />
+          {sale ? (
+            <p>
+              <FactChip
+                variant="reference"
+                language={language}
+                kind="published_text"
+                value={sale.class_group!}
+                recordId={sale.feature_id}
+              />{' '}
+              <FactChip
+                variant="reference"
+                language={language}
+                kind="calendar_year"
+                value={sale.year!}
+                recordId={sale.feature_id}
+              />
+            </p>
+          ) : null}
+          {sale ? <span>{text(language, 'layers.sales.price')} </span> : null}
           {selectedFeature.feature.fact_id &&
           selectedFeature.feature.metric_key !== 'parcel_area' ? (
             <FactChip
@@ -402,6 +453,19 @@ export function PublicLayers({
               language={language}
               onOpen={onOpenChain}
             />
+          ) : null}
+          {sale ? (
+            <p>
+              {text(language, 'layers.sales.count')}{' '}
+              <FactChip
+                variant="value"
+                size="standard"
+                factId={sale.deal_count_fact_id!}
+                registry={registry}
+                language={language}
+                onOpen={onOpenChain}
+              />
+            </p>
           ) : null}
           {selectedFeature.feature.apportioned_from ? (
             <p
@@ -505,6 +569,51 @@ export function PublicLayers({
         </section>
       ) : null}
     </LayerPlate>
+  );
+}
+
+function SaleButtons({
+  language,
+  label,
+  kind,
+  options,
+  active,
+  select,
+}: {
+  language: Language;
+  label: string;
+  kind: 'published_text' | 'calendar_year';
+  options: string[];
+  active: string;
+  select: (key: string) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <span>{label}</span>
+      <div className="comparison-controls">
+        {options.map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={key === active}
+            onClick={() => select(key)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return;
+              event.preventDefault();
+              event.currentTarget.click();
+            }}
+          >
+            <FactChip
+              variant="reference"
+              language={language}
+              kind={kind}
+              value={key}
+              recordId={key}
+            />
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

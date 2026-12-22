@@ -34,6 +34,7 @@ import {
   readUseChoice,
   subscribeUseChoice,
 } from './land-use';
+import { saleView, subscribeSales } from './property-sales';
 
 export interface DrawnPoint {
   position: readonly [number, number];
@@ -75,8 +76,10 @@ export function overlayFor(
     payload && registry ? acceptPayload(payload, registry) : null;
   const drawn = accepted?.ok ? accepted.draw.layers : [];
   const groups = landGroupKeys(drawn);
-  const buildLayers = () =>
-    deckLayers(forUse(drawn, activeUse(groups, readUseChoice())), beforeId);
+  const buildLayers = () => {
+    const layers = forUse(drawn, activeUse(groups, readUseChoice()));
+    return deckLayers(saleView(layers).layers, beforeId);
+  };
   const layers = buildLayers();
   const base = new MapLibreOverlay({ interleaved: true, layers });
   const overlay = clockEnabled
@@ -89,10 +92,15 @@ export function overlayFor(
   const unsubscribe = groups.length
     ? subscribeUseChoice(() => overlay.replaceLayers(buildLayers()))
     : () => {};
+  const hasSales = drawn.some((layer) => layer.key === 'property_prices');
+  const unsubscribeSales = hasSales
+    ? subscribeSales(() => overlay.replaceLayers(buildLayers()))
+    : undefined;
   const remove = overlay.onRemove.bind(overlay);
   return Object.assign(overlay, {
     onRemove(target: LibreMap) {
       unsubscribe();
+      unsubscribeSales?.();
       remove(target);
     },
   });

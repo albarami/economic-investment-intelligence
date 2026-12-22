@@ -21,6 +21,7 @@ import {
 import { presentAnswer } from '../controls/present';
 import { filterPublicToOutline } from '../stage/layers/area-filter';
 import { resetUseChoice } from '../stage/layers/land-use';
+import { chooseSale } from '../stage/layers/property-sales';
 import type { LayerPayload } from '../stage/layers/payload';
 import { useSyncExternalStore } from 'react';
 
@@ -429,6 +430,7 @@ function publish(
 export function resetArea(): void {
   requestGeneration += 1;
   resetUseChoice();
+  chooseSale({});
   selectedRequest = null;
   lastDriveBody = null;
   compatibilityClick = false;

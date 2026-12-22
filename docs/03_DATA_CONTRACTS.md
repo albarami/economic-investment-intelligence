@@ -3418,7 +3418,9 @@ The layer inventory adds `layer_public_places`, `layer_public_places_fsq`,
 layer reads. The mounted reads' adjacent contracts bind the section **7.3 Columns**
 projections. The property-price read uses `pub_property_sale`, matching the
 existing browser registry; land prices use `pub_land_price`, and their geometry
-comes from `district`. Landmarks read only `gazetteer` rows of kind `landmark`.
+comes from `district`. For each district, the property-price read gives each use
+and year its own price fact and deal count fact, and withholds the price
+without a positive whole deal count. Landmarks read only `gazetteer` rows of kind `landmark`.
 The hero reuses `sector_facts_utility` and `sector_facts_utility_national` and
 reads geometry from `zone`; only the calculator's `ranked_unrounded` output
 admits a zone to MTH-126. Excluded zones carry no number or class.
@@ -3441,7 +3443,7 @@ The strict Fact identity list gains the existing closed layer-slot metrics:
 `place_listing`, `guide_price_class`, `rail_feature`, `health_centre_name`,
 `permitted_use`, `poi_category`, `address_zone`, `address_street`,
 `address_building`, `parcel_area`, `landmark_name`, `fdi_company`,
-`district_sale`, `radiance_class`, `electricity_growth_class`, and
+`district_sale`, `district_sale_count`, `radiance_class`, `electricity_growth_class`, and
 `register_company_point` (S3-T12's establishment point of a register company;
 a source-retrieval `calendar_date` on a `feature:` code, Public only). Land-price
 identities retain `use_category` and `price_basis` qualifiers. Published

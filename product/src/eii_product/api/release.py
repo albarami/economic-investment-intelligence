@@ -436,6 +436,7 @@ class MountedRelease:
                 for slot, metric in (
                     ("capex_fact_id", "fdi_capex"),
                     ("jobs_fact_id", "fdi_jobs"),
+                    ("deal_count_fact_id", "district_sale_count"),
                     ("lon_fact_id", "fdi_location"),
                     ("lat_fact_id", "fdi_location"),
                     ("source_zone_fact_id", "accident_source_zone"),

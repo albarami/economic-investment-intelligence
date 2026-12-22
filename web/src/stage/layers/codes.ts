@@ -26,6 +26,7 @@ export const REFUSAL_CODES = [
   'outline_filled',
   'guide_price_as_deal_or_rent',
   'apportioned_unlabelled',
+  'sale_fields_missing',
   'address_label',
   'label_while_synthetic_hero',
   'mixed_resolution',

@@ -1410,22 +1410,354 @@
     "status": "ok",
     "facts": [
       {
-        "fact_id": "f_c817f0c4ffc84cefc59f722773df3855",
-        "value": 40.0,
+        "fact_id": "f_c3e1242311e4b7f70dba148a5cd9a9c1",
+        "value": 43.75,
         "unit": "qar_per_m2",
-        "period": "2025-01",
+        "period": "2025",
         "geography": {
           "kind": "public",
           "public_code": "district:INVENTED-district-a"
         },
         "provenance": "public",
-        "input_classes": ["public"],
+        "input_classes": [
+          "public"
+        ],
         "evidence_status": "observed",
         "reliability": "not_applicable",
         "coverage_keys": [],
         "caveat_keys": [],
-        "label_en": "Published layer value",
-        "label_ar": "قيمة الطبقة المنشورة",
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_1eeda4249880bd7d22aebe3d3c2fee82",
+        "value": 5,
+        "unit": "count",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_2a7b7427790d5df125c325c348979462",
+        "value": 47.25,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_291cbce53cb6421e85b812f78a0a6172",
+        "value": 9,
+        "unit": "count",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_24788313d08b651cc33370b3f9b8818d",
+        "value": 41.25,
+        "unit": "qar_per_m2",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_105b09e45a7ee1b3e5f5707974fd4c59",
+        "value": 3,
+        "unit": "count",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_5bb7f3eef3512ca36ba1ce3ff2dbea44",
+        "value": 45.5,
+        "unit": "qar_per_m2",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_bf0683b1de94d93ffcd339a68c397c2e",
+        "value": 7,
+        "unit": "count",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_cc789d837c31df2b113f665a4ce7b0f5",
+        "value": 44.25,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_c7317874a04962fb1d878677ce03f4fa",
+        "value": 6,
+        "unit": "count",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_c14957e990905e95089690c885e8da46",
+        "value": 48.5,
+        "unit": "qar_per_m2",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_31ed6a787eff45d5fcd7f695fe7b546e",
+        "value": 10,
+        "unit": "count",
+        "period": "2025",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_83379ccb155a4d611910a87c5fc77c71",
+        "value": 42.5,
+        "unit": "qar_per_m2",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_0853812c10a886b5f127abb1464824c8",
+        "value": 4,
+        "unit": "count",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-a"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_b5f7e77738147e25a9199d449603a2bf",
+        "value": 46.75,
+        "unit": "qar_per_m2",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Median sale price",
+        "label_ar": "وسيط سعر البيع",
+        "lineage_ref": "lin_pub_property_sale",
+        "release_id": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "fact_id": "f_27e08715c73babe46e3d82412f4d7bc1",
+        "value": 8,
+        "unit": "count",
+        "period": "2024",
+        "geography": {
+          "kind": "public",
+          "public_code": "district:INVENTED-district-b"
+        },
+        "provenance": "public",
+        "input_classes": [
+          "public"
+        ],
+        "evidence_status": "observed",
+        "reliability": "not_applicable",
+        "coverage_keys": [],
+        "caveat_keys": [],
+        "label_en": "Deal count",
+        "label_ar": "عدد الصفقات",
         "lineage_ref": "lin_pub_property_sale",
         "release_id": "abababababababababababababababababababababababababababababababab"
       }
@@ -1438,16 +1770,20 @@
         {
           "key": "property_prices",
           "visible": true,
-          "source_chain_fact_id": "f_c817f0c4ffc84cefc59f722773df3855",
+          "source_chain_fact_id": "f_c3e1242311e4b7f70dba148a5cd9a9c1",
           "source_id": "src-invented",
           "features": [
             {
-              "feature_id": "property_prices:INVENTED-district-a",
+              "feature_id": "pub_property_sale:استخدام افتراضي ألف:INVENTED-district-a:2025",
               "metric_key": "district_sale",
               "provenance": "public",
-              "fact_id": "f_c817f0c4ffc84cefc59f722773df3855",
+              "fact_id": "f_c3e1242311e4b7f70dba148a5cd9a9c1",
               "subject": "statistic",
               "geometry_kind": "fill",
+              "deal_count_fact_id": "f_1eeda4249880bd7d22aebe3d3c2fee82",
+              "class_group": "استخدام افتراضي ألف",
+              "year": "2025",
+              "source_id": "src-invented",
               "name_segments": [
                 {
                   "kind": "plain",
@@ -1455,11 +1791,306 @@
                 }
               ],
               "ring": [
-                [0.0, 0.0],
-                [3.0, 0.0],
-                [3.0, 3.0],
-                [0.0, 3.0],
-                [0.0, 0.0]
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي ألف:INVENTED-district-b:2025",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_2a7b7427790d5df125c325c348979462",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_291cbce53cb6421e85b812f78a0a6172",
+              "class_group": "استخدام افتراضي ألف",
+              "year": "2025",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-b"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي ألف:INVENTED-district-a:2024",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_24788313d08b651cc33370b3f9b8818d",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_105b09e45a7ee1b3e5f5707974fd4c59",
+              "class_group": "استخدام افتراضي ألف",
+              "year": "2024",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-a"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي ألف:INVENTED-district-b:2024",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_5bb7f3eef3512ca36ba1ce3ff2dbea44",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_bf0683b1de94d93ffcd339a68c397c2e",
+              "class_group": "استخدام افتراضي ألف",
+              "year": "2024",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-b"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي باء:INVENTED-district-a:2025",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_cc789d837c31df2b113f665a4ce7b0f5",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_c7317874a04962fb1d878677ce03f4fa",
+              "class_group": "استخدام افتراضي باء",
+              "year": "2025",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-a"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي باء:INVENTED-district-b:2025",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_c14957e990905e95089690c885e8da46",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_31ed6a787eff45d5fcd7f695fe7b546e",
+              "class_group": "استخدام افتراضي باء",
+              "year": "2025",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-b"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي باء:INVENTED-district-a:2024",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_83379ccb155a4d611910a87c5fc77c71",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_0853812c10a886b5f127abb1464824c8",
+              "class_group": "استخدام افتراضي باء",
+              "year": "2024",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-a"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "feature_id": "pub_property_sale:استخدام افتراضي باء:INVENTED-district-b:2024",
+              "metric_key": "district_sale",
+              "provenance": "public",
+              "fact_id": "f_b5f7e77738147e25a9199d449603a2bf",
+              "subject": "statistic",
+              "geometry_kind": "fill",
+              "deal_count_fact_id": "f_27e08715c73babe46e3d82412f4d7bc1",
+              "class_group": "استخدام افتراضي باء",
+              "year": "2024",
+              "source_id": "src-invented",
+              "name_segments": [
+                {
+                  "kind": "plain",
+                  "text": "INVENTED-district-b"
+                }
+              ],
+              "ring": [
+                [
+                  0.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  0.0
+                ],
+                [
+                  3.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  3.0
+                ],
+                [
+                  0.0,
+                  0.0
+                ]
               ]
             }
           ]
@@ -1482,6 +2113,9 @@
           ],
           "datasetOrPage": "INVENTED-dataset",
           "licenceOrTerms": "INVENTED-licence",
+          "licenceBasis": "dataset",
+          "termsWords": "INVENTED terms of this receipt",
+          "termsReadOn": "2026-04-05",
           "retrievalDate": "2026-01-02"
         }
       ],

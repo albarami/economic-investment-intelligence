@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import TypeGuard
 
 from eii_core.calc.firms_per_tower import CLASS_KEYS
 
@@ -25,6 +26,11 @@ class ClassBreak:
 class LayerClasses:
     breaks: tuple[ClassBreak, ...]
     classes: Mapping[str, str]
+
+
+def positive_count(value: object) -> TypeGuard[int]:
+    """Accept only a positive integer count, excluding booleans."""
+    return type(value) is int and value > 0
 
 
 def equal_count_classes(pairs: Sequence[tuple[str, Decimal | int]]) -> LayerClasses:

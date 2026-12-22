@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from eii_core.calc.facts import CalculationFact, NoData, SourceChain
 from eii_core.calc.firms_per_tower import CLASS_KEYS
-from eii_core.calc.layer_classes import equal_count_classes
+from eii_core.calc.layer_classes import equal_count_classes, positive_count
 from eii_core.calc.public_methods import AnnualEnergy, reliability, zone_momentum
 from eii_core.calc.scan_places import latest_verification, place_is_shown
 from eii_core.calc.source_geometry import validate_source_geometry
@@ -585,6 +585,8 @@ def read_layer(
         return hero(ctx)
     if key == "land_prices":
         return land(ctx)
+    if key == "property_prices":
+        return property_sales(ctx)
     if key == "accidents":
         return accidents(ctx)
     if key == "night_lights":
@@ -641,6 +643,73 @@ def read_layer(
             }
         return body
     return ordinary(ctx)
+
+
+def property_sales(ctx: LayerRead) -> dict[str, Any]:
+    table = TABLES[ctx.key]
+    rows = ctx.rows(table, "layer_property_prices")
+    districts = {
+        r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
+    }
+    rows.sort(key=lambda r: (r["property_type"], -int(r["period"]), r["district_key"]))
+    features = []
+    for row in rows:
+        if row["median_price_per_m2"] is None:
+            continue
+        deals = row["deal_count"]
+        if not positive_count(deals):
+            ctx.withheld.append({"reason_key": "sale_count_missing"})
+            continue
+        key = row["district_key"]
+        district = districts.get(key)
+        if district is None or not district["geometry"]:
+            continue
+        use, year = row["property_type"], row["period"]
+        qualifiers = {"use_category": use, "source_table": table}
+        code = "district:" + key
+        source_id = row["source_id"]
+        price = ctx.fact(
+            table,
+            "district_sale",
+            row["median_price_per_m2"],
+            "qar_per_m2",
+            year,
+            code,
+            qualifiers,
+            source_id=source_id,
+            labels=("Median sale price", "وسيط سعر البيع"),
+        )
+        if price is None:
+            continue
+        count = ctx.fact(
+            table,
+            "district_sale_count",
+            deals,
+            "count",
+            year,
+            code,
+            qualifiers,
+            source_id=source_id,
+            labels=("Deal count", "عدد الصفقات"),
+        )
+        if count is None:
+            del ctx.facts[price.fact_id]
+            continue
+        identifier = ":".join((table, use, key, year))
+        features.append(
+            ctx.feature(
+                identifier,
+                price,
+                "district_sale",
+                deal_count_fact_id=count.fact_id,
+                class_group=use,
+                year=year,
+                source_id=source_id,
+                name_segments=segments(district["name_en"], identifier),
+                **polygon_fields(district["geometry"]),
+            )
+        )
+    return ctx.response(features)
 
 
 def land(ctx: LayerRead) -> dict[str, Any]:
@@ -946,11 +1015,6 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
             ("pub_place_fsq", r)
             for r in ctx.rows("pub_place_fsq", "layer_public_places_fsq")
         )
-    districts = (
-        {r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")}
-        if key == "property_prices"
-        else {}
-    )
     features = []
     gazetteer_points: list[str] = []
     filter_options: dict[str, list[dict[str, Any]]] = {
@@ -1015,8 +1079,6 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
         unit = "published_text"
         if key == "parcels":
             value, unit = row["area_m2"], "square_metre"
-        if key == "property_prices":
-            value, unit = row["median_price_per_m2"], "qar_per_m2"
         if value is None:
             continue
         if unit == "published_text" and not any(c.isdecimal() for c in str(value)):
@@ -1033,9 +1095,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 unit,
                 period,
                 (
-                    "district:"
-                    if key == "property_prices"
-                    else "place:"
+                    "place:"
                     if key
                     in {
                         "public_places",
@@ -1110,12 +1170,7 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 "value": release,
                 "recordId": row["source_id"] + "-release",
             }
-        if key == "property_prices":
-            district = districts.get(row["district_key"])
-            if district is None:
-                continue
-            feature.update(polygon_fields(district["geometry"]))
-        elif "geometry" in row:
+        if "geometry" in row:
             geometry = source_geometry(row["geometry"])
             if geometry["type"] == "Point":
                 feature.update(

@@ -106,6 +106,7 @@ export interface LayerFeature {
   source_id?: string;
   capex_fact_id?: string;
   jobs_fact_id?: string;
+  deal_count_fact_id?: string;
   lon_fact_id?: string;
   lat_fact_id?: string;
   /** Typed announced date. A date in `words` stays a plain word and is refused. */
