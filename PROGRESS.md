@@ -72990,3 +72990,44 @@ Records only, on the post-480 S3 train. These marks are about the host, origin, 
 - **The independent read.** S3L2-T20ENTRD.rv1g (Droid `gemini-3.1-pro-preview`, Google), which excluded Anthropic, Moonshot, OpenAI and xAI, returned **APPROVED**. It passed criteria 1 to 4, found mark 2 MET and mark 3 MET with each clause tied to its red plant and passing named test, and reported FINDINGS none and BLOCKED no. Lane 2's own post-check of the logs agrees with it: the seven red runs hold AssertionError lines only.
 - **Recorded fault.** The native session capture of the build returned `session_receipt_rc=3` while the worker exited 0. The return, the logs and the controls were frozen complete at the return, and this row does not depend on the capture.
 - **What this row does not do.** It runs no test, claims no tunnel or live proof, and ticks no other mark. It lands only with the train.
+
+### S3-T10 box 1 ticked on browser evidence and its independent read (2026-12-22)
+
+Records only, on the post-480 S3 train. This row covers the S3-T10 box "end-to-end uses Public facts only". Every other S3-T10 box keeps its state, and box 5 stays unticked.
+
+- **The build.** S3L2-T10B125.b1 (Codex B `gpt-6.3-astra`, OpenAI, build high) ran on the earlier train head `34a86b30c144` (tree `28c288db089f`). From `web/` it ran `npx --no-install playwright test --config playwright.opening.config.ts tests/e2e/opening.spec.ts --reporter=list` in Chromium, against the built bundle and the loopback API, with invented inputs and provider `none`. The base run passed 64 tests with exit 0: 28 English and 28 Arabic passes, plus the font, layout and listener cases.
+- **The checks.** Three cases check each fact in successful layer and tool responses for `provenance === 'public'` and `input_classes` equal to `['public']`, at `web/tests/e2e/opening.spec.ts:232-233`:
+  - "Public opening to selected-area evidence and reset";
+  - "Public layers use mounted chains without C37";
+  - the single-pointer drawing cases.
+- **The plant.** P1 changed only the first electricity layer fact's provenance to `synthetic` at `product/src/eii_product/api/layers.py:134`. The English layer case then failed at `web/tests/e2e/opening.spec.ts:232`, expected `public` and received `synthetic`, exit 1. The restore gave `cmp` 0 and equal saved and restored SHA-256, and the full command passed 64 again with exit 0.
+- **The independent read.** S3L2-T10B125RD.rv1g (Droid `gemini-3.1-pro-preview`, Google), which excluded Anthropic, Moonshot, OpenAI and xAI, returned **APPROVED** with FINDINGS none. It found box 1 MET on the passing assertions at `web/tests/e2e/opening.spec.ts:232-233`.
+- **The rerun on this train.** Between `34a86b30c144` and this train, nothing under `web/` changes. The opening fixture server (`product/tests/public_opening_server.py`) loads the packaged store registry, and under `product/` the only change it can read is the one column type of `product/src/eii_product/store/sql/sector_facts_wages.toml`: `value` goes from `decimal(18,2)` to `decimal(33,17)`, from PR 480. The remaining product change is the new test file `product/tests/test_wage_storage.py`, which the opening tests do not read. So the same command ran again on this train: S3L2-T10RERUN.b1 (Codex B `gpt-6.3-astra`, OpenAI, build) ran it on the train head `6e04f4cc3d0e` (tree `788f226719ed`), which differs from this commit only in these PROGRESS.md rows. It passed 64 tests with exit 0 (28 English, 28 Arabic and 8 untagged passes), with no skip, retry or failure, including both opening cases at `web/tests/e2e/opening.spec.ts:363`, and the clone stayed clean.
+- **What this row does not do.** It runs no test and ticks no other box. It lands only with the train.
+
+### S3-T10 box 2 ticked on browser evidence and its independent read (2026-12-22)
+
+Records only, on the post-480 S3 train. This row covers the S3-T10 box "no model call occurs".
+
+- **The build.** It is the same build and the same command as the S3-T10 box 1 row above (S3L2-T10B125.b1, 64 passed, exit 0).
+- **The checks.** The opening and layer cases record no foreign request and no `/api/ask` request during the journey, at `web/tests/e2e/opening.spec.ts:214-221`, `:445` and `:965`. After reset, the opening case detects exactly its deliberate local probe (`:446-459`). The client requires empty egress and a later `writer === 'template'` status (`web/src/api/public-opening.ts:179-198`). The worker calls `assertNoProviderAttempts` at `web/tests/e2e/opening-fixture.ts:101`.
+- **The plant.** P2 called the local denial function once at `product/tests/public_opening_server.py:65`. The designed `server_provider_attempt` guard then failed at `web/tests/e2e/no-provider-attempts.ts:7`, exit 1. The restore gave `cmp` 0 and equal saved and restored SHA-256, and the full command passed 64 again with exit 0.
+- **The independent read.** S3L2-T10B125RD.rv1g (Droid `gemini-3.1-pro-preview`, Google) returned **APPROVED** with FINDINGS none. It found box 2 MET on `expect(seen.forbidden, 'storyEmptyBeforeResetProof').toEqual([])` at `web/tests/e2e/opening.spec.ts:445` and on `assertNoProviderAttempts(work)` at `web/tests/e2e/no-provider-attempts.ts:7`.
+- **The rerun on this train.** The S3L2-T10RERUN.b1 run in the S3-T10 box 1 row above covers this box too: the same 64 passed with exit 0, including the cases that check `:445` and `:965` and the teardown check at `web/tests/e2e/opening-fixture.ts:101`.
+- **What this row does not do.** It runs no test and ticks no other box. It lands only with the train.
+
+### S3-T21 box 2 ticked on the loaded lab path and its independent read (2026-12-22)
+
+Records only, on the post-480 S3 train. This row covers the S3-T21 box "at least 100 invented questions run over the slice S3 answer path (the Public flagship answer, map behaviour, Fact chips, refusals)". Every other S3-T21 box keeps its state.
+
+- **The change.** S3L1-T21B2PL.b2 (Codex B `gpt-6.3-astra`, OpenAI, build high) ran on main `50faa4824355`. It is committed as `702175fe64ce` and joined onto this train with both files byte-equal to that commit:
+  - `evals/question_lab/api.py`: the drive outline oracle accepts the fixture's documented drive half-width of `.02` for drive only, and keeps exact polygon equality.
+  - `scripts/tests/test_question_lab_api.py`: the new test `test_every_selected_identity_runs_in_both_languages`.
+- **The test.** It selects 100 invented identities with `select_cases(load_cases(...), 100, 17)`. It runs `execute_case` for each in English and Arabic through the loaded S3 API fixture, which makes 200 executions. It covers all four families (`flagship`, `map`, `chip`, `refusal`) and requires zero typed failures in the control.
+- **The plants.**
+  - Plant F removed only the append guard of `evals/question_lab/api.py`. It was red at `scripts/tests/test_question_lab_api.py:288`, actual `[]` against expected `['accuracy:fact_missing']`, exit 1.
+  - Plant D removed `map:outline`. It was red at the selected-area drive check.
+  - Each restore gave `cmp` 0 and equal SHA-256. The final runs passed 3 of 3 parameters and 63 of 63 tests with exit 0, and ruff, format and mypy passed.
+- **The independent read.** S3L2-T21B2PLRD.k2 (native Kimi Code `kimi-code/k3.1-pro`, Moonshot), which excluded Anthropic, Google and OpenAI, returned **APPROVED** with FINDINGS none. It found box 2 MET on the exact clause.
+- **On this train.** The test file is collected by the python-guards suite over `scripts/tests`, so the train's own exact-result whole test runs it.
+- **What this row does not do.** It ticks no other box. It lands only with the train.
