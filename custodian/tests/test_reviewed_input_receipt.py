@@ -18,7 +18,7 @@ from custodian.tests.test_release_spec_draft import (
     promote,
     setup,
 )
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from public_assembly_fixture import dump
 
@@ -355,6 +355,8 @@ def test_r10_review_declaration_is_exact(tmp_path, review, field):
         producer._source(tmp_path, key, ref, {})
 
 
+# File-backed examples retain isolation but cannot bound shared-runner I/O time.
+@settings(deadline=None)
 @given(st.text(max_size=64).map("INVENTED-".__add__))
 def test_r10_no_alternate_key_for_reviewed_config(tmp_path_factory, key):
     cache = tmp_path_factory.mktemp("INVENTED")
