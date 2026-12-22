@@ -6,8 +6,6 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from pydantic import ValidationError
-
 from eii_core.manifest import canonical_json
 from eii_custodian.release.public_only import TableWrite
 
@@ -123,7 +121,7 @@ def _events(
     from eii_core.layer_text import (
         FDI_FIELDS,
         _key_published_text_refusal,
-        _published_text_quarantine,
+        _key_published_text_refusal_or_quarantine,
     )
 
     events: dict[str, list[str]] = {key: [] for key in LAYER_KEYS}
@@ -137,19 +135,18 @@ def _events(
     ):
         for row in tables.get(name, TableWrite(name, (), ())).rows:
             if name in PLACE_TABLES:
-                try:
-                    _, refusal = _primary_refusal(layer, row)
-                except ValidationError:
-                    _, emitted = _identifier(layer, row)
-                    value = (
-                        row.get("name")
-                        or row.get("name_en")
-                        or row.get("company")
-                        or emitted
-                    )
-                    field_key = name + ".name"
-                    if not _published_text_quarantine(field_key, str(value)):
-                        raise
+                _, emitted = _identifier(layer, row)
+                value = (
+                    row.get("name")
+                    or row.get("name_en")
+                    or row.get("company")
+                    or emitted
+                )
+                field_key = name + ".name"
+                refusal, quarantined = _key_published_text_refusal_or_quarantine(
+                    field_key, str(value)
+                )
+                if quarantined:
                     quarantine[field_key] += 1
                     continue
             else:
@@ -161,12 +158,11 @@ def _events(
             continue
         raw, emitted = _identifier("landmarks", row)
         value = row.get("name") or row.get("name_en") or row.get("company") or emitted
-        try:
-            refusal = _key_published_text_refusal(str(value))
-        except ValidationError:
-            field_key = "gazetteer_landmark.name_en"
-            if not _published_text_quarantine(field_key, str(value)):
-                raise
+        field_key = "gazetteer_landmark.name_en"
+        refusal, quarantined = _key_published_text_refusal_or_quarantine(
+            field_key, str(value)
+        )
+        if quarantined:
             quarantine[field_key] += 1
             continue
         if refusal is not None:
@@ -185,12 +181,11 @@ def _events(
             if value is None:
                 continue
             if field == "description":
-                try:
-                    field_refusal = _key_published_text_refusal(str(value))
-                except ValidationError:
-                    field_key = "fdi_projects.description"
-                    if not _published_text_quarantine(field_key, str(value)):
-                        raise
+                field_key = "fdi_projects.description"
+                field_refusal, quarantined = _key_published_text_refusal_or_quarantine(
+                    field_key, str(value)
+                )
+                if quarantined:
                     quarantine[field_key] += 1
                     continue
             else:

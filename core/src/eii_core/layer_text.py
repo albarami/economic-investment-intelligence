@@ -173,3 +173,16 @@ def _published_text_quarantine(field_key: str, text: str) -> bool:
             return False
         return True
     return False
+
+
+def _key_published_text_refusal_or_quarantine(
+    field_key: str, text: str
+) -> tuple[str | None, bool]:
+    """Original refusal first; a reviewed character quarantine only after it."""
+    try:
+        refusal = _key_published_text_refusal(text)
+    except ValidationError:
+        if not _published_text_quarantine(field_key, text):
+            raise
+        return None, True
+    return refusal, False
