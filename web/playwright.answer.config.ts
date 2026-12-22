@@ -27,6 +27,7 @@ export default defineConfig({
   testMatch: [
     '**/answer.spec.ts',
     '**/answer-empty-page.spec.ts',
+    '**/answer-figures.spec.ts',
     '**/draw.spec.ts',
     '**/source-geometry.spec.ts',
   ],
