@@ -175,6 +175,7 @@
     "layers.not_ranked.missing_input": "The source series is missing.",
     "layers.not_ranked.name": "Not ranked",
     "layers.hero.name": "Zone electricity growth",
+    "layers.scale.order": "Low to high",
     "unit.qar_per_ft2": "QAR per square foot",
     "unit.square_metre": "Square metres",
     "unit.qar_per_m2": "QAR per square metre",
