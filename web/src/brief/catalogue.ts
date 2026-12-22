@@ -542,3 +542,68 @@ export function recordTemplate(
   const fields = (claim as { fields?: [string, string][] }).fields;
   return fields?.find(([name]) => name === `template_${language}`)?.[1] ?? null;
 }
+
+const COMPUTED_TEMPLATES = {
+  firm_fit_rank: {
+    en: 'Rank {rank}.',
+    ar: 'الترتيب {rank}.',
+  },
+  rank_stability: {
+    en: 'Rank ranges from {best} to {worst} within the stated weight range. The rank does not change.',
+    ar: 'يتراوح الترتيب بين {best} و{worst} ضمن نطاق الوزن المحدد. لا يتغير الترتيب.',
+  },
+} as const;
+
+export function computedRecordTemplate(
+  key: 'firm_fit_rank' | 'rank_stability',
+  language: 'en' | 'ar',
+): string {
+  return COMPUTED_TEMPLATES[key][language];
+}
+
+export function computedRecordRefusal(
+  record: CompanyRankRecord,
+  registry: FactRegistry,
+  language: 'en' | 'ar',
+): string | null {
+  if (!record.rank_stability?.length) return 'COMPANION_MISSING';
+  if (
+    Object.keys(record).length !== 3 ||
+    Object.keys(record).some(
+      (key) => !['firm_fit_rank', 'rank_stability', 'criteria'].includes(key),
+    )
+  )
+    return 'RECORD_KEYS';
+  if (
+    computedRecordTemplate('firm_fit_rank', language).length === 0 ||
+    computedRecordTemplate('rank_stability', language).length === 0
+  )
+    return 'RECORD_TEMPLATE';
+  for (const slot of [...record.firm_fit_rank, ...record.rank_stability]) {
+    const resolved = registry.resolve(slot.factId);
+    if (resolved.status !== 'ready' || resolved.display !== 'value')
+      return 'RECORD_SLOT';
+    if (resolved.binding.metricKey !== slot.metric) return 'RECORD_SLOT';
+    if (resolved.binding.fact.provenance !== 'public')
+      return 'SUBJECT_PROVENANCE';
+  }
+  if (record.criteria.length !== 1) return 'RANK_CRITERIA';
+  const criterion = record.criteria[0]!;
+  const route = registry.resolve(criterion.valueId);
+  if (route.status !== 'ready' || route.display !== 'value')
+    return 'RANK_CRITERION_FACT';
+  if (
+    route.binding.metricKey !== 'free_flow_drive_time' ||
+    route.binding.fact.unit !== 'minutes'
+  )
+    return 'RANK_CRITERION_FACT';
+  if (route.binding.fact.provenance !== 'public')
+    return 'RANK_CRITERION_PROVENANCE';
+  const weight = registry.resolve(criterion.weightId);
+  if (weight.status !== 'ready' || weight.display !== 'value')
+    return 'RANK_CRITERION_FACT';
+  if (weight.binding.metricKey !== 'rank_criterion_weight')
+    return 'RANK_WEIGHT_METRIC';
+  if (weight.binding.fact.unit !== 'ratio') return 'RANK_WEIGHT_UNIT';
+  return null;
+}
