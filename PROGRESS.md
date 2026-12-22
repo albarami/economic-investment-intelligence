@@ -72592,3 +72592,38 @@ Records only, on main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. No TASKS.md by
 - **What is proved on main.** The in-slice part of box 7 is proved on this head. That part is the production claims, components, fragments and caveat keys of `night_lights` and `population_age_sex`, together with the absence of any C37 entry (decision 0183 item 2). The proof is the test `product/tests/test_catalogue_foundations.py::test_shipped_public_context_catalogue` and its six red-first plants, recorded in **S3L2-T14B7FIX.b1 — S3-T14 box 7, the shipped public-context catalogue test with six red-first plants (2026-12-19)**. That test change was built by Codex B (OpenAI) and is on main from commit `87be0dbd0370ff3c57170bf727cce4ba5e45789d`.
 - **The audit.** S3L2-AUDT14.k1 is a static evidence audit by native Kimi Code `kimi-code/k3.1-pro` (Moonshot), a different maker from the builder. It ran read only on origin main `bc33ac8f4b40` and returned **APPROVED**, with box 7's in-slice part classed PROVED ON MAIN.
 - **Not ticked.** Box 7 stays unticked under decision 0183 items 1, 2 and 5 and the S3-T14 amendment line. The `venue_busyness` clause moved, unticked, to the C37 delivery after go-live under decision 0169 and OI-495, and a moved item is never recorded as closed. This row gives no checkbox credit. OI-495 is unchanged.
+
+### S3-T16 box 12: no per-view tile budget, the carry on main (2026-12-18)
+
+Lead records block under ruling L-6851 item 1, L-6852 item 1 and L-6853 item 1. Persona: senior operations and billing-controls auditor. Strict reviewer persona: a reader who refuses a tick that a clause on main does not carry, by test and planted violation.
+
+**Basis.** Decision 0063 removed the per-view tile budget; document 08 (BE-139 and OPS-74 paragraph), TST-255 and OPS-74 say so on main `3c3d4204`.
+
+**The two runs.** Both are lead-checks on fresh equipped slots, offline, with the web steps under `NO_COLOR=1`.
+
+| Run | Head and tree | Clauses | Steps | Slot status before and after |
+|---|---|---|---|---|
+| T16B12RUN3 (kit T16B12CARRY, run.sh `b357657aa933`) | `3c3d4204` / `fbc8db3c` | C6, C7 | `rc.txt`: base, c6-red, c6-green, c7-red, c7-green and end, each rc 0, 06:09:02 to 06:09:12 | git exit 0, empty both times |
+| T16B12CARRY2RUN (kit T16B12CARRY2, run.sh `a5367886ab76`) | `cedcd516` / `600273a5` | C1 to C5, C8, C9 | `rc.txt`: base, then red and green for c1 to c5, c8 and c9, then end, each rc 0, 07:04:02 to 07:04:28 | git exit 0, empty both times |
+
+The eight pinned source and test files of the second run are blob-equal at `3c3d4204` and `cedcd516` (PR 413 changed none of them). Base of the first run: 17 of 17 web tests. Base of the second: `117 passed` in the three Python modules, with no failure, error or skip, and `Tests 6 passed (6)` in the web file.
+
+**Clause by clause.** "Red" is the planted violation's failing run: exit, then the counts of its own failure line, its anchor and its planted reason. "Restore" is `cmp` 0 against the committed bytes, with the restored file's SHA-256 equal to its pin. Every log is under `tmp/lc/T16B12CARRY2-logs/` or `tmp/lc/T16B12RUN3-logs/`, and their hashes are in `logs.sha256`.
+
+| Clause of box 12 | Test on main (unchanged since `a1bc929b`) | Red (anchor) | Restore (pin) | Green |
+|---|---|---|---|---|
+| C1 a view past the former per-view allowance is served below the ceiling | `product/tests/test_map_modes.py::test_view_above_six_hundred_and_restart_forgets_view` | CARRY2 c1: exit 1, own 1, anchor 1, reason 1 (`test_map_modes.py:349`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+| C2 the only stop is `SPEND_CEILING_USD` | `::test_named_spend_ceiling_controls_the_billable_limit` | CARRY2 c2: exit 1, own 1, anchor 1, reason 1 (`:359`) | cmp 0, limit.py `8065221b6668` | `1 passed` |
+| C3 warned before at `WARNING_FRACTION` | `::test_meter_warning_below_at_and_above_fraction` (7, 8, 9) | CARRY2 c3: exit 1, own 1, anchor 2, reason 1 (`:401`; `2 failed, 1 passed`) | cmp 0, limit.py `8065221b6668` | `3 passed` |
+| C4 a view expires 10,800 s after it starts (security bound) | `product/tests/test_photoreal_native.py::test_view_expiry_is_measured_from_start` | CARRY2 c4: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_native.py:90`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C5 one view's tile set refused above 10,000 aliases (security bound) | `::test_alias_bound_accepts_ten_thousand_and_refuses_one_more_atomically` | CARRY2 c5: exit 1, own 1, anchor 1, reason 1 (`:71`, DID NOT RAISE) | cmp 0, native.py `1a74beeefa9d` | `1 passed` |
+| C6 never mixed with another basemap in one view | `web/tests/unit/map-renderer.test.ts` "replaces every base on the shared overlay and disposes the view on exit" | RUN3 c6: exit 1, own 1, line 125 1 (`map-renderer.test.ts:125`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C7 shows the attribution its tiles carry | same file, "mounted Stage restores open after a child refusal …" | RUN3 c7: exit 1, false 1, true 1, line 468 1, syn 3 (`map-renderer.test.ts:468`) | cmp 0, its pin | `Tests 17 passed (17)` |
+| C8 no tile cached by the page | `web/tests/unit/photoreal-session.test.ts` "keeps one view and no-store for descendants and cancels on disposal" | CARRY2 c8: exit 1, own 1, anchor 1, reason 2 (`photoreal-session.test.ts:63`, expected 'default' to be 'no-store') | cmp 0, photoreal-session.ts `601f44ff7707` | `Tests 1 passed \| 5 skipped (6)` |
+| C9 no tile stored by the server; a planted stored tile fails | `product/tests/test_photoreal_stored_tile.py::test_photoreal_route_stores_no_tile` | CARRY2 c9: exit 1, own 1, anchor 1, reason 1 (`test_photoreal_stored_tile.py:89`) | cmp 0, map_modes.py `7333b39f7548` | `1 passed` |
+
+**The kits and their reads.**
+- **The C6 and C7 carry:** lane 2's T16B12CARRY kit with its tree pin only updated (run.sh `b357657aa933`). It was read by native Kimi; that read's F1 was closed as the seal's mask, by script. It was approved on the unmasked bytes by a separate maker.
+- **The C1 to C5, C8 and C9 carry:** lane 2's T16B12CARRY2 kit (run.sh `a5367886ab76`, plant2.py `c02a3553ea5c`, b2-run_plants.py `f93b7c4c7eac`, RECOVERY.md `aff2972cc1f0`). Its plants are b2's (S3L2-T16B12EV.b2), and their pins are unchanged. S3L2-T16B12CARRY2RD.k1 (Abacus KIMI_K3_1_PRO, Moonshot) read it as a delta from the approved kit: APPROVED, no findings. Lead 1 ran it from a byte copy of the kit (kit.sha256 OK).
+
+**Tick.** The box is ticked only when an independent records read approves this block. Both carries are green.
