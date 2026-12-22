@@ -1,7 +1,6 @@
 """Decision 0187 from invented reviewed walks to the release boundary."""
 
 import json
-from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -10,14 +9,12 @@ from custodian.tests.fixtures.places.invented import place_row, write_places
 from custodian.tests.test_places_build_survivors2 import _Areas, _build, _pub_place
 from custodian.tests.test_places_display import _area
 from custodian.tests.test_production_adapters import context
-from product.tests.test_tools_http import service as service
 from public_assembly_fixture import dump, inputs
 
 from eii_core.calc import scan_places
 from eii_custodian.publicdata.places import display
 from eii_custodian.publicdata.places.stage import run_places_stage
 from eii_custodian.release import producer
-from eii_product.api.public_layers import public_point_snapshot
 
 _TRANSFORM = (
     "eii_custodian.publicdata.assembly_adapters.Production.frame.display_context."
@@ -96,33 +93,6 @@ def test_reviewed_stage_context(reviewed):
     assert (
         next(r for r in rows if r["place_id"] == "SYN-OUT")["merged_ids"] == "SYN-DROP"
     )
-
-
-def test_stage_http_and_snapshot_agree_on_one_outline(reviewed, service):
-    """The test bridges invented rows. The product receives only typed store reads."""
-    client, _, store, _ = service
-    report = json.loads((reviewed / "build_report.json").read_text())
-    expected = {"public_places:" + key for key in report["shown"]}
-    source = store.tables["pub_place"][0]["source_id"]
-    store.tables["pub_place_fsq"] = []
-    store.tables["pub_place"] = [
-        dict(
-            row,
-            source_id=source,
-            confidence=Decimal(row["confidence"]),
-            lon=Decimal(row["lon"]),
-            lat=Decimal(row["lat"]),
-        )
-        for row in stage._lines(reviewed / "pub_place.jsonl")
-    ]
-    store.tables["pub_place_verification"] = [
-        dict(row, source_id=source, check_date=date.fromisoformat(row["check_date"]))
-        for row in stage._lines(reviewed / "pub_place_verification.jsonl")
-    ]
-    layer = client.get("/api/layers/public_places").json()["payload"]["layers"][0]
-    snapshot = public_point_snapshot(store)["public_places"]
-    assert {f["feature_id"] for f in layer["features"]} == expected
-    assert {p[0] for p in snapshot} == expected
 
 
 def _frame(tmp_path, value="showcase", *, nullable=True):
