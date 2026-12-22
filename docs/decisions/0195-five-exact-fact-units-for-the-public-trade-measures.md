@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Proposed, 2026-12-21. Drafted for review on the lead's ruling of the S3-T06 unit-map questions; it decides nothing until accepted. |
+| Status | Accepted, 2026-12-22, by the advisor (Codex) on the acceptance path of lead ruling L-7168, with the observer's concurrence of 2026-12-22; proposed 2026-12-21 on the lead's ruling of the S3-T06 unit-map questions and read once (APPROVED). Item 9 carries the wording that lead ruling L-7183 item 3 ordered. It approves no conversion, new fact, query activation or display. |
 | Date | 2026-12-21 |
 | Scope | [Document 03](../03_DATA_CONTRACTS.md) section 9 (the fact object and its `unit` list) and the PUB-07 open question; [TASKS.md](../../TASKS.md) S3-T06 |
 | Amends | On acceptance, through the separate unit build of item 9: the `unit` list of document 03 section 9 and the PUB-07 open question of document 03 "Open questions and assumptions" |
@@ -89,7 +89,8 @@
    - The unit build changes no display while this stays open.
 
 9. **The unit build.** A separate job, after acceptance, adds:
-   - the five units to the core fact validation, document 03 section 9, the web unit list, both language files (labels marked for native review) and the assistant catalogue;
+   - the five units to the core fact validation, document 03 section 9, the web unit list and the assistant catalogue;
+   - no label: the four trade unit labels are not added by this build; they join the reviewed labels of item 8 and wait with them;
    - the nine map entries, and the five configured source texts to the stored-unit map;
    - the five table locks.
 
