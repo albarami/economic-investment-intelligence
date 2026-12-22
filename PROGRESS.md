@@ -72627,3 +72627,20 @@ The eight pinned source and test files of the second run are blob-equal at `3c3d
 - **The C1 to C5, C8 and C9 carry:** lane 2's T16B12CARRY2 kit (run.sh `a5367886ab76`, plant2.py `c02a3553ea5c`, b2-run_plants.py `f93b7c4c7eac`, RECOVERY.md `aff2972cc1f0`). Its plants are b2's (S3L2-T16B12EV.b2), and their pins are unchanged. S3L2-T16B12CARRY2RD.k1 (Abacus KIMI_K3_1_PRO, Moonshot) read it as a delta from the approved kit: APPROVED, no findings. Lead 1 ran it from a byte copy of the kit (kit.sha256 OK).
 
 **Tick.** The box is ticked only when an independent records read approves this block. Both carries are green.
+
+### S3-T12 boxes 2 and 5 ticked on the evidence audit S3L2-AUDT12.k1 (2026-12-22)
+
+Records only, on the records branch above main `bc33ac8f4b4031ad5251ac135e5ae4ef762dfb6b`. The rule is the one used for the S3-T26 row above: under the owner's closure order of 22 December (rulings L-7233 item 5 and L-7234), a box that a static evidence audit by a maker other than its builder returns PROVED ON MAIN is ticked in a records change with no second read. This change ticks marks 2 and 5 of the S3-T12 acceptance line and changes no other byte of that line.
+
+- **The audit.** S3L2-AUDT12.k1, native Kimi Code `kimi-code/k3.1-pro` (Moonshot), review high, read only, on origin main `bc33ac8f4b40`, returned **APPROVED** and named the class of each of the ten open boxes. Boxes 2 and 5 are PROVED ON MAIN. For each clause it names the test and its decisive assertions, the planted violation with its file, and the recorded red and restored green with the commit.
+- **Builders, a different maker from the auditor.** The cited evidence was built by Codex (OpenAI). The FDI and dated-places browser checks P1 to P5 come from S3L2-T12FPTESTS.b1c, which was joined on main through the T12FP and T24B4 train. The radiance cell-identity checks come from S3L1-T22GAP.b1 and its round three. None was built by Moonshot.
+- **Evidence by box, as the audit cites it on this head:**
+  - box 2: three tests in `web/tests/e2e/opening.spec.ts`, each in both languages, recorded in **S3L2-T12FPTESTS.b1c — S3-T12 boxes 2 and 7, built map checks (2026-12-20)**:
+    - P1: FDI map pick and list show every published field, with no firm lookup;
+    - P2: FDI credits are collapsed on the card, the list and the legend;
+    - P3: capital and jobs stay separate announced estimates.
+    Their plants in `web/src/stage/layers/FdiPanel.tsx` are the map mark, the opened credits and the inverted estimate label.
+  - box 5:
+    - radiance on exact source cells and the selected month: `product/tests/test_night_cell_identity.py` and `web/tests/unit/night-cell-identity.test.ts`, with their plants in **S3-T22 A4 and A17 test gaps closed (2026-12-14)**;
+    - the places layer's dated `pub_place_fsq` credit: check P5 of the same S3L2-T12FPTESTS.b1c row, with the `data-retrieved` removal plant in `web/src/stage/layers/PublicLayers.tsx`.
+- **What this row does not do.** It runs no test and replays no evidence. It does not claim the live service is healthy. It ticks no other S3-T12 mark. Boxes 1, 3, 6, 9 and 10 stay open, and so do boxes 11, 12 and 13, which need the release. It changes no criterion text and moves no other task's box.
