@@ -1,0 +1,62 @@
+{
+  "release_id": "invented_public_release",
+  "period": "2024",
+  "purpose": "partners",
+  "origin": "invented_area_pin",
+  "graph_version": "invented_graph_v1",
+  "method_version": "C16-v1",
+  "filter": "partners",
+  "membership": ["invented_f1", "invented_f2", "invented_f3"],
+  "companies": [
+    {
+      "key": "invented_f1",
+      "registered_cell": "invented_cell_f1",
+      "centroid": "invented_centroid_f1",
+      "node": "invented_node_f1",
+      "minutes": "12",
+      "route_id": "invented_route_f1",
+      "provenance": "public",
+      "geography": "public",
+      "breakdown": "none",
+      "lineage_ref": "lin_invented_route_f1",
+      "source_row": "invented_row_f1"
+    },
+    {
+      "key": "invented_f2",
+      "registered_cell": "invented_cell_f2",
+      "centroid": "invented_centroid_f2",
+      "node": "invented_node_f2",
+      "minutes": "7",
+      "route_id": "invented_route_f2",
+      "provenance": "public",
+      "geography": "public",
+      "breakdown": "none",
+      "lineage_ref": "lin_invented_route_f2",
+      "source_row": "invented_row_f2"
+    },
+    {
+      "key": "invented_f3",
+      "registered_cell": "invented_cell_f3",
+      "centroid": "invented_centroid_f3",
+      "node": "invented_node_f3",
+      "minutes": "7",
+      "route_id": "invented_route_f3",
+      "provenance": "public",
+      "geography": "public",
+      "breakdown": "none",
+      "lineage_ref": "lin_invented_route_f3",
+      "source_row": "invented_row_f3"
+    }
+  ],
+  "shape_origin": "invented_shape_representative_point",
+  "cohort": {
+    "label": "invented_public_cohort",
+    "geography": "invented_cohort_geography",
+    "period": "2024",
+    "numerator": 4,
+    "denominator": 10,
+    "share_percent": "40",
+    "provenance": "public",
+    "lineage_ref": "lin_invented_cohort"
+  }
+}
