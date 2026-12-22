@@ -72968,3 +72968,25 @@ Records only, above main `50faa4824355c1c004a61c0d21c8773c99a98608`. The static 
   - This row changes none of them.
 - **Two citation slips in the audit, neither changing the class.** The commits it names (`3e34ec32158f`, `630ccf683516`) are the build's own pre-squash commits and not ancestors of this main; the evidence is the PROGRESS rows on main named above. Two cited test lines are a few lines off; the test names are exact.
 - **What this row does not do.** It runs no test, replays no evidence and changes no criterion text.
+
+### S3-T20 marks 2 and 3 ticked on offline plant evidence and its independent read (2026-12-22)
+
+Records only, on the post-480 S3 train. These marks are about the host, origin, bind, cookie and presenter guards, and the evidence for them is offline. The tunnel, the owner's host and `./eii remote-check` were not used and are not claimed. Every other S3-T20 mark stays unticked.
+
+- **The build.** S3L2-T20ENT.b1k (native Kimi Code `kimi-code/k3.1-pro`, Moonshot, build high) ran on main `50faa4824355c1c004a61c0d21c8773c99a98608`. It used invented hosts and loopback fixtures only, and it kept no tracked change. Seven temporary one-line plants each went red at their named existing assertion. Each was restored with `cmp` 0 and equal saved and restored SHA-256, and passed its focused green rerun. The unplanted and final controls both passed 23 entry tests (`scripts/tests/test_s3_t20_entry.py`) and 26 remote tests (`scripts/tests/test_s3_t20_remote.py`), with no skips.
+- **Mark 2.**
+  - What it covers: a third host and a third origin refused, a non-loopback listen host and API bind refused, and a cookie without Secure and a cookie without SameSite each failing their test.
+  - The plants:
+    - H (a third host) made 13 assertions fail, among them `Loopback.test_third_host_refused`, first at `scripts/tests/s3_t20_support.py:193`.
+    - O (a third origin) made 9 fail, among them `Public.test_third_origin_refused`.
+    - B1 (a non-loopback entry listen host, `scripts/operations/config.py:244`) failed `Host.test_non_loopback_bind_refused` at `scripts/tests/test_s3_t20_remote.py:201`, the brief's other-reason case.
+    - B2 (a non-loopback API bind) failed with the bind address.
+    - S (Secure dropped) failed `Public.test_cookie_without_secure_fails`.
+    - SS (the SameSite guard removed) failed `Public.test_cookie_without_samesite_fails`.
+  - The two in-test plants of the Secure and SameSite tests passed in the entry control.
+- **Mark 3.**
+  - What it covers: a presenter-route request through the invented remote host refused even with `EII_PRESENTER` enabled.
+  - The plant: P made 17 assertions fail, among them `Public.test_presenter_refused_through_remote_host` and `Loopback.test_presenter_refused_on_entry_socket_with_localhost_host`, at `scripts/tests/s3_t20_support.py:193`. The two-test rerun passed after the restore.
+- **The independent read.** S3L2-T20ENTRD.rv1g (Droid `gemini-3.1-pro-preview`, Google), which excluded Anthropic, Moonshot, OpenAI and xAI, returned **APPROVED**. It passed criteria 1 to 4, found mark 2 MET and mark 3 MET with each clause tied to its red plant and passing named test, and reported FINDINGS none and BLOCKED no. Lane 2's own post-check of the logs agrees with it: the seven red runs hold AssertionError lines only.
+- **Recorded fault.** The native session capture of the build returned `session_receipt_rc=3` while the worker exited 0. The return, the logs and the controls were frozen complete at the return, and this row does not depend on the capture.
+- **What this row does not do.** It runs no test, claims no tunnel or live proof, and ticks no other mark. It lands only with the train.
