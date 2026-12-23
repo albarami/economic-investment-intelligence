@@ -73634,3 +73634,62 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
   - The build with its own review: S3L2-T12B1B.b2 to b4 (OpenAI), read S3L2-T12B1BRD.rv1g (Google), APPROVED. The carry has the confirmation S3L2-T12B1BCARRYRD.k1 (Moonshot), APPROVED. The repair S3L1-T12PLACEFIX.b1 (OpenAI) has the read S3L2-T12PLACERD.k1 (Moonshot), APPROVED. It merged with train 2 (PR 489).
 - **What the build's read left out.** Its criterion 9 named the separate path of the `pub_place_fsq` copy and the note in both languages as outside that change. The read of 23 December covers both on the present code.
 - **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.
+
+### S3-T24 box 9: the credit of residential unit sales in the mounted browser run, with its plants (2026-12-23)
+
+- **S3L2-RESIPLANT.b1.** Detached base `77549a3c246de4613fdff748a38d005e46979233`, tree `14316ed79272`. The senior provenance-display engineer used invented cards releases, the test’s own loopback server and the equipped headless browser. The strict reviewer persona checks the selected sale, literal key, exact assertion failures and byte restores. This evidence covers decision 0154 items 3 and 5, decision 0173 item 1 and decision 0198 item 5 for `prop_resi_units/weekly-residential-units-sales-bulletin` only. Box 9 stays open for the other sources. Nothing is ticked.
+
+**Coverage before the change.** The component test exercised a series switch and the API test checked lineage. The opening browser test reached the layer button without selecting the residential series or reading its drawer.
+
+| Plant | Residential mounted browser coverage at HEAD |
+|---|---|
+| P1 | missing |
+| P2 | missing |
+| P3 | missing |
+| P4 | missing |
+| P5 | `product/tests/test_mounted_credit.py::test_p5_credit_path_stays_on_product_plane` (shared static guard, 14 paths, no recorded box 9 red) |
+| P6 | missing |
+| P7 | missing for projection and drawer |
+| P8 | missing |
+
+**Test changes.** In `product/tests/test_mounted_browser.py`, `CHILD_IDS` pins the bulletin for `property_prices`. The shared `_load_children` sets distinct bulletin and family rows. Only the bulletin has residential lineage. The new `test_residential_sales_credit[dated]` and `test_residential_sales_credit[pending]` each send that one entry to `_audit` on a separate mount. In `web/tests/audit/mounted-release.mjs`, `selectResidentialSale` presses the English or Arabic button. `selectedChain` follows the first visible feature, verifies `residential_unit_sales` and the literal source, and the audit checks `pub_property_resi` and the drawer fact. In both themes and languages `expectVisibleCredits` checks the wire and drawer against the bulletin’s publisher, basis, terms and date. `expectExtraCredit` checks both the projection and the drawer.
+
+**Runs.** Linux, Python 3.14.6, pytest 9.2.0, uv 0.11.31, npm 9.2.0 and Node.js 22.22.1. Times are UTC on 2026-12-23. From the root with `export UV_CACHE_DIR="$PWD/.overnight/tmp/uv-cache"`, the command was `uv run --locked --offline --all-packages --group engine python -P -m pytest -p no:cacheprovider NODE -vv`. From `web/` the bundle command was `npm run build`. The P5 node `product/tests/test_mounted_credit.py::test_p5_credit_path_stays_on_product_plane` passed all 14 paths (exit 0) at 03:22:23–03:22:26, seed 1797996144. The baseline build at 03:22:46–03:22:53 and `product/tests/test_mounted_browser.py` at 03:22:53–03:24:25 (4 passed, seed 1797996173) and the new build at 03:25:21–03:25:25 and module at 03:25:25–03:27:07 (6 passed, seed 1797996325) all exited 0.
+
+**Planted failures.** The browser node was `product/tests/test_mounted_browser.py::test_residential_sales_credit[dated]`, with `[pending]` for P8. The assertion lines below are in `web/tests/audit/mounted-release.mjs` except P5 in `product/tests/test_mounted_credit.py`. Labels starting with a dot follow the full bulletin key. Every planted run exited 1 with one failure. After restoration each browser run had one pass and exited 0. P5 had 13 other passes on red and all 14 passed on restore, exit 0.
+
+| Plant | Temporary change | Line, assertion and label | Actual | Expected | Red UTC, seed | Restored UTC | Green UTC, seed |
+|---|---|---|---|---|---|---|---|
+| P1 | `SourceChainDrawer.tsx:240` Filtered the bulletin out of the drawer list only. | 165 `expectVisibleCredits`, `rows.count() vs ids.length` | `0` | `1` | 03:27:22–03:27:30, 1797996442 | 03:27:31 | 03:27:35–03:27:49, 1797996455 |
+| P2 | `release.py:549` `_project_sources` used `retrieved_on` for the terms date. | 6 `expectCreditText`, `.termsReadOn` | `2026-01-02` | `2025-02-01` | 03:27:54–03:28:02, 1797996474 | 03:28:02 | 03:28:02–03:28:16, 1797996482 |
+| P3 | `release.py:326–329` `_project` kept the key but took all four credit fields from `src-invented` after validation. | 6 `expectCreditText`, `.publisher` | `INVENTED-publisher` | `INVENTED publisher prop_resi_units/weekly-residential-units-sales-bulletin` | 03:28:20–03:28:29, 1797996501 | 03:28:29 | 03:28:29–03:28:43, 1797996509 |
+| P4 | `release.py:326–328` `_project` substituted the held family row and family key in both `sources` and `sourceIds` after validation. | 178 `expectVisibleCredits`, `[...byId.keys()] vs childIds[key]` | `['prop_resi_units']` | `['prop_resi_units/weekly-residential-units-sales-bulletin']` | 03:28:46–03:28:55, 1797996527 | 03:28:55 | 03:28:55–03:29:10, 1797996536 |
+| P5 | `release.py:539–547` `_project_sources` would read the publisher from `custodian/publicdata/sources.yaml`. Only the static guard ran, so that read never executed. | 235 `test_p5_credit_path_stays_on_product_plane[path1]`, `credit_violations(path, text)` | `{'custodian_read'}` | `set()` | 03:29:13–03:29:13, 1797996553 | 03:29:14 | 03:29:14–03:29:15, 1797996554 |
+| P6 | `release.py:548` `_project_sources` cut the terms to one word for the bulletin’s `dataset` basis. | 6 `expectCreditText`, `.termsWords` | `INVENTED` | `INVENTED residential bulletin terms` | 03:29:20–03:29:28, 1797996560 | 03:29:28 | 03:29:28–03:29:43, 1797996569 |
+| P7a | `release.ts:22` Removed the surplus-key check in `closed` for all sources because it has no source identity. The required-key check stayed. | 12 `expectClosedCredit`, `.extraCredit chain_refused` | `undefined` | `{ name: 'Error', message: 'chain_refused' }` | 03:29:51–03:30:00, 1797996591 | 03:30:00 | 03:30:04–03:30:18, 1797996604 |
+| P7b | `SourceCredit.tsx:79` Bypassed the unknown-key return for this bulletin. | 22 `expectMissingCredit`, `.extraCredit data-missing="credit"` | `0` | `1` | 03:30:26–03:30:35, 1797996627 | 03:30:35 | 03:30:41–03:30:55, 1797996641 |
+| P8 | `SourceCredit.tsx:41–44` `Pair` rendered `pending` as `calendar_date` with value `2026-01-02`. | 6 `expectCreditText`, `.termsReadOn` | `January 2, 2026` | `pending` | 03:31:03–03:31:12, 1797996663 | 03:31:12 | 03:31:17–03:31:31, 1797996678 |
+
+**Restores.** For each plant, `cp` saved the file before the change and copied it back afterwards. Each `cmp` and `git diff --exit-code -- web/src product/src` exited 0. The original, saved and restored SHA-256 values matched for every row. The following pairs of web builds, first with the change and then after restore, all exited 0. P1 03:27:18–03:27:22 and 03:27:31–03:27:35, P7a 03:29:46–03:29:51 and 03:30:00–03:30:04, P7b 03:30:22–03:30:26 and 03:30:35–03:30:41, P8 03:30:58–03:31:03 and 03:31:12–03:31:17.
+
+| Plants | File | Original, saved and restored SHA-256 |
+|---|---|---|
+| P1 | `web/src/facts/SourceChainDrawer.tsx` | `95fa86b7fda038f4b3b2473a0c34a74deacd229bb080e80631cf0d67f81f71e7` |
+| P2, P3, P4, P5, P6 | `product/src/eii_product/api/release.py` | `d2c84e5313d46c01527b90c602a8f7567c4da47ad0c7319efacd100b316e3ed7` |
+| P7a | `web/src/api/release.ts` | `3ec7289163518504302099341e636aa94bb01ad1778fc6d6e6f57d550630ae34` |
+| P7b, P8 | `web/src/facts/SourceCredit.tsx` | `18bbf6ad22ae99511312de58228ff160afd5f8f65f525c89072f469047460bf2` |
+
+**Evidence.** Project orientation and task standards scoped the work. Webapp testing and Arabic RTL covered both languages. Test-driven development used the nine temporary faults. Sanad provenance, spec-to-code compliance, verification before completion and the muhasabah gate tied the recorded results to the commands and assertions in `.overnight/OUT/logs/`, `tests.diff` and the individual plant diffs. No production change remains.
+
+**Final checks.** The same pytest command ran each module separately with the production files restored. All 77 tests passed.
+
+| Module | UTC | Seed | Passed | Exit |
+|---|---|---|---|---|
+| `product/tests/test_mounted_browser.py` | 03:32:36–03:34:14 | 1797996757 | 6 | 0 |
+| `product/tests/test_mounted_credit.py` | 03:34:14–03:34:24 | 1797996855 | 36 | 0 |
+| `product/tests/test_residential_unit_sales.py` | 03:34:24–03:34:25 | 1797996864 | 15 | 0 |
+| `product/tests/test_s3_t12_box13_layer_credit.py` | 03:34:25–03:34:51 | 1797996866 | 20 | 0 |
+
+Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py` and `uv run --locked --offline ruff format --check product/tests/test_mounted_browser.py` exited 0. In `web/`, `npm run lint` and `npm run format:check` exited 0. The two test files still matched the saved pre-plant diff.
+
+`python3 scripts/check_docs.py` checked 2,617 text files and 253 Markdown files. `python3 scripts/check_tree.py` checked 8 rules. Both exited 0, as did `git diff --check` and `git diff --exit-code -- web/src product/src core scripts`. Only the two test files and this appended entry changed.

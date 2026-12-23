@@ -36,6 +36,7 @@ CHILD_IDS = {
     "public_places": ["places_fsq/copy"],  # :1083
     "night_lights": ["ntl_blackmarble/2024-01"],  # :1057
     "population_age_sex": ["worldpop_qat_agesex/2025/m/25"],  # :1160
+    "property_prices": ["prop_resi_units/weekly-residential-units-sales-bulletin"],
 }
 
 
@@ -69,12 +70,19 @@ def child_release(tmp_path_factory, request):
         else {"population_age_sex": "pub_pop_agesex_grid"}
     )
     bindings = {table: CHILD_IDS[key][0] for key, table in views.items()}
-    sources = list(fixture._cards_sources())
-    registry = {}
     # The cards fixture already holds the night and population parents.
     keys = [*bindings.values()]
     if "public_places" in views:
         keys.append("places_fsq")
+    folder = tmp_path_factory.mktemp("mounted-children")
+    loaded = _load_children(folder, bindings, keys, {})
+    return loaded, {key: CHILD_IDS[key] for key in views}
+
+
+def _load_children(folder, bindings, keys, terms):
+    # Replace the bulletin already in the cards fixture, keeping one row per key.
+    sources = {s["source_id"]: s for s in fixture._cards_sources()}
+    registry = {}
     for day, key in enumerate(keys, 1):
         source = dict(
             fixture._source_record(),
@@ -84,18 +92,23 @@ def child_release(tmp_path_factory, request):
             licence_basis="provider_terms" if key == "places_fsq" else "dataset",
             sha256=f"ef{day:x}a" * 16,
         )
-        sources.append(source)
+        sources[key] = source
+        words, read_on = terms.get(
+            key, (f"INVENTED terms for {key}", date(2025, 2, day).isoformat())
+        )
         registry[key] = dict(
             source,
             retrieved_on=date.fromisoformat(source["retrieved_on"]),
-            terms_words=f"INVENTED terms for {key}",
-            terms_read_on=date(2025, 2, day).isoformat(),
+            terms_words=words,
+            terms_read_on=read_on,
         )
-    folder = tmp_path_factory.mktemp("mounted-children")
     identity = fixture.write_public_only(
-        folder, fixture._scalars(), sources, tuple(_child_tables(bindings, registry))
+        folder,
+        fixture._scalars(),
+        tuple(sources.values()),
+        tuple(_child_tables(bindings, registry)),
     )
-    return load_cards(folder, identity), {key: CHILD_IDS[key] for key in views}
+    return load_cards(folder, identity)
 
 
 def _story_route(mode, minutes, lat, lon):
@@ -106,6 +119,23 @@ def _story_route(mode, minutes, lat, lon):
 def test_visible_released_children(child_release, tmp_path):
     loaded, expected = child_release
     _audit(loaded, tmp_path, expected)
+
+
+@pytest.mark.parametrize(
+    "words,read_on",
+    [
+        pytest.param("INVENTED residential bulletin terms", "2025-02-01", id="dated"),
+        pytest.param("terms to be read", "pending", id="pending"),
+    ],
+)
+def test_residential_sales_credit(tmp_path_factory, tmp_path, words, read_on):
+    (bulletin,) = CHILD_IDS["property_prices"]
+    # The cards lineage already cites the bulletin. Only the registry holds its parent.
+    folder = tmp_path_factory.mktemp("mounted-residential")
+    loaded = _load_children(
+        folder, {}, [bulletin, "prop_resi_units"], {bulletin: (words, read_on)}
+    )
+    _audit(loaded, tmp_path, {"property_prices": [bulletin]})
 
 
 def test_built_browser_uses_mounted_http(loaded, pending_loaded, tmp_path):
