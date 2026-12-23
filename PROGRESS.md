@@ -73544,3 +73544,15 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** This record changes no box.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3L2-T10B5D.b1 — S3-T10 box 5 register layer and population evidence (2026-12-22)
+
+- On detached base `34a86b30c144026a114f76d5711bfa6d7eb3a645`, Codex B (OpenAI), senior front-end test engineer, added only `'company_points'` beside `'commercial_points'` at `web/tests/e2e/opening.spec.ts:914`. The invented opening served one register point with a Public `pub_register_company` chain. The strict reviewer checks the single addition, the planted failure and restore, and the distinction between API and browser evidence. Skills applied were project-orientation, task-standards, sanad-provenance, test-driven-development, systematic-debugging, webapp-testing, spec-to-code-compliance, verification-before-completion and muhasabah-gate.
+
+  From `web/`, `HOME="$T10HOME" UV_CACHE_DIR="$T10UV" npx --no-install playwright test --config playwright.opening.config.ts tests/e2e/opening.spec.ts --reporter=list` on loopback Chromium (Node v22.22.3, npm 10.9.8) with provider `none` passed 64 on the base, with the addition, after restore and in the final run (28 en, 28 ar and 8 without a language tag each, exit 0 each). Both changed layer cases checked HTTP success, no refusal and an attached, visible source-chain button.
+
+  PC returned 404 only for `company_points`. On the base list, appending `--grep 'Public layers use mounted chains without C37'` passed both cases (1 en, 1 ar, exit 0). With the added entry, only those two failed at the response check in `opening.spec.ts:925:37` (expected true, received false). The other 62 passed (27 en, 27 ar, 8 untagged, suite exit 1). Restoring `product/src/eii_product/api/layers.py` gave `cmp` exit 0 and identical SHA-256 before the green reruns.
+
+  `uv run --locked --offline python -m pytest` with each named case in `product/tests/test_mounted_release_http.py` and `-vv -p no:cacheprovider` (uv 0.11.31, Python 3.14.6) passed `test_card_facts_keep_envelope_and_transport_binding[population_age_sex-args1]` (seed 1797936544, 1 passed, exit 0) and `test_transport_projection_record` (seed 1797936553, 1 passed, exit 0). These prove typed HTTP requests with `split: 'sex'` return facts and chains. The browser shows population by age band with both sexes together (`split: 'none'`, `web/src/api/public-opening.ts:360,399`) and offers no sex-split control. The proposed browser change is in `.overnight/OUT/SPLIT-PLAN.md` only.
+
+  `npm run format:check` and `npm run lint` each exited 0. The run logs, including `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py`, are under `.overnight/OUT/`. Decision 0183 defers relative busyness. No box is ticked. The independent reader and lead 1 decide box 5. This evidence applies to a remade train head only if every file the opening tests read is byte-equal there.

@@ -911,6 +911,7 @@ for (const lang of ['en', 'ar'] as const) {
       'health_centres',
       'zoning',
       'commercial_points',
+      'company_points',
       'address_points',
       'landmarks',
       'fdi_projects',
