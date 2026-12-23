@@ -711,7 +711,7 @@
   },
   "web/tests/audit/answer.spec.ts": "sha256:075f0d705f2a219707ee08e28bfec1de01a264860791cf420d0cd3ce98225c48",
   "web/tests/component/audience-origin.test.tsx": "sha256:6979cded385a0e19c23b36012782bdd766fea59a71fee6a18783dad522267853",
-  "web/tests/component/chain.test.tsx": "sha256:1299dd672227e0849335d2213bf2557ffa630f15a34fc4cf917545afcfdf4d02",
+  "web/tests/component/chain.test.tsx": "sha256:cc121b216eab4a866c89e7cb24cfbca7733018b67c2ba1764599f2571e7d63e5",
   "web/tests/component/layers.test.tsx": "sha256:d7caa215ac76cfb3d28c5664768fe6d355093a580697d44df7eb38ca96fe10a1",
   "web/tests/fixtures/audience-origin.ts": {
     "ACCESSIBLE_ATTRIBUTES": "sha256:2ff09ad53f021779f17f99bf201bd2ba712a22a293b1d6211025118970d5a1f6",
