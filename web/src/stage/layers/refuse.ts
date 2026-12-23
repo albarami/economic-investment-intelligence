@@ -203,13 +203,18 @@ export function featureProblem(
   }
   if (!entry.metricKeys.includes(feature.metric_key))
     return 'measure_on_named_feature';
-  if (
-    entry.key === 'property_prices' &&
-    [feature.class_group, feature.year, feature.deal_count_fact_id].some(
-      (field) => typeof field !== 'string' || !field.trim(),
+  if (entry.key === 'property_prices') {
+    const monthly = feature.series === 'residential_unit_sales';
+    const period = monthly ? feature.month : feature.year;
+    if (
+      (!monthly && feature.series !== 'property_sales') ||
+      (monthly ? 'year' in feature : 'month' in feature) ||
+      [feature.class_group, period, feature.deal_count_fact_id].some(
+        (field) => typeof field !== 'string' || !field.trim(),
+      )
     )
-  )
-    return 'sale_fields_missing';
+      return 'sale_fields_missing';
+  }
   if (entry.key === 'rail_plan' && feature.geometry_kind === 'point') {
     if (feature.status_key === 'operating') return 'station_as_operating';
     if (feature.status_key !== 'planned') return 'planned_label_missing';

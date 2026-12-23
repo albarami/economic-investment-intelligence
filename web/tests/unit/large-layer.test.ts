@@ -104,7 +104,7 @@ const metrics = {
   parcels: ['parcel_area'],
   landmarks: ['landmark_name'],
   fdi_projects: ['fdi_field', 'fdi_company'],
-  property_prices: Array(8)
+  property_prices: Array(17)
     .fill(['district_sale', 'district_sale_count'])
     .flat(),
   night_lights: Array(4).fill('radiance_class'),
@@ -345,13 +345,19 @@ describe('property sales', () => {
     return { body, rows, chains };
   }
 
-  it('asks once for the prices and once for the deal counts', async () => {
+  it('asks once for prices and once for counts per sale series', async () => {
     const { body, rows, chains } = sales();
     expect(rows.length).toBeGreaterThan(1);
-    expect(new Set(body.facts.map((fact) => fact.lineage_ref)).size).toBe(1);
+    expect(new Set(body.facts.map((fact) => fact.lineage_ref)).size).toBe(2);
     const { ids } = serve(body, chains);
     const { registry } = await loadPublicLayer('property_prices');
-    expect(ids).toEqual([rows[0]!.fact_id, rows[0]!.deal_count_fact_id]);
+    const monthly = rows.find((row) => row.series === 'residential_unit_sales')!;
+    expect(ids).toEqual([
+      rows[0]!.fact_id,
+      rows[0]!.deal_count_fact_id,
+      monthly.fact_id,
+      monthly.deal_count_fact_id,
+    ]);
     for (const row of rows) {
       const count = registry.resolve(row.deal_count_fact_id!);
       expect(count.status).toBe('ready');

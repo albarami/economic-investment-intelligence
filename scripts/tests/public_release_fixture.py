@@ -752,8 +752,10 @@ def _playbook_tables() -> tuple[TableWrite, ...]:
     return tuple(tables) + _playbook_frames()
 
 
+_RESIDENTIAL_SOURCE = "prop_resi_units/weekly-residential-units-sales-bulletin"
 _CARD_CREDITS = {
     SOURCE_ID: ("dataset", SOURCE_TERMS_WORDS, SOURCE_TERMS_READ_ON),
+    _RESIDENTIAL_SOURCE: ("dataset", "INVENTED bulletin terms", "2025-12-02"),
     "ntl_blackmarble": ("portal_terms", "terms to be read", "pending"),
     "busy_besttime": ("provider_terms", "INVENTED provider terms", "2025-12-03"),
     "worldpop_qat_agesex": ("owner_decision", "INVENTED grid terms", "2025-11-04"),
@@ -1005,6 +1007,7 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 rows.append(row(**values, terms_words=words, terms_read_on=read_on))
         elif table.name == "fact_lineage":
             source_for = {
+                "pub_property_resi": _RESIDENTIAL_SOURCE,
                 "pub_night_lights": "ntl_blackmarble",
                 "pub_venue_busyness": "busy_besttime",
                 "pub_pop_agesex_grid": "worldpop_qat_agesex",
@@ -1292,12 +1295,32 @@ def _cards_tables(*, scan_places: bool = False) -> tuple[TableWrite, ...]:
                 )
             ]
         elif table.name == "pub_property_resi":
+            # The producer retains the bulletin's source_key and adds source_id.
+            columns = (*table.columns, ColumnSpec("source_key", "string", False))
+            table = TableWrite(table.name, columns, ())
             rows = [
                 row(
-                    district_key="INVENTED-district-a",
-                    period="2025-01",
-                    unit_type="INVENTED-unit",
-                    price_basis="per_unit",
+                    table,
+                    district_key="INVENTED-district-" + district,
+                    period=month,
+                    unit_type=unit,
+                    deal_count=count,
+                    median_price=Decimal(price) if price is not None else None,
+                    price_basis=basis,
+                    source_key=_RESIDENTIAL_SOURCE,
+                    source_id=_RESIDENTIAL_SOURCE,
+                )
+                for district, month, unit, count, price, basis in (
+                    ("a", "2025-11", "residential_unit", 11, "51.25", "per_m2"),
+                    ("b", "2025-11", "residential_unit", 12, "52.50", "per_m2"),
+                    ("a", "2025-12", "residential_unit", 13, "53.75", "per_m2"),
+                    ("b", "2025-12", "residential_unit", 14, "54.25", "per_m2"),
+                    ("a", "2025-11", "unit_invented", 15, "55.50", "per_m2"),
+                    ("b", "2025-11", "unit_invented", 16, "56.75", "per_m2"),
+                    ("a", "2025-12", "unit_invented", 17, "57.25", "per_m2"),
+                    ("b", "2025-12", "unit_invented", 18, "58.50", "per_m2"),
+                    ("a", "2025-10", "residential_unit", 19, "610.00", "per_unit"),
+                    ("b", "2025-10", "residential_unit", 0, None, "per_m2"),
                 )
             ]
         elif table.name in {"pub_poi_comm", "pub_address_point", "pub_place_fsq"}:

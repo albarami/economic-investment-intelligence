@@ -433,6 +433,10 @@ class LayerRead:
         }:
             return "source_missing"
         cited = tuple(item["source_id"] for item in sources)
+        if table == "pub_property_resi" and set(cited) != {
+            "prop_resi_units/weekly-residential-units-sales-bulletin"
+        }:
+            return "source_missing"
         inventory = self.held_source_ids if cited_family_parent(table, cited) else ()
         if displaced_child(table, cited, inventory):
             return "chain_refused"
@@ -652,10 +656,49 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         r["district_key"]: r for r in ctx.rows("district", "layer_district_geometry")
     }
     rows.sort(key=lambda r: (r["property_type"], -int(r["period"]), r["district_key"]))
+    features = _sale_features(ctx, districts, table, rows)
+    features.extend(residential_unit_sales(ctx, districts))
+    return ctx.response(features)
+
+
+def residential_unit_sales(
+    ctx: LayerRead, districts: dict[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    table = "pub_property_resi"
+    rows = ctx.rows(table, "layer_property_resi")
+    rows.sort(
+        key=lambda r: (
+            r["unit_type"],
+            -int(r["period"].replace("-", "")),
+            r["district_key"],
+        )
+    )
+    return _sale_features(ctx, districts, table, rows)
+
+
+def _sale_features(
+    ctx: LayerRead,
+    districts: dict[str, dict[str, Any]],
+    table: str,
+    rows: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    monthly = table == "pub_property_resi"
     features = []
     for row in rows:
-        if row["median_price_per_m2"] is None:
+        value = row["median_price" if monthly else "median_price_per_m2"]
+        if value is None:
             continue
+        use = row["unit_type" if monthly else "property_type"]
+        qualifiers = {"use_category": use, "source_table": table}
+        unit = "qar_per_m2"
+        if monthly:
+            basis = row["price_basis"]
+            if basis == "per_unit":
+                unit = "qar"
+            elif basis != "per_m2":
+                ctx.withheld.append({"reason_key": "price_basis_unknown"})
+                continue
+            qualifiers["price_basis"] = basis
         deals = row["deal_count"]
         if not positive_count(deals):
             ctx.withheld.append({"reason_key": "sale_count_missing"})
@@ -664,16 +707,15 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         district = districts.get(key)
         if district is None or not district["geometry"]:
             continue
-        use, year = row["property_type"], row["period"]
-        qualifiers = {"use_category": use, "source_table": table}
+        period = row["period"]
         code = "district:" + key
-        source_id = row["source_id"]
+        source_id = row["source_key" if monthly else "source_id"]
         price = ctx.fact(
             table,
             "district_sale",
-            row["median_price_per_m2"],
-            "qar_per_m2",
-            year,
+            value,
+            unit,
+            period,
             code,
             qualifiers,
             source_id=source_id,
@@ -686,7 +728,7 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
             "district_sale_count",
             deals,
             "count",
-            year,
+            period,
             code,
             qualifiers,
             source_id=source_id,
@@ -695,7 +737,7 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
         if count is None:
             del ctx.facts[price.fact_id]
             continue
-        identifier = ":".join((table, use, key, year))
+        identifier = ":".join((table, use, key, period))
         features.append(
             ctx.feature(
                 identifier,
@@ -703,13 +745,14 @@ def property_sales(ctx: LayerRead) -> dict[str, Any]:
                 "district_sale",
                 deal_count_fact_id=count.fact_id,
                 class_group=use,
-                year=year,
+                series="residential_unit_sales" if monthly else "property_sales",
+                **{"month" if monthly else "year": period},
                 source_id=source_id,
                 name_segments=segments(district["name_en"], identifier),
                 **polygon_fields(district["geometry"]),
             )
         )
-    return ctx.response(features)
+    return features
 
 
 def land(ctx: LayerRead) -> dict[str, Any]:

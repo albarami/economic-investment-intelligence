@@ -600,6 +600,14 @@ export function bindingProblem(
       return 'not_public';
     if (!tables.includes(resolved.table.tableName))
       return 'measure_on_named_feature';
+    if (
+      entry.key === 'property_prices' &&
+      resolved.table.tableName !==
+        (feature.series === 'property_sales'
+          ? 'pub_property_sale'
+          : 'pub_property_resi')
+    )
+      return 'measure_on_named_feature';
   }
   return null;
 }
