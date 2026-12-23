@@ -23,6 +23,8 @@ So no run of the mounted page can prove this credit today. PROGRESS.md says the 
 
 The component also shows less than the box asks. For each picture it shows the publisher, the service, the terms and the basis that its caller hands to it. It does not show the date on which the terms were read. The server has a route for these credits, `GET /api/gis-imagery/credit`; no file under `web/src` asks it, and it is not one of the two projections that decision 0154 item 3 names.
 
+Earlier work exists and is extended, not repeated. The free choice between released dates is built in the component, with component tests that also check its credits (PROGRESS.md, "S3-T16 free choice of released imagery dates, ported (2026-12-14)"). Those tests run on the component, not on the mounted page, so they do not prove this credit to a visitor. Decision 0079 item 4 already asks for publisher, service, date, terms and basis credits while a picture is displayed. That stands, and this record adds the terms-read date and the run of the mounted page.
+
 ## Decision
 
 1. **What moves.** For `gis_imagery_history`, exactly the constituent that S3-T24 holds under decision 0173 item 1. It moves unticked and word for word to S3-T16. It stays in slice S3, and nothing is cut.
@@ -42,4 +44,5 @@ A change that shows the imagery history to a visitor outside S3-T16. That change
 - L-7287 items 1 to 6, 2026-12-23.
 - `web/src/stage/Stage.tsx`, `web/src/stage/Swipe.tsx`, `web/src/shell/AnswerShell.tsx`, `product/src/eii_product/api/gis_imagery.py`, `scripts/operations/serve.py` and `scripts/operations/development.py` at `c20c65a3769a`.
 - PROGRESS.md, the section named above, and note N6 of the S3-T16 record.
-- Decisions 0064 item 30, 0065 item 5, 0154 items 3 and 5, 0173 item 1 and 0211; TASKS.md, S3-T16, S3-T24 and S7-T31.
+- Decisions 0064 item 30, 0065 item 5, 0079 item 4, 0154 items 3 and 5, 0173 item 1 and 0211; TASKS.md, S3-T16, S3-T24 and S7-T31.
+- The search before writing covered the hosted pull requests, main, the local clones, the knowledge base and the held data index. No earlier record gives this credit to a task. The held data index knows the key and holds no data for it. Choice: extend the form of decision 0211 to one more key, in a record of its own.
