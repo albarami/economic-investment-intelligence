@@ -74024,3 +74024,25 @@ Restoring the old work in A1, B1 and C1 repeated their failures. Checking only t
 | Other script tests naming the changed files, their modules or HealthSource | 1798005619 | 244 passed |
 
 With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check .` exited 0. The browser file remains with lead 1 for the whole test on the joined head. The independent read remains due. No box or gate is closed.
+
+### S3-T10 box 4, row C12: the formal Arabic sign-off of the nine open texts of the opening (2026-12-23)
+
+- **What it is.** A model review under decision 0140. No person read or signed these texts. The author of all nine texts is OpenAI; the reviewer is Anthropic, `claude-fable-5-2`, as a Gulf Arabic editor (job S3L2-T10ARSIGN.rv1, 2026-12-23 09:05:47, rc 0, 1,377 s). Verdict: **APPROVED**, nine signed, none refused, none unsure, no finding.
+- **Revision.** The first 12 characters of each SHA-256: `web/src/i18n/ar.json` 255f274f47c2, `product/assistant/catalogue/fragments.yaml` 4c3cf4782652, `custodian/publicdata/review/showcase_gazetteer.yaml` 3ccac3a834ec. The three files are the same on this train up to the four review marks below.
+- **Scope.** The Arabic of nine texts against their English, language only. The 19 strings approved on 13 December were not judged again.
+
+| Text | Signed Arabic |
+|---|---|
+| `stage.attribution` | © OpenStreetMap © Protomaps |
+| `stage.loading` | الخريطة قيد التحميل |
+| `stage.ready` | الخريطة جاهزة |
+| `stage.error` | الخريطة غير متاحة |
+| the opening's electricity sentence in `fragments.yaml` | مؤشر الكهرباء في شاشة البداية غير متاح في هذا الإصدار. |
+| Lusail | لوسيل |
+| West Bay | الخليج الغربي |
+| Msheireb | مشيرب |
+| The Pearl | اللؤلؤة |
+
+- **Marks.** The four texts of `ar.json` change their review mark from `pending-native-review` to `model-review`. The texts do not change.
+- **Limits.** The four place names rest on the reviewer's own knowledge; for West Bay the repository holds no source of the Arabic form. The rows of the landmark file still say that a review is pending: that file is an input of the release build, so its marks change with the next build and not here.
+- **Box 4 stays open.** The rows C04 and those of the opening checks are not part of this record.
