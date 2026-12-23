@@ -1894,3 +1894,255 @@ def test_compare_missing_label_on_one_side_is_outside(
     report = (world.evidence / "compare.tsv").read_text(encoding="utf-8")
     assert LABEL_KEY in report
     assert "outside" in report
+
+
+BOM = b"\xef\xbb\xbf"
+SERIES_LABEL_OUTSIDE = (
+    "stage\tfile\ttable\tfield\tclass\n"
+    "series_stage\tseries_stage.json\t\t"
+    "coverage/hotel_segment.publisher_rows_hidden\toutside\n"
+)
+SERIES_UNREADABLE = SERIES_LABEL_OUTSIDE + (
+    "series_stage\tseries_stage.json\t\tfile\toutside\n"
+)
+SERIES_BYTES = SERIES_LABEL_OUTSIDE + (
+    "series_stage\tseries_stage.json\t\t<bytes>\toutside\n"
+)
+SERIES_COVERAGE = SERIES_LABEL_OUTSIDE + (
+    "series_stage\tseries_stage.json\t\tcoverage\toutside\n"
+)
+SERIES_BOM = (
+    "stage\tfile\ttable\tfield\tclass\n"
+    "series_stage\tseries_stage.json\t\t<bytes>\toutside\n"
+)
+AUDIT_NO_DATA = (
+    "stage\tfile\ttable\tfield\tclass\n"
+    "final_audit\tfinal_audit.json\t\tcompleteness\tno_data\n"
+)
+AUDIT_BOM = (
+    "stage\tfile\ttable\tfield\tclass\n"
+    "final_audit\tfinal_audit.json\t\t<bytes>\texpected\n"
+)
+
+
+def _good_series_bytes() -> bytes:
+    record = {
+        "coverage": {LABEL_KEY: _label()},
+        "note": TIME_A,
+        "tables": {"invented": [{"name": "alpha", "stamp": TIME_A}]},
+    }
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+def _good_audit_bytes() -> bytes:
+    record = {
+        "completeness": [
+            {
+                "id": "invented_src",
+                "state": "NO_DATA",
+                "reason": "invented_reason",
+            },
+            {"id": "held_src", "state": "in use", "reason": ""},
+            {
+                "id": "other_src",
+                "state": "NO_DATA",
+                "reason": "other_reason",
+            },
+        ],
+        "note": TIME_A,
+    }
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+def _malformed_body(kind: str, form: str) -> bytes:
+    good = _good_series_bytes() if kind == "series" else _good_audit_bytes()
+    if form == "cut":
+        return good[: max(1, len(good) // 2)]
+    if form == "empty":
+        return b""
+    if form == "after":
+        return good.rstrip() + b" trailing\n"
+    if form == "list":
+        return b"[]\n"
+    if form == "utf8":
+        return b"\xff\xfe not utf-8\n"
+    if form == "bom":
+        return BOM + good
+    record = json.loads(good)
+    if form == "coverage_type":
+        record["coverage"] = []
+    elif form == "label_type":
+        record["coverage"] = {LABEL_KEY: "not-a-dict"}
+    elif form == "completeness_type":
+        record["completeness"] = {}
+    else:
+        raise AssertionError(form)
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+def _malformed_cases() -> list[tuple[str, str, str, str, int, str]]:
+    series_forms = (
+        ("cut", 4, SERIES_UNREADABLE),
+        ("empty", 4, SERIES_UNREADABLE),
+        ("after", 4, SERIES_BYTES),
+        ("list", 4, SERIES_UNREADABLE),
+        ("utf8", 4, SERIES_UNREADABLE),
+        ("coverage_type", 4, SERIES_COVERAGE),
+        ("label_type", 4, SERIES_BYTES),
+        ("bom", 4, SERIES_BOM),
+    )
+    audit_forms = (
+        ("cut", 4, AUDIT_NO_DATA),
+        ("empty", 4, AUDIT_NO_DATA),
+        ("after", 4, AUDIT_NO_DATA),
+        ("list", 4, AUDIT_NO_DATA),
+        ("utf8", 4, AUDIT_NO_DATA),
+        ("completeness_type", 4, AUDIT_NO_DATA),
+        ("bom", 0, AUDIT_BOM),
+    )
+    cases: list[tuple[str, str, str, str, int, str]] = []
+    for side in ("assembly", "first"):
+        for form, code, report in series_forms:
+            cases.append(("series_stage.json", "series", side, form, code, report))
+        for form, code, report in audit_forms:
+            cases.append(("final_audit.json", "audit", side, form, code, report))
+    return cases
+
+
+@pytest.mark.parametrize(
+    ("file_name", "kind", "side", "form", "code", "report"),
+    _malformed_cases(),
+)
+def test_compare_malformed_held_records_keep_present_answers(
+    world: World,
+    monkeypatch: pytest.MonkeyPatch,
+    file_name: str,
+    kind: str,
+    side: str,
+    form: str,
+    code: int,
+    report: str,
+) -> None:
+    assembly, first = _compare_world(world, monkeypatch)
+    series = _good_series_bytes()
+    audit = _good_audit_bytes()
+    (assembly / "series_stage.json").write_bytes(series)
+    (first / "series_stage.json").write_bytes(series)
+    (assembly / "final_audit.json").write_bytes(audit)
+    (first / "final_audit.json").write_bytes(audit)
+    target = (assembly if side == "assembly" else first) / file_name
+    target.write_bytes(_malformed_body(kind, form))
+    assert _run(world, "compare") == code
+    written = (world.evidence / "compare.tsv").read_text(encoding="utf-8")
+    assert written == report
+
+
+def _time_changed_series() -> bytes:
+    record = json.loads(_good_series_bytes())
+    record["note"] = TIME_B
+    record["tables"]["invented"][0]["stamp"] = TIME_B
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+def _time_changed_audit() -> bytes:
+    record = json.loads(_good_audit_bytes())
+    record["note"] = TIME_B
+    return (json.dumps(record, sort_keys=True) + "\n").encode()
+
+
+@pytest.mark.parametrize(
+    ("file_name", "side"),
+    (
+        ("series_stage.json", "assembly"),
+        ("series_stage.json", "first"),
+        ("final_audit.json", "assembly"),
+        ("final_audit.json", "first"),
+    ),
+)
+def test_compare_held_records_are_not_read_whole(
+    world: World,
+    monkeypatch: pytest.MonkeyPatch,
+    file_name: str,
+    side: str,
+) -> None:
+    assembly, first = _compare_world(world, monkeypatch)
+    series = _good_series_bytes()
+    audit = _good_audit_bytes()
+    (assembly / "series_stage.json").write_bytes(series)
+    (first / "series_stage.json").write_bytes(series)
+    (assembly / "final_audit.json").write_bytes(audit)
+    (first / "final_audit.json").write_bytes(audit)
+    changed = (
+        _time_changed_series()
+        if file_name == "series_stage.json"
+        else _time_changed_audit()
+    )
+    target = (assembly if side == "assembly" else first) / file_name
+    target.write_bytes(changed)
+    held = {
+        (assembly / file_name).read_bytes(),
+        (first / file_name).read_bytes(),
+    }
+    real_bytes = Path.read_bytes
+    real_text = Path.read_text
+    real_loads = json.loads
+
+    def guarded_bytes(self: Path) -> bytes:
+        if self.name == file_name:
+            raise AssertionError(f"{file_name} read whole")
+        return real_bytes(self)
+
+    def guarded_text(
+        self: Path,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> str:
+        if self.name == file_name:
+            raise AssertionError(f"{file_name} read whole")
+        return real_text(self, encoding=encoding, errors=errors, newline=newline)
+
+    def guarded_loads(
+        value: str | bytes | bytearray,
+        *,
+        cls: type[json.JSONDecoder] | None = None,
+        object_hook: Any = None,
+        parse_float: Any = None,
+        parse_int: Any = None,
+        parse_constant: Any = None,
+        object_pairs_hook: Any = None,
+        **kwargs: Any,
+    ) -> Any:
+        raw: bytes | None
+        if isinstance(value, bytes):
+            raw = value
+        elif isinstance(value, bytearray):
+            raw = bytes(value)
+        elif isinstance(value, str):
+            raw = value.encode()
+        else:
+            raw = None
+        if raw is not None and raw in held:
+            raise AssertionError(f"{file_name} loaded whole")
+        return real_loads(
+            value,
+            cls=cls,
+            object_hook=object_hook,
+            parse_float=parse_float,
+            parse_int=parse_int,
+            parse_constant=parse_constant,
+            object_pairs_hook=object_pairs_hook,
+            **kwargs,
+        )
+
+    monkeypatch.setattr(Path, "read_bytes", guarded_bytes)
+    monkeypatch.setattr(Path, "read_text", guarded_text)
+    monkeypatch.setattr(json, "loads", guarded_loads)
+    digest = _sha(world.inputs_path.read_bytes())
+    doc = replay.load_inputs(world.inputs_path, digest)
+    assert replay.compare(doc) == 0
+    written = (world.evidence / "compare.tsv").read_text(encoding="utf-8")
+    if file_name == "series_stage.json":
+        assert "time" in written
+    else:
+        assert "\tnote\texpected\n" in written

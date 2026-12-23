@@ -986,31 +986,41 @@ def _leaves(
         yield path, value
 
 
-def _no_data_map(path: Path) -> dict[str, str]:
-    try:
-        record = json.loads(path.read_bytes())
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return {}
-    rows = record.get("completeness") if isinstance(record, dict) else None
-    found: dict[str, str] = {}
-    if not isinstance(rows, list):
-        return found
-    for row in rows:
-        if not isinstance(row, dict) or row.get("state") != "NO_DATA":
-            continue
-        ident = row.get("id")
-        reason = row.get("reason")
-        if isinstance(ident, str):
-            found[ident] = reason if isinstance(reason, str) else ""
-    return found
+def _drop_list(text: Any) -> None:
+    text.take("[")
+    if text.peek() == "]":
+        text.position += 1
+        return
+    while True:
+        text.value(enclosing_list=False)
+        char = text.peek()
+        text.position += 1
+        if char == "]":
+            return
+        if char != ",":
+            raise ValueError("record_malformed")
 
 
-def _has_release_scope(path: Path) -> bool:
-    try:
-        record = json.loads(path.read_bytes())
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return False
-    return isinstance(record, dict) and "release_scope" in record
+def _drop_tables(stream: Any, text: Any) -> None:
+    def rows(_name: str) -> None:
+        if text.peek() != "[":
+            text.value()
+            return
+        _drop_list(text)
+
+    stream._members(text, rows)
+
+
+def _closed_record(path: Path, top: Callable[[Any, Any, str], object]) -> None:
+    from eii_custodian.release import phase_stream as stream
+
+    with path.open("rb") as handle:
+        text = stream._Text(handle, stream._CHUNK)
+        if text.peek() != "{":
+            raise ValueError("record_malformed")
+        stream._members(text, lambda key: top(stream, text, key))
+        if text.peek() != "":
+            raise ValueError("record_malformed")
 
 
 def _owner() -> dict[str, str]:
@@ -1024,38 +1034,82 @@ def _stage_of(relative: str, owner: Mapping[str, str]) -> str:
 
 
 def _held_label(path: Path) -> dict[str, object] | None:
+    coverage: object = None
+
+    def top(stream: Any, text: Any, key: str) -> object:
+        nonlocal coverage
+        if key == "tables" and text.peek() == "{":
+            _drop_tables(stream, text)
+            return None
+        value = text.value()
+        if key == "coverage":
+            coverage = value
+        return None
+
     try:
-        record = json.loads(path.read_bytes())
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        _closed_record(path, top)
+    except (OSError, UnicodeError, ValueError):
         return None
-    if not isinstance(record, dict):
-        return None
-    coverage = record.get("coverage")
     if not isinstance(coverage, dict):
         return None
     label = coverage.get(LABEL_KEY)
     return label if isinstance(label, dict) else None
 
 
-def _audit_fault(path: Path) -> bool:
-    try:
-        record = json.loads(path.read_bytes())
-    except (OSError, UnicodeError, json.JSONDecodeError):
-        return True
-    if not isinstance(record, dict):
-        return True
-    rows = record.get("completeness")
-    if not isinstance(rows, list):
-        return True
+def _audit_record(path: Path) -> tuple[bool, dict[str, str], bool]:
+    found: dict[str, str] = {}
     seen: set[str] = set()
-    for row in rows:
-        if not isinstance(row, dict) or row.get("state") != "NO_DATA":
-            continue
-        ident = row.get("id")
-        if not isinstance(ident, str) or ident in seen:
-            return True
-        seen.add(ident)
-    return False
+    fault = False
+    has_scope = False
+    completeness_list = False
+
+    def take_completeness(text: Any) -> None:
+        nonlocal fault, completeness_list
+        if text.peek() != "[":
+            text.value()
+            return
+        completeness_list = True
+        text.take("[")
+        if text.peek() == "]":
+            text.position += 1
+            return
+        while True:
+            row = text.value(enclosing_list=False)
+            if isinstance(row, dict) and row.get("state") == "NO_DATA":
+                ident = row.get("id")
+                reason = row.get("reason")
+                if not isinstance(ident, str) or ident in seen:
+                    fault = True
+                else:
+                    seen.add(ident)
+                    found[ident] = reason if isinstance(reason, str) else ""
+            char = text.peek()
+            text.position += 1
+            if char == "]":
+                return
+            if char != ",":
+                raise ValueError("record_malformed")
+
+    def top(stream: Any, text: Any, key: str) -> object:
+        nonlocal has_scope
+        if key == "release_scope":
+            has_scope = True
+        if key == "tables" and text.peek() == "{":
+            _drop_tables(stream, text)
+            return None
+        if key == "completeness":
+            take_completeness(text)
+            return None
+        text.value()
+        return None
+
+    try:
+        _closed_record(path, top)
+    except (OSError, UnicodeError, ValueError):
+        return True, {}, False
+    if not completeness_list:
+        fault = True
+    return fault, found, has_scope
 
 
 def _label_rows(
@@ -1110,9 +1164,15 @@ def compare(doc: Mapping[str, Any]) -> int:
             extra = _label_rows(stage, name, left[name], right[name])
             rows.extend(extra)
             outside += len(extra)
-        if name == "final_audit.json" and (
-            _audit_fault(left[name]) or _audit_fault(right[name])
-        ):
+        audit_fault = False
+        old_audit_rows: dict[str, str] = {}
+        new_audit_rows: dict[str, str] = {}
+        left_release_scope = False
+        if name == "final_audit.json":
+            left_fault, new_audit_rows, left_release_scope = _audit_record(left[name])
+            right_fault, old_audit_rows, _ = _audit_record(right[name])
+            audit_fault = left_fault or right_fault
+        if name == "final_audit.json" and audit_fault:
             rows.append(f"{stage}\t{name}\t\tcompleteness\tno_data\n")
             outside += 1
             continue
@@ -1194,13 +1254,12 @@ def compare(doc: Mapping[str, Any]) -> int:
             written += 1
             outside += klass == "outside"
         if name == "final_audit.json":
-            old_rows, new_rows = _no_data_map(right[name]), _no_data_map(left[name])
-            for ident in sorted(set(old_rows) | set(new_rows)):
-                if old_rows.get(ident) != new_rows.get(ident):
+            for ident in sorted(set(old_audit_rows) | set(new_audit_rows)):
+                if old_audit_rows.get(ident) != new_audit_rows.get(ident):
                     rows.append(f"{stage}\t{name}\t\tcompleteness/{ident}\tno_data\n")
                     written += 1
                     outside += 1
-            if _has_release_scope(left[name]):
+            if left_release_scope:
                 rows.append(f"{stage}\t{name}\t\trelease_scope\tno_data\n")
                 written += 1
                 outside += 1
