@@ -9,6 +9,8 @@ from product.tests.public_layer_render_fixture import seed_contract_rows
 from product.tests.test_tools_http import service as service
 
 from eii_core.facts import Fact, validate_chain
+from eii_product.api.public_layers import LayerRead
+from h3 import get_resolution, int_to_str
 
 PUBLIC_KEYS = (
     "public_places",
@@ -24,6 +26,7 @@ PUBLIC_KEYS = (
     "property_prices",
     "night_lights",
     "zone_electricity_growth",
+    "accidents",
 )
 
 
@@ -336,3 +339,544 @@ def test_fdi_field_verification_failure_refuses_the_complete_route(service):
     with patch.object(LayerRead, "fact", fail_field):
         response = client.get("/api/layers/fdi_projects")
     assert response.status_code == 500 and set(response.json()) == {"error"}
+
+
+ACCIDENT_FEATURE_KEYS = {
+    "caveat_keys",
+    "evidence_status",
+    "fact_id",
+    "feature_id",
+    "geography_code",
+    "geometry_kind",
+    "label_key",
+    "metric_key",
+    "name_segments",
+    "provenance",
+    "ring",
+    "source_id",
+    "source_zone",
+    "source_zone_fact_id",
+    "subject",
+    "year",
+}
+CORRUPT_ACCIDENT_CASES = (
+    ("empty", "accident_table_empty"),
+    ("unknown_coverage", "accident_coverage_invalid"),
+    ("counted_null_count", "accident_coverage_invalid"),
+    ("counted_null_zone", "accident_coverage_invalid"),
+    ("non_counted_with_count", "accident_coverage_invalid"),
+    ("geography_missing_with_zone", "accident_coverage_invalid"),
+    ("negative_count", "accident_count_invalid"),
+    ("non_integer_count", "accident_count_invalid"),
+    ("boolean_count", "accident_count_invalid"),
+    ("period_not_year", "accident_period_invalid"),
+    ("source_zone_not_digits", "accident_zone_invalid"),
+    ("duplicate_source_period", "accident_row_duplicate"),
+    ("mixed_confirmation", "accident_coverage_invalid"),
+)
+
+
+def _features(body):
+    return body["payload"]["layers"][0]["features"]
+
+
+def _facts_by_id(body):
+    return {item["fact_id"]: item for item in body["facts"]}
+
+
+def _assert_error_only(response, message_key):
+    assert response.status_code == 500
+    body = response.json()
+    assert set(body) == {"error"}
+    assert body["error"]["code"] == "INTERNAL"
+    assert body["error"]["message_key"] == message_key
+
+
+def _night_cells(store):
+    existing = store.tables["pub_night_lights"]
+    template = existing[0]
+    cell_a = template["cell"]
+    cell_b = next(row["cell"] for row in existing if row["cell"] != cell_a)
+    return template, cell_a, cell_b
+
+
+def _night_row(template, cell, period, radiance):
+    return {
+        **template,
+        "cell": cell,
+        "period": period,
+        "radiance": Decimal(radiance),
+        "source_id": template["source_id"],
+    }
+
+
+def _plant_night(store, rows):
+    store.tables["pub_night_lights"] = rows
+
+
+def _accident_row(**overrides):
+    row = {
+        "source_id": "INVENTED-accident-source",
+        "coverage_key": "counted",
+        "accident_count": 3,
+        "period": "2025",
+        "source_zone": "12",
+        "zone_code": "INVENTED-zone-a",
+    }
+    row.update(overrides)
+    return row
+
+
+def _bind_accident_source(store):
+    for line in store.tables["fact_lineage"]:
+        if line["table_name"] == "pub_accident_zone":
+            line["source_id"] = "INVENTED-accident-source"
+    registry = store.tables["source_registry"]
+    if any(row["source_id"] == "INVENTED-accident-source" for row in registry):
+        return
+    template = next(row for row in registry if row["source_id"] == "src-invented")
+    store.tables["source_registry"] = [
+        *registry,
+        {**template, "source_id": "INVENTED-accident-source"},
+    ]
+
+
+def _plant_accidents(store, rows):
+    _bind_accident_source(store)
+    store.tables["pub_accident_zone"] = [dict(row) for row in rows]
+
+
+def _corrupt_rows(case):
+    base = _accident_row()
+    unconfirmed = _accident_row(
+        period="2024",
+        source_zone="11",
+        coverage_key="measure_unconfirmed",
+        accident_count=None,
+        zone_code=None,
+    )
+    rows = {
+        "empty": [],
+        "unknown_coverage": [{**base, "coverage_key": "INVENTED"}],
+        "counted_null_count": [{**base, "accident_count": None}],
+        "counted_null_zone": [{**base, "zone_code": None}],
+        "non_counted_with_count": [
+            {
+                **base,
+                "coverage_key": "geography_missing",
+                "accident_count": 3,
+                "zone_code": None,
+            }
+        ],
+        "geography_missing_with_zone": [
+            {
+                **base,
+                "coverage_key": "geography_missing",
+                "accident_count": None,
+                "zone_code": "INVENTED-zone-a",
+            }
+        ],
+        "negative_count": [{**base, "accident_count": -1}],
+        "non_integer_count": [{**base, "accident_count": 1.5}],
+        "boolean_count": [{**base, "accident_count": True}],
+        "period_not_year": [{**base, "period": "2025-01"}],
+        "source_zone_not_digits": [{**base, "source_zone": "A"}],
+        "duplicate_source_period": [base, {**base, "accident_count": 4}],
+        "mixed_confirmation": [base, unconfirmed],
+    }
+    return rows[case]
+
+
+def _track_queries(monkeypatch, store):
+    queries = []
+    original = store.fetch
+
+    def tracked(query, params):
+        queries.append(query.name)
+        return original(query, params)
+
+    monkeypatch.setattr(store, "fetch", tracked)
+    return queries
+
+
+def test_night_lights_default_uses_last_release_month(service, monkeypatch):
+    client, _ledger, store, _calls = service
+    template, cell_a, cell_b = _night_cells(store)
+    _plant_night(
+        store,
+        [
+            _night_row(template, cell_a, "2026-02", "3.0000"),
+            _night_row(template, cell_a, "2026-03", "4.0000"),
+            _night_row(template, cell_b, "2026-03", "7.0000"),
+        ],
+    )
+    seen = []
+    original = LayerRead.rows
+
+    def spy(self, table, query, **params):
+        seen.append((query, dict(params)))
+        return original(self, table, query, **params)
+
+    monkeypatch.setattr(LayerRead, "rows", spy)
+    response = client.get("/api/layers/night_lights")
+    assert response.status_code == 200
+    body = response.json()
+    months_at = next(
+        index
+        for index, (query, _params) in enumerate(seen)
+        if query == "layer_night_lights_months"
+    )
+    values_at = next(
+        index
+        for index, (query, _params) in enumerate(seen)
+        if query == "layer_night_lights"
+    )
+    assert months_at < values_at
+    assert seen[values_at][1]["month_key"] == "2026-03"
+    assert body["payload"]["night"]["month"] == "2026-03"
+    facts = _facts_by_id(body)
+    assert facts
+    assert {fact["period"] for fact in facts.values()} == {"2026-03"}
+    for feature in _features(body):
+        assert facts[feature["fact_id"]]["period"] == "2026-03"
+
+
+def test_night_lights_explicit_month_overrides_default(service):
+    client, _ledger, store, _calls = service
+    template, cell_a, cell_b = _night_cells(store)
+    _plant_night(
+        store,
+        [
+            _night_row(template, cell_a, "2026-02", "3.0000"),
+            _night_row(template, cell_a, "2026-03", "4.0000"),
+            _night_row(template, cell_b, "2026-03", "7.0000"),
+        ],
+    )
+    response = client.get("/api/layers/night_lights?month_key=2026-02")
+    assert response.status_code == 200
+    body = response.json()
+    features = _features(body)
+    facts = _facts_by_id(body)
+    assert body["payload"]["night"]["month"] == "2026-02"
+    assert {fact["period"] for fact in facts.values()} == {"2026-02"}
+    assert len(features) == 1
+    assert Decimal(str(facts[features[0]["fact_id"]]["value"])) == Decimal("3.0000")
+
+
+def test_night_lights_area_payload_binds_cell_value_and_night_metadata(service):
+    client, _ledger, store, _calls = service
+    template, cell, _cell_b = _night_cells(store)
+    _plant_night(store, [_night_row(template, cell, "2026-03", "4.0000")])
+    response = client.get("/api/layers/night_lights?month_key=2026-03")
+    assert response.status_code == 200
+    body = response.json()
+    features = _features(body)
+    assert len(features) == 1
+    feature = features[0]
+    h3_cell = int_to_str(cell)
+    assert feature["feature_id"] == "night:" + str(cell)
+    assert feature["cell"] == h3_cell
+    assert feature["resolution"] == get_resolution(h3_cell)
+    assert feature["geometry_kind"] == "hex"
+    assert feature["provenance"] == "public"
+    assert feature["subject"] == "statistic"
+    assert feature["metric_key"] == "radiance_class"
+    fact = _facts_by_id(body)[feature["fact_id"]]
+    assert Decimal(str(fact["value"])) == Decimal("4.0000")
+    assert fact["unit"] == "radiance_nw_cm2_sr"
+    assert fact["period"] == "2026-03"
+    assert fact["geography"]["public_code"] == "cell:" + str(cell)
+    night = body["payload"]["night"]
+    assert set(night) == {"month", "direction", "class_id", "unit", "caveat_key"}
+    assert night["month"] == "2026-03"
+    assert night["direction"] == "higher"
+    assert night["class_id"] == feature["class_id"]
+    assert night["unit"] == "radiance_nw_cm2_sr"
+    assert night["caveat_key"] == "night_lights_not_activity"
+
+
+def test_night_lights_absent_month_has_empty_no_data_payload(service):
+    client, _ledger, store, _calls = service
+    template, cell_a, cell_b = _night_cells(store)
+    _plant_night(
+        store,
+        [
+            _night_row(template, cell_a, "2026-02", "3.0000"),
+            _night_row(template, cell_b, "2026-03", "7.0000"),
+        ],
+    )
+    response = client.get("/api/layers/night_lights?month_key=2030-01")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA"
+    assert body["facts"] == []
+    layer = body["payload"]["layers"][0]
+    assert layer["key"] == "night_lights"
+    assert layer["features"] == []
+    assert "night" not in body["payload"]
+
+
+def test_night_lights_every_value_keeps_month_and_not_activity_wording(service):
+    client, _ledger, store, _calls = service
+    template, cell_a, cell_b = _night_cells(store)
+    _plant_night(
+        store,
+        [
+            _night_row(template, cell_a, "2026-02", "3.0000"),
+            _night_row(template, cell_a, "2026-03", "4.0000"),
+            _night_row(template, cell_b, "2026-03", "7.0000"),
+        ],
+    )
+    response = client.get("/api/layers/night_lights?month_key=2026-03")
+    assert response.status_code == 200
+    body = response.json()
+    facts = _facts_by_id(body)
+    features = _features(body)
+    assert len(features) == 2
+    assert body["payload"]["night"]["month"] == "2026-03"
+    assert body["payload"]["night"]["caveat_key"] == "night_lights_not_activity"
+    for feature in features:
+        fact = facts[feature["fact_id"]]
+        assert fact["period"] == "2026-03"
+        assert fact["caveat_keys"] == ["night_lights_not_activity"]
+        assert fact["label_en"] == "Published layer value"
+        assert fact["label_ar"] == "قيمة الطبقة المنشورة"
+
+
+def test_accidents_latest_year_rows_facts_and_feature_contract(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(
+        store,
+        [
+            _accident_row(
+                period="2024",
+                source_zone="11",
+                zone_code="INVENTED-zone-b",
+                accident_count=1,
+            ),
+            _accident_row(),
+        ],
+    )
+    response = client.get("/api/layers/accidents")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    features = _features(body)
+    assert len(features) == 1
+    feature = features[0]
+    assert feature["feature_id"] == "accidents:12:2025"
+    assert feature["geometry_kind"] == "outline"
+    assert "position" not in feature
+    assert feature["metric_key"] == "accident_count"
+    assert feature["subject"] == "statistic"
+    assert feature["geography_code"] == "zone:INVENTED-zone-a"
+    assert feature["source_zone"] == "12"
+    assert feature["year"] == "2025"
+    assert feature["label_key"] == "accident_count_context"
+    assert feature["evidence_status"] == "inferred"
+    assert feature["caveat_keys"] == ["accidents_recorded_not_risk"]
+    assert set(feature) == ACCIDENT_FEATURE_KEYS
+    assert "safety_verdict" not in feature
+    facts = _facts_by_id(body)
+    count_fact = facts[feature["fact_id"]]
+    zone_fact = facts[feature["source_zone_fact_id"]]
+    assert count_fact["value"] == 3
+    assert count_fact["unit"] == "count"
+    assert count_fact["period"] == "2025"
+    assert count_fact["evidence_status"] == "inferred"
+    assert count_fact["caveat_keys"] == ["accidents_recorded_not_risk"]
+    assert zone_fact["value"] == "12"
+    assert zone_fact["unit"] == "published_text"
+    for item in body["facts"]:
+        fact = Fact.model_validate_json(json.dumps(item))
+        assert (
+            validate_chain(
+                fact.lineage_ref,
+                store.tables["fact_lineage"],
+                store.tables["source_registry"],
+            )
+            is None
+        )
+    assert body["coverage_report"] == {"counts": {"counted": 1, "geography_missing": 0}}
+
+
+@pytest.mark.parametrize("case,message_key", CORRUPT_ACCIDENT_CASES)
+def test_accidents_rejects_corrupt_dated_rows(service, case, message_key):
+    client, _ledger, store, _calls = service
+    _plant_accidents(store, _corrupt_rows(case))
+    response = client.get("/api/layers/accidents")
+    _assert_error_only(response, message_key)
+    if case == "empty":
+        assert response.json().get("status") != "NO_DATA"
+
+
+def test_accidents_row_source_must_belong_to_its_chain(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(store, [_accident_row(source_id="INVENTED-unregistered-source")])
+    response = client.get("/api/layers/accidents")
+    _assert_error_only(response, "accident_lineage_broken")
+    assert "facts" not in response.json()
+    assert "payload" not in response.json()
+
+
+def test_accidents_absent_table_is_closed_no_data(service, monkeypatch):
+    client, _ledger, store, _calls = service
+    store.tables["release_manifest"] = [
+        row
+        for row in store.tables["release_manifest"]
+        if row["table_name"] != "pub_accident_zone"
+    ]
+    queries = _track_queries(monkeypatch, store)
+    response = client.get("/api/layers/accidents")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA"
+    assert body.get("reason") == "accident_source_missing"
+    assert body["facts"] == []
+    assert _features(body) == []
+    assert body["coverage_report"] == {"counts": {}}
+    assert "layer_accidents" not in queries
+
+
+def test_accidents_measure_unconfirmed_is_closed_no_data(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(
+        store,
+        [
+            _accident_row(
+                coverage_key="measure_unconfirmed",
+                accident_count=None,
+                zone_code=None,
+            )
+        ],
+    )
+    response = client.get("/api/layers/accidents")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA"
+    assert body.get("reason") == "accident_measure_unconfirmed"
+    assert body["facts"] == []
+    assert _features(body) == []
+    assert body["coverage_report"] == {"counts": {"measure_unconfirmed": 1}}
+
+
+@pytest.mark.parametrize("kind", ["unplaced_zone", "geography_missing_row"])
+def test_accidents_missing_supported_geography_is_closed_no_data(service, kind):
+    client, _ledger, store, _calls = service
+    if kind == "unplaced_zone":
+        rows = [_accident_row(zone_code="INVENTED-zone-unplaced")]
+    else:
+        rows = [
+            _accident_row(
+                coverage_key="geography_missing",
+                accident_count=None,
+                zone_code=None,
+            )
+        ]
+    _plant_accidents(store, rows)
+    response = client.get("/api/layers/accidents")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "NO_DATA"
+    assert body.get("reason") == "accident_geography_missing"
+    assert body["facts"] == []
+    assert _features(body) == []
+    assert body["coverage_report"] == {"counts": {"counted": 0, "geography_missing": 1}}
+
+
+def test_accidents_partial_geography_coverage_is_reported(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(
+        store,
+        [
+            _accident_row(source_zone="12", zone_code="INVENTED-zone-a"),
+            _accident_row(
+                source_zone="13",
+                zone_code="INVENTED-zone-unplaced",
+                accident_count=4,
+            ),
+        ],
+    )
+    response = client.get("/api/layers/accidents")
+    assert response.status_code == 200
+    body = response.json()
+    features = _features(body)
+    assert len(features) == 1
+    assert features[0]["source_zone"] == "12"
+    assert features[0]["geography_code"] == "zone:INVENTED-zone-a"
+    assert all(
+        "INVENTED-zone-unplaced" not in feature["geography_code"]
+        for feature in features
+    )
+    assert body["coverage_report"] == {"counts": {"counted": 1, "geography_missing": 1}}
+
+
+def test_accidents_rejects_unsupported_period_and_geography_selectors(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(store, [_accident_row()])
+    for path in (
+        "/api/layers/accidents?period=2030",
+        "/api/layers/accidents?zone_code=INVENTED-zone-b",
+    ):
+        response = client.get(path)
+        assert response.status_code == 422
+        assert response.json() == {"error": {"code": "INVALID_ARGUMENT"}}
+
+
+def test_accidents_point_geometry_is_refused(service):
+    client, _ledger, store, _calls = service
+    point = store.tables["pub_rail_plan"][0]["geometry"]
+    for zone in store.tables["zone"]:
+        if zone["zone_code"] == "INVENTED-zone-a":
+            zone["geometry"] = point
+    _plant_accidents(store, [_accident_row()])
+    response = client.get("/api/layers/accidents")
+    _assert_error_only(response, "source_geometry_invalid")
+
+
+def test_accidents_cross_geography_allocation_is_refused(service):
+    client, _ledger, store, _calls = service
+    _plant_accidents(
+        store,
+        [
+            _accident_row(source_zone="12", zone_code="INVENTED-zone-a"),
+            _accident_row(
+                source_zone="13",
+                zone_code="INVENTED-zone-a",
+                accident_count=4,
+            ),
+        ],
+    )
+    response = client.get("/api/layers/accidents")
+    _assert_error_only(response, "accident_geography_allocation")
+
+
+def test_rail_point_cannot_be_labelled_operating(service):
+    client, _ledger, store, _calls = service
+    planted = dict(store.tables["pub_rail_plan"][0])
+    planted["status_key"] = "operating"
+    store.tables["pub_rail_plan"] = [planted]
+    response = client.get("/api/layers/rail_plan")
+    assert response.status_code == 200
+    features = _features(response.json())
+    points = [feature for feature in features if feature["geometry_kind"] == "point"]
+    assert points
+    assert all(feature.get("status_key") == "planned" for feature in points)
+    assert all(feature.get("status_key") != "operating" for feature in features)
+    assert store.tables["pub_rail_plan"][0]["status_key"] == "operating"
+
+
+def test_accidents_unsourced_safety_verdict_is_refused(service, monkeypatch):
+    client, _ledger, store, _calls = service
+    _plant_accidents(store, [_accident_row()])
+    original = LayerRead.feature
+
+    def plant_verdict(self, identifier, fact, metric, **fields):
+        feature = original(self, identifier, fact, metric, **fields)
+        if self.key == "accidents":
+            feature["safety_verdict"] = "INVENTED"
+        return feature
+
+    monkeypatch.setattr(LayerRead, "feature", plant_verdict)
+    response = client.get("/api/layers/accidents")
+    _assert_error_only(response, "fields_refused")

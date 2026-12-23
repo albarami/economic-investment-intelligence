@@ -813,6 +813,27 @@ ACCIDENT_REASONS = (
 )
 ACCIDENT_LABELS = ("accident_count_context",)
 _ACCIDENT_COVERAGE = ("counted", "measure_unconfirmed", "geography_missing")
+_ACCIDENT_FEATURE_KEYS = frozenset(
+    {
+        "caveat_keys",
+        "evidence_status",
+        "fact_id",
+        "feature_id",
+        "geography_code",
+        "geometry",
+        "geometry_kind",
+        "label_key",
+        "metric_key",
+        "name_segments",
+        "provenance",
+        "ring",
+        "source_id",
+        "source_zone",
+        "source_zone_fact_id",
+        "subject",
+        "year",
+    }
+)
 
 
 def accident_no_data(
@@ -864,6 +885,12 @@ def accident_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if len(codes) != len(set(codes)):
         raise ValueError("accident_geography_allocation")
     return latest
+
+
+def seal_accident_feature(feature: Mapping[str, Any]) -> None:
+    """Refuse a key the accident feature does not declare."""
+    if set(feature) - _ACCIDENT_FEATURE_KEYS:
+        raise ValueError("fields_refused")
 
 
 def accidents(ctx: LayerRead) -> dict[str, Any]:
@@ -928,6 +955,7 @@ def accidents(ctx: LayerRead) -> dict[str, Any]:
             name_segments=segments(zone["name_en"], code),
         )
         feature["geometry_kind"] = "outline"
+        seal_accident_feature(feature)
         features.append(feature)
     counts = {
         "counted": len(features),
