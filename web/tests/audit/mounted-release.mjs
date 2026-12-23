@@ -107,15 +107,46 @@ async function readSelection(responses) {
   return { summary, layers, chains, emitted };
 }
 
-async function selectResidentialSale(inspector, lang) {
+const bulletin = 'prop_resi_units/weekly-residential-units-sales-bulletin';
+const sales = new Map([
+  [
+    'prop_sales',
+    {
+      series: 'property_sales',
+      table: 'pub_property_sale',
+      en: 'Property sales',
+      ar: 'مبيعات العقارات',
+    },
+  ],
+  [
+    bulletin,
+    {
+      series: 'residential_unit_sales',
+      table: 'pub_property_resi',
+      en: 'Residential unit sales',
+      ar: 'مبيعات الوحدات السكنية',
+    },
+  ],
+]);
+
+function expectedSale(sourceId) {
+  assert.ok(sales.has(sourceId), `unknown sales source: ${sourceId}`);
+  return sales.get(sourceId);
+}
+
+async function selectSale(inspector, lang, sourceId, initial = false) {
+  const sale = expectedSale(sourceId);
   const series = inspector
     .locator('[data-part="property-sales"]')
-    .getByRole('button', {
-      name: lang === 'ar' ? 'مبيعات الوحدات السكنية' : 'Residential unit sales',
-      exact: true,
-    });
-  await series.click();
+    .getByRole('button', { name: sale[lang], exact: true });
+  if (!initial || sourceId !== 'prop_sales') await series.click();
   assert.equal(await series.getAttribute('aria-pressed'), 'true');
+  if (initial && sourceId === 'prop_sales') {
+    const other = inspector
+      .locator('[data-part="property-sales"]')
+      .getByRole('button', { name: expectedSale(bulletin)[lang], exact: true });
+    assert.equal(await other.getAttribute('aria-pressed'), 'false');
+  }
   const first = inspector.locator('button[data-feature]').first();
   assert.ok(await first.isVisible());
   return first.getAttribute('data-feature');
@@ -129,7 +160,7 @@ function selectedChain(key, { summary, layers, chains }, featureId) {
   if (key === 'property_prices') {
     // The layer button follows the first sale shown in the chosen series.
     const sale = layer.features.find((row) => row.feature_id === featureId);
-    assert.equal(sale?.series, 'residential_unit_sales');
+    assert.equal(sale?.series, expectedSale(singleSourceId(key)).series);
     assert.equal(sale.source_id, singleSourceId(key));
     id = sale.fact_id;
   }
@@ -179,11 +210,10 @@ async function expectCreditFields(row, lang, source) {
   return checked;
 }
 
-async function expectLayerCredits(button, key, lang, theme) {
+async function layerRows(button, key, expected) {
   const chain = button.locator('..');
   assert.equal(await chain.getAttribute('data-part'), 'layer-chain');
   const rows = chain.locator('[data-part="source"]');
-  const expected = childIds[key];
   assert.equal(await rows.first().count(), 1, `${key} first source row`);
   const ids = await rows.evaluateAll(
     (items, selector) =>
@@ -192,6 +222,11 @@ async function expectLayerCredits(button, key, lang, theme) {
   );
   assert.deepEqual(ids.slice().sort(), expected, `${key} layer source keys`);
   assert.equal(await rows.count(), expected.length, `${key} source rows`);
+  return { rows, ids };
+}
+
+async function expectLayerCredits(button, key, lang, theme) {
+  const { rows, ids } = await layerRows(button, key, childIds[key]);
   let checked = 0;
   for (const [index, sourceId] of ids.entries()) {
     const row = rows.nth(index);
@@ -202,11 +237,11 @@ async function expectLayerCredits(button, key, lang, theme) {
       ...childCredits[sourceId],
     });
   }
-  if (expected.length > 1 && theme === 'dark') {
+  if (ids.length > 1 && theme === 'dark') {
     const page = button.page();
     const viewport = page.viewportSize();
     await page.setViewportSize({ width: 1280, height: 2000 });
-    await chain.scrollIntoViewIfNeeded();
+    await button.locator('..').scrollIntoViewIfNeeded();
     await page.locator('.layer-inspector').screenshot({
       path: `${process.env.EII_TEST_SHOTS}/${lang}.png`,
     });
@@ -233,16 +268,7 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
     assert.equal(chain.sources[0].termsReadOn, 'pending');
   }
 
-  const rows = drawer.locator('[data-part="source"]');
-  assert.equal(await rows.count(), ids.length);
-  const byId = new Map();
-  for (const row of await rows.all()) {
-    assert.ok(await row.isVisible());
-    const chips = row.locator(creditChip);
-    assert.equal(await chips.count(), fields.length);
-    byId.set(await chips.first().getAttribute('data-record'), row);
-  }
-  assert.deepEqual([...byId.keys()].sort(), ids);
+  const byId = await drawerRows(drawer, ids);
   assert.deepEqual([...byId.keys()], ids);
   if (childIds[key]) {
     // The two wire lists can agree on the wrong parent. Check the drawer
@@ -278,6 +304,38 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
     }
   }
   return checked;
+}
+
+async function drawerRows(drawer, ids) {
+  const rows = drawer.locator('[data-part="source"]');
+  assert.equal(await rows.count(), ids.length, `${ids.join()} drawer rows`);
+  const byId = new Map();
+  for (const row of await rows.all()) {
+    assert.ok(await row.isVisible());
+    const chips = row.locator(creditChip);
+    assert.equal(await chips.count(), fields.length);
+    byId.set(await chips.first().getAttribute('data-record'), row);
+  }
+  assert.deepEqual([...byId.keys()].sort(), ids);
+  return byId;
+}
+
+async function expectPermitCredits(container, lang, place) {
+  const [count, outline] = childIds.construction_pipeline;
+  const check = (row, sourceId) =>
+    expectCreditFields(row, lang, { sourceId, ...childCredits[sourceId] });
+  if (place === 'outline') {
+    assert.equal(
+      await container.locator(creditChip).count(),
+      fields.length,
+      'permit-boundary credit',
+    );
+    await check(container, outline);
+    return;
+  }
+  const ids = place === 'estimate' ? [count, outline].sort() : [count];
+  const rows = await drawerRows(container, ids);
+  for (const id of ids) await check(rows.get(id), id);
 }
 
 async function expectGridCredit(page, lang, drawer, responses) {
@@ -540,7 +598,7 @@ try {
         await page.locator('[data-action="guided-story"]').click();
         if (keys.includes('construction_pipeline')) {
           const { checkPermits } = await import('./permit-layer.mjs');
-          await checkPermits(page, lang, theme);
+          await checkPermits(page, lang, theme, expectPermitCredits);
           noEgress();
           console.log(`${lang} ${theme} construction_pipeline OK`);
           await context.close();
@@ -621,7 +679,7 @@ try {
             await inspector.locator(':scope > summary').click();
           const featureId =
             key === 'property_prices'
-              ? await selectResidentialSale(inspector, lang)
+              ? await selectSale(inspector, lang, singleSourceId(key), true)
               : undefined;
           if (childIds[key])
             checked += await expectLayerCredits(button, key, lang, theme);
@@ -631,7 +689,10 @@ try {
           if (key === 'address_points')
             assert.equal(chain.lineage.tableName, 'pub_address_point');
           if (key === 'property_prices')
-            assert.equal(chain.lineage.tableName, 'pub_property_resi');
+            assert.equal(
+              chain.lineage.tableName,
+              expectedSale(singleSourceId(key)).table,
+            );
           checked += await expectVisibleCredits(drawer, lang, key, chain);
           await page.keyboard.press('Escape');
           await drawer.waitFor({ state: 'hidden' });
@@ -644,6 +705,16 @@ try {
               !childIds[key])
           )
             await expectExtraCredit(page, key, chain, button);
+          if (
+            key === 'property_prices' &&
+            singleSourceId(key) === 'prop_sales'
+          ) {
+            await selectSale(inspector, lang, bulletin);
+            const { rows } = await layerRows(button, key, [bulletin]);
+            assert.ok(await rows.first().isVisible());
+            await selectSale(inspector, lang, 'prop_sales');
+            checked += await expectLayerCredits(button, key, lang, theme);
+          }
           console.log(`${lang} ${theme} ${key} OK`);
         }
         function noEgress() {

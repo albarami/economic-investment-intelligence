@@ -86,10 +86,11 @@ async function clean(page) {
   }
 }
 
-async function chain(page, panel, drawn) {
+async function chain(page, panel, drawn, lang, expectCredits) {
   await panel.locator('[data-action="source-chain"]').click();
   const drawer = page.getByRole('dialog');
   await drawer.waitFor();
+  await expectCredits(drawer, lang, drawn ? 'estimate' : 'official');
   const copy = await drawer.innerText();
   assert.ok(copy.includes('INVENTED-publisher'), copy);
   assert.equal(copy.includes('Invented cartographer'), drawn, copy);
@@ -98,7 +99,7 @@ async function chain(page, panel, drawn) {
   await drawer.waitFor({ state: 'hidden' });
 }
 
-export async function checkPermits(page, lang, theme) {
+export async function checkPermits(page, lang, theme, expectCredits) {
   const expected = words[lang];
   const chooser = page.locator('.layer-chooser select');
   assert.ok(
@@ -124,6 +125,7 @@ export async function checkPermits(page, lang, theme) {
     assert.ok(official.includes(part), official);
   const boundary = panel.locator('[data-part="permit-boundary"]');
   await boundary.locator('summary').click();
+  await expectCredits(boundary, lang, 'outline');
   const credit = await boundary.innerText();
   for (const bit of [
     'Invented cartographer',
@@ -134,7 +136,7 @@ export async function checkPermits(page, lang, theme) {
     assert.ok(credit.includes(bit), credit);
   await clean(page);
   await boundary.locator('summary').click();
-  await chain(page, panel, false);
+  await chain(page, panel, false, lang, expectCredits);
   await page.getByRole('button', { name: expected.old, exact: true }).click();
   await page.locator('[data-not-ranked]').waitFor({ state: 'attached' });
   await inspect(page);
@@ -178,7 +180,7 @@ export async function checkPermits(page, lang, theme) {
     'municipality:west',
   ])
     assert.ok(estimate.includes(item), estimate);
-  await chain(page, panel, true);
+  await chain(page, panel, true, lang, expectCredits);
   await capturePermits(page, lang, theme);
   await page.locator('[data-action="story-reset"]').click();
   assert.equal(await detail.count(), 0);
