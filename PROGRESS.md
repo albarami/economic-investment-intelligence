@@ -74616,3 +74616,27 @@ The whole test of the tree `cd3a36db590d` (run WT-T8F, seed 3330588842) ended re
 The correction is two commits, `fd8d1d8a9f37` and `45862ba81d5e`. The first read, S3L2-T8GUARDRD.k1 (native Kimi, Moonshot), REJECTED the first commit on one finding: a call of the trial bind at module level or in an async function escaped the proof of its one caller. The second commit counts every reference in the whole file and adds four planted faults. The second read, S3L2-T8GUARDRD2.k1 (native Kimi, Moonshot), checked that finding only and returned APPROVED with no finding.
 
 The correction changes two test files and no product or operations code. Before the hand-over lane 2 ran the judging functions and the test bodies by a stand-in without pytest: red on the old bytes, green on the new ones, each planted fault seen.
+
+### Five tested answers for one point on the map (MTH-127) (2026-12-23)
+
+Jobs S3L2-POINTFN.b1 and S3L2-POINTFN.b2 (builder Cursor Grok 4.7, xAI); reads S3L2-POINTFNRD.k1 and S3L2-POINTFN2RD.k2 (native Kimi, Moonshot). Every test uses invented rows. No route, tool or page calls these functions yet, and no box is ticked.
+
+`core/src/eii_core/calc/point_reads.py` holds five functions: the nearest health centre, the health centres within a reach, the nearest planned rail station, the electricity zone of a point, and the published electricity multiple of a zone. Each returns its state, value, unit, period, method, version and sources, or refuses with a reason from a closed list. Document 07 holds the method and a worked example that a test repeats.
+
+| Source commit | What |
+|---|---|
+| `c27948b8445f` | the five functions, their tests and the method text |
+| `fb56294d9c2c` | the four corrections of the first read |
+| `23cef0272218` | the written explanation of two equivalent mutants |
+
+Lane 2 joined the three commits, with their subjects unchanged, on the corrected head of train eight, `45862ba81d5e`, and compared the added and removed lines of each file with the source commit by script: equal, no forced difference.
+
+First build, on `3654c075e39a`. RED FIRST: 28 failed and 1 passed against a stub, exit 1; the one that passed compares the stub with itself. Then the new tests with the purity test, 41 passed, and `core/tests`, 2521 passed. Plants P1 to P8 each red at the named test, restored with `cmp` exit 0 and equal SHA-256, then green. Mutation of `point_reads.py`: 446 made, 446 killed.
+
+First read, S3L2-POINTFNRD.k1: REJECTED, four findings, all accepted. A catchment row could answer as a health centre. Two overlapping zones were called a shared edge. A multiple could pass without its years, and an absent one without its reason. Mixed periods were called "not published".
+
+Second build, on `c27948b8445f`. RED FIRST: 12 failed and 62 passed, exit 1. Then 74 passed, and `core/tests`, 2537 passed. The health reads take kind `centre` only. A shared edge needs the point on the boundary of at least two holding zones, by the new exact predicate `point_on_polygon_boundary` in `eii_core.shapes`; no present function of that file changed. New reasons: `multiple_years_missing`, `multiple_reason_missing` and `period_ambiguous`. Plants Q1 to Q7 each red at the named test, restored and green. Four of the new tests were green at once, and the return names them.
+
+Mutation after the corrections. `point_reads.py`: 476 made, 474 killed, 2 survived, both in the order of the sources; the builder's run therefore ended with exit 1. The third commit explains both as equivalent. Lead 1 repeated the run on `23cef0272218`: exit 0, 474 killed, 2 explained. `shapes.py`: 1003 made, 964 killed, 39 survived, all in lines older than this change and explained before; exit 0.
+
+Second read, S3L2-POINTFN2RD.k2: APPROVED on `23cef0272218`, no finding. Its one comment asked for the repeated mutation run above.
