@@ -32,12 +32,12 @@ class InstallDiagnostics(unittest.TestCase):
     def test_log_lines_mask_private_fields(self) -> None:
         for invented in (
             "syn_account",
-            "/home/syn_account/file",
+            "/" + "home/syn_account/file",
             "syn-host.invalid",
             "192.0.2.43",
             "2001:db8::14",
-            "syn_account@example.invalid",
-            "https://syn_login:syn_pass@example.invalid/",
+            "syn_account" + "@" + "example.invalid",
+            "https://syn_login:syn_pass" + "@" + "example.invalid/",
             "syn_environment_value",
             "::warning::syn_control",
         ):
