@@ -176,6 +176,194 @@ class WorkflowRules(unittest.TestCase):
             ],
         )
 
+    def test_browser_timeout_committed_control(self) -> None:
+        self.assertEqual(
+            rules.rule_problems("browser-timeout", support.WORKFLOW_DIR), []
+        )
+        jobs = rules._reference_workflows()["ci.yml"]["jobs"]
+        self.assertEqual(
+            [
+                (job_id, step.get("timeout-minutes"))
+                for job_id, job in jobs.items()
+                for step in job["steps"]
+                if step.get("run") == "npm run spike:glyphs:install-browser"
+            ],
+            [("suite", 30), ("web-spikes", 30)],
+        )
+
+    def test_browser_timeout_plants(self) -> None:
+        label = "docs.yml: job invented step browser: "
+        invalid = label + "timeout-minutes must be an integer from 1 to 30"
+        for value, expected in (
+            (None, [label + "missing timeout-minutes"]),
+            (31, [invalid]),
+            (0, [invalid]),
+            ("30", [invalid]),
+            (True, [invalid]),
+            (30.0, [invalid]),
+            (1, []),
+            (30, []),
+        ):
+            with self.subTest(value=value):
+                home, _ = support.temp_home(self)
+                folder = support.workflow_fixture(home)
+                limit = "" if value is None else f"        timeout-minutes: {value!r}\n"
+                (folder / "docs.yml").write_text(
+                    "jobs:\n  invented:\n    steps:\n      - name: browser\n"
+                    "        run: cd web && npm run spike:glyphs:install-browser\n"
+                    + limit
+                )
+                self.assertEqual(
+                    rules.rule_problems("browser-timeout", folder), expected
+                )
+
+    def test_pilot_install_limits_and_whole_commands(self) -> None:
+        home, _ = support.temp_home(self)
+        folder = support.workflow_fixture(home)
+        command = "npm run spike:glyphs:install-browser"
+        for run in (command, "x" + command, command + "x", command + "-extra"):
+            with self.subTest(run=run):
+                (folder / rules.PILOT_WORKFLOW).write_text(
+                    f"jobs:\n  pilot:\n    steps:\n      - name: spike\n        run: {run}\n"
+                )
+                self.assertEqual(
+                    rules.rule_problems("browser-timeout", folder),
+                    [
+                        "mutation-pilot.yml: job pilot step spike: missing timeout-minutes"
+                    ]
+                    if run == command
+                    else [],
+                )
+
+    def test_install_diagnostics_require_whole_tokens(self) -> None:
+        command = "apt-get install bubblewrap"
+        for token in command.split():
+            for other in ("x" + token, token + "x"):
+                step = {"run": command.replace(token, other)}
+                doc = {"jobs": {"job": {"steps": [step]}}}
+                self.assertEqual(
+                    rules.check_install_diagnostics({"extra.yml": doc}), []
+                )
+
+    def test_install_diagnostics_committed_control(self) -> None:
+        self.assertEqual(
+            rules.rule_problems("install-diagnostics", support.WORKFLOW_DIR), []
+        )
+        found = []
+        for filename, document in rules._reference_workflows().items():
+            for job_id, job in document["jobs"].items():
+                steps = job["steps"]
+                for index, step in enumerate(steps):
+                    if (
+                        "apt-get install" in step.get("run", "")
+                        and "bubblewrap" in step["run"]
+                    ):
+                        found.append((filename, job_id))
+                        self.assertEqual(step.get("id"), "install_bubblewrap")
+                        self.assertEqual(
+                            steps[index + 1],
+                            {
+                                "name": "Diagnose bubblewrap install failure",
+                                "if": "failure() && steps.install_bubblewrap.outcome == 'failure'",
+                                "timeout-minutes": 2,
+                                "run": "python3 scripts/ci_install_diagnostics.py",
+                            },
+                        )
+        self.assertEqual(
+            found,
+            [
+                ("ci.yml", "suite"),
+                ("ci.yml", "web-spikes"),
+                ("sandbox.yml", "sandbox-proof"),
+            ],
+        )
+
+    def test_install_diagnostics_plants(self) -> None:
+        home, _ = support.temp_home(self)
+        folder = support.workflow_fixture(home)
+        path = folder / "sandbox.yml"
+        text = path.read_text(encoding="utf-8")
+        label = "sandbox.yml: job sandbox-proof step Install bubblewrap and the AppArmor profiles: "
+        install = label + "install must fail the job and have id install_bubblewrap"
+        follow = label + "expected immediate failure-only install diagnostics"
+        condition = (
+            "        if: failure() && steps.install_bubblewrap.outcome == 'failure'\n"
+        )
+        command = "        run: python3 scripts/ci_install_diagnostics.py\n"
+        step = "      - name: Diagnose bubblewrap install failure\n"
+        ident = "        id: install_bubblewrap\n"
+        limit = "        timeout-minutes: 2\n"
+        soften = "        continue-on-error: true\n"
+        for old, new, problem in (
+            (ident, "", install),
+            (
+                "bubblewrap apparmor-profiles",
+                "bubblewrap apparmor-profiles || true",
+                install,
+            ),
+            (ident, ident + soften, install),
+            (ident, ident + "        if: false\n", install),
+            ("    steps:\n", "    continue-on-error: true\n    steps:\n", install),
+            (step + condition + limit + command, "", follow),
+            (step, "      - run: echo intervening\n" + step, follow),
+            (condition, "", follow),
+            (condition, "        if: always()\n", follow),
+            (condition, condition.replace("install_bubblewrap", "other"), follow),
+            (limit, "", follow),
+            (limit, limit.replace("2", "2.0"), follow),
+            (limit, limit.replace("2", "3"), follow),
+            (command, command + soften, follow),
+            (command, command.replace("python3", "echo"), follow),
+        ):
+            with self.subTest(old=old, new=new):
+                self.assertIn(old, text)
+                path.write_text(text.replace(old, new, 1))
+                self.assertEqual(
+                    rules.rule_problems("install-diagnostics", folder), [problem]
+                )
+
+    def test_sandbox_requires_the_diagnostics_condition(self) -> None:
+        from sandbox_workflow import check_workflow
+
+        text = (support.WORKFLOW_DIR / "sandbox.yml").read_text()
+        condition = (
+            "        if: failure() && steps.install_bubblewrap.outcome == 'failure'\n"
+        )
+        self.assertIn(condition, text)
+        version = text.split('version: "', 1)[1].split('"', 1)[0]
+        series = (support.ROOT / ".python-version").read_text().strip()
+        self.assertEqual(
+            check_workflow(text.replace(condition, ""), version, series),
+            ["workflow: missing failure-only install diagnostics"],
+        )
+
+    def test_malformed_pilot_install_rules(self) -> None:
+        home, _ = support.temp_home(self)
+        folder = support.workflow_fixture(home)
+        (folder / rules.PILOT_WORKFLOW).write_text("jobs: [")
+        for rule in ("browser-timeout", "install-diagnostics"):
+            self.assertEqual(
+                rules.rule_problems(rule, folder),
+                ["workflow files are missing or not valid YAML"],
+            )
+
+    def test_diagnostic_condition_cannot_guard_another_step(self) -> None:
+        condition = (
+            "        if: failure() && steps.install_bubblewrap.outcome == 'failure'\n"
+        )
+        for filename in ("ci.yml", "sandbox.yml"):
+            with self.subTest(filename=filename):
+                text = (support.WORKFLOW_DIR / filename).read_text()
+                misplaced = text.replace(condition, "", 1).replace(
+                    "      - name: Check out\n",
+                    "      - name: Check out\n" + condition,
+                    1,
+                )
+                self.assertEqual(
+                    rules.check_no_weakeners({filename: misplaced}),
+                    [f"{filename}: step or job condition"],
+                )
+
     def test_exact_six_check_names(self) -> None:
         self.assertEqual(
             rules.required_check_names(),
@@ -270,6 +458,16 @@ class WorkflowRules(unittest.TestCase):
                 encoding="utf-8",
             )
 
+        def plant_browser_timeout(folder: Path) -> None:
+            path = folder / "ci.yml"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace("        timeout-minutes: 30\n", "", 1))
+
+        def plant_diagnostics(folder: Path) -> None:
+            path = folder / "sandbox.yml"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace("failure() && ", "", 1))
+
         plants: list[tuple[str, Callable[[Path], None]]] = [
             ("workflow-files", plant_extra),
             ("events-and-permissions", plant_events),
@@ -277,9 +475,12 @@ class WorkflowRules(unittest.TestCase):
             ("required-steps", plant_steps),
             ("no-weakeners", plant_weakeners),
             ("bubblewrap-timeout", plant_bubblewrap_timeout),
+            ("browser-timeout", plant_browser_timeout),
+            ("install-diagnostics", plant_diagnostics),
         ]
         for rule, plant in plants:
             with self.subTest(rule=rule):
+                self.assertIn(rule, rules.RULES)
                 folder = home / rule
                 shutil.copytree(base, folder)
                 plant(folder)

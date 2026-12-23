@@ -26,11 +26,31 @@ FORBIDDEN_TOKENS = (
     "shell:",
     "working-directory:",
 )
+DIAGNOSTICS = {
+    "name": "Diagnose bubblewrap install failure",
+    "if": "failure() && steps.install_bubblewrap.outcome == 'failure'",
+    "timeout-minutes": 2,
+    "run": "python3 scripts/ci_install_diagnostics.py",
+}
+INSTALL_COMMAND = (
+    "sudo apt-get update && sudo apt-get install -y --no-install-recommends"
+    " bubblewrap apparmor-profiles"
+)
+# Only this literal install/diagnostic pair may introduce a step condition.
+INSTALL_BLOCK = (
+    "        id: install_bubblewrap\n"
+    f"        run: {INSTALL_COMMAND}\n"
+    f"      - name: {DIAGNOSTICS['name']}\n"
+    f"        if: {DIAGNOSTICS['if']}\n"
+    f"        timeout-minutes: {DIAGNOSTICS['timeout-minutes']}\n"
+    f"        run: {DIAGNOSTICS['run']}\n"
+)
 EXPECTED_RUN_STEPS = (
     "uv python install 3.14",
     "uv sync --managed-python --all-packages --locked --group engine",
     '\'set -f; d="${EII_PACKAGE_SOURCES_DIR:-/etc/apt/sources.list.d}"; marker="${EII_DISTRIBUTION_SOURCE_MARKER:-}"; moverride="${EII_APT_MIRROR_LIST:-}"; if [ -w "$d" ]; then priv=""; else priv=sudo; fi; trim() { t="$1"; t="${t#"${t%%[![:space:]]*}"}"; t="${t%"${t##*[![:space:]]}"}"; printf "%s\\n" "$t"; }; host_ok() { h="$1"; if [ -n "$marker" ]; then if [ "$h" = "$marker" ]; then return 0; fi; return 1; fi; case "$h" in archive.ubuntu.com|security.ubuntu.com|ports.ubuntu.com) return 0 ;; esac; case "$h" in *.archive.ubuntu.com|*.security.ubuntu.com|*.ports.ubuntu.com) case "$h" in .*|*..*) return 1 ;; *) return 0 ;; esac ;; esac; return 1; }; uri_host() { u="$1"; case "$u" in *://*) u="${u#*://}" ;; esac; u="${u%%/*}"; case "$u" in *\\?*) u="${u%%\\?*}" ;; esac; case "$u" in *@*) u="${u##*@}" ;; esac; u="${u%%:*}"; printf "%s\\n" "$u"; }; mirror_ok() { spec="$1"; path=""; case "$spec" in mirror+file:*) path="${spec#mirror+file:}" ;; mirror:/*) path="${spec#mirror:}" ;; *) return 1 ;; esac; if [ -n "$moverride" ]; then path="$moverride"; fi; if [ ! -f "$path" ]; then return 1; fi; if [ ! -r "$path" ]; then return 1; fi; saw=0; bad_entry=0; while IFS= read -r mline; do mt=$(trim "$mline"); if [ -n "$mt" ]; then case "$mt" in \\#*) ;; *) set -- $mt; entry="$1"; saw=1; case "$entry" in mirror+file:*|mirror:*) bad_entry=1 ;; *) h=$(uri_host "$entry"); if host_ok "$h"; then :; else bad_entry=1; fi; ;; esac; ;; esac; fi; done < <(printf "%s\\n" "$(cat "$path")"); if [ "$saw" -eq 1 ] && [ "$bad_entry" -eq 0 ]; then return 0; fi; return 1; }; address_ok() { spec="$1"; case "$spec" in mirror+file:*|mirror:*) mirror_ok "$spec"; return ;; esac; h=$(uri_host "$spec"); host_ok "$h"; }; extract_oneline() { line="$1"; case "$line" in deb-src[[:space:]]*) line="${line#deb-src}" ;; deb[[:space:]]*) line="${line#deb}" ;; *) printf "\\n"; return ;; esac; line=$(trim "$line"); while true; do case "$line" in \\[*) case "$line" in *\\]*) line="${line#*\\]}" ;; *) printf "\\n"; return ;; esac; line=$(trim "$line"); ;; *) break ;; esac; done; set -- $line; if [ -n "${1:-}" ]; then printf "%s\\n" "$1"; else printf "\\n"; fi; }; file_counts() { path="$1"; if [ ! -r "$path" ]; then return 1; fi; if [ ! -f "$path" ]; then return 1; fi; good=0; bad=0; disabled_stanza=0; pending_uris=""; stanza_open=0; field=""; flush() { if [ "$stanza_open" -eq 1 ]; then if [ "$disabled_stanza" -eq 0 ] && [ -n "$pending_uris" ]; then for uri in $pending_uris; do if address_ok "$uri"; then good=$((good + 1)); else bad=$((bad + 1)); fi; done; fi; fi; disabled_stanza=0; pending_uris=""; stanza_open=0; field=""; }; while IFS= read -r line; do body=$(trim "$line"); if [ -z "$body" ]; then flush; else case "$body" in \\#*) body="${body#\\#}"; body=$(trim "$body"); continue ;; esac; case "$line" in [[:blank:]]*) if [ "$stanza_open" -eq 1 ]; then if [ "$field" = "URIs" ]; then pending_uris="$pending_uris $(trim "$line")"; fi; continue; fi ;; esac; oneline=0; if [[ "$body" =~ ^deb-src[[:space:]] ]]; then oneline=1; fi; if [[ "$body" =~ ^deb[[:space:]] ]]; then oneline=1; fi; if [ "$oneline" -eq 1 ]; then uri=$(extract_oneline "$body"); if [ -n "$uri" ]; then if address_ok "$uri"; then good=$((good + 1)); else bad=$((bad + 1)); fi; fi; elif [[ "$body" =~ ^[A-Za-z][A-Za-z0-9-]*: ]]; then stanza_open=1; key="${body%%:*}"; field="$key"; rest=$(trim "${body#*:}"); case "$key" in Enabled) if [ "$rest" = "no" ]; then disabled_stanza=1; fi ;; URIs) pending_uris="$pending_uris $rest" ;; esac; fi; fi; done < <(printf "%s\\n" "$(cat "$path")"); flush; if [ "$bad" -eq 0 ] && [ "$good" -gt 0 ]; then return 0; fi; return 1; }; keep=(); disable=(); while IFS= read -r entry; do name=$(basename "$entry"); if file_counts "$entry"; then keep+=("$name"); else disable+=("$name"); fi; done < <(find "$d" -mindepth 1 -maxdepth 1 \\( -type f -o -type l \\) ! -name "*.disabled" -print | sort); if [ "${#keep[@]}" -eq 0 ]; then printf "%s\\n" "no distribution source would be kept"; exit 1; fi; for name in "${keep[@]}"; do printf "keep %s\\n" "$name"; done; if [ "${#disable[@]}" -gt 0 ]; then for name in "${disable[@]}"; do printf "disable %s\\n" "$name"; done; for name in "${disable[@]}"; do $priv mv "$d/$name" "$d/$name.disabled"; done; fi\'',
-    "sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap apparmor-profiles",
+    INSTALL_COMMAND,
+    DIAGNOSTICS["run"],
     "uv run --locked python scripts/ci_sandbox.py facts",
     "uv run --locked python scripts/ci_sandbox.py install-profile",
     "uv run --locked python scripts/engine_extensions.py fetch",
@@ -90,8 +110,13 @@ def check_workflow(text: str, uv_version: str, python_series: str) -> list[str]:
         problems.append(f"workflow: runs-on is not {RUNNER}")
     if len(re.findall(r"(?m)^  [a-z][a-z0-9-]*:\s*$", text.split("jobs:", 1)[-1])) != 1:
         problems.append("workflow: expected exactly one job")
+    if INSTALL_BLOCK not in text:
+        problems.append("workflow: missing failure-only install diagnostics")
+    remaining = text.replace(INSTALL_BLOCK, "", 1)
     problems += [
-        f"workflow: forbidden: {token}" for token in FORBIDDEN_TOKENS if token in text
+        f"workflow: forbidden: {token}"
+        for token in FORBIDDEN_TOKENS
+        if token in remaining
     ]
     if not re.search(r"(?m)^permissions:\n  contents: read\n(?=\S|\n)", text):
         problems.append("workflow: permissions are not exactly contents read")

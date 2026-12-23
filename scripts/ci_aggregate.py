@@ -103,6 +103,15 @@ SANDBOX = (
             " bubblewrap apparmor-profiles",
         ),
         "timeout-minutes": 15,
+        "id": "install_bubblewrap",
+    },
+    {
+        **run(
+            "Diagnose bubblewrap install failure",
+            "python3 scripts/ci_install_diagnostics.py",
+        ),
+        "if": "failure() && steps.install_bubblewrap.outcome == 'failure'",
+        "timeout-minutes": 2,
     },
     run("Print runner facts", UV + "ci_sandbox.py facts"),
     run(
@@ -114,9 +123,10 @@ SANDBOX = (
     run("Install web dependencies", "npm ci", "web"),
     run("Build the web application", "npm run build", "web"),
 )
-BROWSER = run(
-    "Install the spike browser", "npm run spike:glyphs:install-browser", "web"
-)
+BROWSER = {
+    **run("Install the spike browser", "npm run spike:glyphs:install-browser", "web"),
+    "timeout-minutes": 30,
+}
 SUITE_STEP = {
     **run("Run one suite", './eii test --seed 2026111201 --suite "$SUITE"'),
     "env": {"SUITE": "${{ matrix.suite }}"},
