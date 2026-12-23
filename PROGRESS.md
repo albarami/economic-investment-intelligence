@@ -73598,3 +73598,24 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked by this section.** It changes no box. The two ticks of this train have their own sections below. The new Arabic strings carry `pending-native-review`.
 
 **Still owed before this change merges:** the read of the forced lines, the joins and the two ticks by another maker, green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+### S3-T28 Part C: the review of the implementation by another maker, ticked on its existing reads (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, on lead 1's order of 23 December after the audit S3L2-OPENBOX.p1c. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The words:** "different-maker review of the implementation", in the line "Remaining evidence" of TASKS.md, **S3-T28 — Part C: Public assembly producer**. The implementation is the producer `custodian/src/eii_custodian/release/producer.py` and the build hook `scripts/operations/build.py`.
+- **Two reads of both files at main `d1bc10e09d6a`** (producer blob `8207b59ce051`, hook blob `e55058db750e`), each over the behaviours, their contract clauses and their deciding tests. OpenAI, Anthropic, Moonshot, xAI, MiniMax and Cognition were excluded from both.
+  - S3L2-T28B9PCRD3.rv1g (Droid gemini-3.1-pro-preview, Google), 2026-12-19 06:08: **APPROVED**. Its session refused git commands; lead 1 ran the same commands read-only and recorded their output (ruling L-6961).
+  - S3L2-T28PCQ.rv1q (Droid qwen3.8-max, Alibaba; Google excluded too), 2026-12-22 11:49: **APPROVED**, with comments that block nothing.
+- **The hook has not changed since.** The producer has, and each change has its own read by a maker other than its builder:
+
+  | Pull request | Producer after it | Read |
+  |---|---|---|
+  | #437 | `1b4394a6c632` | S3L2-ACQ38STAGE2PRD.rv1g (Google); its one later line, a type annotation, S3L1-ACQ38M2RD.rv6d (Cognition) |
+  | #456 | `9631ef9c8b4e` | S3L2-RP45FIX2RD.rv1c (OpenAI) |
+  | #459 | `ac05d7ac5978` | S3L2-GRAPHFIXRD.k1 (Moonshot) |
+  | #480 | `59441429f807` | S3L2-PRODLICRD.k1 and S3L2-PRODFIX2RD.k1 (Moonshot) |
+  | #484 | `4a8df37e09c1` | S3L2-RELPUBFIXRD.rvC1 (Anthropic); the build was Moonshot's, on a patch of OpenAI |
+  | #489 | `4464564599d5` | S3L2-T12B1BCARRYRD.k1 and S3L2-T12PLACERD.k1 (Moonshot) |
+
+  Every read of the table returned **APPROVED**. The producer on this head is `4464564599d5`.
+- **Not ticked.** The other two parts of that line stay open: the lead's bindings on the real cache with the envelope approval and the actual Public build, and the full S3-T28 acceptance matrix. A read of code is not the approval of a release.
