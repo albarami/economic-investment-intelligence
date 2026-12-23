@@ -558,7 +558,7 @@
     {
       "check": "tests-matrix-dropped",
       "command": "in-process: run_tests.main per planted shard, then ci_aggregate",
-      "expect": "FAIL matrix-missing: python-guards",
+      "expect": "FAIL matrix-missing: python-guards-2",
       "folder": ".",
       "name": "tests-aggregate-dropped-guards",
       "plant": "dropped-guards",

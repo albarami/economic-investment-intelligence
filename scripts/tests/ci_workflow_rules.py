@@ -21,7 +21,7 @@ WORKFLOW_DIR = ROOT / ".github/workflows"
 WORKFLOW_NAMES = frozenset({"ci.yml", "docs.yml", "sandbox.yml"})
 # A workflow file change changes its pin in the same commit, so it is seen in review.
 PINNED_SHA256 = {
-    "ci.yml": "51e254c18b519582490d0ff6628e44ff61918cf6dbf317b9e597dda1f103c09c",
+    "ci.yml": "fcc9446466658c2091f279441fea1de71ef970cb33cf5ef33ae05f426a2c0b64",
     "docs.yml": "9c3ed0f74b8106e6797d5d010f9da20d4166d52a6f693d195a9920d0e95727a6",
     "sandbox.yml": "cb4e683baf7859e7cffbb85cafaa65e9084ae65a1835f2063dd8b4d029f8a6e3",
 }
@@ -260,14 +260,14 @@ def check_required_steps(
 
 
 def _suite_checkout_history(with_block: object) -> list[str]:
-    """Only python-guards gets full history; credentials remain unpersisted."""
+    """Only python-guards parts get full history; credentials remain unpersisted."""
     if (
         not isinstance(with_block, dict)
         or with_block.get("fetch-depth")
-        != "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
+        != "${{ !startsWith(matrix.suite, 'python-guards-') && 1 || 0 }}"
         or with_block.get("persist-credentials") is not False
     ):
-        return ["ci.yml: suite checkout lacks python-guards full history"]
+        return ["ci.yml: suite checkout lacks python-guards parts full history"]
     return []
 
 

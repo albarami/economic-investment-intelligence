@@ -10,16 +10,21 @@ from typing import Any, cast
 
 import pytest
 
-PART_COUNTS = {"custodian": 7, "product": 2}
+PART_COUNTS = {"custodian": 7, "product": 2, "guards": 3}
 TABLE_NAME = "custodian_part_table.json"
+GUARDS_TABLE_NAME = "guards_part_table.json"
 _TABLE_KEYS = frozenset({"format", "parts", "inputs", "modules"})
 _INPUT_KEYS = frozenset({"name", "sha256"})
+_TABLES = {
+    "custodian": (TABLE_NAME, ("custodian", "tests"), "custodian/tests/"),
+    "guards": (GUARDS_TABLE_NAME, ("scripts", "tests"), "scripts/tests/"),
+}
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     """An omitted option leaves the whole collection unchanged."""
     for suite, count in PART_COUNTS.items():
-        if suite == "custodian":
+        if suite in _TABLES:
             help_text = (
                 f"select {suite} part 1 to {count} by the committed module table, "
                 "or by SHA-256 of the module path when the table lacks it"
@@ -46,6 +51,10 @@ def _table_file() -> Path:
     return Path(__file__).resolve().parent / TABLE_NAME
 
 
+def _guards_table_file() -> Path:
+    return Path(__file__).resolve().parent / GUARDS_TABLE_NAME
+
+
 def _shape_ok(parsed: object) -> bool:
     if not isinstance(parsed, dict) or set(parsed) != _TABLE_KEYS:
         return False
@@ -65,86 +74,101 @@ def _is_int(value: object) -> bool:
     return not isinstance(value, bool) and isinstance(value, int)
 
 
-def _path_issue(path: str) -> str | None:
+def _path_issue(path: str, folder: tuple[str, str]) -> str | None:
     if not path.endswith(".py"):
         return "suffix"
     pieces = path.split("/")
-    if len(pieces) < 3 or pieces[0] != "custodian" or pieces[1] != "tests":
+    if len(pieces) < 3 or pieces[0] != folder[0] or pieces[1] != folder[1]:
         return "outside"
     if any(piece in ("", ".", "..") for piece in pieces):
         return "outside"
     return None
 
 
-def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise pytest.UsageError(f"{TABLE_NAME} has a repeated key")
-        result[key] = value
-    return result
+def _unique_pairs(table_name: str) -> Any:
+    def hook(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in result:
+                raise pytest.UsageError(f"{table_name} has a repeated key")
+            result[key] = value
+        return result
+
+    return hook
 
 
-def load_custodian_modules() -> dict[str, int]:
-    """Read the committed table, or refuse a missing or malformed one."""
-    path = _table_file()
+def _load_modules(suite: str, path: Path) -> dict[str, int]:
+    """Read one committed table, or refuse a missing or malformed one."""
+    table_name, folder, folder_text = _TABLES[suite]
     if not path.is_file():
-        raise pytest.UsageError(f"{TABLE_NAME} is missing")
+        raise pytest.UsageError(f"{table_name} is missing")
     try:
         parsed: object = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=_unique_pairs
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_unique_pairs(table_name),
         )
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise pytest.UsageError(f"{TABLE_NAME} is not valid JSON") from exc
+        raise pytest.UsageError(f"{table_name} is not valid JSON") from exc
     if not _shape_ok(parsed):
-        raise pytest.UsageError(f"{TABLE_NAME} does not have the required shape")
+        raise pytest.UsageError(f"{table_name} does not have the required shape")
     document = cast(dict[str, Any], parsed)
     format_value = document["format"]
     if not _is_int(format_value) or format_value != 1:
-        raise pytest.UsageError(f"{TABLE_NAME} format is not 1")
+        raise pytest.UsageError(f"{table_name} format is not 1")
     parts = document["parts"]
-    expected = PART_COUNTS["custodian"]
+    expected = PART_COUNTS[suite]
     if not _is_int(parts) or parts != expected:
         raise pytest.UsageError(
-            f"{TABLE_NAME} parts does not equal the custodian part count"
+            f"{table_name} parts does not equal the {suite} part count"
         )
     assigned: dict[str, int] = {}
     for module, part in document["modules"].items():
-        issue = _path_issue(str(module))
+        issue = _path_issue(str(module), folder)
         if issue == "suffix":
             raise pytest.UsageError(
-                f"{TABLE_NAME} names a module that does not end with .py"
+                f"{table_name} names a module that does not end with .py"
             )
         if issue == "outside":
             raise pytest.UsageError(
-                f"{TABLE_NAME} names a module outside custodian/tests/"
+                f"{table_name} names a module outside {folder_text}"
             )
         if not _is_int(part):
-            raise pytest.UsageError(f"{TABLE_NAME} names a part that is not an integer")
+            raise pytest.UsageError(f"{table_name} names a part that is not an integer")
         if part < 1 or part > parts:
             raise pytest.UsageError(
-                f"{TABLE_NAME} names a part outside 1 to its part count"
+                f"{table_name} names a part outside 1 to its part count"
             )
         assigned[str(module)] = part
     return assigned
 
 
-def _table_part(path: str, assigned: Mapping[str, int]) -> int:
+def load_custodian_modules() -> dict[str, int]:
+    """Read the committed table, or refuse a missing or malformed one."""
+    return _load_modules("custodian", _table_file())
+
+
+def load_guards_modules() -> dict[str, int]:
+    """Read the committed guards table, or refuse a missing or malformed one."""
+    return _load_modules("guards", _guards_table_file())
+
+
+def _table_part(path: str, assigned: Mapping[str, int], count: int) -> int:
     """Look up a module in a validated mapping, then apply the hash fallback."""
     found = assigned.get(path)
-    return found if found is not None else module_part(path, PART_COUNTS["custodian"])
+    return found if found is not None else module_part(path, count)
 
 
 def custodian_part(path: str, assigned: Mapping[str, int] | None = None) -> int:
     """Return the table part; batch oracles pass one freshly validated mapping."""
-    return _table_part(path, load_custodian_modules() if assigned is None else assigned)
+    mapping = load_custodian_modules() if assigned is None else assigned
+    return _table_part(path, mapping, PART_COUNTS["custodian"])
 
 
 def _part_of(
     path: str, suite: str, count: int, assigned: Mapping[str, int] | None
 ) -> int:
-    if suite == "custodian" and assigned is not None:
-        return _table_part(path, assigned)
+    if assigned is not None:
+        return _table_part(path, assigned, count)
     return module_part(path, count)
 
 
@@ -163,7 +187,11 @@ def pytest_collection_modifyitems(
     if len(chosen) > 1:
         raise pytest.UsageError("only one part option may be given")
     suite, count, part = chosen[0]
-    assigned = load_custodian_modules() if suite == "custodian" else None
+    assigned = None
+    if suite == "custodian":
+        assigned = load_custodian_modules()
+    elif suite == "guards":
+        assigned = load_guards_modules()
     kept: list[pytest.Item] = []
     deselected: list[pytest.Item] = []
     for item in items:

@@ -68,7 +68,7 @@ SUITE_CHECKOUT = {
     **CHECKOUT,
     "with": {
         "persist-credentials": False,
-        "fetch-depth": "${{ matrix.suite != 'python-guards' && 1 || 0 }}",
+        "fetch-depth": "${{ !startsWith(matrix.suite, 'python-guards-') && 1 || 0 }}",
     },
 }
 SETUP_UV = uses(

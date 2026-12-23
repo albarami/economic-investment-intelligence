@@ -87,7 +87,9 @@ class RunnerUsage(unittest.TestCase):
         self.assertIn(spike, script_globs)
         self.assertIn(performance, script_globs)
         expected = (
-            "python-guards",
+            "python-guards-1",
+            "python-guards-2",
+            "python-guards-3",
             "python-core",
             "python-custodian-1",
             "python-custodian-2",
@@ -103,7 +105,20 @@ class RunnerUsage(unittest.TestCase):
         )
         self.assertEqual(tuple(names), expected)
         expected_python = (
-            ("python-guards", ("scripts/tests",), 7200),
+            *(
+                (
+                    f"python-guards-{part}",
+                    (
+                        "scripts/tests",
+                        "-p",
+                        "pytest_custodian_part",
+                        "--guards-part",
+                        part,
+                    ),
+                    7200,
+                )
+                for part in "123"
+            ),
             ("python-core", ("core/tests",), 600),
             (
                 "python-custodian-1",
