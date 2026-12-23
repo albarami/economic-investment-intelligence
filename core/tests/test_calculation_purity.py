@@ -68,6 +68,7 @@ REVIEWED_IMPORTS = {
         "exact_point",
         "great_circle_m",
         "point_in_polygon",
+        "point_on_polygon_boundary",
         "within_radius",
     },
     "itertools": {"pairwise"},

@@ -40,7 +40,7 @@ def _pt(
     lat: object,
     lon: object,
     *,
-    kind: str | None = None,
+    kind: str | None = "centre",
     period: str | None = None,
     source: SourceRef | None = None,
 ) -> PointFeature:
@@ -495,7 +495,9 @@ def test_survivor_fields_bounds_and_refusals() -> None:
     ordered = centres_within_reach(
         ORIGIN,
         [
-            _pt("inv-hc-z", 0.0, 0.001, source=SourceRef("src-z", "2026-01-15", None)),
+            _pt(
+                "inv-hc-z", 0.0, 0.001, source=SourceRef("src-z", "2026-01-15", "2024")
+            ),
             _pt(
                 "inv-hc-a", 0.0, 0.002, source=SourceRef("src-a", "2026-01-16", "2024")
             ),
@@ -503,25 +505,6 @@ def test_survivor_fields_bounds_and_refusals() -> None:
         500,
     )
     assert [item.source_id for item in ordered.sources] == ["src-a", "src-z"]
-    mixed = centres_within_reach(
-        ORIGIN,
-        [
-            _pt(
-                "inv-hc-m2",
-                0.0,
-                0.002,
-                source=SourceRef("src-a", "2026-01-15", "2024"),
-            ),
-            _pt(
-                "inv-hc-m1",
-                0.0,
-                0.001,
-                source=SourceRef("src-a", "2026-01-15", None),
-            ),
-        ],
-        500,
-    )
-    assert [item.period for item in mixed.sources] == [None, "2024"]
     dated = centres_within_reach(
         ORIGIN,
         [
@@ -535,7 +518,7 @@ def test_survivor_fields_bounds_and_refusals() -> None:
                 "inv-hc-d1",
                 0.0,
                 0.002,
-                source=SourceRef("src-a", "2026-01-15", "2025"),
+                source=SourceRef("src-a", "2026-01-15", "2024"),
             ),
         ],
         500,
@@ -670,3 +653,167 @@ def test_remaining_refusals_change_one_input() -> None:
             ],
         )
     assert str(typed.value) == "source_missing"
+
+
+SQUARE_IN = (((-0.01, -0.01), (-0.01, 0.01), (0.01, 0.01), (0.01, -0.01)),)
+SQUARE_OVER_W = (((-0.02, -0.02), (-0.02, 0.01), (0.02, 0.01), (0.02, -0.02)),)
+SQUARE_OVER_E = (((-0.02, -0.01), (-0.02, 0.02), (0.02, 0.02), (0.02, -0.01)),)
+SQUARE_OUTER = (((-0.03, -0.03), (-0.03, 0.03), (0.03, 0.03), (0.03, -0.03)),)
+FILL_HOLE = (((-0.01, -0.01), (-0.01, 0.01), (0.01, 0.01), (0.01, -0.01)),)
+PART_B = (((0.10, 0.10), (0.10, 0.12), (0.12, 0.12), (0.12, 0.10)),)
+
+
+def test_catchment_numeric_point_refuses_both_health_reads() -> None:
+    catchment = _pt("inv-hc-catch", 0.0, 0.01, kind="catchment")
+    centre = _pt("inv-hc-a", 0.0, 0.02)
+    with pytest.raises(ValueError, match="feature_kind_invalid") as alone_n:
+        nearest_health_centre(ORIGIN, [catchment])
+    assert str(alone_n.value) == "feature_kind_invalid"
+    with pytest.raises(ValueError, match="feature_kind_invalid") as beside_n:
+        nearest_health_centre(ORIGIN, [centre, catchment])
+    assert str(beside_n.value) == "feature_kind_invalid"
+    with pytest.raises(ValueError, match="feature_kind_invalid") as alone_r:
+        centres_within_reach(ORIGIN, [catchment], 1500)
+    assert str(alone_r.value) == "feature_kind_invalid"
+    with pytest.raises(ValueError, match="feature_kind_invalid") as beside_r:
+        centres_within_reach(ORIGIN, [centre, catchment], 1500)
+    assert str(beside_r.value) == "feature_kind_invalid"
+
+
+def test_health_row_without_kind_refuses_both_health_reads() -> None:
+    bare = _pt("inv-hc-bare", 0.0, 0.01, kind=None)
+    with pytest.raises(ValueError, match="feature_kind_invalid") as nearest:
+        nearest_health_centre(ORIGIN, [bare])
+    assert str(nearest.value) == "feature_kind_invalid"
+    with pytest.raises(ValueError, match="feature_kind_invalid") as reach:
+        centres_within_reach(ORIGIN, [bare], 1500)
+    assert str(reach.value) == "feature_kind_invalid"
+
+
+def test_interior_overlap_is_not_a_shared_edge() -> None:
+    rows = [_zone("inv-zone-ow", SQUARE_OVER_W), _zone("inv-zone-oe", SQUARE_OVER_E)]
+    result = zone_of_point((0.0, 0.0), rows)
+    assert result.keys == ("inv-zone-oe", "inv-zone-ow")
+    assert result.shared_edge is False
+
+
+def test_zone_inside_another_is_not_a_shared_edge() -> None:
+    rows = [_zone("inv-zone-out", SQUARE_OUTER), _zone("inv-zone-in", SQUARE_IN)]
+    result = zone_of_point((0.0, 0.0), rows)
+    assert result.keys == ("inv-zone-in", "inv-zone-out")
+    assert result.shared_edge is False
+
+
+def test_edge_of_one_zone_inside_another_is_not_a_shared_edge() -> None:
+    rows = [_zone("inv-zone-out", SQUARE_OUTER), _zone("inv-zone-in", SQUARE_IN)]
+    result = zone_of_point((0.0, -0.01), rows)
+    assert result.keys == ("inv-zone-in", "inv-zone-out")
+    assert result.shared_edge is False
+
+
+def test_shared_corner_is_a_shared_edge() -> None:
+    west = _zone("inv-zone-w", SQUARE_W)
+    east = _zone("inv-zone-e", SQUARE_E)
+    result = zone_of_point((0.02, 0.0), [east, west])
+    assert result.keys == ("inv-zone-e", "inv-zone-w")
+    assert result.shared_edge is True
+
+
+def test_hole_edge_filled_by_another_zone_is_a_shared_edge() -> None:
+    hole = _zone("inv-zone-h", HOLED)
+    fill = _zone("inv-zone-f", FILL_HOLE)
+    result = zone_of_point((0.0, -0.01), [hole, fill])
+    assert result.keys == ("inv-zone-f", "inv-zone-h")
+    assert result.shared_edge is True
+
+
+def test_present_multiple_missing_one_year_refuses() -> None:
+    before = ZoneMultiple(
+        "inv-zone-w", Decimal("3.34"), None, 2025, None, _src("2021/2025")
+    )
+    after = ZoneMultiple(
+        "inv-zone-w", Decimal("3.34"), 2021, None, None, _src("2021/2025")
+    )
+    with pytest.raises(ValueError, match="multiple_years_missing") as missing_before:
+        electricity_multiple_of_zone(before)
+    assert str(missing_before.value) == "multiple_years_missing"
+    with pytest.raises(ValueError, match="multiple_years_missing") as missing_after:
+        electricity_multiple_of_zone(after)
+    assert str(missing_after.value) == "multiple_years_missing"
+
+
+def test_present_multiple_missing_both_years_refuses() -> None:
+    row = ZoneMultiple(
+        "inv-zone-w", Decimal("3.34"), None, None, None, _src("2021/2025")
+    )
+    with pytest.raises(ValueError, match="multiple_years_missing") as err:
+        electricity_multiple_of_zone(row)
+    assert str(err.value) == "multiple_years_missing"
+
+
+def test_absent_multiple_null_empty_or_blank_reason_refuses() -> None:
+    for reason in (None, "", "   "):
+        row = ZoneMultiple("inv-zone-w", None, None, None, reason, _src("2021/2025"))
+        with pytest.raises(ValueError, match="multiple_reason_missing") as err:
+            electricity_multiple_of_zone(row)
+        assert str(err.value) == "multiple_reason_missing"
+
+
+def test_mixed_published_periods_refuse() -> None:
+    two_years = [
+        _pt(
+            "inv-hc-d2",
+            0.0,
+            0.001,
+            source=SourceRef("src-a", "2026-01-16", "2024"),
+        ),
+        _pt(
+            "inv-hc-d1",
+            0.0,
+            0.002,
+            source=SourceRef("src-a", "2026-01-15", "2025"),
+        ),
+    ]
+    null_beside = [
+        _pt(
+            "inv-hc-m2",
+            0.0,
+            0.002,
+            source=SourceRef("src-a", "2026-01-15", "2024"),
+        ),
+        _pt(
+            "inv-hc-m1",
+            0.0,
+            0.001,
+            source=SourceRef("src-a", "2026-01-15", None),
+        ),
+    ]
+    with pytest.raises(ValueError, match="period_ambiguous") as years:
+        centres_within_reach(ORIGIN, two_years, 500)
+    assert str(years.value) == "period_ambiguous"
+    with pytest.raises(ValueError, match="period_ambiguous") as mixed:
+        centres_within_reach(ORIGIN, null_beside, 500)
+    assert str(mixed.value) == "period_ambiguous"
+    assert [
+        item.period
+        for item in sorted(
+            (row.source for row in null_beside),
+            key=lambda item: (item.source_id, item.retrieval_date, item.period or ""),
+        )
+    ] == [None, "2024"]
+
+
+def test_all_null_periods_are_not_published() -> None:
+    rows = [
+        _pt("inv-hc-a", 0.0, 0.01, source=SourceRef("src-a", "2026-01-15", None)),
+        _pt("inv-hc-b", 0.0, 0.02, source=SourceRef("src-b", "2026-01-16", None)),
+    ]
+    result = centres_within_reach(ORIGIN, rows, 1500)
+    assert result.period == "period_not_published"
+
+
+def test_nested_zone_parts_refuse() -> None:
+    nested = (SQUARE_W, PART_B)
+    with pytest.raises(ValueError, match="position_invalid") as err:
+        zone_of_point(ORIGIN, [_zone("inv-zone-m", nested)])
+    assert str(err.value) == "position_invalid"

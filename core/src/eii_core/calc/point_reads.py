@@ -17,6 +17,7 @@ from eii_core.shapes import (
     exact_point,
     great_circle_m,
     point_in_polygon,
+    point_on_polygon_boundary,
     within_radius,
 )
 
@@ -29,6 +30,7 @@ ROWS_EMPTY = "rows_empty"
 NO_ZONE = "no_zone"
 NO_MULTIPLE = "no_multiple"
 PLANNED_STATION = "planned_station"
+CENTRE = "centre"
 _LAT_MIN = -90.0
 _LAT_MAX = 90.0
 _LON_MIN = -180.0
@@ -108,7 +110,7 @@ def nearest_health_centre(
 ) -> PointRead:
     """Nearest health centre or centres, ties kept, unrounded distances."""
     query = _query_point(point)
-    checked = _checked_points(rows, kind=None)
+    checked = _checked_points(rows, kind=CENTRE)
     if not checked:
         return _empty_read()
     return _nearest_read(query, checked)
@@ -122,7 +124,7 @@ def centres_within_reach(
     """Count and list of centres inside a closed reach, nearest first."""
     query = _query_point(point)
     reach = _reach(reach_m)
-    checked = _checked_points(rows, kind=None)
+    checked = _checked_points(rows, kind=CENTRE)
     if not checked:
         return _empty_read()
     measured = _measured(query, checked)
@@ -167,11 +169,8 @@ def zone_of_point(
     checked = _checked_zones(rows)
     if not checked:
         return _empty_read()
-    held = [
-        zone
-        for zone in checked
-        if point_in_polygon(exact_point(query[0], query[1]), zone.polygon)
-    ]
+    query_exact = exact_point(query[0], query[1])
+    held = [zone for zone in checked if point_in_polygon(query_exact, zone.polygon)]
     sources_all = _sources(checked)
     if not held:
         return PointRead(
@@ -186,6 +185,9 @@ def zone_of_point(
         )
     keys = tuple(sorted(zone.key for zone in held))
     sources = _sources(held)
+    on_boundary = sum(
+        1 for zone in held if point_on_polygon_boundary(query_exact, zone.polygon)
+    )
     return PointRead(
         state="ok",
         reason=None,
@@ -196,7 +198,7 @@ def zone_of_point(
         method_version=METHOD_VERSION,
         sources=sources,
         keys=keys,
-        shared_edge=len(keys) > 1,
+        shared_edge=on_boundary >= 2,
     )
 
 
@@ -206,6 +208,8 @@ def electricity_multiple_of_zone(row: ZoneMultiple) -> PointRead:
     sources = _unique_sorted((row.source,))
     period = _period(sources)
     if row.multiple is None:
+        if type(row.absent_reason) is not str or row.absent_reason.strip() == "":
+            raise ValueError("multiple_reason_missing")
         return PointRead(
             state=NO_MULTIPLE,
             reason=row.absent_reason,
@@ -216,6 +220,8 @@ def electricity_multiple_of_zone(row: ZoneMultiple) -> PointRead:
             method_version=METHOD_VERSION,
             sources=sources,
         )
+    if row.year_before is None or row.year_after is None:
+        raise ValueError("multiple_years_missing")
     return PointRead(
         state="ok",
         reason=None,
@@ -384,12 +390,12 @@ def _source_order(
 
 def _period(sources: Sequence[SourceRef]) -> str:
     periods = {item.period for item in sources}
-    if len(periods) != 1:
+    published = {period for period in periods if period is not None}
+    if not published:
         return PERIOD_ABSENT
-    only = next(iter(periods))
-    if only is None:
-        return PERIOD_ABSENT
-    return only
+    if None in periods or len(published) != 1:
+        raise ValueError("period_ambiguous")
+    return next(iter(published))
 
 
 def _empty_read() -> PointRead:
