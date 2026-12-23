@@ -240,6 +240,11 @@ def test_fdi_project_carries_no_simulated_origin(service, monkeypatch):
     _fdi_cell(service, monkeypatch, {"provenance": "simulated"})
 
 
+def test_fdi_project_carries_no_estimate(service, monkeypatch):
+    """FDI project x an estimate that is not one of the source's own fields."""
+    _fdi_cell(service, monkeypatch, _ESTIMATE[0])
+
+
 def test_fdi_project_carries_no_share(service, monkeypatch):
     """Cell 16, FDI project x share; no share even at zero."""
     _fdi_cell(service, monkeypatch, {"share": Decimal(0)})
