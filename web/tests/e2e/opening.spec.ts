@@ -134,6 +134,83 @@ for (const language of ['en', 'ar'] as const)
       expect(sentLocalQuery).toBe(false);
     });
 
+for (const language of ['en', 'ar'] as const)
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const)
+    test(`search keeps its field after a miss ${width} ${language}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      let sentTyped = false;
+      page.on('request', (request) => {
+        sentTyped ||= /NoT-dRaWn|VeNtEd-OrB/.test(
+          request.url() + (request.postData() ?? ''),
+        );
+      });
+      await page.goto(`${mounted.origin}/?lang=${language}`);
+      await page.locator('.stage[data-state="ready"]').waitFor();
+      await page
+        .locator('[data-opening-scene="opening"]:not([data-loading])')
+        .waitFor();
+      const card = page.locator('.answer-sheet');
+      const input = page.getByRole('searchbox');
+      const sentence = card.getByText(text(language, 'draw.noMatch'), {
+        exact: true,
+      });
+      const list = card.getByRole('button', {
+        name: text(language, 'draw.gazetteerOnly'),
+        exact: true,
+      });
+      await input.fill('NoT-dRaWn');
+      await input.press('Enter');
+      await sentence.waitFor();
+      expect(await input.count(), 'the field stays').toBe(1);
+      expect(await input.inputValue()).toBe('NoT-dRaWn');
+      expect(await sentence.getAttribute('role')).toBe('status');
+      expect(await list.count()).toBe(1);
+      await expect(input).toBeFocused();
+      const frame = (await card.boundingBox())!;
+      expect(frame.y + frame.height, 'card in view').toBeLessThanOrEqual(
+        height,
+      );
+      let above = frame.y;
+      for (const part of [input, sentence, list]) {
+        const box = (await part.boundingBox())!;
+        expect(box.y, 'reading order').toBeGreaterThanOrEqual(above);
+        above = box.y + box.height;
+        expect(box.x).toBeGreaterThanOrEqual(frame.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+        expect(above).toBeLessThanOrEqual(frame.y + frame.height);
+      }
+      await page.screenshot({
+        path: `../.overnight/OUT/shots/miss-${width}-${language}.png`,
+      });
+      // The next try touches nothing but the keys.
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('VeNtEd-OrB');
+      await expect(sentence).toHaveCount(0);
+      await expect(list).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      expect(await page.locator('[data-local-hit]').allTextContents()).toEqual([
+        'INVENTED-Orbit',
+      ]);
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('NoT-dRaWn');
+      const find = card.getByRole('button', {
+        name: text(language, 'draw.find'),
+        exact: true,
+      });
+      if (width === 390) await find.tap();
+      else await find.click();
+      await sentence.waitFor();
+      await expect(input).toBeFocused();
+      expect(await input.inputValue()).toBe('NoT-dRaWn');
+      expect(sentTyped).toBe(false);
+    });
+
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
   await page
     .locator('[data-picker="activity"] input')

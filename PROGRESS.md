@@ -74855,3 +74855,42 @@ The box reads: a Public statistic is drawn on its official geography, and a valu
 - **Limits.** The two stores were compared on the invented Public fixture. This says nothing about the values of an installed release. The Arabic of the two new texts of this layer, `layers.permits.new` and `layers.permits.multiple`, still carries the mark `pending-native-review`; this box does not ask for that review, and it stays due.
 - **Authority.** Lead 1's order of 23 December, 20:14: tick when every other part is in the ledger. The first two-store run on a head with the permits page was the last part.
 - **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick. The tick stands only after a different maker's read of this change. The other open boxes of S3-T12 stay open, and no slice gate is closed.
+
+### S3-T10, the opening keeps its search field after a miss (2026-12-23)
+
+Job S3L2-OPENSRCH.b1, built by Claude Fable 5.2 (Anthropic) on base `15e68480c1f5828f4fadd7d16973b69f48b87587` and left uncommitted for the read of another maker. It closes two comments of the design reads of the lit opening, N1 and C2. No box is ticked and no gate is claimed. Every name, place, reply and layer in its tests is invented; no real record, key, provider or live service was used.
+
+Comment N1, the search keeps its field. In the opening, a typed text that matched no drawn name and ended without an address replaced the form by the sentence, so the field and the typed text were lost. Now `AddressForm` in `web/src/controls/AddressSearch.tsx` keeps its form where the caller passes `local`, which the opening alone does. The field holds the typed text, the sentence `draw.noMatch` stands under it with `role="status"`, and the button of the place list under that. The three ways to a miss (no address service, an answer with nothing usable, a failed service) end in one function, which also puts the focus in the field, after Enter and after a press on Find. A changed text takes the sentence and the button away, the next search works at once, and Escape clears the field as before. The top bar of the area page and the picker are unchanged: after a miss their form goes, as before. The requests are the same as before, and nothing is stored or logged. No style rule, colour, text of the page or other page file changed. Document 10 says it in one sentence of the opening's paragraph.
+
+Comment C2, the contrast of the planned rail line. `web/tests/unit/token-contrast.test.ts` now computes `--eii-map-boundary` against `--eii-map-land` and `--eii-map-water` from the token file in both themes, with the floor of a required graphic, 3 to 1 (DES-15). The four contrasts, computed by the repository's `contrastRatio`: dark on land 3.26, dark on water 3.71, light on land 3.72, light on water 3.03. No colour changed. The dashed line of the same comment waits for another job.
+
+Red first, on the unchanged production code. `web/tests/component/address-search.test.tsx`: 32 failed and 13 passed, exit 1, each red at its own assertion. These are the field and its text in the three ways and both languages (6), the focus after Enter and after Find (12), the changed text (2), the next search with a drawn name (2), and the one changed assertion of the old case "closes ... to the gazetteer without upstream text" (10). The 13 green are the other old cases and the new counter-case of the top bar in both languages, which is true today. The contrast file: 66 passed, its four new cases true today. The new browser test, at 390x844 and 1440x900 in both languages: 4 failed at the assertion that the field stays. After the change the component file gave 45 passed and the browser test 4 passed, with the 4 old cases of "lit centre before search".
+
+Two small corrections to the component tests came after the first plants. The top-bar case got one more assertion, that a field which goes is given no focus, and one test double lost three lines. The file was then run again on the base bytes of the form, put back for that run only: the same 32 failed and 13 passed, and 45 passed after the change. The plants below are those of the final bytes.
+
+The old case changed in one place only. It asserted that no search box is left in the opening after a miss; it now asserts that the same field is left with the typed text. The rest of the case, and every other old case, is unchanged.
+
+The six plants, one at a time on the final bytes. Each was red at its named case with exit 1, restored with `cmp` exit 0 and equal SHA-256, then green with exit 0.
+
+| Plant | Fault | Red |
+|---|---|---|
+| O1 | after a miss in the opening the form is not drawn | the search case, at the field that stays (6) |
+| O2 | the picker and the area page keep their field after a miss too | the old picker case and the new top-bar case, at the field that goes (3) |
+| O3 | the typed text is cleared after a miss | the search case, at the typed text (6) |
+| O4 | the focus is not brought back after a miss | the focus case after a press on Find (6); after Enter it stays green, as the focus never left |
+| O5 | the sentence stays when the text changes | the case of the changed text (2) |
+| O6 | the light theme's `--eii-map-boundary` is lighter than 3 to 1 on water | the contrast case of light on water alone |
+
+O6 was planted in a copy of the token file that the test reads through `EII_TOKEN_CSS`; the token file itself was never changed.
+
+A seventh plant of this job's own, O7, lets the focus call run in the other two places too. It was red at the new assertion of the top-bar case (2), then restored and green. Its first try was not red: the test pressed Find on an empty field, where the button is disabled and takes no focus. The test was corrected once, and every plant on the form was run again.
+
+Three of the plants were also run against the new browser test, as an extra. O3 was red at the typed text, O4 at the focus after a press on Find and O5 at the sentence that goes, each in the four cases, then restored and green. One further browser run, with the test extended for that run only and then restored, gave the opening an invented address service. While its request ran the Find button was disabled, and in the first search of each case the browser had taken the focus away from it. After an answer with nothing usable, and after a failed one, the focus was in the field and the text was kept, in the four cases.
+
+The pictures. One picture after the miss for each of the four browser cases was looked at: the field with its text and its focus ring, the sentence and the place-list button lie whole inside the card, in reading order, mirrored in Arabic. The design rules for the web and for Arabic found no blocker and no major point made by this change.
+
+The browser runs. This job's own runs took only the new test and the old test `lit centre before search`. `npm run test:checks`, one of the final checks, starts the browser suites that it holds, the opening suite (`playwright.opening.config.ts`) among them; its counts are in the return. NOT RUN in this job: the whole test, and the browser cases that only the whole test or the question lab starts, in `web/tests/audit/mounted-release.mjs`, `web/tests/audit/view-credit.mjs` and `web/tests/question_lab/answers.spec.ts`. Lead 1 runs the opening suite and the whole test on the joined head.
+
+Final counts: see the return. Both control pin modules passed with no pin entry moved.
+
+Skills: project-orientation, task-standards, test-driven-development, frontend-design-pro, arabic-rtl, design-audit (its web and Arabic rule packs, applied by hand), webapp-testing, systematic-debugging, sanad-provenance, verification-before-completion and muhasabah-gate. Commands, exits, times, the red-first receipt and `plants.tsv` are in the job's evidence.

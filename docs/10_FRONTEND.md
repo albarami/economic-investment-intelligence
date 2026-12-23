@@ -1039,6 +1039,7 @@ Search checks drawn names on submission before the existing address search
 and offline place list. Questions open site choice or the health, rail,
 guide land price, construction pipeline or foreign project view. Phones
 show the last three questions on request.
+After a miss the search field and its text stay.
 
 Before the first story frame, bootstrap loads both bundled interface font
 families at their shipped weights with text in their actual scripts. An absent
