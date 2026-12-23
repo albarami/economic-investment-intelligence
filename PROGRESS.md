@@ -73699,3 +73699,12 @@ Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py
 - The lead's group of tests on this train found one red: `scripts/tests/test_fact_unit_parity.py::test_unit_lists_match_reviewed_pins`, for the English strings. The building permits piece brought the label `unit.building_permits` in both languages, and the reviewed list `LABELS` of that test did not name it. The join job S3L2-TRAIN5JOIN.b2 had not run this file.
 - The change adds the one word `building_permits` to `LABELS`; the lines are wrapped again for it. The lists of units (`CORE`, `DOCUMENT` and `WEB`) stay as they are.
 - It is a forced line of the join, for the read of this train. No box is ticked.
+
+### Trains 3, 4 and 5 on one pull request, and the two archive-tool digests that follow approved changes (2026-12-23)
+
+- The hosted guards suite of the third train's head `b21150e5aa1c` ended with 3,749 passed and 2 failed (seed 2026111201). Both failures have one cause: `scripts/tests/test_s3_t28_switch_static.py` holds the whole-file digest of `scripts/operations/deploy.py`, and the approved commit `cfea2c5b5440` (read S3L2-STARTRD.k1) changed that file. The second test, `test_s3_t28_boundaries.py::Boundaries::test_all_new_tests_run_with_both_store_drivers_denied`, runs the first one again.
+- The fifth train has the same fault for `scripts/operations/package.py`, changed by the approved commit `3fc58589e139` (read S3L2-MAINRINGRD.k1).
+- The change: `DEPLOY_SHA256` and `PACKAGE_SHA256` are the SHA-256 of the two files at this head. Both equalities of the test stay.
+- Proof: with the earlier digests the test is red at `test_archive_tools_match_pinned_digests`; with the new ones it is green (3 passed); one added line break in `deploy.py`, and then in `package.py`, turns it red again, and each file was restored. The three modules `test_s3_t28_switch_static.py`, `test_s3_t28_boundaries.py` and `test_s3_t28_withholding.py` pass (19 passed, 64 subtests).
+- A search of all tracked files for the earlier SHA-256 of every file that the three trains change finds these two literals only, beside earlier evidence lines of this file.
+- The three trains are one line of commits, and they land together. No box is ticked by this entry.
