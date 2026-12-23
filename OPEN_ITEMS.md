@@ -10086,3 +10086,25 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - WHY: a slower machine, or a few more tests, stops the suite although no test fails, as it happened to the web checks (OI-535).
 - NEEDED: its time on a quiet machine and on the hosted machine; then, if it stays above four fifths of the limit, another division of the two product parts. The limit is not raised without a decision.
 - NEEDED BY: the next train that adds product tests.
+
+## OI-538 — The Public release leaves out the population grid by age and sex
+
+- ID: OI-538
+- TYPE: OPEN (deferral D29, first given an open item here)
+- RAISED BY: lane 2, from the preparation of the slice S3 gate, 2026-12-23
+- CONCERNS: `_DEFERRED` in `custodian/src/eii_custodian/release/producer.py`; the tables `pub_pop_agesex_grid` and `pub_trade_ext`; card C38 of S3-T14; the gate clause "population by age and sex over an area"
+- EVIDENCE: lead ruling L-2000 (2026-11-25). The two tables were 8.8 of the 10 GB of stored rows, and the release build after the producer holds every table in memory. Their records are still read, hashed and checked for their source chain. A release without the grid table makes the card of a drawn area answer `NO_DATA` with the reason `missing_input`. `pub_trade_ext` is read by no product code.
+- NEEDED: the release path reads, builds and writes its tables without holding all of them in memory, with its peak measured on the real cache inside the memory bound in force; then a release with both tables and an empty `_DEFERRED`; then the card for a drawn area proved on that release in English and Arabic.
+- NEEDED BY: the first release after the go-live that carries the grid (document 14, **Work moved by decision 0216**).
+- OWNER: lead 1.
+
+## OI-539 — No register table reaches a Public release
+
+- ID: OI-539
+- TYPE: OPEN
+- RAISED BY: lane 2, from the preparation of the slice S3 gate, 2026-12-23
+- CONCERNS: `PHASES` in `custodian/src/eii_custodian/release/producer.py`; the table `pub_register_company`; the layers `company_points` and `fc_firms_per_tower`; the gate clause on the financial centre's firms per tower
+- EVIDENCE: `PHASES` names no phase for the register tables (lead ruling L-6182 item 1), so both layers answer `NO_DATA`. S3-T17 box 1 is open and waits for decision 0188, which only the owner can accept. OI-513 holds the open question of the count lineage.
+- NEEDED: the owner's decision on record 0188 and S3-T17 box 1; the count lineage of OI-513; a reviewed producer phase that carries the staged register of decisions 0102, 0131 and 0147; then the counts per tower, the district rule and the company list of a tower proved on a release that holds the register, in English and Arabic.
+- NEEDED BY: the first release that carries the register (document 14, **Work moved by decision 0216**).
+- OWNER: lead 1; the owner for decision 0188.

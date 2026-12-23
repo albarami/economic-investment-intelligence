@@ -522,7 +522,9 @@ and live receipt remain required; tests use invented shapes only.
 - A drawn area, a radius and a walk or drive area return the Public layers for that exact shape.
 - Night-time radiance, the relative busyness of named venues and population by age and sex over an area are shown as Public facts with their source and retrieval date, each worded as its card states it; the busyness of a venue is never a count of people and never shares a component with an estimated-people figure; and no sum of grid cells is a criterion of a ranking or is combined with a protected or Simulated figure.
   Under [decision 0183](decisions/0183-c37-clauses-of-s3-t14-box-7-and-s3-t10-box-5-move-with-decision-0169.md) item 5, the relative busyness of named venues is shown with C37 after go-live, and every other word of the gate statement stays required.
+  Under [decision 0216](decisions/0216-two-gate-clauses-the-next-public-release-cannot-show.md), population by age and sex over an area is carried as unmet with OI-538 until the first release that holds its grid table.
 - All of Qatar shows in 3D with heights marked as estimates and the clock moves no figure; the open map works with no network, the satellite mode shows its credits only inside the collapsed map credits while it is on, and no test calls the imagery provider; the key of the photorealistic 3D mode never reaches the browser, its billable requests are refused once the project-wide count reaches the cap, it is never mixed with another basemap in one view, and no test or continuous integration calls it; an address search result is never stored; and the financial centre's firms are counted per tower, with district-level firms never drawn as building points (decision 0023).
+  Under [decision 0216](decisions/0216-two-gate-clauses-the-next-public-release-cannot-show.md), the clause on the financial centre's firms is carried as unmet with OI-539 until the first release that holds the register. No firm is drawn and no count is shown before that.
 
 **Cut first.** No public-only capability is cut. Non-essential opening animation is removed first.
 
@@ -1306,6 +1308,15 @@ Under PLN-32 and [decision 0182](decisions/0182-s3-t12-box-10-official-boundarie
 | Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
 |---|---|---|---|---|
 | S3-T12 box 10, “and the official district and zone boundaries” | Verify the official district and zone data, source and licence, geography, retrieval date and hash. Prove the path from release through API to map, display and attribution in both languages, passing tests and independent review. | PO-S3-T12-B10, OPEN | The S3-T12 delivery lead, with an independent reviewer of another maker | release: after go-live |
+
+### Work moved by decision 0216
+
+Under PLN-32 and [decision 0216](decisions/0216-two-gate-clauses-the-next-public-release-cannot-show.md), the two gate clauses below stay open here from 2026-12-23. No box or gate is ticked. Each returns with the first release that holds its table.
+
+| Moved item | What runs there, unchanged | Open items carried | Owner role | Release |
+|---|---|---|---|---|
+| Slice S3 gate, "population by age and sex over an area" | The release path writes and checks its tables without holding all of them in memory, inside the memory bound in force. `pub_pop_agesex_grid` and `pub_trade_ext` then leave the producer's `_DEFERRED` list, and the card for a drawn area is proved on the real grid in both languages. | OI-538 | S3-T14 delivery lead for the card and S3-T02 delivery lead for the release path; lead 1 accountable | The first release that holds the grid table |
+| Slice S3 gate, "the financial centre's firms are counted per tower, with district-level firms never drawn as building points" | S3-T17 box 1 with the owner's decision on record 0188, a reviewed producer phase for the staged register, and the count lineage of OI-513. The counts, the district rule and the company list are then proved on that release in both languages. | OI-539, OI-513 | S3-T17 delivery lead; lead 1 accountable; the owner for decision 0188 | The first release that holds the register |
 
 ### Work carried by decision 0146
 

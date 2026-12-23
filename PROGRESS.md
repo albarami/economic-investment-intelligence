@@ -74944,3 +74944,11 @@ The piece is commit `ac6ac12966ba0a5dfcff1d782851df48699c626a`. Lane 2 (Claude O
 **The join.** Five files had moved on both sides. In four of them the lines of this piece went in unchanged. In `scripts/tests/fixtures/audience_origin_control_pin.json` six entries are those of the build, two are those of the train, and the entry `preamble` of `PublicLayers.tsx` was taken from the module's own projection of the joined file. Both control modules are equal on the joined commit.
 
 **Open after this piece:** an English name that holds a digit stands twice in the Arabic area panel, once under the name and once as its fact; where a row has no English name, the Arabic page can show the record key in its place; the shared chip marks an Arabic name that holds a digit as English for a screen reader, as it already does for municipalities; the search does not fold Arabic spelling variants; spacing and the pressed state of the area list. All stand on the list for after go-live.
+
+## Decision 0216: two clauses of the slice S3 gate are carried, not met (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6). No product file, test or check changes, nothing was run on a release, and no box or gate is ticked. The record stands only after a read by a maker other than Anthropic.
+- **What it says.** The next Public release does not hold `pub_pop_agesex_grid` or `pub_register_company`. The gate clauses on population by age and sex over an area and on the financial centre's firms per tower therefore cannot be shown on it. Both are carried as unmet with OI-538 and OI-539, and each returns with the first release that holds its table.
+- **Still owed on the staged release, in both languages:** the four conditions of item 3 of the record.
+- **Personas.** A senior release and records editor, who says what a release cannot show before saying what the code can do. A strict gate reviewer, who refuses a carried clause that reads like a pass.
+- **Sources read:** the gate in TASKS.md and document 14; decisions 0126, 0179, 0183, 0188 and 0201; lead rulings L-2000 and L-6182; the producer, its deferral tests, the context tool and the tower layer with its tests.
