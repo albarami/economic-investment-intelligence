@@ -47,7 +47,22 @@ class SuiteResult:
 
 
 SUITES: tuple[Suite, ...] = (
-    Suite("python-guards", "pytest", ".", ("scripts/tests",), 7200),
+    *(
+        Suite(
+            f"python-guards-{part}",
+            "pytest",
+            ".",
+            (
+                "scripts/tests",
+                "-p",
+                "pytest_custodian_part",
+                "--guards-part",
+                str(part),
+            ),
+            7200,
+        )
+        for part in range(1, 4)
+    ),
     Suite("python-core", "pytest", ".", ("core/tests",), 600),
     *(
         Suite(
