@@ -73494,3 +73494,18 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** Box 2 stays open. The company name of the financial centre waits under OI-513, and the period in the legend of the active layer (`web/src/stage/Stage.tsx`) does not open its source yet (after-go-live list).
 
 **Still owed before this change merges:** green required hosted checks on the exact head, the mounted browser tests, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T16 box 7 — the shadows follow the measured frame time of the device (2026-12-23)
+
+- **What it is.** The scale of the shadow budget and its frame sampler stood in the code without a user. Now the page measures its own frame time while the view moves, in windows of twenty frames, and takes the smaller of two neighbouring medians. The largest such value of a map sets the budget through the existing scale. It never rises again on that map, so the view cannot swing.
+- **What a visitor sees.** On a slow device fewer buildings cast a shadow, with the existing words. Below the floor the shadows go, the buildings stay with their own heights, and one sentence says that this device draws the map too slowly with them. No measured value is shown, stored or sent. The shadow pass of the sun runs only when a building casts a shadow.
+- **The build.** S3L2-T16DEVCAP.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 941 s, finished 2026-12-23 05:38. 12 files, 370 lines added and 19 removed; no existing assertion changed and no pin moved.
+  - Red first: 14 assertion reds on the unchanged source; two further cases are controls, proved by plants.
+  - Green on the final bytes: 2,872 web unit tests in 158 files, 22 tests of the performance spike, 382 tests of both control modules, the production build, lint, format and typecheck.
+  - Each of the 19 plants is red at its named test and restored byte for byte.
+- **The independent read.** S3L2-T16DEVCAPRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 373 s, at 2026-12-23 05:47: **APPROVED**, FINDINGS none, BLOCKED no.
+- **On this base.** The change is joined to the fourth train of S3 as `b7547d348680`: 12 files, all with the read bytes.
+- **Still open in box 7.** The final building cap needs the trace of all of Qatar with shadows on the owner's showing machine (decision 0064 item 47). The present cap stays provisional until then. The Arabic sentence `buildings.shadowOff` waits for a native reader.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
