@@ -121,9 +121,35 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
             if not isinstance(layers, list):
                 raise AssemblyError("assembly_gis_shape_invalid")
             as_of = as_of_from_receipt(build.receipts[entry.key])
-            rows = land_price_rows(_features(layers), entry.url, as_of=as_of)
-            for row in rows:
-                require_price_as_of(row, as_of)
+            features = _features(layers)
+            districts = build.needed_frame().map_districts
+            omitted: dict[str, set[int]] = defaultdict(set)
+            rows = []
+            if not features:
+                # The service year is checked even when the layer is empty.
+                land_price_rows([], entry.url, as_of=as_of)
+            for feature in features:
+                prices = land_price_rows([feature], entry.url, as_of=as_of)
+                for row in prices:
+                    require_price_as_of(row, as_of)
+                attrs = feature["attributes"]
+                number = attrs["DIST_NO"]
+                if number not in districts:
+                    omitted["district_number_unmatched"].add(number)
+                    continue
+                expected_name, licensed_key = districts[number]
+                name = _land_name(attrs.get("ENAME"))
+                if not name or name != _land_name(expected_name):
+                    omitted["district_name_unconfirmed"].add(number)
+                elif licensed_key is None:
+                    omitted["district_without_licensed_key"].add(number)
+                else:
+                    rows.extend({**row, "district_key": licensed_key} for row in prices)
+            if omitted:
+                bulletin_coverage[entry.key] = [
+                    {"reason": reason, "count": len(numbers)}
+                    for reason, numbers in sorted(omitted.items())
+                ]
             build.table("pub_land_price", rows, (entry.key,))
         elif source == "gis_context":
             build.raw(entry)
@@ -243,6 +269,12 @@ def build_layers(build: Production) -> dict[str, list[dict[str, object]]]:
     for table in sorted(family_rows):
         build.table(table, family_rows[table], tuple(sorted(family_sources[table])))
     return bulletin_coverage
+
+
+def _land_name(value: object) -> str:
+    from .frame.crosswalk import normalise_name
+
+    return normalise_name(value).casefold() if isinstance(value, str) else ""
 
 
 def _features(layers: list[dict[str, Any]]) -> list[dict[str, Any]]:

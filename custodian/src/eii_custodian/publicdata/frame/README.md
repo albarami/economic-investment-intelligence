@@ -51,6 +51,9 @@ zones, and requires a consistent one-to-one municipality mapping. The two bounda
 are joined by keys, never by names. District census rows first join the
 map boundary layer by zone and district number; that layer joins licensed
 districts by zone and English name. The district numberings are never compared.
+For land prices, `map_districts` links two layers from the same GIS centre by
+district number, with the English name confirming the match. Only a unique
+number in the 2020 district layer can supply the licensed district key.
 Unmatched name pairs are reported and excluded until a reviewed alias exists.
 The committed `review/district_layer_aliases.csv` keeps the reviewed CSV header.
 Under S2-T22, human-reviewed alias rows are written by the lead to
