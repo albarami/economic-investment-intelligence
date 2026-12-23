@@ -73942,3 +73942,19 @@ One test can prove a part of several criteria, so the column adds up to more tha
 **After go-live.** The two notes of the reader that do not block: one shared call-through spy helper for the timing cases, and the wording of two start times in the build's return.
 
 **Box 5 stays open.** Its budgets are not ratified (`evals/question_lab/budgets.v1.json` says `waiting`), no native stage or phone device is named, and no native measurement exists.
+
+### S3-T21 box 5: three repairs of the timing evidence reader (2026-12-23)
+
+S3L2-T21NATFIX.b1 follows timing commit `013f29f8a75a` and the **REJECTED** read S3L2-T21NATRD.rv1 (criteria 2, 3 and 4). The detached base was `e9f1f8e5302beacf71b5033518935299d6879303`. The builder worked as a senior Python engineer for measurement and evidence pipelines. The strict review brief asks an independent reader to check limit names, withheld statistics, evidence integrity, error attribution, unchanged controls and unchanged gates.
+
+**Changes.** The grader keeps complete valid lists for each measured metric and counts exceedances by device and group even when a sample is invalid. In that case it withholds all statistics, preserves counts and calls neither aggregate function. Malformed containers and missing measured metrics also trigger this rule. The runner refuses linked, nonregular or malformed native evidence, records the reason in both results and qualification and hashes only bytes it read. It excludes links and refused evidence from ledger artifacts and keeps grading outside the decoder's exception handler.
+
+**Tests first.** All inputs were invented. The three question-lab files passed 210 tests on the base. With all new cases and unchanged production code, 34 failed and 4 controls passed (exit 1). A1–A4 lost worst, nearest-rank, strict equality and group-only breaches. B1–B2 returned summaries after malformed or missing lists. C1–C2 graded or ignored linked and nonregular files or recorded links. D1 raised decoding, grading or encoding errors or graded malformed objects. The controls covered one fewer exceedance, missing traces, a program error in the grader (D2) and a vanished artifact. All 38 passed after repair. Seed 721 gave agreement with `percentile` on 400 lists. Both waiting and valid timing and qualification files matched the base byte for byte.
+
+**Faults and restores.** The prescribed faults failed at their test assertions, including the wide catch for D2. For a malformed measured container and for an artifact link, removing either check alone left the test green. Removing both turned it red. Each of 47 experiments ended with `cmp` exit 0 and its tests passing again. The return holds the individual exits and hashes.
+
+**Offline checks.** Linux, Python 3.14.6, uv 0.11.31, provider `none`. The command prefix was `uv run --locked --offline --all-packages --group engine`. With `python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider` and `--hypothesis-seed=721 --tb=short`, the three question-lab files passed 248 tests and the other matching modules passed 306. Under the same prefix `mypy` checked 797 source files, `ruff check .` passed and `ruff format --check .` checked 1637 files. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` passed. All final exits were 0.
+
+`project-orientation`, `task-standards`, `github-flow` and `receiving-code-review` set the scope. `systematic-debugging`, `test-driven-development`, `property-based-testing`, `dimensional-analysis` and `sharp-edges` covered threshold counts, units and evidence shapes. `sanad-provenance`, `spec-to-code-compliance`, `verification-before-completion`, `muhasabah-gate` and `requesting-code-review` tied this record and the independent review handoff to the saved results.
+
+**Box 5 stays open.** No native measurement exists. The budgets are not ratified. No limit, tolerance, existing assertion or gate changed.

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -303,6 +304,7 @@ def run_native_fixture(
     monkeypatch: pytest.MonkeyPatch,
     evidence: dict[str, Any],
     raw: bytes,
+    prepare: Callable[[Path], None] | None = None,
 ) -> tuple[int, Path, dict[str, Any], dict[str, Any], dict[str, Any]]:
     (repository / BUDGET).write_bytes(raw)
     git(repository, "add", BUDGET)
@@ -323,6 +325,8 @@ def run_native_fixture(
         captured["waiting"] = list(waiting)
         write_json(folder / "native-evidence.json", evidence)
         print("capture-double: native-evidence.json written", flush=True)
+        if prepare is not None:
+            prepare(folder / "native-evidence.json")
         captured["completed"] = True
         return [], ["browser:standin"]
 
@@ -433,3 +437,190 @@ def test_runner_persists_native_timing_refusal(
     assert diagnostic in timings.get("problems", []) and diagnostic in qual["problems"]
     assert captured["completed"] is True
     assert_native_packet(repository, folder, qual, evidence, raw, result)
+
+
+@pytest.mark.parametrize("kind", ["link", "broken", "directory", "fifo"])
+def test_native_evidence_requires_regular_file(
+    repository: Path,
+    standins: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    def prepare(path: Path) -> None:
+        target = path.rename(repository / "INVENTED-other-run")
+        if kind == "directory":
+            path.mkdir()
+        elif kind == "fifo":
+            os.mkfifo(path)
+        else:
+            path.symlink_to(target if kind == "link" else repository / "absent")
+
+    result, _, qual, timings, _ = run_native_fixture(
+        repository, monkeypatch, *fixture(), prepare
+    )
+    problem = (
+        "timing:evidence_linked"
+        if kind in {"link", "broken"}
+        else "timing:evidence_form"
+    )
+    assert timings == {
+        "scope": "native_measurements",
+        "status": "refused",
+        "report": None,
+        "problems": [problem],
+    }
+    assert problem in qual["problems"]
+    assert result == qual["exit"] == 1
+    ledger = (repository / "evals/question_lab/ledger.jsonl").read_bytes()
+    assert (
+        "native-evidence.json" not in json.loads(ledger.splitlines()[-1])["artifacts"]
+    )
+
+
+def test_ledger_omits_other_links(
+    repository: Path, standins: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def prepare(path: Path) -> None:
+        (path.parent / "INVENTED-link").symlink_to(repository / BUDGET)
+
+    result, _, _, timings, _ = run_native_fixture(
+        repository, monkeypatch, *fixture(), prepare
+    )
+    ledger = (repository / "evals/question_lab/ledger.jsonl").read_bytes()
+    artifacts = json.loads(ledger.splitlines()[-1])["artifacts"]
+    assert "INVENTED-link" not in artifacts
+    assert artifacts["native-evidence.json"] == timings["evidence_sha256"]
+    assert result == 1
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "json",
+        "utf8",
+        "list",
+        "number",
+        "traces",
+        "trace",
+        "request_id",
+        "device",
+        "language",
+        "temperature",
+        "layout_shift",
+        "surrogate",
+        "constant",
+        "depth",
+        "digits",
+    ],
+)
+def test_malformed_evidence_finishes_with_refusal(
+    repository: Path,
+    standins: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    fault: str,
+) -> None:
+    evidence, raw = fixture()
+
+    def prepare(path: Path) -> None:
+        malformed = {
+            "json": b"{",
+            "utf8": b'"\xff"',
+            "list": b"[]",
+            "number": b"7",
+            "constant": b'{"traces":[],"data":NaN}',
+            "depth": b"[" * 5000 + b"]" * 5000,
+            "digits": b"1" * 5000,
+        }
+        if fault in malformed:
+            path.write_bytes(malformed[fault])
+            return
+        if fault == "traces":
+            evidence["traces"] = {}
+        elif fault == "trace":
+            evidence["traces"][30] = 7
+        elif fault == "surrogate":
+            evidence["traces"][30]["device"] = "\ud800"
+            path.write_bytes(json.dumps(evidence).encode())
+            return
+        else:
+            evidence["traces"][30][fault] = 10**400 if fault == "layout_shift" else []
+        write_json(path, evidence)
+
+    result, folder, qual, timings, _ = run_native_fixture(
+        repository, monkeypatch, evidence, raw, prepare
+    )
+    assert timings == {
+        "scope": "native_measurements",
+        "status": "refused",
+        "report": None,
+        "problems": ["timing:evidence_form"],
+        "evidence_sha256": digest((folder / "native-evidence.json").read_bytes()),
+    }
+    assert "timing:evidence_form" in qual["problems"]
+    assert result == qual["exit"] == 1
+    ledger = (repository / "evals/question_lab/ledger.jsonl").read_bytes()
+    assert (
+        "native-evidence.json" not in json.loads(ledger.splitlines()[-1])["artifacts"]
+    )
+
+
+def test_missing_traces_keeps_count_problems(
+    repository: Path, standins: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    evidence, raw = fixture()
+    del evidence["traces"]
+    result, folder, qual, timings, _ = run_native_fixture(
+        repository, monkeypatch, evidence, raw
+    )
+    assert timings["status"] == "graded"
+    assert timings["problems"] == [
+        "timing:evidence_sample_count",
+        "timing:invalid_samples",
+        "timing:warmup_count",
+    ]
+    assert_native_packet(repository, folder, qual, evidence, raw, result)
+
+
+def test_grader_error_is_not_an_evidence_fault(
+    repository: Path, standins: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken_grader(*args: Any) -> None:
+        raise ValueError("INVENTED-program-error")
+
+    monkeypatch.setattr(runner, "timing_report", broken_grader)
+    with pytest.raises(ValueError, match=r"^INVENTED-program-error$"):
+        run_native_fixture(repository, monkeypatch, *fixture())
+
+
+@pytest.mark.parametrize("replacement", ["link", "missing"])
+def test_artifact_changes_between_check_and_open(
+    repository: Path,
+    standins: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    replacement: str,
+) -> None:
+    name = "INVENTED-extra"
+    is_file = Path.is_file
+
+    def prepare(path: Path) -> None:
+        path.with_name(name).write_bytes(b"INVENTED")
+
+    def change_after_check(path: Path, **kwargs: Any) -> bool:
+        regular = is_file(path, **kwargs)
+        if path.name == name and regular:
+            path.unlink()
+            if replacement == "link":
+                path.symlink_to(repository / BUDGET)
+        return regular
+
+    monkeypatch.setattr(Path, "is_file", change_after_check)
+    if replacement == "missing":
+        with pytest.raises(FileNotFoundError, match=name):
+            run_native_fixture(repository, monkeypatch, *fixture(), prepare)
+    else:
+        result, folder, _, _, _ = run_native_fixture(
+            repository, monkeypatch, *fixture(), prepare
+        )
+        assert result == 1 and (folder / name).is_symlink()
+        ledger = (repository / "evals/question_lab/ledger.jsonl").read_bytes()
+        assert name not in json.loads(ledger.splitlines()[-1])["artifacts"]
