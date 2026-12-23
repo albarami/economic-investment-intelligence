@@ -1469,6 +1469,7 @@ These coarse tasks are refined at the slice S3 gate without weakening their crit
 - Acceptance criteria: [ ] every planted defect fails for the intended reason; [ ] only `SYN-E-`, `SYN-L-`, `SYN-G-`, `SYN-P-` and `SYN-F-` identifier forms are accepted for their pinned record types; [ ] headers and periods are required; [ ] coverage omissions never become zero.
 - Scope: `contracts/`, conformance modules and fixtures.
 - Depends: S3-T10, for its merge only. (The slice S3 gate is the order of the plan: the task uses no output of slice S3 and is built ahead under the owner's decision of 2026-11-14.)
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] the schemas reach main with the marker of items 1 to 3 in them, and a planted removal at each level (record, table, file, bundle, release) fails for its own reason; [ ] a null marker in a feed is accepted only from an adapter on the closed list, which is empty, so a planted null fails; [ ] one tested function gives `feed_sha256` by item 4: the invented example of the record reproduces, one changed byte in either file of `wages.v1` changes it, and a changed `coverage.json` or `produced_at` does not.
 - Requirements: DAT-09, DAT-12, TST-30.
 - Delivery: hard; personas Data; status queued.
 ### S4-T02 — Register and employment world
@@ -1656,6 +1657,7 @@ These coarse tasks are refined at the slice S4 gate without weakening their crit
 - Scope: monthly release builders, the register-company list builder and their tests.
 - Depends: S5-T02, S4-T02, S4-T03.
 - Amendment ([decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item 12): [ ] no generated opening or closure month is released; a monthly change of establishments comes from the register's own dates and its monthly snapshots, and a planted generated birth or closure fails (DAT-164).
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] beside the columns that the third criterion names, `register_company_list` holds the three marker columns of items 1 and 2 and nothing else; every planted column of that criterion still fails; [ ] the second closed list of the table, in the register code, is widened by the same three names.
 - Requirements: PRV-24, PRV-53, PRV-54, PRV-63, PRV-120, BRF-31, PRV-55, PRV-56, PRV-123, PRV-125, DAT-136, DAT-137, DAT-140, TST-205, TST-206, TST-207.
 - Delivery: hard; personas Privacy; status queued.
 ### S5-T03 — Closure and adversarial audits
@@ -1665,13 +1667,15 @@ These coarse tasks are refined at the slice S4 gate without weakening their crit
 - Scope: privacy audits, attack suite and signed reports.
 - Depends: S5-T02, S5-T09, S5-T10.
 - Amendment ([decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item 12): [ ] the hidden-group canary and the planted hidden groups run on the invented stand-in register only, never on groups invented between real register companies; [ ] the acceptance model holds the Public registration and cancellation dates of register companies as attacker knowledge (PRV-113 item 13, PRV-69): a company, listed or not, has no jobs before its registration month or after its cancellation month, the constraint also binds the class variables of a target employer group, a move between two registrations of one employer group that keeps its leaf stays part of a stayer cohort, and a model that omits the constraint fails the audit build; the entrant canary of document 05 section 10 (a register company whose registration month falls in the window, chosen from what the register shows and labelled in the scenario, never planted, and, in the stand-in register of the tests, an invented company that opens in one month of the window) is on the canary list of PRV-75, with its typed recovery predicate for the known-entrant attack on a company's pay (`listed_firm_pay`).
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] this task writes the one function that computes the rows of `survival_report` for both parameter sets, and its audits use it.
 - Requirements: PRV-49, PRV-67, PRV-69, PRV-73, PRV-75, PRV-76, PRV-112, PRV-113, PRV-116, PRV-121, TST-120, TST-220, TST-221, TST-222.
 - Delivery: hard; personas Privacy; status queued.
 ### S5-T04 — Manifest and sanad gate
 - Goal: Select exactly one parameter set for export, build its canonical manifest and fail release construction when any fact lacks a complete source chain.
 - Acceptance criteria: [ ] both parameter sets have completed their custodian-plane audits before selection; [ ] exactly one selected set's protected tables enter the manifest; [ ] missing lineage blocks the build; [ ] unsafe paths are rejected.
 - Scope: release builder, manifest assembly and lineage validation tests.
-- Depends: S5-T02, S5-T03, S5-T11.
+- Depends: S5-T02, S5-T03, S5-T11, S5-T14.
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] the first step writes `survival_report` (PRV-80) for both parameter sets before one of them is chosen, by the function of S5-T03 and with the rows of the gender table of S5-T11, and stops when a row differs from the one that the audits held; [ ] `survival_detail_report.json`, `two_shapes.json`, `complement.json` and `injection.json` are written after it and before the manifest that lists them; [ ] the release copies its marker from the feed manifests and never types it, a disagreement between feeds stops the build, and a planted removal at each level fails; [ ] the standing audience-origin check receives the generated outputs of the release, those that stand outside its tree in a second list.
 - Requirements: DAT-80, DAT-105, DAT-132, PRV-01.
 - Delivery: hard; personas Data; status queued.
 ### S5-T05 — Two-store load receipt
@@ -1686,6 +1690,7 @@ These coarse tasks are refined at the slice S4 gate without weakening their crit
 - Acceptance criteria: [ ] survival counts reconcile for both parameter sets; [ ] the exported set is identified only after both results exist; [ ] the flagship pin and default cut-offs are confirmed only after the report exists; [ ] no privacy rule is tuned to make an area look finer; [ ] every answer receipt names rules and checks; [ ] no receipt exposes a contributor or hidden key.
 - Scope: release receipt builders, receipt schemas and tests.
 - Depends: S5-T03, S5-T05.
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] this task reads the `survival_report` that S5-T04 wrote and builds no second one; its criteria above are unchanged.
 - Requirements: MTH-53, PRV-80, PRV-83, PRV-87, PRV-90.
 - Delivery: hard; personas Privacy; status queued.
 ### S5-T07 — Manifest window fields
@@ -1693,8 +1698,17 @@ These coarse tasks are refined at the slice S4 gate without weakening their crit
 - Acceptance criteria: [ ] `window_key` is the SHA-256 of canonical JSON containing the protected `period` and exactly four `{name, sha256}` entries, ordered by `name` as `business_register.v1`, `employment.v1`, `residence.v1` and `wages.v1`, whose `sha256` values are the corresponding manifest `feed_sha256` values, and nothing else (PRV-120); [ ] `protected_sha256` is the manifest value defined for the protected tables; [ ] both fields are present on the selected export's manifest; [ ] after adding both scalars, the full 64-character `release_id` under DAT-80 reproduces with every table and artefact digest included; [ ] two identical builds produce the same id; [ ] the protected `period` is the span of the window's monthly periods (decision 0016).
 - Scope: manifest window fields, release-identity builder and hash tests.
 - Depends: S5-T04.
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] each `feed_sha256` is the value of item 4 of the record, and a planted value that covers only one file of `wages.v1` fails.
 - Requirements: PRV-120.
 - Delivery: hard; personas Privacy; status queued.
+### S5-T14 — Reachable-access scores and travel times
+- Goal: Build the release table `access_score` and the artefact `artefacts/travel_time_matrix.parquet` before S5-T04 packs the release. Split from S6-T13 by [decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md) item 7.
+- Acceptance criteria: [ ] the score is computed by tested code over the released speeds by hour; [ ] the regression example of MTH-46 passes; [ ] the values of [decision 0106](docs/decisions/0106-c12-parameters-fixed-at-slice-s2.md) stand in one typed, closed parameter object with no default, and a planted missing or unknown field is refused; [ ] the real row counts of both outputs are measured and recorded, and the build never narrows a key, a layer or a cut-off to make them smaller; [ ] every generated row, the table entry and both files carry `simulated`, `mobility` and the generator's version, the `free_flow` rows of the matrix carry none, and a planted removal at each level fails.
+- Scope: the C12 calculation, its parameter object, the builders of both outputs and tests. Before it builds, this task searches for the C12 calculation of an earlier candidate of S6-T13 and takes it over if it holds.
+- Depends: S5-T09.
+- Requirements: MTH-46, MTH-66, MTH-67, DAT-151, DAT-153, SYN-54.
+- Delivery: hard; personas Methods; status queued.
+
 ### S5-T11 — Employment gender release and attacks
 - Goal: Release gender only through the same disclosure controls as nationality group under decision 0037.
 - Acceptance criteria: [ ] closed release columns and governing family are specified before export; [ ] all cell, complement, dominance, differencing and attack checks include gender; [ ] controls-off recovery and controls-on non-recovery pass with unchanged sizes and tolerances; [ ] no person display or gender joining key; [ ] absence reports not drawn.
@@ -1860,9 +1874,10 @@ These coarse tasks are refined at the slice S5 gate without weakening their crit
 - Delivery: hard; personas Methods; status queued.
 ### S6-T13 — Reachable access
 - Goal: Build reachable access, a travel-time catchment score by hour of day where congestion changes travel time (former Later item L2). The parameter values of card C12 are fixed by [decision 0106](docs/decisions/0106-c12-parameters-fixed-at-slice-s2.md).
-- Acceptance criteria: [ ] the score is computed by tested code over the released speeds by hour; [ ] it carries the Simulated class wherever speeds by hour enter, and over a traffic-aware drive-time area of the session the least-real class of its inputs (S6-T19); [ ] the regression example of MTH-46 passes; [ ] the score is never worded as demand or capture; [ ] for card C12, MTH-46, each expected value or numeric finding of a source without an open licence that no committed test pins (the findings of PUB-71 among them; OI-195, OI-276) is checked by a test under `custodian/data_tests/` that reads the uncommitted public cache.
-- Scope: reachable-access method (calculation card C12), component and tests.
-- Depends: S6-T07, S6-T08.
+- Acceptance criteria: [ ] it carries the Simulated class wherever speeds by hour enter, and over a traffic-aware drive-time area of the session the least-real class of its inputs (S6-T19); [ ] the score is never worded as demand or capture; [ ] for card C12, MTH-46, each expected value or numeric finding of a source without an open licence that no committed test pins (the findings of PUB-71 among them; OI-195, OI-276) is checked by a test under `custodian/data_tests/` that reads the uncommitted public cache.
+- Scope: the component, the card and the wording rule of reachable access (calculation card C12) over the scores of S5-T14, and tests.
+- Depends: S5-T14, S6-T07, S6-T08.
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): the first and the third criterion moved to task S5-T14, unticked and word for word, with the calculation; what earlier records call box 2 of this task is now its first criterion.
 - Requirements: MTH-46, SYN-54, MTH-66, MTH-67, BE-119, BRF-68.
 - Delivery: hard; personas Methods; status queued.
 ### S6-T18 — Optional 3D view
@@ -2429,6 +2444,7 @@ These coarse tasks are refined at the slice S7 gate without weakening their crit
 - Acceptance criteria: [ ] each sample file is synthetic, marked Synthetic and validated against its closed schema; [ ] a malformed file is refused with a template message and loads nothing; [ ] its rows stay inside the session that loaded them and never enter a release, the ledger or another session; [ ] figures computed from it carry the "your inputs" tag and never change a release fact; [ ] its identifiers are visibly synthetic, and it holds no bare run of eight or eleven digits.
 - Scope: sample-file schemas, the loader, the two synthetic sample files and tests.
 - Depends: S8-T01.
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] the case sample files carry the three marker columns, with the name and version of their own generator.
 - Requirements: MTH-06, SYN-19, SYN-80, SYN-81, SYN-82, DAT-149, DAT-150, AI-104, AI-116, BE-109, BE-118, FE-120.
 - Delivery: hard; personas Backend; status queued.
 ### S8-T09 — Case stories and gallery
@@ -2584,6 +2600,7 @@ These coarse tasks are refined at the slice S8 gate without weakening their crit
 - Scope: `infra/postgres/`, application repository functions and database tests.
 - Depends: S8-T06, S5-T05.
 - Amendment ([decision 0023](docs/decisions/0023-ten-additions-and-the-data-rule.md) item 15): [ ] the product is for companies only, so the oversight read functions, their return type and the `oversight` seat are removed (BE-38); the company read functions keep their fixed return types and every company-seat separation test of this task stays, and a seat other than the two company seats, `oversight` among them, receives zero rows from every company read function (BE-36, PLN-30).
+- Amendment ([decision 0220](docs/decisions/0220-the-origin-marker-in-the-first-version-of-each-contract.md)): [ ] a stored generated fact or ledger row keeps its origin, generator name and version in a column that this task settles, and a planted removal fails.
 - Requirements: DAT-110, BE-31, BE-36, TST-64.
 - Delivery: hard; personas Backend; status queued.
 ### S9-T02 — Signed seat cookie and presenter token
