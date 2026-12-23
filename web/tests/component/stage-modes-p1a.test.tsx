@@ -11,7 +11,7 @@ import { PublicLayers } from '../../src/stage/layers/PublicLayers';
 import { acceptPayload } from '../../src/stage/layers/refuse';
 import { deckLayers, overlayFor } from '../../src/stage/layers/overlay';
 import { basePayload, CHAIN_ID, NIGHT_PARENT, plain } from '../fixtures/layers';
-import { layerRegistry } from '../fixtures/layer-registry';
+import { nightRegistry } from '../fixtures/layer-registry';
 
 /** FE-106 stored hours of this fixture. The clock is not that hour control. */
 const STORED_HOURS = ['0', '6', '12', '18'];
@@ -124,9 +124,7 @@ it('keeps hourly figures outside stored hours still when the scrubber moves', as
   const setClock = vi.fn();
   const payload = nightScene();
   const month = payload.night?.month ?? '';
-  const registry = layerRegistry([
-    { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-  ]);
+  const registry = nightRegistry();
   const view = render(
     <Stage
       language="en"
@@ -231,9 +229,7 @@ it.each(['en', 'ar'] as const)(
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const payload = nightScene();
     const month = payload.night?.month ?? '';
-    const registry = layerRegistry([
-      { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-    ]);
+    const registry = nightRegistry();
     const view = render(
       <PublicLayers
         payload={payload}

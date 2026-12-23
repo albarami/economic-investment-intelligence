@@ -5,6 +5,7 @@ import * as layers from '../../src/api/public-layer';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { text } from '../../src/i18n';
 import { completeInput, registryFrom } from '../fixtures/facts';
+import { layerSourceRow } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
 
 const venue = 'INVENTED-venue-a';
@@ -22,6 +23,10 @@ function servePlaces(present: boolean) {
   lineage.tableName = 'pub_place';
   lineage.sourceIds = [layer.source_id];
   input.sources[0]!.sourceId = layer.source_id;
+  payload.sources[0] = {
+    ...layerSourceRow(input.sources[0]!),
+    ...payload.sources[0]!,
+  };
   const tables = [lineage.tableName, 'pub_night_lights'];
   if (present) tables.push('pub_venue_busyness');
   input.tables = tables.map((tableName) => ({

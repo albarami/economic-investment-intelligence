@@ -41,6 +41,15 @@ const dates = {
 
 const creditDates = {
   ...dates,
+  ...Object.fromEntries(
+    Array.from({ length: 13 }, (_, index) => {
+      const day = index + 3;
+      return [
+        `2025-02-${String(day).padStart(2, '0')}`,
+        { en: `February ${day}, 2025`, ar: `${day} فبراير 2025` },
+      ];
+    }),
+  ),
   '2025-02-01': { en: 'February 1, 2025', ar: '1 فبراير 2025' },
   '2025-02-02': { en: 'February 2, 2025', ar: '2 فبراير 2025' },
 };
@@ -143,11 +152,74 @@ function selectedChain(key, { summary, layers, chains }, featureId) {
   return chain;
 }
 
+async function expectCreditFields(row, lang, source) {
+  const { sourceId } = source;
+  let checked = 0;
+  const chips = row.locator(creditChip);
+  for (const [index, field] of fields.entries()) {
+    const chip = chips.nth(index);
+    const name = `${sourceId}.${field}`;
+    const dated = field === 'termsReadOn' && source[field] !== 'pending';
+    const expected = dated ? creditDates[source[field]][lang] : source[field];
+    assert.ok(await chip.isVisible(), name);
+    assert.equal(await chip.getAttribute('data-record'), sourceId, name);
+    expectCreditText(
+      await chip.textContent(),
+      expected,
+      source.sourceId,
+      field,
+    );
+    assert.equal(
+      await chip.getAttribute('data-kind'),
+      dated ? 'calendar_date' : 'published_text',
+      name,
+    );
+    checked++;
+  }
+  return checked;
+}
+
+async function expectLayerCredits(button, key, lang, theme) {
+  const chain = button.locator('..');
+  assert.equal(await chain.getAttribute('data-part'), 'layer-chain');
+  const rows = chain.locator('[data-part="source"]');
+  const expected = childIds[key];
+  assert.equal(await rows.first().count(), 1, `${key} first source row`);
+  const ids = await rows.evaluateAll(
+    (items, selector) =>
+      items.map((row) => row.querySelector(selector)?.dataset.record),
+    creditChip,
+  );
+  assert.deepEqual(ids.slice().sort(), expected, `${key} layer source keys`);
+  assert.equal(await rows.count(), expected.length, `${key} source rows`);
+  let checked = 0;
+  for (const [index, sourceId] of ids.entries()) {
+    const row = rows.nth(index);
+    assert.ok(await row.isVisible(), sourceId);
+    assert.equal(await row.locator(creditChip).count(), fields.length);
+    checked += await expectCreditFields(row, lang, {
+      sourceId,
+      ...childCredits[sourceId],
+    });
+  }
+  if (expected.length > 1 && theme === 'dark') {
+    const page = button.page();
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1280, height: 2000 });
+    await chain.scrollIntoViewIfNeeded();
+    await page.locator('.layer-inspector').screenshot({
+      path: `${process.env.EII_TEST_SHOTS}/${lang}.png`,
+    });
+    await page.setViewportSize(viewport);
+  }
+  return checked;
+}
+
 async function expectVisibleCredits(drawer, lang, key, chain) {
   assert.equal(await drawer.getAttribute('data-fact-id'), chain.fact_id);
   const ids = chain.sources.map((source) => source.sourceId).sort();
   assert.deepEqual(ids, [...chain.lineage.sourceIds].sort());
-  if (key === 'parcels') {
+  if (key === 'parcels' && !childIds[key]) {
     assert.deepEqual(ids, ['gis_address', 'src-invented']);
     for (const field of fields)
       assert.notEqual(chain.sources[0][field], chain.sources[1][field], field);
@@ -187,27 +259,7 @@ async function expectVisibleCredits(drawer, lang, key, chain) {
   for (const source of chain.sources) {
     const { sourceId } = source;
     const row = byId.get(sourceId);
-    const chips = row.locator(creditChip);
-    for (const [index, field] of fields.entries()) {
-      const chip = chips.nth(index);
-      const name = `${sourceId}.${field}`;
-      const dated = field === 'termsReadOn' && source[field] !== 'pending';
-      const expected = dated ? creditDates[source[field]][lang] : source[field];
-      assert.ok(await chip.isVisible(), name);
-      assert.equal(await chip.getAttribute('data-record'), sourceId, name);
-      expectCreditText(
-        await chip.textContent(),
-        expected,
-        source.sourceId,
-        field,
-      );
-      assert.equal(
-        await chip.getAttribute('data-kind'),
-        dated ? 'calendar_date' : 'published_text',
-        name,
-      );
-      checked++;
-    }
+    checked += await expectCreditFields(row, lang, source);
     if (
       (key === 'night_lights' || key === 'address_points') &&
       !childIds[key]
@@ -563,6 +615,8 @@ try {
             key === 'property_prices'
               ? await selectResidentialSale(inspector, lang)
               : undefined;
+          if (childIds[key])
+            checked += await expectLayerCredits(button, key, lang, theme);
           await button.click();
           await drawer.waitFor({ state: 'visible' });
           const chain = selectedChain(key, selection, featureId);
@@ -582,6 +636,7 @@ try {
               !childIds[key])
           )
             await expectExtraCredit(page, key, chain, button);
+          console.log(`${lang} ${theme} ${key} OK`);
         }
         function noEgress() {
           assert.deepEqual(forbidden, []);

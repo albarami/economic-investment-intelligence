@@ -585,7 +585,7 @@ describe('company data beside a visible layer', () => {
   function bound(spec: Partial<LayerFactSpec> = {}) {
     return layerRegistry([
       { id: CHAIN_ID, metric: 'place_listing', table: 'pub_place' },
-      { id, metric, table, ...spec },
+      { id, metric, table, sourceIds: ['src_register'], ...spec },
       { id: factId(10), metric, table, unit: 'calendar_year', value: '2024' },
     ]);
   }

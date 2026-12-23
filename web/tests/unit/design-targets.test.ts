@@ -44,3 +44,29 @@ it('keeps a visible keyboard ring on both targets', () => {
     'var(--eii-focus-offset)',
   );
 });
+
+it('keeps layer chain focus rings clear of labels, links and scroll edges', () => {
+  const chain = '[data-part="layer-chain"]';
+  function property(selector: string, name: string) {
+    return rules
+      .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule)
+      .filter((rule) =>
+        rule.selectorText
+          .split(',')
+          .some((part) => part.trim().replaceAll("'", '"') === selector),
+      )
+      .map((rule) => rule.style.getPropertyValue(name))
+      .filter(Boolean)
+      .at(-1);
+  }
+
+  for (const section of [chain, `${chain} > div`]) {
+    expect(property(section, 'margin-block-start')).toBe('var(--eii-space-3)');
+    const button = `${section} > button`;
+    expect(property(button, 'display')).toBe('block');
+    expect(property(button, 'margin-block-end')).toBe('var(--eii-space-3)');
+  }
+  expect(property('.layer-inspector', 'scroll-padding-block')).toBe(
+    'calc(var(--eii-focus-ring) + var(--eii-focus-offset))',
+  );
+});

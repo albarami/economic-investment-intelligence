@@ -64,6 +64,7 @@ function sales() {
         value: count,
       },
     ]),
+    'src_places',
   );
   const payload = basePayload({
     layers: [{ ...basePayload().layers[0]!, key: 'property_prices', features }],

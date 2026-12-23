@@ -123,6 +123,7 @@ function mountLayers(
       ? 'pub_property_resi'
       : 'pub_property_sale';
   const registry = sceneRegistry(
+    'src_places',
     ...[saleId, layerId].map((id) => ({
       id,
       metric: 'district_sale',

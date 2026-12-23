@@ -442,6 +442,17 @@ dialog.drawer {
   margin-block-end: var(--eii-space-3);
 }
 
+[data-part='layer-chain'],
+[data-part='layer-chain'] > div {
+  margin-block-start: var(--eii-space-3);
+}
+
+[data-part='layer-chain'] > button,
+[data-part='layer-chain'] > div > button {
+  display: block;
+  margin-block-end: var(--eii-space-3);
+}
+
 .visually-hidden {
   position: absolute;
   inline-size: var(--eii-edge);
@@ -1361,6 +1372,7 @@ dialog.drawer {
   box-sizing: border-box;
 }
 .layer-inspector {
+  scroll-padding-block: calc(var(--eii-focus-ring) + var(--eii-focus-offset));
   max-block-size: max(
     var(--eii-target-min),
     calc(100dvh - var(--eii-sheet-size, 0px) - 10rem)

@@ -5,9 +5,26 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { unimplementedReason } from '../../src/stage/layers/checks';
 import { overlayFor } from '../../src/stage/layers/overlay';
 import { PublicLayers } from '../../src/stage/layers/PublicLayers';
+import { acceptPayload } from '../../src/stage/layers/refuse';
 import { LAYER_ENTRIES } from '../../src/stage/layers/registry';
-import { factId } from '../fixtures/facts';
-import { sceneRegistry } from '../fixtures/layer-registry';
+import { fcPayload, fcRegistry } from '../fixtures/fc-firms';
+import type { LayerFeature } from '../../src/stage/layers/payload';
+import { createRegistry } from '../../src/facts/registry';
+import {
+  factId,
+  hashId,
+  makeBinding,
+  makeFact,
+  makeLineage,
+  makeSource,
+} from '../fixtures/facts';
+import {
+  creditSources,
+  layerRegistry,
+  layerSourceRow,
+  sceneRegistry,
+} from '../fixtures/layer-registry';
+import { numeralsOutsideChips } from '../fixtures/numerals';
 import {
   CHAIN_ID,
   SAMPLE_CREDITS,
@@ -76,6 +93,129 @@ function scene() {
     visitor_fact_id: CHAIN_ID,
     estimated_people_fact_id: CHAIN_ID,
   });
+}
+
+const GIS_RING = [
+  [51.5, 25.3],
+  [51.6, 25.3],
+  [51.6, 25.4],
+  [51.5, 25.3],
+] as const;
+
+const GIS_SCREEN: readonly {
+  key: string;
+  metric: string;
+  table: string;
+  credit: string;
+  feature: Partial<LayerFeature>;
+}[] = [
+  {
+    key: 'land_prices',
+    metric: 'guide_price_class',
+    table: 'pub_land_price',
+    credit: 'Sample land price source line',
+    feature: { geometry_kind: 'fill', class_id: 'band_low', ring: GIS_RING },
+  },
+  {
+    key: 'rail_plan',
+    metric: 'rail_feature',
+    table: 'pub_rail_plan',
+    credit: 'Sample rail plan source line',
+    feature: {
+      geometry_kind: 'line',
+      path: [
+        [51.5, 25.3],
+        [51.6, 25.4],
+      ],
+    },
+  },
+  {
+    key: 'health_centres',
+    metric: 'health_centre_name',
+    table: 'pub_health_centre',
+    credit: 'Sample health centre source line',
+    feature: { geometry_kind: 'point', position: [51.4, 25.2] },
+  },
+  {
+    key: 'landmarks',
+    metric: 'landmark_name',
+    table: 'gazetteer',
+    credit: 'Sample landmark source line',
+    feature: { geometry_kind: 'point', position: [51.45, 25.25] },
+  },
+  {
+    key: 'zoning',
+    metric: 'permitted_use',
+    table: 'pub_zoning',
+    credit: 'Sample zoning source line',
+    feature: { geometry_kind: 'outline', ring: GIS_RING },
+  },
+  {
+    key: 'address_points',
+    metric: 'address_zone',
+    table: 'pub_address_point',
+    credit: 'Sample address point source line',
+    feature: { geometry_kind: 'point', position: [51.41, 25.21] },
+  },
+  {
+    key: 'parcels',
+    metric: 'parcel_area',
+    table: 'pub_parcel',
+    credit: 'Sample parcel source line',
+    feature: { geometry_kind: 'outline', ring: GIS_RING },
+  },
+  {
+    key: 'commercial_points',
+    metric: 'poi_category',
+    table: 'pub_poi_comm',
+    credit: 'Sample commercial point source line',
+    feature: { geometry_kind: 'point', position: [51.42, 25.22] },
+  },
+];
+
+function gisScreen() {
+  return basePayload({
+    layers: GIS_SCREEN.map((spec, index) => {
+      const fact = factId(index + 1);
+      return {
+        key: spec.key,
+        visible: true,
+        source_chain_fact_id: fact,
+        source_id: `src_${spec.key}`,
+        features: [
+          {
+            feature_id: `feat_${spec.key}`,
+            metric_key: spec.metric,
+            provenance: 'public' as const,
+            subject: 'gis_feature' as const,
+            geometry_kind: 'point' as const,
+            fact_id: fact,
+            ...spec.feature,
+          },
+        ],
+      };
+    }),
+    sources: GIS_SCREEN.map((spec) => ({
+      sourceId: `src_${spec.key}`,
+      attribution: [plain(spec.credit)],
+      retrievalDate: '2024-03-14',
+      publisher: [plain('Sample GIS publisher')],
+      datasetOrPage: 'Sample GIS page',
+      licenceOrTerms: 'Terms recorded for this sample',
+    })),
+  });
+}
+
+function gisScreenRegistry() {
+  return layerRegistry(
+    GIS_SCREEN.map((spec, index) => ({
+      id: factId(index + 1),
+      metric: spec.metric,
+      table: spec.table,
+      sourceIds: [`src_${spec.key}`],
+      value: 'INVENTED',
+    })),
+  );
 }
 
 describe('public layer screen', () => {
@@ -371,6 +511,22 @@ describe('public layer screen', () => {
   });
 
   it('F6 shows a record credit only while that source is drawn', () => {
+    const overture = makeSource({ sourceId: 'src_ovt' });
+    const foursquare = makeSource({ sourceId: 'src_fsq' });
+    const registry = layerRegistry([
+      {
+        id: CHAIN_ID,
+        metric: 'place_listing',
+        table: 'pub_place',
+        sources: [overture],
+      },
+      {
+        id: factId(1),
+        metric: 'place_listing',
+        table: 'pub_place_fsq',
+        sources: [foursquare],
+      },
+    ]);
     const shared = {
       retrievalDate: '2024-03-14',
       publisher: [plain('Sample Publisher')],
@@ -400,7 +556,7 @@ describe('public layer screen', () => {
               provenance: 'public',
               subject: 'place',
               geometry_kind: 'point',
-              fact_id: CHAIN_ID,
+              fact_id: factId(1),
               source_id: 'src_fsq',
             },
           ],
@@ -408,13 +564,13 @@ describe('public layer screen', () => {
       ],
       sources: [
         {
+          ...layerSourceRow(overture),
           ...shared,
-          sourceId: 'src_ovt',
           attribution: [plain('Sample overture credit')],
         },
         {
+          ...layerSourceRow(foursquare),
           ...shared,
-          sourceId: 'src_fsq',
           attribution: [plain('Sample foursquare credit')],
           sourceRelease: {
             referenceKind: 'calendar_date',
@@ -428,7 +584,7 @@ describe('public layer screen', () => {
       <PublicLayers
         payload={both}
         language="en"
-        registry={sceneRegistry()}
+        registry={registry}
         onOpenChain={() => undefined}
       />,
     );
@@ -451,7 +607,7 @@ describe('public layer screen', () => {
       <PublicLayers
         payload={overtureOnly}
         language="en"
-        registry={sceneRegistry()}
+        registry={registry}
         onOpenChain={() => undefined}
       />,
     );
@@ -588,5 +744,453 @@ describe('public layer screen', () => {
         'model-review',
       );
     }
+  });
+
+  it('S3-T12 box 10 (g): each GIS layer on shows its own source line', () => {
+    const view = render(
+      <PublicLayers
+        payload={gisScreen()}
+        language="en"
+        registry={gisScreenRegistry()}
+        onOpenChain={() => undefined}
+      />,
+    );
+    expect(
+      view.container.querySelector('[data-part="layer-refusal"]'),
+    ).toBeNull();
+    for (const spec of GIS_SCREEN) {
+      const line = view.container.querySelector(`[data-credit="${spec.key}"]`);
+      expect(line, spec.key).toBeTruthy();
+      expect(line?.getAttribute('data-source'), spec.key).toBe(
+        `src_${spec.key}`,
+      );
+      expect(line?.textContent, spec.key).toContain(spec.credit);
+    }
+  });
+
+  it.each(GIS_SCREEN)(
+    'S3-T12 box 10 (g): $key refuses another layer valid source id',
+    (spec) => {
+      const index = GIS_SCREEN.findIndex((row) => row.key === spec.key);
+      const other = GIS_SCREEN[(index + 1) % GIS_SCREEN.length]!;
+      const registry = pairedScreenRegistry(spec, other);
+      const view = render(
+        <PublicLayers
+          payload={screenWithFeatureSource(spec, other, `src_${spec.key}`)}
+          language="en"
+          registry={registry}
+          onOpenChain={() => undefined}
+        />,
+      );
+      expect(
+        view.container.querySelector('[data-part="layer-refusal"]'),
+        spec.key,
+      ).toBeNull();
+      const line = view.container.querySelector(`[data-credit="${spec.key}"]`);
+      expect(line, spec.key).toBeTruthy();
+      expect(line?.getAttribute('data-source'), spec.key).toBe(
+        `src_${spec.key}`,
+      );
+      expect(line?.textContent, spec.key).toContain(spec.credit);
+      view.rerender(
+        <PublicLayers
+          payload={screenWithFeatureSource(spec, other, `src_${other.key}`)}
+          language="en"
+          registry={registry}
+          onOpenChain={() => undefined}
+        />,
+      );
+      expect(
+        view.container
+          .querySelector('[data-part="layer-refusal"]')
+          ?.getAttribute('data-refusal'),
+        spec.key,
+      ).toBe('missing_attribution');
+    },
+  );
+});
+
+function screenSource(sourceId: string, credit: string) {
+  return {
+    ...layerSourceRow(makeSource({ sourceId })),
+    attribution: [plain(credit)],
+    retrievalDate: '2024-03-14',
+    publisher: [plain('Sample GIS publisher')],
+    datasetOrPage: 'Sample GIS page',
+    licenceOrTerms: 'Terms recorded for this sample',
+  };
+}
+
+function screenWithFeatureSource(
+  spec: (typeof GIS_SCREEN)[number],
+  other: (typeof GIS_SCREEN)[number],
+  featureSourceId: string,
+) {
+  return basePayload({
+    layers: [
+      {
+        key: spec.key,
+        visible: true,
+        source_chain_fact_id: CHAIN_ID,
+        source_id: `src_${spec.key}`,
+        features: [
+          {
+            feature_id: `feat_${spec.key}`,
+            metric_key: spec.metric,
+            provenance: 'public' as const,
+            subject: 'gis_feature' as const,
+            geometry_kind: 'point' as const,
+            fact_id: CHAIN_ID,
+            source_id: featureSourceId,
+            ...spec.feature,
+          },
+        ],
+      },
+    ],
+    sources: [
+      screenSource(`src_${spec.key}`, spec.credit),
+      screenSource(`src_${other.key}`, other.credit),
+    ],
+  });
+}
+
+function pairedScreenRegistry(
+  spec: (typeof GIS_SCREEN)[number],
+  other: (typeof GIS_SCREEN)[number],
+) {
+  const release = makeFact().release_id;
+  const rows = [
+    { spec, id: CHAIN_ID, sourceId: `src_${spec.key}` },
+    { spec: other, id: factId(1), sourceId: `src_${other.key}` },
+  ];
+  return createRegistry({
+    facts: rows.map((row, index) =>
+      makeBinding({
+        fact: makeFact({
+          fact_id: row.id,
+          provenance: 'public',
+          input_classes: ['public'],
+          lineage_ref: `lin_layer_${index}`,
+          value: 'INVENTED',
+          unit: 'count',
+          reliability: 'not_applicable',
+        }),
+        metricKey: row.spec.metric,
+      }),
+    ),
+    releases: [{ releaseId: release }],
+    tables: rows.map((row) => ({
+      releaseId: release,
+      tableName: row.spec.table,
+    })),
+    lineages: rows.map((row, index) =>
+      makeLineage({
+        lineageId: `lin_layer_${index}`,
+        tableName: row.spec.table,
+        inputClasses: ['public'],
+        sourceIds: [row.sourceId],
+      }),
+    ),
+    sources: rows.map((row, index) =>
+      makeSource({
+        sourceId: row.sourceId,
+        retrievalDate: '2024-03-14',
+        sha256: hashId(index),
+        publisher: 'Sample GIS publisher',
+        datasetOrPage: row.spec.credit,
+      }),
+    ),
+  });
+}
+
+function placesChain() {
+  const sources = creditSources('src_places', 'places_fsq/copy', 'src_index');
+  const payload = basePayload({
+    sources: [
+      ...sources,
+      { ...sources[0]!, sourceId: 'places_fsq', termsWords: 'Parent only' },
+    ]
+      .reverse()
+      .map(layerSourceRow),
+  });
+  const layer = payload.layers[0]!;
+  layer.features.push({
+    ...layer.features[0]!,
+    feature_id: 'feat_places_ba',
+    fact_id: factId(1),
+  });
+  const registry = layerRegistry([
+    {
+      id: CHAIN_ID,
+      metric: 'place_listing',
+      table: 'pub_place',
+      sources: sources.slice(0, 2),
+    },
+    {
+      id: factId(1),
+      metric: 'place_listing',
+      table: 'pub_place_fsq',
+      sources: sources.slice(1),
+    },
+  ]);
+  return { payload, registry, sources };
+}
+
+describe.each(['en', 'ar'] as const)('drawn layer credit in %s', (language) => {
+  function expectRefusal({
+    payload,
+    registry,
+  }: Pick<ReturnType<typeof placesChain>, 'payload' | 'registry'>) {
+    const { container } = render(
+      <PublicLayers
+        payload={payload}
+        registry={registry}
+        language={language}
+        onOpenChain={() => undefined}
+      />,
+    );
+    expect(
+      container
+        .querySelector('[data-part="layer-refusal"]')
+        ?.getAttribute('data-refusal'),
+    ).toBe('missing_attribution');
+    expect(acceptPayload(payload, registry)).toEqual({
+      ok: false,
+      code: 'missing_attribution',
+    });
+  }
+
+  it('opens every real lineage from one layer action before selection', () => {
+    const { payload, registry } = placesChain();
+    const opened: string[] = [];
+    const { container } = render(
+      <PublicLayers
+        registry={registry}
+        payload={payload}
+        language={language}
+        onOpenChain={(id) => opened.push(id)}
+      />,
+    );
+    const action = container.querySelector('[data-scope="layer"]')!;
+    fireEvent.click(action);
+    expect(action.getAttribute('aria-expanded')).toBe('true');
+    for (const link of container.querySelectorAll('[data-scope="lineage"]'))
+      fireEvent.click(link);
+    expect(opened).toEqual([CHAIN_ID, factId(1)]);
+    fireEvent.click(action);
+    expect(action.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('credits the exact overlapping union once and only while drawn', () => {
+    const { payload, registry, sources } = placesChain();
+    const props = { registry, language, onOpenChain: () => undefined };
+    const { container, rerender } = render(
+      <PublicLayers {...props} payload={payload} />,
+    );
+    const ids = () =>
+      [...container.querySelectorAll('[data-credit="public_places"]')].map(
+        (row) => row.getAttribute('data-source'),
+      );
+    expect(ids()).toEqual(['src_places', 'places_fsq/copy', 'src_index']);
+    fireEvent.click(container.querySelector('[data-scope="layer"]')!);
+    const chain = container.querySelector('[data-part="layer-chain"]')!;
+    const credits = chain.querySelectorAll('[data-component="source_credit"]');
+    expect(credits).toHaveLength(3);
+    for (const [i, source] of sources.entries()) {
+      const row = credits[i]!;
+      expect(row.closest('[hidden]')).toBeNull();
+      const chips = [...row.querySelectorAll('[data-fact-chip="reference"]')];
+      expect(chips.map((chip) => chip.textContent)).toEqual([
+        source.publisher,
+        source.licenceBasis,
+        source.termsWords,
+        (language === 'ar'
+          ? ['12 يناير 2024', '6 فبراير 2024', 'pending']
+          : ['January 12, 2024', 'February 6, 2024', 'pending'])[i],
+      ]);
+      for (const chip of chips)
+        expect(chip.getAttribute('data-record')).toBe(source.sourceId);
+    }
+    expect(chain.textContent).toContain(
+      language === 'ar' ? '23 أبريل 2024' : 'April 23, 2024',
+    );
+    expect(numeralsOutsideChips(container)).toEqual([]);
+    const layer = payload.layers[0]!;
+    rerender(
+      <PublicLayers
+        {...props}
+        payload={{
+          ...payload,
+          layers: [{ ...layer, features: layer.features.slice(0, 1) }],
+        }}
+      />,
+    );
+    expect(ids()).toEqual(['src_places', 'places_fsq/copy']);
+    expect(container.textContent).not.toContain('terms to be read');
+    rerender(
+      <PublicLayers
+        {...props}
+        payload={{
+          ...payload,
+          layers: [{ ...layer, features: layer.features.slice(1) }],
+        }}
+      />,
+    );
+    expect(ids()).toEqual(['places_fsq/copy', 'src_index']);
+    rerender(
+      <PublicLayers
+        {...props}
+        payload={{ ...payload, layers: [{ ...layer, visible: false }] }}
+      />,
+    );
+    expect(ids()).toEqual([]);
+    expect(
+      container.querySelector('[data-component="source_credit"]'),
+    ).toBeNull();
+  });
+
+  it('withholds only the contributor whose credit has an unknown property', () => {
+    const { payload, registry } = placesChain();
+    const copy = payload.sources.find((s) => s.sourceId === 'places_fsq/copy')!;
+    Object.assign(copy, { extraCredit: 'Invented' });
+    const { container } = render(
+      <PublicLayers
+        payload={payload}
+        registry={registry}
+        language={language}
+        onOpenChain={() => undefined}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-scope="layer"]')!);
+    const rows = container.querySelectorAll('[data-part="layer-chain"] li');
+    expect(
+      [...rows].map((row) =>
+        row.querySelector('[data-missing]')?.getAttribute('data-missing'),
+      ),
+    ).toEqual([undefined, 'credit', undefined]);
+    expect(
+      rows[1]?.querySelector('[data-component="source_credit"]'),
+    ).toBeNull();
+  });
+
+  it('refuses a partial credit on the firms route', () => {
+    const payload = fcPayload();
+    payload.sources[0]!.licenceBasis = 'portal_terms';
+    expectRefusal({ payload, registry: fcRegistry() });
+  });
+
+  it('P1 refuses a missing second-lineage row before drawing any geometry', () => {
+    const scene = placesChain();
+    const { payload, registry } = scene;
+    payload.sources = payload.sources.filter((s) => s.sourceId !== 'src_index');
+    expectRefusal(scene);
+    expect(overlayFor(payload, null, registry)).toMatchObject({
+      _props: { layers: [] },
+    });
+  });
+
+  it('P1 refuses a whole credit stripped from the only projected row', () => {
+    const registry = layerRegistry([
+      {
+        id: CHAIN_ID,
+        metric: 'place_listing',
+        table: 'pub_place',
+        sources: creditSources('src_places'),
+      },
+    ]);
+    expectRefusal({ payload: basePayload(), registry });
+  });
+
+  it.each([
+    ['attribution', []],
+    ['publisher', []],
+    ['licenceBasis', undefined],
+    ['licenceBasis', 'unknown'],
+    ['termsWords', '   '],
+    ['termsWords', 7],
+    ['termsReadOn', null],
+    ['termsReadOn', '2024-02-31'],
+  ] as const)('P1 refuses a contributor with %s = %j', (key, value) => {
+    const scene = placesChain();
+    const copy = scene.payload.sources.find(
+      (s) => s.sourceId === 'places_fsq/copy',
+    )!;
+    Object.assign(copy, { [key]: value });
+    expectRefusal(scene);
+  });
+
+  it('P4 refuses the places parent without its exact released copy', () => {
+    const scene = placesChain();
+    scene.payload.sources = scene.payload.sources.filter(
+      (s) => s.sourceId !== 'places_fsq/copy',
+    );
+    expectRefusal(scene);
+  });
+
+  it('marks absent pre-projection terms explicitly, never as retrieval', () => {
+    const { container } = render(
+      <PublicLayers
+        payload={basePayload()}
+        registry={sceneRegistry()}
+        language={language}
+        onOpenChain={() => undefined}
+      />,
+    );
+    const missing = container.querySelectorAll(
+      '[data-component="source_credit"] [data-missing]',
+    );
+    expect(
+      [...missing].map((node) => node.getAttribute('data-missing')),
+    ).toEqual(['licence_basis', 'terms_words', 'terms_read_on']);
+  });
+
+  it('collects the additional FDI slots without crediting another layer', () => {
+    const payload = scene();
+    const sources = creditSources('src_places', 'src_estimate', 'src_jobs');
+    payload.sources = sources.map(layerSourceRow);
+    payload.layers[2]!.features[0]!.jobs_fact_id = factId(3);
+    const registry = layerRegistry([
+      {
+        id: CHAIN_ID,
+        metric: 'place_listing',
+        table: 'pub_place',
+        sources: sources.slice(0, 1),
+      },
+      {
+        id: factId(1),
+        metric: 'poi_category',
+        table: 'pub_poi_comm',
+        sources: sources.slice(0, 1),
+      },
+      {
+        id: factId(2),
+        metric: 'fdi_capex',
+        table: 'fdi_projects',
+        sources: sources.slice(1, 2),
+      },
+      {
+        id: factId(3),
+        metric: 'fdi_jobs',
+        table: 'fdi_projects',
+        sources: sources.slice(2),
+      },
+    ]);
+    const { container } = render(
+      <PublicLayers
+        payload={payload}
+        registry={registry}
+        language={language}
+        onOpenChain={() => undefined}
+      />,
+    );
+    const rows = container.querySelectorAll('[data-credit="fdi_projects"]');
+    expect([...rows].map((row) => row.getAttribute('data-source'))).toEqual([
+      'src_places',
+      'src_estimate',
+      'src_jobs',
+    ]);
+    expect(
+      container.querySelectorAll('[data-credit="public_places"]'),
+    ).toHaveLength(1);
   });
 });

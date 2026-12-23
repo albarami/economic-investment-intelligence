@@ -3,7 +3,9 @@ import { validSourceGeometry } from './source-geometry';
  * Closed refusal codes. Each one is a planted input in the layer tests.
  * Metric keys are matched as strings. No feature value is read as a number.
  */
-import type { FactRegistry } from '../../facts/registry';
+import { formatFactValue } from '../../facts/formatters';
+import type { FactRegistry, LineageRow } from '../../facts/registry';
+import type { SourceMetadata } from '../../facts/types';
 import {
   bindingProblem,
   chainProblem,
@@ -24,6 +26,7 @@ import { fdiFilterAllowed, FDI_FILTERS, FDI_WORD_FIELDS } from './fdi';
 import { legendLineSamples } from './legend';
 import { expandNightCells, guardHexResolution } from './night';
 import type {
+  AttributionSource,
   InvestmentCredits,
   LayerFeature,
   LayerPayload,
@@ -73,6 +76,8 @@ export interface DrawnLayer {
   retrievalDate: string;
   attribution: TextSegment[];
   sourceIds: string[];
+  sources: AttributionSource[];
+  lineages: LayerLineage[];
   layerType: string;
   treatment: 'solid';
   filled: boolean;
@@ -82,6 +87,11 @@ export interface DrawnLayer {
   features: LayerFeature[];
   notRanked: readonly NotRankedZone[];
   classBreaks: readonly ClassBreakGroup[];
+}
+
+interface LayerLineage {
+  factId: string;
+  lineage: LineageRow;
 }
 
 export interface DrawModel {
@@ -463,6 +473,72 @@ function defaultType(entry: LayerEntry, feature: LayerFeature): string {
     : entry.layerTypes[0]!;
 }
 
+function projected(source: AttributionSource | SourceMetadata): boolean {
+  return (
+    'licenceBasis' in source ||
+    'termsWords' in source ||
+    'termsReadOn' in source
+  );
+}
+
+function completeCredit(source: AttributionSource): boolean {
+  return (
+    ['dataset', 'portal_terms', 'provider_terms', 'owner_decision'].includes(
+      source.licenceBasis ?? '',
+    ) &&
+    typeof source.termsWords === 'string' &&
+    source.termsWords.trim() !== '' &&
+    (source.termsReadOn === 'pending' ||
+      formatFactValue(
+        source.termsReadOn ?? null,
+        'calendar_date',
+        'en',
+        'reference',
+      ).ok)
+  );
+}
+
+// Capture the same bindings the slot checks resolve, including typed FDI fields.
+// The layer anchor can belong to a feature removed by the area filter.
+function layerBindings(registry?: FactRegistry) {
+  const lineages = new Map<string, LayerLineage>();
+  let hasTerms = false;
+  const tracking = registry && {
+    ...registry,
+    resolve(factId: string) {
+      const result = registry.resolve(factId);
+      if (result.status === 'ready') {
+        lineages.set(factId, { factId, lineage: result.lineage });
+        hasTerms ||= result.sources.some(projected);
+      }
+      return result;
+    },
+  };
+  return { tracking, lineages, projected: () => hasTerms };
+}
+
+function legendBindings(
+  layer: LayerRequest,
+  payload: LayerPayload,
+  registry: FactRegistry,
+) {
+  const ids = new Set<string>();
+  if (layer.key === 'fc_firms_per_tower') {
+    for (const band of payload.fc_firms?.breaks ?? []) ids.add(band.fact_id);
+  }
+  if (layer.key === 'fdi_projects') {
+    for (const row of payload.count_facts ?? []) ids.add(row.fact_id);
+    for (const options of Object.values(payload.filter_options ?? {})) {
+      for (const choice of options) {
+        if (typeof choice === 'string') continue;
+        for (const part of choice.label)
+          if (part.kind === 'reference') ids.add(part.recordId);
+      }
+    }
+  }
+  for (const id of ids) registry.resolve(id);
+}
+
 export function acceptPayload(
   payload: LayerPayload,
   registry?: FactRegistry,
@@ -539,6 +615,7 @@ export function acceptPayload(
   const splitCode = splitProblem(payload);
   if (splitCode) return refuse(splitCode);
 
+  const bySource = new Map(payload.sources.map((row) => [row.sourceId, row]));
   const drawn: DrawnLayer[] = [];
   let nightOn = false;
   for (const layer of visible) {
@@ -546,33 +623,65 @@ export function acceptPayload(
     if (!entry) return refuse('unknown_layer');
     if (blank(layer.source_chain_fact_id))
       return refuse('incomplete_source_chain');
-    if (registry && chainProblem(layer.source_chain_fact_id, registry)) {
+    const bindings = layerBindings(registry);
+    const { tracking } = bindings;
+    const useAnchor =
+      !layer.features.length || layer.features.some((f) => !f.fact_id);
+    const anchor = useAnchor ? tracking : registry;
+    if (anchor && chainProblem(layer.source_chain_fact_id, anchor)) {
       return refuse('incomplete_source_chain');
     }
     if (layer.forced_type && !entry.layerTypes.includes(layer.forced_type)) {
       return refuse('wrong_layer_type');
     }
-    const sourceIds: string[] = [];
+    if (tracking) legendBindings(layer, payload, tracking);
+    const declared = new Set<string>();
     for (const feature of layer.features) {
       const problem = featureProblem(entry, layer, feature, payload);
       if (problem) return refuse(problem);
-      if (registry) {
-        const bound = bindingProblem(entry, feature, registry);
+      if (tracking) {
+        const bound = bindingProblem(entry, feature, tracking);
         if (bound) return refuse(bound);
+        if (feature.source_id !== undefined) {
+          const factId = feature.fact_id ?? layer.source_chain_fact_id;
+          const link = bindings.lineages.get(factId);
+          if (!link?.lineage.sourceIds.includes(feature.source_id))
+            return refuse('missing_attribution');
+        }
       }
-      const sourceId = feature.source_id || layer.source_id;
-      if (!sourceIds.includes(sourceId)) sourceIds.push(sourceId);
+      declared.add(feature.source_id || layer.source_id);
     }
-    if (sourceIds.length === 0) sourceIds.push(layer.source_id);
-    for (const sourceId of sourceIds) {
-      const row = payload.sources.find((item) => item.sourceId === sourceId);
+    if (declared.size === 0) declared.add(layer.source_id);
+    for (const sourceId of declared) {
+      const row = bySource.get(sourceId);
       if (!row || segmentsBlank(row.attribution))
         return refuse('missing_attribution');
     }
-    const source = payload.sources.find(
-      (row) => row.sourceId === layer.source_id,
-    );
+    const source = bySource.get(layer.source_id);
     if (!source || segmentsBlank(source.attribution))
+      return refuse('missing_attribution');
+    const lineages = [...bindings.lineages.values()];
+    const sourceIds = tracking
+      ? [...new Set(lineages.flatMap(({ lineage }) => lineage.sourceIds))]
+      : [...declared];
+    const sources = sourceIds
+      .map((id) => bySource.get(id))
+      .filter((row) => row !== undefined);
+    if (sources.length !== sourceIds.length)
+      return refuse('missing_attribution');
+    if (
+      sources.some(
+        (row) => segmentsBlank(row.attribution) || segmentsBlank(row.publisher),
+      )
+    )
+      return refuse('missing_attribution');
+    // The separate firms route and older payloads omit all three fields.
+    // SourceCredit names each gap. A projected set must be complete.
+    if (
+      ((entry.key !== 'fc_firms_per_tower' && bindings.projected()) ||
+        sources.some(projected)) &&
+      !sources.every(completeCredit)
+    )
       return refuse('missing_attribution');
     if (entry.key === 'fdi_projects' && !creditsReady(payload.credits))
       return refuse('missing_attribution');
@@ -622,6 +731,8 @@ export function acceptPayload(
       retrievalDate: source.retrievalDate,
       attribution: source.attribution,
       sourceIds,
+      sources,
+      lineages,
       layerType,
       treatment: 'solid',
       filled:

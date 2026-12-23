@@ -73754,3 +73754,68 @@ Before the faults, the four Python files of the job gave 142 passed and 1 skippe
 **The read.** S3L2-T24B8PLRD.rv1c (Codex, OpenAI) returned **APPROVED** with six criteria passed. The foreign-fact part of the same job is already recorded with the tick of S3-T24 box 4.
 
 **What is still missing for the box.** One browser run of the mounted application that compares the credit of every source of its fixture with the receipt of that source, and the same for every released source of S2-T19 (decision 0173 item 1). These faults were not run again on this base. The four files they touch have changed since, and the changed lines and the named tests are still in them.
+
+### S3-T12 box 13: every Public layer shows the credit of each contributing source (2026-12-23)
+
+S3L2-T12B13JOIN.b1 joined `b208a82711829905c02c9cc120f8fd10cd16ffe8` (read S3L2-T12CREDRD.rvC1, 17 December) onto fifth-train base `1ccc0520f4b110ad732922b2c899ee8caf216684` using tree `6a9550403d0a50e30217c605bc4e3d1744b2ccce`. Decision 0154 item 3 applies to every contributor. The releases were invented. No box is ticked. Lead 1 owns the tick after the independent read.
+
+The builder persona was a senior front-end engineer for map interfaces. The strict reader checks omitted or surplus contributors, lost interactions, circular expectations, wrong reds, failed restores, weaker tests, unexplained pin entries and scope. Project orientation and task standards fixed the base and work limits. Frontend design, Arabic RTL and design audit kept the existing panel and checked both directions. Test-driven development and webapp testing covered the individual faults. Systematic debugging traced the FDI opener and fixture bindings. Sanad provenance tied each credit to its own key. Spec-to-code compliance, verification before completion and the muhasabah gate checked the evidence against the join.
+
+**Forced lines.** PublicLayers keeps the series, use and period pickers, sale credit, deal count, company card and clickable retrieval and release chips. It filters the approved credit chain to shown land and sale facts, including the deal count, and prefers the layer's visible anchor over an earlier field in the same lineage. The first mounted run caught that FDI mismatch (one failure, seed 1798001678, exit 1). The corrected three groups passed (1798001747). The shared credit component receives unknown properties intact. Binding reuses the slot checks, includes an announcement once and resolves each extra legend ID once. The separate firms route has no terms. Its raw fixture still draws with the three missing fields named. A partial credit refuses. The sale fixtures retain both series and the count. The opener, property and fix3 tests name their real fixture source. The company, chain-walk, busyness and residential fixtures use the projected layer row. No existing assertion was dropped.
+
+**Before and after.** In the equipped offline slot (uv 0.11.31, Python 3.14.6, npm 9.2.0, Node 22.22.1), `npm run build`, all 2,990 web tests in 161 files, both controls (382, seed 1798001205) and the six mounted cases (1798001331) passed first. Without the sales rule the two languages showed the extra residential source beside `prop_sales`. Four sale assertions and the two raw firms cases failed (34 passed, exit 1). The joined sale file passed all 18. With both series present the credit follows the chosen one. With only the bulletin it shows the bulletin alone and opens the shown fact in one click.
+
+**Literal sources.** The new mounted run used one invented release in three groups with the existing 120-second limit. Each language and theme checked both the list and the opened chain, with each contributor's publisher, basis, terms and terms-read date. All 14 layers were served. The 56 selections checked 60 rows and 240 credit fields on each surface.
+
+| Layer | Expected released key or keys |
+|---|---|
+| public_places | `places_fsq/copy` |
+| land_prices | `gis_land_price` |
+| rail_plan | `gis_rail` |
+| health_centres | `gis_phcc` |
+| zoning | `gis_zoning` |
+| commercial_points | `gis_poi_comm` |
+| address_points | `gis_address` |
+| parcels | `gis_parcels`, `gis_address` |
+| landmarks | `gis_landmarks` |
+| fdi_projects | `fdi_projects` |
+| property_prices | `prop_resi_units/weekly-residential-units-sales-bulletin` with `prop_sales` present but unselected |
+| zone_electricity_growth | `util_elec` |
+| night_lights | `ntl_blackmarble/2024-01` |
+| company_points | `biz_register` |
+
+The population grid is on the card in `test_visible_released_children[card]` with `worldpop_qat_agesex/2025/m/25`. The dark parcel panels are in `.overnight/OUT/shots/en.png` and `ar.png`.
+
+**Browser faults.** Each changed one place in PublicLayers. Each assertion failed with exit 1. Each saved and restored page had SHA-256 `785bec59634def5d2e3103f13cf7dc1e5a1fb0717529534d0c003b965e513d46`. Each compare, rebuild and restored node exited 0. The first P4 and P4b variants failed to compile (exit 2), were restored and corrected once each. Only the assertion failures below count.
+
+| Fault | Actual versus expected | Red seed | Restored seed |
+|---|---|---|---|
+| P1 | zoning first row 0 versus 1 | 1798001803 | 1798001817 |
+| P1b | gis_address alone versus both parcel keys | 1798001843 | 1798001858 |
+| P4 | night parent versus the released month | 1798001919 | 1798001933 |
+| P4b | both sales keys versus the selected bulletin alone, also four web failures then all 18 passed | 1798002123 | 1798002143 |
+| P6 | first word versus the full rail terms | 1798002174 | 1798002192 |
+
+Independent changes to the missing-row, blank-field, incomplete-credit, contributor-union and unknown-field checks failed 8, 4, 16, 34 and 2 cases respectively. Each compare exited 0 and the same 99 cases passed after each restore. The return and `.overnight/OUT/logs/` record the exact commands, times, assertion locations, hashes and intermediate failures.
+
+**Control projection.** Both controls against the old audience pin gave 49 audience failures, 333 passes (seed 1798002655, exit 1). The control's own `--write` produced the audience pin after a verified copy of the old one. The leaf comparison found 660 equal, nine changed, eight added and none removed. PublicLayers.tsx moved preamble, PublicLayers, visibleChain, splitAttribution and LayerChain for the links and credit rendering. payload.ts moved preamble and AttributionSource for the shared terms type. refuse.ts moved preamble, DrawnLayer, LayerLineage, projected, completeCredit, layerBindings, legendBindings and acceptPayload for the binding and credit checks. The component and unit layers tests moved as whole scripts for the credit cases and company point binding. The origin refusal, company validation, absent-count reason, hidden origin text and exact legend samples remain protected. The decision 0035 pin did not change.
+
+**Final checks.** From web, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run check` and `npm_config_offline=true npx --no-install vitest run --maxWorkers=4` passed (3,114 tests, 161 files). From the root, `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider` ran the mounted browser module (9, seed 1798002462), mounted credit, residential sales, property sales and box 13 modules together (87, 1798002614), both controls (382, 1798002810) and fact-unit parity plus the linked script tests (173, 1798002918). `uv run --locked --offline ruff check .` and `uv run --locked --offline ruff format --check .` passed (1,637 formatted files). All final commands above exited 0. The controls reported the same import deprecation warning as the base.
+
+### S3-T12 box 3: the three faults on the connected path, repeated on the joined renderer (2026-12-23)
+
+S3L2-T12B13JOIN.b1 used the invented permits reader's own `read()` output. The reader is not mounted on a page. The Python case passed first (seed 1798002256) and all three web tests passed. Each fault failed the Python assertion and both web languages (exit 1). Each reader and fixture restore compared equal (exit 0) and the same one Python and three web tests passed again (exit 0).
+
+| Fault | Python and web evidence | Red seed | Restored seed |
+|---|---|---|---|
+| Q1 | Missing inferred evidence status, apportioned_unlabelled | 1798002259 | 1798002263 |
+| Q2 | Wrong official coordinates and wrong official polygon | 1798002267 | 1798002271 |
+| Q3 | Missing area@C18-v1 method, apportioned_unlabelled | 1798002274 | 1798002278 |
+
+No reader or permits fixture change remains. No box is ticked. Lead 1 owns the tick after the read.
+
+### S3-T12 box 10: the source of each GIS feature belongs to its own fact (2026-12-23)
+
+S3L2-T12B13JOIN.b1 joined the web tests of `3b9678d909f7e99d31747bd0c93a9ada490eb65b` and the approved guard after saving Parts A to C. The builds were S3L2-T12PLANTS.b3 and S3L2-T12B10G.b2 and the reads S3L2-T12PLANTSRD.rv3 and S3L2-T12B10GRD.rv2, all on 17 December. The guard reuses the bound lineage of the feature fact or, if absent, the layer fact. A named source outside it refuses with `missing_attribution`.
+
+Before the guard, eight component cases, eight unit cases and two fact-versus-anchor cases wrongly accepted the crossed source (18 failed, 249 passed, exit 1). All 267 in five files then passed. R1 removed the guard alone, repeated the 18 failures, restored with compare exit 0 and passed all 267 again. The final mounted run used the invented release with the guard present. No box is ticked. Lead 1 owns the tick after the read.

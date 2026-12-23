@@ -27,7 +27,7 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
-import { layerRegistry } from '../fixtures/layer-registry';
+import { layerRegistry, layerSourceRow } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
 import type { Provenance } from '../../src/facts/registry';
 
@@ -46,6 +46,7 @@ function registry(provenance: Provenance = 'public') {
       table: 'pub_register_company',
       provenance,
       unit: 'calendar_date',
+      sourceIds: ['src_register'],
     },
   ]);
 }
@@ -377,6 +378,7 @@ function fieldRegistry(
       metric: 'register_company_point',
       table: 'pub_register_company',
       unit: 'calendar_date',
+      sourceIds: ['src_register'],
     },
     {
       id: FIELD_FACT,
@@ -728,14 +730,21 @@ function publishedCard(
   });
   const data = payload(point({ source_id: sourceId }), [cardWith({ fields })]);
   data.layers[0]!.source_id = sourceId;
-  data.sources[0]!.sourceId = sourceId;
+  const source = makeSource({
+    sourceId,
+    datasetOrPage: data.sources[0]!.datasetOrPage,
+  });
+  data.sources[0] = {
+    ...layerSourceRow(source),
+    attribution: data.sources[0]!.attribution,
+  };
   const input = completeInput();
   const bound = registryFrom({
     ...input,
     facts,
     tables: [{ releaseId: makeFact().release_id, tableName }],
     lineages: [makeLineage({ tableName, sourceIds: [sourceId] })],
-    sources: [makeSource({ sourceId })],
+    sources: [source],
   });
   return { data, bound };
 }

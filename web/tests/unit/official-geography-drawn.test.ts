@@ -45,6 +45,7 @@ function registry() {
       metric: 'district_sale',
       table: 'pub_property_sale',
       unit: 'qar_per_m2',
+      sourceIds: [STAT_SOURCE],
     },
     {
       id: factId(1),

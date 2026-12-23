@@ -28,6 +28,12 @@ const SOURCE = makeSource({
   publisher: 'Sample Publisher',
   datasetOrPage: 'Sample register page',
 });
+const LAYER_SOURCE = {
+  ...fcPayload().sources[0]!,
+  licenceBasis: SOURCE.licenceBasis,
+  termsWords: SOURCE.termsWords,
+  termsReadOn: SOURCE.termsReadOn,
+};
 
 /** The registry values of `fcRegistry`: Aleph 4, Gimel 1, district 1, bands 1 to 5. */
 const COUNTS: readonly [string, number, string | null][] = [
@@ -90,7 +96,7 @@ export function firmsChain(): FirmsChain {
       status: 'ok',
       facts,
       coverage_report: { counts: {} },
-      payload: fcPayload(),
+      payload: fcPayload({ sources: [LAYER_SOURCE] }),
     },
     lineages: Object.fromEntries(
       facts.map((fact) => [

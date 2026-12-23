@@ -11,7 +11,14 @@ import { overlayFor } from '../../src/stage/layers/overlay';
 import { Stage } from '../../src/stage/Stage';
 import type { MapStarter } from '../../src/stage/Stage';
 import { factId } from '../fixtures/facts';
-import { layerRegistry, sceneRegistry } from '../fixtures/layer-registry';
+import {
+  creditSources,
+  layerRegistry,
+  layerSourceRow,
+  nightRegistry,
+  sceneRegistry,
+} from '../fixtures/layer-registry';
+import { resetUseChoice } from '../../src/stage/layers/land-use';
 import {
   CHAIN_ID,
   NIGHT_PARENT,
@@ -97,9 +104,7 @@ describe('fix pass 3 screen', () => {
       <PublicLayers
         payload={nightScene()}
         language="en"
-        registry={layerRegistry([
-          { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-        ])}
+        registry={nightRegistry()}
         onOpenChain={() => undefined}
       />,
     );
@@ -124,9 +129,7 @@ describe('fix pass 3 screen', () => {
       <PublicLayers
         payload={nightScene()}
         language="en"
-        registry={layerRegistry([
-          { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-        ])}
+        registry={nightRegistry()}
         onOpenChain={() => undefined}
       />,
     );
@@ -201,20 +204,23 @@ describe('fix pass 3 screen', () => {
         },
       ],
     });
-    const registry = layerRegistry([
-      {
-        id: CHAIN_ID,
-        metric: 'district_sale',
-        table: 'pub_property_sale',
-        unit: 'qar_per_m2',
-      },
-      {
-        id: factId(1),
-        metric: 'district_sale_count',
-        table: 'pub_property_sale',
-        value: 7,
-      },
-    ]);
+    const registry = layerRegistry(
+      [
+        {
+          id: CHAIN_ID,
+          metric: 'district_sale',
+          table: 'pub_property_sale',
+          unit: 'qar_per_m2',
+        },
+        {
+          id: factId(1),
+          metric: 'district_sale_count',
+          table: 'pub_property_sale',
+          value: 7,
+        },
+      ],
+      'src_places',
+    );
     const view = render(
       <PublicLayers
         payload={payload}
@@ -336,11 +342,11 @@ describe('fix pass 3 screen', () => {
         stated_location: ['sample_quarter'],
       },
     });
-    expect(acceptPayload(payload, sceneRegistry())).toMatchObject({
+    expect(acceptPayload(payload, sceneRegistry('src_fdi'))).toMatchObject({
       ok: false,
       code: 'incomplete_source_chain',
     });
-    const registry = sceneRegistry({
+    const registry = sceneRegistry('src_fdi', {
       id: 'announced-date',
       metric: 'fdi_field',
       table: 'fdi_projects',
@@ -618,3 +624,200 @@ describe('fix pass 3 screen', () => {
     ).toBeTruthy();
   });
 });
+
+const GIS = [
+  [
+    'gis_address',
+    'address_points',
+    'pub_address_point',
+    'address_zone',
+    'point',
+  ],
+  ['gis_parcels', 'parcels', 'pub_parcel', 'parcel_area', 'outline'],
+  ['gis_zoning', 'zoning', 'pub_zoning', 'permitted_use', 'outline'],
+  ['gis_rail', 'rail_plan', 'pub_rail_plan', 'rail_feature', 'line'],
+  [
+    'gis_phcc',
+    'health_centres',
+    'pub_health_centre',
+    'health_centre_name',
+    'point',
+  ],
+  [
+    'gis_poi_comm',
+    'commercial_points',
+    'pub_poi_comm',
+    'poi_category',
+    'point',
+  ],
+  [
+    'gis_land_price',
+    'land_prices',
+    'pub_land_price',
+    'guide_price_class',
+    'fill',
+  ],
+] as const;
+
+const NIGHT_FILE = 'ntl_blackmarble/INVENTED-month';
+const GRID_FILE = 'worldpop_qat_agesex/INVENTED-band';
+
+function fileChain() {
+  const sources = creditSources('src_night', NIGHT_FILE, GRID_FILE);
+  const payload = nightScene();
+  payload.sources = sources.map(layerSourceRow);
+  const registry = layerRegistry([
+    {
+      id: CHAIN_ID,
+      metric: 'radiance_class',
+      table: 'pub_night_lights',
+      sources,
+    },
+  ]);
+  return { payload, registry };
+}
+
+describe.each(['en', 'ar'] as const)(
+  'released layer keys in %s',
+  (language) => {
+    function mount(
+      payload: LayerPayload,
+      registry: ReturnType<typeof layerRegistry>,
+    ) {
+      return render(
+        <PublicLayers
+          payload={payload}
+          registry={registry}
+          language={language}
+          onOpenChain={() => undefined}
+        />,
+      ).container;
+    }
+
+    it.each(GIS)(
+      'shows %s on %s through the shared credit',
+      (sourceId, key, table, metric, geometry) => {
+        const sources = creditSources(sourceId);
+        const payload = basePayload({
+          sources: sources.map(layerSourceRow),
+          layers: [
+            {
+              key,
+              visible: true,
+              source_chain_fact_id: CHAIN_ID,
+              source_id: sourceId,
+              features: [
+                {
+                  feature_id: 'feat_invented',
+                  fact_id: CHAIN_ID,
+                  subject: 'gis_feature',
+                  metric_key: metric,
+                  geometry_kind: geometry,
+                  provenance: 'public',
+                  class_id: 'band_low',
+                },
+              ],
+            },
+          ],
+        });
+        const root = mount(
+          payload,
+          layerRegistry([{ id: CHAIN_ID, table, metric, sources }]),
+        );
+        const row = root.querySelector('[data-component="source_credit"]');
+        expect(
+          row?.querySelector('[data-record]')?.getAttribute('data-record'),
+        ).toBe(sourceId);
+        expect(row?.textContent).toContain(sources[0]!.termsWords);
+        expect(row?.textContent).toContain(
+          language === 'ar' ? 'تاريخ قراءة الشروط' : 'Terms read on',
+        );
+        expect(numeralsOutsideChips(root)).toEqual([]);
+      },
+    );
+
+    it('shows both released file keys from a single feature, even with parents present', () => {
+      const { payload, registry } = fileChain();
+      payload.sources.unshift(
+        ...creditSources('ntl_blackmarble', 'worldpop_qat_agesex').map(
+          layerSourceRow,
+        ),
+      );
+      const root = mount(payload, registry);
+      const rows = root.querySelectorAll('[data-component="source_credit"]');
+      expect(
+        [...rows].map((row) =>
+          row.querySelector('[data-record]')?.getAttribute('data-record'),
+        ),
+      ).toEqual(['src_night', NIGHT_FILE, GRID_FILE]);
+      expect(numeralsOutsideChips(root)).toEqual([]);
+    });
+
+    it.each([NIGHT_FILE, GRID_FILE])(
+      'P4 refuses a parent replacing %s',
+      (child) => {
+        const { payload, registry } = fileChain();
+        payload.sources.find((s) => s.sourceId === child)!.sourceId =
+          child.split('/')[0]!;
+        expect(
+          mount(payload, registry)
+            .querySelector('[data-part="layer-refusal"]')
+            ?.getAttribute('data-refusal'),
+        ).toBe('missing_attribution');
+      },
+    );
+
+    it('limits land-price credit to the active use when the first fact changes', () => {
+      const sources = creditSources('gis_land_price', 'src_second_use');
+      const features = ['use_a', 'use_b'].map((class_group, index) => ({
+        ...basePayload().layers[0]!.features[0]!,
+        feature_id: class_group,
+        class_group,
+        class_id: 'band_low' as const,
+        fact_id: factId(index),
+        geometry_kind: 'fill' as const,
+        subject: 'gis_feature' as const,
+        metric_key: 'guide_price_class',
+      }));
+      const payload = basePayload({
+        sources: sources.map(layerSourceRow),
+        layers: [
+          {
+            key: 'land_prices',
+            visible: true,
+            source_chain_fact_id: CHAIN_ID,
+            source_id: 'gis_land_price',
+            features,
+            class_breaks: features.map(
+              ({ class_group, class_id, fact_id }) => ({
+                group_key: class_group,
+                breaks: [{ class_id, fact_id }],
+              }),
+            ),
+          },
+        ],
+      });
+      const registry = layerRegistry(
+        features.map((f, i) => ({
+          id: f.fact_id,
+          metric: f.metric_key,
+          table: 'pub_land_price',
+          sources: [sources[i]!],
+        })),
+      );
+      const root = mount(payload, registry);
+      const ids = () =>
+        [...root.querySelectorAll('[data-credit="land_prices"]')].map((row) =>
+          row.getAttribute('data-source'),
+        );
+      try {
+        expect(ids()).toEqual(['gis_land_price']);
+        fireEvent.click(root.querySelector('[data-use="use_b"]')!);
+        expect(ids()).toEqual(['src_second_use']);
+        expect(root.textContent).not.toContain(sources[0]!.termsWords);
+      } finally {
+        act(resetUseChoice);
+      }
+    });
+  },
+);
