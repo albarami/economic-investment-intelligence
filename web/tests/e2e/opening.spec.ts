@@ -703,7 +703,17 @@ async function expectLayerChain(
   expect(source.retrievalDate).toBe('2026-01-02');
   expect(source.termsReadOn).toBe('2026-04-05');
 
+  let opener = action;
   await action.click();
+  if (table === 'pub_place') {
+    // Places rest on two tables, so the layer action lists their chains first.
+    await expect(action).toHaveAttribute('aria-expanded', 'true');
+    opener = page.locator('[data-scope="lineage"]').filter({
+      has: page.locator(`[data-record="${lineage.lineageId}"]`),
+    });
+    await expect(opener).toHaveCount(1);
+    await opener.click();
+  }
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-fact-id', id);
@@ -728,7 +738,7 @@ async function expectLayerChain(
   await expectChipNumeralsOnly(dialog);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(action).toBeFocused();
+  await expect(opener).toBeFocused();
 }
 
 async function openFdi(page: Page, origin: string, lang: Language) {
