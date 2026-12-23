@@ -73527,3 +73527,20 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Pull request 462.** Its two closures (OI-196 and PO-S2-P39-05) and the section above it never landed, because the request conflicts with main in the records. This commit carries its 14 added lines word for word, on the order of lead 1 of 05:47. The section above speaks of its own date and its own main, `c4e3ef0052ea`. S3L2-T11DELTAPLANRD.k1 confirmed that both records still apply. Pull request 462 is closed when this lands.
 - **OI-513.** Lead 1 finished the pending check of commit `4bd59a2a23c6` on `39a657a85051`: its change stands there as a replay, and `test_fc_company_name.py`, `test_resolve.py` and `test_facts_model.py` give 181 passed, exit 0. The entry says so now and stays open for the mounted reader.
 - **Not ticked.** This record changes no box.
+
+## S3-T06 — the exact unit `usd_current` for the Atlas trade values (decision 0200 item 7, 2026-12-23)
+
+- **What it is.** The Atlas source gives its export and import values in whole current US dollars. No unit of the product meant exactly that, so no such value could become a fact. Decision 0200 admits one: `usd_current`.
+- **The four locks.** The unit is given by four full keys alone: export and import value of the two Atlas tables, each with its source, version, revision, measure and exact unit text. A fact with this unit is valid only with one of the two Atlas lineages. A key with one part changed gives no unit; a fact from another trade table is refused with `trade_unit_table`. The nine earlier entries and five earlier units stand unchanged.
+- **The value.** It passes unchanged, with its sign. Nothing is scaled or rounded.
+- **What a visitor sees.** Nothing new. No Atlas value is read while the publisher's mapping is pending, and none is shown before both unit labels are reviewed.
+- **The build.** S3L2-T06ATLASUNIT.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,101 s, finished 2026-12-23 05:41. 9 files, 131 lines added and 13 removed.
+  - Red first: 11 failures on the unchanged source, each at its own assertion or at the refusal of an unknown unit; two further cases are controls, proved by plants.
+  - Green on the final bytes: 1,158 Python tests, 382 tests of both control modules with no pin moved, and 1,430 web unit tests. The test of the production bundle was red until the slot held a web build; it was red on the base for the same reason.
+  - One existing expectation grew: the list of the public trade units in `scripts/tests/test_fact_unit_parity.py` holds the four new values.
+  - Each of the six plants is red at its named test and restored byte for byte.
+- **The independent read.** S3L2-T06ATLASUNITRD.k1 (native Kimi k3.1-pro, Moonshot; Anthropic and OpenAI excluded), rc 0, 630 s, at 2026-12-23 05:54: **APPROVED**, FINDINGS none, BLOCKED no.
+- **On this base.** The change is joined to the fourth train of S3 as `aab5b551196e`. Eight files hold the read bytes; `docs/03_DATA_CONTRACTS.md` was joined, and its changed lines are the read ones.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
