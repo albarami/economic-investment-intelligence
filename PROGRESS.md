@@ -73731,3 +73731,26 @@ Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py
   - Planted labour, residence, Simulated and Synthetic values on a point or a card are refused: the same two test files.
 - **Limit on the employee count.** A public-only release holds no employee count. The card gives the reason in its place and refuses a number. The clause holds because no other source can supply a count; the count itself has not been shown from a protected release.
 - **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.
+
+## S3-T24, the visible-credit box of decision 0154: planted faults P1, P3, P5 and P6 (proved 2026-12-22, recorded 2026-12-23)
+
+**Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section from the kept return of the job and its read. No product file or test changes here, and **no box is ticked**.
+
+**The box.** The mark of S3-T24 that begins "Moved from S2-T21 by decision 0154 item 3". It ends with "Planted P1 to P8 of decision 0154 item 5 each fail."
+
+**The job.** S3L2-T24B8PL.b1 (Cursor `grok-4.7-high`, xAI) changed one line, or added one short function, on base `50faa4824355c1c004a61c0d21c8773c99a98608`, ran the named test, and restored the file. The fixtures are invented. Each restore was byte-equal (`cmp` exit 0) and each named test then passed.
+
+| Fault of decision 0154 item 5 | The change | What failed, exit 1 |
+|---|---|---|
+| P1, a released source shows no credit | `web/src/facts/SourceChainDrawer.tsx`: only the first source of the chain is drawn | `binds each publisher, basis and full terms to its own source` in `web/tests/component/chain.test.tsx`, in English and in Arabic: one source where two are due |
+| P3, a credit taken from another source's receipt | `product/src/eii_product/api/release.py`: the basis of the first source is given to every source | `test_p3_each_source_keeps_its_own_credit[licenceBasis-lineage]` in `product/tests/test_mounted_credit.py`: `owner_decision` where `dataset` is due |
+| P5, the product reads the custodian registry for a credit | `release.py`: an import of the custodian package | `test_p5_credit_path_stays_on_product_plane[path1]` in the same file |
+| P6, a source hidden because of its basis | `release.py`: sources with `owner_decision` are left out | the nine `lineage` cases of `test_each_contributor_keeps_its_credit` in `product/tests/test_s3_t12_box13_layer_credit.py`; seven of them have keys that begin `gis_` |
+
+Before the faults, the four Python files of the job gave 142 passed and 1 skipped (no database, OI-10), and the drawer file gave 59 passed. After them the counts were the same.
+
+**The other faults of the list.** P4 was not run again: it is recorded in **S3-T12 box 13 — P4 correction: a held child source keeps its own credit on the places and night-time radiance layers (2026-12-21)**. P2, P7 and P8 are recorded in **S3-T09 box 8 — mounted drawer proofs P2, P7 and P8**. The job's own evidence file named another section for those three; its reader found the error and this record names the right one.
+
+**The read.** S3L2-T24B8PLRD.rv1c (Codex, OpenAI) returned **APPROVED** with six criteria passed. The foreign-fact part of the same job is already recorded with the tick of S3-T24 box 4.
+
+**What is still missing for the box.** One browser run of the mounted application that compares the credit of every source of its fixture with the receipt of that source, and the same for every released source of S2-T19 (decision 0173 item 1). These faults were not run again on this base. The four files they touch have changed since, and the changed lines and the named tests are still in them.
