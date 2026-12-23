@@ -74894,3 +74894,21 @@ The browser runs. This job's own runs took only the new test and the old test `l
 Final counts: see the return. Both control pin modules passed with no pin entry moved.
 
 Skills: project-orientation, task-standards, test-driven-development, frontend-design-pro, arabic-rtl, design-audit (its web and Arabic rule packs, applied by hand), webapp-testing, systematic-debugging, sanad-provenance, verification-before-completion and muhasabah-gate. Commands, exits, times, the red-first receipt and `plants.tsv` are in the job's evidence.
+
+### The opening keeps its search field after a miss (S3-T10): its read and the counts of its last run (2026-12-23)
+
+The piece is commit `40ecfb1719811917ce63122dc0281bfd82a95572`. Lane 2 (Claude Opus 5.6, Anthropic) carried the builder's bytes from their base `15e68480c1f5` onto the head of this train. No box is ticked.
+
+**The read,** by Astra 6.3 (OpenAI), S3L2-OPENSRCHRD.rv1: APPROVED on that commit, seven criteria passed, no finding, six comments. The reader opened the 20 pictures of the change and two more of the context cards.
+
+**The counts that the section above leaves to the return.** The whole Vitest run: 3,198 passed. `npm run test:checks`: 1,065 passed. Both control pin modules: 382 passed, and no pin entry moved. These are the builder's runs on the older base; the runs on the joined head belong to lead 1.
+
+**The six comments change nothing here.** Five are for later work:
+
+- a case with an empty answer beside the case with a malformed one, because the malformed one ends in the same branch as a failed service;
+- a slow answer that brings the focus back to the field although the visitor has gone elsewhere;
+- a lasting status region that is tied to the field;
+- an Arabic label for the place-list button that names the action (`draw.gazetteerOnly` is a sentence in progress);
+- one helper for the repeated start of the browser cases.
+
+The sixth is about the builder's way of working: a summary was once written to a temporary file outside its folder and taken away again. The reader could not inspect that removal.
