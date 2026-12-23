@@ -74060,3 +74060,32 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 - **One read of each source chain for one layer answer** (`3aa214298def`). S3L2-PLSPEEDRD.k1 (the same route), rc 0, 514 s, **APPROVED**, seven of seven criteria, no finding.
 - **Limit.** The readers ran nothing. The whole test of the joined head comes later. The time that the live page needs is measured on the next release and not claimed here.
 - No box is ticked.
+
+### S3-T24, the visible-credit box of decision 0154: the credits of the building footprints and heights in the mounted browser run (2026-12-23)
+
+**S3L2-BLDCRED.b2.** Tests only, on detached base `25097d943242f835c5ac718e4ffec37fa25a5d63`, tree `b9cb635a9ec5`. The senior map-interface test engineer used Python and Playwright. The strict reviewer persona checks independent literal wording, readable credits, complete source rows, the exact failing assertions and byte restores. A different maker's read remains due.
+
+**Mounted case.** `product/tests/test_mounted_browser.py::test_building_credits` runs `web/tests/audit/building-credits.mjs` against the built opening page in English and Arabic, dark and light, at 1920×1080. The two temporary invented releases each use the test's own loopback origin. The heights fixture puts its four footprints inside the invented map bounds before hashing and gives the heightless row a 3D-GloBFP height alongside the recorded, floor-count and WSF 3D rows. The control without heights shows only the ordinary basemap attribution.
+
+**What the reader sees.** After the legend reports buildings casting shadows in view, the test checks the full Overture, ODbL, OpenStreetMap, Google Open Buildings and 3D-GloBFP texts against document 04 **Licences and attribution**, PUB-110 and the language strings. It checks text visibility through the nested chips. WSF 3D has no production year in the read. Its visible refusal is `wsf3d_production_year_invalid`, with no WSF 3D credit line. Opening the floor-count mean absolute error checks the same fact in the drawer, exactly four source keys and each key's own publisher, address, licence, retrieval date and hash against invented literals.
+
+**Planted faults.** Each failed by assertion in the new case on the final test bytes, exit 1. Each restore from the saved copy matched by SHA-256 and `cmp` exit 0, then the rebuild and the same case passed, exit 0. The return holds the sites, times, commands and digests.
+
+| Fault | Observed failure | Red seed | Restored seed |
+|---|---|---|---|
+| B1 | Removing the Overture line gave zero `footprints-ovt` lines instead of one. | 1798006031 | 1798006063 |
+| B2 | The 3D-GloBFP credit showed the WSF 3D date of November 2 instead of November 1, 2026. | 1798006110 | 1798006137 |
+| B3 | Allowing WSF 3D without the production year gave one credit instead of zero. | 1798006176 | 1798006204 |
+| B4 | Removing `HeightCredits` gave zero `bldg_3dglobfp` lines instead of one. | 1798006245 | 1798006271 |
+| B5 | Omitting the inventory sources left the buildings drawn and dropped `bldg_ovt/invented-part-0` from the drawer. | 1798006304 | 1798006332 |
+| B6 | Setting opacity to zero kept the text in the document and failed `footprints-ovt visible`. | 1798006371 | 1798006399 |
+
+**Offline evidence.** Linux, Python 3.14.6, uv 0.11.31, Node v22.22.1, npm 9.2.0, equipped headless Chromium, no provider. With `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider`, the mounted and two building-heights files passed 121 tests before the change (seed 1798005540). The new case passed before the plants (seed 1798005944). The final mounted file passed all 10 tests (seed 1798006443). From `web/`, `npm run build`, `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run check` all exited 0. With `uv run --locked --offline`, `ruff check .`, `ruff format --check .` (1637 files) and `mypy` (797 source files) exited 0. `python3 scripts/check_docs.py` and `python3 scripts/check_tree.py` exited 0.
+
+**Blocked on an existing control mismatch.** Before this entry, pytest on the Python files in `scripts/tests` naming a changed file gave 260 passed and 46 failed (seed 1798006717, exit 1). All failures were at `test_the_decision_0035_pin_alone_misses_each_plant` in `test_audience_origin_controls.py`. The separate `test_decision_0035_controls.py::test_real_tree_matches_the_stored_pin` also failed (seed 1798006855, exit 1). Every declared input of that comparison matches the base. Its two differences are document 12 TST-118 and the slice S10 Proof and story gate, changed by decision 0140 while the stored pin still names native review. The lead must reconcile those entries separately. No pin or existing check changed here.
+
+**Open limit.** Document 03 **Mounted Public transport (S3-T24)** keeps the heights asset at eight citation fields. Its drawer has no publisher's terms wording or terms-read date. The retrieval date cannot stand in for that date. This evidence covers only the invented mounts. **No box is ticked.** No gate or live result is claimed.
+
+**Skills.** Project orientation and task standards set the scope. Frontend design, design audit, Arabic RTL and webapp testing shaped the checks on both scripts and directions. Sanad provenance and spec-to-code compliance tied the literals to their sources. Test-driven development, systematic debugging, verification before completion and the muhasabah gate separated the six assertion failures from harness errors and the unresolved control mismatch.
+
+- **After the return (lane 2, 2026-12-23).** The blocked item above is closed on this train by `de5b41915c6d`: two entries of the decision 0035 pin follow decision 0140 (ruling L-7270). The two test files of this build are carried unchanged.
