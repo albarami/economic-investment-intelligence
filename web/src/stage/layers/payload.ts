@@ -4,6 +4,7 @@
  */
 import type { SourceGeometry } from './source-geometry';
 import type { ReferenceKind } from '../../facts/FactChip';
+import type { SourceCreditFields } from '../../facts/types';
 import { CLASS_RAMP, DIRECTION_KEYS } from './ramp';
 
 export type TextSegment =
@@ -29,7 +30,10 @@ export type LayerSubject =
 
 export type GeometryKind = 'point' | 'line' | 'outline' | 'fill' | 'hex';
 
-export interface AttributionSource {
+export interface AttributionSource extends Omit<
+  SourceCreditFields,
+  'publisher'
+> {
   sourceId: string;
   /** Plain segments and reference segments. The browser does not split them. */
   attribution: TextSegment[];

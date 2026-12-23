@@ -1,18 +1,23 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useId, useState, type ReactElement } from 'react';
 
 import { FactChip } from '../../facts/FactChip';
 import { Pair, SourceCredit, splitSource } from '../../facts/SourceCredit';
 import type { FactRegistry } from '../../facts/registry';
 import { EvidenceMark, WithheldMark } from '../../facts/ProvenanceMark';
-import { direction, text, type Language } from '../../i18n';
+import { direction, text, type Language, type StringKey } from '../../i18n';
 import { CompanyCard } from '../../views/CompanyCard';
 import { unimplementedReason } from './checks';
 import { ClassLegend } from './ClassLegend';
 import { FcFirmsChrome } from './FcFirmsTowerPanel';
 import { FdiBlock } from './FdiPanel';
-import type { ClassBreakGroup, LayerFeature, LayerPayload } from './payload';
+import type {
+  AttributionSource,
+  ClassBreakGroup,
+  LayerFeature,
+  LayerPayload,
+} from './payload';
 import { rampToken } from './ramp';
-import { acceptPayload } from './refuse';
+import { acceptPayload, type DrawnLayer } from './refuse';
 import { bindSelection } from './selection';
 import {
   activeUse,
@@ -81,6 +86,7 @@ export function PublicLayers({
   const active = activeUse(groups, useChoice);
   const sales = saleView(forUse(draw.layers, active), saleChoice);
   const shown = sales.layers;
+  const chains = shown.map(visibleChain);
   const landGroup = shown.find((layer) => layer.key === 'land_prices')
     ?.classBreaks[0];
   const rows = shown.flatMap((layer) =>
@@ -174,46 +180,41 @@ export function PublicLayers({
           {text(language, 'layers.listings.incomplete')}
         </p>
       ) : null}
-      {shown.map((layer) =>
-        layer.sourceIds.map((sourceId) => {
-          const source = payload.sources.find(
-            (row) => row.sourceId === sourceId,
-          );
-          if (!source) return null;
-          return (
-            <p
-              key={`${layer.key}:${sourceId}`}
-              data-credit={layer.key}
-              data-source={sourceId}
-              data-retrieved={source.retrievalDate}
-            >
-              <SegmentText segments={source.attribution} language={language} />
-              <span data-credit-field="source-publisher">
-                <SegmentText segments={source.publisher} language={language} />
-              </span>
+      {chains.map((layer) =>
+        layer.sources.map((source) => (
+          <p
+            key={`${layer.key}:${source.sourceId}`}
+            data-credit={layer.key}
+            data-source={source.sourceId}
+            data-retrieved={source.retrievalDate}
+            className="chain-pair"
+          >
+            <SegmentText segments={source.attribution} language={language} />
+            <span data-credit-field="source-publisher">
+              <SegmentText segments={source.publisher} language={language} />
+            </span>
+            <FactChip
+              variant="reference"
+              language={language}
+              factId={layer.factBySource.get(source.sourceId)!}
+              onOpen={onOpenChain}
+              kind="calendar_date"
+              value={source.retrievalDate}
+              recordId={source.sourceId}
+            />
+            {source.sourceRelease ? (
               <FactChip
                 variant="reference"
-                factId={layer.sourceChainFactId}
+                factId={layer.factBySource.get(source.sourceId)!}
                 onOpen={onOpenChain}
                 language={language}
-                kind="calendar_date"
-                value={source.retrievalDate}
-                recordId={layer.sourceChainFactId}
+                kind={source.sourceRelease.referenceKind}
+                value={source.sourceRelease.value}
+                recordId={source.sourceRelease.recordId}
               />
-              {source.sourceRelease ? (
-                <FactChip
-                  variant="reference"
-                  factId={layer.sourceChainFactId}
-                  onOpen={onOpenChain}
-                  language={language}
-                  kind={source.sourceRelease.referenceKind}
-                  value={source.sourceRelease.value}
-                  recordId={source.sourceRelease.recordId}
-                />
-              ) : null}
-            </p>
-          );
-        }),
+            ) : null}
+          </p>
+        )),
       )}
       {draw.night ? (
         <NightLegend
@@ -604,17 +605,13 @@ export function PublicLayers({
           />
         </section>
       ) : null}
-      {shown.map((layer) => (
-        <button
-          key={`chain-${layer.key}`}
-          type="button"
-          data-action="source-chain"
-          data-scope="layer"
-          data-layer={layer.key}
-          onClick={() => onOpenChain(layer.sourceChainFactId)}
-        >
-          {text(language, 'layers.chain.action')}
-        </button>
+      {chains.map((chain) => (
+        <LayerChain
+          key={chain.key}
+          chain={chain}
+          language={language}
+          onOpenChain={onOpenChain}
+        />
       ))}
       {payload.split_chip && draw.splitCategories ? (
         <section data-part="split-chip">
@@ -682,6 +679,145 @@ function SaleButtons<T extends string>({
         ))}
       </div>
     </div>
+  );
+}
+
+function visibleChain(layer: DrawnLayer) {
+  let { lineages, sources } = layer;
+  if (
+    (layer.key === 'land_prices' || layer.key === 'property_prices') &&
+    layer.features.length
+  ) {
+    const facts = new Set(
+      layer.features.map((f) => f.fact_id ?? layer.sourceChainFactId),
+    );
+    if (layer.key === 'property_prices') {
+      for (const feature of layer.features)
+        if (feature.deal_count_fact_id) facts.add(feature.deal_count_fact_id);
+    }
+    lineages = lineages.filter(({ factId }) => facts.has(factId));
+    const ids = new Set(lineages.flatMap(({ lineage }) => lineage.sourceIds));
+    sources = sources.filter((source) => ids.has(source.sourceId));
+  }
+  const links = new Map<string, (typeof lineages)[number]>();
+  const factBySource = new Map<string, string>();
+  for (const link of lineages) {
+    const { lineageId, sourceIds } = link.lineage;
+    const key = JSON.stringify([lineageId, sourceIds]);
+    // A legend or field can resolve before the feature sharing its lineage.
+    const anchor = link.factId === layer.sourceChainFactId;
+    if (links.has(key) && !anchor) continue;
+    links.set(key, link);
+    for (const id of sourceIds)
+      if (anchor || !factBySource.has(id)) factBySource.set(id, link.factId);
+  }
+  return { key: layer.key, sources, factBySource, links: [...links.values()] };
+}
+
+function splitAttribution({
+  sourceId,
+  attribution,
+  retrievalDate,
+  publisher,
+  datasetOrPage,
+  licenceOrTerms,
+  sourceRelease,
+  year,
+  categories,
+  geographyCode,
+  ...terms
+}: AttributionSource) {
+  return {
+    sourceId,
+    attribution,
+    retrievalDate,
+    datasetOrPage,
+    licenceOrTerms,
+    sourceRelease,
+    year,
+    categories,
+    geographyCode,
+    credit: {
+      ...terms,
+      publisher: publisher
+        .map((s) => (s.kind === 'plain' ? s.text : s.value))
+        .join(''),
+    },
+  };
+}
+
+function LayerChain({
+  chain,
+  language,
+  onOpenChain,
+}: {
+  chain: ReturnType<typeof visibleChain>;
+  language: Language;
+  onOpenChain: (factId: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const multiple = chain.links.length > 1;
+  return (
+    <section data-part="layer-chain">
+      <button
+        type="button"
+        className="drawer-close"
+        data-action="source-chain"
+        data-scope="layer"
+        data-layer={chain.key}
+        aria-expanded={multiple ? open : undefined}
+        aria-controls={multiple ? id : undefined}
+        onClick={() =>
+          multiple ? setOpen(!open) : onOpenChain(chain.links[0]!.factId)
+        }
+      >
+        {multiple && open
+          ? text(language, 'drawer.close')
+          : text(language, 'layers.chain.action')}
+        {' · '}
+        {text(language, `layers.name.${chain.key}` as StringKey)}
+      </button>
+      <div id={id} hidden={multiple && !open}>
+        <ol className="thread">
+          {chain.sources.map(splitAttribution).map((source) => (
+            <li key={source.sourceId} data-part="source">
+              <SourceCredit
+                credit={source.credit}
+                recordId={source.sourceId}
+                language={language}
+              />
+              <Pair
+                label={text(language, 'drawer.retrieved')}
+                value={source.retrievalDate}
+                kind="calendar_date"
+                recordId={source.sourceId}
+                language={language}
+              />
+            </li>
+          ))}
+        </ol>
+        {multiple &&
+          chain.links.map(({ factId, lineage }) => (
+            <button
+              key={factId}
+              type="button"
+              data-scope="lineage"
+              className="drawer-close"
+              onClick={() => onOpenChain(factId)}
+            >
+              {text(language, 'layers.chain.action')}{' '}
+              <FactChip
+                variant="reference"
+                kind="published_text"
+                language={language}
+                value={lineage.tableName}
+                recordId={lineage.lineageId}
+              />
+            </button>
+          ))}
+      </div>
+    </section>
   );
 }
 

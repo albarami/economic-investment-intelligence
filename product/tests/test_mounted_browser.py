@@ -16,7 +16,7 @@ import public_release_fixture as fixture
 import pytest
 from product.tests.make_area_support import _square
 from product.tests.map_assets import write_assets
-from product.tests.test_mounted_credit import FIELDS
+from product.tests.test_mounted_credit import ADDRESS_URL, FIELDS
 from product.tests.test_mounted_credit import loaded as loaded
 from product.tests.test_mounted_credit import pending_loaded as pending_loaded
 from product.tests.test_mounted_release_http import load_cards
@@ -40,14 +40,34 @@ CHILD_IDS = {
 }
 
 
-def _child_tables(bindings, registry):
+# Literal release keys, independent of both HTTP projections. The first
+# contributor supplies the feature, the others share its table lineage.
+LAYER_SOURCES = {
+    "zoning": ("pub_zoning", ["gis_zoning"]),
+    "parcels": ("pub_parcel", ["gis_parcels", "gis_address"]),
+    "rail_plan": ("pub_rail_plan", ["gis_rail"]),
+    "land_prices": ("pub_land_price", ["gis_land_price"]),
+    "health_centres": ("pub_health_centre", ["gis_phcc"]),
+    "commercial_points": ("pub_poi_comm", ["gis_poi_comm"]),
+    "address_points": ("pub_address_point", ["gis_address"]),
+    "landmarks": ("gazetteer", ["gis_landmarks"]),
+    "company_points": ("pub_register_company", ["biz_register"]),
+    "fdi_projects": ("fdi_projects", ["fdi_projects"]),
+    "night_lights": ("pub_night_lights", CHILD_IDS["night_lights"]),
+    "property_prices": ("pub_property_resi", CHILD_IDS["property_prices"]),
+    "public_places": ("pub_place_fsq", CHILD_IDS["public_places"]),
+    "zone_electricity_growth": ("pub_zone_utility", ["util_elec"]),
+}
+
+
+def _child_tables(contributors, registry):
+    bindings = {table: keys[0] for table, keys in contributors.items()}
     for table in fixture._resolve_tables():
         if table.name == "fact_lineage":
             rows = tuple(
-                dict(row, source_id=bindings[row["table_name"]])
-                if row["table_name"] in bindings
-                else row
+                dict(row, source_id=source)
                 for row in table.rows
+                for source in contributors.get(row["table_name"], (row["source_id"],))
             )
         elif table.name == "pub_pop_agesex_grid" and table.name in bindings:
             # C38 cells carry the family id. The file key is in fact_lineage.
@@ -69,9 +89,9 @@ def child_release(tmp_path_factory, request):
         if request.param == "layers"
         else {"population_age_sex": "pub_pop_agesex_grid"}
     )
-    bindings = {table: CHILD_IDS[key][0] for key, table in views.items()}
+    bindings = {table: CHILD_IDS[key] for key, table in views.items()}
     # The cards fixture already holds the night and population parents.
-    keys = [*bindings.values()]
+    keys = [key for ids in bindings.values() for key in ids]
     if "public_places" in views:
         keys.append("places_fsq")
     folder = tmp_path_factory.mktemp("mounted-children")
@@ -92,6 +112,8 @@ def _load_children(folder, bindings, keys, terms):
             licence_basis="provider_terms" if key == "places_fsq" else "dataset",
             sha256=f"ef{day:x}a" * 16,
         )
+        if key == "gis_address":
+            source.update(url=ADDRESS_URL, licence_basis="owner_decision")
         sources[key] = source
         words, read_on = terms.get(
             key, (f"INVENTED terms for {key}", date(2025, 2, day).isoformat())
@@ -109,6 +131,50 @@ def _load_children(folder, bindings, keys, terms):
         tuple(_child_tables(bindings, registry)),
     )
     return load_cards(folder, identity)
+
+
+@pytest.fixture(scope="module")
+def layer_release(tmp_path_factory):
+    contributors = dict(LAYER_SOURCES.values())
+    # The unselected annual sales must be present to catch a credit leak.
+    contributors["pub_property_sale"] = ["prop_sales"]
+    keys = list(dict.fromkeys(key for ids in contributors.values() for key in ids))
+    return _load_children(
+        tmp_path_factory.mktemp("mounted-layers"), contributors, keys, {}
+    )
+
+
+@pytest.mark.parametrize(
+    "layers",
+    [
+        pytest.param(
+            ("zoning", "parcels", "rail_plan", "land_prices", "health_centres"),
+            id="gis",
+        ),
+        pytest.param(
+            (
+                "commercial_points",
+                "address_points",
+                "landmarks",
+                "company_points",
+                "fdi_projects",
+            ),
+            id="points",
+        ),
+        pytest.param(
+            (
+                "night_lights",
+                "property_prices",
+                "public_places",
+                "zone_electricity_growth",
+            ),
+            id="series",
+        ),
+    ],
+)
+def test_visible_layer_credits(layer_release, tmp_path, layers):
+    expected = {key: sorted(LAYER_SOURCES[key][1]) for key in layers}
+    _audit(layer_release, tmp_path, expected)
 
 
 def _story_route(mode, minutes, lat, lon):
@@ -155,7 +221,8 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
     fields = {"publisher": "publisher", **FIELDS}
     credits = {
         child: {name: registry[child][column] for name, column in fields.items()}
-        for (child,) in expected.values()
+        for ids in expected.values()
+        for child in ids
     }
     routing = (
         RoutingSource.from_call(_story_route)
@@ -176,6 +243,7 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
                 cwd="web",
                 env={
                     **os.environ,
+                    "EII_TEST_SHOTS": str(tmp_path),
                     "EII_TEST_CHILD_IDS": json.dumps(expected),
                     "EII_TEST_CHILD_CREDITS": json.dumps(credits),
                     "EII_TEST_PARENT_STORY": json.dumps(parent_story),
@@ -191,6 +259,11 @@ def _audit(loaded, tmp_path, expected, *, parent_story=False, pending=None):
             )
             assert result.returncode == 0, result.stdout + result.stderr
             assert "PASS mounted-browser: en/ar dark/light" in result.stdout
+            for layer in expected:
+                if layer != "population_age_sex":
+                    for language in ("en", "ar"):
+                        for theme in ("dark", "light"):
+                            assert f"{language} {theme} {layer} OK" in result.stdout
             if parent_story:
                 for language in ("en", "ar"):
                     for theme in ("dark", "light"):

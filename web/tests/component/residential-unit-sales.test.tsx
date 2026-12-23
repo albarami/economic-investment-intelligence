@@ -21,6 +21,7 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
+import { layerSourceRow } from '../fixtures/layer-registry';
 import { basePayload, plain } from '../fixtures/layers';
 import { numeralsOutsideChips } from '../fixtures/numerals';
 
@@ -44,6 +45,13 @@ function twoSeries(input: readonly (typeof rows)[number][] = rows) {
       publisher: `INVENTED publisher ${sourceId}`,
       datasetOrPage: `INVENTED dataset ${sourceId}`,
       termsWords: `INVENTED terms ${sourceId}`,
+      ...(series === monthly
+        ? {
+            licenceBasis: 'provider_terms' as const,
+            termsReadOn: '2024-02-06',
+            retrievalDate: '2024-04-23',
+          }
+        : {}),
     });
   });
   const features = input.map<LayerFeature>(([series, use, period], index) => ({
@@ -111,11 +119,7 @@ function twoSeries(input: readonly (typeof rows)[number][] = rows) {
         features,
       },
     ],
-    sources: sources.map((source) => ({
-      ...source,
-      attribution: [plain(source.datasetOrPage)],
-      publisher: [plain(source.publisher)],
-    })),
+    sources: sources.map(layerSourceRow),
   });
   return { payload, registry, features };
 }
@@ -150,6 +154,64 @@ for (const language of ['en', 'ar'] as const) {
   const residential = ar ? 'مبيعات الوحدات السكنية' : 'Residential unit sales';
   const type = ar ? 'وحدة سكنية' : 'Residential unit';
   const group = ar ? 'سلسلة المبيعات' : 'Sales series';
+
+  function expectSaleChain(
+    view: ReturnType<typeof mount>,
+    source: string,
+    index: number,
+  ) {
+    const chain = view.container.querySelector('[data-part="layer-chain"]')!;
+    const rows = chain.querySelectorAll('[data-part="source"]');
+    expect(
+      [...rows].map((row) =>
+        row.querySelector('[data-record]')?.getAttribute('data-record'),
+      ),
+    ).toEqual([source]);
+    const only = rows[0]!;
+    expect(only.closest('[hidden]')).toBeNull();
+    const chips = [...only.querySelectorAll('[data-fact-chip="reference"]')];
+    const bulletin = source === child;
+    expect(chips.map((chip) => chip.textContent)).toEqual([
+      `INVENTED publisher ${source}`,
+      bulletin ? 'provider_terms' : 'dataset',
+      `INVENTED terms ${source}`,
+      bulletin
+        ? ar
+          ? '6 فبراير 2024'
+          : 'February 6, 2024'
+        : ar
+          ? '12 يناير 2024'
+          : 'January 12, 2024',
+      bulletin
+        ? ar
+          ? '23 أبريل 2024'
+          : 'April 23, 2024'
+        : ar
+          ? '14 مارس 2024'
+          : 'March 14, 2024',
+    ]);
+    for (const chip of chips)
+      expect(chip.getAttribute('data-record')).toBe(source);
+    expect(chain.querySelector('[data-scope="lineage"]')).toBeNull();
+    const button = chain.querySelector('[data-scope="layer"]')!;
+    expect(button.hasAttribute('aria-expanded')).toBe(false);
+    fireEvent.click(button);
+    expect(view.open).toHaveBeenLastCalledWith(factId(index));
+  }
+
+  it(`lists only the chosen series credit and opens its price in ${language}`, () => {
+    const view = mount(language);
+    expectSaleChain(view, 'prop_sales', 0);
+    fireEvent.click(view.getByRole('button', { name: residential }));
+    expectSaleChain(view, child, 2);
+    expect(view.open.mock.calls).toEqual([[factId(0)], [factId(2)]]);
+  });
+
+  it(`opens the only bulletin directly with its own credit in ${language}`, () => {
+    const view = mount(language, twoSeries([rows[2]]));
+    expectSaleChain(view, child, 0);
+    expect(view.open.mock.calls).toEqual([[factId(0)]]);
+  });
 
   it(`keeps the map, plate, panel and credit on one series in ${language}`, () => {
     const scene = twoSeries();

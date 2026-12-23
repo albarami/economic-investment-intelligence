@@ -19,7 +19,8 @@ import {
   makeSource,
   registryFrom,
 } from '../fixtures/facts';
-import { CHAIN_ID, SAMPLE_CREDITS, category } from '../fixtures/layers';
+import { layerSourceRow } from '../fixtures/layer-registry';
+import { CHAIN_ID, SAMPLE_CREDITS } from '../fixtures/layers';
 import { numeralsOutsideChips } from '../fixtures/numerals';
 
 afterEach(cleanup);
@@ -40,7 +41,7 @@ function oneLayer({ key, table, metricKeys }: LayerEntry, day: number) {
     datasetOrPage: `Sample ${key}`,
     retrievalDate: `2024-04-${suffix}`,
   });
-  const { sourceId, datasetOrPage, licenceOrTerms, retrievalDate } = source;
+  const { sourceId } = source;
   const tableName = table.split(',')[0]!;
   const releaseId = fact.release_id;
   const input = {
@@ -59,16 +60,7 @@ function oneLayer({ key, table, metricKeys }: LayerEntry, day: number) {
   };
   const payload: LayerPayload = {
     layers: [layer],
-    sources: [
-      {
-        sourceId,
-        datasetOrPage,
-        licenceOrTerms,
-        retrievalDate,
-        publisher: category(source.publisher),
-        attribution: category(datasetOrPage),
-      },
-    ],
+    sources: [layerSourceRow(source)],
     gazetteer_points: [],
   };
   if (key === 'fdi_projects') payload.credits = SAMPLE_CREDITS;

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { basePayload, CHAIN_ID, NIGHT_PARENT, plain } from '../fixtures/layers';
-import { layerRegistry } from '../fixtures/layer-registry';
+import { nightRegistry } from '../fixtures/layer-registry';
 import { AnswerShell } from '../../src/shell/AnswerShell';
 import { catalogue } from '../../src/brief/catalogue';
 import { text } from '../../src/i18n';
@@ -290,9 +290,7 @@ it('scrubs light independently of stored facts and the night layer month, with n
   );
   const payload = nightScene();
   const payloadBefore = JSON.stringify(payload);
-  const facts = layerRegistry([
-    { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-  ]);
+  const facts = nightRegistry();
   const setClock = vi.fn();
   const mountOverlay = vi.fn();
   const overlayFactory = vi.fn(() => ({ onAdd: vi.fn(), onRemove: vi.fn() }));
@@ -574,9 +572,7 @@ it('payload replacement preserves the running map and selected mode', async () =
     extractUrl: '/SYN-map.pmtiles',
     mapStarter: starter,
     overlayFactory: factory,
-    registry: layerRegistry([
-      { id: CHAIN_ID, metric: 'radiance_class', table: 'pub_night_lights' },
-    ]),
+    registry: nightRegistry(),
   };
   const view = render(<Stage {...props} layerPayload={first} />);
   await waitFor(() => expect(handle.mountOverlay).toHaveBeenCalledTimes(1));

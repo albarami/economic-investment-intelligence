@@ -73708,3 +73708,223 @@ Both `uv run --locked --offline ruff check product/tests/test_mounted_browser.py
 - Proof: with the earlier digests the test is red at `test_archive_tools_match_pinned_digests`; with the new ones it is green (3 passed); one added line break in `deploy.py`, and then in `package.py`, turns it red again, and each file was restored. The three modules `test_s3_t28_switch_static.py`, `test_s3_t28_boundaries.py` and `test_s3_t28_withholding.py` pass (19 passed, 64 subtests).
 - A search of all tracked files for the earlier SHA-256 of every file that the three trains change finds these two literals only, beside earlier evidence lines of this file.
 - The three trains are one line of commits, and they land together. No box is ticked by this entry.
+
+## S3-T24 box 5: the credit-column divergence test joins main (2026-12-23)
+
+**What changed.** One test file, `product/tests/test_public_routes_parity.py` (+42, no line removed). For each of the three credit columns `licence_basis`, `terms_words` and `terms_read_on`, the test changes one row of the second engine's stand-in. `compare_queries` must refuse that row and name the column, and the judge of the live proof must return its divergence code. An unchanged second read must pass both. The stand-in uses the embedded engine, so this is no evidence from two stores.
+
+**Origin.** Built by S3L2-T24CRDIV.b2 (Codex, `gpt-6.3-astra`) and read by S3L2-T24CRDIVRD.rvD1 (Claude Fable 5.2), which returned APPROVED on 2026-12-17 with criteria 1 to 8 proved (ruling L-6721). The train of 2026-12-18 left it out for a later train. The added lines are the approved ones; the rest of the file is main's own.
+
+**Evidence of the build.** The file passed 46 tests. With the string fields skipped in the comparison, the three new cases failed, one for each column, and they passed again after the restore. The test has not been run again on this base; that run belongs to the train that takes this commit.
+
+**Box 5 stays open.** Its live runs on both stores, with exits 0 and 3, are still to be made by the lead.
+
+### S3-T12 company card amendment: the commerce register's points and the company card, ticked on the read of train five (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, with lead 1's agreement of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The box.** The amendment of the register-company task re-plan (OI-162, 2026-11-20) in S3-T12.
+- **The reading of the box.** S3L2-TRAIN5CF.k2 (native Kimi k3.1-pro, Moonshot), rc 0, 924 s, 2026-12-23, APPROVED train five on head `1ccc0520f4b1`. Its criterion 8 judged this box **MET**, clause by clause. Train five carried no tick for it.
+- **The clauses, as that read proved them.**
+  - Points at the registered cell, with no origin meaning, one fixed radius and a neutral boundary colour: `product/tests/test_company_points_layer.py`, `web/tests/component/company-points.test.tsx`.
+  - The order of the layers, after the listed places and just before the financial-centre towers, which stay the scope of S3-T17: `web/src/stage/layers/registry.ts`, `web/tests/unit/layers.test.ts`.
+  - The card with every field the register publishes, and without person or owner names, refused on the server and in the browser: `product/src/eii_product/api/public_layers.py`, `web/src/views/CompanyCard.tsx`, and the two test files of the first clause.
+  - Planted labour, residence, Simulated and Synthetic values on a point or a card are refused: the same two test files.
+- **Limit on the employee count.** A public-only release holds no employee count. The card gives the reason in its place and refuses a number. The clause holds because no other source can supply a count; the count itself has not been shown from a protected release.
+- **Limit.** This is proof on invented and offline data. It says nothing about the real release on staging.
+
+## S3-T24, the visible-credit box of decision 0154: planted faults P1, P3, P5 and P6 (proved 2026-12-22, recorded 2026-12-23)
+
+**Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section from the kept return of the job and its read. No product file or test changes here, and **no box is ticked**.
+
+**The box.** The mark of S3-T24 that begins "Moved from S2-T21 by decision 0154 item 3". It ends with "Planted P1 to P8 of decision 0154 item 5 each fail."
+
+**The job.** S3L2-T24B8PL.b1 (Cursor `grok-4.7-high`, xAI) changed one line, or added one short function, on base `50faa4824355c1c004a61c0d21c8773c99a98608`, ran the named test, and restored the file. The fixtures are invented. Each restore was byte-equal (`cmp` exit 0) and each named test then passed.
+
+| Fault of decision 0154 item 5 | The change | What failed, exit 1 |
+|---|---|---|
+| P1, a released source shows no credit | `web/src/facts/SourceChainDrawer.tsx`: only the first source of the chain is drawn | `binds each publisher, basis and full terms to its own source` in `web/tests/component/chain.test.tsx`, in English and in Arabic: one source where two are due |
+| P3, a credit taken from another source's receipt | `product/src/eii_product/api/release.py`: the basis of the first source is given to every source | `test_p3_each_source_keeps_its_own_credit[licenceBasis-lineage]` in `product/tests/test_mounted_credit.py`: `owner_decision` where `dataset` is due |
+| P5, the product reads the custodian registry for a credit | `release.py`: an import of the custodian package | `test_p5_credit_path_stays_on_product_plane[path1]` in the same file |
+| P6, a source hidden because of its basis | `release.py`: sources with `owner_decision` are left out | the nine `lineage` cases of `test_each_contributor_keeps_its_credit` in `product/tests/test_s3_t12_box13_layer_credit.py`; seven of them have keys that begin `gis_` |
+
+Before the faults, the four Python files of the job gave 142 passed and 1 skipped (no database, OI-10), and the drawer file gave 59 passed. After them the counts were the same.
+
+**The other faults of the list.** P4 was not run again: it is recorded in **S3-T12 box 13 — P4 correction: a held child source keeps its own credit on the places and night-time radiance layers (2026-12-21)**. P2, P7 and P8 are recorded in **S3-T09 box 8 — mounted drawer proofs P2, P7 and P8**. The job's own evidence file named another section for those three; its reader found the error and this record names the right one.
+
+**The read.** S3L2-T24B8PLRD.rv1c (Codex, OpenAI) returned **APPROVED** with six criteria passed. The foreign-fact part of the same job is already recorded with the tick of S3-T24 box 4.
+
+**What is still missing for the box.** One browser run of the mounted application that compares the credit of every source of its fixture with the receipt of that source, and the same for every released source of S2-T19 (decision 0173 item 1). These faults were not run again on this base. The four files they touch have changed since, and the changed lines and the named tests are still in them.
+
+### S3-T12 box 13: every Public layer shows the credit of each contributing source (2026-12-23)
+
+S3L2-T12B13JOIN.b1 joined `b208a82711829905c02c9cc120f8fd10cd16ffe8` (read S3L2-T12CREDRD.rvC1, 17 December) onto fifth-train base `1ccc0520f4b110ad732922b2c899ee8caf216684` using tree `6a9550403d0a50e30217c605bc4e3d1744b2ccce`. Decision 0154 item 3 applies to every contributor. The releases were invented. No box is ticked. Lead 1 owns the tick after the independent read.
+
+The builder persona was a senior front-end engineer for map interfaces. The strict reader checks omitted or surplus contributors, lost interactions, circular expectations, wrong reds, failed restores, weaker tests, unexplained pin entries and scope. Project orientation and task standards fixed the base and work limits. Frontend design, Arabic RTL and design audit kept the existing panel and checked both directions. Test-driven development and webapp testing covered the individual faults. Systematic debugging traced the FDI opener and fixture bindings. Sanad provenance tied each credit to its own key. Spec-to-code compliance, verification before completion and the muhasabah gate checked the evidence against the join.
+
+**Forced lines.** PublicLayers keeps the series, use and period pickers, sale credit, deal count, company card and clickable retrieval and release chips. It filters the approved credit chain to shown land and sale facts, including the deal count, and prefers the layer's visible anchor over an earlier field in the same lineage. The first mounted run caught that FDI mismatch (one failure, seed 1798001678, exit 1). The corrected three groups passed (1798001747). The shared credit component receives unknown properties intact. Binding reuses the slot checks, includes an announcement once and resolves each extra legend ID once. The separate firms route has no terms. Its raw fixture still draws with the three missing fields named. A partial credit refuses. The sale fixtures retain both series and the count. The opener, property and fix3 tests name their real fixture source. The company, chain-walk, busyness and residential fixtures use the projected layer row. No existing assertion was dropped.
+
+**Before and after.** In the equipped offline slot (uv 0.11.31, Python 3.14.6, npm 9.2.0, Node 22.22.1), `npm run build`, all 2,990 web tests in 161 files, both controls (382, seed 1798001205) and the six mounted cases (1798001331) passed first. Without the sales rule the two languages showed the extra residential source beside `prop_sales`. Four sale assertions and the two raw firms cases failed (34 passed, exit 1). The joined sale file passed all 18. With both series present the credit follows the chosen one. With only the bulletin it shows the bulletin alone and opens the shown fact in one click.
+
+**Literal sources.** The new mounted run used one invented release in three groups with the existing 120-second limit. Each language and theme checked both the list and the opened chain, with each contributor's publisher, basis, terms and terms-read date. All 14 layers were served. The 56 selections checked 60 rows and 240 credit fields on each surface.
+
+| Layer | Expected released key or keys |
+|---|---|
+| public_places | `places_fsq/copy` |
+| land_prices | `gis_land_price` |
+| rail_plan | `gis_rail` |
+| health_centres | `gis_phcc` |
+| zoning | `gis_zoning` |
+| commercial_points | `gis_poi_comm` |
+| address_points | `gis_address` |
+| parcels | `gis_parcels`, `gis_address` |
+| landmarks | `gis_landmarks` |
+| fdi_projects | `fdi_projects` |
+| property_prices | `prop_resi_units/weekly-residential-units-sales-bulletin` with `prop_sales` present but unselected |
+| zone_electricity_growth | `util_elec` |
+| night_lights | `ntl_blackmarble/2024-01` |
+| company_points | `biz_register` |
+
+The population grid is on the card in `test_visible_released_children[card]` with `worldpop_qat_agesex/2025/m/25`. The dark parcel panels are in `.overnight/OUT/shots/en.png` and `ar.png`.
+
+**Browser faults.** Each changed one place in PublicLayers. Each assertion failed with exit 1. Each saved and restored page had SHA-256 `785bec59634def5d2e3103f13cf7dc1e5a1fb0717529534d0c003b965e513d46`. Each compare, rebuild and restored node exited 0. The first P4 and P4b variants failed to compile (exit 2), were restored and corrected once each. Only the assertion failures below count.
+
+| Fault | Actual versus expected | Red seed | Restored seed |
+|---|---|---|---|
+| P1 | zoning first row 0 versus 1 | 1798001803 | 1798001817 |
+| P1b | gis_address alone versus both parcel keys | 1798001843 | 1798001858 |
+| P4 | night parent versus the released month | 1798001919 | 1798001933 |
+| P4b | both sales keys versus the selected bulletin alone, also four web failures then all 18 passed | 1798002123 | 1798002143 |
+| P6 | first word versus the full rail terms | 1798002174 | 1798002192 |
+
+Independent changes to the missing-row, blank-field, incomplete-credit, contributor-union and unknown-field checks failed 8, 4, 16, 34 and 2 cases respectively. Each compare exited 0 and the same 99 cases passed after each restore. The return and `.overnight/OUT/logs/` record the exact commands, times, assertion locations, hashes and intermediate failures.
+
+**Control projection.** Both controls against the old audience pin gave 49 audience failures, 333 passes (seed 1798002655, exit 1). The control's own `--write` produced the audience pin after a verified copy of the old one. The leaf comparison found 660 equal, nine changed, eight added and none removed. PublicLayers.tsx moved preamble, PublicLayers, visibleChain, splitAttribution and LayerChain for the links and credit rendering. payload.ts moved preamble and AttributionSource for the shared terms type. refuse.ts moved preamble, DrawnLayer, LayerLineage, projected, completeCredit, layerBindings, legendBindings and acceptPayload for the binding and credit checks. The component and unit layers tests moved as whole scripts for the credit cases and company point binding. The origin refusal, company validation, absent-count reason, hidden origin text and exact legend samples remain protected. The decision 0035 pin did not change.
+
+**Final checks.** From web, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build`, `npm run check` and `npm_config_offline=true npx --no-install vitest run --maxWorkers=4` passed (3,114 tests, 161 files). From the root, `uv run --locked --offline --all-packages --group engine python -P -m pytest -c pyproject.toml --rootdir . -p no:cacheprovider` ran the mounted browser module (9, seed 1798002462), mounted credit, residential sales, property sales and box 13 modules together (87, 1798002614), both controls (382, 1798002810) and fact-unit parity plus the linked script tests (173, 1798002918). `uv run --locked --offline ruff check .` and `uv run --locked --offline ruff format --check .` passed (1,637 formatted files). All final commands above exited 0. The controls reported the same import deprecation warning as the base.
+
+### S3-T12 box 3: the three faults on the connected path, repeated on the joined renderer (2026-12-23)
+
+S3L2-T12B13JOIN.b1 used the invented permits reader's own `read()` output. The reader is not mounted on a page. The Python case passed first (seed 1798002256) and all three web tests passed. Each fault failed the Python assertion and both web languages (exit 1). Each reader and fixture restore compared equal (exit 0) and the same one Python and three web tests passed again (exit 0).
+
+| Fault | Python and web evidence | Red seed | Restored seed |
+|---|---|---|---|
+| Q1 | Missing inferred evidence status, apportioned_unlabelled | 1798002259 | 1798002263 |
+| Q2 | Wrong official coordinates and wrong official polygon | 1798002267 | 1798002271 |
+| Q3 | Missing area@C18-v1 method, apportioned_unlabelled | 1798002274 | 1798002278 |
+
+No reader or permits fixture change remains. No box is ticked. Lead 1 owns the tick after the read.
+
+### S3-T12 box 10: the source of each GIS feature belongs to its own fact (2026-12-23)
+
+S3L2-T12B13JOIN.b1 joined the web tests of `3b9678d909f7e99d31747bd0c93a9ada490eb65b` and the approved guard after saving Parts A to C. The builds were S3L2-T12PLANTS.b3 and S3L2-T12B10G.b2 and the reads S3L2-T12PLANTSRD.rv3 and S3L2-T12B10GRD.rv2, all on 17 December. The guard reuses the bound lineage of the feature fact or, if absent, the layer fact. A named source outside it refuses with `missing_attribution`.
+
+Before the guard, eight component cases, eight unit cases and two fact-versus-anchor cases wrongly accepted the crossed source (18 failed, 249 passed, exit 1). All 267 in five files then passed. R1 removed the guard alone, repeated the 18 failures, restored with compare exit 0 and passed all 267 again. The final mounted run used the invented release with the guard present. No box is ticked. Lead 1 owns the tick after the read.
+
+### The two-store proof of the Public queries on the joined head: S3-T24 boxes 5 and 7 and S3-T25 box 7 (2026-12-23)
+
+- What ran: the hosted job `web-spikes` of pull request 488 (`runs/51243143186`, `jobs/158284196012`), 04:04:59 to 04:05:19 UTC for the two playbook steps, on the hosted runner (ubuntu-24.04; PostGIS image pinned by digest in `.github/workflows/ci.yml`). The job checked out the merge of head `a674aed047f37d665a9738ccebc61b2179055fb8` into main `3844f579e9efc3e21418801456083626a65b790e`; main is an ancestor of the head, so the tested tree is the head's own tree `b5c797acf339eede712435759281e0d075b9e156`. It ran both commands of rule 44 on a real PostgreSQL server with PostGIS and on embedded DuckDB. Lead 1 read both step outputs from the raw job log and keeps them in `.overnight/tmp/lc/FACTS2/T24PAIR-frozen`.
+- Command exits: `uv run --locked python scripts/tests/live_public_playbook.py` exit 0, last line `PASS public-playbook`; the same command with `--diverge` exit 3, last line `PASS public-playbook: divergence detected`.
+- Release identity: `24d8975d141330eda83370ed52df3386c0e2df8e2240afe6a489bd9db26bcdbc` in both runs. It is the invented Public fixture that the command builds (`build-invented`, `public_only`). The same commit gives the same identity on the build machine. It is not the installed release, and this pair proves nothing about that release.
+- Query coverage: 51 required names, each executed on each engine in each run; resolver route 20 and 20; the selected cases `polygon`, `distance`, `walk`, `drive` and `default`. The full lists are in `pair-record.json` (SHA-256 `98e2b3ef698b7dee8ecbbe5ef4c1bf70d872abf15f543699c5aa35f52a368d27`), made from the raw job log `web-spikes.raw.log` (SHA-256 `ad009cbf24fc8e2ed23ca3a631c34b85e68b380aedc67e8c05de6aa9ffe2d68f`), both in the kept folder.
+- The repository's own checks `evidence_complete` and `require_live_selected_record` accept that record. `evidence_complete` refuses the same record when it is marked pending and when one query is removed from one engine.
+- Offline guards on the same head: the suites `python-guards`, `python-product-1` and `python-product-2` of the same hosted run ended with success. They hold the removed query, the stand-in labelled PostgreSQL, the undetected difference, the pending receipt and the omitted resolver trace, and they run every existing test of the resolver and of make_area.
+- The last offline assertion of box 5 (ruling L-6695) is the credit-column test `test_one_credit_column_difference_is_refused` of S3L2-T24CRDIV.b2 (read S3L2-T24CRDIVRD.rvD1, APPROVED), recorded above in **S3-T24 box 5: the credit-column divergence test joins main (2026-12-23)**, which left the box open for the two-store runs. It is not on head `a674aed047f3` and not in the hosted run above. It joins main with this train. Lead 1 ran `product/tests/test_public_routes_parity.py` on this train's head `7675d5276121` at 08:21 on 2026-12-23: 51 passed, exit 0.
+- Rule 44 already names both forms, so `AGENTS.md` and `CLAUDE.md` do not change; they are byte-identical. No tolerance and no exclusion was added: the read S3L2-T24B5RD.k1 (APPROVED) covers the playbook bytes `db1961c41b6f`; the joined head's file differs from them by one added inventory name, `scan_places_verification`; `normalise.py`, `parity.py` and `engine.py` are unchanged since that read's base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`.
+- The S3-T25 build commit `0e12143755ce60c429886c60f92d548cd523a77e` adds `product/tests/test_resolve_http.py` (421 lines) and changes no other file under `product/tests`; its changes to `scripts/tests/test_live_public_playbook.py`, `web/tests/component/named-area.test.tsx`, `web/tests/unit/area-client.test.ts` and `web/tests/unit/area-request.test.ts` add lines and remove none. It is the re-cut build on its task branch; its content reached main in the squash `c20d3e781836980ea3417c31a8f03eb735aa67bd` (pull request 369), so it is not an ancestor of main.
+- Authority: ruling L-7268. It rules that the hosted pair stands as the two-store run of these three boxes and, for S3-T25 box 7, replaces the staging invocation named in L-7126 item 5; basis L-6247, L-6253 item 4 and L-6633 item 1.
+- Independent read: the read of this train's records commit, by a maker other than the writer of this section; its job and verdict are in the train's ledger row.
+- S3-T24 boxes 5 and 7 and S3-T25 box 7 are ticked, and the ticks count only once pull request 488 is on main. No other box is ticked; S3-T24 boxes 1, 8 and 9 stay open. This entry closes no slice gate.
+
+### S3-T02 box 7: the configured preflight on the staged first release (2026-12-23)
+
+- Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`, application archive `3bfaeffc29b8`. The staging install uses database `eii_r1_staging`, schema `r_c470a5e5d927faf1`; `EII_RELEASE_DIR` names the loaded Public release.
+- The staging start of 06:43:53 ended with exit 0 at 07:41:18. The launcher ran `scripts/operations/start_loaded.py` of the operator checkout: code `c44dc7c35a4a` with three reviewed changes (`scripts/operations/deploy.py` `748426382b11`, `scripts/operations/process.py` `8b87b3463935`, `product/src/eii_product/store/startup.py` `95dcf7e13a12`). It runs the unchanged `up` and `preflight` commands. The full store check ran under a read limit of 300 seconds in place of 4; that repair is in pull request 488.
+- Its saved output `up-064353.out` (SHA-256 `58baa39ae2bd`) holds the whole preflight report: 21 rows, 19 PASS, 2 WARN (`recorded-replays` and `wsl-interop`), 0 FAIL, then `PASS up`. `record.txt` (SHA-256 `df553f2d47e7`) holds the exit. `up` prints the report of `preflight.run_preflight` and starts only when no row fails.
+- No separate `./eii preflight` run was made. Ruling L-7266 accepts the start's own full report for this box; the slice S3 gate still runs `./eii preflight` itself.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 Part C: the bindings on the real cache, the envelope approval and the actual Public build (2026-12-23)
+
+- Release spec bound to the real cache: S3L2-RELSPECRD.k1 (Moonshot) APPROVED on the first release spec against the reviewed rehearsal spec; S3L2-RELSPEC2RD.k1 (Moonshot) APPROVED on the placed spec, which differs from the first in three build fields only. The first build run accepted these bindings on the real cache: exit 8, candidate `8a73fddd4efd`, 2026-12-22 20:43:10.
+- Envelope approved by S3L2-R1CAND2RD.rv1g (Google), with its correction note; second read S3L2-R1CAND2RD.sp2c (OpenAI) APPROVED. The candidate was built by Anthropic.
+- Second build run: exit 0 on 2026-12-22 23:42:18, last line `PASS build-release: public_only export retained; build vault removed`. Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`, 342 files hashed again and equal, application archive `3bfaeffc29b8`.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 box 3: build, load, install and start of the first Public release in staging (2026-12-23)
+
+- Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`.
+- Build: exit 0 on 2026-12-22 23:42:18 (the section above).
+- Load: both stores written and receipt complete (79 tables, 9,672,352 rows); `load-release` exit 4 with `operation_failed` at 2026-12-23 01:07:19, traced to the read-back time limit (repair in pull request 488); `finish-load` exit 0 at 02:04:36, both stores agree with the receipt and the release. Receipt `277832ada0be`, installation record `161b5d553886`.
+- Start: by `start_loaded.py` (the installed `up` without its import step), `up` exit 0 at 07:41:18 after 3,445 seconds; its preflight rows 19 PASS, 2 WARN, 0 FAIL.
+- Service, one capture at 08:23:47 on the staging port: `/`, `/health`, `/api/release` and the layer `health_centres` each answered 200; `/health` says status ok, postgres up, parity identical; both answers name the same release id.
+- Refusals with no fallback (missing, incomplete and wrong-release receipt, store divergence, extra table, interrupted load): the `test_ac3` tests of `scripts/tests/test_s3_t28_matrix.py` and `scripts/tests/test_s3_t28_boundary_controls.py`, run in whole test seed 3931200518 on head `9e8791c50090`, tree `24393562880d`, equal to the tree of `c44dc7c35a4a`: python-guards 3,680 passed, exit 0.
+- Limits: the load was finished in two parts; a plain `load-release` with exit 0 follows on the next release. The operator checkout carries approved repairs outside the archive: `deploy.py`, `process.py` and `startup.py` changed; `serve_r1.py` `53cd12d8416a`, `finish_load.py` `a5bd7d8bdb03` and `start_loaded.py` `8ecb89d115e8` added; page folder `eb9878e7d7e2`. `property_prices` and `zoning` are held (501).
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)
+
+The checklist of decision 0071 item 3 on release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`:
+
+| Item | Result |
+|---|---|
+| Merged on main | Pull request 484, `c44dc7c35a4a`, on main; the release and the application archive are built from it. The page and the start file that serve are approved repairs outside main (page folder `eb9878e7d7e2`, start file `53cd12d8416a`); their lasting forms are in pull request 488 |
+| Hosted checks | The six required checks (check-docs, static-checks, tests, secret-scan, planted-failures, sandbox proof) ended with success on `c44dc7c35a4a`, and `web-spikes` too; 20 checks, none failed |
+| Another maker's approval | S3L2-RELPUBFIXRD.rvC1 (Anthropic) APPROVED; built by Moonshot |
+| Whole test | Seed 3931200518, 13 suites exit 0, 41,546 passed |
+| Staging smoke and health | `/`, `/health`, `/api/release` and the layer `health_centres` 200 at 08:23:47 on 2026-12-23, id `c470a5e5d927`, parity identical |
+| Previous release retained | Release `9169a4a9be20`, 326 files equal to its manifest, receipt complete, archive `4dec84282604` equal; it still serves on its own port. The way back was practised on spare ports at 08:11: forward exit 0, back exit 5 (the proven result), `REHEARSAL PASS`, public listeners unchanged |
+| Unfinished features | None served: `property_prices` and `zoning` answer 501 with the page's own sentence |
+
+- Refusals: each checklist result removed or failed in turn is refused by the `test_ac6` tests, and the green local case is `Promotion::test_initial_promote_and_rollback_restore_identity_and_port`, both in the same whole test.
+- Page check on the staging port, kept as it ran: English six of six layers. Arabic: the first run stopped at a screenshot time limit after `commercial_points`; the second run passed five of six, and for `commercial_points` it did not see the source button that the first run saw. The observer saw all six layers with their sources in both languages in an ordinary browser (advisor's decision of 08:10, no third run).
+- Limits: the product's own `promote` command is not run on the real release until the closing check of decision 0127 item 4. Its staging probe reads the layer `parcels`, which needs about 63 seconds against a limit of 4; that repair comes after go-live. The public entry was moved by the operating route of ruling L-7267, which is not this promotion.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 Part C: the acceptance matrix AC1 to AC8 and its lead-only checks (2026-12-23)
+
+This section closes the last remaining line of **S3-T28 — Part C: Public assembly producer** in TASKS.md. It maps each criterion of **S3-T28 — Live and staging setup with continuous promotion** to its offline proof and, where the criterion asks for one, to the lead's record of the first Public release. A test on invented inputs never stands in for a real run.
+
+**The offline proof.** The map is the table of 58 rows in **S3-T28 criteria AC1 to AC8 at main f02ef6b3 and the green local checklist case (2026-12-14)**, read with the correction of the same day (**Correction to S3-T28 open boxes 3, 6, 7 and 8 decided on the train S3-6 head**).
+
+- Every test that the table names is still defined on `c44dc7c35a4a`, the code of the release, and on `09a57e23125b`, the commit below this one. Lane 2 looked up the 58 names in 8 files with a script; that lookup ran no test.
+- Whole test on the code of the release: seed 3931200518, tree `24393562880d`, suite python-guards 3,680 passed, exit 0.
+- Whole test on the joined head `a674aed047f3`: seed 2646546599, suite python-guards 3,754 passed, 0 failed, 0 skipped, exit 0. The 23 files `scripts/tests/test_s3_t28_*.py` hold 281 collected cases there. The commits from that head to `09a57e23125b` change no S3-T28 test, no file of `scripts/operations` and no file of the store code.
+
+| Criterion | Rows of the map | Evidence beyond the offline proof | State |
+|---|---:|---|---|
+| AC1, start on loopback and refusal without approval | 6 | None asked | Box 1 ticked from train S3-3 |
+| AC2, separate environments | 6 | None asked | Box 2 ticked from train S3-3 |
+| AC3, build, load, install and start | 10 | **S3-T28 box 3: build, load, install and start of the first Public release in staging (2026-12-23)** | Box 3 ticked by that record |
+| AC4, a Public-only manifest | 9 | None asked | Box 4 ticked from train S3-3 |
+| AC5, documented steps on invented fixtures | 2 | None asked | Box 5 ticked from train S3-3 |
+| AC6, the promotion checklist | 8 | **S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)** | Box 6 ticked by that record |
+| AC7, promotion and rollback | 14 | None asked: a real promotion is not a clause of this box (F1 of the correction) | Box 7 ticked on the train S3-6 head |
+| AC8, the boundaries of rule 12 | 10 | None asked | Box 8 ticked on the train S3-6 head |
+
+One test can prove a part of several criteria, so the column adds up to more than 58.
+
+**The lead-only checks** that OPEN_ITEMS.md names in its four S3-T28 sections:
+
+| Check | Evidence |
+|---|---|
+| Load into a real PostgreSQL server, and a planted difference | The hosted job `web-spikes` ended with success on `c44dc7c35a4a`. It runs `scripts/tests/live_public_release_load.py` in its plain form (exit 0) and with `--diverge` (exit 3) on an invented Public release, not on the real one. The real release was loaded into both stores in staging: the box 3 record |
+| Producer, bindings, envelope approval and the actual build | **S3-T28 Part C: the bindings on the real cache, the envelope approval and the actual Public build (2026-12-23)** |
+| Application archive from a clean commit | Archive `3bfaeffc29b8`, built once from `c44dc7c35a4a`, exit 0 on 2026-12-22 at 21:22:46, Python 3.14.6, 2,513 files, equal to its checksum file |
+| Six hosted checks, another maker's approval, whole test with a fresh seed | The box 6 record. The whole test ran on a tree equal to the tree of `c44dc7c35a4a` |
+
+**Limits.**
+
+- The limits of the box 3 and box 6 records hold here too. The load of the real release was finished in two parts.
+- The product's own `promote` command has not run on a real release. It follows at the closing check of decision 0127 item 4.
+- This record closes only the lead evidence owed by the four S3-T28 sections of OPEN_ITEMS.md. OI-347 (closed by decision 0082), OI-353 (carried to S11-T09), the rule 24 review of catalogue meaning and every protected release keep their own states.
+- No slice gate is closed.
+- Records only. Lane 2 (Anthropic, Claude Opus 5.6) wrote this section on the facts of lead 1. The tick stands only after a different maker's read of this change.
+
+### S3-T12 box 13: the credit of every contributing source, ticked on the read of the source-credit build (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, on lead 1's order of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The box.** The amendment of decision 0154 item 4 in S3-T12.
+- **The change that it rests on.** S3L2-T12B13JOIN.b1 (Codex B, `gpt-6.3-astra`, OpenAI), on this train as `b1ce9c16498a`, recorded in **S3-T12 box 13: every Public layer shows the credit of each contributing source (2026-12-23)**.
+- **The reading of the box.** S3L2-T12B13JOINRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 508 s, 2026-12-23, **APPROVED** without findings on `b1ce9c16498a`. It judged this box **MET**: the browser proof with literal source keys covers every served Public layer and the population-grid card, and the plants P1 and P4 fail on a missing credit and on a parent in place of its released child.
+- **What the same read left open.** Box 3, because the reader of building permits is on no page. Box 10, because the official district and zone boundaries come after go-live and the tick is lead 1's decision.
+- **Limit.** The proof uses invented releases. It says nothing about the installed release, where `property_prices` and `zoning` are held.

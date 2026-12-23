@@ -17,7 +17,7 @@ import { loadPublicLayer } from '../../src/api/public-layer';
 import { MountedPublicShell } from '../../src/app/MountedPublicShell';
 import { text } from '../../src/i18n';
 import { resetArea, releaseAreaClient } from '../../src/state/area-actions';
-import { FC_ALEPH, FC_GIMEL } from '../fixtures/fc-firms';
+import { FC_ALEPH, FC_GIMEL, fcPayload } from '../fixtures/fc-firms';
 import { numeralsOutsideChips } from '../fixtures/numerals';
 import {
   chainFetch,
@@ -98,6 +98,27 @@ for (const language of LANGUAGES)
       view.getByRole('button', { name: 'Invented House Aleph' }),
     ).toBeTruthy();
     expect(numeralsOutsideChips(view.container)).toEqual([]);
+  });
+
+for (const language of LANGUAGES)
+  it(`draws the firms route with its three missing credit fields named (${language})`, async () => {
+    const chain = firmsChain();
+    payload(chain).sources = fcPayload().sources;
+    const { view } = await openFirms(chain, language);
+    expect(
+      view.container.querySelector('[data-part="layer-refusal"]'),
+    ).toBeNull();
+    expect(
+      view.getByRole('button', { name: 'Invented Tower Aleph' }),
+    ).toBeTruthy();
+    const credit = view.container.querySelector(
+      '[data-part="layer-chain"] [data-component="source_credit"]',
+    )!;
+    expect(
+      [...credit.querySelectorAll('[data-missing]')].map((entry) =>
+        entry.getAttribute('data-missing'),
+      ),
+    ).toEqual(['licence_basis', 'terms_words', 'terms_read_on']);
   });
 
 /** Plant 1: one chain link is missing. Each changes one input only. */
