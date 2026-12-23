@@ -233,7 +233,7 @@ for (const language of ['en', 'ar'] as const)
       await expect(list).toHaveCount(0);
       await page.keyboard.press('Enter');
       expect(await page.locator('[data-local-hit]').allTextContents()).toEqual([
-        'INVENTED-Orbit',
+        SHOWN[language].station,
       ]);
       await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.type('NoT-dRaWn');
