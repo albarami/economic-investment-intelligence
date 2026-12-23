@@ -73463,3 +73463,19 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** This record changes no box.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## The guide prices of land at their licensed districts (S3-T12 land prices, 2026-12-23)
+
+- **Why.** The release build wrote the bare number of the source's land price layer as the district key. The licensed boundary source has keys of its own, so no price found its outline and the layer gave its no-data answer. No wrong price was shown; none was shown at all.
+- **The rule now.** The number of a price finds its row in the 2020 district layer of the same GIS centre, and the English name of that row confirms it, after trimming, one inner space and case folding alone. The licensed key then comes from the join that the frame already makes. Every price is still checked before one is left out. A district whose number is unknown or stands twice, whose name does not confirm it, or that has no licensed key carries no price; it is counted by reason and district, without its name or number.
+- **What to expect.** Lead 1 counted the held bodies on 23 December: 161 land price districts, each with exactly one row of its number in the district layer; the English name agrees for 158 and disagrees for 3. How many of the 158 have a licensed key is known only after the run on the held data. The three wait for a reviewed line by a person (after-go-live list).
+- **The build.** S3L2-LANDJOIN.b1 (Codex B gpt-6.3-astra, OpenAI), DONE, rc 0, 1,692 s, finished 2026-12-23 05:30.
+  - Red first: 11 of the 13 new tests failed on the unchanged source at their own assertions; two are controls.
+  - Green on the final bytes: the 13 new tests, 1,677 and 427 neighbour tests with 14 subtests; ruff, format, mypy, documents and tree checks exit 0.
+  - Each of the 17 planted faults is red at its named test and restored byte for byte, in two rounds.
+- **The independent read.** S3L2-LANDJOINRD.k2 (native Kimi k3.1-pro, Moonshot, a maker other than the builder's), rc 0, 465 s, at 2026-12-23 05:43: **APPROVED**, FINDINGS none. The seal of its first number was refused before a launch, because a log of a skill text stood in the packet; the second packet leaves such logs out.
+- **On this base.** The change is joined to the fourth train of S3 as `62ef77ca892d`: 9 files, 242 lines added and 7 removed. Eight files hold the read bytes; `docs/03_DATA_CONTRACTS.md` was joined, and its changed line is the read one.
+- **When it is seen.** With the next data release. The present release keeps the no-data answer of this layer.
+- **Not ticked.** This record changes no box.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
