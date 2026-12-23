@@ -74930,3 +74930,17 @@ Two builds made this piece. S3L2-ARNAMES.b1 wrote the tests first and then the c
 **The pin.** The control pin of the audience-origin change set moved in five leaves and gained two, of 679, all in the four layer files of this change: two import lists, the body of `PublicLayers`, the type `LayerFeature`, `featureProblem`, and the new checks `isNameSegment` and `arabicNameProblem`. Each adds a name or a refusal; none removes or loosens a check. The pin of decision 0035 is unchanged.
 
 Final counts, commands and exits: see the return of S3L2-ARNAMES.b2 and its `exits.tsv`. The logs, the pictures, the plant table, the leaf comparison and the audit report are in the job's evidence. The read by another maker and the whole test of the merged result remain with the lead.
+
+### The Arabic names of health centres and planned stations (S3-T10): the read and the counts of the last run (2026-12-23)
+
+The piece is commit `ac6ac12966ba0a5dfcff1d782851df48699c626a`. Lane 2 (Claude Opus 5.6, Anthropic) carried the bytes of both builders from their base onto the head of this train. No box is ticked.
+
+**The read,** by Astra 6.3 (OpenAI), S3L2-ARNFINRD.rv1: REJECTED on one point, with seven of eight criteria passed. The search case that came with the address search (`search keeps its field after a miss` in `web/tests/e2e/opening.spec.ts`) still named the English station on both pages, while the joined Arabic page shows the published Arabic name. The builder's own run is older than the join and could not show it. The correction is the reader's own, one line, in its own commit `bab3d325912b1142f9a5ec0271c317cf1a31a379`: the case expects the name of its page. The exact comparison, both widths, both languages and every other assertion of the case stay. No line of the product changes. The confirmation of this train checks this commit by name; the run of the whole opening suite on it belongs to lead 1.
+
+**Correction to the section above:** the pictures of the opening and of the opened cards exist in the light and the dark theme; those of the area panel exist in the light theme only.
+
+**The counts that the section above leaves to the return.** The whole Vitest run: 3,277 passed. The whole opening suite: 146 passed. The product tests without the mounted browser file: 4,785 passed, 1 skipped by its own older rule. The 29 script test files that name a file of the piece: 691 passed. The six custodian test files that read the fixture: 244 passed. Both control pin modules: 382 passed. These are the builder's runs on the older base; the runs on the joined head belong to lead 1.
+
+**The join.** Five files had moved on both sides. In four of them the lines of this piece went in unchanged. In `scripts/tests/fixtures/audience_origin_control_pin.json` six entries are those of the build, two are those of the train, and the entry `preamble` of `PublicLayers.tsx` was taken from the module's own projection of the joined file. Both control modules are equal on the joined commit.
+
+**Open after this piece:** an English name that holds a digit stands twice in the Arabic area panel, once under the name and once as its fact; where a row has no English name, the Arabic page can show the record key in its place; the shared chip marks an Arabic name that holds a digit as English for a screen reader, as it already does for municipalities; the search does not fold Arabic spelling variants; spacing and the pressed state of the area list. All stand on the list for after go-live.
