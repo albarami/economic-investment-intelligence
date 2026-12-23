@@ -73919,3 +73919,12 @@ One test can prove a part of several criteria, so the column adds up to more tha
 - This record closes only the lead evidence owed by the four S3-T28 sections of OPEN_ITEMS.md. OI-347 (closed by decision 0082), OI-353 (carried to S11-T09), the rule 24 review of catalogue meaning and every protected release keep their own states.
 - No slice gate is closed.
 - Records only. Lane 2 (Anthropic, Claude Opus 5.6) wrote this section on the facts of lead 1. The tick stands only after a different maker's read of this change.
+
+### S3-T12 box 13: the credit of every contributing source, ticked on the read of the source-credit build (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section and the tick, on lead 1's order of 23 December. No product file or test changes here. The tick stands only after a different maker's read of this change.
+- **The box.** The amendment of decision 0154 item 4 in S3-T12.
+- **The change that it rests on.** S3L2-T12B13JOIN.b1 (Codex B, `gpt-6.3-astra`, OpenAI), on this train as `b1ce9c16498a`, recorded in **S3-T12 box 13: every Public layer shows the credit of each contributing source (2026-12-23)**.
+- **The reading of the box.** S3L2-T12B13JOINRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 508 s, 2026-12-23, **APPROVED** without findings on `b1ce9c16498a`. It judged this box **MET**: the browser proof with literal source keys covers every served Public layer and the population-grid card, and the plants P1 and P4 fail on a missing credit and on a parent in place of its released child.
+- **What the same read left open.** Box 3, because the reader of building permits is on no page. Box 10, because the official district and zone boundaries come after go-live and the tick is lead 1's decision.
+- **Limit.** The proof uses invented releases. It says nothing about the installed release, where `property_prices` and `zoning` are held.
