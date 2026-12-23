@@ -486,25 +486,36 @@ test('map: handle', async ({ browser, mounted }) => {
   );
 });
 
-// The opening and the area read the release for their map layers. The story
-// reads it once more for its card, after it asked the card's tool; refusing
-// that read also prevents the card from being displayed.
+// The opening reads the release for each of its two map layers and the area
+// for its one. The story reads it once more for its card, after it asked the
+// card's tool; refusing that read also prevents the card from being displayed.
+// The tool's request is held until the three layer reads have passed, so that
+// a late layer cannot take the refusal meant for the story.
+const LAYER_READS = 3;
 for (const reader of ['map layer', 'story'] as const) {
   test(`map: release read of the ${reader}`, async ({ browser, mounted }) => {
+    let passed = 0;
     let refused = 0;
     const result = await run(browser, mounted.origin, async (context) => {
       const language = await pageLanguage(context);
       let armed = reader === 'map layer';
-      context.on('request', (request) => {
-        if (new URL(request.url()).pathname === '/api/tools/night_lights')
-          armed = true;
-      });
       await context.route('**/api/release', (route) => {
-        if (language() !== 'en' || !armed || refused > 0)
-          return route.fallback();
-        refused += 1;
-        return route.fulfill({ status: 503, json: {} });
+        if (language() !== 'en') return route.fallback();
+        if (armed && refused === 0) {
+          refused += 1;
+          return route.fulfill({ status: 503, json: {} });
+        }
+        passed += 1;
+        return route.fallback();
       });
+      if (reader === 'story')
+        await context.route(TOOL, async (route) => {
+          // At most ten seconds; without the three reads nothing is refused.
+          for (let i = 0; i < 100 && passed < LAYER_READS; i += 1)
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          armed = passed === LAYER_READS;
+          return route.fallback();
+        });
     });
     expect(refused).toBe(1);
     expect(result.items).toEqual(
