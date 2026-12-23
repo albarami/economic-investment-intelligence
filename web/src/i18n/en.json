@@ -282,6 +282,7 @@
     "buildings.estimates": "Heights are estimates.",
     "buildings.shadowEstimated": "Shadows are drawn from estimated heights.",
     "buildings.shadowLimited": "Shadows are limited at this zoom: only the buildings nearest the view centre cast them.",
+    "buildings.shadowOff": "Shadows are off: this device draws the map too slowly with them.",
     "buildings.moreEvidence": "More evidence",
     "buildings.fallbackPanel": "Error of each fallback height against recorded heights",
     "buildings.source.recorded": "Recorded height",

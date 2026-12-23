@@ -464,7 +464,12 @@ export function attachClock(overlay: MapLibreOverlay, layers: Layer[]) {
     setClock(next: number) {
       previous = '';
       timestamp = next;
-      const shadow = buildings.length > 0;
+      const shadow = buildings.some(
+        ({ props }) =>
+          (props as { shadowEnabled?: boolean }).shadowEnabled !== false &&
+          Array.isArray(props.data) &&
+          props.data.length > 0,
+      );
       sun = new ClockLight(
         next,
         (direction) => {

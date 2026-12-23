@@ -159,12 +159,16 @@ export function BuildingsLegend({
       <p data-words="heights-estimates">
         {text(language, 'buildings.estimates')}
       </p>
-      {selection.casting.length > 0 ? (
+      {selection.shadowsOff ? (
+        <p data-words="shadow-off" role="status">
+          {text(language, 'buildings.shadowOff')}
+        </p>
+      ) : selection.casting.length > 0 ? (
         <p data-words="shadow-estimated">
           {text(language, 'buildings.shadowEstimated')}
         </p>
       ) : null}
-      {selection.limited ? (
+      {!selection.shadowsOff && selection.limited ? (
         <p data-words="shadow-limited" role="status">
           {text(language, 'buildings.shadowLimited')}
         </p>
