@@ -73965,3 +73965,12 @@ S3L2-T21NATFIX.b1 follows timing commit `013f29f8a75a` and the **REJECTED** read
 - **The read.** S3L2-T21NATFIXRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 442 s, 2026-12-23, **APPROVED** without findings the repair that this train holds as `8ec424023938`. Its six criteria are the three findings of the earlier read S3L2-T21NATRD.rv1, the unchanged results for valid and absent evidence, the program errors that still pass through, and the reds, plants and record.
 - **Limit.** The reader ran nothing. It read a copy of the same change on the earlier base. The tests have not run on this train yet; the whole test of the joined head does that.
 - **Box 5 stays open.** No native measurement exists, and the budgets are not ratified.
+
+### Decision 0140: two entries of the decision 0035 control pin follow the rows of document 12 (2026-12-23)
+
+- **Why.** Commit `a83cc7786c0e` changed two rows of document 12 as decision 0140 orders. The control pin `scripts/tests/fixtures/decision_0035_control_pin.json` still held the earlier rows, so `test_decision_0035_controls.py` was red on this train. The build S3L2-FDIBTN.b1 found it and stopped. Ruling L-7270 allows these two entries and no other.
+- **How.** Lane 2 (Anthropic, Claude Opus 5.6) read the values from the control's own `project()` on this tree. Of 1,197 entries exactly two differed. They were replaced, and the file then equals the projection. Two lines of the file change; every other line is unchanged.
+- **The earlier wording, kept here.**
+  - `gates.assertions.TST-118`: "Arabic wording must be signed off by the native reviewer (OI-09). An automated judge may pre-screen but never approves Arabic, because a 2026 study found frontier model judges lenient on Arabic tasks."
+  - `gates.section_5[10].gate` (slice S10): "replay re-validation passes at start-up; every prepared Arabic string is signed off by a native reviewer; every pack figure is traceable"
+- **Limit.** No test, gate, guard or limit changed, and no box is ticked. Lane 2 ran no test: the two control modules and the affected tests of `scripts/tests` run on the joined head, and one read by another maker covers this change.
