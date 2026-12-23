@@ -74265,3 +74265,22 @@ Carried by lane 2 onto the seventh train's head `96b8e9c9a897`. That head alread
 - **What changes.** [Decision 0202](docs/decisions/0202-the-rank-stability-range-is-a-quarter-and-the-company-rank-screen-moves-to-s7.md) sets δ to 0.25 for every version 1 rank of C11 and C16, and moves the request path and the screen of the company rank to S7-T07. Document 07 changes in four places. OI-S3-T09B5-DELTA closes.
 - **Source of the reasons.** Plan S3L2-T09RANKPLAN.p1 (Claude Fable 5.2, 2026-12-23), section 2. Lane 2 recomputed its table with exact fractions from the C11 formula at one tenth, one seventh, one quarter, one half and three fifths; every cell agrees. That was a check by script outside the repository, not a test.
 - **Unchanged.** The tested function, its unmounted action and their tests. The action still refuses `RANK_DELTA_UNSET`.
+
+### S3-T09 box 5 ticked, clause by clause, under decision 0202 (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7273 item 4. No product file or test changes, and nothing was run for this section. The tick stands only after a different maker's read of this change and of [decision 0202](docs/decisions/0202-the-rank-stability-range-is-a-quarter-and-the-company-rank-screen-moves-to-s7.md).
+- **What was missing.** The section "Train S3-17 records correction: S3-T09 box 5 tick withdrawn, S3-T01 box 2 ticked, and the S3-T22 #8 row clarified (2026-12-16)" withdrew the first tick for the rank clause alone. It asked for read evidence that a changed visible criterion produces the tested rank and its sentence, or for a formal scope amendment. The rank row below gives the first part, and decision 0202 is the amendment for the screen.
+
+All tests of the first four rows are in `product/tests/test_catalogue_box5.py`. The scope of each is option B of ruling L-2113 (b), recorded in the section "S3-T09 box 5: historical updates to OI-237, OI-238, OI-239 and OI-247" of `OPEN_ITEMS.md`.
+
+| Clause of the box | What stands | Tests |
+|---|---|---|
+| "restores what rules 8 and 25 permit and no more" | Each restoration is narrow and the refusals around it stay | `test_company_records_are_public_and_isolated`, `test_company_rank_never_enters_brief_fact_channels`, `test_company_card_refuses_an_aggregate_as_a_public_field`, `test_other_subjects_still_refuse_scenario_metrics` |
+| "claims in the first catalogues" (OI-247) | The catalogue carries the families whose facts a current tool returns. No new rank or scenario claim is in production | `test_scenario_public_capacity`, on an invented catalogue |
+| "estimates beyond areas where rule 25 permits them" (OI-238) | The scenario subject admits its three cases; an estimate also needs its driver. No current tool supplies the family | `test_scenario_public_capacity`, `test_case_family_all_proper_nonempty_subsets_refuse`, `test_estimate_requires_driver`, `test_complete_area_estimate_keeps_driver` |
+| "inferred items that carry 'still to test'" (OI-239) | An inferred item may carry such a fact, with one of the fact's own caveats; without it the brief falls back to the template | `test_still_to_test_accounting_and_writer`, `test_carried_test_specific_refusal_and_template_fallback`, `test_inferred_slot_still_refuses_unknown_evidence_status` |
+| "register-company ranks as the output of tested code over criteria the user can see and change with their rank-stability sentence" (OI-237) | The tested calculation, its unmounted action and the visible, editable weight, on invented records. The request path and the screen moved to S7-T07 | `core/tests/test_public_company_rank.py`, `product/tests/test_public_company_rank.py`, `web/tests/component/company-rank.test.tsx` |
+
+- **Reads.** First four rows: S3L1-T09B5P.cf1 (Cognition) and S3L1-T09B5P.rv2 (Moonshot), both APPROVED on `508a5b45`. Rank row: S3L2-T09B5BUILDRD.rv1g (Google), APPROVED, with one non-blocking note on the length of `_project`.
+- **Runs.** The product suites on the seventh train ended with exit 0 (WT-T7, seed 2367021660: 2,179 passed with 1 skipped, and 2,482 passed). On its last head, core passed 2,490 and the web unit suite 3,124, both with exit 0 (WT-T7B, seed 2128465068).
+- **Limit.** Every clause is proved on invented records. A visitor of the first public release sees no company rank and no scenario claim. PO-S3-T09B5-b6 and PO-S3-T09B5-b7 stay open as random failures.
