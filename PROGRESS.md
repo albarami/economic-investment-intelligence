@@ -74102,3 +74102,29 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 - The section before this one says that the imagery swipe is open for its own reason. **That is wrong for this box.** The box covers the sources that a visitor's view draws on. No visitor sees the imagery history today: `web/src/stage/Stage.tsx` draws the swipe only when it is given a `comparison`, no caller in `web/src` gives one, and neither `scripts/operations/serve.py` nor `scripts/operations/development.py` passes released imagery to `create_app`. Note N6 of the S3-T16 record already said that no shell code supplies it.
 - When the swipe is given to visitors (the open box of S3-T16 on the free choice of imagery dates), its source needs the full credit then.
 - What the box still lacks, as known today: the licence basis, the publisher's terms and their reading date in the source chain of the building heights. The earlier section stays as it was written. No box is ticked.
+
+### S3-T10 box 4: nine checks of the opening page (2026-12-23)
+
+S3L2-T10NINE.b1, following checklist S3L2-T10PAJOIN.k1. Uncommitted on 7675d527612180cdb3b2571386682c2271467f4f. All inputs invented, offline, provider none, equipped Chromium on WSL2, npm 10.9.8 and uv 0.11.31. Builder: senior bilingual front-end engineer (OpenAI); independent reviewer requested: strict reader of bilingual coverage, planted failures and unchanged gates. Project orientation, task standards, GitHub flow and planning scoped the work; design audit, frontend design, Arabic RTL, webapp testing and spec comparison set the measurements; test-driven development, systematic debugging, provenance, verification, review handoff and self-audit governed the evidence.
+
+Each row runs in English and Arabic and both themes. Each fault below failed its own Playwright assertion (exit 1); after each restoration the bytes compared equal and the same test passed (exit 0). The matrix in `web/tests/audit/opening.spec.ts` covers twelve sizes.
+
+| Row | Browser proof and planted fault |
+|---|---|
+| C01 | Opening audit: one largest headline, both actions and no competing scene. N1 added a second headline. |
+| C02 | Opening audit: 14 px non-presenter floor and essential inline margins. N2 restored 16 px tablet bar padding; N3 set text to 12 px. |
+| C03 | Opening audit: ready quiet map and no origin label. Mounted header and drawn reset checks Public facts before Guided story, including five distinct facts in each opening. N4 showed an active legend. Separate JSON cases refuse a wrong provenance or input class. |
+| C07 | Mounted layout header and drawn reset: at 1366x160 the Brief still overflowed by 72 px in English and 65 px in Arabic. Scroll went from 1001 and 1164 px respectively to zero. N5 removed the scroll write and left 72 px. |
+| C08 | Opening audit at 390x844 and 1440x900: Tab rings and order, both activation keys for each path, focus return from display, address search and drawer. N6 removed a ring; N7 reordered the bar in CSS. |
+| C10 | Camera buttons at 1440x900 and 2560x1440: root at bar insertion, mirrored bar and Brief, unchanged camera across a language switch. N8 delayed the existing passive effect until the bar existed; N9 pinned the Brief to the right. The original effect already ran before the portal appeared, so no React correction. |
+| C11 | Opening audit at 390, 768, 1440 and 2560 px: IBM family and loaded weights, section 5.1 role sizes and Arabic leading. N10 set Arabic body to 16 instead of 18 px. |
+| C13 | Opening numeral plants and `answer-figures.spec.ts` G2: both Arabic digit ranges in chip text and names, zero spread across ten digits at five sizes. N11 changed a Western control digit to Arabic-Indic. |
+| C14 | Wall greyscale at 3840x2160: unchanged enabled controls, no running animation or camera drift under reduced motion. N12 hid Reset. |
+
+On the unchanged page the tablet bar margin was 16 px, and the opening Brief margin was 16 px (8 in shallow landscape). `answer.css` now uses 24 px on tablet and 32 px for the opening Brief from 1200 px up. The English wordmark and attribution inside the Arabic page inherited the Arabic face and sizes. They now resolve the body and caption tokens in their own language. No new copy.
+
+For the reader, without a verdict: after a new story at 1440x900, scroll was 816 px in English and 911 px in Arabic, with the guided steps, headings, selection and start of the tabs above the scroll port and the first card 8 px below its top. At 3840x2160 it was zero, with no measured item above and the card starting at 824 and 919 px respectively. At both 1366x768 and 1440x900 the open drawer covered Reset completely and the bar was inert. Both themes agreed.
+
+`npm run build` and the initial browser runs exited 0. `npx --no-install playwright test --config playwright.opening.config.ts`: 122 passed in 9.5 minutes before, 132 in 9.1 minutes after. Sums of reported case durations (seconds): audit 274.647 to 277.845, end-to-end 276.197 to 250.233. An intermediate end-to-end sum of 380.737 exceeded the growth limit; the extra response traversal and ready wait now run only on the four required paths. `--config playwright.answer.config.ts answer-figures.spec.ts`: 2 passed in 4.3 seconds before, 3 in 3.7 after. An intermediate Vitest discovery failure required preserving the original dark case title. Final exits 0: format check, lint, typecheck, build, web checks, 86 Node tests, 2990 Vitest tests in 161 files, both browser runs and both control pin modules (382 passed, seed 1798006785, Python 3.14.6). No pin changed.
+
+No box is ticked. Box 4 still waits for C04, C12 and the closing design audit. The opening fact comparison waits for C04 and the 28 px presenter floor remains untested.

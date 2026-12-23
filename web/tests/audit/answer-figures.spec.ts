@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function openFigureScene(page: Page, lang: string) {
+async function openFigureScene(page: Page, lang: string, theme = 'dark') {
   await page.goto(
-    `/tests/visual/index.html?lang=${lang}&theme=dark&scene=open`,
+    `/tests/visual/index.html?lang=${lang}&theme=${theme}&scene=open`,
   );
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
   await expect(page.locator('html')).toHaveAttribute(
     'dir',
     lang === 'ar' ? 'rtl' : 'ltr',
@@ -134,42 +135,53 @@ test.describe('S3-T09 box 6 fonts and figures', () => {
     }
   });
 
-  test('G2 equal tabular digits at every size and G3 column figures in chips', async ({
-    page,
-  }) => {
-    for (const lang of ['en', 'ar']) {
-      await openFigureScene(page, lang);
-      const columns = await columnFigures(page);
-      console.log('G3', lang, JSON.stringify(columns));
-      expect(
-        columns.figures.some((f) => f.column === 'chain-value'),
-        lang,
-      ).toBe(true);
-      for (const figure of columns.figures) {
-        expect(figure.numeral, `${lang} column ${figure.index}`).not.toBeNull();
-      }
+  for (const theme of ['dark', 'light'])
+    test(`G2 equal tabular digits at every size and G3 column figures in chips${theme === 'light' ? ' (light)' : ''}`, async ({
+      page,
+    }) => {
+      for (const lang of ['en', 'ar']) {
+        await openFigureScene(page, lang, theme);
+        const columns = await columnFigures(page);
+        console.log('G3', lang, JSON.stringify(columns));
+        expect(
+          columns.figures.some((f) => f.column === 'chain-value'),
+          lang,
+        ).toBe(true);
+        for (const figure of columns.figures) {
+          expect(
+            figure.numeral,
+            `${lang} column ${figure.index}`,
+          ).not.toBeNull();
+        }
 
-      for (const size of ['standard', 'hero', 'large', 'compact', 'inline']) {
-        const digits = await measureDigits(page, size);
-        const label = `${lang} ${size}`;
-        const widths = digits.map((digit) => digit.width);
-        const spread = Math.max(...widths) - Math.min(...widths);
-        console.log('G2', label, 'widths (px)', widths, 'spread (px)', spread);
-        expect(widths, label).toHaveLength(10);
-        expect(Math.min(...widths), label).toBeGreaterThan(0);
-        const variants = new Set(
-          digits.map((digit) => digit.fontVariantNumeric),
-        );
-        for (const variant of variants)
+        for (const size of ['standard', 'hero', 'large', 'compact', 'inline']) {
+          const digits = await measureDigits(page, size);
+          const label = `${lang} ${theme} ${size}`;
+          const widths = digits.map((digit) => digit.width);
+          const spread = Math.max(...widths) - Math.min(...widths);
+          console.log(
+            'G2',
+            label,
+            'widths (px)',
+            widths,
+            'spread (px)',
+            spread,
+          );
+          expect(widths, label).toHaveLength(10);
+          expect(Math.min(...widths), label).toBeGreaterThan(0);
+          const variants = new Set(
+            digits.map((digit) => digit.fontVariantNumeric),
+          );
+          for (const variant of variants)
+            expect
+              .soft(variant, `${label} fontVariantNumeric`)
+              .toContain('tabular-nums');
           expect
-            .soft(variant, `${label} fontVariantNumeric`)
-            .toContain('tabular-nums');
-        expect
-          .soft(spread, `${label} width spread in px`)
-          .toBeLessThanOrEqual(0.01);
-        for (const digit of digits)
-          expect(digit.fontFamily, label).toMatch(/^"IBM Plex Sans"/);
+            .soft(spread, `${label} width spread in px`)
+            .toBeLessThanOrEqual(0.01);
+          for (const digit of digits)
+            expect(digit.fontFamily, label).toMatch(/^"IBM Plex Sans"/);
+        }
       }
-    }
-  });
+    });
 });

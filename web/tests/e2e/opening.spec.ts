@@ -9,7 +9,7 @@ import type { Locator, Page, Response } from '@playwright/test';
 import { readStoryFrames } from '../../src/api/public-opening';
 import { fragmentField } from '../../src/brief/catalogue';
 import { text, unitWord, type Language } from '../../src/i18n';
-import { auditReport, openingProblems } from '../audit/opening-audit';
+import { auditReport, openingProblems, mapView } from '../audit/opening-audit';
 
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {
   await page
@@ -85,6 +85,15 @@ async function selectArea(
   withPlaces = false,
 ) {
   await page.goto(origin + '/?lang=' + lang + '&theme=' + theme);
+  await drawArea(page, lang, mode, withPlaces);
+}
+
+async function drawArea(
+  page: Page,
+  lang: Language,
+  mode: Mode,
+  withPlaces = false,
+) {
   await page.locator('[data-action="guided-story"]').click();
   await page.locator('.stage[data-state="ready"]').waitFor();
   await chooseActivity(page, lang);
@@ -203,7 +212,7 @@ async function expectNoRing(page: Page) {
 }
 const CHOSEN_EN = 'This card is for the area you chose.';
 const CHOSEN_AR = 'هذه البطاقة تخص المنطقة التي اخترتها.';
-function watch(page: Page, origin: string) {
+function watch(page: Page, origin: string, opening = false) {
   const forbidden: string[] = [];
   const chainIds = new Set<string>();
   const facts = new Set<string>();
@@ -219,6 +228,32 @@ function watch(page: Page, origin: string) {
       routes.add(url.pathname);
     }
   });
+  function checkFacts(value: unknown) {
+    if (!value || typeof value !== 'object') return;
+    if ('facts' in value) {
+      expect(Array.isArray(value.facts)).toBe(true);
+      for (const fact of value.facts as Fact[]) checkFact(fact);
+    }
+    if (
+      'fact_id' in value &&
+      ('input_classes' in value ||
+        'lineage_ref' in value ||
+        'provenance' in value)
+    ) {
+      // Layer features reference a fact but carry no input_classes of their own.
+      if ('feature_id' in value) expect(value.provenance).toBe('public');
+      else checkFact(value as Fact);
+    }
+    for (const [key, child] of Object.entries(value))
+      if (key !== 'facts') checkFacts(child);
+  }
+  function checkFact(fact: Fact) {
+    expect(fact.provenance, 'opening fact provenance').toBe('public');
+    expect(fact.input_classes, 'opening fact input_classes').toEqual([
+      'public',
+    ]);
+    facts.add(fact.fact_id);
+  }
   async function checkResponse(response: Response) {
     const url = new URL(response.url());
     if (url.pathname.startsWith('/fonts/')) {
@@ -226,13 +261,15 @@ function watch(page: Page, origin: string) {
       fonts.set(url.pathname, response.status());
     }
     if (!response.ok()) return;
-    if (/^\/api\/(layers|tools)\//.test(url.pathname)) {
+    if (
+      /^\/api\/(layers|tools)\//.test(url.pathname) ||
+      (opening &&
+        url.pathname.startsWith('/api/') &&
+        response.headers()['content-type']?.includes('json'))
+    ) {
       const body = await response.json();
-      for (const fact of body.facts ?? []) {
-        expect(fact.provenance).toBe('public');
-        expect(fact.input_classes).toEqual(['public']);
-        facts.add(fact.fact_id);
-      }
+      if (opening) checkFacts(body);
+      else for (const fact of body.facts ?? []) checkFact(fact);
     }
     if (url.pathname.startsWith('/api/facts/')) {
       const chain = await response.json();
@@ -264,6 +301,27 @@ function watch(page: Page, origin: string) {
   return { forbidden, facts, chainIds, routes, fonts, fontEvents, drain };
 }
 
+test('opening checks fact and input provenance on other JSON routes', async ({
+  page,
+}) => {
+  const origin = 'http://127.0.0.1';
+  const url = origin + '/api/INVENTED';
+  for (const field of ['provenance', 'input_classes']) {
+    const fact = {
+      fact_id: 'INVENTED',
+      provenance: 'public',
+      input_classes: ['public'],
+      [field]: field === 'provenance' ? 'synthetic' : ['synthetic'],
+    };
+    await page.route(url, (route) =>
+      route.fulfill({ json: { nested: { facts: [fact] } } }),
+    );
+    const seen = watch(page, origin, true);
+    await page.goto(url);
+    await expect(seen.drain()).rejects.toThrow(`opening fact ${field}`);
+    await page.unroute(url);
+  }
+});
 function fontResponseFailures(
   events: Array<{ path: string; status: number }>,
 ): string[] {
@@ -2002,43 +2060,113 @@ test('a glyph range served with the wrong MIME type refuses readiness', async ({
   );
 });
 
-for (const lang of ['en', 'ar'] as const) {
-  test(`camera buttons pan, zoom, recentre and retain the view on language change (${lang})`, async ({
-    page,
-    mounted,
-  }) => {
-    await page.goto(mounted.origin + '/?lang=' + lang);
-    await page.locator('.stage[data-state="ready"]').waitFor();
-    await page.locator('.map-control-panel > summary').click();
-    async function view() {
-      return page.evaluate(() => {
-        const map = (
-          globalThis as unknown as {
-            eiiMap: {
-              getCenter: () => { lng: number; lat: number };
-              getZoom: () => number;
-            };
-          }
-        ).eiiMap;
-        const center = map.getCenter();
-        return { lon: center.lng, lat: center.lat, zoom: map.getZoom() };
+async function observeFirstBar(page: Page) {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver((records) => {
+      const bar = document.querySelector('.topbar');
+      if (!bar) return;
+      const root = document.documentElement;
+      const insertion = records.findIndex((record) =>
+        [...record.addedNodes].some((node) => node === bar),
+      );
+      if (insertion < 0) return;
+      // Later writes in the same batch must not mask a wrong insertion.
+      function atInsertion(name: string) {
+        const write = records
+          .slice(insertion + 1)
+          .find(
+            (record) => record.target === root && record.attributeName === name,
+          );
+        return write ? write.oldValue : root.getAttribute(name);
+      }
+      Reflect.set(window, 'firstBar', {
+        lang: atInsertion('lang'),
+        dir: atInsertion('dir'),
+        theme: atInsertion('data-theme'),
       });
-    }
-    const home = await view();
-    await page.locator('[data-camera="east"]').click();
-    expect((await view()).lon).toBeGreaterThan(home.lon);
-    await page.locator('[data-camera="north"]').click();
-    expect((await view()).lat).toBeGreaterThan(home.lat);
-    await page.locator('[data-camera="zoomIn"]').click();
-    expect((await view()).zoom).toBeGreaterThan(home.zoom);
-    const beforeFlip = await view();
-    await page.locator('[data-action="language"]').click();
-    await page.locator('.stage[data-state="ready"]').waitFor();
-    expect(await view()).toEqual(beforeFlip);
-    await page.locator('[data-camera="recentre"]').click();
-    expect(await view()).toEqual(home);
+      observer.disconnect();
+    });
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeOldValue: true,
+      attributeFilter: ['lang', 'dir', 'data-theme'],
+    });
   });
 }
+
+async function geometry(page: Page, lang: string) {
+  const brief = (await page.locator('.brief-column').boundingBox())!;
+  const stage = (await page.locator('.stage').boundingBox())!;
+  expect(
+    lang === 'ar'
+      ? stage.x - brief.x - brief.width
+      : brief.x - stage.x - stage.width,
+    'Brief at inline end',
+  ).toBeGreaterThanOrEqual(0);
+  const order = await page
+    .locator('.topbar button:visible')
+    .evaluateAll((nodes) =>
+      nodes
+        .sort(
+          (a, b) => a.getBoundingClientRect().x - b.getBoundingClientRect().x,
+        )
+        .map((node) => node.getAttribute('data-control') ?? 'ask'),
+    );
+  const expected = [
+    'ask',
+    'theme-dark',
+    'theme-light',
+    'motion',
+    'language',
+    'reset',
+  ];
+  expect(order).toEqual(lang === 'ar' ? expected.reverse() : expected);
+}
+
+for (const lang of ['en', 'ar'] as const)
+  for (const theme of ['dark', 'light'])
+    for (const [width, height] of [
+      [1440, 900],
+      [2560, 1440],
+    ] as const) {
+      test(`camera buttons pan, zoom, recentre and retain the view on language change (${lang}) ${width} ${theme}`, async ({
+        page,
+        mounted,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await observeFirstBar(page);
+        await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+        await page.locator('.stage[data-state="ready"]').waitFor();
+        const first = await page.evaluate(() =>
+          Reflect.get(window, 'firstBar'),
+        );
+        console.log('first bar', first);
+        expect(first, 'first frame').toEqual({
+          lang,
+          dir: lang === 'ar' ? 'rtl' : 'ltr',
+          theme,
+        });
+        await geometry(page, lang);
+        await page.locator('.map-control-panel > summary').click();
+        const view = () => mapView(page);
+        const home = await view();
+        await page.locator('[data-camera="east"]').click();
+        expect((await view()).lon).toBeGreaterThan(home.lon);
+        await page.locator('[data-camera="north"]').click();
+        expect((await view()).lat).toBeGreaterThan(home.lat);
+        await page.locator('[data-camera="zoomIn"]').click();
+        expect((await view()).zoom).toBeGreaterThan(home.zoom);
+        const beforeFlip = await view();
+        await page.locator('[data-action="language"]').click();
+        await page.locator('.stage[data-state="ready"]').waitFor();
+        expect(await view()).toEqual(beforeFlip);
+        await geometry(page, lang === 'ar' ? 'en' : 'ar');
+        await page.locator('[data-camera="recentre"]').click();
+        expect(await view()).toEqual(home);
+      });
+    }
 
 // Exercise the actual scroll port, including the mounted (non-draft) answer.
 const phones = [
@@ -2090,45 +2218,72 @@ async function checkAnswer(page: Page, heading: boolean) {
 }
 
 for (const lang of ['en', 'ar'] as const) {
-  test(`Mounted layout header and drawn reset (${lang})`, async ({
-    page,
-    mounted,
-  }) => {
-    await selectArea(page, mounted.origin, lang, 'polygon', 'light');
-    await page.locator('[data-action="story-next"]').click();
-    await page.locator('[data-context-family="night_lights"]').waitFor();
-    const reset = page.locator('[data-control="reset"]');
-    const brief = page.locator('.brief-column');
-    for (const width of [1440, 1366]) {
-      await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
-      const offset = await brief.evaluate((node) => {
-        node.scrollTop = node.scrollHeight;
-        return node.scrollTop;
-      });
-      expect(offset).toBeGreaterThan(0);
-      const box = (await reset.boundingBox())!;
-      const header = (await page.locator('.topbar').boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(header.height).toBe(56);
-      expect(lang === 'ar' ? box.x : width - box.x - box.width).toBe(32);
-      for (const panel of [brief, page.locator('.stage')])
-        expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(
-          header.height,
-        );
-    }
-    await expect(page.locator('[data-part="outline"]')).toBeVisible();
-    // No seat picker on this fixture. Check that Reset preserves host state.
-    await page.evaluate(() => history.replaceState({ seat: 'INVENTED' }, ''));
-    await page.locator('.map-control-panel > summary').click();
-    await reset.click();
-    await expect(page.locator('[data-scene="opening"]')).toBeVisible();
-    await expect(
-      page.locator('[data-part="outline"],[data-context-family],details[open]'),
-    ).toHaveCount(0);
-    await expect(page.locator('html')).toHaveAttribute('lang', lang);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    expect(await page.evaluate(() => history.state.seat)).toBe('INVENTED');
-  });
+  for (const theme of ['light', 'dark'] as const)
+    test(`Mounted layout header and drawn reset (${lang}) ${theme}`, async ({
+      page,
+      mounted,
+    }) => {
+      const seen = watch(page, mounted.origin, true);
+      const layer = page.waitForResponse(
+        '**/api/layers/zone_electricity_growth',
+      );
+      await page.goto(`${mounted.origin}/?lang=${lang}&theme=${theme}`);
+      await page.locator('.stage[data-state="ready"]').waitFor();
+      expect((await layer).ok()).toBe(true);
+      await seen.drain();
+      console.log('opening Public facts', lang, theme, seen.facts.size);
+      await drawArea(page, lang, 'polygon');
+      await page.locator('[data-action="story-next"]').click();
+      await page.locator('[data-context-family="night_lights"]').waitFor();
+      const reset = page.locator('[data-control="reset"]');
+      const brief = page.locator('.brief-column');
+      for (const width of [1440, 1366]) {
+        await page.setViewportSize({
+          width,
+          height: width === 1440 ? 900 : 768,
+        });
+        const offset = await brief.evaluate((node) => {
+          node.scrollTop = node.scrollHeight;
+          return node.scrollTop;
+        });
+        expect(offset).toBeGreaterThan(0);
+        const box = (await reset.boundingBox())!;
+        const header = (await page.locator('.topbar').boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(header.height).toBe(56);
+        expect(lang === 'ar' ? box.x : width - box.x - box.width).toBe(32);
+        for (const panel of [brief, page.locator('.stage')])
+          expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(
+            header.height,
+          );
+      }
+      await expect(page.locator('[data-part="outline"]')).toBeVisible();
+      // No seat picker on this fixture. Check that Reset preserves host state.
+      await page.evaluate(() => history.replaceState({ seat: 'INVENTED' }, ''));
+      await page.locator('.map-control-panel > summary').click();
+      // A shallow window keeps even the short opening scrollable. Otherwise the
+      // browser clamps scrollTop to zero when it removes the story.
+      await page.setViewportSize({ width: 1366, height: 160 });
+      const before = await brief.evaluate((node) => node.scrollTop);
+      expect(before).toBeGreaterThan(0);
+      await reset.click();
+      await expect(page.locator('[data-scene="opening"]')).toBeVisible();
+      const overflow = await brief.evaluate(
+        (node) => node.scrollHeight - node.clientHeight,
+      );
+      const after = await brief.evaluate((node) => node.scrollTop);
+      console.log('reset scroll', lang, theme, { before, after, overflow });
+      expect(overflow).toBeGreaterThan(0);
+      expect(after, 'scroll after Reset').toBe(0);
+      await expect(
+        page.locator(
+          '[data-part="outline"],[data-context-family],details[open]',
+        ),
+      ).toHaveCount(0);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      expect(await page.evaluate(() => history.state.seat)).toBe('INVENTED');
+    });
 
   test(`Mounted layout sheet spans tablet and phone (${lang})`, async ({
     page,

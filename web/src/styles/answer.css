@@ -982,7 +982,11 @@ dialog.drawer {
 }
 .mounted-opening .topbar .wordmark {
   margin: 0;
+  font: var(--eii-type-body);
   font-weight: 600;
+}
+.mounted-opening .stage-credits > p > bdi:lang(en) {
+  font: var(--eii-type-caption);
 }
 .topbar .segmented {
   display: inline-flex;
@@ -1318,6 +1322,17 @@ dialog.drawer {
   }
 }
 
+@media (min-width: 768px) and (max-width: 1199px) {
+  .mounted-opening .topbar,
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    padding-inline: var(--eii-space-5);
+  }
+}
+@media (min-width: 1200px) {
+  .mounted-opening[data-opening-scene='opening'] .brief-column {
+    padding-inline: var(--eii-space-6);
+  }
+}
 .context-options {
   font: var(--eii-type-label);
   margin-block-end: var(--eii-space-3);
