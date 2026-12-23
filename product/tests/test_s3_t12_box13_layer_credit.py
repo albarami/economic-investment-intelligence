@@ -6,11 +6,15 @@ from string import ascii_uppercase
 
 import public_release_fixture as fixture
 import pytest
-from product.tests.test_mounted_credit import ADDRESS, FIELDS, QUERY, projections
+from product.tests.test_mounted_credit import (
+    ADDRESS,
+    ADDRESS_URL,
+    FIELDS,
+    QUERY,
+    projections,
+)
 from product.tests.test_mounted_release_http import load_cards
 from product.tests.test_mounted_release_http import mounted as mounted
-
-from eii_product.api.address_search import SOURCE_URL
 
 FAMILIES = (
     ("pub_night_lights", "night_lights", "ntl_blackmarble/2024-01"),
@@ -39,7 +43,7 @@ def _credits():
             title=f"INVENTED dataset {key}",
             publisher=f"INVENTED publisher {ascii_uppercase[day - 1]}",
             licence_basis="owner_decision",
-            url=SOURCE_URL if key == ADDRESS else fixture.SOURCE_URL,
+            url=ADDRESS_URL if key == ADDRESS else fixture.SOURCE_URL,
             retrieved_on=date(2025, 3, day).isoformat(),
             sha256=f"e{day:x}" * 32,
         )

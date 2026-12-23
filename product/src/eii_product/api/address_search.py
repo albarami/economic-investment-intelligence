@@ -247,6 +247,17 @@ class StoredAddressSearch:
         return _result(rows)
 
 
+def service_address(url: object) -> str:
+    """Recognise the service itself or the recorded query of its address layer."""
+    if type(url) is str:
+        if url == SOURCE_URL:
+            return SOURCE_URL
+        path, _, query = url.partition("?")
+        if path == SOURCE_URL + "/0/query" and query and "#" not in query:
+            return SOURCE_URL
+    raise AddressRefusal("release_lineage_refused")
+
+
 def mounted_addresses(
     store: ReleaseStore, sources: Sequence[Mapping[str, Any]]
 ) -> AddressIndex:
@@ -254,6 +265,7 @@ def mounted_addresses(
     source = next((r for r in sources if r["source_id"] == "gis_address"), None)
     if source is None:
         return AddressIndex(None)
+    url = service_address(source["url"])
     rows = [
         AddressRow(
             feature_key=point["feature_key"],
@@ -271,7 +283,7 @@ def mounted_addresses(
             publisher=source["publisher"],
             terms_words=source["terms_words"],
             terms_read_on=source["terms_read_on"],
-            source_url=source["url"],
+            source_url=url,
             licence_id=source["licence"],
         )
         for point in read(store, "layer_address_points")

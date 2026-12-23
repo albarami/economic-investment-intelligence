@@ -452,7 +452,14 @@ truncate and sync succeed; a failed recovery still refuses.
 Readiness failure cleans up only a newly launched child. Reused backends and
 their route/process records remain intact. The live entry's ownership check,
 launch and readiness step hold the operation lock. Its numeric loopback HTTP
-server avoids the standard server's optional name-service lookup.
+server avoids the standard server's optional name-service lookup. `up` waits
+up to 3600 seconds for the service's first answer because the service checks
+the whole release before opening its port. If the service dies during the
+wait, `up` refuses it at once, and if a newly launched service never answers,
+`up` reports `startup_not_ready` and stops it. A service
+that refuses to start leaves its closed reason in `start-refused.json` in the
+state folder. PostgreSQL gives statements that build the application a separate
+limit of 300 seconds, while visitors' requests keep the 4-second limit.
 
 The loader now reserves environment/database identity before either store is
 loaded, serialising the sibling check and reservation with the deployment-folder
@@ -468,7 +475,7 @@ copying live's, and retained releases preserve their validated environment.
 Local regression evidence for this repair does not replace independent review
 or the lead's real-store and joined-result checks.
 
-`up` probes once. If only release checks fail, the installed archive and application role are verified before the selected namespace is inspected. Only an absent namespace permits the owner-only loader step, followed by full two-store verification. An existing namespace is never reloaded by `up`; a mismatch keeps exit 4 and its bytes. Explicit developer `up --embedded` remains foreground, uses a separate development installation and state, and imports no PostgreSQL driver.
+`up` probes once. If only release checks fail, the installed archive and application role are verified before the selected namespace is inspected. Only an absent namespace permits the owner-only loader step, followed by full two-store verification. An existing namespace is never reloaded by `up`; a mismatch keeps exit 4 and its bytes. Explicit developer `up --embedded` remains foreground, uses a separate development installation and state, and imports no PostgreSQL driver. In one read-only PostgreSQL transaction, the start-up check reads each release table in full with a limit of 300 seconds per statement. Visitors' requests keep their 4-second limit.
 
 Ambient `PG*` settings are refused by the operational runtime boundary. Its application connector pins the numeric loopback host address and disables password-file lookup through the platform's null device; credentials come from the configured environment URL. The current [libpq connection-parameter documentation](https://www.postgresql.org/docs/18/libpq-connect.html#LIBPQ-PARAMKEYWORDS), read 2026-11-20, explains the independent host-address and password-file parameters. Driver-spy tests prove the supplied arguments and rejection variants; they are not a live PostgreSQL observation.
 
