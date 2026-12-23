@@ -77,13 +77,17 @@ class WorkflowRules(unittest.TestCase):
         checkout = workflows["ci.yml"]["jobs"]["suite"]["steps"][0]["with"]
         self.assertEqual(
             checkout.get("fetch-depth"),
-            "${{ matrix.suite != 'python-guards' && 1 || 0 }}",
+            "${{ !startsWith(matrix.suite, 'python-guards-') && 1 || 0 }}",
         )
         self.assertIs(checkout.get("persist-credentials"), False)
 
     def test_suite_checkout_history_plants(self) -> None:
-        expression = "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
-        for value in (None, "${{ matrix.suite == 'python-guards' && 0 || 1 }}", 1):
+        expression = "${{ !startsWith(matrix.suite, 'python-guards-') && 1 || 0 }}"
+        for value in (
+            None,
+            "${{ startsWith(matrix.suite, 'python-guards-') && 0 || 1 }}",
+            1,
+        ):
             with self.subTest(value=value):
                 workflows = rules._reference_workflows()
                 checkout = workflows["ci.yml"]["jobs"]["suite"]["steps"][0]["with"]
@@ -93,7 +97,7 @@ class WorkflowRules(unittest.TestCase):
                     checkout["fetch-depth"] = value
                 self.assertEqual(
                     rules.check_required_steps(workflows, workflows),
-                    ["ci.yml: suite checkout lacks python-guards full history"],
+                    ["ci.yml: suite checkout lacks python-guards parts full history"],
                 )
         for credentials in (None, True):
             with self.subTest(credentials=credentials):
@@ -105,7 +109,7 @@ class WorkflowRules(unittest.TestCase):
                 else:
                     checkout["persist-credentials"] = credentials
                 self.assertIn(
-                    "ci.yml: suite checkout lacks python-guards full history",
+                    "ci.yml: suite checkout lacks python-guards parts full history",
                     rules.check_required_steps(workflows, workflows),
                 )
 

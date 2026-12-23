@@ -28,7 +28,7 @@ NAMES = [suite.name for suite in run_tests.SUITES]
 SEED = "1794000000"
 GOOD = {"suite": {"result": "success"}, "web-spikes": {"result": "success"}}
 WORKFLOW = str(ci_support.WORKFLOW_DIR / "ci.yml")
-GUARDS_LINE = "          - python-guards\n"
+GUARDS_LINE = "          - python-guards-2\n"
 PLANTED_VARIABLES = ("SHELLOPTS", "BASHOPTS", "BASH_ENV", "ENV", "PATH", "CI")
 # YAML values a variable can hold: null, false and 0 included.
 ENV_VALUES = st.one_of(st.none(), st.just("x"), st.booleans(), st.integers(-1, 1))
@@ -400,7 +400,7 @@ class SuiteFlag(unittest.TestCase):
         self.assertEqual(out.splitlines()[0], f"seed={SEED}")
         self.assertIn("in 1 suites", out)
         self.assertIn("suite python-core:", out)
-        self.assertNotIn("suite python-guards:", out)
+        self.assertNotIn("suite python-guards-1:", out)
 
     def test_refusals_name_their_reason(self) -> None:
         usage = ". Usage: ./eii test [--seed N] [--suite NAME]\n"
@@ -442,11 +442,11 @@ class Aggregate(unittest.TestCase):
         return str(path)
 
     def test_dropped_python_guards_fails_without_its_own_suite(self) -> None:
-        self.assertIn("python-guards", NAMES)
+        self.assertIn("python-guards-2", NAMES)
         status, out = self.verdict(GOOD, self.edited(GUARDS_LINE, ""))
         self.assertEqual(
             (status, out),
-            (1, "FAIL matrix-missing: python-guards\nRESULT: FAILED\n"),
+            (1, "FAIL matrix-missing: python-guards-2\nRESULT: FAILED\n"),
         )
 
     def test_each_matrix_refusal_names_its_reason(self) -> None:
@@ -459,7 +459,7 @@ class Aggregate(unittest.TestCase):
             ),
             (
                 "        suite:\n" + listed,
-                "        suite: python-guards\n",
+                "        suite: python-guards-2\n",
                 "FAIL matrix-unreadable: the suite matrix is not a list of names",
             ),
             (
@@ -473,8 +473,8 @@ class Aggregate(unittest.TestCase):
                 "FAIL matrix-duplicate: web-checks",
             ),
             (
-                GUARDS_LINE + "          - python-core\n",
-                "          - python-core\n" + GUARDS_LINE,
+                GUARDS_LINE + "          - python-guards-3\n",
+                "          - python-guards-3\n" + GUARDS_LINE,
                 "FAIL matrix-order: the suite matrix is not in SUITES order",
             ),
             (
@@ -509,7 +509,7 @@ class Aggregate(unittest.TestCase):
             # 1 exclude, 2 include, 3 another axis
             (
                 "          - web-unit\n",
-                "          - web-unit\n        exclude:\n          - suite: python-guards\n",
+                "          - web-unit\n        exclude:\n          - suite: python-guards-2\n",
                 "FAIL matrix-keys: exclude",
             ),
             (
@@ -949,9 +949,15 @@ class ShardContract(unittest.TestCase):
         workflows = rules._reference_workflows()
         job = workflows["ci.yml"]["jobs"]["suite"]
         checkout = job["steps"][0]["with"]
-        checkout["fetch-depth"] = "${{ matrix.suite != 'python-guards' && 1 || 0 }}"
+        checkout["fetch-depth"] = (
+            "${{ !startsWith(matrix.suite, 'python-guards-') && 1 || 0 }}"
+        )
         self.assertEqual(ci_aggregate.job_problems("suite", job), [])
-        for value in (None, "${{ matrix.suite == 'python-guards' && 0 || 1 }}", 1):
+        for value in (
+            None,
+            "${{ startsWith(matrix.suite, 'python-guards-') && 0 || 1 }}",
+            1,
+        ):
             with self.subTest(value=value):
                 if value is None:
                     checkout.pop("fetch-depth", None)
@@ -967,7 +973,7 @@ class ShardContract(unittest.TestCase):
         self.assertEqual(
             self.planted(
                 "          - web-unit\n",
-                "          - web-unit\n        exclude:\n          - suite: python-guards\n",
+                "          - web-unit\n        exclude:\n          - suite: python-guards-2\n",
             ),
             ["ci.yml: matrix-keys: exclude"],
         )
@@ -1043,7 +1049,7 @@ class ShardPlants(unittest.TestCase):
                 self.assertIn(case.expect, out)
 
     def test_dropped_or_excluded_suite_plant_fails_the_aggregate_alone(self) -> None:
-        self.assertEqual(run_tests.SUITES[0].name, "python-guards")
+        self.assertEqual(run_tests.SUITES[0].name, "python-guards-1")
         for check in (
             "tests-matrix-dropped",
             "tests-matrix-excluded",

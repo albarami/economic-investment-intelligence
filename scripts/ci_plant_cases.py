@@ -165,14 +165,14 @@ PLANTS: dict[str, Plant] = {
     ),
     "dropped-guards": combine(
         write_files((SHARD_ONE, PASSING), (SHARD_TWO, PASSING)),
-        remove_text(".github/workflows/ci.yml", "          - python-guards\n"),
+        remove_text(".github/workflows/ci.yml", "          - python-guards-2\n"),
     ),
     "excluded-guards": combine(
         write_files((SHARD_ONE, PASSING), (SHARD_TWO, PASSING)),
         remove_text(
             ".github/workflows/ci.yml",
             "          - web-unit\n",
-            "          - web-unit\n        exclude:\n          - suite: python-guards\n",
+            "          - web-unit\n        exclude:\n          - suite: python-guards-2\n",
         ),
     ),
     "noexec-suite-env": combine(
@@ -276,7 +276,7 @@ CASES: tuple[Case, ...] = (
         "tests-matrix-dropped",
         AGGREGATE,
         "dropped-guards",
-        "FAIL matrix-missing: python-guards",
+        "FAIL matrix-missing: python-guards-2",
     ),
     Case(
         "tests-aggregate-excluded-guards",

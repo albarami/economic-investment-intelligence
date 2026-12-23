@@ -94,7 +94,10 @@ class ProductManifest(unittest.TestCase):
                 [A, B], [*modules, f"{FOLDER}/test_uncollected.py"], suite="product"
             )
 
-    @given(st.text(), st.sampled_from((("custodian", 7), ("product", 2))))
+    @given(
+        st.text(),
+        st.sampled_from((("custodian", 7), ("product", 2), ("guards", 3))),
+    )
     def test_every_path_lands_in_exactly_the_oracle_part(
         self, path: str, suite: tuple[str, int]
     ) -> None:
@@ -106,7 +109,9 @@ class ProductManifest(unittest.TestCase):
             self.assertEqual(plugin.module_part(path), part)
 
     def test_part_counts_are_the_decided_ones(self) -> None:
-        self.assertEqual(plugin.PART_COUNTS, {"custodian": 7, "product": 2})
+        self.assertEqual(
+            plugin.PART_COUNTS, {"custodian": 7, "product": 2, "guards": 3}
+        )
 
 
 class ProductPlugin(unittest.TestCase):
