@@ -4,7 +4,7 @@ import { FactChip } from '../../facts/FactChip';
 import { text, direction, type Language } from '../../i18n';
 import type { MapHandle } from '../map-boot';
 import type { OpeningPoint, OpeningView } from './opening';
-import { SegmentText } from './Segments';
+import { EnglishName, nameMark, pageName, SegmentText } from './Segments';
 import { bindSelection, publishSelection } from './selection';
 
 type Props = {
@@ -69,10 +69,11 @@ function MarkName({
   point: OpeningPoint;
   language: Language;
 }) {
+  const { name_segments, name_ar } = point.feature;
   return (
     <SegmentText
       language={language}
-      segments={point.feature.name_segments ?? []}
+      segments={pageName(language, name_segments, name_ar) ?? []}
     />
   );
 }
@@ -129,8 +130,7 @@ export function OpeningMarks({ view, language, handle, onOpen }: Props) {
               </span>
               <bdi
                 className={health ? 'mark-name' : 'visually-hidden'}
-                dir="ltr"
-                lang="en"
+                {...nameMark(language, row.feature.name_ar)}
               >
                 <MarkName point={row} language={language} />
               </bdi>
@@ -153,9 +153,14 @@ export function OpeningMarks({ view, language, handle, onOpen }: Props) {
           <button type="button" data-close="" autoFocus onClick={close}>
             {text(language, 'drawer.close')}
           </button>
-          <h2 dir="ltr" lang="en">
+          <h2 {...nameMark(language, point.feature.name_ar)}>
             <MarkName point={point} language={language} />
           </h2>
+          <EnglishName
+            language={language}
+            original={point.feature.name_segments}
+            arabic={point.feature.name_ar}
+          />
           <strong>
             {text(
               language,

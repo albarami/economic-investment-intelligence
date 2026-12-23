@@ -83,3 +83,40 @@ export function SegmentText({
     );
   });
 }
+
+type Name = readonly TextSegment[] | undefined;
+
+/**
+ * The name a page shows: on the Arabic page the source's own Arabic name
+ * where the row publishes one, and the name as published everywhere else.
+ */
+export function pageName(language: Language, original: Name, arabic: Name) {
+  return language === 'ar' ? (arabic ?? original) : original;
+}
+
+/** The direction and the language mark of the name `pageName` picks. */
+export function nameMark(language: Language, arabic: Name) {
+  return language === 'ar' && arabic
+    ? ({ dir: 'rtl', lang: 'ar' } as const)
+    : ({ dir: 'ltr', lang: 'en' } as const);
+}
+
+/** The English name below an Arabic one, because the source publishes both. */
+export function EnglishName({
+  language,
+  original,
+  arabic,
+}: {
+  language: Language;
+  original: Name;
+  arabic: Name;
+}) {
+  if (language !== 'ar' || !arabic || !original?.length) return null;
+  return (
+    <p data-label="name-english">
+      <bdi dir="ltr" lang="en">
+        <SegmentText language={language} segments={original} />
+      </bdi>
+    </p>
+  );
+}

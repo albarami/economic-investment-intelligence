@@ -10,6 +10,38 @@ import { readStoryFrames } from '../../src/api/public-opening';
 import { fragmentField } from '../../src/brief/catalogue';
 import { text, unitWord, type Language } from '../../src/i18n';
 import { auditReport, openingProblems, mapView } from '../audit/opening-audit';
+import { ARABIC_LINE_HEIGHT_FLOOR } from '../audit/floors';
+
+/**
+ * The invented rows of the opening fixture. A centre and a planned station
+ * publish an Arabic name beside the English one; the second centre's row
+ * publishes none.
+ */
+const NAMED = {
+  centre: { english: 'INVENTED-Aster', arabic: 'مركز مخترع' },
+  station: { english: 'INVENTED-Orbit', arabic: 'محطة مخترعة' },
+  alone: { english: 'INVENTED-Birch' },
+} as const;
+/** The name each page shows for a row that publishes both, and its marks. */
+const SHOWN = {
+  en: {
+    centre: NAMED.centre.english,
+    station: NAMED.station.english,
+    lang: 'en',
+    dir: 'ltr',
+  },
+  ar: {
+    centre: NAMED.centre.arabic,
+    station: NAMED.station.arabic,
+    lang: 'ar',
+    dir: 'rtl',
+  },
+} as const;
+/**
+ * The smallest text the opening may set, in pixels: the size floor that
+ * `tests/audit/opening.spec.ts` holds the resting page to.
+ */
+const OPENING_SIZE_FLOOR = 14;
 
 for (const language of ['en', 'ar'] as const)
   for (const [width, height] of [
@@ -49,9 +81,9 @@ for (const language of ['en', 'ar'] as const)
       expect(
         await name.evaluate((node) => getComputedStyle(node).opacity),
       ).toBe('1');
-      expect(await name.getAttribute('lang')).toBe('en');
-      expect(await name.getAttribute('dir')).toBe('ltr');
-      expect(await name.innerText()).toBe('INVENTED-Aster');
+      expect(await name.getAttribute('lang')).toBe(SHOWN[language].lang);
+      expect(await name.getAttribute('dir')).toBe(SHOWN[language].dir);
+      expect(await name.innerText()).toBe(SHOWN[language].centre);
       const card = page.locator('.opening-feature');
       for (const press of ['pointer', 'Enter', 'Space']) {
         if (press === 'pointer') {
@@ -64,7 +96,9 @@ for (const language of ['en', 'ar'] as const)
           await page.keyboard.press(press);
         }
         expect(await card.isVisible(), press).toBe(true);
-        expect(await card.locator('h2').innerText()).toBe('INVENTED-Aster');
+        expect(await card.locator('h2').innerText()).toBe(
+          SHOWN[language].centre,
+        );
         expect(await card.locator('[data-publisher]').innerText()).toBe(
           'INVENTED-publisher',
         );
@@ -92,7 +126,9 @@ for (const language of ['en', 'ar'] as const)
       }
       const station = page.locator('[data-mark="rail_plan"]').first();
       await station.press('Enter');
-      expect(await card.locator('h2').innerText()).toBe('INVENTED-Orbit');
+      expect(await card.locator('h2').innerText()).toBe(
+        SHOWN[language].station,
+      );
       expect(await card.locator('strong').innerText()).toContain(
         language === 'en' ? 'Planned' : 'مخطط',
       );
@@ -124,9 +160,11 @@ for (const language of ['en', 'ar'] as const)
       await input.fill('VeNtEd-OrB');
       await input.press('Enter');
       const hit = page.locator('[data-local-hit]');
-      expect(await hit.allTextContents()).toEqual(['INVENTED-Orbit']);
+      expect(await hit.allTextContents()).toEqual([SHOWN[language].station]);
       await hit.click();
-      expect(await card.locator('h2').innerText()).toBe('INVENTED-Orbit');
+      expect(await card.locator('h2').innerText()).toBe(
+        SHOWN[language].station,
+      );
       expect(await card.innerText()).toContain(
         language === 'en' ? 'Planned' : 'مخطط',
       );
@@ -209,6 +247,473 @@ for (const language of ['en', 'ar'] as const)
       await expect(input).toBeFocused();
       expect(await input.inputValue()).toBe('NoT-dRaWn');
       expect(sentTyped).toBe(false);
+    });
+
+async function openOpening(page: Page, origin: string, query: string) {
+  await page.goto(`${origin}/?${query}`);
+  await page.locator('.stage[data-state="ready"]').waitFor();
+  await page
+    .locator('[data-opening-scene="opening"]:not([data-loading])')
+    .waitFor();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** The language mark and the direction a name carries, and the type it is set in. */
+function nameMarks(name: Locator) {
+  return name.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      lang: node.getAttribute('lang'),
+      dir: node.getAttribute('dir'),
+      direction: style.direction,
+      family: style.fontFamily.split(',')[0]!.replace(/["']/g, ''),
+    };
+  });
+}
+const ARABIC_NAME = {
+  lang: 'ar',
+  dir: 'rtl',
+  direction: 'rtl',
+  family: 'IBM Plex Sans Arabic',
+};
+const ENGLISH_NAME = {
+  lang: 'en',
+  dir: 'ltr',
+  direction: 'ltr',
+  family: 'IBM Plex Sans',
+};
+
+/** A mark's label: shown or left out, and whether all of it is in sight. */
+function labelState(label: Locator) {
+  return label.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const frame = node.closest('.opening-marks')!.getBoundingClientRect();
+    const run = document.createRange();
+    run.selectNodeContents(node);
+    const written = run.getBoundingClientRect();
+    return {
+      opacity: getComputedStyle(node).opacity,
+      whole:
+        written.width > 0 &&
+        written.left >= box.left &&
+        written.right <= box.right &&
+        node.scrollWidth <= node.clientWidth &&
+        box.left >= Math.max(frame.left, 0) &&
+        box.right <= Math.min(frame.right, innerWidth) &&
+        box.top >= frame.top &&
+        box.bottom <= frame.bottom,
+    };
+  });
+}
+
+/** Every shown label that lies over another one, a sign or a control surface. */
+function labelsOverSomething(page: Page) {
+  return page.evaluate(() => {
+    const over = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right &&
+      a.right > b.left &&
+      a.top < b.bottom &&
+      a.bottom > b.top;
+    const boxes = (selector: string) =>
+      [...document.querySelectorAll(selector)].map((node) =>
+        node.getBoundingClientRect(),
+      );
+    const taken = [
+      ...boxes('.answer-sheet,.opening-legend,.opening-camera,.topbar'),
+      ...boxes('[data-mark] > :first-child'),
+    ];
+    const shown = [...document.querySelectorAll<HTMLElement>('.mark-name')]
+      .filter((node) => getComputedStyle(node).opacity === '1')
+      .map((node) => ({
+        name: node.textContent,
+        box: node.getBoundingClientRect(),
+      }));
+    return shown
+      .filter(
+        ({ box }, index) =>
+          taken.some((other) => over(box, other)) ||
+          shown.some((other, at) => at !== index && over(box, other.box)),
+      )
+      .map(({ name }) => name);
+  });
+}
+
+/** A line of the card: none of it cut by its own box, the card or the page. */
+function lineWhole(line: Locator) {
+  return line.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const card = node.closest('.opening-feature')!.getBoundingClientRect();
+    return (
+      box.width > 0 &&
+      node.scrollWidth <= node.clientWidth + 1 &&
+      node.scrollHeight <= node.clientHeight + 1 &&
+      box.left >= Math.max(card.left, 0) &&
+      box.right <= Math.min(card.right, innerWidth) &&
+      box.top >= Math.max(card.top, 0) &&
+      box.bottom <= Math.min(card.bottom, innerHeight)
+    );
+  });
+}
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const)
+  for (const theme of ['light', 'dark'] as const)
+    test(`arabic names of a centre and a planned station ${width} ${theme}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openOpening(page, mounted.origin, `lang=ar&theme=${theme}`);
+      const centres = page.locator('[data-mark="health_centres"]');
+      const stations = page.locator('[data-mark="rail_plan"]');
+      await expect(centres).toHaveCount(2);
+      await expect(stations).toHaveCount(1);
+      const card = page.locator('.opening-feature');
+      const title = card.locator('h2');
+      const english = card.locator('[data-label="name-english"]');
+      const press = (mark: Locator) =>
+        width === 390 ? mark.tap() : mark.click();
+      const shot = (name: string) =>
+        page.screenshot({
+          path: `../.overnight/OUT/shots/arabic-${name}-${width}-${theme}.png`,
+        });
+      const leading = (line: Locator) =>
+        line.evaluate((node) => {
+          const style = getComputedStyle(node);
+          return parseFloat(style.lineHeight) / parseFloat(style.fontSize);
+        });
+
+      // The centre's label is the Arabic name of its own row, whole and shown.
+      const centre = centres.first();
+      const label = centre.locator('.mark-name');
+      expect(await label.innerText()).toBe(NAMED.centre.arabic);
+      expect(await nameMarks(label)).toEqual(ARABIC_NAME);
+      expect(await leading(label)).toBeGreaterThanOrEqual(
+        ARABIC_LINE_HEIGHT_FLOOR,
+      );
+      expect(await labelState(label)).toEqual({ opacity: '1', whole: true });
+      // The centre whose row publishes no Arabic name keeps its English one.
+      const alone = centres.nth(1);
+      const aloneLabel = alone.locator('.mark-name');
+      expect(await aloneLabel.innerText()).toBe(NAMED.alone.english);
+      expect(await nameMarks(aloneLabel)).toEqual(ENGLISH_NAME);
+      expect(await labelState(aloneLabel)).toEqual({
+        opacity: '1',
+        whole: true,
+      });
+      expect(await labelsOverSomething(page)).toEqual([]);
+      // The accessible name of a mark holds the name its page shows.
+      const named = (name: string) =>
+        page
+          .getByRole('button', { name })
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.getAttribute('data-mark')),
+          );
+      expect(await named(NAMED.centre.arabic)).toEqual(['health_centres']);
+      expect(await named(NAMED.station.arabic)).toEqual(['rail_plan']);
+      expect(await named(NAMED.alone.english)).toEqual(['health_centres']);
+      expect(await named(NAMED.centre.english)).toEqual([]);
+      expect(await named(NAMED.station.english)).toEqual([]);
+      await shot('opening');
+
+      // Farther out the Arabic name would lie over the next centre's sign, so
+      // it is left out; nearer again it is shown whole. Nothing is ever cut.
+      const start = await mapView(page);
+      let steps = 0;
+      while ((await labelState(label)).opacity === '1') {
+        expect(steps, 'the two centres never met').toBeLessThan(4);
+        await page.locator('[data-camera="zoomOut"]').click();
+        steps += 1;
+        await expect
+          .poll(async () => (await mapView(page)).zoom)
+          .toBeCloseTo(start.zoom - steps, 6);
+        expect(await labelsOverSomething(page)).toEqual([]);
+      }
+      expect(steps).toBeGreaterThan(0);
+      expect(
+        await centres.evaluateAll(([first, second]) => {
+          const name = first!
+            .querySelector('.mark-name')!
+            .getBoundingClientRect();
+          return [
+            second!.firstElementChild!,
+            second!.querySelector('.mark-name')!,
+          ].some((node) => {
+            const box = node.getBoundingClientRect();
+            return (
+              name.left < box.right &&
+              name.right > box.left &&
+              name.top < box.bottom &&
+              name.bottom > box.top
+            );
+          });
+        }),
+        'left out where it would lie over the next centre',
+      ).toBe(true);
+      await shot('farther');
+      for (let step = steps; step > 0; step -= 1)
+        await page.locator('[data-camera="zoomIn"]').click();
+      await expect
+        .poll(async () => (await mapView(page)).zoom)
+        .toBeCloseTo(start.zoom, 6);
+      expect(await labelState(label)).toEqual({ opacity: '1', whole: true });
+      expect(await labelsOverSomething(page)).toEqual([]);
+
+      // The centre's card: the Arabic name, then the English one, once.
+      await press(centre);
+      expect(await title.innerText()).toBe(NAMED.centre.arabic);
+      expect(await nameMarks(title)).toEqual(ARABIC_NAME);
+      expect(await leading(title)).toBeGreaterThanOrEqual(
+        ARABIC_LINE_HEIGHT_FLOOR,
+      );
+      await expect(english).toHaveCount(1);
+      expect(await english.innerText()).toBe(NAMED.centre.english);
+      await expect(english.locator(':scope > *')).toHaveCount(1);
+      expect(await nameMarks(english.locator(':scope > bdi'))).toEqual(
+        ENGLISH_NAME,
+      );
+      expect(
+        await english.evaluate(
+          (node, heading) =>
+            node.previousElementSibling === heading &&
+            node.getBoundingClientRect().top >=
+              heading!.getBoundingClientRect().bottom - 1,
+          await title.elementHandle(),
+        ),
+        'the English name follows the Arabic one',
+      ).toBe(true);
+      expect((await card.innerText()).split(NAMED.centre.english)).toHaveLength(
+        2,
+      );
+      expect((await card.innerText()).split(NAMED.centre.arabic)).toHaveLength(
+        2,
+      );
+      expect(await lineWhole(title)).toBe(true);
+      expect(await lineWhole(english)).toBe(true);
+      expect(await card.locator('strong').innerText()).toBe(
+        text('ar', 'opening.health'),
+      );
+      // Both names and the labels meet the floors of the opening's own audit.
+      const names =
+        '.opening-feature h2,.opening-feature [data-label="name-english"]';
+      const report = await auditReport(page, {
+        name: 'named-card',
+        westernChips: true,
+        critical: names,
+        clipped: names,
+        contrast: `${names},.mark-name`,
+        controls: '.opening-feature button',
+        inside: names.split(',').map((name) => [name, '.opening-feature']),
+      });
+      const written = report.contrast.filter(
+        ({ role }) => role !== 'required-graphic',
+      );
+      expect(report.problems).toEqual([]);
+      // In the order of the page: the two labels, the title, the English line.
+      expect(
+        written.map(({ selector, role }) => `${selector} ${role}`),
+      ).toEqual(['bdi text', 'bdi text', 'h2 text', 'p text-2']);
+      // No run of the four is set smaller than the audit lets the opening be.
+      const sizes = await page
+        .locator(`${names},.mark-name`)
+        .evaluateAll((lines) =>
+          lines.flatMap((line) => {
+            const found: number[] = [];
+            const runs = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+            while (runs.nextNode())
+              found.push(
+                parseFloat(
+                  getComputedStyle(runs.currentNode.parentElement!).fontSize,
+                ),
+              );
+            return found;
+          }),
+        );
+      expect(sizes).toHaveLength(4);
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(OPENING_SIZE_FLOOR);
+      await shot('centre');
+      await page.keyboard.press('Escape');
+      await expect(centre).toBeFocused();
+
+      // The planned station's card.
+      await press(stations.first());
+      expect(await title.innerText()).toBe(NAMED.station.arabic);
+      expect(await nameMarks(title)).toEqual(ARABIC_NAME);
+      await expect(english).toHaveCount(1);
+      expect(await english.innerText()).toBe(NAMED.station.english);
+      expect(await nameMarks(english.locator(':scope > bdi'))).toEqual(
+        ENGLISH_NAME,
+      );
+      expect(await lineWhole(title)).toBe(true);
+      expect(await lineWhole(english)).toBe(true);
+      expect(await card.locator('strong').innerText()).toBe(
+        text('ar', 'opening.station'),
+      );
+      await shot('station');
+      await page.keyboard.press('Escape');
+      await expect(stations.first()).toBeFocused();
+
+      // The gap is shown as it is: an English name, marked as English.
+      await press(alone);
+      expect(await title.innerText()).toBe(NAMED.alone.english);
+      expect(await nameMarks(title)).toEqual(ENGLISH_NAME);
+      await expect(english).toHaveCount(0);
+      expect((await card.innerText()).split(NAMED.alone.english)).toHaveLength(
+        2,
+      );
+      expect(await lineWhole(title)).toBe(true);
+      await shot('gap');
+    });
+
+/** An invented English name that holds a digit, so that it arrives as a chip. */
+const DIGIT_NAME = 'INVENTED-Aster 7';
+
+/** How the English line is set when its name is a chip of published text. */
+function englishLineStyle(line: Locator) {
+  return line.evaluate((node) => {
+    const chip = node.querySelector('[data-fact-chip="reference"]')!;
+    const box = getComputedStyle(chip);
+    const run = getComputedStyle(chip.querySelector('.chip-num')!);
+    return {
+      text: node.textContent,
+      kind: chip.getAttribute('data-kind'),
+      display: box.display,
+      edge: box.borderTopWidth,
+      ground: box.backgroundColor,
+      ownColour: run.color === getComputedStyle(node).color,
+      size: run.fontSize,
+      weight: run.fontWeight,
+    };
+  });
+}
+/** The small second line of the card and the panel, whatever the name holds. */
+const QUIET_ENGLISH_LINE = {
+  text: DIGIT_NAME,
+  kind: 'published_text',
+  display: 'inline',
+  edge: '0px',
+  ground: 'rgba(0, 0, 0, 0)',
+  ownColour: true,
+  size: `${OPENING_SIZE_FLOOR}px`,
+  weight: '400',
+};
+
+for (const [width, height] of [
+  [390, 844],
+  [1440, 900],
+] as const)
+  test(`english line of a name that holds a digit ${width}`, async ({
+    page,
+    mounted,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // The centre's English name as the server sends one that holds a digit:
+    // one published text of the same record.
+    await page.route(
+      (url) => url.pathname === '/api/layers/health_centres',
+      async (route) => {
+        const response = await route.fetch();
+        const body: { payload: LayerPayload } = await response.json();
+        const feature = body.payload.layers[0]!.features.find(
+          (row) => row.name_ar,
+        )!;
+        feature.name_segments = [
+          {
+            kind: 'reference',
+            referenceKind: 'published_text',
+            value: DIGIT_NAME,
+            recordId: feature.feature_id.split(':')[1]!,
+          },
+        ];
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await openOpening(page, mounted.origin, 'lang=ar&theme=light');
+    const centre = page.locator('[data-mark="health_centres"]').first();
+    await (width === 390 ? centre.tap() : centre.click());
+    const card = page.locator('.opening-feature');
+    expect(await card.locator('h2').innerText()).toBe(NAMED.centre.arabic);
+    const inCard = await englishLineStyle(
+      card.locator('[data-label="name-english"]'),
+    );
+
+    // The same line in the panel of the area scene.
+    await page.goto(mounted.origin + '/?lang=ar&theme=light');
+    await page.locator('[data-action="guided-story"]').click();
+    await page.locator('.stage[data-state="ready"]').waitFor();
+    await page.locator('.layer-chooser select').selectOption('health_centres');
+    await showInspector(page);
+    const plate = page.locator('[data-part="public-layers"]');
+    await plate
+      .getByRole('button', { name: NAMED.centre.arabic, exact: true })
+      .click();
+    const panel = plate.locator('[data-part="feature-panel"]');
+    expect(await panel.locator('[data-label="name"]').innerText()).toBe(
+      NAMED.centre.arabic,
+    );
+    const inPanel = await englishLineStyle(
+      panel.locator('[data-label="name-english"]'),
+    );
+    expect({ card: inCard, panel: inPanel }).toEqual({
+      card: QUIET_ENGLISH_LINE,
+      panel: QUIET_ENGLISH_LINE,
+    });
+  });
+
+for (const language of ['en', 'ar'] as const)
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const)
+    test(`search by an Arabic name ${width} ${language}`, async ({
+      page,
+      mounted,
+    }) => {
+      await page.setViewportSize({ width, height });
+      // A whole Arabic name, and the first word of the other one.
+      const typed = [NAMED.centre.arabic, 'محطة'] as const;
+      const seen: string[] = [];
+      page.on('request', (request) => {
+        seen.push(request.url() + (request.postData() ?? ''));
+      });
+      page.on('console', (message) => {
+        seen.push(message.text());
+      });
+      await openOpening(page, mounted.origin, `lang=${language}`);
+      const input = page.getByRole('searchbox');
+      const hit = page.locator('[data-local-hit]');
+      const card = page.locator('.opening-feature');
+      for (const [query, row] of [
+        [typed[0], 'centre'],
+        [typed[1], 'station'],
+      ] as const) {
+        await input.fill(query);
+        await input.press('Enter');
+        expect(await hit.allTextContents()).toEqual([SHOWN[language][row]]);
+        const marks = await nameMarks(hit.locator(':scope > bdi'));
+        expect({ lang: marks.lang, dir: marks.dir }).toEqual({
+          lang: SHOWN[language].lang,
+          dir: SHOWN[language].dir,
+        });
+        await hit.click();
+        expect(await card.locator('h2').innerText()).toBe(SHOWN[language][row]);
+        await expect(card.locator('[data-label="name-english"]')).toHaveCount(
+          language === 'ar' ? 1 : 0,
+        );
+        await page.keyboard.press('Escape');
+        await expect(card).toHaveCount(0);
+        // The sheet is hidden while a card is open and keeps its field: the
+        // press of the hit emptied it, and it is read once the sheet is back.
+        expect(await input.inputValue()).toBe('');
+      }
+      expect(seen.length).toBeGreaterThan(0);
+      for (const query of typed)
+        for (const line of seen) {
+          expect(line).not.toContain(query);
+          expect(line).not.toContain(encodeURIComponent(query));
+        }
     });
 
 async function chooseActivity(page: Page, lang: 'en' | 'ar') {

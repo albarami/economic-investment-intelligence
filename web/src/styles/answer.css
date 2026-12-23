@@ -1968,7 +1968,8 @@ dialog.drawer {
 }
 [data-opening-scene='opening'] .stage-credits span.chip,
 [data-opening-scene='opening'] .opening-feature span.chip,
-[data-opening-scene='opening'] .opening-marks span.chip {
+[data-opening-scene='opening'] .opening-marks span.chip,
+[data-label='name-english'] span.chip {
   display: inline;
   padding: 0;
   min-inline-size: 0;
@@ -2231,6 +2232,16 @@ dialog.drawer {
 .opening-feature h2 {
   font: var(--eii-type-title);
   margin: 0 0 6px;
+}
+[data-label='name-english'] {
+  margin: 0 0 6px;
+  color: var(--eii-text-2);
+}
+[data-label='name-english'] > bdi {
+  font: var(--eii-type-caption);
+}
+[data-label='name-english'] span.chip {
+  color: inherit;
 }
 .opening-feature [data-action] {
   margin-block-start: 10px;

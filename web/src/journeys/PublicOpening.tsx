@@ -3,7 +3,7 @@ import { AddressSearch } from '../controls/AddressSearch';
 import { text, type Language } from '../i18n';
 import type { OpeningView } from '../stage/layers/opening';
 import { publishSelection } from '../stage/layers/selection';
-import { SegmentText } from '../stage/layers/Segments';
+import { nameMark, pageName, SegmentText } from '../stage/layers/Segments';
 
 const questions = {
   site: 'zone_electricity_growth',
@@ -29,13 +29,16 @@ export function PublicOpening({
   onGazetteer: () => void;
 }) {
   const [more, setMore] = useState(false);
+  // Either published name finds its row, on both pages; the text is compared as typed.
   function matches(query: string) {
     return opening.points.filter(({ feature }) =>
-      feature.name_segments
-        ?.map((s) => (s.kind === 'plain' ? s.text : s.value))
-        .join('')
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      [feature.name_segments, feature.name_ar].some((name) =>
+        name
+          ?.map((s) => (s.kind === 'plain' ? s.text : s.value))
+          .join('')
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+      ),
     );
   }
   return (
@@ -57,10 +60,16 @@ export function PublicOpening({
                     publishSelection(feature.feature_id, true);
                   }}
                 >
-                  <bdi dir="ltr" lang="en">
+                  <bdi {...nameMark(language, feature.name_ar)}>
                     <SegmentText
                       language={language}
-                      segments={feature.name_segments ?? []}
+                      segments={
+                        pageName(
+                          language,
+                          feature.name_segments,
+                          feature.name_ar,
+                        ) ?? []
+                      }
                     />
                   </bdi>
                 </button>

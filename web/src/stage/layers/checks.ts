@@ -457,6 +457,24 @@ export function segmentsBlank(
   );
 }
 
+function isNameSegment(value: unknown): value is TextSegment {
+  if (!isSegment(value)) return false;
+  return value.kind === 'plain'
+    ? value.text.trim() !== ''
+    : value.referenceKind === 'published_text' && value.value.trim() !== '';
+}
+
+/**
+ * A feature's Arabic name: absent, or a whole list of name segments. The shape
+ * is judged before a digit, with the reasons the other names already carry.
+ */
+export function arabicNameProblem(value: unknown): RefusalCode | null {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.length === 0) return 'not_ranked_invalid';
+  if (!value.every(isNameSegment)) return 'not_ranked_invalid';
+  return digitInPlain(value) ? 'numeral_in_plain_segment' : null;
+}
+
 export function sameSegmentList(
   left: readonly TextSegment[],
   right: readonly TextSegment[],

@@ -1041,6 +1041,29 @@ guide land price, construction pipeline or foreign project view. Phones
 show the last three questions on request.
 After a miss the search field and its text stay.
 
+A health centre or a planned station whose feature carries `name_ar`
+(document 08, `GET /api/layers/{layer}`) is named by that Arabic name on the
+Arabic page: in the mark's label and accessible name, the card's title, the
+search result, and the list and the panel of the area scene, marked as Arabic
+and right to left. An Arabic name that holds a digit is drawn whole as one Fact
+chip of its own record inside that mark; the chip's own run keeps the language
+mark of every published-text chip, `en`, and takes its direction from the text.
+The card and the panel then show the English name once below it, marked as
+English and left to right, as one small second line whether or not it holds a
+digit, because the source publishes both. A feature without the field keeps
+its English name on the Arabic page,
+marked as English and left to right; no name is translated, transliterated,
+corrected or joined from another table, and the gap stays visible. The English
+page shows the English name only, whatever the payload carries. On both pages
+the opening's search finds a drawn row by either published name; the typed
+text is trimmed and compared as typed, without regard to letter case, and a
+text that finds a drawn name is neither logged nor sent. A label follows the
+rule of the marks: a name that would lie over another mark, label or control,
+or would not fit whole inside the map, is left out until the map is nearer,
+and none is cut. One function picks the name for these two layers and for the
+municipalities of the building permits, whose Arabic names still arrive in
+`boundaries`.
+
 Before the first story frame, bootstrap loads both bundled interface font
 families at their shipped weights with text in their actual scripts. An absent
 font refuses readiness. The method follows the official

@@ -123,6 +123,8 @@ export interface LayerFeature {
   };
   /** Visible name when it may hold a digit. Never the feature id. */
   name_segments?: readonly TextSegment[];
+  /** The source's own Arabic name of the same row. Absent when the row publishes none. */
+  name_ar?: readonly TextSegment[];
   filter?: FdiFilterValue;
   address?: { zone: string; street: string; building: string };
   /** Closed source geometry, mutually exclusive with position/path/ring. */

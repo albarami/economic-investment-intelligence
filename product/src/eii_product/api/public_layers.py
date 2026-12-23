@@ -244,6 +244,26 @@ def segments(value: str, record: str) -> list[dict[str, str]]:
     return [{"kind": "plain", "text": value}]
 
 
+ARABIC_NAMED_LAYERS = frozenset({"health_centres", "rail_plan"})
+
+
+def _arabic_name(row: Mapping[str, Any], record: str) -> list[dict[str, str]] | None:
+    """The row's own Arabic name as segments, or None.
+
+    None where the row publishes none, and where a name that holds a digit
+    cannot travel as published text (DAT-155): the feature keeps its other name.
+    """
+    name = row.get("name_ar")
+    if not isinstance(name, str) or not name.replace("\ufeff", "").strip():
+        return None
+    try:
+        if _key_published_text_refusal(name) is not None:
+            return None
+    except ValidationError:
+        return None
+    return segments(name, record)
+
+
 def _opaque_identity(key: str) -> str:
     """Stable digit-free token; SHA-256 is not reversible to the key."""
     digest = hashlib.sha256(key.encode()).hexdigest().translate(_OPAQUE_HEX)
@@ -1242,6 +1262,10 @@ def ordinary(ctx: LayerRead) -> dict[str, Any]:
                 identifier,
             ),
         )
+        if key in ARABIC_NAMED_LAYERS:
+            arabic = _arabic_name(row, identifier)
+            if arabic is not None:
+                feature["name_ar"] = arabic
         if key == "fdi_projects":
             fdi_fields(
                 ctx, row, feature, gazetteer_points, filter_options, place_identities

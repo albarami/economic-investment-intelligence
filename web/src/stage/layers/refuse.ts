@@ -7,6 +7,7 @@ import { formatFactValue } from '../../facts/formatters';
 import type { FactRegistry, LineageRow } from '../../facts/registry';
 import type { SourceMetadata } from '../../facts/types';
 import {
+  arabicNameProblem,
   bindingProblem,
   chainProblem,
   creditsReady,
@@ -158,6 +159,8 @@ export function featureProblem(
     }
   }
   if (digitInPlain(feature.name_segments)) return 'numeral_in_plain_segment';
+  const arabic = arabicNameProblem(feature.name_ar);
+  if (arabic) return arabic;
   if (
     Object.keys(feature.field_segments ?? {}).some(
       (key) => !(FDI_WORD_FIELDS as readonly string[]).includes(key),
