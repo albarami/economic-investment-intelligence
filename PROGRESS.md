@@ -74414,3 +74414,7 @@ After the restores, P1 to P5 passed, exit 0.
 Lane 2 (Anthropic) wrote decision 0204 on lead 1's ruling L-7276. Records only: no code, no run, no box. The record gives one run of `scripts/release_replay.py`, the profile of that one release with its omissions and their owners, and the rule 44 text, which stands word for word in AGENTS.md and CLAUDE.md. The two files are byte-identical. Documents 03 and 13, the decision index and the entry PO-S3-ACQ38-RETAINED-RULE44 in OPEN_ITEMS.md name the record.
 
 The counts of held and lost files are lead 1's measurement of 2026-12-23; lane 2 did not read the held files. The script does not exist yet: it is built on invented folders and read in its own task. The exact set of omitted units comes from the first release's build record, which lead 1 reads into the inputs file. The independent read is not recorded here.
+
+### S3-T28: decision 0205, the next release starts privately before the public page changes (2026-12-23)
+
+Lane 2 (Anthropic) wrote decision 0205 on lead 1's ruling L-7276 item 8. Records only: no code, no run, no box. It rests on a reading of `up` in `scripts/operations/deploy.py` and of `activate` in `scripts/operations/activation.py`: the new backend is ready and the route is written before the last step touches port 8088. The rule 44 text stands word for word in AGENTS.md and CLAUDE.md, which are byte-identical. The option, its tests and the text of document 13 come with one small build. The independent read is not recorded here.
