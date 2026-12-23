@@ -311,6 +311,15 @@ body {
   font: inherit;
 }
 
+.context-caption button.chip {
+  min-block-size: var(--eii-target-min);
+  min-inline-size: var(--eii-target-min);
+  padding-block: var(--eii-space-2);
+  padding-inline: var(--eii-space-3);
+  border: var(--eii-edge) solid var(--eii-line-strong);
+  background: var(--eii-surface-3);
+}
+
 .public-context-card footer {
   display: grid;
   gap: var(--eii-space-2);

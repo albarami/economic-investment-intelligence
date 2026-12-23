@@ -188,7 +188,9 @@ for (const language of ['en', 'ar'] as const) {
         period,
       );
       const chip = (id: string) =>
-        panel.querySelector(`[data-fact-id="${id}"]`)!;
+        panel.querySelector(
+          `button[data-fact-chip="value"][data-fact-id="${id}"]`,
+        )!;
       const price = chip(factId(index));
       const count = chip(factId(index + rows.length));
       expect(price.textContent).toContain(String(value));
