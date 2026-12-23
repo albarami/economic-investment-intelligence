@@ -73509,3 +73509,21 @@ Under [decision 0179](docs/decisions/0179-s3-t11-keeps-120-carried-rows-and-name
 - **Not ticked.** This record changes no box.
 
 **Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## S3-T11 FOLLOW3 records: OI-196 and PO-S2-P39-05 closed under REV-42 (2026-12-21)
+
+- **Why.** The FOLLOW3 plan (PLAN.md `26145cd94940`, "Smallest next batch" items 1 and 2) found that both entries meet their own NEEDED lines; its read S3L2-FOLLOW3RD.rv1g (stdout `5387388c432d`) returned items 1 and 2 SUPPORTED (L-7128 item 1).
+- **The change.** `OPEN_ITEMS.md` gains two lines and nothing else, each the last bullet of its own entry in the register's REV-42 closure form: "CLOSED under REV-42 — OI-196, 2026-12-21 (S3-T11)" after the entry's bullet of 2026-12-16, and "CLOSED under REV-42 — PO-S2-P39-05, 2026-12-21 (S3-T11)" after its CARRIED bullet of 2026-12-12. Each line names its basis (the entry's NEEDED words) and the route read. On main `c4e3ef0052ea` the file goes from `50c4fb36fba9` to `5fe7b6666d29`, and removing the two lines restores `50c4fb36fba9` byte for byte.
+- **Read S3L2-T11F3RECRD.k1** (native Kimi k3.1-pro, Moonshot), APPROVED 4 of 4, FINDINGS none, BLOCKED no, rc 0, 202 s (answer `d3870e544ac6`), on lead 1's draft `afda362fc15e`.
+- **Decision 0179's baseline (L-7136 item 3).** The read does not name decision 0179 or its baseline counts, so this record states it: decision 0179's historical counts stay unchanged as written (120 retained rows, 54 conditional exceptions, 174 identities; its table places OI-196 and PO-S2-P39-05 among the retained rows). This record edits neither decision 0179 nor TASKS.md; S3-T11's scope and counting clauses are unchanged, and no box is ticked. The two closures are individual dated REV-42 closures of retained rows, each with its basis.
+- **Unchanged.** OI-485 and OI-486 are byte-unchanged; no other row, count, timing or conditional exception changes; all historical text is kept.
+- **Personas.** Records writer (lead 1): a senior records editor of an open-items register under a closure rule, who accepts a closure line only when its reason is the reviewed plan item's own reason, its quoted words are exact in the register, and it touches nothing else. Strict reviewer (S3L2-T11F3RECRD.k1): a reader who refuses, as blockers only, a closure reason that adds a claim its plan item and the read's SUPPORTED verdict do not carry or drops a stated limit, a quotation not exact in `OPEN_ITEMS.md`, a line placed elsewhere or in another form than the register's REV-42 closure lines, and any change to OI-485, OI-486, another entry, a count, a box, a timing or a conditional exception. Skills: strict-reviewer, spec-to-code-compliance, sanad-provenance, verification-before-completion, muhasabah-gate.
+- **Not ticked.** No box changes in this record.
+
+**Still owed before this change merges:** green required hosted checks on the exact head, and the lead's whole test with a fresh seed on the exact merge result.
+
+## Records carried onto the fourth train of S3: pull request 462, and the finished lead check of OI-513 (2026-12-23)
+
+- **Pull request 462.** Its two closures (OI-196 and PO-S2-P39-05) and the section above it never landed, because the request conflicts with main in the records. This commit carries its 14 added lines word for word, on the order of lead 1 of 05:47. The section above speaks of its own date and its own main, `c4e3ef0052ea`. S3L2-T11DELTAPLANRD.k1 confirmed that both records still apply. Pull request 462 is closed when this lands.
+- **OI-513.** Lead 1 finished the pending check of commit `4bd59a2a23c6` on `39a657a85051`: its change stands there as a replay, and `test_fc_company_name.py`, `test_resolve.py` and `test_facts_model.py` give 181 passed, exit 0. The entry says so now and stays open for the mounted reader.
+- **Not ticked.** This record changes no box.
