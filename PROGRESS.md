@@ -73819,3 +73819,63 @@ No reader or permits fixture change remains. No box is ticked. Lead 1 owns the t
 S3L2-T12B13JOIN.b1 joined the web tests of `3b9678d909f7e99d31747bd0c93a9ada490eb65b` and the approved guard after saving Parts A to C. The builds were S3L2-T12PLANTS.b3 and S3L2-T12B10G.b2 and the reads S3L2-T12PLANTSRD.rv3 and S3L2-T12B10GRD.rv2, all on 17 December. The guard reuses the bound lineage of the feature fact or, if absent, the layer fact. A named source outside it refuses with `missing_attribution`.
 
 Before the guard, eight component cases, eight unit cases and two fact-versus-anchor cases wrongly accepted the crossed source (18 failed, 249 passed, exit 1). All 267 in five files then passed. R1 removed the guard alone, repeated the 18 failures, restored with compare exit 0 and passed all 267 again. The final mounted run used the invented release with the guard present. No box is ticked. Lead 1 owns the tick after the read.
+
+### The two-store proof of the Public queries on the joined head: S3-T24 boxes 5 and 7 and S3-T25 box 7 (2026-12-23)
+
+- What ran: the hosted job `web-spikes` of pull request 488 (`runs/51243143186`, `jobs/158284196012`), 04:04:59 to 04:05:19 UTC for the two playbook steps, on the hosted runner (ubuntu-24.04; PostGIS image pinned by digest in `.github/workflows/ci.yml`). The job checked out the merge of head `a674aed047f37d665a9738ccebc61b2179055fb8` into main `3844f579e9efc3e21418801456083626a65b790e`; main is an ancestor of the head, so the tested tree is the head's own tree `b5c797acf339eede712435759281e0d075b9e156`. It ran both commands of rule 44 on a real PostgreSQL server with PostGIS and on embedded DuckDB. Lead 1 read both step outputs from the raw job log and keeps them in `.overnight/tmp/lc/FACTS2/T24PAIR-frozen`.
+- Command exits: `uv run --locked python scripts/tests/live_public_playbook.py` exit 0, last line `PASS public-playbook`; the same command with `--diverge` exit 3, last line `PASS public-playbook: divergence detected`.
+- Release identity: `24d8975d141330eda83370ed52df3386c0e2df8e2240afe6a489bd9db26bcdbc` in both runs. It is the invented Public fixture that the command builds (`build-invented`, `public_only`). The same commit gives the same identity on the build machine. It is not the installed release, and this pair proves nothing about that release.
+- Query coverage: 51 required names, each executed on each engine in each run; resolver route 20 and 20; the selected cases `polygon`, `distance`, `walk`, `drive` and `default`. The full lists are in `pair-record.json` (SHA-256 `98e2b3ef698b7dee8ecbbe5ef4c1bf70d872abf15f543699c5aa35f52a368d27`), made from the raw job log `web-spikes.raw.log` (SHA-256 `ad009cbf24fc8e2ed23ca3a631c34b85e68b380aedc67e8c05de6aa9ffe2d68f`), both in the kept folder.
+- The repository's own checks `evidence_complete` and `require_live_selected_record` accept that record. `evidence_complete` refuses the same record when it is marked pending and when one query is removed from one engine.
+- Offline guards on the same head: the suites `python-guards`, `python-product-1` and `python-product-2` of the same hosted run ended with success. They hold the removed query, the stand-in labelled PostgreSQL, the undetected difference, the pending receipt and the omitted resolver trace, and they run every existing test of the resolver and of make_area.
+- The last offline assertion of box 5 (ruling L-6695) is the credit-column test `test_one_credit_column_difference_is_refused` of S3L2-T24CRDIV.b2 (read S3L2-T24CRDIVRD.rvD1, APPROVED), recorded above in **S3-T24 box 5: the credit-column divergence test joins main (2026-12-23)**, which left the box open for the two-store runs. It is not on head `a674aed047f3` and not in the hosted run above. It joins main with this train. Lead 1 ran `product/tests/test_public_routes_parity.py` on this train's head `7675d5276121` at 08:21 on 2026-12-23: 51 passed, exit 0.
+- Rule 44 already names both forms, so `AGENTS.md` and `CLAUDE.md` do not change; they are byte-identical. No tolerance and no exclusion was added: the read S3L2-T24B5RD.k1 (APPROVED) covers the playbook bytes `db1961c41b6f`; the joined head's file differs from them by one added inventory name, `scan_places_verification`; `normalise.py`, `parity.py` and `engine.py` are unchanged since that read's base `8b1dfaa16d37a68484cfaffa8c2a0469ec846088`.
+- The S3-T25 build commit `0e12143755ce60c429886c60f92d548cd523a77e` adds `product/tests/test_resolve_http.py` (421 lines) and changes no other file under `product/tests`; its changes to `scripts/tests/test_live_public_playbook.py`, `web/tests/component/named-area.test.tsx`, `web/tests/unit/area-client.test.ts` and `web/tests/unit/area-request.test.ts` add lines and remove none. It is the re-cut build on its task branch; its content reached main in the squash `c20d3e781836980ea3417c31a8f03eb735aa67bd` (pull request 369), so it is not an ancestor of main.
+- Authority: ruling L-7268. It rules that the hosted pair stands as the two-store run of these three boxes and, for S3-T25 box 7, replaces the staging invocation named in L-7126 item 5; basis L-6247, L-6253 item 4 and L-6633 item 1.
+- Independent read: the read of this train's records commit, by a maker other than the writer of this section; its job and verdict are in the train's ledger row.
+- S3-T24 boxes 5 and 7 and S3-T25 box 7 are ticked, and the ticks count only once pull request 488 is on main. No other box is ticked; S3-T24 boxes 1, 8 and 9 stay open. This entry closes no slice gate.
+
+### S3-T02 box 7: the configured preflight on the staged first release (2026-12-23)
+
+- Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`, application archive `3bfaeffc29b8`. The staging install uses database `eii_r1_staging`, schema `r_c470a5e5d927faf1`; `EII_RELEASE_DIR` names the loaded Public release.
+- The staging start of 06:43:53 ended with exit 0 at 07:41:18. The launcher ran `scripts/operations/start_loaded.py` of the operator checkout: code `c44dc7c35a4a` with three reviewed changes (`scripts/operations/deploy.py` `748426382b11`, `scripts/operations/process.py` `8b87b3463935`, `product/src/eii_product/store/startup.py` `95dcf7e13a12`). It runs the unchanged `up` and `preflight` commands. The full store check ran under a read limit of 300 seconds in place of 4; that repair is in pull request 488.
+- Its saved output `up-064353.out` (SHA-256 `58baa39ae2bd`) holds the whole preflight report: 21 rows, 19 PASS, 2 WARN (`recorded-replays` and `wsl-interop`), 0 FAIL, then `PASS up`. `record.txt` (SHA-256 `df553f2d47e7`) holds the exit. `up` prints the report of `preflight.run_preflight` and starts only when no row fails.
+- No separate `./eii preflight` run was made. Ruling L-7266 accepts the start's own full report for this box; the slice S3 gate still runs `./eii preflight` itself.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 Part C: the bindings on the real cache, the envelope approval and the actual Public build (2026-12-23)
+
+- Release spec bound to the real cache: S3L2-RELSPECRD.k1 (Moonshot) APPROVED on the first release spec against the reviewed rehearsal spec; S3L2-RELSPEC2RD.k1 (Moonshot) APPROVED on the placed spec, which differs from the first in three build fields only. The first build run accepted these bindings on the real cache: exit 8, candidate `8a73fddd4efd`, 2026-12-22 20:43:10.
+- Envelope approved by S3L2-R1CAND2RD.rv1g (Google), with its correction note; second read S3L2-R1CAND2RD.sp2c (OpenAI) APPROVED. The candidate was built by Anthropic.
+- Second build run: exit 0 on 2026-12-22 23:42:18, last line `PASS build-release: public_only export retained; build vault removed`. Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`, 342 files hashed again and equal, application archive `3bfaeffc29b8`.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 box 3: build, load, install and start of the first Public release in staging (2026-12-23)
+
+- Release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`, code `c44dc7c35a4a`.
+- Build: exit 0 on 2026-12-22 23:42:18 (the section above).
+- Load: both stores written and receipt complete (79 tables, 9,672,352 rows); `load-release` exit 4 with `operation_failed` at 2026-12-23 01:07:19, traced to the read-back time limit (repair in pull request 488); `finish-load` exit 0 at 02:04:36, both stores agree with the receipt and the release. Receipt `277832ada0be`, installation record `161b5d553886`.
+- Start: by `start_loaded.py` (the installed `up` without its import step), `up` exit 0 at 07:41:18 after 3,445 seconds; its preflight rows 19 PASS, 2 WARN, 0 FAIL.
+- Service, one capture at 08:23:47 on the staging port: `/`, `/health`, `/api/release` and the layer `health_centres` each answered 200; `/health` says status ok, postgres up, parity identical; both answers name the same release id.
+- Refusals with no fallback (missing, incomplete and wrong-release receipt, store divergence, extra table, interrupted load): the `test_ac3` tests of `scripts/tests/test_s3_t28_matrix.py` and `scripts/tests/test_s3_t28_boundary_controls.py`, run in whole test seed 3931200518 on head `9e8791c50090`, tree `24393562880d`, equal to the tree of `c44dc7c35a4a`: python-guards 3,680 passed, exit 0.
+- Limits: the load was finished in two parts; a plain `load-release` with exit 0 follows on the next release. The operator checkout carries approved repairs outside the archive: `deploy.py`, `process.py` and `startup.py` changed; `serve_r1.py` `53cd12d8416a`, `finish_load.py` `a5bd7d8bdb03` and `start_loaded.py` `8ecb89d115e8` added; page folder `eb9878e7d7e2`. `property_prices` and `zoning` are held (501).
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
+
+### S3-T28 box 6: the promotion checklist on the first Public release (2026-12-23)
+
+The checklist of decision 0071 item 3 on release `c470a5e5d927faf1d6cbf2fe150a7b886e3af3e3a8eed32de1635fed2f4ef1ae`:
+
+| Item | Result |
+|---|---|
+| Merged on main | Pull request 484, `c44dc7c35a4a`, on main; the release and the application archive are built from it. The page and the start file that serve are approved repairs outside main (page folder `eb9878e7d7e2`, start file `53cd12d8416a`); their lasting forms are in pull request 488 |
+| Hosted checks | The six required checks (check-docs, static-checks, tests, secret-scan, planted-failures, sandbox proof) ended with success on `c44dc7c35a4a`, and `web-spikes` too; 20 checks, none failed |
+| Another maker's approval | S3L2-RELPUBFIXRD.rvC1 (Anthropic) APPROVED; built by Moonshot |
+| Whole test | Seed 3931200518, 13 suites exit 0, 41,546 passed |
+| Staging smoke and health | `/`, `/health`, `/api/release` and the layer `health_centres` 200 at 08:23:47 on 2026-12-23, id `c470a5e5d927`, parity identical |
+| Previous release retained | Release `9169a4a9be20`, 326 files equal to its manifest, receipt complete, archive `4dec84282604` equal; it still serves on its own port. The way back was practised on spare ports at 08:11: forward exit 0, back exit 5 (the proven result), `REHEARSAL PASS`, public listeners unchanged |
+| Unfinished features | None served: `property_prices` and `zoning` answer 501 with the page's own sentence |
+
+- Refusals: each checklist result removed or failed in turn is refused by the `test_ac6` tests, and the green local case is `Promotion::test_initial_promote_and_rollback_restore_identity_and_port`, both in the same whole test.
+- Page check on the staging port, kept as it ran: English six of six layers. Arabic: the first run stopped at a screenshot time limit after `commercial_points`; the second run passed five of six, and for `commercial_points` it did not see the source button that the first run saw. The observer saw all six layers with their sources in both languages in an ordinary browser (advisor's decision of 08:10, no third run).
+- Limits: the product's own `promote` command is not run on the real release until the closing check of decision 0127 item 4. Its staging probe reads the layer `parcels`, which needs about 63 seconds against a limit of 4; that repair comes after go-live. The public entry was moved by the operating route of ruling L-7267, which is not this promotion.
+- Records only. Lead 1 (Anthropic, Claude Opus 5.6) wrote this section. The tick stands only after a different maker's read of this change.
