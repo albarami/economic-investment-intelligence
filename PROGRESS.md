@@ -74089,3 +74089,10 @@ With the same offline uv prefix, `mypy`, `ruff check .` and `ruff format --check
 **Skills.** Project orientation and task standards set the scope. Frontend design, design audit, Arabic RTL and webapp testing shaped the checks on both scripts and directions. Sanad provenance and spec-to-code compliance tied the literals to their sources. Test-driven development, systematic debugging, verification before completion and the muhasabah gate separated the six assertion failures from harness errors and the unresolved control mismatch.
 
 - **After the return (lane 2, 2026-12-23).** The blocked item above is closed on this train by `de5b41915c6d`: two entries of the decision 0035 pin follow decision 0140 (ruling L-7270). The two test files of this build are carried unchanged.
+
+### S3-T24, the visible-credit box of decision 0154: the read of the building credits in the mounted browser run (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The read.** S3L2-BLDCREDRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 468 s, **APPROVED**, six of six criteria, no finding, on `7905dede6b77`. OpenAI built the change.
+- **Lead 1's checks on the same commit**, after a web build, each exit 0: the whole mounted browser file, 10 passed; the script tests that name a changed file, with the audience-origin and decision 0035 modules, 594 passed. The 46 failures that the build recorded are gone, because two entries of the decision 0035 pin were corrected earlier on this train.
+- **The box stays open.** It asks that every source a visitor's view draws on shows its licence basis, the publisher's terms in its own words and the date they were read. The building-heights asset carries eight citation fields and none of these three. The imagery swipe is open for its own reason: its credit is not read through the closed projections.
