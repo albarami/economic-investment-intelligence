@@ -9938,6 +9938,7 @@ The following entry was copied verbatim from commit 9fce2d0c6857eb1ebd3e9aae63b1
 - EVIDENCE: `docs/07_ECONOMIC_METHODS.md` states that the weight range δ is fixed at slice S2. No recorded value exists at this head. The C11 worked example uses 0.25 and names that figure as not the v1 value.
 - NEEDED: record the slice S2 value of δ and its home. The production binding of the company rank waits for that recorded value and refuses `RANK_DELTA_UNSET` until it exists. Nobody picks a value in this build.
 - NEEDED BY: before the production binding of the company rank.
+- **CLOSED — OI-S3-T09B5-DELTA, 2026-12-23.** [Decision 0202](docs/decisions/0202-the-rank-stability-range-is-a-quarter-and-the-company-rank-screen-moves-to-s7.md) sets δ to 0.25 for every version 1 rank of C11 and C16 and names its home in code. S7-T07 adds the constant with the screen. Until then the action keeps refusing `RANK_DELTA_UNSET`.
 
 ## PO-S3-PLACE-REVIEW-DRAW — Random failure: the release specification property test can draw the frame's place review without its own sources (proposed, 2026-12-23)
 
