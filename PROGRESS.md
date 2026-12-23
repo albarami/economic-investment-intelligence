@@ -73958,3 +73958,10 @@ S3L2-T21NATFIX.b1 follows timing commit `013f29f8a75a` and the **REJECTED** read
 `project-orientation`, `task-standards`, `github-flow` and `receiving-code-review` set the scope. `systematic-debugging`, `test-driven-development`, `property-based-testing`, `dimensional-analysis` and `sharp-edges` covered threshold counts, units and evidence shapes. `sanad-provenance`, `spec-to-code-compliance`, `verification-before-completion`, `muhasabah-gate` and `requesting-code-review` tied this record and the independent review handoff to the saved results.
 
 **Box 5 stays open.** No native measurement exists. The budgets are not ratified. No limit, tolerance, existing assertion or gate changed.
+
+### S3-T21 box 5: the read of the three repairs of the timing evidence reader (2026-12-23)
+
+- **Records only.** Lane 2 (Anthropic, Claude Opus 5.6) wrote this section. No product file or test changes here.
+- **The read.** S3L2-T21NATFIXRD.k1 (native Kimi, `kimi-code/k3.1-pro`, Moonshot), rc 0, 442 s, 2026-12-23, **APPROVED** without findings the repair that this train holds as `8ec424023938`. Its six criteria are the three findings of the earlier read S3L2-T21NATRD.rv1, the unchanged results for valid and absent evidence, the program errors that still pass through, and the reds, plants and record.
+- **Limit.** The reader ran nothing. It read a copy of the same change on the earlier base. The tests have not run on this train yet; the whole test of the joined head does that.
+- **Box 5 stays open.** No native measurement exists, and the budgets are not ratified.
