@@ -74366,3 +74366,18 @@ Limit: the two-store run uses the invented release that the command builds. It p
 - **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7275 item 5. [Decision 0203](docs/decisions/0203-the-planted-red-carries-s3-t24-box-1-where-no-earlier-red-is-on-record.md) says what proves a guard for which no red from before the code is on record: its planted red, the byte-for-byte restore and the green after it, on the present head.
 - **The four controls above** (G-4h to G-4k) are its first use. No red before implementation is on record for them. On the parent `3e34ec32158f` all four tests were green (S3L2-T24B1NEG.b1, 2026-12-22).
 - **Limit.** Box 1 stays open and nothing is ticked. Nothing was run for this section.
+
+### S3-T28: a test keeps the ten layers without a reader closed on a mounted release (2026-12-23)
+
+- **Why.** Ruling L-7269 item 3: a layer that must stay closed in the next release is closed in the code or in the release data, with a test. Ten layer keys have no reader today: `closures`, `crowd_density`, `firm_density`, `flows`, `licence_density`, `openings`, `presence`, `release_units`, `traffic` and `transit_riders`.
+- **S3L2-CLOSEDLAY.b1** (Cursor, xAI, grok-4.7-high; the test text by lane 2, Anthropic, Claude Opus 5.6), on `c9483413`. One new file, `product/tests/test_closed_layers_http.py`, and no change of product code. On the mounted invented release each of the ten keys answers 501 with the body `NOT_IMPLEMENTED`. The list is written out by hand, and a second test compares it with the code, so a layer cannot open without a change of the list.
+- **Runs.** The new file: 11 passed, exit 0. Its neighbours: 70, 30 and 30 passed. The two pin modules: 135 and 247 passed. ruff, mypy, `check_docs.py` and `check_tree.py`: exit 0.
+- **Planted violations.** The closed state was there before the test, so its red comes from three plants, each undone with `cmp` exit 0 and a green run of 11 after it.
+
+| Plant | File | Red |
+|---|---|---|
+| `presence` is named a Public layer | `product/src/eii_product/api/public_layers.py` | `test_closed_layers_http.py:29` `assert 500 == 501` and `:37`, the list; exit 1 |
+| `traffic` gets the working reader of `parcels` | `product/src/eii_product/api/app.py` | `:29` `assert 200 == 501`; exit 1 |
+| `flows` leaves the closed keys | `product/src/eii_product/api/layers.py` | `:29` `assert 404 == 501` and `:37`, the list; exit 1 |
+
+- **Limit.** The test covers the layer route only. It says nothing about a layer that has a reader but whose data a release holds back. No box is ticked.
