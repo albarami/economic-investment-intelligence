@@ -74299,3 +74299,11 @@ All tests of the first four rows are in `product/tests/test_catalogue_box5.py`. 
 - **OI-232:** `python3 -B -I scripts/check_docs.py` in a clean checkout of `b505c2d7299a3134318c2a55fc8240e24df1c093`, run by lane 2 on 2026-12-23: exit 0, `checked 649 text files, 80 Markdown files: OK`.
 - **PO-S2-38, bytes compared by lane 2:** `test_activity_planted.py` is `0e44717a5894` and `test_activity_real_shape.py` is `829aab2e0ddc` at both the confirmed commit and `4f05fb64`. `graph.py` is `fe422e7c7ebe` and then `4f20ed991e2d`: the two differences remove a check for a missing title and a check for a lineage end.
 - **Still open from the same list:** OI-178, OI-340, PO-S2-T51-01, PO-S2-RDP-01, PO-S2-CI-03, PO-S2-R8D-01, PO-S2-32-01 and the S2-T06/S2-P56/S2-RDP row.
+
+### S3-T11 records unit 5 — the eight rows that unit 4 left open (2026-12-23)
+
+- **Records only,** by lane 2 (Anthropic, Claude Opus 5.6), on ruling L-7272. No product file or test changes and no S3-T11 box is ticked. The lines stand only after a different maker's read.
+- **Closed (3):** OI-178 on the manifest of release `c470a5e5d927` and its recorded load; PO-S2-RDP-01 as an accepted limit, with point (2) checked again on main `58f4a680f954`; PO-S2-CI-03 on lead 1's merge practice.
+- **Demand ended, no cause claimed (2):** PO-S2-T51-01 and PO-S2-R8D-01.
+- **Moved and still open (3):** OI-340, PO-S2-32-01 and the S2-T06 refusal row, by [decision 0201](docs/decisions/0201-three-more-carried-rows-leave-s3-t11-for-after-go-live.md).
+- **Limit.** The final release build kept no refusal reason and no count. No comparison with the inventory of S2-P56 was made, and none is claimed.
